@@ -211,6 +211,10 @@ struct SpecialStatus
     u8 dancerUsedMove:1;
     u8 dancerOriginalTarget:3;
     // End of byte
+    // Use spare bits. Do not extend the battle mon or the save format.
+    u8 innateEntryDone:1;
+    u8 innateDefensePending:1;
+    u8 innateAttackPending:1;
     u8 emergencyExited:1;
     u8 afterYou:1;
     u8 preventLifeOrbDamage:1; // So that Life Orb doesn't activate various effects.

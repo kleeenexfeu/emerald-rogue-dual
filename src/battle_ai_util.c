@@ -452,6 +452,10 @@ void RecordAllMoves(u32 battler)
 
 void RecordAbilityBattle(u32 battlerId, u32 abilityId)
 {
+    // An innate is public species data, not a discovery of the primary.
+    if (abilityId && abilityId == GetSpeciesInnate(gBattleMons[battlerId].species)
+        && abilityId != gBattleMons[battlerId].ability)
+        return;
     BATTLE_HISTORY->abilities[battlerId] = abilityId;
     AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].ability = abilityId;
 }
@@ -603,7 +607,7 @@ bool32 IsBattlerTrapped(u32 battler, bool32 checkSwitch)
         return FALSE;
     if (checkSwitch && holdEffect == HOLD_EFFECT_SHED_SHELL)
         return FALSE;
-    else if (!checkSwitch && GetBattlerAbility(battler) == ABILITY_RUN_AWAY)
+    else if (!checkSwitch && BattlerHasTrait(battler, ABILITY_RUN_AWAY))
         return FALSE;
     else if (!checkSwitch && holdEffect == HOLD_EFFECT_CAN_ALWAYS_RUN)
         return FALSE;
@@ -647,7 +651,7 @@ bool32 IsTruantMonVulnerable(u32 battlerAI, u32 opposingBattler)
 // move checks
 bool32 IsAffectedByPowder(u32 battler, u32 ability, u32 holdEffect)
 {
-    if (ability == ABILITY_OVERCOAT
+    if (HasTraitWithAbility(battler, ability, ABILITY_OVERCOAT)
         || (B_POWDER_GRASS >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GRASS))
         || holdEffect == HOLD_EFFECT_SAFETY_GOGGLES)
         return FALSE;
@@ -784,23 +788,23 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
             {
             case EFFECT_LEVEL_DAMAGE:
             case EFFECT_PSYWAVE:
-                dmg = gBattleMons[battlerAtk].level * (aiData->abilities[battlerAtk] == ABILITY_PARENTAL_BOND ? 2 : 1);
+                dmg = gBattleMons[battlerAtk].level * (HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_PARENTAL_BOND) ? 2 : 1);
                 break;
             case EFFECT_DRAGON_RAGE:
-                dmg = 40 * (aiData->abilities[battlerAtk] == ABILITY_PARENTAL_BOND ? 2 : 1);
+                dmg = 40 * (HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_PARENTAL_BOND) ? 2 : 1);
                 break;
             case EFFECT_SONICBOOM:
-                dmg = 20 * (aiData->abilities[battlerAtk] == ABILITY_PARENTAL_BOND ? 2 : 1);
+                dmg = 20 * (HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_PARENTAL_BOND) ? 2 : 1);
                 break;
             case EFFECT_MULTI_HIT:
-                dmg *= (aiData->abilities[battlerAtk] == ABILITY_SKILL_LINK ? 5 : 3);
+                dmg *= (HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_SKILL_LINK) ? 5 : 3);
                 break;
             case EFFECT_ENDEAVOR:
                 // If target has less HP than user, Endeavor does no damage
                 dmg = max(0, gBattleMons[battlerDef].hp - gBattleMons[battlerAtk].hp);
                 break;
             case EFFECT_SUPER_FANG:
-                dmg = (aiData->abilities[battlerAtk] == ABILITY_PARENTAL_BOND
+                dmg = (HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_PARENTAL_BOND)
                     ? max(2, gBattleMons[battlerDef].hp * 3 / 4)
                     : max(1, gBattleMons[battlerDef].hp / 2));
                 break;
@@ -857,7 +861,7 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
 bool32 AI_IsDamagedByRecoil(u32 battler)
 {
     u32 ability = AI_DATA->abilities[battler];
-    if (ability == ABILITY_MAGIC_GUARD || ability == ABILITY_ROCK_HEAD)
+    if (HasTraitWithAbility(battler, ability, ABILITY_MAGIC_GUARD) || HasTraitWithAbility(battler, ability, ABILITY_ROCK_HEAD))
         return FALSE;
     return TRUE;
 }
@@ -939,7 +943,7 @@ static bool32 AI_IsMoveEffectInPlus(u32 battlerAtk, u32 battlerDef, u32 move, s3
             return TRUE;
         break;
     case EFFECT_ATTACK_DOWN_HIT:
-        if (ShouldLowerStat(battlerDef, abilityDef, STAT_ATK) && abilityDef != ABILITY_HYPER_CUTTER && noOfHitsToKo != 1)
+        if (ShouldLowerStat(battlerDef, abilityDef, STAT_ATK) && !HasTraitWithAbility(battlerDef, abilityDef, ABILITY_HYPER_CUTTER) && noOfHitsToKo != 1)
             return TRUE;
         break;
     case EFFECT_DEFENSE_DOWN_HIT:
@@ -1008,7 +1012,7 @@ static bool32 AI_IsMoveEffectInMinus(u32 battlerAtk, u32 battlerDef, u32 move, s
     case EFFECT_SPECIAL_ATTACK_DOWN_HIT:
     case EFFECT_SPECIAL_DEFENSE_DOWN_HIT:
     case EFFECT_SPECIAL_DEFENSE_DOWN_HIT_2:
-        if (noOfHitsToKo != 1 && abilityDef == ABILITY_CONTRARY && !IsMoldBreakerTypeAbility(abilityAtk))
+        if (noOfHitsToKo != 1 && HasTraitWithAbility(battlerDef, abilityDef, ABILITY_CONTRARY) && !IsMoldBreakerTypeAbility(abilityAtk))
             return TRUE;
         break;
     }
@@ -1024,7 +1028,7 @@ u32 AI_WhichMoveBetter(u32 move1, u32 move2, u32 battlerAtk, u32 battlerDef, s32
     // Check if physical moves hurt.
     if (AI_DATA->holdEffects[battlerAtk] != HOLD_EFFECT_PROTECTIVE_PADS
         && (AI_DATA->holdEffects[battlerDef] == HOLD_EFFECT_ROCKY_HELMET
-        || defAbility == ABILITY_IRON_BARBS || defAbility == ABILITY_ROUGH_SKIN))
+        || HasTraitWithAbility(battlerDef, defAbility, ABILITY_IRON_BARBS) || HasTraitWithAbility(battlerDef, defAbility, ABILITY_ROUGH_SKIN)))
     {
         if (IS_MOVE_PHYSICAL(move1) && !IS_MOVE_PHYSICAL(move2))
             return 1;
@@ -1262,9 +1266,9 @@ bool32 CanTargetFaintAiWithMod(u32 battlerDef, u32 battlerAtk, s32 hpMod, s32 dm
 
 bool32 AI_IsAbilityOnSide(u32 battlerId, u32 ability)
 {
-    if (IsBattlerAlive(battlerId) && AI_DATA->abilities[battlerId] == ability)
+    if (IsBattlerAlive(battlerId) && HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ability))
         return TRUE;
-    else if (IsBattlerAlive(BATTLE_PARTNER(battlerId)) && AI_DATA->abilities[BATTLE_PARTNER(battlerId)] == ability)
+    else if (IsBattlerAlive(BATTLE_PARTNER(battlerId)) && HasTraitWithAbility(BATTLE_PARTNER(battlerId), AI_DATA->abilities[BATTLE_PARTNER(battlerId)], ability))
         return TRUE;
     else
         return FALSE;
@@ -1325,7 +1329,7 @@ u32 AI_DecideHoldEffectForTurn(u32 battlerId)
         return HOLD_EFFECT_NONE;
     if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM)
         return HOLD_EFFECT_NONE;
-    if (AI_DATA->abilities[battlerId] == ABILITY_KLUTZ && !(gStatuses3[battlerId] & STATUS3_GASTRO_ACID))
+    if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_KLUTZ) && !(gStatuses3[battlerId] & STATUS3_GASTRO_ACID))
         return HOLD_EFFECT_NONE;
 
     return holdEffect;
@@ -1359,7 +1363,7 @@ bool32 AI_IsBattlerGrounded(u32 battlerId)
         return FALSE;
     else if (holdEffect == HOLD_EFFECT_AIR_BALLOON)
         return FALSE;
-    else if (AI_DATA->abilities[battlerId] == ABILITY_LEVITATE)
+    else if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_LEVITATE))
         return FALSE;
     else if (IS_BATTLER_OF_TYPE(battlerId, TYPE_FLYING))
         return FALSE;
@@ -1502,7 +1506,7 @@ bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
     if (gStatuses3[battlerDef] & STATUS3_ALWAYS_HITS || gDisableStructs[battlerDef].battlerWithSureHit == battlerAtk)
         return TRUE;
 
-    if (AI_DATA->abilities[battlerDef] == ABILITY_NO_GUARD || AI_DATA->abilities[battlerAtk] == ABILITY_NO_GUARD)
+    if (HasTraitWithAbility(battlerDef, AI_DATA->abilities[battlerDef], ABILITY_NO_GUARD) || HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_NO_GUARD))
         return TRUE;
 
     if (B_TOXIC_NEVER_MISS >= GEN_6 && gBattleMoves[move].effect == EFFECT_TOXIC && IS_BATTLER_OF_TYPE(battlerAtk, TYPE_POISON))
@@ -1538,12 +1542,12 @@ bool32 ShouldTryOHKO(u32 battlerAtk, u32 battlerDef, u32 atkAbility, u32 defAbil
     else if (holdEffect == HOLD_EFFECT_FOCUS_SASH && AtMaxHp(battlerDef))
         return FALSE;
 
-    if (!DoesBattlerIgnoreAbilityChecks(atkAbility, move) && defAbility == ABILITY_STURDY)
+    if (!DoesBattlerIgnoreAbilityChecks(atkAbility, move) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_STURDY))
         return FALSE;
 
     if ((((gStatuses3[battlerDef] & STATUS3_ALWAYS_HITS)
         && gDisableStructs[battlerDef].battlerWithSureHit == battlerAtk)
-        || atkAbility == ABILITY_NO_GUARD || defAbility == ABILITY_NO_GUARD)
+        || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_NO_GUARD) || HasTraitWithAbility(battlerDef, defAbility, ABILITY_NO_GUARD))
         && gBattleMons[battlerAtk].level >= gBattleMons[battlerDef].level)
     {
         return TRUE;
@@ -1565,11 +1569,11 @@ bool32 ShouldSetSandstorm(u32 battler, u32 ability, u32 holdEffect)
     if (weather & B_WEATHER_SANDSTORM)
         return FALSE;
 
-    if (ability == ABILITY_SAND_VEIL
-      || ability == ABILITY_SAND_RUSH
-      || ability == ABILITY_SAND_FORCE
-      || ability == ABILITY_OVERCOAT
-      || ability == ABILITY_MAGIC_GUARD
+    if (HasTraitWithAbility(battler, ability, ABILITY_SAND_VEIL)
+      || HasTraitWithAbility(battler, ability, ABILITY_SAND_RUSH)
+      || HasTraitWithAbility(battler, ability, ABILITY_SAND_FORCE)
+      || HasTraitWithAbility(battler, ability, ABILITY_OVERCOAT)
+      || HasTraitWithAbility(battler, ability, ABILITY_MAGIC_GUARD)
       || holdEffect == HOLD_EFFECT_SAFETY_GOGGLES
       || IS_BATTLER_OF_TYPE(battler, TYPE_ROCK)
       || IS_BATTLER_OF_TYPE(battler, TYPE_STEEL)
@@ -1588,12 +1592,12 @@ bool32 ShouldSetHail(u32 battler, u32 ability, u32 holdEffect)
     if (weather & (B_WEATHER_HAIL | B_WEATHER_SNOW))
         return FALSE;
 
-    if (ability == ABILITY_SNOW_CLOAK
-      || ability == ABILITY_ICE_BODY
+    if (HasTraitWithAbility(battler, ability, ABILITY_SNOW_CLOAK)
+      || HasTraitWithAbility(battler, ability, ABILITY_ICE_BODY)
       || IS_FORECAST_ABILITY(ability)
-      || ability == ABILITY_SLUSH_RUSH
-      || ability == ABILITY_MAGIC_GUARD
-      || ability == ABILITY_OVERCOAT
+      || HasTraitWithAbility(battler, ability, ABILITY_SLUSH_RUSH)
+      || HasTraitWithAbility(battler, ability, ABILITY_MAGIC_GUARD)
+      || HasTraitWithAbility(battler, ability, ABILITY_OVERCOAT)
       || holdEffect == HOLD_EFFECT_SAFETY_GOGGLES
       || IS_BATTLER_OF_TYPE(battler, TYPE_ICE)
       || HasMove(battler, MOVE_BLIZZARD)
@@ -1612,11 +1616,11 @@ bool32 ShouldSetRain(u32 battlerAtk, u32 atkAbility, u32 holdEffect)
         return FALSE;
 
     if (holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA
-     && (atkAbility == ABILITY_SWIFT_SWIM
+     && (HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_SWIFT_SWIM)
       || IS_FORECAST_ABILITY(atkAbility)
-      || atkAbility == ABILITY_HYDRATION
-      || atkAbility == ABILITY_RAIN_DISH
-      || atkAbility == ABILITY_DRY_SKIN
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_HYDRATION)
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_RAIN_DISH)
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_DRY_SKIN)
       || HasMoveEffect(battlerAtk, EFFECT_ELECTRO_SHOT)
       || HasMoveEffect(battlerAtk, EFFECT_THUNDER)
       || HasMoveEffect(battlerAtk, EFFECT_HURRICANE)
@@ -1635,12 +1639,12 @@ bool32 ShouldSetSun(u32 battlerAtk, u32 atkAbility, u32 holdEffect)
         return FALSE;
 
     if (holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA
-     && (atkAbility == ABILITY_CHLOROPHYLL
-      || atkAbility == ABILITY_FLOWER_GIFT
+     && (HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_CHLOROPHYLL)
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_FLOWER_GIFT)
       || IS_FORECAST_ABILITY(atkAbility)
-      || atkAbility == ABILITY_LEAF_GUARD
-      || atkAbility == ABILITY_SOLAR_POWER
-      || atkAbility == ABILITY_HARVEST
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_LEAF_GUARD)
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_SOLAR_POWER)
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_HARVEST)
       || HasMoveEffect(battlerAtk, EFFECT_SOLAR_BEAM)
       || HasMoveEffect(battlerAtk, EFFECT_MORNING_SUN)
       || HasMoveEffect(battlerAtk, EFFECT_SYNTHESIS)
@@ -1660,10 +1664,10 @@ bool32 ShouldSetSnow(u32 battler, u32 ability, u32 holdEffect)
     if (weather & (B_WEATHER_SNOW | B_WEATHER_HAIL))
         return FALSE;
 
-    if (ability == ABILITY_SNOW_CLOAK
-      || ability == ABILITY_ICE_BODY
+    if (HasTraitWithAbility(battler, ability, ABILITY_SNOW_CLOAK)
+      || HasTraitWithAbility(battler, ability, ABILITY_ICE_BODY)
       || IS_FORECAST_ABILITY(ability)
-      || ability == ABILITY_SLUSH_RUSH
+      || HasTraitWithAbility(battler, ability, ABILITY_SLUSH_RUSH)
       || IS_BATTLER_OF_TYPE(battler, TYPE_ICE)
       || HasMove(battler, MOVE_BLIZZARD)
       || HasMoveEffect(battler, EFFECT_AURORA_VEIL)
@@ -1803,11 +1807,11 @@ bool32 ShouldLowerAttack(u32 battlerAtk, u32 battlerDef, u32 defAbility)
 
     if (gBattleMons[battlerDef].statStages[STAT_ATK] > 4
       && HasMoveWithSplit(battlerDef, SPLIT_PHYSICAL)
-      && defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_HYPER_CUTTER
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_HYPER_CUTTER)
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -1820,11 +1824,11 @@ bool32 ShouldLowerDefense(u32 battlerAtk, u32 battlerDef, u32 defAbility)
 
     if (gBattleMons[battlerDef].statStages[STAT_DEF] > 4
       && HasMoveWithSplit(battlerAtk, SPLIT_PHYSICAL)
-      && defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_BIG_PECKS
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_BIG_PECKS)
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -1836,10 +1840,10 @@ bool32 ShouldLowerSpeed(u32 battlerAtk, u32 battlerDef, u32 defAbility)
         return FALSE; // Don't bother lowering stats if can kill enemy.
 
     if (!AI_STRIKES_FIRST(battlerAtk, battlerDef, AI_THINKING_STRUCT->moveConsidered)
-      && defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -1852,10 +1856,10 @@ bool32 ShouldLowerSpAtk(u32 battlerAtk, u32 battlerDef, u32 defAbility)
 
     if (gBattleMons[battlerDef].statStages[STAT_SPATK] > 4
       && HasMoveWithSplit(battlerDef, SPLIT_SPECIAL)
-      && defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -1868,10 +1872,10 @@ bool32 ShouldLowerSpDef(u32 battlerAtk, u32 battlerDef, u32 defAbility)
 
     if (gBattleMons[battlerDef].statStages[STAT_SPDEF] > 4
       && HasMoveWithSplit(battlerAtk, SPLIT_SPECIAL)
-      && defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -1882,13 +1886,13 @@ bool32 ShouldLowerAccuracy(u32 battlerAtk, u32 battlerDef, u32 defAbility)
     if (AI_STRIKES_FIRST(battlerAtk, battlerDef, AI_THINKING_STRUCT->moveConsidered) && (AI_THINKING_STRUCT->aiFlags & AI_FLAG_TRY_TO_FAINT) && CanAIFaintTarget(battlerAtk, battlerDef, 0))
         return FALSE; // Don't bother lowering stats if can kill enemy.
 
-    if (defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_KEEN_EYE
-      && defAbility != ABILITY_MINDS_EYE
-      && (B_ILLUMINATE_EFFECT >= GEN_9 && defAbility != ABILITY_ILLUMINATE)
+    if (!HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_KEEN_EYE)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_MINDS_EYE)
+      && (B_ILLUMINATE_EFFECT >= GEN_9 && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_ILLUMINATE))
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -1900,10 +1904,10 @@ bool32 ShouldLowerEvasion(u32 battlerAtk, u32 battlerDef, u32 defAbility)
         return FALSE; // Don't bother lowering stats if can kill enemy.
 
     if (gBattleMons[battlerDef].statStages[STAT_EVASION] > DEFAULT_STAT_STAGE
-      && defAbility != ABILITY_CONTRARY
-      && defAbility != ABILITY_CLEAR_BODY
-      && defAbility != ABILITY_FULL_METAL_BODY
-      && defAbility != ABILITY_WHITE_SMOKE
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CONTRARY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_CLEAR_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_FULL_METAL_BODY)
+      && !HasTraitWithAbility(battlerDef, defAbility, ABILITY_WHITE_SMOKE)
       && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_CLEAR_AMULET)
         return TRUE;
     return FALSE;
@@ -2367,7 +2371,7 @@ static u32 GetPoisonDamage(u32 battlerId)
 {
     u32 damage = 0;
 
-    if (AI_DATA->abilities[battlerId] == ABILITY_POISON_HEAL)
+    if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_POISON_HEAL))
         return damage;
 
     if (gBattleMons[battlerId].status1 & STATUS1_POISON)
@@ -2393,10 +2397,10 @@ static bool32 BattlerAffectedBySandstorm(u32 battlerId, u32 ability)
     if (!IS_BATTLER_OF_TYPE(battlerId, TYPE_ROCK)
       && !IS_BATTLER_OF_TYPE(battlerId, TYPE_GROUND)
       && !IS_BATTLER_OF_TYPE(battlerId, TYPE_STEEL)
-      && ability != ABILITY_SAND_VEIL
-      && ability != ABILITY_SAND_FORCE
-      && ability != ABILITY_SAND_RUSH
-      && ability != ABILITY_OVERCOAT)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_SAND_VEIL)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_SAND_FORCE)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_SAND_RUSH)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_OVERCOAT))
         return TRUE;
     return FALSE;
 }
@@ -2404,9 +2408,9 @@ static bool32 BattlerAffectedBySandstorm(u32 battlerId, u32 ability)
 static bool32 BattlerAffectedByHail(u32 battlerId, u32 ability)
 {
     if (!IS_BATTLER_OF_TYPE(battlerId, TYPE_ICE)
-      && ability != ABILITY_SNOW_CLOAK
-      && ability != ABILITY_OVERCOAT
-      && ability != ABILITY_ICE_BODY)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_SNOW_CLOAK)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_OVERCOAT)
+      && !HasTraitWithAbility(battlerId, ability, ABILITY_ICE_BODY))
         return TRUE;
     return FALSE;
 }
@@ -2431,7 +2435,7 @@ static u32 GetWeatherDamage(u32 battlerId)
                 damage = 1;
         }
     }
-    if ((weather & B_WEATHER_HAIL) && ability != ABILITY_ICE_BODY)
+    if ((weather & B_WEATHER_HAIL) && !HasTraitWithAbility(battlerId, ability, ABILITY_ICE_BODY))
     {
         if (BattlerAffectedByHail(battlerId, ability)
           && !(gStatuses3[battlerId] & (STATUS3_UNDERGROUND | STATUS3_UNDERWATER))
@@ -2449,7 +2453,7 @@ u32 GetBattlerSecondaryDamage(u32 battlerId)
 {
     u32 secondaryDamage;
 
-    if (AI_DATA->abilities[battlerId] == ABILITY_MAGIC_GUARD)
+    if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_MAGIC_GUARD))
         return FALSE;
 
     secondaryDamage = GetLeechSeedDamage(battlerId)
@@ -2531,9 +2535,9 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
     if (flags == 0)
         return FALSE;
 
-    if (ability == ABILITY_MAGIC_GUARD)
+    if ((ability == ABILITY_MAGIC_GUARD || GetSpeciesInnate(species) == ABILITY_MAGIC_GUARD))
         return FALSE;
-    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || ability == ABILITY_KLUTZ)
+    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || (ability == ABILITY_KLUTZ || GetSpeciesInnate(species) == ABILITY_KLUTZ))
         holdEffect = HOLD_EFFECT_NONE;
     else
         holdEffect = gItems[GetMonData(mon, MON_DATA_HELD_ITEM)].holdEffect;
@@ -2544,7 +2548,7 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
         hazardDamage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, type1, type2, maxHp);
 
     if (flags & SIDE_STATUS_SPIKES && ((type1 != TYPE_FLYING && type2 != TYPE_FLYING
-        && ability != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
+        && ability != ABILITY_LEVITATE && GetSpeciesInnate(species) != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
         || holdEffect == HOLD_EFFECT_IRON_BALL || gFieldStatuses & STATUS_FIELD_GRAVITY))
     {
         s32 spikesDmg = maxHp / ((5 - gSideTimers[GetBattlerSide(currBattler)].spikesAmount) * 2);
@@ -2596,17 +2600,17 @@ bool32 ShouldPivot(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, u32
 
                     if (!IS_MOVE_STATUS(move) && (shouldSwitch
                         || (AtMaxHp(battlerDef) && (AI_DATA->holdEffects[battlerDef] == HOLD_EFFECT_FOCUS_SASH
-                        || (B_STURDY >= GEN_5 && defAbility == ABILITY_STURDY)
-                        || defAbility == ABILITY_MULTISCALE
-                        || defAbility == ABILITY_SHADOW_SHIELD))))
+                        || (B_STURDY >= GEN_5 && HasTraitWithAbility(battlerDef, defAbility, ABILITY_STURDY))
+                        || HasTraitWithAbility(battlerDef, defAbility, ABILITY_MULTISCALE)
+                        || HasTraitWithAbility(battlerDef, defAbility, ABILITY_SHADOW_SHIELD)))))
                         return PIVOT;   // pivot to break sash/sturdy/multiscale
                 }
                 else if (!hasStatBoost)
                 {
                     if (!IS_MOVE_STATUS(move) && (AtMaxHp(battlerDef) && (AI_DATA->holdEffects[battlerDef] == HOLD_EFFECT_FOCUS_SASH
-                        || (B_STURDY >= GEN_5 && defAbility == ABILITY_STURDY)
-                        || defAbility == ABILITY_MULTISCALE
-                        || defAbility == ABILITY_SHADOW_SHIELD)))
+                        || (B_STURDY >= GEN_5 && HasTraitWithAbility(battlerDef, defAbility, ABILITY_STURDY))
+                        || HasTraitWithAbility(battlerDef, defAbility, ABILITY_MULTISCALE)
+                        || HasTraitWithAbility(battlerDef, defAbility, ABILITY_SHADOW_SHIELD))))
                         return PIVOT;   // pivot to break sash/sturdy/multiscale
 
                     if (shouldSwitch)
@@ -2749,7 +2753,7 @@ bool32 CanKnockOffItem(u32 battler, u32 item)
       )) && GetBattlerSide(battler) == B_SIDE_PLAYER)
         return FALSE;
 
-    if (AI_DATA->abilities[battler] == ABILITY_STICKY_HOLD)
+    if (HasTraitWithAbility(battler, AI_DATA->abilities[battler], ABILITY_STICKY_HOLD))
         return FALSE;
 
     if (!CanBattlerGetOrLoseItem(battler, item))
@@ -2767,7 +2771,7 @@ bool32 IsBattlerIncapacitated(u32 battler, u32 ability)
     if (gBattleMons[battler].status1 & STATUS1_SLEEP)
         return TRUE;
 
-    if (gBattleMons[battler].status2 & STATUS2_RECHARGE || (ability == ABILITY_TRUANT && gDisableStructs[battler].truantCounter != 0))
+    if (gBattleMons[battler].status2 & STATUS2_RECHARGE || (HasTraitWithAbility(battler, ability, ABILITY_TRUANT) && gDisableStructs[battler].truantCounter != 0))
         return TRUE;
 
     return FALSE;
@@ -2775,9 +2779,9 @@ bool32 IsBattlerIncapacitated(u32 battler, u32 ability)
 
 bool32 AI_CanSleep(u32 battler, u32 ability)
 {
-    if (ability == ABILITY_INSOMNIA
-      || ability == ABILITY_VITAL_SPIRIT
-      || ability == ABILITY_COMATOSE
+    if (HasTraitWithAbility(battler, ability, ABILITY_INSOMNIA)
+      || HasTraitWithAbility(battler, ability, ABILITY_VITAL_SPIRIT)
+      || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || gBattleMons[battler].status1 & STATUS1_ANY
       || gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SAFEGUARD
       || (gFieldStatuses & (STATUS_FIELD_MISTY_TERRAIN | STATUS_FIELD_ELECTRIC_TERRAIN))
@@ -2802,8 +2806,8 @@ static bool32 AI_CanBePoisoned(u32 battlerAtk, u32 battlerDef, u32 move)
     if (!(CanPoisonType(battlerAtk, battlerDef))
      || gSideStatuses[GetBattlerSide(battlerDef)] & SIDE_STATUS_SAFEGUARD
      || gBattleMons[battlerDef].status1 & STATUS1_ANY
-     || ability == ABILITY_IMMUNITY
-     || ability == ABILITY_COMATOSE
+     || HasTraitWithAbility(battlerDef, ability, ABILITY_IMMUNITY)
+     || HasTraitWithAbility(battlerDef, ability, ABILITY_COMATOSE)
      || AI_IsAbilityOnSide(battlerDef, ABILITY_PASTEL_VEIL)
      || gBattleMons[battlerDef].status1 & STATUS1_ANY
      || IsAbilityStatusProtected(battlerDef)
@@ -2815,12 +2819,12 @@ static bool32 AI_CanBePoisoned(u32 battlerAtk, u32 battlerDef, u32 move)
 bool32 ShouldPoisonSelf(u32 battler, u32 ability)
 {
     if (AI_CanBePoisoned(battler, battler, 0) && (
-     ability == ABILITY_MARVEL_SCALE
-      || ability == ABILITY_POISON_HEAL
-      || ability == ABILITY_QUICK_FEET
-      || ability == ABILITY_MAGIC_GUARD
-      || (ability == ABILITY_TOXIC_BOOST && HasMoveWithSplit(battler, SPLIT_PHYSICAL))
-      || (ability == ABILITY_GUTS && HasMoveWithSplit(battler, SPLIT_PHYSICAL))
+     HasTraitWithAbility(battler, ability, ABILITY_MARVEL_SCALE)
+      || HasTraitWithAbility(battler, ability, ABILITY_POISON_HEAL)
+      || HasTraitWithAbility(battler, ability, ABILITY_QUICK_FEET)
+      || HasTraitWithAbility(battler, ability, ABILITY_MAGIC_GUARD)
+      || (HasTraitWithAbility(battler, ability, ABILITY_TOXIC_BOOST) && HasMoveWithSplit(battler, SPLIT_PHYSICAL))
+      || (HasTraitWithAbility(battler, ability, ABILITY_GUTS) && HasMoveWithSplit(battler, SPLIT_PHYSICAL))
       || HasMoveEffect(battler, EFFECT_FACADE)
       || HasMoveEffect(battler, EFFECT_PSYCHO_SHIFT)))
         return TRUE;    // battler can be poisoned and has move/ability that synergizes with being poisoned
@@ -2834,9 +2838,9 @@ bool32 AI_CanPoison(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, u3
       || DoesSubstituteBlockMove(battlerAtk, battlerDef, move)
       || PartnerMoveEffectIsStatusSameTarget(BATTLE_PARTNER(battlerAtk), battlerDef, partnerMove))
         return FALSE;
-    else if (defAbility != ABILITY_CORROSION && (IS_BATTLER_OF_TYPE(battlerDef, TYPE_POISON) || IS_BATTLER_OF_TYPE(battlerDef, TYPE_STEEL)))
+    else if (!HasTraitWithAbility(battlerDef, defAbility, ABILITY_CORROSION) && (IS_BATTLER_OF_TYPE(battlerDef, TYPE_POISON) || IS_BATTLER_OF_TYPE(battlerDef, TYPE_STEEL)))
         return FALSE;
-    else if (IsValidDoubleBattle(battlerAtk) && AI_DATA->abilities[BATTLE_PARTNER(battlerDef)] == ABILITY_PASTEL_VEIL)
+    else if (IsValidDoubleBattle(battlerAtk) && HasTraitWithAbility(BATTLE_PARTNER(battlerDef), AI_DATA->abilities[BATTLE_PARTNER(battlerDef)], ABILITY_PASTEL_VEIL))
         return FALSE;
 
     return TRUE;
@@ -2844,8 +2848,8 @@ bool32 AI_CanPoison(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, u3
 
 static bool32 AI_CanBeParalyzed(u32 battler, u32 ability)
 {
-    if (ability == ABILITY_LIMBER
-      || ability == ABILITY_COMATOSE
+    if (HasTraitWithAbility(battler, ability, ABILITY_LIMBER)
+      || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || IS_BATTLER_OF_TYPE(battler, TYPE_ELECTRIC)
       || gBattleMons[battler].status1 & STATUS1_ANY
       || IsAbilityStatusProtected(battler))
@@ -2867,7 +2871,7 @@ bool32 AI_CanParalyze(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, 
 bool32 AI_CanBeConfused(u32 battler, u32 ability)
 {
     if ((gBattleMons[battler].status2 & STATUS2_CONFUSION)
-      || (ability == ABILITY_OWN_TEMPO)
+      || (HasTraitWithAbility(battler, ability, ABILITY_OWN_TEMPO))
       || (IsBattlerGrounded(battler) && (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)))
         return FALSE;
     return TRUE;
@@ -2889,9 +2893,9 @@ bool32 AI_CanConfuse(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 battler
 
 bool32 AI_CanBeBurned(u32 battler, u32 ability)
 {
-    if (ability == ABILITY_WATER_VEIL
-      || ability == ABILITY_WATER_BUBBLE
-      || ability == ABILITY_COMATOSE
+    if (HasTraitWithAbility(battler, ability, ABILITY_WATER_VEIL)
+      || HasTraitWithAbility(battler, ability, ABILITY_WATER_BUBBLE)
+      || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || IS_BATTLER_OF_TYPE(battler, TYPE_FIRE)
       || gBattleMons[battler].status1 & STATUS1_ANY
       || IsAbilityStatusProtected(battler)
@@ -2902,8 +2906,8 @@ bool32 AI_CanBeBurned(u32 battler, u32 ability)
 
 bool32 AI_CanGetFrostbite(u32 battler, u32 ability)
 {
-    if (ability == ABILITY_MAGMA_ARMOR
-      || ability == ABILITY_COMATOSE
+    if (HasTraitWithAbility(battler, ability, ABILITY_MAGMA_ARMOR)
+      || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || IS_BATTLER_OF_TYPE(battler, TYPE_ICE)
       || gBattleMons[battler].status1 & STATUS1_ANY
       || IsAbilityStatusProtected(battler)
@@ -2915,11 +2919,11 @@ bool32 AI_CanGetFrostbite(u32 battler, u32 ability)
 bool32 ShouldBurnSelf(u32 battler, u32 ability)
 {
     if (AI_CanBeBurned(battler, ability) && (
-     ability == ABILITY_QUICK_FEET
-      || ability == ABILITY_HEATPROOF
-      || ability == ABILITY_MAGIC_GUARD
-      || (ability == ABILITY_FLARE_BOOST && HasMoveWithSplit(battler, SPLIT_SPECIAL))
-      || (ability == ABILITY_GUTS && HasMoveWithSplit(battler, SPLIT_PHYSICAL))
+     HasTraitWithAbility(battler, ability, ABILITY_QUICK_FEET)
+      || HasTraitWithAbility(battler, ability, ABILITY_HEATPROOF)
+      || HasTraitWithAbility(battler, ability, ABILITY_MAGIC_GUARD)
+      || (HasTraitWithAbility(battler, ability, ABILITY_FLARE_BOOST) && HasMoveWithSplit(battler, SPLIT_SPECIAL))
+      || (HasTraitWithAbility(battler, ability, ABILITY_GUTS) && HasMoveWithSplit(battler, SPLIT_PHYSICAL))
       || HasMoveEffect(battler, EFFECT_FACADE)
       || HasMoveEffect(battler, EFFECT_PSYCHO_SHIFT)))
         return TRUE;
@@ -2954,7 +2958,7 @@ bool32 AI_CanBeInfatuated(u32 battlerAtk, u32 battlerDef, u32 defAbility)
 {
     if ((gBattleMons[battlerDef].status2 & STATUS2_INFATUATION)
       || AI_GetMoveEffectiveness(AI_THINKING_STRUCT->moveConsidered, battlerAtk, battlerDef) == AI_EFFECTIVENESS_x0
-      || defAbility == ABILITY_OBLIVIOUS
+      || HasTraitWithAbility(battlerDef, defAbility, ABILITY_OBLIVIOUS)
       || !AreBattlersOfOppositeGender(battlerAtk, battlerDef)
       || AI_IsAbilityOnSide(battlerDef, ABILITY_AROMA_VEIL))
         return FALSE;
@@ -2963,14 +2967,14 @@ bool32 AI_CanBeInfatuated(u32 battlerAtk, u32 battlerDef, u32 defAbility)
 
 u32 ShouldTryToFlinch(u32 battlerAtk, u32 battlerDef, u32 atkAbility, u32 defAbility, u32 move)
 {
-    if (((AI_DATA->abilities[battlerAtk] != ABILITY_MOLD_BREAKER && (defAbility == ABILITY_SHIELD_DUST || defAbility == ABILITY_INNER_FOCUS))
+    if (((!HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_MOLD_BREAKER) && (HasTraitWithAbility(battlerDef, defAbility, ABILITY_SHIELD_DUST) || HasTraitWithAbility(battlerDef, defAbility, ABILITY_INNER_FOCUS)))
       || AI_DATA->holdEffects[battlerDef] == HOLD_EFFECT_COVERT_CLOAK
       || DoesSubstituteBlockMove(battlerAtk, battlerDef, move)
       || AI_WhoStrikesFirst(battlerAtk, battlerDef, move) == AI_IS_SLOWER)) // Opponent goes first
     {
         return 0;
     }
-    else if ((atkAbility == ABILITY_SERENE_GRACE
+    else if ((HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_SERENE_GRACE)
       || gBattleMons[battlerDef].status1 & STATUS1_PARALYSIS
       || gBattleMons[battlerDef].status2 & STATUS2_INFATUATION
       || gBattleMons[battlerDef].status2 & STATUS2_CONFUSION)
@@ -2999,12 +3003,12 @@ bool32 ShouldTrap(u32 battlerAtk, u32 battlerDef, u32 move)
 bool32 ShouldFakeOut(u32 battlerAtk, u32 battlerDef, u32 move)
 {
     if (!gDisableStructs[battlerAtk].isFirstTurn
-    || AI_DATA->abilities[battlerAtk] == ABILITY_GORILLA_TACTICS
+    || HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_GORILLA_TACTICS)
     || AI_DATA->holdEffects[battlerAtk] == HOLD_EFFECT_CHOICE_BAND
     || AI_DATA->holdEffects[battlerDef] == HOLD_EFFECT_COVERT_CLOAK
     || DoesSubstituteBlockMove(battlerAtk, battlerDef, move)
-    || (AI_DATA->abilities[battlerAtk] != ABILITY_MOLD_BREAKER
-    && (AI_DATA->abilities[battlerDef] == ABILITY_SHIELD_DUST || AI_DATA->abilities[battlerDef] == ABILITY_INNER_FOCUS)))
+    || (!HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_MOLD_BREAKER)
+    && (HasTraitWithAbility(battlerDef, AI_DATA->abilities[battlerDef], ABILITY_SHIELD_DUST) || HasTraitWithAbility(battlerDef, AI_DATA->abilities[battlerDef], ABILITY_INNER_FOCUS))))
         return FALSE;
 
     return TRUE;
@@ -3565,7 +3569,7 @@ bool32 IsRecycleEncouragedItem(u32 item)
 #define STAT_UP_STAGE       10
 void IncreaseStatUpScore(u32 battlerAtk, u32 battlerDef, u32 statId, s32 *score)
 {
-    if (AI_DATA->abilities[battlerAtk] == ABILITY_CONTRARY)
+    if (HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_CONTRARY))
         return;
 
     if (AI_DATA->hpPercents[battlerAtk] < 80 && AI_RandLessThan(128))
@@ -3660,7 +3664,7 @@ void IncreasePoisonScore(u32 battlerAtk, u32 battlerDef, u32 move, s32 *score)
         if (HasMoveEffect(battlerAtk, EFFECT_VENOSHOCK)
           || HasMoveEffect(battlerAtk, EFFECT_HEX)
           || HasMoveEffect(battlerAtk, EFFECT_VENOM_DRENCH)
-          || AI_DATA->abilities[battlerAtk] == ABILITY_MERCILESS)
+          || HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_MERCILESS))
             ADJUST_SCORE_PTR(2);
         else
             ADJUST_SCORE_PTR(1);
@@ -3740,7 +3744,7 @@ void IncreaseConfusionScore(u32 battlerAtk, u32 battlerDef, u32 move, s32 *score
     {
         if (gBattleMons[battlerDef].status1 & STATUS1_PARALYSIS
           || gBattleMons[battlerDef].status2 & STATUS2_INFATUATION
-          || (AI_DATA->abilities[battlerAtk] == ABILITY_SERENE_GRACE && HasMoveEffect(battlerAtk, EFFECT_FLINCH_HIT)))
+          || (HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_SERENE_GRACE) && HasMoveEffect(battlerAtk, EFFECT_FLINCH_HIT)))
             ADJUST_SCORE_PTR(3);
         else
             ADJUST_SCORE_PTR(2);
@@ -3809,12 +3813,12 @@ bool32 ShouldUseZMove(u32 battlerAtk, u32 battlerDef, u32 chosenMove)
 
 bool32 AI_IsBattlerAsleepOrComatose(u32 battlerId)
 {
-    return (gBattleMons[battlerId].status1 & STATUS1_SLEEP) || AI_DATA->abilities[battlerId] == ABILITY_COMATOSE;
+    return (gBattleMons[battlerId].status1 & STATUS1_SLEEP) || HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_COMATOSE);
 }
 
 u32 AI_CalcSecondaryEffectChance(u32 battler, u32 secondaryEffectChance)
 {
-    if (AI_DATA->abilities[battler] == ABILITY_SERENE_GRACE)
+    if (HasTraitWithAbility(battler, AI_DATA->abilities[battler], ABILITY_SERENE_GRACE))
         secondaryEffectChance *= 2;
 
     return secondaryEffectChance;

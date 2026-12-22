@@ -8750,14 +8750,20 @@ BattleScript_DrizzleActivates::
 	call BattleScript_ActivateWeatherAbilities
 	end3
 
+BattleScript_BothDefenderStats::
+	call BattleScript_AbilityRaisesDefenderStat
+	sethword gLastUsedAbility, ABILITY_COMPETITIVE
+	setstatchanger STAT_SPATK, 2, FALSE
+	@ Fall through. Reuse this return frame for the second effect.
 BattleScript_AbilityRaisesDefenderStat::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp
-	statbuffchange 0, NULL
+	statbuffchange STAT_CHANGE_OWN_TRAIT, BattleScript_DefenderStatDone
 	setgraphicalstatchangevalues
 	playanimation BS_ABILITY_BATTLER, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
 	printstring STRINGID_DEFENDERSSTATROSE
 	waitmessage B_WAIT_TIME_LONG
+BattleScript_DefenderStatDone:
 	return
 
 BattleScript_AbilityPopUpTarget:
@@ -9582,7 +9588,7 @@ BattleScript_ScriptingAbilityStatRaise::
 BattleScript_WeakArmorActivates::
 	call BattleScript_AbilityPopUp
 	setstatchanger STAT_DEF, 1, TRUE
-	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_WeakArmorActivatesSpeed
+	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, BattleScript_WeakArmorActivatesSpeed
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_DECREASE, BattleScript_WeakArmorDefAnim
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_FELL_EMPTY, BattleScript_WeakArmorActivatesSpeed
 	pause B_WAIT_TIME_SHORTEST
@@ -9601,7 +9607,7 @@ BattleScript_WeakArmorActivatesSpeed:
 .else
 	setstatchanger STAT_SPEED, 1, FALSE
 .endif
-	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_WeakArmorActivatesEnd
+	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, BattleScript_WeakArmorActivatesEnd
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_INCREASE, BattleScript_WeakArmorSpeedAnim
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_ROSE_EMPTY, BattleScript_WeakArmorActivatesEnd
 	pause B_WAIT_TIME_SHORTEST

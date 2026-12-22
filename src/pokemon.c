@@ -2208,7 +2208,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         retVal = GetMonAbility((struct Pokemon*) boxMon);
         break;
     case MON_DATA_ABILITY_2:
-        retVal = 0;
+        retVal = GetSpeciesInnate(boxMon->species);
+        if (retVal && retVal == GetMonAbility((struct Pokemon *)boxMon))
+            retVal = ABILITY_NONE;
         break;
     case MON_DATA_MAIL:
         retVal = MAIL_NONE;
@@ -2604,6 +2606,20 @@ u8 GetDataPokemonType(struct Pokemon *mon, u8 customtype)
     }
 
     return type;
+}
+
+// Shared by the summary, the live battle engine, and AI simulations.
+// The species index includes forms. No per-Pokemon save data is needed.
+static const u16 sSpeciesInnates[NUM_SPECIES] =
+{
+#include "data/rogue/species_innates.h"
+};
+
+u16 GetSpeciesInnate(u16 species)
+{
+    u16 trait = species < NUM_SPECIES ? sSpeciesInnates[species] : ABILITY_NONE;
+    // Trace replaces its own slot. It must remain a primary ability.
+    return trait < ABILITIES_COUNT && trait != ABILITY_TRACE ? trait : ABILITY_NONE;
 }
 
 u16 GetMonAbility(struct Pokemon *mon)

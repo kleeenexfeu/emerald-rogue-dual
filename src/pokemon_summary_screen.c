@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/abilities.h"
 #include "main.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -3507,7 +3508,8 @@ static void PrintMonAbilityName(void)
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
     u16 ability2 = GetMonData(mon, MON_DATA_ABILITY_2, NULL);
     PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability], 0, 1, 0, 2);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability2], 0, 32, 0, 2);
+    if (ability2 != ABILITY_NONE)
+        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability2], 0, 32, 0, 2);
     if(IsDynamaxEnabled() && (sMonSummaryScreen->summary.gigatamaxFactor || RogueQuest_GetMonMasteryFlag(sMonSummaryScreen->summary.species)))
     {
         PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), sText_GmaxFactor, 118, 1, 0, SUMMARY_TEXT_COLOR_RED);
@@ -3520,7 +3522,8 @@ static void PrintMonAbilityDescription(void)
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
     u16 ability2 = GetMonData(mon, MON_DATA_ABILITY_2, NULL);
     PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability], 0, 17, 0, 0);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, 0);
+    if (ability2 != ABILITY_NONE)
+        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, 0);
 }
 
 static void BufferMonTrainerMemo(void)

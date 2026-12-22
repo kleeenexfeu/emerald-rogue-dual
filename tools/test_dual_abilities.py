@@ -1,0 +1,444 @@
+"""Regression checks for the supplied ARM release build. Run from project root.
+Requires Python 3, Unicorn 2 and GNU Arm Embedded tools on PATH.
+The harness supplies RAM fixtures. It skips visual and wait commands, and
+does not emulate the full game loop. Structure offsets are specific to this fork.
+"""
+
+import re, subprocess, struct
+from pathlib import Path
+
+
+def run(args, **kw):
+    return subprocess.check_output(args, text=True, **kw)
+
+
+headers = ["species", "abilities", "moves"]
+names = sorted(
+    {
+        n
+        for h in headers
+        for n in re.findall(
+            r"^#define ((?:SPECIES|MOVE|ABILITY)_\w+)\s",
+            Path("include/constants/" + h + ".h").read_text(),
+            re.M,
+        )
+    }
+)
+lines = ['#include "constants/' + h + '.h"' for h in headers] + [
+    "ID_" + n + " " + n for n in names
+]
+constants = run(
+    ["arm-none-eabi-gcc", "-E", "-P", "-Iinclude", "-x", "c", "-"],
+    input="\n".join(lines) + "\n",
+)
+ids = {
+    a: sum(map(int, b.split("+")))
+    for a, b in re.findall(r"^ID_(\w+) ([ 0-9+]+)$", constants, re.M)
+}
+abilities = {k: n[8:] for n, k in ids.items() if n.startswith("ABILITY_")}
+newrom = Path("emeraldrogue.gba").read_bytes()
+sym = {
+    e[-1]: int(e[0], 16)
+    for l in run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
+    if len(e := l.split()) >= 3
+}
+data = {}
+for k in range(1, 1525):
+    offset = sym["gSpeciesInfo"] - 0x8000000 + k * 152
+    if newrom[offset]:
+        data[k] = [x for x in struct.unpack_from("<HHH", newrom, offset + 24) if x]
+from unicorn import *
+from unicorn.arm_const import *
+
+U = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+for a, size in [
+    (0x2000000, 0x40000),
+    (0x3000000, 0x8000),
+    (0x4000000, 0x1000),
+    (0x8000000, 0x2000000),
+]:
+    U.mem_map(a, size)
+U.mem_write(0x8000000, newrom)
+
+
+def w(n, x, size=1, d=0):
+    U.mem_write(sym.get(n, n) + d, x.to_bytes(size, "little"))
+
+
+def r(n, size=1, d=0):
+    return int.from_bytes(U.mem_read(sym.get(n, n) + d, size), "little")
+
+
+def call(n, *args):
+    sp = 0x3007800
+    U.reg_write(UC_ARM_REG_SP, sp)
+    U.reg_write(UC_ARM_REG_LR, 0x3007001)
+    for i, a in enumerate(args):
+        if i < 4:
+            U.reg_write(UC_ARM_REG_R0 + i, a)
+        else:
+            w(sp + (i - 4) * 4, a, 4)
+    try:
+        U.emu_start(sym[n] | 1, 0x3007000, count=300000)
+    except UcError:
+        print(
+            n,
+            args,
+            "failed at",
+            hex(U.reg_read(UC_ARM_REG_PC)),
+            hex(U.reg_read(UC_ARM_REG_LR)),
+        )
+        raise
+    assert U.reg_read(UC_ARM_REG_PC) == 0x3007000, n
+    return U.reg_read(UC_ARM_REG_R0)
+
+
+def bad(uc, access, address, size, value, user_data):
+    print("bad address", hex(address))
+    return False
+
+
+U.hook_add(UC_HOOK_MEM_INVALID, bad)
+
+
+def mon(slot, s, ab, typ=0):
+    a = sym["gBattleMons"] + 96 * slot
+    w(a, ids["SPECIES_" + s], 2)
+    w(a + 32, ids["ABILITY_" + ab], 2)
+    for i in [2, 4, 6, 8, 10, 42, 46]:
+        w(a + i, 100, 2)
+    U.mem_write(a + 24, b"\6" * 8)
+    w(a + 34, typ)
+    w(a + 35, typ)
+    w(a + 36, 255)
+    w(a + 44, 50)
+
+
+def init():
+    base = sym["sSpeciesInnates"]
+    U.mem_write(base, newrom[base - 0x8000000 : base - 0x8000000 + 3050])
+    U.mem_write(0x2000000, bytes(0x40000))
+    U.mem_write(0x3000000, bytes(0x8000))
+    for n, a in [
+        ("gBattleStruct", 0x2001000),
+        ("gBattleResources", 0x2004000),
+        ("gRogueSaveBlock", 0x2009000),
+        ("gSaveBlock1Ptr", 0x200E000),
+        ("gSaveBlock2Ptr", 0x2014000),
+    ]:
+        w(n, a, 4)
+    for i in range(1, 9):
+        w(0x2004000 + i * 4, 0x2006000 + 0x400 * i, 4)
+    w("gBattlersCount", 2)
+    w("gBattlerTarget", 1)
+    for a in ("gBattlerPositions", "gBattlerByTurnOrder"):
+        w(a, 0x03020100, 4)
+    mon(0, "CHARMANDER", "BLAZE")
+    mon(1, "SQUIRTLE", "TORRENT")
+    w("gCurrentMove", ids["MOVE_TACKLE"], 2)
+
+
+A = lambda n: ids["ABILITY_" + n]
+S = lambda n: ids["SPECIES_" + n]
+M = lambda n: ids["MOVE_" + n]
+
+
+def innate(n, ab):
+    w("sSpeciesInnates", A(ab), 2, S(n) * 2)
+
+
+def damage(n, t=0):
+    return call(
+        "CalculateMoveDamageVars",
+        M(n),
+        0,
+        1,
+        t,
+        0,
+        4096,
+        0,
+        0,
+        0,
+        0,
+        call("GetBattlerAbility", 0),
+        call("GetBattlerAbility", 1),
+    )
+
+
+if __name__ == "__main__":
+    init()
+    for i, slots in data.items():
+        a = call("GetSpeciesInnate", i)
+        assert a and a not in slots
+    print("verified table", len(data))
+    for i in [646, 1104, 1105]:
+        for shiny in [0, 1]:
+            assert call("MonSpeciesToFollowSpecies", i, shiny) == i + shiny * 10000
+    print("kyurem sprite roundtrip IDs OK")
+    for i in [0, 1]:
+        init()
+        w("gCurrentTurnActionNumber", 2)
+        mon(i, "KYUREM_BLACK", "TERAVOLT")
+        assert call("BattlerHasTrait", i, A("TERAVOLT")) and call(
+            "BattlerHasTrait", i, A("VOLT_ABSORB")
+        )
+        mon(i, "KYUREM_BLACK", "VOLT_ABSORB")
+        assert not call("GetBattlerInnate", i)
+    init()
+    mon(1, "KYUREM_BLACK", "TERAVOLT")
+    assert call("AbilityBattleEffects", 3, 1, 0, 254, 13) != 0
+    assert call("AbilityBattleEffects", 3, 1, 0, 254, 10) == 0
+    mon(0, "KYUREM_WHITE", "TURBOBLAZE")
+    assert call("GetBattlerInnate", 1) == 0
+    assert not call("AbilityBattleEffects", 3, 1, 0, 254, 13)
+    print("absorb, bypass, duplicate tests passed")
+    init()
+    mon(1, "ZORUA_HISUIAN", "ILLUSION")
+    print("damage", damage("TACKLE"))
+    init()
+
+    # isolate stat multipliers and contact power modifiers
+    def sample(a, b, c="NONE", d="NONE"):
+        mon(0, "CHARMANDER", a)
+        mon(1, "SQUIRTLE", c)
+        innate("CHARMANDER", b)
+        innate("SQUIRTLE", d)
+        return damage("TACKLE"), call(
+            "CalculateMoveDamage", M("TACKLE"), 0, 1, 0, 0, 0, 0, 0
+        )
+
+    samples = [
+        sample(*x)
+        for x in [
+            ("NONE", "NONE"),
+            ("TECHNICIAN", "NONE"),
+            ("NONE", "TOUGH_CLAWS"),
+            ("TECHNICIAN", "TOUGH_CLAWS"),
+            ("TECHNICIAN", "TECHNICIAN"),
+            ("NONE", "NONE", "NONE", "FUR_COAT"),
+            ("NONE", "NONE", "MULTISCALE", "FUR_COAT"),
+        ]
+    ]
+    print("power and defence AI/live", samples)
+    assert all(u == v for u, v in samples)
+    assert (
+        samples[3] > max(samples[1:3])
+        and samples[1] == samples[4]
+        and samples[6] < samples[5] < samples[0]
+    )
+    init()
+    mon(0, "GLACEON", "SNOW_CLOAK")
+    w("gBattleWeather", 1 << 12, 2)
+    assert call("GetBattlerTotalSpeedStatArgs", 0, A("SNOW_CLOAK"), 0) == 200
+    print("snow speed", call("GetBattlerTotalSpeedStatArgs", 0, A("SNOW_CLOAK"), 0))
+    innate("GLACEON", "PRANKSTER")
+    print("priority", call("GetMovePriority", 0, M("GROWL")))
+    assert call("GetMovePriority", 0, M("GROWL")) == 1
+    init()
+    innate("SQUIRTLE", "WATER_VEIL")
+    assert call("CanBeBurned", 1) == 0
+    innate("SQUIRTLE", "LIMBER")
+    assert call("CanBeParalyzed", 1) == 0 and call("CanBeBurned", 1) == 1
+    print("status immunities OK")
+    init()
+    mon(0, "TYRANITAR", "SAND_STREAM")
+    print(
+        "entry1",
+        call("AbilityBattleEffects", 0, 0, 0, 0, 0),
+        abilities.get(r("gLastUsedAbility", 2)),
+        r("gBattleWeather", 2),
+    )
+    print(
+        "entry2",
+        call("AbilityBattleEffects", 0, 0, 0, 0, 0),
+        abilities.get(r("gLastUsedAbility", 2)),
+    )
+    print(
+        "entry3",
+        call("AbilityBattleEffects", 0, 0, 0, 0, 0),
+        abilities.get(r("gLastUsedAbility", 2)),
+    )
+    init()
+    p = sym["gPlayerParty"]
+    w(p + 12, S("CHARMANDER"), 2)
+    print("summary", call("GetMonData2", p, 78), call("GetMonData2", p, 79))
+    assert call("GetMonData2", p, 79) == A("TOUGH_CLAWS")
+    w(p + 10, A("BEAST_BOOST") + 3, 2)
+    assert call("GetMonData2", p, 78) == A("BEAST_BOOST") and call(
+        "GetMonData2", p, 79
+    ) == A("TOUGH_CLAWS")
+    w(p + 10, A("TOUGH_CLAWS") + 3, 2)
+    assert call("GetMonData2", p, 79) == 0
+    print("custom primary and duplicate summary passed")
+
+ss = 0x2006820
+cb = 0x2006C20
+
+
+def setup(a, b, i=0):
+    init()
+    mon(i, "SQUIRTLE", a)
+    innate("SQUIRTLE", b)
+
+
+def event(kind, i=0):
+    return call("AbilityBattleEffects", kind, i, 0, 0, 0)
+
+
+for a, b in [
+    ("DRIZZLE", "DROUGHT"),
+    ("SAND_STREAM", "SNOW_WARNING"),
+    ("GRASSY_SURGE", "ELECTRIC_SURGE"),
+    ("ORICHALCUM_PULSE", "DRIZZLE"),
+    ("DROUGHT", "SAND_STREAM"),
+    ("DRIZZLE", "DRIZZLE"),
+]:
+    for x, y in [(a, b), (b, a)]:
+        setup(x, y)
+        results = []
+        for j in range(10):
+            e = event(0)
+            if e:
+                results.append(
+                    (
+                        e,
+                        abilities[r("gLastUsedAbility", 2)],
+                        r("gBattleWeather", 2),
+                        r("gFieldStatuses", 4),
+                        r(ss),
+                        r(cb),
+                    )
+                )
+        print(x, y, results)
+        assert (
+            len(results) == 1
+            and results[0][1]
+            == next(
+                t
+                for t in (
+                    "ORICHALCUM_PULSE",
+                    "DRIZZLE",
+                    "DROUGHT",
+                    "SNOW_WARNING",
+                    "SAND_STREAM",
+                    "ELECTRIC_SURGE",
+                    "GRASSY_SURGE",
+                )
+                if t in (a, b)
+            )
+            and results[0][-2:] == (1, 1)
+        )
+
+
+def script():
+    high = 0
+    for j in range(100):
+        pc = r("gBattlescriptCurrInstr", 4)
+        high = max(high, r(ss))
+        if pc == 0:
+            return high
+        op = r(pc)
+        w("gBattleControllerExecFlags", 0, 4)
+        if pc == sym["BattleScript_AbilityPopUp"]:
+            call("Cmd_return")
+        elif op in [0x12, 0x39, 0x45]:
+            w("gBattlescriptCurrInstr", pc + (7 if op == 0x45 else 3), 4)
+        else:
+            sym["op"] = r("gBattleScriptingCommandsTable", 4, 4 * op)
+            call("op")
+    raise ValueError("timeout", hex(pc), hex(op))
+
+
+def stat(i):
+    return r("gBattleMons", 1, 96 + 24 + i)
+
+
+for x, y in [
+    ("DEFIANT", "WEAK_ARMOR"),
+    ("WEAK_ARMOR", "DEFIANT"),
+    ("DEFIANT", "COMPETITIVE"),
+    ("COMPETITIVE", "DEFIANT"),
+]:
+    setup(x, y, 1)
+    if "WEAK_ARMOR" in [x, y]:
+        w("gSpecialStatuses", 1, 4, 24 + 4)
+        e = event(5, 1) if x == "WEAK_ARMOR" else call("RunInnateEffect", 5, 1)
+        assert e and r(ss) == 1
+        peak = script()
+        print(x, y, "self", stat(1), stat(2), stat(3), r(ss), peak)
+        assert (stat(1), stat(2), stat(3), r(ss)) == (6, 5, 8, 0)
+    call("ChangeStatBuffs", 0xFFFFFF88, 2, 1, 0)
+    for j in range(100):
+        call("PrepareStringBattle", 216, 1)
+    assert r(ss) == 1
+    peak = script()
+    print(x, y, "foe", stat(1), stat(4), r(ss), peak)
+    assert (
+        stat(1) == 8 and stat(4) == (6 if "WEAK_ARMOR" in (x, y) else 8) and r(ss) == 0
+    )
+for m, n in [(6, 0), (7, 7), (8, 0), (0, 8)]:
+    setup("BLAZE", "DRIZZLE")
+    w(ss, m)
+    w(cb, n)
+    assert event(0) == 0 and not r("gBattleWeather", 2) and r(ss) == m and r(cb) == n
+    setup("BLAZE", "DEFIANT", 1)
+    w(ss, m)
+    w(cb, n)
+    call("PrepareStringBattle", 216, 1)
+    assert r(ss) == m and r(cb) == n
+print("near capacity guards passed")
+setup("BLAZE", "OPPORTUNIST")
+mon(1, "CHARMANDER", "OPPORTUNIST")
+call("ChangeStatBuffs", 8, 1, 1, 0)
+assert event(18) == 1
+w("gBattlerTarget", 0)
+call("ChangeStatBuffs", 8, 1, 1, 0)
+assert event(18) == 0
+print("Opportunist no rebound")
+
+init()
+call("InitHeap", 0x2019000, 0x10000)
+for dex in (11, 10):
+    call("RoguePokedex_SetDexVariant", dex)
+    print(
+        "dex",
+        call("RoguePokedex_GetDexVariant"),
+        [call("Query_IsSpeciesEnabledForceDexChecking", i) for i in [646, 1104, 1105]],
+    )
+    pool = set()
+    for j in range(64):
+        pool.add(call("SelectLegendarySpecies", 2))
+    print(pool)
+    assert (pool & {646, 1104, 1105}) == ({1104, 1105} if dex == 11 else {646})
+# Two opposing Opportunists in a double battle should each get one script.
+init()
+w("gBattlersCount", 4)
+w("gBattleTypeFlags", 1, 4)
+mon(2, "BULBASAUR", "OPPORTUNIST")
+mon(3, "MEW", "OPPORTUNIST")
+innate("CHARMANDER", "OPPORTUNIST")
+innate("SQUIRTLE", "OPPORTUNIST")
+call("ChangeStatBuffs", 8, 1, 1, 0)
+assert [event(18) for _ in range(4)] == [1, 1, 0, 0]
+assert r(ss) == 2 and r(cb) == 2
+print("Doubles Opportunist queue exhausted")
+
+# Entry conflicts across different groups may run both. Repeated polls must settle.
+for first, second in [("DRIZZLE", "ELECTRIC_SURGE"), ("ELECTRIC_SURGE", "DRIZZLE")]:
+    setup(first, second)
+    assert [event(0) for _ in range(12)] == [1, 1] + [0] * 10
+    assert r("gBattleWeather", 2) == 1 and r("gFieldStatuses", 4) & 256
+    assert (r(ss), r(cb)) == (2, 2)
+print("Weather and terrain together")
+
+# A full stat cannot trigger another successful boost. Disable Trace in slot two.
+setup("DEFIANT", "COMPETITIVE", 1)
+w("gBattleMons", 12, 1, 96 + 25)
+w("gBattleMons", 12, 1, 96 + 28)
+call("PrepareStringBattle", 216, 1)
+assert r(ss) == 0
+innate("SQUIRTLE", "TRACE")
+assert call("GetBattlerInnate", 1) == 0
+print("Stat caps and Trace exclusion")
+
+print("All checks passed.")

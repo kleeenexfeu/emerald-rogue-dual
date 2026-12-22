@@ -247,7 +247,7 @@ static bool8 ShouldSwitchIfWonderGuard(u32 battler)
 
     opposingPosition = BATTLE_OPPOSITE(GetBattlerPosition(battler));
 
-    if (GetBattlerAbility(GetBattlerAtPosition(opposingPosition)) != ABILITY_WONDER_GUARD)
+    if (!BattlerHasTrait(GetBattlerAtPosition(opposingPosition), ABILITY_WONDER_GUARD))
         return FALSE;
 
     // Check if Pokemon has a super effective move.
@@ -509,10 +509,10 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
 
             //Check if Active Pokemon evasion boosted and might be able to dodge until awake
             if (gBattleMons[battler].statStages[STAT_EVASION] > (DEFAULT_STAT_STAGE + 3)
-                && AI_DATA->abilities[opposingBattler] != ABILITY_UNAWARE
-                && AI_DATA->abilities[opposingBattler] != ABILITY_KEEN_EYE
-                && AI_DATA->abilities[opposingBattler] != ABILITY_MINDS_EYE
-                && (B_ILLUMINATE_EFFECT >= GEN_9 && AI_DATA->abilities[opposingBattler] != ABILITY_ILLUMINATE)
+                && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_UNAWARE)
+                && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_KEEN_EYE)
+                && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_MINDS_EYE)
+                && (B_ILLUMINATE_EFFECT >= GEN_9 && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_ILLUMINATE))
                 && !(gBattleMons[battler].status2 & STATUS2_FORESIGHT)
                 && !(gStatuses3[battler] & STATUS3_MIRACLE_EYED))
                 switchMon = FALSE;

@@ -3359,6 +3359,8 @@ void CreateAbilityPopUp(u8 battlerId, u32 ability, bool32 isDoubleBattle)
 
     if (gBattleScripting.abilityPopupOverwrite != 0)
         ability = gBattleScripting.abilityPopupOverwrite;
+    else if (gLastUsedAbility && gLastUsedAbility == GetSpeciesInnate(gBattleMons[battlerId].species))
+        ability = gLastUsedAbility;
 
     if (!gBattleStruct->activeAbilityPopUps)
     {

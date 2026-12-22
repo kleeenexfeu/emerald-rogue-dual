@@ -148,6 +148,16 @@ bool32 TryPrimalReversion(u32 battler);
 bool32 IsNeutralizingGasOnField(void);
 bool32 IsMoldBreakerTypeAbility(u32 ability);
 u32 GetBattlerAbility(u32 battler);
+u32 GetBattlerInnate(u32 battler);
+bool32 BattlerHasTrait(u32 battler, u32 ability);
+bool32 HasTraitWithAbility(u32 battler, u32 primary, u32 ability);
+u32 RunInnateEffect(u32 caseID, u32 battler);
+
+// Use the supplied primary (possibly an AI estimate) and the known species trait.
+// The switch body runs once per distinct active trait. A break exits its switch.
+#define FOR_EACH_TRAIT(battlerId, primaryId) \
+    for (u32 traitSlot = 0, traitId = (primaryId); traitSlot < 2; ++traitSlot) \
+        if (traitSlot == 0 || (traitId = GetBattlerInnate(battlerId)) != ABILITY_NONE)
 u32 IsAbilityOnSide(u32 battler, u32 ability);
 u32 IsAbilityOnOpposingSide(u32 battler, u32 ability);
 u32 IsAbilityOnField(u32 ability);
