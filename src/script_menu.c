@@ -1041,8 +1041,9 @@ static void PrintUniqueMonInfoToWindow(u8 windowId)
 void ScriptMenu_DisplayUniqueMonInfo()
 {
     u8 taskId;
-    u8 windowId = CreateWindowFromRectWithBaseBlockOffset(9, 0, 17, 12, 8 * 8);
-    // uniques window is a little bigger for further customization in the future
+    // Bill's Lab portrait (x=2, width=8) occupies columns 2-11 with its frame.
+    // 15 inner tiles fit the longest labeled ability (117 px plus 2 px inset).
+    u8 windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, 15, 12, 8 * 8);
 
     PrintUniqueMonInfoToWindow(windowId);
 
