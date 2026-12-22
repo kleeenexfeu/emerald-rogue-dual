@@ -792,7 +792,7 @@ static bool8 HandleStartMenuInput(void)
 
         sBufferedAButton = FALSE;
 
-        if(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_POKEMON && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) == SPECIES_NONE)
+        if(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_POKEMON && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
         {
             PlaySE(SE_FAILURE);
         }
@@ -859,7 +859,7 @@ static bool8 StartMenuPokemonCallback(void)
 {
     if (!gPaletteFade.active)
     {
-        if(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) == SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
         {
             PlaySE(SE_FAILURE);
             return FALSE;

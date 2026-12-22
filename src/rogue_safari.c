@@ -55,8 +55,8 @@ static void PushBoxMonInternal(struct BoxPokemon* monToCopy, bool32 isLowPriorit
     }
     else
     {
-        u8 metLevel = GetBoxMonData(monToCopy, MON_DATA_MET_LEVEL);
-        u8 currentLevel = GetBoxMonData(monToCopy, MON_DATA_LEVEL);
+        u8 metLevel = GetBoxMonData(monToCopy, MON_DATA_MET_LEVEL, NULL);
+        u8 currentLevel = GetBoxMonData(monToCopy, MON_DATA_LEVEL, NULL);
         u8 levelsGained = currentLevel - metLevel;
 
         // For each 5 levels we raise priority by 2
@@ -284,7 +284,7 @@ struct RogueSafariMon* RogueSafari_GetPendingBattleMon()
 static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
 {
     u8 i;
-    u16 species = GetBoxMonData(mon, MON_DATA_SPECIES);
+    u16 species = GetBoxMonData(mon, MON_DATA_SPECIES, NULL);
 
     u8 startIndex = RoguePokedex_IsSpeciesLegendary(species) ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;
     u8 endIndex = RoguePokedex_IsSpeciesLegendary(species) ? (ROGUE_SAFARI_TOTAL_MONS - 1) : ROGUE_SAFARI_LEGENDS_START_INDEX - 1;

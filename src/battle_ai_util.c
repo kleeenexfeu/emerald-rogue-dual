@@ -2543,22 +2543,22 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
     struct Pokemon *mon = GetPartyBattlerPartyData(currBattler, switchBattler);
     u32 ability = GetMonAbility(mon);   // we know our own party data
     u32 holdEffect;
-    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u32 flags = gSideStatuses[GetBattlerSide(currBattler)] & (SIDE_STATUS_SPIKES | SIDE_STATUS_STEALTH_ROCK | SIDE_STATUS_STICKY_WEB | SIDE_STATUS_TOXIC_SPIKES);
     s32 hazardDamage = 0;
     u32 type1 = gSpeciesInfo[species].types[0];
     u32 type2 = gSpeciesInfo[species].types[1];
-    u32 maxHp = GetMonData(mon, MON_DATA_MAX_HP);
+    u32 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
 
     if (flags == 0)
         return FALSE;
 
-    if ((ability == ABILITY_MAGIC_GUARD || GetMonData(mon, MON_DATA_ABILITY_2) == ABILITY_MAGIC_GUARD))
+    if ((ability == ABILITY_MAGIC_GUARD || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ABILITY_MAGIC_GUARD))
         return FALSE;
-    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || (ability == ABILITY_KLUTZ || GetMonData(mon, MON_DATA_ABILITY_2) == ABILITY_KLUTZ))
+    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || (ability == ABILITY_KLUTZ || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ABILITY_KLUTZ))
         holdEffect = HOLD_EFFECT_NONE;
     else
-        holdEffect = gItems[GetMonData(mon, MON_DATA_HELD_ITEM)].holdEffect;
+        holdEffect = gItems[GetMonData(mon, MON_DATA_HELD_ITEM, NULL)].holdEffect;
     if (holdEffect == HOLD_EFFECT_HEAVY_DUTY_BOOTS)
         return FALSE;
 
@@ -2566,7 +2566,7 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
         hazardDamage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, type1, type2, maxHp);
 
     if (flags & SIDE_STATUS_SPIKES && ((type1 != TYPE_FLYING && type2 != TYPE_FLYING
-        && ability != ABILITY_LEVITATE && GetMonData(mon, MON_DATA_ABILITY_2) != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
+        && ability != ABILITY_LEVITATE && GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
         || holdEffect == HOLD_EFFECT_IRON_BALL || gFieldStatuses & STATUS_FIELD_GRAVITY))
     {
         s32 spikesDmg = maxHp / ((5 - gSideTimers[GetBattlerSide(currBattler)].spikesAmount) * 2);
@@ -2575,7 +2575,7 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
         hazardDamage += spikesDmg;
     }
 
-    if (hazardDamage >= GetMonData(mon, MON_DATA_HP))
+    if (hazardDamage >= GetMonData(mon, MON_DATA_HP, NULL))
         return TRUE;
     return FALSE;
 }
@@ -3067,7 +3067,7 @@ bool32 AnyPartyMemberStatused(u32 battlerId, bool32 checkSoundproof)
         if (checkSoundproof && GetMonAbility(&party[i]) == ABILITY_SOUNDPROOF)
             continue;
 
-        if (GetMonData(&party[i], MON_DATA_STATUS) != STATUS1_NONE)
+        if (GetMonData(&party[i], MON_DATA_STATUS, NULL) != STATUS1_NONE)
             return TRUE;
     }
 
@@ -3330,8 +3330,8 @@ bool32 ShouldUseWishAromatherapy(u32 battlerAtk, u32 battlerDef, u32 move)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        u32 currHp = GetMonData(&party[i], MON_DATA_HP);
-        u32 maxHp = GetMonData(&party[i], MON_DATA_MAX_HP);
+        u32 currHp = GetMonData(&party[i], MON_DATA_HP, NULL);
+        u32 maxHp = GetMonData(&party[i], MON_DATA_MAX_HP, NULL);
 
         if (!GetMonData(&party[i], MON_DATA_IS_EGG, NULL) && currHp > 0)
         {
@@ -3432,9 +3432,9 @@ s32 CountUsablePartyMons(u32 battlerId)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         if (i != battlerOnField1 && i != battlerOnField2
-         && GetMonData(&party[i], MON_DATA_HP) != 0
-         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG) != SPECIES_NONE
-         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG) != SPECIES_EGG)
+         && GetMonData(&party[i], MON_DATA_HP, NULL) != 0
+         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL) != SPECIES_NONE
+         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL) != SPECIES_EGG)
         {
             ret++;
         }
@@ -3456,10 +3456,10 @@ bool32 IsPartyFullyHealedExceptBattler(u32 battlerId)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         if (i != gBattlerPartyIndexes[battlerId]
-         && GetMonData(&party[i], MON_DATA_HP) != 0
-         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG) != SPECIES_NONE
-         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG) != SPECIES_EGG
-         && GetMonData(&party[i], MON_DATA_HP) < GetMonData(&party[i], MON_DATA_MAX_HP))
+         && GetMonData(&party[i], MON_DATA_HP, NULL) != 0
+         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL) != SPECIES_NONE
+         && GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL) != SPECIES_EGG
+         && GetMonData(&party[i], MON_DATA_HP, NULL) < GetMonData(&party[i], MON_DATA_MAX_HP, NULL))
             return FALSE;
     }
     return TRUE;

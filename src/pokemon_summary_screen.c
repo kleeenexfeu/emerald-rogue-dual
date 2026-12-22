@@ -1685,80 +1685,80 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
     switch (sMonSummaryScreen->switchCounter)
     {
     case 0:
-        sum->species = GetMonData(mon, MON_DATA_SPECIES);
-        sum->species2 = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
-        sum->isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
-        sum->genderFlag = GetMonData(mon, MON_DATA_GENDER_FLAG);
-        sum->exp = GetMonData(mon, MON_DATA_EXP);
-        sum->level = GetMonData(mon, MON_DATA_LEVEL);
-        sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
-        sum->item = GetMonData(mon, MON_DATA_HELD_ITEM);
-        sum->pid = GetMonData(mon, MON_DATA_PERSONALITY);
+        sum->species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+        sum->species2 = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+        sum->isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
+        sum->genderFlag = GetMonData(mon, MON_DATA_GENDER_FLAG, NULL);
+        sum->exp = GetMonData(mon, MON_DATA_EXP, NULL);
+        sum->level = GetMonData(mon, MON_DATA_LEVEL, NULL);
+        sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
+        sum->item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
+        sum->pid = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
         sum->hiddenPowerType = CalcMonHiddenPowerType(mon);
-        sum->isEgg = GetMonData(mon, MON_DATA_IS_EGG);
+        sum->isEgg = GetMonData(mon, MON_DATA_IS_EGG, NULL);
         break;
     case 1:
         for (i = 0; i < MAX_MON_MOVES; i++)
         {
-            sum->moves[i] = GetMonData(mon, MON_DATA_MOVE1+i);
-            sum->pp[i] = GetMonData(mon, MON_DATA_PP1+i);
+            sum->moves[i] = GetMonData(mon, MON_DATA_MOVE1+i, NULL);
+            sum->pp[i] = GetMonData(mon, MON_DATA_PP1+i, NULL);
         }
-        sum->ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
+        sum->ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES, NULL);
         break;
     case 2:
         if (sMonSummaryScreen->monList.mons == gPlayerParty || sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->handleDeoxys == TRUE)
         {
             sum->nature = GetNature(mon);
-            sum->currentHP = GetMonData(mon, MON_DATA_HP);
-            sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
-            sum->atk = GetMonData(mon, MON_DATA_ATK);
-            sum->def = GetMonData(mon, MON_DATA_DEF);
-            sum->spatk = GetMonData(mon, MON_DATA_SPATK);
-            sum->spdef = GetMonData(mon, MON_DATA_SPDEF);
-            sum->speed = GetMonData(mon, MON_DATA_SPEED);
+            sum->currentHP = GetMonData(mon, MON_DATA_HP, NULL);
+            sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+            sum->atk = GetMonData(mon, MON_DATA_ATK, NULL);
+            sum->def = GetMonData(mon, MON_DATA_DEF, NULL);
+            sum->spatk = GetMonData(mon, MON_DATA_SPATK, NULL);
+            sum->spdef = GetMonData(mon, MON_DATA_SPDEF, NULL);
+            sum->speed = GetMonData(mon, MON_DATA_SPEED, NULL);
         }
         else
         {
             sum->nature = GetNature(mon);
-            sum->currentHP = GetMonData(mon, MON_DATA_HP);
-            sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
-            sum->atk = GetMonData(mon, MON_DATA_ATK2);
-            sum->def = GetMonData(mon, MON_DATA_DEF2);
-            sum->spatk = GetMonData(mon, MON_DATA_SPATK2);
-            sum->spdef = GetMonData(mon, MON_DATA_SPDEF2);
-            sum->speed = GetMonData(mon, MON_DATA_SPEED2);
+            sum->currentHP = GetMonData(mon, MON_DATA_HP, NULL);
+            sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+            sum->atk = GetMonData(mon, MON_DATA_ATK2, NULL);
+            sum->def = GetMonData(mon, MON_DATA_DEF2, NULL);
+            sum->spatk = GetMonData(mon, MON_DATA_SPATK2, NULL);
+            sum->spdef = GetMonData(mon, MON_DATA_SPDEF2, NULL);
+            sum->speed = GetMonData(mon, MON_DATA_SPEED2, NULL);
         }
 
-        sum->HPIV = GetMonData(mon, MON_DATA_HP_IV);
-        sum->atkIV = GetMonData(mon, MON_DATA_ATK_IV);
-        sum->defIV = GetMonData(mon, MON_DATA_DEF_IV);
-        sum->spatkIV = GetMonData(mon, MON_DATA_SPATK_IV);
-        sum->spdefIV = GetMonData(mon, MON_DATA_SPDEF_IV);
-        sum->speedIV = GetMonData(mon, MON_DATA_SPEED_IV);
+        sum->HPIV = GetMonData(mon, MON_DATA_HP_IV, NULL);
+        sum->atkIV = GetMonData(mon, MON_DATA_ATK_IV, NULL);
+        sum->defIV = GetMonData(mon, MON_DATA_DEF_IV, NULL);
+        sum->spatkIV = GetMonData(mon, MON_DATA_SPATK_IV, NULL);
+        sum->spdefIV = GetMonData(mon, MON_DATA_SPDEF_IV, NULL);
+        sum->speedIV = GetMonData(mon, MON_DATA_SPEED_IV, NULL);
 
-        sum->HPEV = GetMonData(mon, MON_DATA_HP_EV);
-        sum->atkEV = GetMonData(mon, MON_DATA_ATK_EV);
-        sum->defEV = GetMonData(mon, MON_DATA_DEF_EV);
-        sum->spatkEV = GetMonData(mon, MON_DATA_SPATK_EV);
-        sum->spdefEV = GetMonData(mon, MON_DATA_SPDEF_EV);
-        sum->speedEV = GetMonData(mon, MON_DATA_SPEED_EV);
+        sum->HPEV = GetMonData(mon, MON_DATA_HP_EV, NULL);
+        sum->atkEV = GetMonData(mon, MON_DATA_ATK_EV, NULL);
+        sum->defEV = GetMonData(mon, MON_DATA_DEF_EV, NULL);
+        sum->spatkEV = GetMonData(mon, MON_DATA_SPATK_EV, NULL);
+        sum->spdefEV = GetMonData(mon, MON_DATA_SPDEF_EV, NULL);
+        sum->speedEV = GetMonData(mon, MON_DATA_SPEED_EV, NULL);
         break;
     case 3:
         GetMonData(mon, MON_DATA_OT_NAME, sum->OTName);
-        ConvertInternationalString(sum->OTName, GetMonData(mon, MON_DATA_LANGUAGE));
+        ConvertInternationalString(sum->OTName, GetMonData(mon, MON_DATA_LANGUAGE, NULL));
         sum->ailment = GetMonAilment(mon);
-        sum->OTGender = GetMonData(mon, MON_DATA_OT_GENDER);
-        sum->OTID = GetMonData(mon, MON_DATA_OT_ID);
-        sum->metLocation = GetMonData(mon, MON_DATA_MET_LOCATION);
-        sum->metLevel = GetMonData(mon, MON_DATA_MET_LEVEL);
-        sum->metGame = GetMonData(mon, MON_DATA_MET_GAME);
-        sum->friendship = GetMonData(mon, MON_DATA_FRIENDSHIP);
+        sum->OTGender = GetMonData(mon, MON_DATA_OT_GENDER, NULL);
+        sum->OTID = GetMonData(mon, MON_DATA_OT_ID, NULL);
+        sum->metLocation = GetMonData(mon, MON_DATA_MET_LOCATION, NULL);
+        sum->metLevel = GetMonData(mon, MON_DATA_MET_LEVEL, NULL);
+        sum->metGame = GetMonData(mon, MON_DATA_MET_GAME, NULL);
+        sum->friendship = GetMonData(mon, MON_DATA_FRIENDSHIP, NULL);
         sum->affection = GetMonAffectionHearts(mon);
         break;
     default:
-        sum->ribbonCount = GetMonData(mon, MON_DATA_RIBBON_COUNT);
-        sum->teraType = GetMonData(mon, MON_DATA_TERA_TYPE);
-        sum->gigatamaxFactor = GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR);
+        sum->ribbonCount = GetMonData(mon, MON_DATA_RIBBON_COUNT, NULL);
+        sum->teraType = GetMonData(mon, MON_DATA_TERA_TYPE, NULL);
+        sum->gigatamaxFactor = GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, NULL);
         return TRUE;
     }
     sMonSummaryScreen->switchCounter++;
@@ -2037,7 +2037,7 @@ static s8 AdvanceMonIndex(s8 delta)
             index += delta;
             if (index < 0 || index > sMonSummaryScreen->maxMonIndex)
                 return -1;
-        } while (GetMonData(&mon[index], MON_DATA_IS_EGG));
+        } while (GetMonData(&mon[index], MON_DATA_IS_EGG, NULL));
         return index;
     }
 }
@@ -2072,9 +2072,9 @@ static s8 AdvanceMultiBattleMonIndex(s8 delta)
 
 static bool8 IsValidToViewInMulti(struct Pokemon *mon)
 {
-    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
         return FALSE;
-    else if (sMonSummaryScreen->curMonIndex != 0 || !GetMonData(mon, MON_DATA_IS_EGG))
+    else if (sMonSummaryScreen->curMonIndex != 0 || !GetMonData(mon, MON_DATA_IS_EGG, NULL))
         return TRUE;
     else
         return FALSE;
@@ -4592,7 +4592,7 @@ static void CreateMonMarkingsSprite(struct Pokemon *mon)
     sMonSummaryScreen->markingsSprite = sprite;
     if (sprite != NULL)
     {
-        StartSpriteAnim(sprite, GetMonData(mon, MON_DATA_MARKINGS));
+        StartSpriteAnim(sprite, GetMonData(mon, MON_DATA_MARKINGS, NULL));
         sMonSummaryScreen->markingsSprite->x = 60;
         sMonSummaryScreen->markingsSprite->y = 26;
         sMonSummaryScreen->markingsSprite->oam.priority = 1;
@@ -4608,7 +4608,7 @@ static void RemoveAndCreateMonMarkingsSprite(struct Pokemon *mon)
 
 static void CreateCaughtBallSprite(struct Pokemon *mon)
 {
-    u8 ball = ItemIdToBallId(GetMonData(mon, MON_DATA_POKEBALL));
+    u8 ball = ItemIdToBallId(GetMonData(mon, MON_DATA_POKEBALL, NULL));
 
     LoadBallGfx(ball);
     sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL] = CreateSprite(&gBallSpriteTemplates[ball], 16, 136, 0);

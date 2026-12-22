@@ -726,16 +726,16 @@ static bool8 LoadMonAndSceneGfx(struct Pokemon *mon)
     {
     case 0:
         // Load mon gfx
-        species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
-        personality = GetMonData(mon, MON_DATA_PERSONALITY);
+        species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+        personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
         gender = GetMonGender(mon);
         HandleLoadSpecialPokePic(TRUE, gMonSpritesGfxPtr->sprites.ptr[B_POSITION_OPPONENT_LEFT], species, personality, gender);
         sPokeblockFeed->loadGfxState++;
         break;
     case 1:
         // Load mon palette
-        species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
-        isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+        species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+        isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
         gender = GetMonGender(mon);
         LoadCompressedSpritePaletteWithTag(GetMonSpritePalFromSpecies(species, gender, isShiny), species);
         SetMultiuseSpriteTemplateToPokemon(species, B_POSITION_OPPONENT_LEFT);
@@ -887,7 +887,7 @@ static void Task_FadeOutPokeblockFeed(u8 taskId)
 
 static u8 CreateMonSprite(struct Pokemon *mon)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
     u8 spriteId = CreateSprite(&gMultiuseSpriteTemplate, MON_X, MON_Y, 2);
 
     sPokeblockFeed->species = species;

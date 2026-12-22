@@ -617,10 +617,10 @@ static void InitLinkBtlControllers(void)
 
 bool32 IsValidForBattle(struct Pokemon *mon)
 {
-    u32 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
+    u32 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
     return (species != SPECIES_NONE && species != SPECIES_EGG
-             && GetMonData(mon, MON_DATA_HP) != 0
-             && GetMonData(mon, MON_DATA_IS_EGG) == FALSE);
+             && GetMonData(mon, MON_DATA_HP, NULL) != 0
+             && GetMonData(mon, MON_DATA_IS_EGG, NULL) == FALSE);
 }
 
 static void SetBattlePartyIds(void)
@@ -1645,38 +1645,38 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
     switch (gBattleResources->bufferA[battler][1])
     {
     case REQUEST_ALL_BATTLE:
-        battleMon.species = GetMonData(&party[monId], MON_DATA_SPECIES);
-        battleMon.item = GetMonData(&party[monId], MON_DATA_HELD_ITEM);
+        battleMon.species = GetMonData(&party[monId], MON_DATA_SPECIES, NULL);
+        battleMon.item = GetMonData(&party[monId], MON_DATA_HELD_ITEM, NULL);
         for (size = 0; size < MAX_MON_MOVES; size++)
         {
-            battleMon.moves[size] = GetMonData(&party[monId], MON_DATA_MOVE1 + size);
-            battleMon.pp[size] = GetMonData(&party[monId], MON_DATA_PP1 + size);
+            battleMon.moves[size] = GetMonData(&party[monId], MON_DATA_MOVE1 + size, NULL);
+            battleMon.pp[size] = GetMonData(&party[monId], MON_DATA_PP1 + size, NULL);
         }
-        battleMon.ppBonuses = GetMonData(&party[monId], MON_DATA_PP_BONUSES);
-        battleMon.friendship = GetMonData(&party[monId], MON_DATA_FRIENDSHIP);
-        battleMon.experience = GetMonData(&party[monId], MON_DATA_EXP);
-        battleMon.hpIV = GetMonData(&party[monId], MON_DATA_HP_IV);
-        battleMon.attackIV = GetMonData(&party[monId], MON_DATA_ATK_IV);
-        battleMon.defenseIV = GetMonData(&party[monId], MON_DATA_DEF_IV);
-        battleMon.speedIV = GetMonData(&party[monId], MON_DATA_SPEED_IV);
-        battleMon.spAttackIV = GetMonData(&party[monId], MON_DATA_SPATK_IV);
-        battleMon.spDefenseIV = GetMonData(&party[monId], MON_DATA_SPDEF_IV);
-        battleMon.personality = GetMonData(&party[monId], MON_DATA_PERSONALITY);
-        battleMon.status1 = GetMonData(&party[monId], MON_DATA_STATUS);
-        battleMon.level = GetMonData(&party[monId], MON_DATA_LEVEL);
-        battleMon.hp = GetMonData(&party[monId], MON_DATA_HP);
-        battleMon.maxHP = GetMonData(&party[monId], MON_DATA_MAX_HP);
-        battleMon.attack = GetMonData(&party[monId], MON_DATA_ATK);
-        battleMon.defense = GetMonData(&party[monId], MON_DATA_DEF);
-        battleMon.speed = GetMonData(&party[monId], MON_DATA_SPEED);
-        battleMon.spAttack = GetMonData(&party[monId], MON_DATA_SPATK);
-        battleMon.spDefense = GetMonData(&party[monId], MON_DATA_SPDEF);
-        battleMon.abilityNum = GetMonData(&party[monId], MON_DATA_ABILITY_NUM);
-        battleMon.innate = GetMonData(&party[monId], MON_DATA_ABILITY_2);
-        battleMon.otId = GetMonData(&party[monId], MON_DATA_OT_ID);
-        battleMon.genderFlag = GetMonData(&party[monId], MON_DATA_GENDER_FLAG);
-        battleMon.metLevel = GetMonData(&party[monId], MON_DATA_MET_LEVEL);
-        battleMon.nature = GetMonData(&party[monId], MON_DATA_NATURE);
+        battleMon.ppBonuses = GetMonData(&party[monId], MON_DATA_PP_BONUSES, NULL);
+        battleMon.friendship = GetMonData(&party[monId], MON_DATA_FRIENDSHIP, NULL);
+        battleMon.experience = GetMonData(&party[monId], MON_DATA_EXP, NULL);
+        battleMon.hpIV = GetMonData(&party[monId], MON_DATA_HP_IV, NULL);
+        battleMon.attackIV = GetMonData(&party[monId], MON_DATA_ATK_IV, NULL);
+        battleMon.defenseIV = GetMonData(&party[monId], MON_DATA_DEF_IV, NULL);
+        battleMon.speedIV = GetMonData(&party[monId], MON_DATA_SPEED_IV, NULL);
+        battleMon.spAttackIV = GetMonData(&party[monId], MON_DATA_SPATK_IV, NULL);
+        battleMon.spDefenseIV = GetMonData(&party[monId], MON_DATA_SPDEF_IV, NULL);
+        battleMon.personality = GetMonData(&party[monId], MON_DATA_PERSONALITY, NULL);
+        battleMon.status1 = GetMonData(&party[monId], MON_DATA_STATUS, NULL);
+        battleMon.level = GetMonData(&party[monId], MON_DATA_LEVEL, NULL);
+        battleMon.hp = GetMonData(&party[monId], MON_DATA_HP, NULL);
+        battleMon.maxHP = GetMonData(&party[monId], MON_DATA_MAX_HP, NULL);
+        battleMon.attack = GetMonData(&party[monId], MON_DATA_ATK, NULL);
+        battleMon.defense = GetMonData(&party[monId], MON_DATA_DEF, NULL);
+        battleMon.speed = GetMonData(&party[monId], MON_DATA_SPEED, NULL);
+        battleMon.spAttack = GetMonData(&party[monId], MON_DATA_SPATK, NULL);
+        battleMon.spDefense = GetMonData(&party[monId], MON_DATA_SPDEF, NULL);
+        battleMon.abilityNum = GetMonData(&party[monId], MON_DATA_ABILITY_NUM, NULL);
+        battleMon.innate = GetMonData(&party[monId], MON_DATA_ABILITY_2, NULL);
+        battleMon.otId = GetMonData(&party[monId], MON_DATA_OT_ID, NULL);
+        battleMon.genderFlag = GetMonData(&party[monId], MON_DATA_GENDER_FLAG, NULL);
+        battleMon.metLevel = GetMonData(&party[monId], MON_DATA_MET_LEVEL, NULL);
+        battleMon.nature = GetMonData(&party[monId], MON_DATA_NATURE, NULL);
         GetMonData(&party[monId], MON_DATA_NICKNAME, nickname);
         StringCopy_Nickname(battleMon.nickname, nickname);
         GetMonData(&party[monId], MON_DATA_OT_NAME, battleMon.otName);
@@ -1686,13 +1686,13 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
             dst[size] = src[size];
         break;
     case REQUEST_SPECIES_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_SPECIES);
+        data16 = GetMonData(&party[monId], MON_DATA_SPECIES, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_HELDITEM_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_HELD_ITEM);
+        data16 = GetMonData(&party[monId], MON_DATA_HELD_ITEM, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
@@ -1700,10 +1700,10 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
     case REQUEST_MOVES_PP_BATTLE:
         for (size = 0; size < MAX_MON_MOVES; size++)
         {
-            moveData.moves[size] = GetMonData(&party[monId], MON_DATA_MOVE1 + size);
-            moveData.pp[size] = GetMonData(&party[monId], MON_DATA_PP1 + size);
+            moveData.moves[size] = GetMonData(&party[monId], MON_DATA_MOVE1 + size, NULL);
+            moveData.pp[size] = GetMonData(&party[monId], MON_DATA_PP1 + size, NULL);
         }
-        moveData.ppBonuses = GetMonData(&party[monId], MON_DATA_PP_BONUSES);
+        moveData.ppBonuses = GetMonData(&party[monId], MON_DATA_PP_BONUSES, NULL);
         src = (u8 *)(&moveData);
         for (size = 0; size < sizeof(moveData); size++)
             dst[size] = src[size];
@@ -1712,64 +1712,64 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
     case REQUEST_MOVE2_BATTLE:
     case REQUEST_MOVE3_BATTLE:
     case REQUEST_MOVE4_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_MOVE1 + gBattleResources->bufferA[battler][1] - REQUEST_MOVE1_BATTLE);
+        data16 = GetMonData(&party[monId], MON_DATA_MOVE1 + gBattleResources->bufferA[battler][1] - REQUEST_MOVE1_BATTLE, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_PP_DATA_BATTLE:
         for (size = 0; size < MAX_MON_MOVES; size++)
-            dst[size] = GetMonData(&party[monId], MON_DATA_PP1 + size);
-        dst[size] = GetMonData(&party[monId], MON_DATA_PP_BONUSES);
+            dst[size] = GetMonData(&party[monId], MON_DATA_PP1 + size, NULL);
+        dst[size] = GetMonData(&party[monId], MON_DATA_PP_BONUSES, NULL);
         size++;
         break;
     case REQUEST_PPMOVE1_BATTLE:
     case REQUEST_PPMOVE2_BATTLE:
     case REQUEST_PPMOVE3_BATTLE:
     case REQUEST_PPMOVE4_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_PP1 + gBattleResources->bufferA[battler][1] - REQUEST_PPMOVE1_BATTLE);
+        dst[0] = GetMonData(&party[monId], MON_DATA_PP1 + gBattleResources->bufferA[battler][1] - REQUEST_PPMOVE1_BATTLE, NULL);
         size = 1;
         break;
     case REQUEST_OTID_BATTLE:
-        data32 = GetMonData(&party[monId], MON_DATA_OT_ID);
+        data32 = GetMonData(&party[monId], MON_DATA_OT_ID, NULL);
         dst[0] = (data32 & 0x000000FF);
         dst[1] = (data32 & 0x0000FF00) >> 8;
         dst[2] = (data32 & 0x00FF0000) >> 16;
         size = 3;
         break;
     case REQUEST_EXP_BATTLE:
-        data32 = GetMonData(&party[monId], MON_DATA_EXP);
+        data32 = GetMonData(&party[monId], MON_DATA_EXP, NULL);
         dst[0] = (data32 & 0x000000FF);
         dst[1] = (data32 & 0x0000FF00) >> 8;
         dst[2] = (data32 & 0x00FF0000) >> 16;
         size = 3;
         break;
     case REQUEST_HP_EV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_HP_EV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_HP_EV, NULL);
         size = 1;
         break;
     case REQUEST_ATK_EV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_ATK_EV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_ATK_EV, NULL);
         size = 1;
         break;
     case REQUEST_DEF_EV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_DEF_EV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_DEF_EV, NULL);
         size = 1;
         break;
     case REQUEST_SPEED_EV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_SPEED_EV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_SPEED_EV, NULL);
         size = 1;
         break;
     case REQUEST_SPATK_EV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_SPATK_EV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_SPATK_EV, NULL);
         size = 1;
         break;
     case REQUEST_SPDEF_EV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_SPDEF_EV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_SPDEF_EV, NULL);
         size = 1;
         break;
     case REQUEST_FRIENDSHIP_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_FRIENDSHIP);
+        dst[0] = GetMonData(&party[monId], MON_DATA_FRIENDSHIP, NULL);
         size = 1;
         break;
     case REQUEST_POKERUS_BATTLE:
@@ -1777,56 +1777,56 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
         size = 1;
         break;
     case REQUEST_MET_LOCATION_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_MET_LOCATION);
+        dst[0] = GetMonData(&party[monId], MON_DATA_MET_LOCATION, NULL);
         size = 1;
         break;
     case REQUEST_MET_LEVEL_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_MET_LEVEL);
+        dst[0] = GetMonData(&party[monId], MON_DATA_MET_LEVEL, NULL);
         size = 1;
         break;
     case REQUEST_MET_GAME_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_MET_GAME);
+        dst[0] = GetMonData(&party[monId], MON_DATA_MET_GAME, NULL);
         size = 1;
         break;
     case REQUEST_POKEBALL_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_POKEBALL);
+        dst[0] = GetMonData(&party[monId], MON_DATA_POKEBALL, NULL);
         size = 1;
         break;
     case REQUEST_ALL_IVS_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_HP_IV);
-        dst[1] = GetMonData(&party[monId], MON_DATA_ATK_IV);
-        dst[2] = GetMonData(&party[monId], MON_DATA_DEF_IV);
-        dst[3] = GetMonData(&party[monId], MON_DATA_SPEED_IV);
-        dst[4] = GetMonData(&party[monId], MON_DATA_SPATK_IV);
-        dst[5] = GetMonData(&party[monId], MON_DATA_SPDEF_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_HP_IV, NULL);
+        dst[1] = GetMonData(&party[monId], MON_DATA_ATK_IV, NULL);
+        dst[2] = GetMonData(&party[monId], MON_DATA_DEF_IV, NULL);
+        dst[3] = GetMonData(&party[monId], MON_DATA_SPEED_IV, NULL);
+        dst[4] = GetMonData(&party[monId], MON_DATA_SPATK_IV, NULL);
+        dst[5] = GetMonData(&party[monId], MON_DATA_SPDEF_IV, NULL);
         size = 6;
         break;
     case REQUEST_HP_IV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_HP_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_HP_IV, NULL);
         size = 1;
         break;
     case REQUEST_ATK_IV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_ATK_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_ATK_IV, NULL);
         size = 1;
         break;
     case REQUEST_DEF_IV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_DEF_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_DEF_IV, NULL);
         size = 1;
         break;
     case REQUEST_SPEED_IV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_SPEED_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_SPEED_IV, NULL);
         size = 1;
         break;
     case REQUEST_SPATK_IV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_SPATK_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_SPATK_IV, NULL);
         size = 1;
         break;
     case REQUEST_SPDEF_IV_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_SPDEF_IV);
+        dst[0] = GetMonData(&party[monId], MON_DATA_SPDEF_IV, NULL);
         size = 1;
         break;
     case REQUEST_PERSONALITY_BATTLE:
-        data32 = GetMonData(&party[monId], MON_DATA_PERSONALITY);
+        data32 = GetMonData(&party[monId], MON_DATA_PERSONALITY, NULL);
         dst[0] = (data32 & 0x000000FF);
         dst[1] = (data32 & 0x0000FF00) >> 8;
         dst[2] = (data32 & 0x00FF0000) >> 16;
@@ -1834,7 +1834,7 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
         size = 4;
         break;
     case REQUEST_STATUS_BATTLE:
-        data32 = GetMonData(&party[monId], MON_DATA_STATUS);
+        data32 = GetMonData(&party[monId], MON_DATA_STATUS, NULL);
         dst[0] = (data32 & 0x000000FF);
         dst[1] = (data32 & 0x0000FF00) >> 8;
         dst[2] = (data32 & 0x00FF0000) >> 16;
@@ -1842,47 +1842,47 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
         size = 4;
         break;
     case REQUEST_LEVEL_BATTLE:
-        dst[0] = GetMonData(&party[monId], MON_DATA_LEVEL);
+        dst[0] = GetMonData(&party[monId], MON_DATA_LEVEL, NULL);
         size = 1;
         break;
     case REQUEST_HP_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_HP);
+        data16 = GetMonData(&party[monId], MON_DATA_HP, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_MAX_HP_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_MAX_HP);
+        data16 = GetMonData(&party[monId], MON_DATA_MAX_HP, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_ATK_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_ATK);
+        data16 = GetMonData(&party[monId], MON_DATA_ATK, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_DEF_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_DEF);
+        data16 = GetMonData(&party[monId], MON_DATA_DEF, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_SPEED_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_SPEED);
+        data16 = GetMonData(&party[monId], MON_DATA_SPEED, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_SPATK_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_SPATK);
+        data16 = GetMonData(&party[monId], MON_DATA_SPATK, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
         break;
     case REQUEST_SPDEF_BATTLE:
-        data16 = GetMonData(&party[monId], MON_DATA_SPDEF);
+        data16 = GetMonData(&party[monId], MON_DATA_SPDEF, NULL);
         dst[0] = data16;
         dst[1] = data16 >> 8;
         size = 2;
@@ -2082,7 +2082,7 @@ void StartSendOutAnim(u32 battler, bool32 dontClearSubstituteBit)
     gBattlerPartyIndexes[battler] = gBattleResources->bufferA[battler][1];
     species = GetIllusionMonSpecies(battler);
     if (species == SPECIES_NONE)
-        species = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES);
+        species = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL);
     gBattleControllerData[battler] = CreateInvisibleSpriteWithCallback(SpriteCB_WaitForBattlerBallReleaseAnim);
     // Load sprite for opponent only, player sprite is expected to be already loaded.
     if (side == B_SIDE_OPPONENT)
@@ -2150,7 +2150,7 @@ static void Controller_FaintPlayerMon(u32 battler)
     u32 spriteId = gBattlerSpriteIds[battler];
     if (gSprites[spriteId].y + gSprites[spriteId].y2 > DISPLAY_HEIGHT)
     {
-        BattleGfxSfxDummy2(GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES));
+        BattleGfxSfxDummy2(GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL));
         FreeOamMatrix(gSprites[spriteId].oam.matrixNum);
         DestroySprite(&gSprites[spriteId]);
         SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
@@ -2399,7 +2399,7 @@ void BtlController_HandleSetRawMonData(u32 battler)
 void BtlController_HandleLoadMonSprite(u32 battler, void (*controllerCallback)(u32 battler))
 {
     struct Pokemon *party = GetBattlerParty(battler);
-    u16 species = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES);
+    u16 species = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL);
 
     BattleLoadMonSpriteGfx(&party[gBattlerPartyIndexes[battler]], battler);
     SetMultiuseSpriteTemplateToPokemon(species, GetBattlerPosition(battler));
@@ -2677,8 +2677,8 @@ void BtlController_HandleHealthBarUpdate(u32 battler, bool32 updateHpText)
 
     LoadBattleBarGfx(0);
     hpVal = gBattleResources->bufferA[battler][2] | (gBattleResources->bufferA[battler][3] << 8);
-    maxHP = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_MAX_HP);
-    curHP = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_HP);
+    maxHP = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_MAX_HP, NULL);
+    curHP = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_HP, NULL);
 
     if (hpVal != INSTANT_HP_BAR_DROP)
     {
@@ -2801,7 +2801,7 @@ void BtlController_HandleFaintingCry(u32 battler)
         pan = 25;
     }
 
-    PlayCry_ByMode(GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES), pan, CRY_MODE_FAINT);
+    PlayCry_ByMode(GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL), pan, CRY_MODE_FAINT);
     BattleControllerComplete(battler);
 }
 

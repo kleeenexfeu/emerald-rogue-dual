@@ -930,12 +930,12 @@ static void DoMoveRelearnerMain(void)
             else
             {
                 u32 startPpPerc;
-                u16 moveId = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_MOVE1 + sMoveRelearnerStruct->moveSlot);
+                u16 moveId = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_MOVE1 + sMoveRelearnerStruct->moveSlot, NULL);
 
                 // Log PP
                 if(DoesTeachingMaintainPP())
                 {
-                    startPpPerc = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_PP1 + sMoveRelearnerStruct->moveSlot);
+                    startPpPerc = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_PP1 + sMoveRelearnerStruct->moveSlot, NULL);
                     startPpPerc = (startPpPerc * 100) / (u32)gBattleMoves[moveId].pp;
                 }
 
@@ -1148,13 +1148,13 @@ static void CreateUISprites(void)
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
         {
             sMoveRelearnerStruct->partySpriteIds[i] = CreateMonIcon(
-                GetMonData(&gPlayerParty[i], MON_DATA_SPECIES), 
+                GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL), 
                 SpriteCB_MonIcon, 
                 28, 16, 0, 
-                GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY), 
+                GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL), 
                 TRUE
             );
 
@@ -1422,7 +1422,7 @@ void MoveRelearnerShowHideHearts(s32 moveId)
     
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
         {
             gSprites[sMoveRelearnerStruct->partySpriteIds[i]].invisible = (sMoveRelearnerStruct->partyMon != i);
         }

@@ -89,7 +89,7 @@ void RogueQueryScript_SetupVarsForParty(struct QueryScriptContext* context, stru
 
     for(i = 0; i < count; ++i)
     {
-        species = GetMonData(&party[i], MON_DATA_SPECIES);
+        species = GetMonData(&party[i], MON_DATA_SPECIES, NULL);
         if(species != SPECIES_NONE)
         {
             if(includeTypeCoverage)

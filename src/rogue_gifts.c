@@ -358,12 +358,12 @@ static u32 CompressedDynamicDataToCustomMonId(struct CompressedDynamicData* inDa
 
 u32 RogueGift_GetCustomMonId(struct Pokemon* mon)
 {
-    return RogueGift_GetCustomMonIdBySpecies(GetMonData(mon, MON_DATA_SPECIES), GetMonData(mon, MON_DATA_OT_ID));
+    return RogueGift_GetCustomMonIdBySpecies(GetMonData(mon, MON_DATA_SPECIES, NULL), GetMonData(mon, MON_DATA_OT_ID, NULL));
 }
 
 u32 RogueGift_GetCustomBoxMonId(struct BoxPokemon* mon)
 {
-    return RogueGift_GetCustomMonIdBySpecies(GetBoxMonData(mon, MON_DATA_SPECIES), GetBoxMonData(mon, MON_DATA_OT_ID));
+    return RogueGift_GetCustomMonIdBySpecies(GetBoxMonData(mon, MON_DATA_SPECIES, NULL), GetBoxMonData(mon, MON_DATA_OT_ID, NULL));
 }
 
 static u16 TransformCheckSpecies(u16 species)
@@ -685,7 +685,7 @@ void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 l
         // Fill the rest of the moves with default moves
         for(j = 0; m < MAX_MON_MOVES; ++m, ++j)
         {
-            moves[m] = GetMonData(mon, MON_DATA_MOVE1 + j);
+            moves[m] = GetMonData(mon, MON_DATA_MOVE1 + j, NULL);
         }
 
         // Give back moves

@@ -257,10 +257,10 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
     StringCopy(gStringVar2, GetSpeciesName(postEvoSpecies));
 
     // preEvo sprite
-    currSpecies = GetMonData(mon, MON_DATA_SPECIES);
-    isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+    currSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
     gender = GetMonGender(mon);
-    personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
     LoadSpecialPokePic(gMonSpritesGfxPtr->sprites.ptr[B_POSITION_OPPONENT_LEFT],
                         currSpecies,
                         personality,
@@ -321,9 +321,9 @@ static void CB2_EvolutionSceneLoadGraphics(void)
     struct Pokemon *mon = &gPlayerParty[gTasks[sEvoStructPtr->evoTaskId].tPartyId];
 
     postEvoSpecies = gTasks[sEvoStructPtr->evoTaskId].tPostEvoSpecies;
-    isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+    isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
     gender = GetMonGender(mon);
-    personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
 
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
@@ -425,8 +425,8 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
         break;
     case 4:
         {
-            u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
-            bool8 isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+            u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
+            bool8 isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
             u8 gender = GetMonGender(mon);
             LoadSpecialPokePic(gMonSpritesGfxPtr->sprites.ptr[B_POSITION_OPPONENT_RIGHT],
                                 postEvoSpecies,
@@ -486,10 +486,10 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
     gAffineAnimsDisabled = TRUE;
 
     // preEvo sprite
-    currSpecies = GetMonData(mon, MON_DATA_SPECIES);
-    isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+    currSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
     gender = GetMonGender(mon);
-    personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
 
     sEvoStructPtr = AllocZeroed(sizeof(struct EvoInfo));
     sEvoStructPtr->preEvoSpriteId = preEvoSpriteId;
@@ -595,9 +595,9 @@ static void CreateShedinja(u16 preEvoSpecies, struct Pokemon *mon)
         GetSetPokedexSpeciesFlag(evo.targetSpecies, FLAG_SET_SEEN);
         GetSetPokedexSpeciesFlag(evo.targetSpecies, FLAG_SET_CAUGHT);
 
-        if (GetMonData(shedinja, MON_DATA_SPECIES) == SPECIES_SHEDINJA
-            && GetMonData(shedinja, MON_DATA_LANGUAGE) == LANGUAGE_JAPANESE
-            && GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NINJASK)
+        if (GetMonData(shedinja, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA
+            && GetMonData(shedinja, MON_DATA_LANGUAGE, NULL) == LANGUAGE_JAPANESE
+            && GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NINJASK)
                 SetMonData(shedinja, MON_DATA_NICKNAME, sText_ShedinjaJapaneseName);
     }
 }
@@ -989,7 +989,7 @@ static void Task_EvolutionScene(u8 taskId)
                 else
                 {
                     // Selected move to forget
-                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1);
+                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1, NULL);
                     if (IsMoveHM(move))
                     {
                         // Can't forget HMs
@@ -1379,7 +1379,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
                 else
                 {
                     // Selected move to forget
-                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1);
+                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1, NULL);
                     if (IsMoveHM(move))
                     {
                         // Can't forget HMs

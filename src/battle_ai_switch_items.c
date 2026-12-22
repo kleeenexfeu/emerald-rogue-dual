@@ -281,7 +281,7 @@ static bool8 ShouldSwitchIfWonderGuard(u32 battler)
 
         for (opposingBattler = GetBattlerAtPosition(opposingPosition), j = 0; j < MAX_MON_MOVES; j++)
         {
-            move = GetMonData(&party[i], MON_DATA_MOVE1 + j);
+            move = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);
             if (move != MOVE_NONE)
             {
                 if (AI_GetTypeEffectiveness(move, battler, opposingBattler) >= UQ_4_12(2.0) && Random() % 3 < 2)
@@ -758,7 +758,7 @@ static bool8 FindMonWithFlagsAndSuperEffective(u32 battler, u16 flags, u8 modulo
         if (IsAceMon(battler, i))
             continue;
 
-        species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG);
+        species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL);
         monAbility = GetMonAbility(&party[i]);
         CalcPartyMonTypeEffectivenessMultiplier(gLastLandedMoves[battler], species, monAbility);
         if (gMoveResultFlags & flags)
@@ -767,7 +767,7 @@ static bool8 FindMonWithFlagsAndSuperEffective(u32 battler, u16 flags, u8 modulo
 
             for (j = 0; j < MAX_MON_MOVES; j++)
             {
-                move = GetMonData(&party[i], MON_DATA_MOVE1 + j);
+                move = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);
                 if (move == 0)
                     continue;
 
@@ -1158,7 +1158,7 @@ static u32 GetBestMonTypeMatchup(struct Pokemon *party, int firstId, int lastId,
         {
             if (!(gBitTable[i] & invalidMons) && !(gBitTable[i] & bits))
             {
-                u16 species = GetMonData(&party[i], MON_DATA_SPECIES);
+                u16 species = GetMonData(&party[i], MON_DATA_SPECIES, NULL);
                 uq4_12_t typeEffectiveness = UQ_4_12(1.0);
 
                 u8 atkType1 = gBattleMons[opposingBattler].type1;
@@ -1188,7 +1188,7 @@ static u32 GetBestMonTypeMatchup(struct Pokemon *party, int firstId, int lastId,
         {
             for (i = 0; i < MAX_MON_MOVES; i++)
             {
-                u32 move = GetMonData(&party[bestMonId], MON_DATA_MOVE1 + i);
+                u32 move = GetMonData(&party[bestMonId], MON_DATA_MOVE1 + i, NULL);
                 if (move != MOVE_NONE && AI_GetTypeEffectiveness(move, battler, opposingBattler) >= UQ_4_12(2.0))
                     break;
             }
@@ -1226,7 +1226,7 @@ static u32 GetBestMonDmg(struct Pokemon *party, int firstId, int lastId, u8 inva
             aiMove = AI_DATA->switchinCandidate.battleMon.moves[j];
             if (aiMove != MOVE_NONE && gBattleMoves[aiMove].power != 0)
             {
-                aiMove = GetMonData(&party[i], MON_DATA_MOVE1 + j);
+                aiMove = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);
                 dmg = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, AI_DATA->switchinCandidate.battleMon, TRUE);
                 if (bestDmg < dmg)
                 {

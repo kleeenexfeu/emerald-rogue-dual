@@ -1530,7 +1530,7 @@ bool8 RoguePlayer_HandleEasterEggOutfitUnlocks()
         // Only update if we haven't unlocked yet
         if(sOutfitUnlocks[unlockId].unlockType == OUTFIT_UNLOCK_TYPE_EASTER_EGG && !CheckOutfitUnlockIsActive(unlockId))
         {
-            u16 species = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES);
+            u16 species = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
             species = Rogue_GetEggSpecies(species);
 
             if(

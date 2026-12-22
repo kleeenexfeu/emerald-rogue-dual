@@ -409,7 +409,7 @@ static void Campaign_LowBst_RecalculateScore(void)
     // Get lowest BST
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        tempSpecies = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        tempSpecies = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
 
         if(tempSpecies != SPECIES_NONE)
         {

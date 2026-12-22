@@ -1804,7 +1804,7 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
             u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
             if (!species)
                 break;
-            if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) && MonKnowsMove(&gPlayerParty[i], moveId) == TRUE)
+            if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && MonKnowsMove(&gPlayerParty[i], moveId) == TRUE)
             {
                 gSpecialVar_Result = i;
                 gSpecialVar_0x8004 = species;
@@ -1820,7 +1820,7 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
                 u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
                 if (!species)
                     break;
-                if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) && CanMonLearnTM(&gPlayerParty[i], itemId) == TRUE)
+                if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && CanMonLearnTM(&gPlayerParty[i], itemId) == TRUE)
                 {
                     gSpecialVar_Result = i;
                     gSpecialVar_0x8004 = species;
@@ -1837,7 +1837,7 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
                 u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
                 if (!species)
                     break;
-                if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG))
+                if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))
                 {
                     gSpecialVar_Result = i;
                     gSpecialVar_0x8004 = species;

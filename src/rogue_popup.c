@@ -1198,7 +1198,7 @@ static bool8 HasTeachableMoves(struct Pokemon* mon, u8 fromLevel, u8 toLevel)
     if(fromLevel == toLevel)
         return FALSE;
 
-    species = GetMonData(mon, MON_DATA_SPECIES);
+    species = GetMonData(mon, MON_DATA_SPECIES, NULL);
 
     for (i = 0; gRoguePokemonProfiles[species].levelUpMoves[i].move != MOVE_NONE; i++)
     {
@@ -1250,7 +1250,7 @@ void Rogue_PushPopup_NextPartyNotification()
             u8 fromLvl, toLvl;
 
             fromLvl = gPlayerParty[i].rogueExtraData.lastPopupLevel;
-            toLvl = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL);
+            toLvl = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL);
 
             // Check for new moves to learn
             if(HasTeachableMoves(&gPlayerParty[i], fromLvl, toLvl))
@@ -1264,7 +1264,7 @@ void Rogue_PushPopup_NextPartyNotification()
 void Rogue_PushPopup_NewMoves(u8 slotId)
 {
     struct PopupRequest* popup = CreateNewPopup();
-    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES, NULL);
 
     popup->templateId = POPUP_COMMON_PARTY_INFO;
     popup->iconId = species;
@@ -1279,7 +1279,7 @@ void Rogue_PushPopup_NewMoves(u8 slotId)
 void Rogue_PushPopup_NewEvos(u8 slotId)
 {
     struct PopupRequest* popup = CreateNewPopup();
-    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES, NULL);
 
     popup->templateId = POPUP_COMMON_PARTY_INFO;
     popup->iconId = species;
@@ -1294,7 +1294,7 @@ void Rogue_PushPopup_NewEvos(u8 slotId)
 void Rogue_PushPopup_UnableToEvolve(u8 slotId)
 {
     struct PopupRequest* popup = CreateNewPopup();
-    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES, NULL);
 
     popup->templateId = POPUP_COMMON_POKEMON_TEXT;
     popup->iconId = species;
@@ -1308,7 +1308,7 @@ void Rogue_PushPopup_UnableToEvolve(u8 slotId)
 void Rogue_PushPopup_MonStatChange(u8 slotId, bool8 improvement)
 {
     struct PopupRequest* popup = CreateNewPopup();
-    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES, NULL);
 
     popup->templateId = POPUP_COMMON_POKEMON_TEXT;
     popup->iconId = species;
@@ -1321,7 +1321,7 @@ void Rogue_PushPopup_MonStatChange(u8 slotId, bool8 improvement)
 void Rogue_PushPopup_MonShinyChange(u8 slotId, bool8 improvement)
 {
     struct PopupRequest* popup = CreateNewPopup();
-    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES, NULL);
 
     popup->templateId = POPUP_COMMON_POKEMON_TEXT;
     popup->iconId = species;
@@ -1334,7 +1334,7 @@ void Rogue_PushPopup_MonShinyChange(u8 slotId, bool8 improvement)
 void Rogue_PushPopup_MonGenderChange(u8 slotId, u8 gender)
 {
     struct PopupRequest* popup = CreateNewPopup();
-    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slotId], MON_DATA_SPECIES, NULL);
 
     popup->templateId = POPUP_COMMON_POKEMON_TEXT;
     popup->iconId = species;

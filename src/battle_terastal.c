@@ -113,7 +113,7 @@ bool32 CanTerastallize(u32 battler)
 u32 GetBattlerTeraType(u32 battler)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[gBattlerPartyIndexes[battler]];
-    return GetMonData(mon, MON_DATA_TERA_TYPE);
+    return GetMonData(mon, MON_DATA_TERA_TYPE, NULL);
 }
 
 // Returns whether a battler is terastallized.

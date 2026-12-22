@@ -148,7 +148,7 @@ static bool8 IsValidSpeciesToRideNow(u16 species)
 
 static bool8 IsValidMonToRideNow(struct Pokemon* mon)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     return IsValidSpeciesToRideNow(species);
 }
 

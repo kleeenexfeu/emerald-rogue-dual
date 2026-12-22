@@ -1098,7 +1098,7 @@ static void PrintRecommendedMonSetToWindow(u8 windowId, struct Pokemon* mon, str
         else
         {
             StringCopyN(gStringVar1, ItemId_GetName(preset->heldItem), ITEM_NAME_LENGTH);
-            StringExpandPlaceholders(gStringVar4, GetMonData(mon, MON_DATA_HELD_ITEM) == preset->heldItem ? sText_PresetMonItem_Has : sText_PresetMonItem_Missing);
+            StringExpandPlaceholders(gStringVar4, GetMonData(mon, MON_DATA_HELD_ITEM, NULL) == preset->heldItem ? sText_PresetMonItem_Has : sText_PresetMonItem_Missing);
             AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
         }
 
@@ -1188,7 +1188,7 @@ static u32 CalculatePresetDisplayScore(struct Pokemon* mon, struct RoguePokemonC
         score += 6;
 #endif
 
-    temp = GetMonData(mon, MON_DATA_HELD_ITEM);
+    temp = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
     if(temp == preset->heldItem)
         score += 1;
 

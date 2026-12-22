@@ -1636,7 +1636,7 @@ void UpdateTrainerCardMonIconsFromParty()
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        gSaveBlock1Ptr->trainerCardSpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        gSaveBlock1Ptr->trainerCardSpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
     }
 }
 

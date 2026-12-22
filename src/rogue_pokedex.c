@@ -417,8 +417,8 @@ void Rogue_ShowPokedexForPartySlot(u8 slot)
 
     // ReturnToPartyMenuSubMenu called below
     sPokedexViewReq.view = DEX_VIEW_SPECIFIC_MON;
-    sPokedexViewReq.perView.specificMon.species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
-    sPokedexViewReq.perView.specificMon.OtId = GetMonData(&gPlayerParty[slot], MON_DATA_OT_ID);
+    sPokedexViewReq.perView.specificMon.species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL);
+    sPokedexViewReq.perView.specificMon.OtId = GetMonData(&gPlayerParty[slot], MON_DATA_OT_ID, NULL);
     sPokedexViewReq.perView.specificMon.partySlot = slot;
 }
 
@@ -3324,12 +3324,12 @@ static u16 MonStats_GetMonNeighbour(u16 currViewSpecies, s8 offset)
                     --sPokedexMenu->partySlot;
             }
         }
-        while(GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_SPECIES) == SPECIES_NONE);
+        while(GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_SPECIES, NULL) == SPECIES_NONE);
 
         sPokedexMenu->viewBaseSpecies = SPECIES_NONE; // force it here so it always suceeds
-        sPokedexMenu->viewOtId = GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_OT_ID);
+        sPokedexMenu->viewOtId = GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_OT_ID, NULL);
 
-        return GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_SPECIES);
+        return GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_SPECIES, NULL);
     }
     else
     {

@@ -22,7 +22,7 @@
 
 static bool32 IsMonValidSpecies(struct Pokemon *pokemon)
 {
-    u16 species = GetMonData(pokemon, MON_DATA_SPECIES_OR_EGG);
+    u16 species = GetMonData(pokemon, MON_DATA_SPECIES_OR_EGG, NULL);
     if (species == SPECIES_NONE || species == SPECIES_EGG)
         return FALSE;
 
@@ -36,7 +36,7 @@ static bool32 AllMonsFainted(void)
 
     for (i = 0; i < PARTY_SIZE; i++, pokemon++)
     {
-        if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP) != 0)
+        if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP, NULL) != 0)
             return FALSE;
     }
     return TRUE;
@@ -59,9 +59,9 @@ static bool32 MonFaintedFromPoison(u8 partyIdx)
 {
     struct Pokemon *pokemon = &gPlayerParty[partyIdx];
 #if OW_POISON_DAMAGE < GEN_4
-    if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP) == 0 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS)) == AILMENT_PSN)
+    if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP, NULL) == 0 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)
 #else
-    if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP) == 1 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS)) == AILMENT_PSN)
+    if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP, NULL) == 1 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)
 #endif
         return TRUE;
 
@@ -132,10 +132,10 @@ s32 DoPoisonFieldEffect(void)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES) && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS)) == AILMENT_PSN)
+        if (GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL) && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)
         {
             // Apply poison damage
-            hp = GetMonData(pokemon, MON_DATA_HP);
+            hp = GetMonData(pokemon, MON_DATA_HP, NULL);
         #if OW_POISON_DAMAGE < GEN_4
             if (hp == 0 || --hp == 0)
             {

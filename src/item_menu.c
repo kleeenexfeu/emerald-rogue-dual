@@ -3448,7 +3448,7 @@ static void PrepareTMHMMoveWindow(void)
 
 static void BlitMonSlotIconForItem(u8 windowId, u16 slot, u16 itemId)
 {
-    u16 species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL);
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
 
     if(species != SPECIES_NONE)

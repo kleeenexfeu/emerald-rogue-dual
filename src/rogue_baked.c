@@ -2034,8 +2034,8 @@ void Rogue_AppendSpeciesTypeFlags(u16 species, u32* outFlags, bool32 isMonChecke
 if (isMonCheckedFromPlayer)
 {
     // species is actually the index of the checked mon from the player party when isMonCheckedFromPlayer is true
-    *outFlags |= MON_TYPE_VAL_TO_FLAGS(GetMonData(&gPlayerParty[species], MON_DATA_TYPE1));
-    *outFlags |= MON_TYPE_VAL_TO_FLAGS(GetMonData(&gPlayerParty[species], MON_DATA_TYPE2));
+    *outFlags |= MON_TYPE_VAL_TO_FLAGS(GetMonData(&gPlayerParty[species], MON_DATA_TYPE1, NULL));
+    *outFlags |= MON_TYPE_VAL_TO_FLAGS(GetMonData(&gPlayerParty[species], MON_DATA_TYPE2, NULL));
 }
 else
 {

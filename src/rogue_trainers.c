@@ -1335,7 +1335,7 @@ void Rogue_GenerateRivalBaseTeamIfNeeded()
             for(i = 0; i < RIVAL_BASE_PARTY_SIZE; ++i)
             {
                 AGB_ASSERT(gRogueRun.rivalSpecies[i] == SPECIES_NONE);
-                gRogueRun.rivalSpecies[i] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES);
+                gRogueRun.rivalSpecies[i] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);
                 AGB_ASSERT(gRogueRun.rivalSpecies[i] != SPECIES_NONE);
                 DebugPrintf("    [%d] = %d", i, gRogueRun.rivalSpecies[i]);
             }
@@ -1423,7 +1423,7 @@ void Rogue_GenerateRivalSwapTeamIfNeeded()
                 }
 
                 AGB_ASSERT(gRogueRun.rivalSpecies[offset] == SPECIES_NONE);
-                gRogueRun.rivalSpecies[offset] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES);
+                gRogueRun.rivalSpecies[offset] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);
                 AGB_ASSERT(gRogueRun.rivalSpecies[offset] != SPECIES_NONE);
                 DebugPrintf("    [%d] = %d", offset, gRogueRun.rivalSpecies[offset]);
             }
@@ -2032,7 +2032,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
         {
             i = RogueRandom() % monCount;
 
-            if(GetMonData(&gEnemyParty[i], MON_DATA_SPECIES) != SPECIES_NONE)
+            if(GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
             {
                 CopyMon(&gPlayerParty[count], &gEnemyParty[i], sizeof(struct Pokemon));
                 ZeroMonData(&gEnemyParty[i]);
@@ -2438,7 +2438,7 @@ bool8 PartyContainsBaseSpecies(struct Pokemon *party, u8 partyCount, u16 species
 
     for(i = 0; i < partyCount; ++i)
     {
-        s = GetMonData(&party[i], MON_DATA_SPECIES);
+        s = GetMonData(&party[i], MON_DATA_SPECIES, NULL);
 #ifdef ROGUE_EXPANSION
         s = GET_BASE_SPECIES_ID(s);
 #endif
@@ -2474,7 +2474,7 @@ bool8 PartyContainsSimilarSpecies(struct TrainerPartyScratch* scratch, u16 speci
 
     for(i = 0; i < scratch->partyCount; ++i)
     {
-        s = GetSimilarCheckSpecies(GetMonData(&scratch->party[i], MON_DATA_SPECIES));
+        s = GetSimilarCheckSpecies(GetMonData(&scratch->party[i], MON_DATA_SPECIES, NULL));
 
         if(s == species)
             return TRUE;
@@ -2505,7 +2505,7 @@ bool8 PartyContainsSameSpecies(struct TrainerPartyScratch* scratch, u16 species)
 
     for(i = 0; i < scratch->partyCount; ++i)
     {
-        s = GetMonData(&scratch->party[i], MON_DATA_SPECIES);
+        s = GetMonData(&scratch->party[i], MON_DATA_SPECIES, NULL);
 
         if(s == species)
             return TRUE;
@@ -3543,7 +3543,7 @@ static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct R
         // Populate the preset with the current moves we know
         for(i = 0; i < MAX_MON_MOVES; ++i)
         {
-            preset->moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+            preset->moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
 
             if(gBattleMoves[preset->moves[i]].power == 0)
                 ++dmgMoveCount;
@@ -3599,7 +3599,7 @@ static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct R
     else if(preset->teraType != TYPE_NONE)
     {
         // No tera type provided, so assign something here
-        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
         u8 bestStat = RoguePokedex_GetSpeciesBestStat(species);
         u16 types[NUMBER_OF_MON_TYPES];
         u32 typeCount = 0;
@@ -3672,8 +3672,8 @@ static void SwapMons(u8 aIdx, u8 bIdx, struct Pokemon *party)
 s16 CalulcateMonSortScore(u16 trainerNum, struct Pokemon* mon)
 {
     s16 score = 0;
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
-    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
 #ifdef ROGUE_EXPANSION
     if(item == ITEM_RED_ORB || item == ITEM_BLUE_ORB)
@@ -3935,8 +3935,8 @@ static void ReorderPartyMons(u16 trainerNum, struct Pokemon *party, u8 monCount)
 static u16 CalculateDynamaxScore(struct Pokemon *mon)
 {
     u16 score;
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
-    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
     // Ignore any banned species
     if (
@@ -3991,8 +3991,8 @@ static u16 CalculateDynamaxScore(struct Pokemon *mon)
 static u16 CalculateTerastallizeScore(struct Pokemon *mon)
 {
     u16 score;
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
-    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
     // Ignore any banned items
     if(

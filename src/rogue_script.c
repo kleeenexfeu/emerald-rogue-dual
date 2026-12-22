@@ -129,7 +129,7 @@ static u8 Calc_RandomTradeLevel(struct Pokemon* mon)
             return 5 + GetStartDifficulty() * 10;
     }
     else
-        return GetMonData(mon, MON_DATA_LEVEL);
+        return GetMonData(mon, MON_DATA_LEVEL, NULL);
 }
 
 void Rogue_RandomisePartyMon(void)
@@ -174,7 +174,7 @@ void Rogue_RandomisePartyMon(void)
                 IncrementGameStat(GAME_STAT_RANDO_TRADE_TOTAL_PKMN);
 
                 targetlevel = Calc_RandomTradeLevel(&gPlayerParty[i]);
-                temp = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM);
+                temp = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);
 
                 species = RogueWeightQuery_SelectRandomFromWeightsWithUpdate(Random(), 1);
 
@@ -197,7 +197,7 @@ void Rogue_RandomisePartyMon(void)
             IncrementGameStat(GAME_STAT_RANDO_TRADE_TOTAL_PKMN);
 
             targetlevel = Calc_RandomTradeLevel(&gPlayerParty[monIdx]);
-            temp = GetMonData(&gPlayerParty[monIdx], MON_DATA_HELD_ITEM);
+            temp = GetMonData(&gPlayerParty[monIdx], MON_DATA_HELD_ITEM, NULL);
 
             species = RogueWeightQuery_SelectRandomFromWeightsWithUpdate(Random(), 1);
 
@@ -235,7 +235,7 @@ void Rogue_AlterMonIVs(void)
         {
             for(statId = MON_DATA_HP_IV; statId <= MON_DATA_SPDEF_IV; ++statId)
             {
-                ivAmount = GetMonData(&gPlayerParty[i], statId);
+                ivAmount = GetMonData(&gPlayerParty[i], statId, NULL);
 
                 if(statOp == 0)
                 {
@@ -260,7 +260,7 @@ void Rogue_AlterMonIVs(void)
         // Modify just 1 mon
         for(statId = MON_DATA_HP_IV; statId <= MON_DATA_SPDEF_IV; ++statId)
         {
-            ivAmount = GetMonData(&gPlayerParty[monIdx], statId);
+            ivAmount = GetMonData(&gPlayerParty[monIdx], statId, NULL);
 
             if(statOp == 0)
             {
@@ -343,7 +343,7 @@ u16 Rogue_CalcMaxPartySize(void)
 u16 Rogue_GetMonEvoCount(void)
 {
     u16 monIdx = gSpecialVar_0x8004;
-    u16 species = GetMonData(&gPlayerParty[monIdx], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[monIdx], MON_DATA_SPECIES, NULL);
 
     if(species != SPECIES_NONE)
     {
@@ -373,7 +373,7 @@ void Rogue_GetMonEvoParams(void)
 {
     u16 monIdx = gSpecialVar_0x8004;
     u16 evoIdx = gSpecialVar_0x8005;
-    u16 species = GetMonData(&gPlayerParty[monIdx], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[monIdx], MON_DATA_SPECIES, NULL);
 
     gSpecialVar_0x8006 = 0;
     gSpecialVar_0x8007 = 0;
@@ -700,7 +700,7 @@ void Rogue_ApplyBerryTreat(void)
 
     if(berryBuff == BERRY_BUFF_FRIEND)
     {
-        u16 friendship = GetMonData(&gPlayerParty[monIdx], MON_DATA_FRIENDSHIP);
+        u16 friendship = GetMonData(&gPlayerParty[monIdx], MON_DATA_FRIENDSHIP, NULL);
 
         if(friendship < MAX_FRIENDSHIP)
         {
@@ -726,7 +726,7 @@ void Rogue_ApplyBerryTreat(void)
 
         for(statOffset = 0; statOffset < 6; ++statOffset)
         {
-            u16 ivCount = GetMonData(&gPlayerParty[monIdx], MON_DATA_HP_IV + statOffset);
+            u16 ivCount = GetMonData(&gPlayerParty[monIdx], MON_DATA_HP_IV + statOffset, NULL);
 
             if(ivCount != 0)
             {
@@ -746,7 +746,7 @@ void Rogue_ApplyBerryTreat(void)
     else
     {
         u16 statOffset = berryBuff - 1;
-        u16 ivCount = GetMonData(&gPlayerParty[monIdx], MON_DATA_HP_IV + statOffset);
+        u16 ivCount = GetMonData(&gPlayerParty[monIdx], MON_DATA_HP_IV + statOffset, NULL);
 
         if(ivCount < 31)
         {
@@ -908,7 +908,7 @@ static void HandleRotomFormChange(u16 fromSpecies, u16 toSpecies)
     {
         for(i = 0; i < MAX_MON_MOVES; ++i)
         {
-            u16 move = GetMonData(&gPlayerParty[0], MON_DATA_MOVE1 + i);
+            u16 move = GetMonData(&gPlayerParty[0], MON_DATA_MOVE1 + i, NULL);
 
             if(move == sRotomMovesPerForm[fromSpecies - SPECIES_ROTOM_HEAT])
             {
@@ -938,7 +938,7 @@ static void HandleRotomFormChange(u16 fromSpecies, u16 toSpecies)
 
 void Rogue_TryInteractFormChange(void)
 {
-    u16 leadSpecies = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES);
+    u16 leadSpecies = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
     u16 formSpecies = gSpecialVar_0x8005;
     u16 leadBaseSpecies = GET_BASE_SPECIES_ID(leadSpecies);
     u16 formBaseSpecies = GET_BASE_SPECIES_ID(formSpecies);
@@ -1371,14 +1371,14 @@ void Rogue_IsValidPieFilling()
 
 void Rogue_CanMakeShinyPieFor()
 {
-    u16 species = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES);
+    u16 species = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
     gSpecialVar_Result = GetSetPokedexSpeciesFlag(species, FLAG_GET_CAUGHT_SHINY);
 }
 
 static bool8 WillMonLikePieInternal(u16 crustItem, u16 fillingItem, struct Pokemon* mon)
 {
     u8 type = ItemId_GetSecondaryId(crustItem);
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
 
     if(IS_STANDARD_TYPE(type))
     {
@@ -1436,7 +1436,7 @@ void Rogue_FeedMonPie()
     else
     {
         u16 stat = fillingItem - ITEM_POKEBLOCK_HP;
-        temp = GetMonData(&gPlayerParty[0], MON_DATA_HP_IV + stat);
+        temp = GetMonData(&gPlayerParty[0], MON_DATA_HP_IV + stat, NULL);
 
         if(likesPie)
         {
@@ -1502,7 +1502,7 @@ static bool32 CanSpeciesLearnMove(u16 species, u16 move)
 static bool8 TryChangeMonGenderBySpecies()
 {
 #ifdef ROGUE_EXPANSION
-    u16 startSpecies = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES);
+    u16 startSpecies = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
     u16 newSpecies = startSpecies;
 
     switch (startSpecies)
@@ -1548,7 +1548,7 @@ static bool8 TryChangeMonGenderBySpecies()
             // Remove illegal moves
             for(i = 0; i < MAX_MON_MOVES;)
             {
-                u16 moveId = GetMonData(&gPlayerParty[0], MON_DATA_MOVE1 + i);
+                u16 moveId = GetMonData(&gPlayerParty[0], MON_DATA_MOVE1 + i, NULL);
                 if(moveId != MOVE_NONE && !CanSpeciesLearnMove(newSpecies, moveId))
                 {
                     SetMonMoveSlot(&gPlayerParty[0], MOVE_NONE, i);
@@ -1581,7 +1581,7 @@ void Rogue_SwapMonGender()
     {
         u8 gender;
         u8 startGender = GetMonGender(&gPlayerParty[0]);
-        u32 genderFlag = GetMonData(&gPlayerParty[0], MON_DATA_GENDER_FLAG);
+        u32 genderFlag = GetMonData(&gPlayerParty[0], MON_DATA_GENDER_FLAG, NULL);
 
         genderFlag = !genderFlag;
 
@@ -1610,7 +1610,7 @@ void Rogue_CheckDaycareCount()
     for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
     {
         mon = Rogue_GetDaycareBoxMon(i);
-        if(GetBoxMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
+        if(GetBoxMonData(mon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)
             ++count;
     }
 
@@ -1621,7 +1621,7 @@ void Rogue_IsDaycareSlotEmpty()
 {
     u8 daycareSlot = gSpecialVar_0x8005;
     struct BoxPokemon* mon = Rogue_GetDaycareBoxMon(daycareSlot);
-    gSpecialVar_Result = (GetBoxMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE);
+    gSpecialVar_Result = (GetBoxMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE);
 }
 
 void Rogue_SwapDaycareMon()
@@ -1654,7 +1654,7 @@ void Rogue_SetupDaycareSpeciesGraphics()
     {
         struct BoxPokemon* mon = Rogue_GetDaycareBoxMon(i);
 
-        if(i < maxSlots && GetBoxMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
+        if(i < maxSlots && GetBoxMonData(mon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)
         {
             // FLAG_HIDE_SPECIES_0, FLAG_HIDE_SPECIES_1, FLAG_HIDE_SPECIES_1
             FlagClear(FLAG_TEMP_5 + i);
@@ -1679,16 +1679,16 @@ void Rogue_HealAlivePlayerParty()
     // restore HP.
     for(i = 0; i < gPlayerPartyCount; i++)
     {
-        u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP);
+        u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP, NULL);
         arg[0] = maxHP;
         arg[1] = maxHP >> 8;
         SetMonData(&gPlayerParty[i], MON_DATA_HP, arg);
-        ppBonuses = GetMonData(&gPlayerParty[i], MON_DATA_PP_BONUSES);
+        ppBonuses = GetMonData(&gPlayerParty[i], MON_DATA_PP_BONUSES, NULL);
 
         // restore PP.
         for(j = 0; j < MAX_MON_MOVES; j++)
         {
-            arg[0] = CalculatePPWithBonus(GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j), ppBonuses, j);
+            arg[0] = CalculatePPWithBonus(GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j, NULL), ppBonuses, j);
             SetMonData(&gPlayerParty[i], MON_DATA_PP1 + j, arg);
         }
 
@@ -2165,7 +2165,7 @@ void Rogue_BattleSim_HandleItemIVs()
 
     for(statId = MON_DATA_HP_IV; statId <= MON_DATA_SPDEF_IV; ++statId)
     {
-        ivAmount = GetMonData(&gPlayerParty[slot], statId);
+        ivAmount = GetMonData(&gPlayerParty[slot], statId, NULL);
 
         if(gSpecialVar_Result) // won wager: add IVs
         {

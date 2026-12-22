@@ -262,7 +262,7 @@ static void AutoCmd_GetPlayerMonData(u16* args)
     u16 index = args[0];
     u16 data = args[1];
 
-    args[0] = GetMonData(&gPlayerParty[index], data);
+    args[0] = GetMonData(&gPlayerParty[index], data, NULL);
 }
 
 static void AutoCmd_GetEnemyMonData(u16* args)
@@ -270,7 +270,7 @@ static void AutoCmd_GetEnemyMonData(u16* args)
     u16 index = args[0];
     u16 data = args[1];
 
-    args[0] = GetMonData(&gEnemyParty[index], data);
+    args[0] = GetMonData(&gEnemyParty[index], data, NULL);
 }
 
 static void AutoCmd_StartTrainerBattle(u16* args)
@@ -292,8 +292,8 @@ static void AutoCmd_GetNumSpecies(u16* args)
 static void ApplyRandomMonPreset(struct Pokemon* party, u8 monIdx)
 {
     struct RogueMonPreset preset;
-    u16 species = GetMonData(&party[monIdx], MON_DATA_SPECIES);
-    u16 level = GetMonData(&party[monIdx], MON_DATA_LEVEL);
+    u16 species = GetMonData(&party[monIdx], MON_DATA_SPECIES, NULL);
+    u16 level = GetMonData(&party[monIdx], MON_DATA_LEVEL, NULL);
 
     if(SelectNextPreset(species, 0, monIdx, 0, &preset))
         ApplyMonPreset(&party[monIdx], level, &preset);

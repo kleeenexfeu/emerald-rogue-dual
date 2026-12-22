@@ -204,14 +204,14 @@ static u16 MonSpeciesToFollowSpecies(u16 species, bool8 isShiny)
 
 u16 FollowMon_GetMonGraphics(struct Pokemon* mon)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     return MonSpeciesToFollowSpecies(species, IsMonShiny(mon));
 }
 
 u16 FollowMon_GetBoxMonGraphics(struct BoxPokemon* mon)
 {
-    u16 species = GetBoxMonData(mon, MON_DATA_SPECIES);
-    bool8 shiny = GetBoxMonData(mon, MON_DATA_IS_SHINY);
+    u16 species = GetBoxMonData(mon, MON_DATA_SPECIES, NULL);
+    bool8 shiny = GetBoxMonData(mon, MON_DATA_IS_SHINY, NULL);
     return MonSpeciesToFollowSpecies(species, shiny);
 }
 
@@ -422,7 +422,7 @@ u16 GetPartnerFollowSpeciesInternal()
 
         for(i = 0; i < gPlayerPartyCount; ++i)
         {
-            if(!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) && GetMonData(&gPlayerParty[i], MON_DATA_HP))
+            if(!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL))
             {
                 species = FollowMon_GetMonGraphics(&gPlayerParty[i]);
                 break;

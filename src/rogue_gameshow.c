@@ -186,7 +186,7 @@ static void BufferTriviaQuestion(u8 question)
 
             for(i = 0; i < gPlayerPartyCount; ++i)
             {
-                u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+                u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
                 RoguePokedex_GetSpeciesStatArray(species, stats, NUM_STATS);
 
                 if(stats[statNum] > highestStat)
@@ -201,7 +201,7 @@ static void BufferTriviaQuestion(u8 question)
                 u8 answerOpt = RogueRandom() % 3;
                 VarSet(VAR_TRIVIA_ANSWER, answerOpt);
                 
-                StringCopy_Nickname(stringBuffers[answerOpt], RoguePokedex_GetSpeciesName(GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES)));
+                StringCopy_Nickname(stringBuffers[answerOpt], RoguePokedex_GetSpeciesName(GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL)));
 
                 for(i = 0; i < 3; ++i)
                 {
@@ -211,7 +211,7 @@ static void BufferTriviaQuestion(u8 question)
                         while(rand == slot)
                         {
                             rand = RogueRandom() % gPlayerPartyCount;
-                            StringCopy_Nickname(stringBuffers[i], RoguePokedex_GetSpeciesName(GetMonData(&gPlayerParty[rand], MON_DATA_SPECIES)));
+                            StringCopy_Nickname(stringBuffers[i], RoguePokedex_GetSpeciesName(GetMonData(&gPlayerParty[rand], MON_DATA_SPECIES, NULL)));
                         }
                     }
                 }

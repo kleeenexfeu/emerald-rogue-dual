@@ -1098,7 +1098,7 @@ void RogueQuest_SetMonMasteryFlagFromParty()
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
         if(species != SPECIES_NONE)
             RogueQuest_SetMonMasteryFlag(species);
     }
@@ -1240,7 +1240,7 @@ static bool8 QuestCondition_PartyContainsLegendary(u16 questId, struct RogueQues
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
 
         if(RoguePokedex_IsSpeciesLegendary(species))
             return TRUE;
@@ -1256,7 +1256,7 @@ static bool8 QuestCondition_PartyContainsOnlyLegendaries(u16 questId, struct Rog
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
 
         if(!RoguePokedex_IsSpeciesLegendary(species))
             return FALSE;
@@ -1338,7 +1338,7 @@ static bool8 QuestCondition_PartyContainsOnlyStarters(u16 questId, struct RogueQ
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
 
         if(!IsStarterSpecies(species))
             return FALSE;
@@ -1413,7 +1413,7 @@ static bool8 QuestCondition_PartyMaxBSTLessThan(u16 questId, struct RogueQuestTr
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
 
         if(RoguePokedex_GetSpeciesBST(species) >= bstValue)
             return FALSE;

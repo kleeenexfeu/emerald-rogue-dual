@@ -319,7 +319,7 @@ bool8 MEScrCmd_givepokemon(struct ScriptContext *ctx)
     void *mailPtr = (void *)(data + sizeof(struct Pokemon));
 
     pokemon = *(struct Pokemon *)pokemonPtr;
-    species = GetMonData(&pokemon, MON_DATA_SPECIES_OR_EGG);
+    species = GetMonData(&pokemon, MON_DATA_SPECIES_OR_EGG, NULL);
 
     if (species == SPECIES_EGG)
         StringCopyN(gStringVar1, gText_EggNickname, POKEMON_NAME_LENGTH + 1);
@@ -345,7 +345,7 @@ bool8 MEScrCmd_givepokemon(struct ScriptContext *ctx)
                 GetSetPokedexSpeciesFlag(species, FLAG_SET_CAUGHT_SHINY);
         }
 
-        heldItem = GetMonData(&gPlayerParty[PARTY_SIZE - 1], MON_DATA_HELD_ITEM);
+        heldItem = GetMonData(&gPlayerParty[PARTY_SIZE - 1], MON_DATA_HELD_ITEM, NULL);
         if (ItemIsMail(heldItem))
             GiveMailToMon(&gPlayerParty[PARTY_SIZE - 1], &mail);
         CompactPartySlots();

@@ -252,7 +252,7 @@ static u8 CalcBeatUpPower(void)
     struct Pokemon *party = GetBattlerParty(gBattlerAttacker);
 
     // Party slot is incremented by the battle script for Beat Up after this damage calculation
-    species = GetMonData(&party[gBattleStruct->beatUpSlot], MON_DATA_SPECIES);
+    species = GetMonData(&party[gBattleStruct->beatUpSlot], MON_DATA_SPECIES, NULL);
     basePower = (gSpeciesInfo[species].baseAttack / 10) + 5;
 
     return basePower;
@@ -1862,7 +1862,7 @@ u32 GetBattlerAffectionHearts(u32 battler)
 {
     u8 side = GetBattlerSide(battler);
     struct Pokemon *party = GetSideParty(side);
-    u16 species = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES);
+    u16 species = GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL);
 
     if (side != B_SIDE_PLAYER)
         return AFFECTION_NO_HEARTS;
@@ -3872,10 +3872,10 @@ u8 AtkCanceller_UnableToUseMove(u32 moveType)
 
                 for (i = 0; i < PARTY_SIZE; i++)
                 {
-                    if (GetMonData(&party[i], MON_DATA_HP)
-                    && GetMonData(&party[i], MON_DATA_SPECIES) != SPECIES_NONE
-                    && !GetMonData(&party[i], MON_DATA_IS_EGG)
-                    && !GetMonData(&party[i], MON_DATA_STATUS))
+                    if (GetMonData(&party[i], MON_DATA_HP, NULL)
+                    && GetMonData(&party[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE
+                    && !GetMonData(&party[i], MON_DATA_IS_EGG, NULL)
+                    && !GetMonData(&party[i], MON_DATA_STATUS, NULL))
                         gMultiHitCounter++;
                 }
 
@@ -4100,7 +4100,7 @@ static void ShouldChangeFormInWeather(u32 battler)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(&party[i], MON_DATA_SPECIES) == SPECIES_EISCUE_NOICE_FACE)
+        if (GetMonData(&party[i], MON_DATA_SPECIES, NULL) == SPECIES_EISCUE_NOICE_FACE)
             gBattleStruct->allowedToChangeFormInWeather[i][side] = TRUE;
         else
             gBattleStruct->allowedToChangeFormInWeather[i][side] = FALSE;
@@ -5015,7 +5015,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             mon = &GetSideParty(side)[gBattlerPartyIndexes[battler]];
 
             if (!gSpecialStatuses[battler].switchInAbilityDone
-             && GetMonData(mon, MON_DATA_SPECIES) == SPECIES_PALAFIN_HERO
+             && GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_PALAFIN_HERO
              && !(gBattleStruct->transformZeroToHero[side] & gBitTable[gBattlerPartyIndexes[battler]]))
             {
                 gSpecialStatuses[battler].switchInAbilityDone = TRUE;
@@ -7105,9 +7105,9 @@ static u32 ItemRestorePp(u32 battler, u32 itemId, bool32 execute)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        u32 move = GetMonData(mon, MON_DATA_MOVE1 + i);
-        u32 currentPP = GetMonData(mon, MON_DATA_PP1 + i);
-        u32 ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
+        u32 move = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+        u32 currentPP = GetMonData(mon, MON_DATA_PP1 + i, NULL);
+        u32 ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES, NULL);
         u32 maxPP = CalculatePPWithBonus(move, ppBonuses, i);
         if (move && (currentPP == 0 || (gBattleScripting.overrideBerryRequirements && currentPP != maxPP)))
         {
@@ -10754,7 +10754,7 @@ bool32 CanMegaEvolve(u32 battler)
     else
         mon = &gPlayerParty[gBattlerPartyIndexes[battler]];
 
-    itemId = GetMonData(mon, MON_DATA_HELD_ITEM);
+    itemId = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
     if (itemId == ITEM_ENIGMA_BERRY_E_READER)
         holdEffect = gEnigmaBerries[battler].holdEffect;
@@ -10816,7 +10816,7 @@ bool32 CanUltraBurst(u32 battler)
     else
         mon = &gPlayerParty[gBattlerPartyIndexes[battler]];
 
-    itemId = GetMonData(mon, MON_DATA_HELD_ITEM);
+    itemId = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
     // Check if there is an entry in the evolution table for Ultra Burst.
     if (GetBattleFormChangeTargetSpecies(battler, FORM_CHANGE_BATTLE_ULTRA_BURST) != SPECIES_NONE)
@@ -10933,7 +10933,7 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, u16 method)
                             u8 monId = gBattlerPartyIndexes[battler];
                             struct Pokemon *party = GetBattlerParty(battler);
 
-                            if(RogueQuest_GetMonMasteryFlag(species) || GetMonData(&party[monId], MON_DATA_GIGANTAMAX_FACTOR))
+                            if(RogueQuest_GetMonMasteryFlag(species) || GetMonData(&party[monId], MON_DATA_GIGANTAMAX_FACTOR, NULL))
                             {
                                 // Always allowed to Gmax if completed mon mastery
                                 targetSpecies = formChange.targetSpecies;
@@ -11131,7 +11131,7 @@ u32 GetIllusionMonSpecies(u32 battler)
 {
     struct Pokemon *illusionMon = GetIllusionMonPtr(battler);
     if (illusionMon != NULL)
-        return GetMonData(illusionMon, MON_DATA_SPECIES);
+        return GetMonData(illusionMon, MON_DATA_SPECIES, NULL);
     return SPECIES_NONE;
 }
 
@@ -11162,9 +11162,9 @@ bool32 SetIllusionMon(struct Pokemon *mon, u32 battler)
     for (i = PARTY_SIZE - 1; i >= 0; i--)
     {
         id = i;
-        if (GetMonData(&party[id], MON_DATA_SANITY_HAS_SPECIES)
-            && GetMonData(&party[id], MON_DATA_HP)
-            && !GetMonData(&party[id], MON_DATA_IS_EGG)
+        if (GetMonData(&party[id], MON_DATA_SANITY_HAS_SPECIES, NULL)
+            && GetMonData(&party[id], MON_DATA_HP, NULL)
+            && !GetMonData(&party[id], MON_DATA_IS_EGG, NULL)
             && &party[id] != mon
             && &party[id] != partnerMon)
         {
@@ -11681,14 +11681,14 @@ static void SetRandomMultiHitCounter()
 
 void CopyMonLevelAndBaseStatsToBattleMon(u32 battler, struct Pokemon *mon)
 {
-    gBattleMons[battler].level = GetMonData(mon, MON_DATA_LEVEL);
-    gBattleMons[battler].hp = GetMonData(mon, MON_DATA_HP);
-    gBattleMons[battler].maxHP = GetMonData(mon, MON_DATA_MAX_HP);
-    gBattleMons[battler].attack = GetMonData(mon, MON_DATA_ATK);
-    gBattleMons[battler].defense = GetMonData(mon, MON_DATA_DEF);
-    gBattleMons[battler].speed = GetMonData(mon, MON_DATA_SPEED);
-    gBattleMons[battler].spAttack = GetMonData(mon, MON_DATA_SPATK);
-    gBattleMons[battler].spDefense = GetMonData(mon, MON_DATA_SPDEF);
+    gBattleMons[battler].level = GetMonData(mon, MON_DATA_LEVEL, NULL);
+    gBattleMons[battler].hp = GetMonData(mon, MON_DATA_HP, NULL);
+    gBattleMons[battler].maxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+    gBattleMons[battler].attack = GetMonData(mon, MON_DATA_ATK, NULL);
+    gBattleMons[battler].defense = GetMonData(mon, MON_DATA_DEF, NULL);
+    gBattleMons[battler].speed = GetMonData(mon, MON_DATA_SPEED, NULL);
+    gBattleMons[battler].spAttack = GetMonData(mon, MON_DATA_SPATK, NULL);
+    gBattleMons[battler].spDefense = GetMonData(mon, MON_DATA_SPDEF, NULL);
 }
 
 void CopyMonAbilityAndTypesToBattleMon(u32 battler)
@@ -11807,12 +11807,12 @@ bool32 IsGen6ExpShareEnabled(void)
 
 bool8 CanMonParticipateInSkyBattle(struct Pokemon *mon)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u16 monAbilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
 
     bool8 hasLevitateAbility = gSpeciesInfo[species].abilities[monAbilityNum] == ABILITY_LEVITATE;
     bool8 isFlyingType = gSpeciesInfo[species].types[0] == TYPE_FLYING || gSpeciesInfo[species].types[1] == TYPE_FLYING;
-    bool8 monIsValidAndNotEgg = GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES) && !GetMonData(mon, MON_DATA_IS_EGG);
+    bool8 monIsValidAndNotEgg = GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES, NULL) && !GetMonData(mon, MON_DATA_IS_EGG, NULL);
 
     if (monIsValidAndNotEgg)
     {
