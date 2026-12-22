@@ -2781,6 +2781,9 @@ u8 GetMonsStateToDoubles_2(void)
 
 u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId)
 {
+    // Name rendering checks the party for Illusion. A species lookup must
+    // never replace the battle script's pending activation in gLastUsedAbility.
+    u16 selectedAbility;
 #ifdef ROGUE_EXPANSION
     int i;
     u16 abilities[NUM_ABILITY_SLOTS] =
@@ -2802,24 +2805,24 @@ u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId)
     }
 
     if (abilityNum < NUM_ABILITY_SLOTS)
-        gLastUsedAbility = abilities[abilityNum];
+        selectedAbility = abilities[abilityNum];
     else
-        gLastUsedAbility = ABILITY_NONE;
+        selectedAbility = ABILITY_NONE;
 
     if (abilityNum >= NUM_NORMAL_ABILITY_SLOTS) // if abilityNum is empty hidden ability, look for other hidden abilities
     {
-        for (i = NUM_NORMAL_ABILITY_SLOTS; i < NUM_ABILITY_SLOTS && gLastUsedAbility == ABILITY_NONE; i++)
+        for (i = NUM_NORMAL_ABILITY_SLOTS; i < NUM_ABILITY_SLOTS && selectedAbility == ABILITY_NONE; i++)
         {
-            gLastUsedAbility = abilities[i];
+            selectedAbility = abilities[i];
         }
     }
 
-    for (i = 0; i < NUM_ABILITY_SLOTS && gLastUsedAbility == ABILITY_NONE; i++) // look for any non-empty ability
+    for (i = 0; i < NUM_ABILITY_SLOTS && selectedAbility == ABILITY_NONE; i++) // look for any non-empty ability
     {
-        gLastUsedAbility = abilities[i];
+        selectedAbility = abilities[i];
     }
 
-    return gLastUsedAbility;
+    return selectedAbility;
 #else
     u16 abilities[2] =
     {
@@ -2838,11 +2841,11 @@ u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId)
     }
 
     if (abilityNum)
-        gLastUsedAbility = abilities[1];
+        selectedAbility = abilities[1];
     else
-        gLastUsedAbility = abilities[0];
+        selectedAbility = abilities[0];
 
-    return gLastUsedAbility;
+    return selectedAbility;
 #endif
 }
 

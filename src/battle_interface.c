@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/abilities.h"
 #include "malloc.h"
 #include "battle.h"
 #include "pokemon.h"
@@ -3350,17 +3351,19 @@ void CreateAbilityPopUp(u8 battlerId, u32 ability, bool32 isDoubleBattle)
     if (B_ABILITY_POP_UP == FALSE)
         return;
 
+    // The command supplies the triggering trait. Only an explicit script
+    // override can replace its name. Test and sprite paths see the same ID.
+    if (gBattleScripting.abilityPopupOverwrite != ABILITY_NONE)
+        ability = gBattleScripting.abilityPopupOverwrite;
+    if (ability >= ABILITIES_COUNT)
+        return;
+
     if (gTestRunnerEnabled)
     {
         TestRunner_Battle_RecordAbilityPopUp(battlerId, ability);
         if (gTestRunnerHeadless)
             return;
     }
-
-    if (gBattleScripting.abilityPopupOverwrite != 0)
-        ability = gBattleScripting.abilityPopupOverwrite;
-    else if (gLastUsedAbility && gLastUsedAbility == GetSpeciesInnate(gBattleMons[battlerId].species))
-        ability = gLastUsedAbility;
 
     if (!gBattleStruct->activeAbilityPopUps)
     {

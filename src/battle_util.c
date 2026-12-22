@@ -1464,6 +1464,7 @@ void PrepareStringBattle(u16 stringId, u32 battler)
         gBattlerAbility = gBattlerTarget;
         BattleScriptPushCursor();
         gBattlescriptCurrInstr = BattleScript_AbilityRaisesDefenderStat;
+        gLastUsedAbility = ABILITY_RATTLED;
         SET_STATCHANGER(STAT_SPEED, 1, FALSE);
     }
 #endif
@@ -3609,6 +3610,7 @@ u8 AtkCanceller_UnableToUseMove(u32 moveType)
                 gHitMarker |= HITMARKER_UNABLE_TO_USE_MOVE;
                 gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_LOAFING;
                 gBattlerAbility = gBattlerAttacker;
+                gLastUsedAbility = ABILITY_TRUANT;
                 gBattlescriptCurrInstr = BattleScript_TruantLoafingAround;
                 gMoveResultFlags |= MOVE_RESULT_MISSED;
                 effect = 1;
@@ -4371,6 +4373,11 @@ static bool32 SkipEntryTrait(u32 candidate, u32 other, bool32 innate)
     if (rank && rival)
         return rank < rival || (rank == rival && innate);
     return innate && IsMoldBreakerTypeAbility(candidate) && IsMoldBreakerTypeAbility(other);
+}
+
+static bool32 BlocksPriorityMoves(u32 ability)
+{
+    return ability == ABILITY_DAZZLING || ability == ABILITY_QUEENLY_MAJESTY || ability == ABILITY_ARMOR_TAIL;
 }
 
 static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 moveArg, bool32 innate);
@@ -5370,18 +5377,17 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 gBattlescriptCurrInstr = BattleScript_SoundproofProtected;
                 effect = 1;
             }
-            else if
-            (
-            (
-            (IsBattlerAlive(battler) && (gLastUsedAbility == ABILITY_DAZZLING || gLastUsedAbility == ABILITY_QUEENLY_MAJESTY || gLastUsedAbility == ABILITY_ARMOR_TAIL))
-            ||
-            (IsBattlerAlive(partnerBattler) && (HasTraitWithAbility(partnerBattler, partnerAbility, ABILITY_DAZZLING) || HasTraitWithAbility(partnerBattler, partnerAbility, ABILITY_QUEENLY_MAJESTY) || HasTraitWithAbility(partnerBattler, partnerAbility, ABILITY_ARMOR_TAIL)))
-            )
-            && 
-            (GetChosenMovePriority(gBattlerAttacker) > 0)
-            &&
-            (GetBattlerSide(gBattlerAttacker) != GetBattlerSide(battler)))
+            else if (((IsBattlerAlive(battler) && BlocksPriorityMoves(gLastUsedAbility))
+                     || (IsBattlerAlive(partnerBattler) && (BlocksPriorityMoves(partnerAbility)
+                         || BlocksPriorityMoves(GetBattlerInnate(partnerBattler)))))
+                     && GetChosenMovePriority(gBattlerAttacker) > 0
+                     && GetBattlerSide(gBattlerAttacker) != GetBattlerSide(battler))
             {
+                if (!IsBattlerAlive(battler) || !BlocksPriorityMoves(gLastUsedAbility))
+                {
+                    battler = partnerBattler;
+                    gLastUsedAbility = BlocksPriorityMoves(partnerAbility) ? partnerAbility : GetBattlerInnate(partnerBattler);
+                }
                 if (gBattleMons[gBattlerAttacker].status2 & STATUS2_MULTIPLETURNS)
                     gHitMarker |= HITMARKER_NO_PPDEDUCT;
                 gBattlescriptCurrInstr = BattleScript_DazzlingProtected;
@@ -6408,6 +6414,8 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
 
                     PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, chosenTarget, gBattlerPartyIndexes[chosenTarget])
                     PREPARE_ABILITY_BUFFER(gBattleTextBuff2, gLastUsedAbility)
+                    // The copied ability can coincide with the tracer's innate.
+                    gBattleScripting.abilityPopupOverwrite = ABILITY_TRACE;
                     break;
                 }
             }
@@ -6421,6 +6429,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             {
                 gBattleResources->flags->flags[i] |= RESOURCE_FLAG_NEUTRALIZING_GAS;
                 gBattlerAbility = i;
+                gLastUsedAbility = ABILITY_NEUTRALIZING_GAS;
                 gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SWITCHIN_NEUTRALIZING_GAS;
                 BattleScriptPushCursorAndCallback(BattleScript_SwitchInAbilityMsg);
                 effect++;

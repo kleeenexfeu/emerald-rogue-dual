@@ -23,6 +23,7 @@
 #include "util.h"
 #include "text.h"
 #include "constants/abilities.h"
+#include "constants/battle_string_ids.h"
 #include "constants/songs.h"
 
 #include "rogue_controller.h"
@@ -1098,6 +1099,64 @@ void BtlController_EmitMoveAnimation(u32 battler, u32 bufferId, u16 move, u8 tur
     PrepareBufferDataTransfer(battler, bufferId, gBattleResources->transferBuffer, 16 + sizeof(struct DisableStruct));
 }
 
+// Messages such as "X's [ability] made it rain" read the named battler's
+// ability from the controller packet, separately from the popup. Keep the
+// primary untouched in battle memory and in ability-copy/swap messages.
+static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
+{
+    u32 owner = gBattlerAbility;
+    u16 ability = gLastUsedAbility;
+
+    switch (stringId)
+    {
+    case STRINGID_PKMNTRACED:
+    case STRINGID_PKMNACQUIREDABILITY:
+    case STRINGID_ATTACKERACQUIREDABILITY:
+    case STRINGID_PKMNSWAPPEDABILITIES:
+    case STRINGID_SWAPPEDABILITIES:
+    case STRINGID_RECEIVERABILITYTAKEOVER:
+        return;
+    case STRINGID_PKMNCUTSATTACKWITH:
+        // A queued Defiant/Competitive response can already own the next popup.
+        owner = gBattleScripting.battler;
+        ability = ABILITY_INTIMIDATE;
+        break;
+    case STRINGID_PKMNSABILITYPREVENTSABILITY:
+        if (gLastUsedAbility == ABILITY_AFTERMATH && gBattleScripting.battler < MAX_BATTLERS_COUNT
+            && gBattlerTarget < MAX_BATTLERS_COUNT)
+        {
+            info->abilities[gBattleScripting.battler] = ABILITY_DAMP;
+            info->abilities[gBattlerTarget] = ABILITY_AFTERMATH;
+            return;
+        }
+        break;
+    case STRINGID_ENDUREDSTURDY:
+        owner = gBattlerTarget;
+        ability = ABILITY_STURDY;
+        break;
+    case STRINGID_PKMNSXPREVENTSBURNS:
+    case STRINGID_PKMNSXPREVENTSFLINCHING:
+        owner = gEffectBattler;
+        break;
+    case STRINGID_PKMNPREVENTSPARALYSISWITH:
+    case STRINGID_PKMNPREVENTSPOISONINGWITH:
+        // These strings pair the effect battler's name with the target's slot.
+        if (gEffectBattler < MAX_BATTLERS_COUNT && gBattlerTarget < MAX_BATTLERS_COUNT
+            && ability && ability == GetSpeciesInnate(gBattleMons[gEffectBattler].species))
+            info->abilities[gBattlerTarget] = ability;
+        return;
+    case STRINGID_PKMNSXTOOKATTACK:
+    case STRINGID_PKMNMAKESGROUNDMISS:
+    case STRINGID_AVOIDEDDAMAGE:
+        owner = gBattlerTarget;
+        break;
+    }
+
+    if (owner < MAX_BATTLERS_COUNT && ability != ABILITY_NONE
+        && ability == GetSpeciesInnate(gBattleMons[owner].species))
+        info->abilities[owner] = ability;
+}
+
 void BtlController_EmitPrintString(u32 battler, u32 bufferId, u16 stringID)
 {
     s32 i;
@@ -1121,6 +1180,7 @@ void BtlController_EmitPrintString(u32 battler, u32 bufferId, u16 stringID)
 
     for (i = 0; i < MAX_BATTLERS_COUNT; i++)
         stringInfo->abilities[i] = gBattleMons[i].ability;
+    SetMessageAbility(stringInfo, stringID);
     for (i = 0; i < TEXT_BUFF_ARRAY_COUNT; i++)
     {
         stringInfo->textBuffs[0][i] = gBattleTextBuff1[i];
