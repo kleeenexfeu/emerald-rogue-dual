@@ -1105,7 +1105,7 @@
     [SPECIES_THUNDURUS_THERIAN]                       = ABILITY_WIND_POWER,
     [SPECIES_LANDORUS_THERIAN]                        = ABILITY_SAND_RUSH,
     [SPECIES_ENAMORUS_THERIAN]                        = ABILITY_SWEET_VEIL,
-    [SPECIES_KYUREM_WHITE]                            = ABILITY_FLASH_FIRE,
+    [SPECIES_KYUREM_WHITE]                            = ABILITY_THERMAL_MASTERY,
     [SPECIES_KYUREM_BLACK]                            = ABILITY_VOLT_ABSORB,
     [SPECIES_KELDEO_RESOLUTE]                         = ABILITY_SHARPNESS,
     [SPECIES_MELOETTA_PIROUETTE]                      = ABILITY_INNER_FOCUS,

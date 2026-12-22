@@ -404,6 +404,10 @@ static u32 Ai_SetMoveAccuracy(struct AiLogicData *aiData, u32 battlerAtk, u32 ba
     u32 abilityDef = aiData->abilities[battlerAtk];
     if (abilityAtk == ABILITY_NO_GUARD || abilityDef == ABILITY_NO_GUARD || gBattleMoves[move].accuracy == 0) // Moves with accuracy 0 or no guard ability always hit.
         accuracy = 100;
+    else if (HasTraitWithAbility(battlerAtk, abilityAtk, ABILITY_THERMAL_MASTERY)
+        && (gBattleMoves[move].type == TYPE_FIRE || gBattleMoves[move].type == TYPE_ICE)
+        && gBattleMoves[move].effect != EFFECT_OHKO)
+        accuracy = 100;
     else
         accuracy = GetTotalAccuracy(battlerAtk, battlerDef, move, abilityAtk, abilityDef, aiData->holdEffects[battlerAtk], aiData->holdEffects[battlerDef]);
 

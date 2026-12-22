@@ -299,6 +299,7 @@ static const s8 sAiAbilityRatings[ABILITIES_COUNT] =
 
     [ABILITY_FORECAST_PRIORITY] = 9,
     [ABILITY_MEGA_SOL] = 8,
+    [ABILITY_THERMAL_MASTERY] = 7,
 };
 
 static const u16 sEncouragedEncoreEffects[] =
@@ -1514,6 +1515,12 @@ bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
         return TRUE;
 
     if (B_TOXIC_NEVER_MISS >= GEN_6 && gBattleMoves[move].effect == EFFECT_TOXIC && IS_BATTLER_OF_TYPE(battlerAtk, TYPE_POISON))
+        return TRUE;
+
+    // Thermal Mastery guarantees ordinary Fire/Ice moves.
+    if (HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_THERMAL_MASTERY)
+        && (gBattleMoves[move].type == TYPE_FIRE || gBattleMoves[move].type == TYPE_ICE)
+        && gBattleMoves[move].effect != EFFECT_OHKO)
         return TRUE;
 
     // discouraged from hitting
