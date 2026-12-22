@@ -42,7 +42,7 @@ static void PushBoxMonInternal(struct BoxPokemon* monToCopy, bool32 isLowPriorit
     customMonId = RogueGift_GetCustomBoxMonId(monToCopy);
     if(customMonId)
     {
-        writeMon->customMonLookup = 1 + AllocCustomMonSafariSlot(customMonId, index);
+        writeMon->customMonLookup = AllocCustomMonSafariSlot(customMonId, index);
     }
 
     // Default priority to max mons so most of the time we're going to free in the order they we last caught
@@ -152,6 +152,7 @@ void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPok
 
 void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariMon* toMon)
 {
+    u8 nickname[POKEMON_NAME_LENGTH + 1] = {0};
     u32 temp;
 
     COPY_MON_DATA(species, MON_DATA_SPECIES);
@@ -168,7 +169,9 @@ void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariM
     COPY_MON_DATA(genderFlag, MON_DATA_GENDER_FLAG);
     COPY_MON_DATA(shinyFlag, MON_DATA_IS_SHINY);
     COPY_MON_DATA(nature, MON_DATA_NATURE);
-    GetBoxMonData(fromMon, MON_DATA_NICKNAME, toMon->nickname);
+    // The getter writes an EOS after the ten stored bytes. Keep it out of priorityCounter.
+    GetBoxMonData(fromMon, MON_DATA_NICKNAME, nickname);
+    memcpy(toMon->nickname, nickname, sizeof(toMon->nickname));
 }
 
 #undef COPY_MON_DATA
@@ -326,69 +329,59 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
     return 0;
 }
 
+// Save records use one-based lookups. Zero means no custom identity.
 static u8 AllocCustomMonSafariSlot(u32 customMonId, u8 forSafariIndex)
 {
-    u8 i;
-    bool8 customMonSlotInUse[ROGUE_SAFARI_TOTAL_CUSTOM_MONS] = {0};
+    u32 i;
+    u32 offset;
+    u8 lowestPriority = 255;
+    u8 victim = INVALID_SAFARI_MON_IDX;
+    bool8 inUse[ROGUE_SAFARI_TOTAL_CUSTOM_MONS] = {0};
 
-    // To avoid desync issues we're just gonna check which slots are actively in use
-    for(i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
+    for (i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
     {
-        if(gRogueSaveBlock->safariMons[i].species != SPECIES_NONE && gRogueSaveBlock->safariMons[i].customMonLookup != 0)
-        {
-            u8 lookupIdx = gRogueSaveBlock->safariMons[i].customMonLookup - 1;
-            customMonSlotInUse[lookupIdx] = TRUE;
-        }
+        const struct RogueSafariMon *mon = &gRogueSaveBlock->safariMons[i];
+        u8 lookup = mon->customMonLookup;
+        if (i != forSafariIndex && mon->species != SPECIES_NONE
+            && lookup != 0 && lookup <= ARRAY_COUNT(inUse))
+            inUse[lookup - 1] = TRUE;
     }
 
-    // Try to find a free slot
-    for(i = 0; i < ROGUE_SAFARI_TOTAL_CUSTOM_MONS; ++i)
+    for (i = 0; i < ARRAY_COUNT(inUse); ++i)
     {
-        if(!customMonSlotInUse[i])
+        if (!inUse[i])
         {
-            // Found free slot
             gRogueSaveBlock->safariMonCustomIds[i] = customMonId;
-            return i;
+            return i + 1;
         }
     }
 
-    // If we got here, that means we need to get rid of a mon and take it's custom mon slot
+    // All IDs are occupied. Scan from a random start to break priority ties.
+    // Validate the same record we might evict, never the unrotated index.
+    offset = Random() % ROGUE_SAFARI_TOTAL_MONS;
+    for (i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
     {
-        u8 lowestPriority = 255;
-        u16 idx, offset;
+        u32 idx = (offset + i) % ROGUE_SAFARI_TOTAL_MONS;
+        const struct RogueSafariMon *mon = &gRogueSaveBlock->safariMons[idx];
+        if (idx == forSafariIndex || mon->species == SPECIES_NONE
+            || mon->customMonLookup == 0 || mon->customMonLookup > ARRAY_COUNT(inUse))
+            continue;
 
-        // Count down priorities
-        for(i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
+        if (victim == INVALID_SAFARI_MON_IDX || mon->priorityCounter < lowestPriority)
         {
-            if(i == forSafariIndex || gRogueSaveBlock->safariMons[i].customMonLookup == 0)
-                continue;
-
-            // Keep track of lowest priority in case there isn't a free slot
-            lowestPriority = min(lowestPriority, gRogueSaveBlock->safariMons[i].priorityCounter);
-        }
-
-        offset = Random();
-
-        // Find first mon of priority and give back it's slot
-        for(i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
-        {
-            if(i == forSafariIndex || gRogueSaveBlock->safariMons[i].customMonLookup == 0)
-                continue;
-
-            idx = (offset + i) % ROGUE_SAFARI_TOTAL_MONS;
-
-            if(gRogueSaveBlock->safariMons[idx].priorityCounter == lowestPriority)
-            {
-                u8 lookupIdx = gRogueSaveBlock->safariMons[idx].customMonLookup - 1;
-                ZeroSafariMon(&gRogueSaveBlock->safariMons[idx]);
-
-                gRogueSaveBlock->safariMonCustomIds[lookupIdx] = customMonId;
-                return lookupIdx;
-            }
+            victim = idx;
+            lowestPriority = mon->priorityCounter;
         }
     }
 
-    // Shouldn't reach here
+    if (victim != INVALID_SAFARI_MON_IDX)
+    {
+        u8 lookup = gRogueSaveBlock->safariMons[victim].customMonLookup;
+        RogueSafari_ClearSafariMonAtIdx(victim);
+        gRogueSaveBlock->safariMonCustomIds[lookup - 1] = customMonId;
+        return lookup;
+    }
+
     AGB_ASSERT(FALSE);
     return 0;
 }
