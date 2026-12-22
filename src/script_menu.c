@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate_options.h"
 #include "main.h"
 #include "battle_main.h"
 #include "data.h"
@@ -989,6 +990,7 @@ static u8 const sText_UniqueMonTitle[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLO
 static u8 const sText_UniqueMonTitleRare[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR RED}({STR_VAR_2})");
 static u8 const sText_UniqueMonAbility[] = _("Ability/ {COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_UniqueMonInnate[] = _("Innate/ {COLOR LIGHT_GRAY}{STR_VAR_1}");
+static u8 const sText_UniqueMonInnateGlobal[] = _("Innate/ {COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_UniqueMonMove[] = _(" -{STR_VAR_1}");
 
 static void PrintUniqueMonInfoToWindow(u8 windowId)
@@ -1016,7 +1018,10 @@ static void PrintUniqueMonInfoToWindow(u8 windowId)
         u16 ability = innate ? innate : RogueGift_GetCustomMonAbility(customMonId, 0);
 
         StringCopy(gStringVar1, gAbilityNames[ability]);
-        StringExpandPlaceholders(gStringVar4, innate ? sText_UniqueMonInnate : sText_UniqueMonAbility);
+        if (innate)
+            StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);
+        else
+            StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
         AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 13 * (line++), TEXT_SKIP_DRAW, NULL);
     }
 

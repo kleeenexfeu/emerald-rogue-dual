@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate_options.h"
 #include "innate.h"
 #include "malloc.h"
 #include "apprentice.h"
@@ -1994,8 +1995,11 @@ static u16 DefaultInnate(struct BoxPokemon *mon)
 static u16 ActiveInnate(struct BoxPokemon *mon)
 {
     u16 id;
-    if (!mon->innateActive || mon->isEgg || !mon->species || mon->species >= NUM_SPECIES)
+    if (mon->isEgg || !mon->species || mon->species >= NUM_SPECIES)
         return ABILITY_NONE;
+    // Keep saved IDs authoritative. Only borrow the default for locked mons.
+    if (!mon->innateActive)
+        return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;
     id = mon->innate0 | (mon->innate1 << 4) | (mon->innate2 << 8) | (mon->innate3 << 12);
     return ResolveInnateId(id);
 }
@@ -2019,7 +2023,8 @@ void RestoreBoxMonInnate(struct BoxPokemon *mon)
 u16 GetInnateToUnlock(struct Pokemon *mon)
 {
     u16 id;
-    if (mon->box.innateActive || mon->box.isEgg)
+    // A global override must never cost a Patch or stamp a trainer's ace.
+    if (mon->box.innateActive || mon->box.isEgg || AllInnatesEnabled())
         return ABILITY_NONE;
     id = DefaultInnate(&mon->box);
     return id && id != GetMonAbility(mon) ? id : ABILITY_NONE;
@@ -2270,6 +2275,7 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         retVal = boxMon->innateActive ? ActiveInnate(boxMon) : DefaultInnate(boxMon);
         break;
     case MON_DATA_INNATE_ACTIVE:
+        // Permanent flag only. Safari and evolution depend on this distinction.
         retVal = boxMon->innateActive;
         break;
     case MON_DATA_MAIL:

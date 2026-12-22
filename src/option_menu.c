@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate_options.h"
 #include "option_menu.h"
 #include "main.h"
 #include "menu.h"
@@ -53,6 +54,7 @@ enum
     MENUITEM_SOUND_LOW_HEALTH,
     MENUITEM_BUTTONMODE,
     MENUITEM_FRAMETYPE,
+    MENUITEM_ALL_INNATES,
     MENUITEM_CANCEL,
 };
 
@@ -101,8 +103,9 @@ static u8 AutoRun_ProcessInput(u8 menuOffset, u8 selection);
 static void AutoRun_DrawChoices(u8 menuOffset, u8 selection);
 static u8 NicknameMode_ProcessInput(u8 menuOffset, u8 selection);
 static void NicknameMode_DrawChoices(u8 menuOffset, u8 selection);
-static u8 TimeOfDaySeason_ProcessInput(u8 menuOffset, u8 selection);
+static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection);
 static void TimeOfDaySeason_DrawChoices(u8 menuOffset, u8 selection);
+static void AllInnates_DrawChoices(u8 menuOffset, u8 selection);
 static u8 Sound_ProcessInput(u8 menuOffset, u8 selection);
 static void Sound_DrawChoices(u8 menuOffset, u8 selection);
 static u8 SoundChannelBGM_ProcessInput(u8 menuOffset, u8 selection);
@@ -150,6 +153,8 @@ struct MenuEntries
     const u8 * titleName;
     const u8 menuOptions[MAX_MENUITEM_COUNT];
 };
+
+static const u8 sText_AllInnates[] = _("All Innates");
 
 static const struct MenuEntry sOptionMenuItems[] =
 {
@@ -213,22 +218,28 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = NicknameMode_ProcessInput,
         .drawChoices = NicknameMode_DrawChoices
     },
+    [MENUITEM_ALL_INNATES] =
+    {
+        .itemName = sText_AllInnates,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = AllInnates_DrawChoices
+    },
     [MENUITEM_TIME_OF_DAY] = 
     {
         .itemName = gText_TimeOfDay,
-        .processInput = TimeOfDaySeason_ProcessInput,
+        .processInput = Toggle_ProcessInput,
         .drawChoices = TimeOfDaySeason_DrawChoices
     },
     [MENUITEM_SEASON] = 
     {
         .itemName = gText_Seasons,
-        .processInput = TimeOfDaySeason_ProcessInput,
+        .processInput = Toggle_ProcessInput,
         .drawChoices = TimeOfDaySeason_DrawChoices
     },
     [MENUITEM_WEATHER] = 
     {
         .itemName = gText_Weather,
-        .processInput = TimeOfDaySeason_ProcessInput,
+        .processInput = Toggle_ProcessInput,
         .drawChoices = TimeOfDaySeason_DrawChoices
     },
     [MENUITEM_SOUND] = 
@@ -309,6 +320,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_NICKNAME_MODE,
             MENUITEM_AUTORUN_TOGGLE,
             MENUITEM_BUTTONMODE,
+            MENUITEM_ALL_INNATES,
             MENUITEM_CANCEL
         }
     },
@@ -847,7 +859,7 @@ static void NicknameMode_DrawChoices(u8 menuOffset, u8 selection)
     DrawChoiceSelection(menuOffset, selection, options, ARRAY_COUNT(options));
 }
 
-static u8 TimeOfDaySeason_ProcessInput(u8 menuOffset, u8 selection)
+static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection)
 {
     if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
     {
@@ -856,6 +868,12 @@ static u8 TimeOfDaySeason_ProcessInput(u8 menuOffset, u8 selection)
     }
 
     return selection;
+}
+
+static void AllInnates_DrawChoices(u8 menuOffset, u8 selection)
+{
+    const u8 *options[] = {gText_BattleSceneOff, gText_BattleSceneOn};
+    DrawChoiceSelection(menuOffset, selection, options, ARRAY_COUNT(options));
 }
 
 static void TimeOfDaySeason_DrawChoices(u8 menuOffset, u8 selection)
@@ -1168,6 +1186,9 @@ static u8 GetMenuItemValue(u8 menuItem)
     case MENUITEM_NICKNAME_MODE:
         return gSaveBlock2Ptr->optionsNicknameMode;
 
+    case MENUITEM_ALL_INNATES:
+        return AllInnatesEnabled();
+
     case MENUITEM_TIME_OF_DAY:
         return gSaveBlock2Ptr->timeOfDayVisuals;
 
@@ -1231,6 +1252,10 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
 
     case MENUITEM_NICKNAME_MODE:
         gSaveBlock2Ptr->optionsNicknameMode = value;
+        break;
+
+    case MENUITEM_ALL_INNATES:
+        SetAllInnatesEnabled(value);
         break;
 
     case MENUITEM_TIME_OF_DAY:

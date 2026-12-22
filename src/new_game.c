@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate_options.h"
 #include "constants/items.h"
 
 #include "new_game.h"
@@ -108,6 +109,7 @@ static void SetDefaultOptions(void)
     gSaveBlock2Ptr->seasonVisuals = TRUE;
     gSaveBlock2Ptr->weatherVisuals = TRUE;
     gSaveBlock2Ptr->regionMapZoom = FALSE;
+    SetAllInnatesEnabled(FALSE);
     
     Rogue_SetDefaultOptions();
 }

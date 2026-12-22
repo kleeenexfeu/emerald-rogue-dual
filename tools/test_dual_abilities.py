@@ -895,6 +895,132 @@ def test_innate_patch():
         )
     print("unique window both labels, names and three moves OK")
 
+    # Both the game and Rogue difficulty editor have a task with this name.
+    # Choose the game menu using its All Innates drawing routine as the anchor.
+    menu_name = "Task_OptionMenuProcessInput"
+    sym[menu_name] = min(
+        (
+            int(line.split()[0], 16)
+            for line in run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
+            if line.endswith(" " + menu_name)
+        ),
+        key=lambda addr: abs(addr - sym["AllInnates_DrawChoices"]),
+    )
+    hook("SetGpuReg", lambda: 0)
+    U.ctl_flush_tb()
+    init()
+    running = 0
+    make()
+    make("SALAMENCE", new, e)
+    make("CHARMANDER", 0, p + 80)
+    assert unlock(p + 80)
+    saved = get(79, p + 80)
+    assert saved and get(83, p + 80)
+    pack(37, 1)
+    sb2 = r("gSaveBlock2Ptr", 4)
+    before = bytes(U.mem_read(sb2, 64))
+    party = bytes(U.mem_read(p, 480))
+    enemy = bytes(U.mem_read(e, 480))
+    assert not get(79) and not get(79, e)
+
+    def press(key):
+        # Task 4 is independent of task 0 used by the item callback.
+        w("gMain", key, 2, 0x2E)
+        call(menu_name, 4)
+        w("gMain", 0, 2, 0x2E)
+
+    def text_at(name):
+        return bytes(U.mem_read(sym[name], 32)).split(b"\xff")[0]
+
+    def select_toggle():
+        printed.clear()
+        press(1)
+        assert text_at("sText_AllInnates") in printed, printed
+        for _ in range(3):
+            press(128)
+        assert r("gTasks", 2, 4 * 40 + 8) == 3
+
+    select_toggle()
+    assert text_at("gText_BattleSceneOff") in printed
+    press(16)
+    assert printed[-1] == text_at("gText_BattleSceneOn")
+    on = bytes(U.mem_read(sb2, 64))
+    assert sum((a ^ b).bit_count() for a, b in zip(before, on)) == 1
+    press(2)
+    assert state()[1:] == (312, 312, 0)
+    assert state(e)[1:] == (A("TECHNICIAN"), A("TECHNICIAN"), 0)
+    assert get(79, p + 80) == saved and get(83, p + 80)
+    assert not call("GetInnateToUnlock", p) and not unlock()
+    assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
+    assert call("GetItemCountInBag", 37) == 1
+    for slot, ab in [(0, 312), (1, A("TECHNICIAN"))]:
+        call("CopyMonAbilityAndTypesToBattleMon", slot)
+        assert call("GetBattlerInnate", slot) == ab
+    call("RogueSafari_CopyToSafariMon", p, pc + 400)
+    assert not (r(pc + 407) & 64)
+    assert bytes(U.mem_read(p, 480)) == party and bytes(U.mem_read(e, 480)) == enemy
+    setv(37, 1)
+    assert get(79) == 0
+    setv(37, 0)
+    make("SALAMENCE", new, pc + 12)
+    w("sMonSummaryScreen", pc, 4)
+    printed.clear()
+    call("PrintMonAbilityName")
+    call("PrintMonAbilityDescription")
+    assert (32, sym["gAbilityNames"] + 17 * A("TECHNICIAN"), (0, 6, 5)) in printed
+    assert any(
+        y == 32 and ptr == sym["sText_InnateGlobal"] for y, ptr, colors in printed
+    )
+    call("SetDefaultFontsPointer")
+    assert call("GetStringWidth", 1, sym["sText_InnateGlobal"], 0) <= 40
+    assert call("GetStringWidth", 1, sym["sText_AllInnates"], 0) <= 116
+    unique = call("RogueGift_GetDynamicUniqueMon", 0)
+    w(unique, new, 4)
+    w(unique + 4, S("SALAMENCE"), 2)
+    printed.clear()
+    call("PrintUniqueMonInfoToWindow", 1)
+    assert printed[1].startswith(
+        bytes(U.mem_read(sym["sText_UniqueMonInnateGlobal"], 10))
+    )
+    select_toggle()
+    assert text_at("gText_BattleSceneOn") in printed
+    press(32)
+    assert printed[-1] == text_at("gText_BattleSceneOff")
+    assert bytes(U.mem_read(sb2, 64)) == before
+    assert state()[1:] == (0, 312, 0) and not get(79, e)
+    assert get(79, p + 80) == saved and get(83, p + 80)
+    assert bytes(U.mem_read(p, 480)) == party and bytes(U.mem_read(e, 480)) == enemy
+    assert call("GetInnateToUnlock", p) == 312
+    for slot in (0, 1):
+        call("CopyMonAbilityAndTypesToBattleMon", slot)
+        assert not call("GetBattlerInnate", slot)
+    print(
+        "All Innates menu input, both sides, custom, locked, permanent, egg, Safari, item and summary OK"
+    )
+
+    # Confirm current suppression rules for an innate supplied by the override.
+    press(16)
+    make("KYUREM_BLACK", 0, e)
+    call("CopyMonAbilityAndTypesToBattleMon", 1)
+    assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
+    for ab in ("MOLD_BREAKER", "TERAVOLT", "TURBOBLAZE"):
+        w("gBattleMons", A(ab), 2, 32)
+        assert not call("GetBattlerInnate", 1)
+        w("gCurrentTurnActionNumber", 2)
+        assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
+        w("gCurrentTurnActionNumber", 0)
+    w("gBattleMons", A("NEUTRALIZING_GAS"), 2, 32)
+    assert call("IsNeutralizingGasOnField")
+    assert not call("GetBattlerAbility", 1)
+    assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
+    w("gBattleMons", A("BLAZE"), 2, 32)
+    w("gStatuses3", 1 << 16, 4, 4)
+    assert not call("GetBattlerAbility", 1)
+    assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
+    print(
+        "Mold Breaker, Teravolt, Turboblaze, Neutralizing Gas and Gastro Acid checks OK"
+    )
+
 
 if __name__ == "__main__":
     test_innate_patch()

@@ -3503,6 +3503,7 @@ static void PrintMonOTID(void)
 
 static u8 const sText_GmaxFactor[] = _("GMAX");
 static u8 const sText_InnateLocked[] = _("Locked");
+static u8 const sText_InnateGlobal[] = _("Global");
 
 static void PrintMonAbilityName(void)
 {
@@ -3514,9 +3515,10 @@ static void PrintMonAbilityName(void)
     if (ability2 != ABILITY_NONE)
     {
         u8 window = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
-        PrintTextOnWindow(window, gAbilityNames[ability2], 0, 32, 0, unlocked ? 2 : 13);
+        bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
+        PrintTextOnWindow(window, gAbilityNames[ability2], 0, 32, 0, active ? 2 : 13);
         if (!unlocked)
-            PrintTextOnWindow(window, sText_InnateLocked, 104, 32, 0, 13);
+            PrintTextOnWindow(window, active ? sText_InnateGlobal : sText_InnateLocked, 104, 32, 0, active ? SUMMARY_TEXT_COLOR_BLUE : 13);
     }
     if(IsDynamaxEnabled() && (sMonSummaryScreen->summary.gigatamaxFactor || RogueQuest_GetMonMasteryFlag(sMonSummaryScreen->summary.species)))
     {
@@ -3529,10 +3531,10 @@ static void PrintMonAbilityDescription(void)
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
     u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);
-    bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);
+    bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
     PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability], 0, 17, 0, 0);
     if (ability2 != ABILITY_NONE)
-        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, unlocked ? 0 : 13);
+        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, active ? 0 : 13);
 }
 
 static void BufferMonTrainerMemo(void)
