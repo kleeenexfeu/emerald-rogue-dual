@@ -1330,56 +1330,115 @@ bool32 ProteanTryChangeType(u32 battler, u32 ability, u32 move, u32 moveType)
     return FALSE;
 }
 
+// The same table defines the legal Judgment types and their matching forms.
+// TYPE_MYSTERY has no form, and TYPE_STELLAR is outside the table.
+static const u16 sLegendPlateForms[TYPE_FAIRY + 1] =
+{
+    [TYPE_NORMAL]   = SPECIES_ARCEUS,
+    [TYPE_FIGHTING] = SPECIES_ARCEUS_FIGHTING,
+    [TYPE_FLYING]   = SPECIES_ARCEUS_FLYING,
+    [TYPE_POISON]   = SPECIES_ARCEUS_POISON,
+    [TYPE_GROUND]   = SPECIES_ARCEUS_GROUND,
+    [TYPE_ROCK]     = SPECIES_ARCEUS_ROCK,
+    [TYPE_BUG]      = SPECIES_ARCEUS_BUG,
+    [TYPE_GHOST]    = SPECIES_ARCEUS_GHOST,
+    [TYPE_STEEL]    = SPECIES_ARCEUS_STEEL,
+    [TYPE_FIRE]     = SPECIES_ARCEUS_FIRE,
+    [TYPE_WATER]    = SPECIES_ARCEUS_WATER,
+    [TYPE_GRASS]    = SPECIES_ARCEUS_GRASS,
+    [TYPE_ELECTRIC] = SPECIES_ARCEUS_ELECTRIC,
+    [TYPE_PSYCHIC]  = SPECIES_ARCEUS_PSYCHIC,
+    [TYPE_ICE]      = SPECIES_ARCEUS_ICE,
+    [TYPE_DRAGON]   = SPECIES_ARCEUS_DRAGON,
+    [TYPE_DARK]     = SPECIES_ARCEUS_DARK,
+    [TYPE_FAIRY]    = SPECIES_ARCEUS_FAIRY,
+};
+
+// Keep the best defensive matches in place. The write index never passes the read index.
+static u32 FilterLegendPlateTypes(u8 *types, u32 count, u32 foeType)
+{
+    u32 i, kept = 1;
+    uq4_12_t best = GetTypeModifier(foeType, types[0]);
+
+    for (i = 1; i < count; i++)
+    {
+        uq4_12_t incoming = GetTypeModifier(foeType, types[i]);
+        if (incoming < best)
+        {
+            best = incoming;
+            kept = 0;
+        }
+        if (incoming == best)
+            types[kept++] = types[i];
+    }
+    return kept;
+}
+
+static u32 ChooseLegendPlateType(u32 primalWeather)
+{
+    u8 types[ARRAY_COUNT(sLegendPlateForms)];
+    u32 type, count = 0;
+    uq4_12_t best = 0;
+    u32 target = gBattlerTarget;
+    u32 targetAbility = GetBattlerAbility(target);
+    u16 savedAbility = gLastUsedAbility;
+    u32 savedSlideState = gBattleStruct->trainerSlideFirstSTABMoveMsgState;
+    u32 foeType1 = gBattleMons[target].type1;
+    u32 foeType2 = gBattleMons[target].type2;
+
+    for (type = TYPE_NORMAL; type < ARRAY_COUNT(sLegendPlateForms); type++)
+    {
+        uq4_12_t damage;
+        if (sLegendPlateForms[type] == SPECIES_NONE)
+            continue;
+
+        // I took the liberty of checking the absorbing abilities, and make P-groundon not fuck up our world. made more sense to me
+        if ((type == TYPE_FIRE && (primalWeather & B_WEATHER_RAIN_PRIMAL))
+         || (type == TYPE_WATER && (primalWeather & B_WEATHER_SUN_PRIMAL)))
+            continue;
+
+        damage = CalcTypeEffectivenessMultiplier(MOVE_JUDGMENT, type, gBattlerAttacker, target, targetAbility, FALSE);
+        if (damage < best || AbilityBattleEffects(ABILITYEFFECT_ABSORBING, target, 0, ABILITYEFFECT_SIMULATION, type))
+            continue;
+
+        // Only the first count entries are live. A better match discards all previous ties.
+        if (damage > best)
+        {
+            best = damage;
+            count = 0;
+        }
+        types[count++] = type;
+    }
+
+    // Simulated hits must not announce an ability or trigger a trainer message.
+    gLastUsedAbility = savedAbility;
+    gBattleStruct->trainerSlideFirstSTABMoveMsgState = savedSlideState;
+    if (count == 0)
+        return TYPE_NORMAL;
+
+    // Break offensive ties against the foe's first type, then its second.
+    // Preserve type order and spend one RNG draw only if a real tie remains.
+    if (count > 1 && foeType1 < NUMBER_OF_MON_TYPES && foeType1 != TYPE_MYSTERY)
+        count = FilterLegendPlateTypes(types, count, foeType1);
+    if (count > 1 && foeType2 != foeType1 && foeType2 < NUMBER_OF_MON_TYPES && foeType2 != TYPE_MYSTERY)
+        count = FilterLegendPlateTypes(types, count, foeType2);
+    return types[count == 1 ? 0 : Random() % count];
+}
+
 static bool32 TryArceusFormChange(u32 moveType, u32 battler)
 {
     u32 side = GetBattlerSide(battler);
-    u16 newspecies;
+    u32 slot = gBattlerPartyIndexes[battler];
 
-    if (GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_ARCEUS)
-    {
-        if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
-        /*&& gBattleMons[battler].item == ITEM_LEGEND_PLATE*/
-        && IsBattlerNotOnlyType(battler, moveType))
-        {
-            switch (moveType)
-            {
-            default:    return FALSE;
-            case TYPE_NORMAL:   newspecies = SPECIES_ARCEUS;            break;
-            case TYPE_FIGHTING: newspecies = SPECIES_ARCEUS_FIGHTING;   break;
-            case TYPE_FLYING:   newspecies = SPECIES_ARCEUS_FLYING;     break;
-            case TYPE_GROUND:   newspecies = SPECIES_ARCEUS_GROUND;     break;
-            case TYPE_ROCK:     newspecies = SPECIES_ARCEUS_ROCK;       break;
-            case TYPE_BUG:      newspecies = SPECIES_ARCEUS_BUG;        break;
-            case TYPE_GHOST:    newspecies = SPECIES_ARCEUS_GHOST;      break;
-            case TYPE_FIRE:     newspecies = SPECIES_ARCEUS_FIRE;       break;
-            case TYPE_WATER:    newspecies = SPECIES_ARCEUS_WATER;      break;
-            case TYPE_GRASS:    newspecies = SPECIES_ARCEUS_GRASS;      break;
-            case TYPE_ELECTRIC: newspecies = SPECIES_ARCEUS_ELECTRIC;   break;
-            case TYPE_ICE:      newspecies = SPECIES_ARCEUS_ICE;        break;
-            case TYPE_DRAGON:   newspecies = SPECIES_ARCEUS_DRAGON;     break;
-            case TYPE_DARK:     newspecies = SPECIES_ARCEUS_DARK;       break;
-            case TYPE_FAIRY:    newspecies = SPECIES_ARCEUS_FAIRY;      break;
-            case TYPE_PSYCHIC:  newspecies = SPECIES_ARCEUS_PSYCHIC;    break;
-            case TYPE_POISON:   newspecies = SPECIES_ARCEUS_POISON;     break;
-            case TYPE_STEEL:    newspecies = SPECIES_ARCEUS_STEEL;      break;
-            }
-            if (gBattleStruct->changedSpecies[side][gBattlerPartyIndexes[battler]] == SPECIES_NONE)
-                gBattleStruct->changedSpecies[side][gBattlerPartyIndexes[battler]] = gBattleMons[battler].species;
-            BattleScriptPushCursor();
-            gBattleMons[battler].species = newspecies;
-            gBattlescriptCurrInstr = BattleScript_AttackerFormChange;
-            
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
+    if (!IsBattlerNotOnlyType(battler, moveType))
+        return FALSE;
 
-static inline bool32 TypeCancelledByPrimal(u32 type)
-{
-  if (!WEATHER_HAS_EFFECT || MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
-    return FALSE;
-  return (type == TYPE_FIRE && (gBattleWeather & B_WEATHER_RAIN_PRIMAL)) | (type == TYPE_WATER && (gBattleWeather & B_WEATHER_SUN_PRIMAL));
+    if (gBattleStruct->changedSpecies[side][slot] == SPECIES_NONE)
+        gBattleStruct->changedSpecies[side][slot] = gBattleMons[battler].species;
+    BattleScriptPushCursor();
+    gBattleMons[battler].species = sLegendPlateForms[moveType];
+    gBattlescriptCurrInstr = BattleScript_AttackerFormChange;
+    return TRUE;
 }
 
 static void Cmd_attackcanceler(void)
@@ -1387,17 +1446,9 @@ static void Cmd_attackcanceler(void)
     CMD_ARGS();
 
     s32 i, moveType;
-    u32 currentEffectiveness;
-    u32 newEffectiveness;
-    u32 effectiveTypes = 0; // number of types with equal effectiveness/defensive utility for legend plate judgment
-    u32 effectiveTypesArray[19] = {0}; // array of effective types, we'll chose a member with random % effectiveTypes to select one of the candidates
-    // we need a second one to pick from the first and fill the second
-    u32 defensiveTypesArray[19] = {0}; // array of defensive types, we'll chose a member with random % effectiveTypes to select one of the candidates
-    u32 typeFoe1;
-    u32 typeFoe2;
-    u32 optimalType;
+    u32 primalWeather;
+    bool32 useLegendPlate;
     u16 attackerAbility = GetBattlerAbility(gBattlerAttacker);
-    u16 targetAbility = GetBattlerAbility(gBattlerTarget);
     GET_MOVE_TYPE(gCurrentMove, moveType);
 
     // Weight-based moves are blocked by Dynamax.
@@ -1424,150 +1475,27 @@ static void Cmd_attackcanceler(void)
     if (AtkCanceller_UnableToUseMove(moveType))
         return;
 
-    // Start looking for the optimal judgment's type
-    if (gCurrentMove == MOVE_JUDGMENT
-    && !(gBattleMons[gBattlerAttacker].status2 & STATUS2_TRANSFORMED)
-    && gBattleMons[gBattlerAttacker].item == ITEM_LEGEND_PLATE
-    && (GET_BASE_SPECIES_ID(gBattleMons[gBattlerAttacker].species) == SPECIES_ARCEUS)
-    && !gBattleMons[gBattlerAttacker].legendPlateDone)
+    useLegendPlate = gCurrentMove == MOVE_JUDGMENT
+        && gBattleMons[gBattlerAttacker].item == ITEM_LEGEND_PLATE
+        && !gBattleMons[gBattlerAttacker].legendPlateDone
+        && !(gBattleMons[gBattlerAttacker].status2 & STATUS2_TRANSFORMED)
+        && GET_BASE_SPECIES_ID(gBattleMons[gBattlerAttacker].species) == SPECIES_ARCEUS;
+
+    // Resolve weather suppression once. Legend Plate filters blocked types during selection.
+    primalWeather = gBattleWeather & (B_WEATHER_RAIN_PRIMAL | B_WEATHER_SUN_PRIMAL);
+    if (primalWeather && (!WEATHER_HAS_EFFECT || MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker))))
+        primalWeather = 0;
+
+    if (!useLegendPlate && primalWeather && gBattleMoves[gCurrentMove].power)
     {
-        typeFoe1 = gBattleMons[gBattlerTarget].type1; typeFoe2 = gBattleMons[gBattlerTarget].type2;
-        optimalType = TYPE_NORMAL | F_DYNAMIC_TYPE_SET;
-        currentEffectiveness = CalcTypeEffectivenessMultiplier(gCurrentMove, moveType, gBattlerAttacker, gBattlerTarget,targetAbility, FALSE);
-        for (i = TYPE_NORMAL; i < TYPE_FAIRY + 1; i++)
-        {
-            // I took the liberty of checking the absorbing abilities, and make P-groundon not fuck up our world. made more sense to me
-            if (!TypeCancelledByPrimal(i)
-                && ((AbilityBattleEffects(ABILITYEFFECT_ABSORBING, gBattlerTarget, 0, ABILITYEFFECT_SIMULATION, i|F_DYNAMIC_TYPE_SET)) == 0))
-            {
-                newEffectiveness = CalcTypeEffectivenessMultiplier(gCurrentMove, i, gBattlerAttacker, gBattlerTarget, targetAbility, FALSE);
-                if (currentEffectiveness == newEffectiveness)
-                {
-                    effectiveTypesArray[effectiveTypes] = i | F_DYNAMIC_TYPE_SET; // Another candidate appended because as good as the previous one.
-                    effectiveTypes++; // one more type matches the current effectiveness, so we increase the counter
-                }
-
-                if (currentEffectiveness < newEffectiveness)
-                {
-                    currentEffectiveness = newEffectiveness; // this effectiveness is the best so far, so save it
-                    memset(effectiveTypesArray, 0, sizeof(effectiveTypesArray)); // remove all the previousous types, our new candidate is better
-                    effectiveTypesArray [0] = i | F_DYNAMIC_TYPE_SET; // first candidate so far, so start filling our array again
-                    effectiveTypes = 1; // we've beaten the previous types offensively, so only one type qualifies at this point
-                    optimalType = i | F_DYNAMIC_TYPE_SET; // at this point, 'i' is the index of the optimal type
-                }
-            }
-        }
-
-        if (effectiveTypes > 1)
-        {
-            effectiveTypes = 0; // time to check defensive utility, set the counter back to 0
-
-            // check effectiveness of the primary foe's type against our first type candidate
-            currentEffectiveness = GetTypeModifier(typeFoe1, effectiveTypesArray[0] & DYNAMIC_TYPE_MASK);
-
-            // this shouldn't be necessary because in the loop, the first iteration compares the first member of
-            // effectiveTypesArray against itself, which should start populating defensiveTypesArray. But hell. 
-            defensiveTypesArray[effectiveTypes] = effectiveTypesArray[0];
-
-            i = 0;
-            // if a member of the array is 0 or i >= TYPE_FAIRY + 1 (because typeless), we've reached the end of the array
-            while ((effectiveTypesArray[i] != 0) && (i < TYPE_FAIRY + 1))
-            {
-                newEffectiveness = GetTypeModifier(typeFoe1, effectiveTypesArray[i] & DYNAMIC_TYPE_MASK);
-                if (currentEffectiveness == newEffectiveness)
-                {
-                    defensiveTypesArray[effectiveTypes] = effectiveTypesArray[i] | F_DYNAMIC_TYPE_SET; // Another candidate appended because as good as the previous one
-                    effectiveTypes++; // one more type matches the current effectiveness, so we increase the counter
-                }
-
-                if (currentEffectiveness > newEffectiveness)
-                {
-                    currentEffectiveness = newEffectiveness; // this effectiveness is the best so far, so save it
-                    memset(defensiveTypesArray, 0, sizeof(defensiveTypesArray)); // remove all the previousous types, our new candidate is better
-                    defensiveTypesArray [0] = effectiveTypesArray[i] | F_DYNAMIC_TYPE_SET; // first candidate so far, so start filling our array again
-                    effectiveTypes = 1; // we've beaten the previous types defensively, so this counter goes back to 1
-                    optimalType = effectiveTypesArray[i] | F_DYNAMIC_TYPE_SET; // at this point, 'i' is the index of the optimal type
-                }
-                i++;
-            }
-            memcpy(effectiveTypesArray, defensiveTypesArray, sizeof(effectiveTypesArray)); // we want effectiveTypesArray to always be the reference for the end of the search
-        } 
-
-        if (effectiveTypes > 1)
-        {
-            effectiveTypes = 0; // time to check defensive utility, set the counter back to 0
-            memset(defensiveTypesArray, 0, sizeof(defensiveTypesArray));
-            // check effectiveness of the primary foe's type against our first type candidate
-            currentEffectiveness = GetTypeModifier(typeFoe2, effectiveTypesArray[0] & DYNAMIC_TYPE_MASK);
-
-            // this shouldn't be necessary because in the loop, the first iteration compares the first member of
-            // effectiveTypesArray against itself, which should start populating defensiveTypesArray. But hell. 
-            defensiveTypesArray[effectiveTypes] = effectiveTypesArray[0];
-
-            i = 0;
-            // if a member of the array is 0 or i >= TYPE_FAIRY + 1 (because typeless), we've reached the end of the array
-            while ((effectiveTypesArray[i] != 0) && (i < TYPE_FAIRY + 1))
-            {
-                newEffectiveness = GetTypeModifier(typeFoe2, effectiveTypesArray[i] & DYNAMIC_TYPE_MASK);
-                if (currentEffectiveness == newEffectiveness)
-                {
-                    defensiveTypesArray[effectiveTypes] = effectiveTypesArray[i] | F_DYNAMIC_TYPE_SET; // Another candidate appended because as good as the previous one
-                    effectiveTypes++; // one more type matches the current effectiveness, so we increase the counter
-                }
-
-                if (currentEffectiveness > newEffectiveness)
-                {
-                    currentEffectiveness = newEffectiveness; // this effectiveness is the best so far, so save it
-                    memset(defensiveTypesArray, 0, sizeof(defensiveTypesArray)); // remove all the previousous types, our new candidate is better
-                    defensiveTypesArray [0] = effectiveTypesArray[i] | F_DYNAMIC_TYPE_SET; // first candidate so far, so start filling our array again
-                    effectiveTypes = 1; // we've beaten the previous types defensively, so this counter goes back to 1
-                    optimalType = effectiveTypesArray[i] | F_DYNAMIC_TYPE_SET; // at this point, 'i' is the index of the optimal type
-                }
-                i++;
-            }
-            memcpy(effectiveTypesArray, defensiveTypesArray, sizeof(effectiveTypesArray)); // we want effectiveTypesArray to always be the reference for the end of the search
-        }
-
-        if (effectiveTypes == 1)
-        {
-        }
-        else
-        {
-            if (effectiveTypes == 0)
-            {
-                i = 0;
-                optimalType = Random() % TYPE_FAIRY;
-                while (optimalType == TYPE_MYSTERY)
-                {
-                    optimalType = Random() % TYPE_FAIRY;
-                }
-                optimalType |= F_DYNAMIC_TYPE_SET;
-                // this would happen if the foe is typeless, for example. So we'd choose amongst the 18 types randomly
-            }
-            else
-            {
-                optimalType = effectiveTypesArray[Random() % effectiveTypes] | F_DYNAMIC_TYPE_SET;
-            }
-        }
-
-        moveType = optimalType & DYNAMIC_TYPE_MASK;
-        gBattleStruct->dynamicMoveType = optimalType;
-
-    }
-    // judgment's type search is done
-
-
-    if (WEATHER_HAS_EFFECT && gBattleMoves[gCurrentMove].power
-        && !MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
-    {
-        if (moveType == TYPE_FIRE && (gBattleWeather & B_WEATHER_RAIN_PRIMAL))
+        if (moveType == TYPE_FIRE && (primalWeather & B_WEATHER_RAIN_PRIMAL))
         {
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_PRIMAL_WEATHER_FIZZLED_BY_RAIN;
             BattleScriptPushCursor();
             gBattlescriptCurrInstr = BattleScript_PrimalWeatherBlocksMove;
             return;
         }
-        else if (moveType == TYPE_WATER && (gBattleWeather & B_WEATHER_SUN_PRIMAL))
+        else if (moveType == TYPE_WATER && (primalWeather & B_WEATHER_SUN_PRIMAL))
         {
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_PRIMAL_WEATHER_EVAPORATED_IN_SUN;
             BattleScriptPushCursor();
@@ -1588,16 +1516,15 @@ static void Cmd_attackcanceler(void)
         return;
     }
 
-    // If arceus can transform using judgment, it will
-    if (gCurrentMove == MOVE_JUDGMENT && !gBattleMons[gBattlerAttacker].legendPlateDone 
-    && !(gBattleMons[gBattlerAttacker].status2 & STATUS2_TRANSFORMED)
-    && gBattleMons[gBattlerAttacker].item == ITEM_LEGEND_PLATE)
+    // Parental Bond and the form-change script can both re-enter this command.
+    // Choose once after Bond setup and mark the type before starting the animation.
+    if (useLegendPlate)
     {
+        moveType = ChooseLegendPlateType(primalWeather);
+        gBattleStruct->dynamicMoveType = moveType | F_DYNAMIC_TYPE_SET;
         gBattleMons[gBattlerAttacker].legendPlateDone = TRUE;
         if (TryArceusFormChange(moveType, gBattlerAttacker))
-        {
             return;
-        }
     }
 
     // Check Protean activation.
