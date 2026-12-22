@@ -1,0 +1,109 @@
+# Emerald Rogue editor settings. The Makefile builds the ROM independently.
+CompileFlags:
+  CompilationDatabase: .
+Index:
+  Background: Build
+Diagnostics:
+  UnusedIncludes: None
+---
+If:
+  PathMatch: "include/[^/]+\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/emeraldrogue-dual/source/include/global.h"]
+---
+If:
+  PathMatch: "include/battle_controllers\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/emeraldrogue-dual/source/include/battle.h"]
+---
+If:
+  PathMatch: "include/battle_interface\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/emeraldrogue-dual/source/include/battle.h"]
+---
+If:
+  PathMatch: "include/battle_message\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/emeraldrogue-dual/source/include/constants/battle.h"]
+---
+If:
+  PathMatch: "include/rogue_worldmap\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/emeraldrogue-dual/source/include/main.h"]
+---
+If:
+  PathMatch: "include/AgbRfu_LinkManager\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/emeraldrogue-dual/source/include/librfu.h"]
+---
+If:
+  PathMatch: "src/data/items\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/items.h"]
+---
+If:
+  PathMatch: "src/data/text/item_descriptions\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/text-item_descriptions.h"]
+---
+If:
+  PathMatch: "src/data/rogue_items\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue_items.h"]
+---
+If:
+  PathMatch: "src/data/text/abilities\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/text-abilities.h"]
+---
+If:
+  PathMatch: "src/data/battle_moves\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/battle_moves.h"]
+---
+If:
+  PathMatch: "src/data/pokemon/species_info\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/pokemon-species_info.h"]
+---
+If:
+  PathMatch: "src/data/rogue/quests\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue-quests.h"]
+---
+If:
+  PathMatch: "src/data/rogue/decorations\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue-decorations.h"]
+---
+If:
+  PathMatch: "src/data/rogue/custom_mons\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue-custom_mons.h"]
+---
+If:
+  PathMatch: "src/data/rogue/pokemon_nicknames\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue-pokemon_nicknames.h"]
+---
+If:
+  PathMatch: "src/data/item_icon_table\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/item_icon_table.h"]
+---
+If:
+  PathMatch: "src/data/rogue/trainers\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue-trainers.h"]
+---
+If:
+  PathMatch: "src/data/rogue/battle_music\\.h"
+CompileFlags:
+  Add: ["-iquote", "/home/mardi/emeraldrogue-dual/source/src", "-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/rogue-battle_music.h"]
+---
+If:
+  PathMatch: "src/data/rogue/species_innates\\.h"
+CompileFlags:
+  Add: ["-include", "/home/mardi/.local/state/emeraldrogue-clangd/20261221-163032-pamr19nk/contexts/innate-prefix.h"]
+Diagnostics:
+  Suppress: [expected_expression, expected, expected_semi_declaration]

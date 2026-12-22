@@ -110,6 +110,7 @@
             "label": "build-test",
             "type":"shell",
             "isBackground": false,
+            "command": "bash ${workspaceFolder}/scripts/launch_build_test.sh",
             "windows": {
                 "command": "${workspaceFolder}/scripts/launch_build_test.bat"
             },
