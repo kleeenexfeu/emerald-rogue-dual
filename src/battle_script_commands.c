@@ -16969,7 +16969,12 @@ void BS_JumpIfTerrainAffected(void)
     NATIVE_ARGS(u8 battler, u32 flags, const u8 *jumpInstr);
     u32 battler = GetBattlerForBattleScript(cmd->battler);
 
-    if (IsBattlerTerrainAffected(battler, cmd->flags))
+    // Freeze Shock uses move-local terrain (including Teravolt), even if airborne.
+    // Other terrain checks retain their normal grounded requirement.
+    if ((gCurrentMove == MOVE_FREEZE_SHOCK && battler == gBattlerAttacker
+         && cmd->flags == STATUS_FIELD_ELECTRIC_TERRAIN)
+        ? (GetMoveTerrain(battler, GetBattlerAbility(battler)) & cmd->flags) != 0
+        : IsBattlerTerrainAffected(battler, cmd->flags))
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else
         gBattlescriptCurrInstr = cmd->nextInstr;

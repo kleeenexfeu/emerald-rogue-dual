@@ -9672,10 +9672,9 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .danceMove = TRUE,
     },
 
-    // RogueNote: Both Kyurem moves apply their status on the hit and skip charging.
     [MOVE_FREEZE_SHOCK] =
     {
-        .effect = EFFECT_PARALYZE_HIT,
+        .effect = EFFECT_FREEZE_SHOCK,
         .power = 140,
         .type = TYPE_ICE,
         .accuracy = 90,
@@ -9684,14 +9683,18 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .target = MOVE_TARGET_SELECTED,
         .priority = 0,
         .split = SPLIT_PHYSICAL,
+        .argument = MOVE_EFFECT_PARALYSIS,
         .zMoveEffect = Z_EFFECT_NONE,
+        .twoTurnMove = TRUE,
         .sheerForceBoost = TRUE,
         .metronomeBanned = TRUE,
+        .sleepTalkBanned = TRUE,
+        .instructBanned = TRUE,
     },
 
     [MOVE_ICE_BURN] =
     {
-        .effect = EFFECT_BURN_HIT,
+        .effect = EFFECT_ICE_BURN,
         .power = 140,
         .type = TYPE_ICE,
         .accuracy = 90,
@@ -9700,9 +9703,13 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .target = MOVE_TARGET_SELECTED,
         .priority = 0,
         .split = SPLIT_SPECIAL,
+        .argument = MOVE_EFFECT_BURN,
         .zMoveEffect = Z_EFFECT_NONE,
+        .twoTurnMove = TRUE,
         .sheerForceBoost = TRUE,
         .metronomeBanned = TRUE,
+        .sleepTalkBanned = TRUE,
+        .instructBanned = TRUE,
     },
 
     [MOVE_SNARL] =

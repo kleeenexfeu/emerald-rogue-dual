@@ -1650,6 +1650,7 @@ bool32 ShouldSetSun(u32 battlerAtk, u32 atkAbility, u32 holdEffect)
       || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_SOLAR_POWER)
       || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_HARVEST)
       || HasMoveEffect(battlerAtk, EFFECT_SOLAR_BEAM)
+      || HasMoveEffect(battlerAtk, EFFECT_ICE_BURN)
       || HasMoveEffect(battlerAtk, EFFECT_MORNING_SUN)
       || HasMoveEffect(battlerAtk, EFFECT_SYNTHESIS)
       || HasMoveEffect(battlerAtk, EFFECT_MOONLIGHT)
@@ -2299,6 +2300,11 @@ bool32 IsChargingMove(u32 battlerAtk, u32 effect)
 {
     switch (effect)
     {
+    case EFFECT_FREEZE_SHOCK:
+        if (GetMoveTerrain(battlerAtk, AI_DATA->abilities[battlerAtk]) & STATUS_FIELD_ELECTRIC_TERRAIN)
+            return FALSE;
+        return AI_DATA->holdEffects[battlerAtk] != HOLD_EFFECT_POWER_HERB;
+    case EFFECT_ICE_BURN:
     case EFFECT_SOLAR_BEAM:
         if (MoveUsesSun(battlerAtk, AI_DATA->abilities[battlerAtk]) || (AI_GetWeather(AI_DATA) & B_WEATHER_SUN))
             return FALSE;

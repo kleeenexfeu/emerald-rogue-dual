@@ -435,6 +435,9 @@
 #define EFFECT_TERA_STARSTORM               429
 #define EFFECT_ELECTRO_SHOT                 430
 
-#define NUM_BATTLE_MOVE_EFFECTS             431
+#define EFFECT_ICE_BURN                     431
+#define EFFECT_FREEZE_SHOCK                 432
+
+#define NUM_BATTLE_MOVE_EFFECTS             433
 
 #endif  // GUARD_CONSTANTS_BATTLE_MOVE_EFFECTS_H

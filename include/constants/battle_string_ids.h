@@ -766,6 +766,7 @@
 #define B_MSG_TURN1_SKY_DROP       11
 #define B_MSG_TURN1_METEOR_BEAM    12
 #define B_MSG_TURN1_ELECTRO_SHOT   13
+#define B_MSG_TURN1_ICE_BURN       14
 
 // gMoveWeatherChangeStringIds
 #define B_MSG_STARTED_RAIN      0
