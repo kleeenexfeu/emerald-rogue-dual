@@ -1351,13 +1351,12 @@ BattleScript_FlingLightBall:
 	goto BattleScript_FlingEnd
 BattleScript_FlingMentalHerb:
 	curecertainstatuses BS_TARGET
-	savetarget
-	copybyte gBattlerAttacker, gBattlerTarget
+	swapattackerwithtarget
 	playanimation BS_ATTACKER, B_ANIM_HELD_ITEM_EFFECT, NULL
 	printfromtable gMentalHerbCureStringIds
 	waitmessage B_WAIT_TIME_LONG
 	updatestatusicon BS_ATTACKER
-	restoretarget
+	swapattackerwithtarget
 	goto BattleScript_FlingEnd
 BattleScript_FlingPoisonBarb:
 	setmoveeffect MOVE_EFFECT_POISON
@@ -1667,10 +1666,9 @@ BattleScript_EffectJungleHealing:
 	jumpifteamhealthy BS_ATTACKER, BattleScript_ButItFailed
 	attackanimation
 	waitanimation
+	savetarget
 	copybyte gBattlerTarget, gBattlerAttacker
-	setbyte gBattleCommunication, 0
 JungleHealing_RestoreTargetHealth:
-	copybyte gBattlerAttacker, gBattlerTarget
 	tryhealquarterhealth BS_TARGET, BattleScript_JungleHealing_TryCureStatus
 	orword gHitMarker, HITMARKER_IGNORE_SUBSTITUTE
 	healthbarupdate BS_TARGET
@@ -1684,13 +1682,16 @@ BattleScript_JungleHealing_TryCureStatus:
 BattleScript_JungleHealingCureStatus:
 	curestatus BS_TARGET
 	updatestatusicon BS_TARGET
+	swapattackerwithtarget
 	printstring STRINGID_PKMNSTATUSNORMAL
 	waitmessage B_WAIT_TIME_LONG
+	swapattackerwithtarget
 BattleScript_JungleHealingTryRestoreAlly:
-	jumpifbyte CMP_NOT_EQUAL, gBattleCommunication, 0x0, BattleScript_MoveEnd
-	addbyte gBattleCommunication, 1
-	jumpifnoally BS_TARGET, BattleScript_MoveEnd
+	jumpifbytenotequal gBattlerTarget, gBattlerAttacker, BattleScript_JungleHealingDone
+	jumpifnoally BS_ATTACKER, BattleScript_JungleHealingDone
 	setallytonexttarget JungleHealing_RestoreTargetHealth
+BattleScript_JungleHealingDone:
+	restoretarget
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectAttackerDefenseDownHit:
@@ -2205,12 +2206,14 @@ BattleScript_RototillerMoveTargetEnd:
 	moveendto MOVEEND_NEXT_TARGET
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_RototillerLoop
+	restoretarget
 	end
 
 BattleScript_RototillerCantRaiseMultipleStats:
-	copybyte gBattlerAttacker, gBattlerTarget
+	swapattackerwithtarget
 	printstring STRINGID_STATSWONTINCREASE2
 	waitmessage B_WAIT_TIME_LONG
+	swapattackerwithtarget
 	goto BattleScript_RototillerMoveTargetEnd
 
 BattleScript_RototillerNoEffect:
@@ -3995,15 +3998,22 @@ BattleScript_MirrorArmorReflectEnd:
 	return
 
 BattleScript_MirrorArmorReflectWontFall:
-	copybyte gBattlerTarget, gBattlerAttacker   @ STRINGID_STATSWONTDECREASE uses target
-	goto BattleScript_MirrorArmorReflectPrintString
+	swapattackerwithtarget   @ STRINGID_STATSWONTDECREASE uses target
+	printfromtable gStatDownStringIds
+	waitmessage B_WAIT_TIME_LONG
+	swapattackerwithtarget
+	return
 
 @ gBattlerTarget is battler with Mirror Armor
 BattleScript_MirrorArmorReflectStickyWeb:
 	call BattleScript_AbilityPopUp
+	copybyte sSAVED_BATTLER, gBattlerAttacker
 	setattackertostickywebuser
-	jumpifbyteequal gBattlerAttacker, gBattlerTarget, BattleScript_StickyWebOnSwitchInEnd   @ Sticky web user not on field -> no stat loss
-	goto BattleScript_MirrorArmorReflectStatLoss
+	jumpifbyteequal gBattlerAttacker, gBattlerTarget, BattleScript_MirrorArmorWebDone
+	call BattleScript_MirrorArmorReflectStatLoss
+BattleScript_MirrorArmorWebDone:
+	copybyte gBattlerAttacker, sSAVED_BATTLER
+	goto BattleScript_StickyWebOnSwitchInEnd
 
 BattleScript_StatDown::
 	playanimation BS_EFFECT_BATTLER, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
@@ -5226,13 +5236,16 @@ BattleScript_EffectPerishSong::
 	waitanimation
 	printstring STRINGID_FAINTINTHREE
 	waitmessage B_WAIT_TIME_LONG
+	savetarget
 	setbyte gBattlerTarget, 0
 BattleScript_PerishSongLoop::
+	jumpifabsent BS_TARGET, BattleScript_PerishSongLoopIncrement
 	jumpifability BS_TARGET, ABILITY_SOUNDPROOF, BattleScript_PerishSongBlocked
 	jumpifpranksterblocked BS_TARGET, BattleScript_PerishSongNotAffected
 BattleScript_PerishSongLoopIncrement::
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_PerishSongLoop
+	restoretarget
 	goto BattleScript_MoveEnd
 
 BattleScript_PerishSongBlocked::
@@ -6394,8 +6407,10 @@ BattleScript_EffectTeeterDance::
 	attackcanceler
 	attackstring
 	ppreduce
+	savetarget
 	setbyte gBattlerTarget, 0
 BattleScript_TeeterDanceLoop::
+	jumpifabsent BS_TARGET, BattleScript_TeeterDanceLoopIncrement
 	movevaluescleanup
 	setmoveeffect MOVE_EFFECT_CONFUSION
 	jumpifbyteequal gBattlerAttacker, gBattlerTarget, BattleScript_TeeterDanceLoopIncrement
@@ -6415,6 +6430,7 @@ BattleScript_TeeterDanceDoMoveEndIncrement::
 BattleScript_TeeterDanceLoopIncrement::
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_TeeterDanceLoop
+	restoretarget
 	end
 
 BattleScript_TeeterDanceOwnTempoPrevents::
@@ -7498,6 +7514,7 @@ BattleScript_StickyWebOnSwitchInPrintStatMsg:
 	printfromtable gStatDownStringIds
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_StickyWebOnSwitchInEnd:
+	setbyte sSTICKY_WEB_STAT_DROP, 0
 	restoretarget
 	return
 
@@ -7595,25 +7612,35 @@ BattleScript_SeedSowerActivates::
 	call BattleScript_ActivateTerrainEffects
 	return
 
+@ The holder is the defender. Its own drops must not trigger Defiant or
+@ Mirror Armor, and the original attacker must survive all five changes.
+.macro angershellstat stat:req, lower:req, next:req
+	setstatchanger \stat, 1, \lower
+	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, \next
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_INCREASE, \next
+	setgraphicalstatchangevalues
+	playanimation BS_TARGET, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
+	.if \lower
+	printfromtable gStatDownStringIds
+	.else
+	printfromtable gStatUpStringIds
+	.endif
+	waitmessage B_WAIT_TIME_LONG
+.endm
+
 BattleScript_AngerShellActivates::
 	call BattleScript_AbilityPopUp
-	jumpifstat BS_TARGET, CMP_LESS_THAN, STAT_ATK, MAX_STAT_STAGE, BattleScript_AngerShellTryDef
-	jumpifstat BS_TARGET, CMP_LESS_THAN, STAT_SPATK, MAX_STAT_STAGE, BattleScript_AngerShellTryDef
-	jumpifstat BS_TARGET, CMP_LESS_THAN, STAT_SPEED, MAX_STAT_STAGE, BattleScript_AngerShellTryDef
-	jumpifstat BS_TARGET, CMP_GREATER_THAN, STAT_DEF, MIN_STAT_STAGE, BattleScript_AngerShellTryDef
-	jumpifstat BS_TARGET, CMP_EQUAL, STAT_SPDEF, MIN_STAT_STAGE, BattleScript_ButItFailed
-BattleScript_AngerShellTryDef::
 	setbyte sSTAT_ANIM_PLAYED, FALSE
-	modifybattlerstatstage BS_ATTACKER, STAT_DEF, DECREASE, 1, BattleScript_AngerShellTrySpDef, ANIM_ON
+	angershellstat STAT_DEF, TRUE, BattleScript_AngerShellTrySpDef
 BattleScript_AngerShellTrySpDef:
-	modifybattlerstatstage BS_ATTACKER, STAT_SPDEF, DECREASE, 1, BattleScript_AngerShellTryAttack, ANIM_ON
+	angershellstat STAT_SPDEF, TRUE, BattleScript_AngerShellTryAttack
 BattleScript_AngerShellTryAttack:
 	setbyte sSTAT_ANIM_PLAYED, FALSE
-	modifybattlerstatstage BS_ATTACKER, STAT_ATK, INCREASE, 1, BattleScript_AngerShellTrySpAtk, ANIM_ON
+	angershellstat STAT_ATK, FALSE, BattleScript_AngerShellTrySpAtk
 BattleScript_AngerShellTrySpAtk:
-	modifybattlerstatstage BS_ATTACKER, STAT_SPATK, INCREASE, 1, BattleScript_AngerShellTrySpeed, ANIM_ON
+	angershellstat STAT_SPATK, FALSE, BattleScript_AngerShellTrySpeed
 BattleScript_AngerShellTrySpeed:
-	modifybattlerstatstage BS_ATTACKER, STAT_SPEED, INCREASE, 1, BattleScript_AngerShellRet, ANIM_ON
+	angershellstat STAT_SPEED, FALSE, BattleScript_AngerShellRet
 BattleScript_AngerShellRet:
 	return
 
@@ -7628,13 +7655,12 @@ BattleScript_WindPowerActivates_Ret:
 BattleScript_ToxicDebrisActivates::
 	call BattleScript_AbilityPopUp
 	pause B_WAIT_TIME_SHORT
+	copybyte gBattlerTarget, gEffectBattler
 	settoxicspikes BattleScript_ToxicDebrisRet
 	printstring STRINGID_POISONSPIKESSCATTERED
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_ToxicDebrisRet:
-	copybyte sBATTLER, gBattlerTarget
-	copybyte gBattlerTarget, gBattlerAttacker
-	copybyte gBattlerAttacker, sBATTLER
+	copybyte gBattlerTarget, gBattlerAbility
 	return
 
 BattleScript_EarthEaterActivates::
@@ -8309,13 +8335,13 @@ BattleScript_CottonDownActivates::
 	showabilitypopup BS_TARGET
 	pause B_WAIT_TIME_LONG
 	destroyabilitypopup
-	copybyte gEffectBattler, gBattlerTarget
 	swapattackerwithtarget
 	setbyte gBattlerTarget, 0
 BattleScript_CottonDownLoop:
-	jumpiffainted BS_TARGET, TRUE, BattleScript_CottonDownLoopIncrement
+	jumpifabsent BS_TARGET, BattleScript_CottonDownLoopIncrement
+	jumpifhasnohp BS_TARGET, BattleScript_CottonDownLoopIncrement
 	setstatchanger STAT_SPEED, 1, TRUE
-	jumpifbyteequal gBattlerTarget, gEffectBattler, BattleScript_CottonDownLoopIncrement
+	jumpifbyteequal gBattlerTarget, gBattlerAttacker, BattleScript_CottonDownLoopIncrement
 	statbuffchange STAT_CHANGE_NOT_PROTECT_AFFECTED, BattleScript_CottonDownTargetSpeedCantGoLower
 	setgraphicalstatchangevalues
 	playanimation BS_TARGET, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
@@ -8329,8 +8355,8 @@ BattleScript_CottonDownLoopIncrement:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_CottonDownLoop
 BattleScript_CottonDownReturn:
+	copybyte gBattlerTarget, sSAVED_BATTLER
 	swapattackerwithtarget
-	copybyte gBattlerAttacker, sSAVED_BATTLER
 	return
 
 BattleScript_AnticipationActivates::
@@ -9249,8 +9275,11 @@ BattleScript_PsychicSurgeActivates::
 	end3
 
 BattleScript_BadDreamsActivates::
+	savetarget
 	setbyte gBattlerTarget, 0
 BattleScript_BadDreamsLoop:
+	jumpifabsent BS_TARGET, BattleScript_BadDreamsIncrement
+	jumpifhasnohp BS_TARGET, BattleScript_BadDreamsIncrement
 	jumpiftargetally BattleScript_BadDreamsIncrement
 	jumpifability BS_TARGET, ABILITY_MAGIC_GUARD, BattleScript_BadDreamsIncrement
 	jumpifability BS_TARGET, ABILITY_COMATOSE, BattleScript_BadDreams_Dmg
@@ -9273,6 +9302,7 @@ BattleScript_BadDreamsIncrement:
 	destroyabilitypopup
 	pause 15
 BattleScript_BadDreamsEnd:
+	restoretarget
 	end3
 BattleScript_BadDreams_ShowPopUp:
 	copybyte gBattlerAbility, gBattlerAttacker
@@ -10696,25 +10726,25 @@ BattleScript_RedCardActivates::
 	forcerandomswitch BattleScript_RedCardEnd
 	@ changes the current battle script. the rest happens in BattleScript_RoarSuccessSwitch_Ret, if switch is successful
 BattleScript_RedCardEnd:
+	swapattackerwithtarget
+	restoretarget
+	setbyte sSWITCH_CASE, B_SWITCH_NORMAL
 	return
 BattleScript_RedCardIngrain:
 	printstring STRINGID_PKMNANCHOREDITSELF
 	waitmessage B_WAIT_TIME_LONG
 	removeitem BS_SCRIPTING
-	swapattackerwithtarget
-	return
+	goto BattleScript_RedCardEnd
 BattleScript_RedCardSuctionCups:
 	printstring STRINGID_PKMNANCHORSITSELFWITH
 	waitmessage B_WAIT_TIME_LONG
 	removeitem BS_SCRIPTING
-	swapattackerwithtarget
-	return
+	goto BattleScript_RedCardEnd
 BattleScript_RedCardDynamaxed:
 	printstring STRINGID_MOVEBLOCKEDBYDYNAMAX
 	waitmessage B_WAIT_TIME_LONG
 	removeitem BS_SCRIPTING
-	swapattackerwithtarget
-	return
+	goto BattleScript_RedCardEnd
 
 BattleScript_EjectButtonActivates::
 	makevisible BS_ATTACKER

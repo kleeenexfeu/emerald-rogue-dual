@@ -262,7 +262,8 @@ bool32 IsAffectedByFollowMe(u32 battlerAtk, u32 defSide, u32 move)
     u32 ability = GetBattlerAbility(battlerAtk);
 
     if (gSideTimers[defSide].followmeTimer == 0
-        || gBattleMons[gSideTimers[defSide].followmeTarget].hp == 0
+        || !IsBattlerAlive(gSideTimers[defSide].followmeTarget)
+        || GetBattlerSide(gSideTimers[defSide].followmeTarget) != defSide
         || gBattleMoves[move].effect == EFFECT_SNIPE_SHOT
         || gBattleMoves[move].effect == EFFECT_SKY_DROP
         || HasTraitWithAbility(battlerAtk, ability, ABILITY_PROPELLER_TAIL) || HasTraitWithAbility(battlerAtk, ability, ABILITY_STALWART))
@@ -274,10 +275,92 @@ bool32 IsAffectedByFollowMe(u32 battlerAtk, u32 defSide, u32 move)
     return TRUE;
 }
 
-// Functions
+// Resolve an actual move, including calls and copies, before publishing its
+// target. A missing choice is represented by MAX_BATTLERS_COUNT.
+static u32 ResolveMoveTarget(u32 move, u32 kind, u32 type, u32 chosen)
+{
+    u32 user = gBattlerAttacker;
+    u32 side = BATTLE_OPPOSITE(GetBattlerSide(user));
+    u32 i, candidate, ability;
+    u32 foe = GetBattlerAtPosition(side);
+    if (!IsBattlerAlive(foe) && IsDoubleBattle())
+        foe = GetBattlerAtPosition(BATTLE_PARTNER(side));
+
+    // A previous move may have been interrupted before its redirect message.
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        gSpecialStatuses[i].lightningRodRedirected = FALSE;
+        gSpecialStatuses[i].stormDrainRedirected = FALSE;
+    }
+
+    switch (kind)
+    {
+    case MOVE_TARGET_USER:
+    case MOVE_TARGET_ALL_BATTLERS:
+        return user;
+    case MOVE_TARGET_USER | MOVE_TARGET_ALLY:
+    case MOVE_TARGET_USER_OR_SELECTED:
+        return IsBattlerAlive(chosen) && GetBattlerSide(chosen) == GetBattlerSide(user) ? chosen : user;
+    case MOVE_TARGET_ALLY:
+        return IsBattlerAlive(BATTLE_PARTNER(user)) ? BATTLE_PARTNER(user) : user;
+    case MOVE_TARGET_FOES_AND_ALLY:
+        for (i = 0; i < gBattlersCount; i++)
+            if (i != user && IsBattlerAlive(i))
+                return i;
+        return foe;
+    case MOVE_TARGET_BOTH:
+    case MOVE_TARGET_OPPONENTS_FIELD:
+        return IsBattlerAlive(chosen) && GetBattlerSide(chosen) == side ? chosen : foe;
+    case MOVE_TARGET_RANDOM:
+        chosen = MAX_BATTLERS_COUNT;
+        break;
+    case MOVE_TARGET_SELECTED:
+        // A deliberate ally target (e.g. Heal Pulse) belongs to this side.
+        if (chosen < gBattlersCount && chosen != user && GetBattlerSide(chosen) != side)
+            return chosen;
+        break;
+    default:
+        return IsBattlerAlive(chosen) ? chosen : foe;
+    }
+
+    if (IsAffectedByFollowMe(user, side, move))
+        return gSideTimers[side].followmeTarget;
+    if (chosen >= gBattlersCount || chosen == user)
+        chosen = SetRandomTarget(user);
+    else if (!IsBattlerAlive(chosen))
+        chosen = foe;
+
+    if (!IsDoubleBattle() || (type != TYPE_ELECTRIC && type != TYPE_WATER)
+        || gBattleMoves[move].effect == EFFECT_SNIPE_SHOT
+        || gBattleMoves[move].effect == EFFECT_PLEDGE
+        || BattlerHasTrait(user, ABILITY_PROPELLER_TAIL)
+        || BattlerHasTrait(user, ABILITY_STALWART))
+        return chosen;
+
+    ability = type == TYPE_ELECTRIC ? ABILITY_LIGHTNING_ROD : ABILITY_STORM_DRAIN;
+    if (BattlerHasTrait(chosen, ability))
+        return chosen;
+    // Keep Rogue's opposing-side redirection rule. Only a live holder of
+    // the matching trait can draw a single-target move.
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        candidate = gBattlerByTurnOrder[i];
+        if (IsBattlerAlive(candidate) && GetBattlerSide(candidate) == side
+            && BattlerHasTrait(candidate, ability))
+        {
+            if (ability == ABILITY_LIGHTNING_ROD)
+                gSpecialStatuses[candidate].lightningRodRedirected = TRUE;
+            else
+                gSpecialStatuses[candidate].stormDrainRedirected = TRUE;
+            return candidate;
+        }
+    }
+    return chosen;
+}
+
 void HandleAction_UseMove(void)
 {
-    u32 battler, i, side, moveType, var = 4;
+    u32 i, moveType, chosen;
     u16 moveTarget;
 
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
@@ -296,13 +379,14 @@ void HandleAction_UseMove(void)
     gBattleScripting.savedMoveEffect = 0;
     gCurrMovePos = gChosenMovePos = *(gBattleStruct->chosenMovePositions + gBattlerAttacker);
 
+    chosen = gBattleStruct->moveTarget[gBattlerAttacker];
     // choose move
     if (gProtectStructs[gBattlerAttacker].noValidMoves)
     {
         gProtectStructs[gBattlerAttacker].noValidMoves = FALSE;
         gCurrentMove = gChosenMove = MOVE_STRUGGLE;
         gHitMarker |= HITMARKER_NO_PPDEDUCT;
-        *(gBattleStruct->moveTarget + gBattlerAttacker) = GetMoveTarget(MOVE_STRUGGLE, NO_TARGET_OVERRIDE);
+        chosen = MAX_BATTLERS_COUNT;
     }
     else if (gBattleMons[gBattlerAttacker].status2 & STATUS2_MULTIPLETURNS || gBattleMons[gBattlerAttacker].status2 & STATUS2_RECHARGE)
     {
@@ -314,7 +398,7 @@ void HandleAction_UseMove(void)
     {
         gCurrentMove = gChosenMove = gDisableStructs[gBattlerAttacker].encoredMove;
         gCurrMovePos = gChosenMovePos = gDisableStructs[gBattlerAttacker].encoredMovePos;
-        *(gBattleStruct->moveTarget + gBattlerAttacker) = GetMoveTarget(gCurrentMove, NO_TARGET_OVERRIDE);
+        chosen = MAX_BATTLERS_COUNT;
     }
     // check if the encored move wasn't overwritten
     else if (!gBattleStruct->zmove.active && gDisableStructs[gBattlerAttacker].encoredMove != MOVE_NONE
@@ -325,12 +409,12 @@ void HandleAction_UseMove(void)
         gDisableStructs[gBattlerAttacker].encoredMove = MOVE_NONE;
         gDisableStructs[gBattlerAttacker].encoredMovePos = 0;
         gDisableStructs[gBattlerAttacker].encoreTimer = 0;
-        *(gBattleStruct->moveTarget + gBattlerAttacker) = GetMoveTarget(gCurrentMove, NO_TARGET_OVERRIDE);
+        chosen = MAX_BATTLERS_COUNT;
     }
     else if (gBattleMons[gBattlerAttacker].moves[gCurrMovePos] != gChosenMoveByBattler[gBattlerAttacker])
     {
         gCurrentMove = gChosenMove = gBattleMons[gBattlerAttacker].moves[gCurrMovePos];
-        *(gBattleStruct->moveTarget + gBattlerAttacker) = GetMoveTarget(gCurrentMove, NO_TARGET_OVERRIDE);
+        chosen = MAX_BATTLERS_COUNT;
     }
     else
     {
@@ -364,157 +448,9 @@ void HandleAction_UseMove(void)
 
     moveTarget = GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove);
 
-    // choose target
-    side = BATTLE_OPPOSITE(GetBattlerSide(gBattlerAttacker));
-    if (IsAffectedByFollowMe(gBattlerAttacker, side, gCurrentMove)
-        && moveTarget == MOVE_TARGET_SELECTED
-        && GetBattlerSide(gBattlerAttacker) != GetBattlerSide(gSideTimers[side].followmeTarget))
-    {
-        gBattleStruct->moveTarget[gBattlerAttacker] = gBattlerTarget = gSideTimers[side].followmeTarget; // follow me moxie fix
-    }
-    else if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
-           && gSideTimers[side].followmeTimer == 0
-           && (gBattleMoves[gCurrentMove].power != 0 || (moveTarget != MOVE_TARGET_USER && moveTarget != MOVE_TARGET_ALL_BATTLERS))
-           && ((!BattlerHasTrait(*(gBattleStruct->moveTarget + gBattlerAttacker), ABILITY_LIGHTNING_ROD) && moveType == TYPE_ELECTRIC)
-            || (!BattlerHasTrait(*(gBattleStruct->moveTarget + gBattlerAttacker), ABILITY_STORM_DRAIN) && moveType == TYPE_WATER)))
-    {
-        side = GetBattlerSide(gBattlerAttacker);
-        for (battler = 0; battler < gBattlersCount; battler++)
-        {
-            if (side != GetBattlerSide(battler)
-                && *(gBattleStruct->moveTarget + gBattlerAttacker) != battler
-                && ((BattlerHasTrait(battler, ABILITY_LIGHTNING_ROD) && moveType == TYPE_ELECTRIC)
-                 || (BattlerHasTrait(battler, ABILITY_STORM_DRAIN) && moveType == TYPE_WATER))
-                && GetBattlerTurnOrderNum(battler) < var
-                && gBattleMoves[gCurrentMove].effect != EFFECT_SNIPE_SHOT
-                && gBattleMoves[gCurrentMove].effect != EFFECT_PLEDGE
-                && (!BattlerHasTrait(gBattlerAttacker, ABILITY_PROPELLER_TAIL)
-                 || !BattlerHasTrait(gBattlerAttacker, ABILITY_STALWART)))
-            {
-                var = GetBattlerTurnOrderNum(battler);
-            }
-        }
-        if (var == 4)
-        {
-            if (moveTarget & MOVE_TARGET_RANDOM)
-            {
-                if (GetBattlerSide(gBattlerAttacker) == B_SIDE_PLAYER)
-                {
-                    if (Random() & 1)
-                        gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-                    else
-                        gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
-                }
-                else
-                {
-                    if (Random() & 1)
-                        gBattlerTarget = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-                    else
-                        gBattlerTarget = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
-                }
-            }
-            else if (moveTarget & MOVE_TARGET_FOES_AND_ALLY)
-            {
-                for (gBattlerTarget = 0; gBattlerTarget < gBattlersCount; gBattlerTarget++)
-                {
-                    if (gBattlerTarget == gBattlerAttacker)
-                        continue;
-                    if (IsBattlerAlive(gBattlerTarget))
-                        break;
-                }
-            }
-            else
-            {
-                gBattlerTarget = *(gBattleStruct->moveTarget + gBattlerAttacker);
-            }
-
-            if (!IsBattlerAlive(gBattlerTarget))
-            {
-                if (GetBattlerSide(gBattlerAttacker) != GetBattlerSide(gBattlerTarget))
-                {
-                    gBattlerTarget = GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(gBattlerTarget)));
-                }
-                else
-                {
-                    gBattlerTarget = GetBattlerAtPosition(BATTLE_OPPOSITE(GetBattlerPosition(gBattlerAttacker)));
-                    if (!IsBattlerAlive(gBattlerTarget))
-                        gBattlerTarget = GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(gBattlerTarget)));
-                }
-            }
-        }
-        else
-        {
-            u16 battlerAbility;
-            battler = gBattlerByTurnOrder[var];
-            battlerAbility = GetBattlerAbility(battler);
-
-            RecordAbilityBattle(battler, gBattleMons[battler].ability);
-            if (HasTraitWithAbility(battler, battlerAbility, ABILITY_LIGHTNING_ROD) && gCurrentMove != MOVE_TEATIME)
-                gSpecialStatuses[battler].lightningRodRedirected = TRUE;
-            else if (HasTraitWithAbility(battler, battlerAbility, ABILITY_STORM_DRAIN))
-                gSpecialStatuses[battler].stormDrainRedirected = TRUE;
-            gBattlerTarget = battler;
-        }
-    }
-    else if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE
-          && moveTarget & MOVE_TARGET_RANDOM)
-    {
-        if (GetBattlerSide(gBattlerAttacker) == B_SIDE_PLAYER)
-        {
-            if (Random() & 1)
-                gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-            else
-                gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
-        }
-        else
-        {
-            if (Random() & 1)
-                gBattlerTarget = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-            else
-                gBattlerTarget = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
-        }
-
-        if (gAbsentBattlerFlags & gBitTable[gBattlerTarget]
-            && GetBattlerSide(gBattlerAttacker) != GetBattlerSide(gBattlerTarget))
-        {
-            gBattlerTarget = GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(gBattlerTarget)));
-        }
-    }
-    else if (moveTarget == MOVE_TARGET_ALLY)
-    {
-        if (IsBattlerAlive(BATTLE_PARTNER(gBattlerAttacker)))
-            gBattlerTarget = BATTLE_PARTNER(gBattlerAttacker);
-        else
-            gBattlerTarget = gBattlerAttacker;
-    }
-    else if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE
-          && moveTarget == MOVE_TARGET_FOES_AND_ALLY)
-    {
-        for (gBattlerTarget = 0; gBattlerTarget < gBattlersCount; gBattlerTarget++)
-        {
-            if (gBattlerTarget == gBattlerAttacker)
-                continue;
-            if (IsBattlerAlive(gBattlerTarget))
-                break;
-        }
-    }
-    else
-    {
-        gBattlerTarget = *(gBattleStruct->moveTarget + gBattlerAttacker);
-        if (!IsBattlerAlive(gBattlerTarget))
-        {
-            if (GetBattlerSide(gBattlerAttacker) != GetBattlerSide(gBattlerTarget))
-            {
-                gBattlerTarget = GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(gBattlerTarget)));
-            }
-            else
-            {
-                gBattlerTarget = GetBattlerAtPosition(BATTLE_OPPOSITE(GetBattlerPosition(gBattlerAttacker)));
-                if (!IsBattlerAlive(gBattlerTarget))
-                    gBattlerTarget = GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(gBattlerTarget)));
-            }
-        }
-    }
+    // KO credit and the attack script must agree on the resolved target.
+    gBattleStruct->moveTarget[gBattlerAttacker] = gBattlerTarget =
+        ResolveMoveTarget(gCurrentMove, moveTarget, moveType, chosen);
 
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE && gProtectStructs[gBattlerAttacker].palaceUnableToUseMove)
     {
@@ -5364,7 +5300,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
         break;
     case ABILITYEFFECT_MOVES_BLOCK: // 2
         {
-            u16 moveTarget = GetBattlerMoveTargetType(battler, move);
+            u16 moveTarget = GetBattlerMoveTargetType(gBattlerAttacker, move);
             u16 targetAbility = GetBattlerAbility(gBattlerTarget);
             u16 partnerBattler = BATTLE_PARTNER(battler);
             u16 partnerAbility = GetBattlerAbility(partnerBattler);
@@ -6090,7 +6026,6 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
              && HadMoreThanHalfHpNowHasLess(gBattlerTarget)
              && !(TestSheerForceFlag(gBattlerAttacker, gCurrentMove)))
             {
-                gBattlerAttacker = gBattlerTarget;
                 BattleScriptPushCursor();
                 gBattlescriptCurrInstr = BattleScript_AngerShellActivates;
                 effect++;
@@ -6120,9 +6055,10 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
              && !gProtectStructs[gBattlerAttacker].confusionSelfDmg
              && IS_MOVE_PHYSICAL(gCurrentMove)
              && TARGET_TURN_DAMAGED
-             && (gSideTimers[gBattlerAttacker].toxicSpikesAmount != 2))
+             && (gSideTimers[BATTLE_OPPOSITE(GetBattlerSide(gBattlerTarget))].toxicSpikesAmount < 2))
             {
-                SWAP(gBattlerAttacker, gBattlerTarget, i);
+                // Hazards always face away from the holder, including ally hits.
+                gEffectBattler = GetBattlerAtPosition(BATTLE_OPPOSITE(GetBattlerPosition(battler)));
                 BattleScriptPushCursor();
                 gBattlescriptCurrInstr = BattleScript_ToxicDebrisActivates;
                 effect++;
@@ -6196,12 +6132,16 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 gBattlerAttacker = gBattlerAbility = battler;
                 gCalledMove = gCurrentMove;
 
-                // Set the target to the original target of the mon that first used a Dance move
-                gBattlerTarget = gBattleScripting.savedBattler & 0x3;
-
-                // Make sure that the target isn't an ally - if it is, target the original user
-                if (GetBattlerSide(gBattlerTarget) == GetBattlerSide(gBattlerAttacker))
-                    gBattlerTarget = (gBattleScripting.savedBattler & 0xF0) >> 4;
+                // Copy the dance, resolving its range from the dancer's position.
+                // A foe copying an attack on its own side aims at the original user.
+                i = gBattleScripting.savedBattler & 3;
+                if (GetBattlerSide(i) == GetBattlerSide(battler))
+                    i = (gBattleScripting.savedBattler >> 4) & 3;
+                if (GetBattlerSide(i) == GetBattlerSide(battler))
+                    i = MAX_BATTLERS_COUNT;
+                gBattleStruct->moveTarget[battler] = gBattlerTarget =
+                    ResolveMoveTarget(gCalledMove, GetBattlerMoveTargetType(battler, gCalledMove),
+                                      gBattleMoves[gCalledMove].type, i);
                 gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
                 BattleScriptExecute(BattleScript_DancerActivates);
                 effect++;
@@ -8500,76 +8440,11 @@ u32 SetRandomTarget(u32 battler)
 
 u32 GetMoveTarget(u16 move, u8 setTarget)
 {
-    u8 targetBattler = 0;
-    u32 moveTarget, side;
-
-    if (setTarget != NO_TARGET_OVERRIDE)
-        moveTarget = setTarget - 1;
-    else
-        moveTarget = GetBattlerMoveTargetType(gBattlerAttacker, move);
-
-    switch (moveTarget)
-    {
-    case MOVE_TARGET_SELECTED:
-        side = BATTLE_OPPOSITE(GetBattlerSide(gBattlerAttacker));
-        if (IsAffectedByFollowMe(gBattlerAttacker, side, move))
-        {
-            targetBattler = gSideTimers[side].followmeTarget;
-        }
-        else
-        {
-            targetBattler = SetRandomTarget(gBattlerAttacker);
-            if (gBattleMoves[move].type == TYPE_ELECTRIC
-                && IsAbilityOnOpposingSide(gBattlerAttacker, ABILITY_LIGHTNING_ROD)
-                && !BattlerHasTrait(targetBattler, ABILITY_LIGHTNING_ROD))
-            {
-                targetBattler ^= BIT_FLANK;
-                RecordAbilityBattle(targetBattler, gBattleMons[targetBattler].ability);
-                gSpecialStatuses[targetBattler].lightningRodRedirected = TRUE;
-            }
-            else if (gBattleMoves[move].type == TYPE_WATER
-                && IsAbilityOnOpposingSide(gBattlerAttacker, ABILITY_STORM_DRAIN)
-                && !BattlerHasTrait(targetBattler, ABILITY_STORM_DRAIN))
-            {
-                targetBattler ^= BIT_FLANK;
-                RecordAbilityBattle(targetBattler, gBattleMons[targetBattler].ability);
-                gSpecialStatuses[targetBattler].stormDrainRedirected = TRUE;
-            }
-        }
-        break;
-    case MOVE_TARGET_DEPENDS:
-    case MOVE_TARGET_BOTH:
-    case MOVE_TARGET_FOES_AND_ALLY:
-    case MOVE_TARGET_OPPONENTS_FIELD:
-        targetBattler = GetBattlerAtPosition(BATTLE_OPPOSITE(GetBattlerSide(gBattlerAttacker)));
-        if (!IsBattlerAlive(targetBattler))
-            targetBattler ^= BIT_FLANK;
-        break;
-    case MOVE_TARGET_RANDOM:
-        side = BATTLE_OPPOSITE(GetBattlerSide(gBattlerAttacker));
-        if (IsAffectedByFollowMe(gBattlerAttacker, side, move))
-            targetBattler = gSideTimers[side].followmeTarget;
-        else if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE && moveTarget & MOVE_TARGET_RANDOM)
-            targetBattler = SetRandomTarget(gBattlerAttacker);
-        else
-            targetBattler = GetBattlerAtPosition(BATTLE_OPPOSITE(GetBattlerSide(gBattlerAttacker)));
-        break;
-    case MOVE_TARGET_USER_OR_SELECTED:
-    case MOVE_TARGET_USER:
-    default:
-        targetBattler = gBattlerAttacker;
-        break;
-    case MOVE_TARGET_ALLY:
-        if (IsBattlerAlive(BATTLE_PARTNER(gBattlerAttacker)))
-            targetBattler = BATTLE_PARTNER(gBattlerAttacker);
-        else
-            targetBattler = gBattlerAttacker;
-        break;
-    }
-
-    *(gBattleStruct->moveTarget + gBattlerAttacker) = targetBattler;
-
-    return targetBattler;
+    u32 kind = setTarget == NO_TARGET_OVERRIDE ? GetBattlerMoveTargetType(gBattlerAttacker, move) : setTarget - 1;
+    u32 type = gBattleMoves[move].type;
+    if (move == gCurrentMove)
+        GET_MOVE_TYPE(move, type);
+    return gBattleStruct->moveTarget[gBattlerAttacker] = ResolveMoveTarget(move, kind, type, MAX_BATTLERS_COUNT);
 }
 
 static bool32 UNUSED IsBattlerModernFatefulEncounter(u32 battler)
@@ -8734,9 +8609,9 @@ bool32 IsBattlerGrounded(u32 battler)
 
 bool32 IsBattlerAlive(u32 battler)
 {
-    if (gBattleMons[battler].hp == 0)
+    if (battler >= gBattlersCount || battler >= MAX_BATTLERS_COUNT)
         return FALSE;
-    else if (battler >= gBattlersCount)
+    else if (gBattleMons[battler].hp == 0)
         return FALSE;
     else if (gAbsentBattlerFlags & gBitTable[battler])
         return FALSE;
@@ -8808,15 +8683,17 @@ u32 CountBattlerStatIncreases(u32 battler, bool32 countEvasionAcc)
 
 u32 GetMoveTargetCount(u32 move, u32 battlerAtk, u32 battlerDef)
 {
-    switch (GetBattlerMoveTargetType(gBattlerAttacker, move))
+    u32 kind = GetBattlerMoveTargetType(battlerAtk, move);
+    u32 i, count = 0;
+    switch (kind)
     {
     case MOVE_TARGET_BOTH:
-        return IsBattlerAlive(battlerDef)
-             + IsBattlerAlive(BATTLE_PARTNER(battlerDef));
     case MOVE_TARGET_FOES_AND_ALLY:
-        return IsBattlerAlive(battlerDef)
-             + IsBattlerAlive(BATTLE_PARTNER(battlerDef))
-             + IsBattlerAlive(BATTLE_PARTNER(battlerAtk));
+        for (i = 0; i < gBattlersCount; i++)
+            if (i != battlerAtk && IsBattlerAlive(i)
+                && (kind == MOVE_TARGET_FOES_AND_ALLY || GetBattlerSide(i) != GetBattlerSide(battlerAtk)))
+                count++;
+        return count;
     case MOVE_TARGET_OPPONENTS_FIELD:
         return 1;
     case MOVE_TARGET_DEPENDS:

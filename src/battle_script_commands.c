@@ -1203,8 +1203,16 @@ static const u8 sBattlePalaceNatureToFlavorTextId[NUM_NATURES] =
 
 static bool32 NoTargetPresent(u8 battler, u32 move)
 {
+    // A selected ally that has just fainted must not turn a support move
+    // into a random move on the opposing team.
     if (!IsBattlerAlive(gBattlerTarget))
+    {
+        if (GetBattlerMoveTargetType(battler, move) == MOVE_TARGET_SELECTED
+            && gBattlerTarget < gBattlersCount && gBattlerTarget != battler
+            && GetBattlerSide(gBattlerTarget) == GetBattlerSide(battler))
+            return TRUE;
         gBattlerTarget = GetMoveTarget(move, NO_TARGET_OVERRIDE);
+    }
 
     switch (GetBattlerMoveTargetType(battler, move))
     {
@@ -2199,7 +2207,7 @@ s32 CalcCritChanceStageArgs(u32 battlerAtk, u32 battlerDef, u32 move, bool32 rec
 {
     s32 critChance = 0;
 
-    if (gSideStatuses[battlerDef] & SIDE_STATUS_LUCKY_CHANT || gStatuses3[battlerAtk] & STATUS3_CANT_SCORE_A_CRIT
+    if (gSideStatuses[GetBattlerSide(battlerDef)] & SIDE_STATUS_LUCKY_CHANT || gStatuses3[battlerAtk] & STATUS3_CANT_SCORE_A_CRIT
        || HasTraitWithAbility(battlerDef, abilityDef, ABILITY_BATTLE_ARMOR) || HasTraitWithAbility(battlerDef, abilityDef, ABILITY_SHELL_ARMOR))
     {
         critChance = -1;
@@ -2213,7 +2221,7 @@ s32 CalcCritChanceStageArgs(u32 battlerAtk, u32 battlerDef, u32 move, bool32 rec
     else
     {
         critChance  = 2 * ((gBattleMons[battlerAtk].status2 & STATUS2_FOCUS_ENERGY) != 0)
-                    + (gBattleMoves[gCurrentMove].highCritRatio)
+                    + (gBattleMoves[move].highCritRatio)
                     + (holdEffectAtk == HOLD_EFFECT_SCOPE_LENS)
                     + 2 * (holdEffectAtk == HOLD_EFFECT_LUCKY_PUNCH && gBattleMons[battlerAtk].species == SPECIES_CHANSEY)
                     + 2 * BENEFITS_FROM_LEEK(battlerAtk, holdEffectAtk)
@@ -5596,7 +5604,7 @@ static bool32 TryKnockOffBattleScript(u32 battlerDef)
 }
 
 #define SYMBIOSIS_CHECK(battler, ally)                                                                                               \
-    BattlerHasTrait(ally, ABILITY_SYMBIOSIS)                   \
+    IsBattlerAlive(ally) && IsBattlerAlive(battler) && BattlerHasTrait(ally, ABILITY_SYMBIOSIS) \
     && gBattleMons[battler].item == ITEM_NONE                      \
     && gBattleMons[ally].item != ITEM_NONE                         \
     && CanBattlerGetOrLoseItem(battler, gBattleMons[ally].item)    \
@@ -6222,6 +6230,8 @@ static void Cmd_moveend(void)
                     gBattlerAttacker = gBattleStruct->attackerBeforeBounce;
                     gBattleStruct->targetsDone[gBattlerAttacker] |= gBitTable[originalBounceTarget];
                     gBattleStruct->targetsDone[originalBounceTarget] = 0;
+                    gProtectStructs[originalBounceTarget].usesBouncedMove = FALSE;
+                    gBattlerTarget = originalBounceTarget;
 
                     nextTarget = GetNextTarget(moveTarget);
                     if (nextTarget != MAX_BATTLERS_COUNT)
@@ -6362,7 +6372,9 @@ static void Cmd_moveend(void)
                       && CanBattlerSwitch(gBattlerAttacker))
                     {
                         gLastUsedItem = gBattleMons[battler].item;
-                        gBattleStruct->savedBattlerTarget = gBattleScripting.battler = battler;  // Battler with red card
+                        // A spread move may have finished on someone other than the holder.
+                        gBattleStruct->savedBattlerTarget = gBattlerTarget;
+                        gBattlerTarget = gBattleScripting.battler = battler;
                         gEffectBattler = gBattlerAttacker;
                         if (gBattleMoves[gCurrentMove].effect == EFFECT_HIT_ESCAPE)
                             gBattlescriptCurrInstr = BattleScript_MoveEnd;  // Prevent user switch-in selection
@@ -6477,7 +6489,7 @@ static void Cmd_moveend(void)
                     }
                     for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
                     {
-                        if (BattlerHasTrait(battler, ABILITY_DANCER) && !gSpecialStatuses[battler].dancerUsedMove)
+                        if (IsBattlerAlive(battler) && BattlerHasTrait(battler, ABILITY_DANCER) && !gSpecialStatuses[battler].dancerUsedMove)
                         {
                             if (!nextDancer || (gBattleMons[battler].speed < gBattleMons[nextDancer & 0x3].speed))
                                 nextDancer = battler | 0x4;
@@ -6527,13 +6539,19 @@ static void Cmd_moveend(void)
                       || (B_SYMBIOSIS_GEMS >= GEN_7 && gSpecialStatuses[i].gemBoost))
                     && SYMBIOSIS_CHECK(i, BATTLE_PARTNER(i)))
                 {
+                    // Consume this trigger before resuming the scan. Both partners
+                    // can have used berries, so possession alone is not a guard.
+                    gSpecialStatuses[i].berryReduced = FALSE;
+                    gSpecialStatuses[i].gemBoost = FALSE;
                     BestowItem(BATTLE_PARTNER(i), i);
                     gLastUsedAbility = ABILITY_SYMBIOSIS;
                     gBattleScripting.battler = gBattlerAbility = BATTLE_PARTNER(i);
-                    gBattlerAttacker = i;
+                    gEffectBattler = i;
                     BattleScriptPushCursor();
                     gBattlescriptCurrInstr = BattleScript_SymbiosisActivates;
-                    effect = TRUE;
+                    // Finish this transfer before another pair can replace the
+                    // message or push a second script. The recipient now has an item.
+                    return;
                 }
             }
             gBattleScripting.moveendState++;
@@ -6547,9 +6565,15 @@ static void Cmd_moveend(void)
             break;
         case MOVEEND_CLEAR_BITS: // Clear/Set bits for things like using a move for all targets and all hits.
             if (gSpecialStatuses[gBattlerAttacker].instructedChosenTarget)
-                *(gBattleStruct->moveTarget + gBattlerAttacker) = gSpecialStatuses[gBattlerAttacker].instructedChosenTarget & 0x3;
+            {
+                gBattleStruct->moveTarget[gBattlerAttacker] = gSpecialStatuses[gBattlerAttacker].instructedChosenTarget & 3;
+                gSpecialStatuses[gBattlerAttacker].instructedChosenTarget = 0;
+            }
             if (gSpecialStatuses[gBattlerAttacker].dancerOriginalTarget)
-                *(gBattleStruct->moveTarget + gBattlerAttacker) = gSpecialStatuses[gBattlerAttacker].dancerOriginalTarget & 0x3;
+            {
+                gBattleStruct->moveTarget[gBattlerAttacker] = gSpecialStatuses[gBattlerAttacker].dancerOriginalTarget & 3;
+                gSpecialStatuses[gBattlerAttacker].dancerOriginalTarget = 0;
+            }
 
             if (B_RAMPAGE_CANCELLING >= GEN_5
               && gBattleMoves[gCurrentMove].effect == EFFECT_RAMPAGE // If we're rampaging
@@ -8119,7 +8143,7 @@ static bool32 TrySymbiosis(u32 battler, u32 itemId)
         BestowItem(BATTLE_PARTNER(battler), battler);
         gLastUsedAbility = ABILITY_SYMBIOSIS;
         gBattleScripting.battler = gBattlerAbility = BATTLE_PARTNER(battler);
-        gBattlerAttacker = battler;
+        gEffectBattler = battler;
         BattleScriptPush(gBattlescriptCurrInstr + 2);
         gBattlescriptCurrInstr = BattleScript_SymbiosisActivates;
         return TRUE;
@@ -10060,27 +10084,31 @@ static void Cmd_various(void)
         }
         else
         {
-            gSpecialStatuses[gBattlerTarget].instructedChosenTarget = *(gBattleStruct->moveTarget + gBattlerTarget) | 0x4;
-            gBattlerAttacker = gBattlerTarget;
-            gCalledMove = move;
+            // A failed Instruct belongs to the original user. Validate the move
+            // and PP before changing the attacker, move slot or stored target.
+            u32 user = gBattlerTarget;
+            u32 target = gBattleStruct->lastMoveTarget[user];
+            u32 kind = GetBattlerMoveTargetType(user, move);
             for (i = 0; i < MAX_MON_MOVES; i++)
-            {
-                if (gBattleMons[gBattlerAttacker].moves[i] == gCalledMove)
-                {
-                    gCurrMovePos = i;
-                    i = 4;
+                if (gBattleMons[user].moves[i] == move)
                     break;
-                }
-            }
-            if (i != 4 || gBattleMons[gBattlerAttacker].pp[gCurrMovePos] == 0)
-                gBattlescriptCurrInstr = cmd->failInstr;
-            else
+            if (i == MAX_MON_MOVES || !gBattleMons[user].pp[i])
             {
-                gBattlerTarget = gBattleStruct->lastMoveTarget[gBattlerAttacker];
-                gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
-                PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, battler, gBattlerPartyIndexes[battler]);
-                gBattlescriptCurrInstr = cmd->nextInstr;
+                gBattlescriptCurrInstr = cmd->failInstr;
+                return;
             }
+
+            gSpecialStatuses[user].instructedChosenTarget = gBattleStruct->moveTarget[user] | 0x4;
+            gBattlerAttacker = user;
+            gCalledMove = move;
+            gCurrMovePos = i;
+            if (kind == MOVE_TARGET_SELECTED && target != user && IsBattlerAlive(target))
+                gBattleStruct->moveTarget[user] = gBattlerTarget = target;
+            else
+                gBattlerTarget = GetMoveTarget(move, NO_TARGET_OVERRIDE);
+            gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
+            PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, battler, gBattlerPartyIndexes[battler]);
+            gBattlescriptCurrInstr = cmd->nextInstr;
         }
         return;
     }
@@ -10793,7 +10821,7 @@ static void Cmd_various(void)
         //  If Pokémon which set up Sticky Web is not on the field, no Pokémon have their Speed lowered."
         gBattlerAttacker = gBattlerTarget;  // Initialize 'fail' condition
         SET_STATCHANGER(STAT_SPEED, 1, TRUE);
-        if (gSideTimers[GetBattlerSide(battler)].stickyWebBattlerId != 0xFF)
+        if (IsBattlerAlive(gSideTimers[GetBattlerSide(battler)].stickyWebBattlerId))
             gBattlerAttacker = gSideTimers[GetBattlerSide(battler)].stickyWebBattlerId;
         break;
     }
@@ -11299,20 +11327,21 @@ static void Cmd_jumpifnexttargetvalid(void)
 {
     CMD_ARGS(const u8 *jumpInstr);
 
-    const u8 *jumpInstr = cmd->jumpInstr;
-
-    for (gBattlerTarget++; gBattlerTarget < gBattlersCount; gBattlerTarget++)
+    u32 candidate;
+    for (candidate = gBattlerTarget + 1; candidate < gBattlersCount; candidate++)
     {
-        if (gBattlerTarget == gBattlerAttacker && !(GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove) & MOVE_TARGET_USER))
+        if (candidate == gBattlerAttacker && !(GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove) & MOVE_TARGET_USER))
             continue;
-        if (IsBattlerAlive(gBattlerTarget))
-            break;
+        if (IsBattlerAlive(candidate))
+        {
+            gBattlerTarget = candidate;
+            gBattlescriptCurrInstr = cmd->jumpInstr;
+            return;
+        }
     }
 
-    if (gBattlerTarget >= gBattlersCount)
-        gBattlescriptCurrInstr = cmd->nextInstr;
-    else
-        gBattlescriptCurrInstr = jumpInstr;
+    // Move-end commands can still consult the last target after this loop.
+    gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
 static void Cmd_tryhealhalfhealth(void)
@@ -11780,6 +11809,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     u32 index, battler, battlerAbility, battlerHoldEffect;
     bool32 affectsUser = (flags & MOVE_EFFECT_AFFECTS_USER);
     bool32 mirrorArmored = (flags & STAT_CHANGE_MIRROR_ARMOR);
+    bool32 ownTrait = (flags & STAT_CHANGE_OWN_TRAIT);
 
     if (affectsUser)
         battler = gBattlerAttacker;
@@ -12070,7 +12100,8 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     if (gBattleMons[battler].statStages[statId] > MAX_STAT_STAGE)
         gBattleMons[battler].statStages[statId] = MAX_STAT_STAGE;
 
-    if (gBattleCommunication[MULTISTRING_CHOOSER] == B_MSG_STAT_WONT_INCREASE && flags & STAT_CHANGE_ALLOW_PTR)
+    if (gBattleCommunication[MULTISTRING_CHOOSER] == B_MSG_STAT_WONT_INCREASE && flags & STAT_CHANGE_ALLOW_PTR
+        && !ownTrait)
         gMoveResultFlags |= MOVE_RESULT_MISSED;
 
     if (gBattleCommunication[MULTISTRING_CHOOSER] == B_MSG_STAT_WONT_INCREASE && !(flags & STAT_CHANGE_ALLOW_PTR))
@@ -13802,13 +13833,7 @@ static void Cmd_magnitudedamagecalculation(void)
 
     PREPARE_BYTE_NUMBER_BUFFER(gBattleTextBuff1, 2, magnitude)
 
-    for (gBattlerTarget = 0; gBattlerTarget < gBattlersCount; gBattlerTarget++)
-    {
-        if (gBattlerTarget == gBattlerAttacker)
-            continue;
-        if (!(gAbsentBattlerFlags & gBitTable[gBattlerTarget])) // A valid target was found.
-            break;
-    }
+    // The move resolver already chose the first living non-user for Magnitude.
 
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
@@ -14047,12 +14072,16 @@ static void Cmd_selectfirstvalidtarget(void)
 {
     CMD_ARGS();
 
-    for (gBattlerTarget = 0; gBattlerTarget < gBattlersCount; gBattlerTarget++)
+    u32 candidate;
+    for (candidate = 0; candidate < gBattlersCount; candidate++)
     {
-        if (gBattlerTarget == gBattlerAttacker && !(GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove) & MOVE_TARGET_USER))
+        if (candidate == gBattlerAttacker && !(GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove) & MOVE_TARGET_USER))
             continue;
-        if (IsBattlerAlive(gBattlerTarget))
+        if (IsBattlerAlive(candidate))
+        {
+            gBattlerTarget = candidate;
             break;
+        }
     }
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
@@ -16429,6 +16458,7 @@ void BS_TrySymbiosis(void)
         BestowItem(partner, gBattlerAttacker);
         gLastUsedAbility = ABILITY_SYMBIOSIS;
         gBattleScripting.battler = gBattlerAbility = partner;
+        gEffectBattler = gBattlerAttacker;
         BattleScriptPushCursor();
         gBattlescriptCurrInstr = BattleScript_SymbiosisActivates;
         return;
