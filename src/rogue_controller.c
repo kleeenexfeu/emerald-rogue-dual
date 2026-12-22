@@ -4468,6 +4468,14 @@ static u16 SelectLegendarySpecies(u8 legendId)
     {
         species = gRogueLegendaryEncounterInfo.mapTable[i].encounterId;
 
+#ifdef ROGUE_EXPANSION
+        // Match the BW2 rules used by dynamic gifts, before species selection.
+        if (species == SPECIES_KYUREM && RoguePokedex_GetDexVariant() == POKEDEX_VARIANT_UNOVA_BW2)
+            continue;
+        if ((species == SPECIES_KYUREM_WHITE || species == SPECIES_KYUREM_BLACK)
+            && RoguePokedex_GetDexVariant() != POKEDEX_VARIANT_UNOVA_BW2)
+            continue;
+#endif
         if(Query_IsSpeciesEnabledForceDexChecking(species))
             RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, species);
     }
