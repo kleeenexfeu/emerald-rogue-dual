@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
@@ -6363,7 +6364,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
         // Prints message only. separate from ABILITYEFFECT_ON_SWITCHIN bc activates before entry hazards
         for (i = 0; i < gBattlersCount; i++)
         {
-            if ((gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS || gBattleMons[i].innate == ABILITY_NEUTRALIZING_GAS) && !(gBattleResources->flags->flags[i] & RESOURCE_FLAG_NEUTRALIZING_GAS))
+            if (gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS && !(gBattleResources->flags->flags[i] & RESOURCE_FLAG_NEUTRALIZING_GAS))
             {
                 gBattleResources->flags->flags[i] |= RESOURCE_FLAG_NEUTRALIZING_GAS;
                 gBattlerAbility = i;
@@ -6536,8 +6537,8 @@ bool32 IsNeutralizingGasOnField(void)
 
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (IsBattlerAlive(i) && ((gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS && !(gStatuses3[i] & STATUS3_GASTRO_ACID))
-            || gBattleMons[i].innate == ABILITY_NEUTRALIZING_GAS))
+        if (IsBattlerAlive(i) && gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS
+            && !(gStatuses3[i] & STATUS3_GASTRO_ACID))
             return TRUE;
     }
 
@@ -6566,7 +6567,7 @@ bool32 IsMoldBreakerTypeAbility(u32 ability)
 // suppression. Mold Breaker and moves that bypass abilities check both slots.
 static u32 RawInnate(u32 battler)
 {
-    u32 innate = gBattleMons[battler].innate;
+    u32 innate = ResolveInnateId(gBattleMons[battler].innate);
     return innate == gBattleMons[battler].ability ? ABILITY_NONE : innate;
 }
 

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate.h"
 #include "constants/abilities.h"
 #include "constants/flags.h"
 #include "constants/items.h"
@@ -473,7 +474,7 @@ u16 RogueGift_GetCustomMonInnate(u32 id)
     if ((id & flags) != flags)
         return ABILITY_NONE;
     UncompressDynamicMonData(id, &data);
-    return data.ability;
+    return ResolveInnateId(data.ability);
 }
 
 u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
@@ -737,14 +738,10 @@ static u32 SelectNextAbilityIndex(struct CompressedDynamicData* compressedData, 
         u16 ability = sDynamicCustomMonAbilities[idx];
         if (!ability || ability == GetSpeciesInnate(species))
             continue;
-#ifdef ROGUE_EXPANSION
-        // These rely on the primary slot or special identity/form handling.
-        if (compressedData->isInnate && (ability == ABILITY_NEUTRALIZING_GAS
-            || ability == ABILITY_ILLUSION || ability == ABILITY_IMPOSTER
-            || ability == ABILITY_POWER_OF_ALCHEMY || ability == ABILITY_MULTITYPE
-            || ability == ABILITY_COMATOSE || ability == ABILITY_TRACE))
+        // Keep new random rolls in the curated pool. Forced or older
+        // encoded IDs get the fallback in RogueGift_GetCustomMonInnate.
+        if (compressedData->isInnate && ResolveInnateId(ability) != ability)
             continue;
-#endif
         for (i = 0; i < NUM_ABILITY_SLOTS; ++i)
             if (GetAbilityBySpecies(species, i, 0) == ability)
                 break;

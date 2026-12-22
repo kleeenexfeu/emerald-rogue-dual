@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate.h"
 #include "battle_z_move.h"
 #include "malloc.h"
 #include "battle.h"
@@ -454,7 +455,7 @@ void RecordAllMoves(u32 battler)
 void RecordAbilityBattle(u32 battlerId, u32 abilityId)
 {
     // An innate is public species data, not a discovery of the primary.
-    if (abilityId && abilityId == gBattleMons[battlerId].innate
+    if (abilityId && abilityId == ResolveInnateId(gBattleMons[battlerId].innate)
         && abilityId != gBattleMons[battlerId].ability)
         return;
     BATTLE_HISTORY->abilities[battlerId] = abilityId;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate.h"
 #include "battle.h"
 #include "battle_util.h"
 #include "battle_ai_main.h"
@@ -1148,7 +1149,7 @@ static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
     case STRINGID_PKMNPREVENTSPOISONINGWITH:
         // These strings pair the effect battler's name with the target's slot.
         if (gEffectBattler < MAX_BATTLERS_COUNT && gBattlerTarget < MAX_BATTLERS_COUNT
-            && ability && ability == gBattleMons[gEffectBattler].innate)
+            && ability && ability == ResolveInnateId(gBattleMons[gEffectBattler].innate))
             info->abilities[gBattlerTarget] = ability;
         return;
     case STRINGID_PKMNSXTOOKATTACK:
@@ -1159,7 +1160,7 @@ static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
     }
 
     if (owner < MAX_BATTLERS_COUNT && ability != ABILITY_NONE
-        && ability == gBattleMons[owner].innate)
+        && ability == ResolveInnateId(gBattleMons[owner].innate))
         info->abilities[owner] = ability;
 }
 

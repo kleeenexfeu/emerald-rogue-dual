@@ -454,15 +454,15 @@ for first, second in [("DRIZZLE", "ELECTRIC_SURGE"), ("ELECTRIC_SURGE", "DRIZZLE
     assert (r(ss), r(cb)) == (2, 2)
 print("Weather and terrain together")
 
-# A full stat cannot trigger another successful boost. Disable Trace in slot two.
+# A full stat cannot trigger another successful boost. Trace must resolve before dispatch.
 setup("DEFIANT", "COMPETITIVE", 1)
 w("gBattleMons", 12, 1, 96 + 25)
 w("gBattleMons", 12, 1, 96 + 28)
 call("PrepareStringBattle", 216, 1)
 assert r(ss) == 0
 innate("SQUIRTLE", "TRACE")
-assert call("GetBattlerInnate", 1) == 0
-print("Stat caps and Trace exclusion")
+assert call("GetBattlerInnate", 1) == A("ILLUMINATE")
+print("Stat caps and Trace fallback")
 
 
 # Individual unlocks and menu callbacks. Run on this fork's release ROM.
@@ -489,6 +489,48 @@ def test_innate_patch():
 
     def unlock(a=p):
         return call("UnlockMonInnate", a, get(82, a))
+
+    # Inject unsafe IDs at each boundary, including the four nibbles of
+    # an already unlocked save and the two bytes of a live battle slot.
+    replacements = {
+        A("TRACE"): A("ILLUMINATE"),
+        A("MULTITYPE"): A("RECKLESS"),
+        A("ILLUSION"): A("ANALYTIC"),
+        A("IMPOSTER"): A("INFILTRATOR"),
+        A("COMATOSE"): A("CORROSION"),
+        A("RECEIVER"): A("TANGLING_HAIR"),
+        A("POWER_OF_ALCHEMY"): A("BEAST_BOOST"),
+        A("WANDERING_SPIRIT"): A("PERISH_BODY"),
+        A("NEUTRALIZING_GAS"): A("PASTEL_VEIL"),
+    }
+    init()
+    sp = S("VOLCARONA")
+    for raw in [*range(314), 65535]:
+        w("sSpeciesInnates", raw, 2, 2 * sp)
+        expected = replacements.get(raw, raw if raw < 313 else 0)
+        assert call("GetSpeciesInnate", sp) == expected
+    for raw, safe in replacements.items():
+        assert abs(raw - safe) == 1 and safe not in replacements
+        w("sSpeciesInnates", raw, 2, 2 * sp)
+        make()
+        assert state()[1:] == (0, safe, 0)
+        assert not call("UnlockMonInnate", p, raw)
+        assert unlock() and state()[1:] == (safe, safe, 1)
+        for k in range(4):
+            setv(10 + k, 100 + k)
+            w(p + 16 + 2 * k, (100 + k) | (((raw >> (4 * k)) & 15) << 12), 2)
+        assert state()[1:] == (safe, safe, 1)
+        assert [get(10 + k) for k in range(4)] == list(range(100, 104))
+        call("CopyMonAbilityAndTypesToBattleMon", 0)
+        assert call("GetBattlerInnate", 0) == safe
+        w("gBattleMons", raw, 2, 70)
+        assert call("GetBattlerInnate", 0) == safe
+        assert not call("IsNeutralizingGasOnField")
+        w(p + 10, raw + 3, 2)
+        assert get(78) == raw
+    print(
+        "All 9 forbidden innates redirected, remaining IDs, locks and primary abilities preserved"
+    )
 
     init()
     make()
@@ -536,6 +578,7 @@ def test_innate_patch():
     old = 0xC0000000 | (tidx << 24) | (75 << 16) | 0x0201
     new = old | 0x800000
     for idx in range(1, 64):
+        pool_id = r("sDynamicCustomMonAbilities", 2, 2 * (idx - 1))
         for flag in (0, 1):
             id = 0xC0000000 | (idx << 24) | (75 << 16) | 0x0201 | (flag << 23)
             assert call("RogueGift_GetCustomMonMoveCount", id) == 3
@@ -543,7 +586,7 @@ def test_innate_patch():
                 "sDynamicCustomMonMoves", 2, 148
             )
             assert call("RogueGift_GetCustomMonInnate", id) == (
-                r("sDynamicCustomMonAbilities", 2, 2 * (idx - 1)) if flag else 0
+                replacements.get(pool_id, pool_id) if flag else 0
             )
             assert call("RogueGift_GetCustomMonAbilityCount", id) == (0 if flag else 3)
             assert call("RogueGift_GetCustomMonRarity", id) == call(
@@ -667,6 +710,17 @@ def test_innate_patch():
             raise AssertionError("stalled")
         return r("gTasks", 4) - 1
 
+    init()
+    make()
+    pack(37, 1)
+    w("sSpeciesInnates", A("TRACE"), 2, 2 * sp)
+    assert usepatch(0) == sym["Task_ClosePartyMenu"]
+    assert state()[1:] == (A("ILLUMINATE"), A("ILLUMINATE"), 1)
+    assert call("GetItemCountInBag", 37) == 0
+    call("CopyMonAbilityAndTypesToBattleMon", 0)
+    for _ in range(3):
+        assert not call("AbilityBattleEffects", 0, 0, 0, 0, 0)
+    print("Innate Patch with Trace selected consumes one item and never launches Trace")
     init()
     make()
     pack(37, 2)

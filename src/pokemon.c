@@ -1,4 +1,5 @@
 #include "global.h"
+#include "innate.h"
 #include "malloc.h"
 #include "apprentice.h"
 #include "battle.h"
@@ -1996,7 +1997,7 @@ static u16 ActiveInnate(struct BoxPokemon *mon)
     if (!mon->innateActive || mon->isEgg || !mon->species || mon->species >= NUM_SPECIES)
         return ABILITY_NONE;
     id = mon->innate0 | (mon->innate1 << 4) | (mon->innate2 << 8) | (mon->innate3 << 12);
-    return id < ABILITIES_COUNT && id != ABILITY_TRACE ? id : ABILITY_NONE;
+    return ResolveInnateId(id);
 }
 
 static void StoreInnate(struct BoxPokemon *mon, u16 id)
@@ -2672,7 +2673,7 @@ u8 GetDataPokemonType(struct Pokemon *mon, u8 customtype)
 }
 
 // Shared by the summary, the live battle engine, and AI simulations.
-// The species index includes forms. No per-Pokemon save data is needed.
+// The species index includes forms. Locked previews and unlocks share this lookup.
 static const u16 sSpeciesInnates[NUM_SPECIES] =
 {
 #include "data/rogue/species_innates.h"
@@ -2681,8 +2682,7 @@ static const u16 sSpeciesInnates[NUM_SPECIES] =
 u16 GetSpeciesInnate(u16 species)
 {
     u16 trait = species < NUM_SPECIES ? sSpeciesInnates[species] : ABILITY_NONE;
-    // Trace replaces its own slot. It must remain a primary ability.
-    return trait < ABILITIES_COUNT && trait != ABILITY_TRACE ? trait : ABILITY_NONE;
+    return ResolveInnateId(trait);
 }
 
 u16 GetMonAbility(struct Pokemon *mon)
