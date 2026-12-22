@@ -2723,8 +2723,7 @@ u8 DoBattlerEndTurnEffects(void)
             if ((gBattleMons[battler].status1 & STATUS1_POISON)
                 && gBattleMons[battler].hp != 0)
             {
-                MAGIC_GUARD_CHECK;
-
+                // Magic Guard blocks poison damage, never Poison Heal recovery.
                 if (HasTraitWithAbility(battler, ability, ABILITY_POISON_HEAL))
                 {
                     if (!BATTLER_MAX_HP(battler) && !(gStatuses3[battler] & STATUS3_HEAL_BLOCK))
@@ -2733,12 +2732,14 @@ u8 DoBattlerEndTurnEffects(void)
                         if (gBattleMoveDamage == 0)
                             gBattleMoveDamage = 1;
                         gBattleMoveDamage *= -1;
+                        gLastUsedAbility = ABILITY_POISON_HEAL;
                         BattleScriptExecute(BattleScript_PoisonHealActivates);
                         effect++;
                     }
                 }
                 else
                 {
+                    MAGIC_GUARD_CHECK;
                     gBattleMoveDamage = GetNonDynamaxMaxHP(battler) / 8;
                     if (gBattleMoveDamage == 0)
                         gBattleMoveDamage = 1;
@@ -2753,8 +2754,7 @@ u8 DoBattlerEndTurnEffects(void)
             if ((gBattleMons[battler].status1 & STATUS1_TOXIC_POISON)
                 && gBattleMons[battler].hp != 0)
             {
-                MAGIC_GUARD_CHECK;
-
+                // Magic Guard blocks poison damage, never Poison Heal recovery.
                 if (HasTraitWithAbility(battler, ability, ABILITY_POISON_HEAL))
                 {
                     if (!BATTLER_MAX_HP(battler) && !(gStatuses3[battler] & STATUS3_HEAL_BLOCK))
@@ -2763,12 +2763,14 @@ u8 DoBattlerEndTurnEffects(void)
                         if (gBattleMoveDamage == 0)
                             gBattleMoveDamage = 1;
                         gBattleMoveDamage *= -1;
+                        gLastUsedAbility = ABILITY_POISON_HEAL;
                         BattleScriptExecute(BattleScript_PoisonHealActivates);
                         effect++;
                     }
                 }
                 else
                 {
+                    MAGIC_GUARD_CHECK;
                     gBattleMoveDamage = GetNonDynamaxMaxHP(battler) / 16;
                     if (gBattleMoveDamage == 0)
                         gBattleMoveDamage = 1;
@@ -4259,11 +4261,7 @@ static inline uq4_12_t GetSupremeOverlordModifier(u32 battler)
 static inline bool32 HadMoreThanHalfHpNowHasLess(u32 battler)
 {
     u32 cutoff = gBattleMons[battler].maxHP / 2;
-    if (gBattleMons[battler].maxHP % 2 == 1)
-        cutoff++;
-    // Had more than half of hp before, now has less
-     return (gBattleStruct->hpBefore[battler] >= cutoff
-             && gBattleMons[battler].hp < cutoff);
+    return gBattleStruct->hpBefore[battler] > cutoff && gBattleMons[battler].hp <= cutoff;
 }
 
 // Conflict groups follow bassforte123's Trait-and-Items priority.
@@ -8640,7 +8638,7 @@ u32 GetBattlerWeight(u32 battler)
 
     if (HasTraitWithAbility(battler, ability, ABILITY_HEAVY_METAL))
         weight *= 2;
-    else if (HasTraitWithAbility(battler, ability, ABILITY_LIGHT_METAL))
+    if (HasTraitWithAbility(battler, ability, ABILITY_LIGHT_METAL))
         weight /= 2;
 
     if (holdEffect == HOLD_EFFECT_FLOAT_STONE)
@@ -9210,8 +9208,18 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
             modifier = uq4_12_multiply(modifier, UQ_4_12(0.75));
         break;
     case ABILITY_ANALYTIC:
-        if (GetBattlerTurnOrderNum(battlerAtk) == gBattlersCount - 1 && move != MOVE_FUTURE_SIGHT && move != MOVE_DOOM_DESIRE)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+        if (move != MOVE_FUTURE_SIGHT && move != MOVE_DOOM_DESIRE)
+        {
+            u32 pos = GetBattlerTurnOrderNum(battlerAtk);
+            // A vacant or fainted doubles slot does not take a turn.
+            if (pos < gBattlersCount)
+            {
+                while (++pos < gBattlersCount && !IsBattlerAlive(gBattlerByTurnOrder[pos]))
+                    ;
+                if (pos == gBattlersCount)
+                    modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            }
+        }
         break;
     case ABILITY_TOUGH_CLAWS:
         if (IsMoveMakingContact(move, battlerAtk))

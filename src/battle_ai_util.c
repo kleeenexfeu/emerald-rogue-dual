@@ -1723,12 +1723,12 @@ void ProtectChecks(u32 battlerAtk, u32 battlerDef, u32 move, u32 predictedMove, 
 // stat stages
 bool32 ShouldLowerStat(u32 battler, u32 battlerAbility, u32 stat)
 {
-    if (gBattleMons[battler].statStages[stat] > MIN_STAT_STAGE && battlerAbility != ABILITY_CONTRARY)
+    if (gBattleMons[battler].statStages[stat] > MIN_STAT_STAGE && !HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY))
     {
         if (AI_DATA->holdEffects[battler] == HOLD_EFFECT_CLEAR_AMULET
-         || battlerAbility == ABILITY_CLEAR_BODY
-         || battlerAbility == ABILITY_WHITE_SMOKE
-         || battlerAbility == ABILITY_FULL_METAL_BODY)
+         || HasTraitWithAbility(battler, battlerAbility, ABILITY_CLEAR_BODY)
+         || HasTraitWithAbility(battler, battlerAbility, ABILITY_WHITE_SMOKE)
+         || HasTraitWithAbility(battler, battlerAbility, ABILITY_FULL_METAL_BODY))
             return FALSE;
 
         // If AI is faster and doesn't have any mons left, lowering speed doesn't give any
@@ -1747,8 +1747,8 @@ bool32 ShouldLowerStat(u32 battler, u32 battlerAbility, u32 stat)
 
 bool32 BattlerStatCanRise(u32 battler, u32 battlerAbility, u32 stat)
 {
-    if ((gBattleMons[battler].statStages[stat] < MAX_STAT_STAGE && battlerAbility != ABILITY_CONTRARY)
-      || (battlerAbility == ABILITY_CONTRARY && gBattleMons[battler].statStages[stat] > MIN_STAT_STAGE))
+    if ((gBattleMons[battler].statStages[stat] < MAX_STAT_STAGE && !HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY))
+      || (HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY) && gBattleMons[battler].statStages[stat] > MIN_STAT_STAGE))
         return TRUE;
     return FALSE;
 }

@@ -5474,7 +5474,7 @@ static void Cmd_playstatchangeanimation(void)
         flags ^= STAT_CHANGE_NEGATIVE;
         RecordAbilityBattle(battler, ABILITY_CONTRARY);
     }
-    else if (HasTraitWithAbility(battler, ability, ABILITY_SIMPLE))
+    if (HasTraitWithAbility(battler, ability, ABILITY_SIMPLE))
     {
         flags |= STAT_CHANGE_BY_TWO;
         RecordAbilityBattle(battler, ABILITY_SIMPLE);
@@ -5501,13 +5501,13 @@ static void Cmd_playstatchangeanimation(void)
                 }
                 else if (!gSideTimers[GetBattlerSide(battler)].mistTimer
                         && GetBattlerHoldEffect(battler, TRUE) != HOLD_EFFECT_CLEAR_AMULET
-                        && ability != ABILITY_CLEAR_BODY
-                        && ability != ABILITY_FULL_METAL_BODY
-                        && ability != ABILITY_WHITE_SMOKE
-                        && !((ability == ABILITY_KEEN_EYE || ability == ABILITY_MINDS_EYE) && currStat == STAT_ACC)
-                        && !(B_ILLUMINATE_EFFECT >= GEN_9 && ability == ABILITY_ILLUMINATE && currStat == STAT_ACC)
-                        && !(ability == ABILITY_HYPER_CUTTER && currStat == STAT_ATK)
-                        && !(ability == ABILITY_BIG_PECKS && currStat == STAT_DEF))
+                        && !HasTraitWithAbility(battler, ability, ABILITY_CLEAR_BODY)
+                        && !HasTraitWithAbility(battler, ability, ABILITY_FULL_METAL_BODY)
+                        && !HasTraitWithAbility(battler, ability, ABILITY_WHITE_SMOKE)
+                        && !((HasTraitWithAbility(battler, ability, ABILITY_KEEN_EYE) || HasTraitWithAbility(battler, ability, ABILITY_MINDS_EYE)) && currStat == STAT_ACC)
+                        && !(B_ILLUMINATE_EFFECT >= GEN_9 && HasTraitWithAbility(battler, ability, ABILITY_ILLUMINATE) && currStat == STAT_ACC)
+                        && !(HasTraitWithAbility(battler, ability, ABILITY_HYPER_CUTTER) && currStat == STAT_ATK)
+                        && !(HasTraitWithAbility(battler, ability, ABILITY_BIG_PECKS) && currStat == STAT_DEF))
                 {
                     if (gBattleMons[battler].statStages[currStat] > MIN_STAT_STAGE)
                     {
@@ -11807,6 +11807,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     bool32 certain = FALSE;
     bool32 notProtectAffected = FALSE;
     u32 index, battler, battlerAbility, battlerHoldEffect;
+    s32 magnitude;
     bool32 affectsUser = (flags & MOVE_EFFECT_AFFECTS_USER);
     bool32 mirrorArmored = (flags & STAT_CHANGE_MIRROR_ARMOR);
     bool32 ownTrait = (flags & STAT_CHANGE_OWN_TRAIT);
@@ -11851,9 +11852,15 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             gBattleScripting.moveEffect = ReverseStatChangeMoveEffect(gBattleScripting.moveEffect);
         }
     }
-    else if (HasTraitWithAbility(battler, battlerAbility, ABILITY_SIMPLE))
+
+    // Contrary changes direction. Simple independently scales the amount.
+    // Keep the unpacked amount local so it cannot overflow the sign bit or
+    // be doubled again when a script reuses the same change for another mon.
+    magnitude = GET_STAT_BUFF_VALUE(statValue);
+    if (HasTraitWithAbility(battler, battlerAbility, ABILITY_SIMPLE))
     {
-        statValue = (SET_STAT_BUFF_VALUE(GET_STAT_BUFF_VALUE(statValue) * 2)) | ((statValue <= -1) ? STAT_BUFF_NEGATIVE : 0);
+        magnitude *= 2;
+        RecordAbilityBattle(battler, ABILITY_SIMPLE);
     }
 
     PREPARE_STAT_BUFFER(gBattleTextBuff1, statId);
@@ -11968,7 +11975,8 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
         {
             if (flags == STAT_CHANGE_ALLOW_PTR)
             {
-                SET_STATCHANGER(statId, GET_STAT_BUFF_VALUE(statValue) | STAT_BUFF_NEGATIVE, TRUE);
+                // Reflect the original amount. Only the recipient scales it.
+                SET_STATCHANGER(statId, GET_STAT_BUFF_VALUE(statValue), TRUE);
                 BattleScriptPush(BS_ptr);
                 gBattleScripting.battler = battler;
                 gBattlerAbility = battler;
@@ -11990,11 +11998,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
         }
         else // try to decrease
         {
-            statValue = -GET_STAT_BUFF_VALUE(statValue);
-            if (gBattleMons[battler].statStages[statId] == 1)
-                statValue = -1;
-            else if (gBattleMons[battler].statStages[statId] == 2 && statValue < -2)
-                statValue = -2;
+            statValue = -min(magnitude, gBattleMons[battler].statStages[statId] - MIN_STAT_STAGE);
             gBattleTextBuff2[0] = B_BUFF_PLACEHOLDER_BEGIN;
             index = 1;
             if (statValue == -2)
@@ -12029,11 +12033,8 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     }
     else // stat increase
     {
-        statValue = GET_STAT_BUFF_VALUE(statValue);
-        if (gBattleMons[battler].statStages[statId] == 11)
-            statValue = 1;
-        else if (gBattleMons[battler].statStages[statId] == 10 && statValue > 2)
-            statValue = 2;
+        // Opportunist and Mirror Herb copy only the stages actually gained.
+        statValue = min(magnitude, MAX_STAT_STAGE - gBattleMons[battler].statStages[statId]);
         gBattleTextBuff2[0] = B_BUFF_PLACEHOLDER_BEGIN;
         index = 1;
         if (statValue == 2)
@@ -12041,13 +12042,6 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             gBattleTextBuff2[1] = B_BUFF_STRING;
             gBattleTextBuff2[2] = STRINGID_STATSHARPLY;
             gBattleTextBuff2[3] = STRINGID_STATSHARPLY >> 8;
-            index = 4;
-        }
-        else if (statValue >= 3)
-        {
-            gBattleTextBuff2[1] = B_BUFF_STRING;
-            gBattleTextBuff2[2] = STRINGID_DRASTICALLY & 0xFF;
-            gBattleTextBuff2[3] = STRINGID_DRASTICALLY >> 8;
             index = 4;
         }
         else if (statValue >= 3)
@@ -12081,7 +12075,9 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                 {
                     gProtectStructs[index].activateOpportunist = 2;      // set stats to copy
                     gQueuedStatBoosts[index].stats |= (1 << (statId - 1));    // -1 to start at atk
-                    gQueuedStatBoosts[index].statChanges[statId - 1] += statValue; // cumulative in case of multiple opponent boosts
+                    // Two opponents can grant more than the four magnitude bits can encode.
+                    gQueuedStatBoosts[index].statChanges[statId - 1] =
+                        min(MAX_STAT_STAGE, gQueuedStatBoosts[index].statChanges[statId - 1] + statValue);
                 }
                 else if (GetBattlerHoldEffect(index, TRUE) == HOLD_EFFECT_MIRROR_HERB
                         && gBattleMons[index].statStages[statId] < MAX_STAT_STAGE)
@@ -14906,6 +14902,10 @@ static void Cmd_switchoutabilities(void)
     u32 battler = GetBattlerForBattleScript(cmd->battler);
     struct Pokemon *indexMon = GetBattlerPartyData(battler);
 
+    // A battler has one controller buffer. Do not overwrite a pending packet.
+    if (gBattleControllerExecFlags != 0)
+        return;
+
     // Undo dynamax here to ensure we reset the HP correctly
     UndoDynamax(battler);
 
@@ -14923,27 +14923,26 @@ static void Cmd_switchoutabilities(void)
     }
     else
     {
-        switch (GetBattlerAbility(battler))
+        u32 slotMask = gBitTable[gBattleStruct->battlerPartyIndexes[battler]];
+        bool32 heal = gBattleMons[battler].hp != 0 && !BATTLER_MAX_HP(battler)
+                   && BattlerHasTrait(battler, ABILITY_REGENERATOR);
+
+        if (gBattleMons[battler].status1 != 0 && BattlerHasTrait(battler, ABILITY_NATURAL_CURE))
         {
-        case ABILITY_NATURAL_CURE:
             gBattleMons[battler].status1 = 0;
-            BtlController_EmitSetMonData(battler, BUFFER_A, REQUEST_STATUS_BATTLE,
-                                         gBitTable[*(gBattleStruct->battlerPartyIndexes + battler)],
-                                         sizeof(gBattleMons[battler].status1),
-                                         &gBattleMons[battler].status1);
+            BtlController_EmitSetMonData(battler, BUFFER_A, REQUEST_STATUS_BATTLE, slotMask,
+                                         sizeof(gBattleMons[battler].status1), &gBattleMons[battler].status1);
             MarkBattlerForControllerExec(battler);
-            break;
-        case ABILITY_REGENERATOR:
-            gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerAttacker) / 3;
-            gBattleMoveDamage += gBattleMons[battler].hp;
-            if (gBattleMoveDamage > gBattleMons[battler].maxHP)
-                gBattleMoveDamage = gBattleMons[battler].maxHP;
-            BtlController_EmitSetMonData(battler, BUFFER_A, REQUEST_HP_BATTLE,
-                                         gBitTable[*(gBattleStruct->battlerPartyIndexes + battler)],
-                                         sizeof(gBattleMoveDamage),
-                                         &gBattleMoveDamage);
+            // Resume on the same opcode once. The cleared status prevents a loop.
+            if (heal)
+                return;
+        }
+        if (heal)
+        {
+            u16 hp = min(gBattleMons[battler].hp + GetNonDynamaxMaxHP(battler) / 3,
+                         gBattleMons[battler].maxHP);
+            BtlController_EmitSetMonData(battler, BUFFER_A, REQUEST_HP_BATTLE, slotMask, sizeof(hp), &hp);
             MarkBattlerForControllerExec(battler);
-            break;
         }
 
         gBattlescriptCurrInstr = cmd->nextInstr;
