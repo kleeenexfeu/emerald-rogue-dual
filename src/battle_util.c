@@ -6363,7 +6363,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
         // Prints message only. separate from ABILITYEFFECT_ON_SWITCHIN bc activates before entry hazards
         for (i = 0; i < gBattlersCount; i++)
         {
-            if ((gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS || GetSpeciesInnate(gBattleMons[i].species) == ABILITY_NEUTRALIZING_GAS) && !(gBattleResources->flags->flags[i] & RESOURCE_FLAG_NEUTRALIZING_GAS))
+            if ((gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS || gBattleMons[i].innate == ABILITY_NEUTRALIZING_GAS) && !(gBattleResources->flags->flags[i] & RESOURCE_FLAG_NEUTRALIZING_GAS))
             {
                 gBattleResources->flags->flags[i] |= RESOURCE_FLAG_NEUTRALIZING_GAS;
                 gBattlerAbility = i;
@@ -6537,7 +6537,7 @@ bool32 IsNeutralizingGasOnField(void)
     for (i = 0; i < gBattlersCount; i++)
     {
         if (IsBattlerAlive(i) && ((gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS && !(gStatuses3[i] & STATUS3_GASTRO_ACID))
-            || GetSpeciesInnate(gBattleMons[i].species) == ABILITY_NEUTRALIZING_GAS))
+            || gBattleMons[i].innate == ABILITY_NEUTRALIZING_GAS))
             return TRUE;
     }
 
@@ -6550,7 +6550,7 @@ bool32 IsMyceliumMightOnField(void)
 
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (IsBattlerAlive(i) && (gBattleMons[i].ability == ABILITY_MYCELIUM_MIGHT || GetSpeciesInnate(gBattleMons[i].species) == ABILITY_MYCELIUM_MIGHT) && IS_MOVE_STATUS(gCurrentMove))
+        if (IsBattlerAlive(i) && (gBattleMons[i].ability == ABILITY_MYCELIUM_MIGHT || gBattleMons[i].innate == ABILITY_MYCELIUM_MIGHT) && IS_MOVE_STATUS(gCurrentMove))
             return TRUE;
     }
 
@@ -6566,7 +6566,7 @@ bool32 IsMoldBreakerTypeAbility(u32 ability)
 // suppression. Mold Breaker and moves that bypass abilities check both slots.
 static u32 RawInnate(u32 battler)
 {
-    u32 innate = GetSpeciesInnate(gBattleMons[battler].species);
+    u32 innate = gBattleMons[battler].innate;
     return innate == gBattleMons[battler].ability ? ABILITY_NONE : innate;
 }
 
@@ -11702,6 +11702,7 @@ void CopyMonAbilityAndTypesToBattleMon(u32 battler)
 {
     FillBattlerTypesFromParty(battler);
     gBattleMons[battler].ability = GetMonDataFromBattler(battler, MON_DATA_ABILITY);
+    gBattleMons[battler].innate = GetMonDataFromBattler(battler, MON_DATA_ABILITY_2);
 }
 
 void FillBattlerTypesFromParty(u32 battler)

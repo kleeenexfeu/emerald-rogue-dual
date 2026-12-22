@@ -1962,6 +1962,47 @@ static bool8 ShouldTrainerUseValidTeraTypes(u16 trainerNum)
     return FALSE;
 }
 
+// Only the ace is eligible. Keep the route roll stable without advancing either RNG.
+static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
+{
+    u32 flags, badges, roll;
+    u8 slot;
+    if (!count || !Rogue_IsRunActive())
+        return;
+    flags = Rogue_GetTrainer(trainerNum)->trainerFlags;
+    badges = Rogue_GetCurrentDifficulty();
+    if (flags & TRAINER_FLAG_CLASS_RIVAL)
+    {
+        if (badges < 4)
+            return;
+    }
+    else if (flags & TRAINER_FLAG_CLASS_BOSS)
+    {
+        if (badges >= ROGUE_ELITE_START_DIFFICULTY && badges < ROGUE_CHAMP_START_DIFFICULTY)
+            return;
+    }
+    else if (flags & TRAINER_FLAG_CLASS_ROUTE)
+    {
+        roll = ((u32)gRogueRun.baseSeed << 16) ^ trainerNum ^ (badges * 0x9E3779B9u);
+        roll ^= roll >> 16;
+        roll *= 0x7feb352du;
+        roll ^= roll >> 15;
+        if ((roll & 31) != 0)
+            return;
+    }
+    else
+        return;
+
+    slot = count - 1;
+#ifdef ROGUE_EXPANSION
+    if (sTrainerTemp.teraSlot < count)
+        slot = sTrainerTemp.teraSlot;
+    else if (sTrainerTemp.dynamaxSlot < count)
+        slot = sTrainerTemp.dynamaxSlot;
+#endif
+    UnlockMonInnate(&party[slot], GetInnateToUnlock(&party[slot]));
+}
+
 u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer)
 {
     u8 monCount;
@@ -2008,6 +2049,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
 
     ReorderPartyMons(trainerNum, party, monCount);
     AssignAnySpecialMons(trainerNum, party, monCount);
+    TryUnlockTrainerAce(trainerNum, party, monCount);
     
     CalculateEnemyPartyCount();
     AGB_ASSERT(gEnemyPartyCount == monCount);

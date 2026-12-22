@@ -5255,17 +5255,22 @@ void Task_AbilityPatch(u8 taskId)
 {
     static const u8 askText[] = _("Would you like to change {STR_VAR_1}'s\nability to {STR_VAR_2}?");
     static const u8 doneText[] = _("{STR_VAR_1}'s ability became\n{STR_VAR_2}!{PAUSE_UNTIL_PRESS}");
+    static const u8 askInnate[] = _("Unlock {STR_VAR_2} for\n{STR_VAR_1} permanently?");
+    static const u8 doneInnate[] = _("{STR_VAR_1} unlocked\n{STR_VAR_2}!{PAUSE_UNTIL_PRESS}");
     s16 *data = gTasks[taskId].data;
+    bool32 innate = data[6];
+    struct Pokemon *mon = &gPlayerParty[tMonId];
     u32 otId = GetMonData(&gPlayerParty[tMonId], MON_DATA_OT_ID, NULL);
 
     switch (tState)
     {
     case 0:
         // Can't use.
-        if (GetAbilityBySpecies(tSpecies, tAbilityNum, otId) == 0
-            || !tSpecies
-            )
+        if (!tSpecies || (innate
+            ? (!tAbilityNum || !CheckBagHasItem(ITEM_INNATE_PATCH, 1))
+            : !GetAbilityBySpecies(tSpecies, tAbilityNum, otId)))
         {
+        noEffect:
             gPartyMenuUseExitCallback = FALSE;
             PlaySE(SE_SELECT);
             DisplayPartyMenuMessage(gText_WontHaveEffect, 1);
@@ -5275,8 +5280,8 @@ void Task_AbilityPatch(u8 taskId)
         }
         gPartyMenuUseExitCallback = TRUE;
         GetMonNickname(&gPlayerParty[tMonId], gStringVar1);
-        StringCopy(gStringVar2, gAbilityNames[GetAbilityBySpecies(tSpecies, tAbilityNum, otId)]);
-        StringExpandPlaceholders(gStringVar4, askText);
+        StringCopy(gStringVar2, gAbilityNames[innate ? tAbilityNum : GetAbilityBySpecies(tSpecies, tAbilityNum, otId)]);
+        StringExpandPlaceholders(gStringVar4, innate ? askInnate : askText);
         PlaySE(SE_SELECT);
         DisplayPartyMenuMessage(gStringVar4, 1);
         ScheduleBgCopyTilemapToVram(2);
@@ -5309,8 +5314,22 @@ void Task_AbilityPatch(u8 taskId)
         }
         break;
     case 3:
+        if (innate)
+        {
+            // Validate again after Yes, then commit exactly once before success text.
+            if (gSpecialVar_ItemId != ITEM_INNATE_PATCH || mon->box.species != tSpecies
+                || GetInnateToUnlock(mon) != tAbilityNum || !RemoveBagItem(ITEM_INNATE_PATCH, 1))
+                goto noEffect;
+            if (!UnlockMonInnate(mon, tAbilityNum))
+            {
+                AddBagItem(ITEM_INNATE_PATCH, 1);
+                goto noEffect;
+            }
+            GetMonNickname(mon, gStringVar1);
+            StringCopy(gStringVar2, gAbilityNames[tAbilityNum]);
+        }
         PlaySE(SE_USE_ITEM);
-        StringExpandPlaceholders(gStringVar4, doneText);
+        StringExpandPlaceholders(gStringVar4, innate ? doneInnate : doneText);
         DisplayPartyMenuMessage(gStringVar4, 1);
         ScheduleBgCopyTilemapToVram(2);
         tState++;
@@ -5320,8 +5339,11 @@ void Task_AbilityPatch(u8 taskId)
             tState++;
         break;
     case 5:
-        SetMonData(&gPlayerParty[tMonId], MON_DATA_ABILITY_NUM, &tAbilityNum);
-        RemoveBagItem(gSpecialVar_ItemId, 1);
+        if (!innate)
+        {
+            SetMonData(mon, MON_DATA_ABILITY_NUM, &tAbilityNum);
+            RemoveBagItem(gSpecialVar_ItemId, 1);
+        }
         gTasks[taskId].func = Task_ClosePartyMenu;
         break;
     }
@@ -5334,7 +5356,10 @@ void ItemUseCB_AbilityPatch(u8 taskId, TaskFunc task)
     tState = 0;
     tMonId = gPartyMenu.slotId;
     tSpecies = GetMonData(&gPlayerParty[tMonId], MON_DATA_SPECIES, NULL);
-    if (GetMonData(&gPlayerParty[tMonId], MON_DATA_ABILITY_NUM, NULL) == 2)
+    data[6] = gSpecialVar_ItemId == ITEM_INNATE_PATCH;
+    if (data[6])
+        tAbilityNum = GetInnateToUnlock(&gPlayerParty[tMonId]);
+    else if (GetMonData(&gPlayerParty[tMonId], MON_DATA_ABILITY_NUM, NULL) == 2)
         tAbilityNum = 0;
     else if (GetMonData(&gPlayerParty[tMonId], MON_DATA_ABILITY_NUM, NULL) < 4) // don't remove custom ones
         tAbilityNum = 2;

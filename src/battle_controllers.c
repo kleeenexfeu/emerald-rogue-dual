@@ -1148,7 +1148,7 @@ static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
     case STRINGID_PKMNPREVENTSPOISONINGWITH:
         // These strings pair the effect battler's name with the target's slot.
         if (gEffectBattler < MAX_BATTLERS_COUNT && gBattlerTarget < MAX_BATTLERS_COUNT
-            && ability && ability == GetSpeciesInnate(gBattleMons[gEffectBattler].species))
+            && ability && ability == gBattleMons[gEffectBattler].innate)
             info->abilities[gBattlerTarget] = ability;
         return;
     case STRINGID_PKMNSXTOOKATTACK:
@@ -1159,7 +1159,7 @@ static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
     }
 
     if (owner < MAX_BATTLERS_COUNT && ability != ABILITY_NONE
-        && ability == GetSpeciesInnate(gBattleMons[owner].species))
+        && ability == gBattleMons[owner].innate)
         info->abilities[owner] = ability;
 }
 
@@ -1671,6 +1671,7 @@ static u32 GetBattlerMonData(u32 battler, struct Pokemon *party, u32 monId, u8 *
         battleMon.spAttack = GetMonData(&party[monId], MON_DATA_SPATK);
         battleMon.spDefense = GetMonData(&party[monId], MON_DATA_SPDEF);
         battleMon.abilityNum = GetMonData(&party[monId], MON_DATA_ABILITY_NUM);
+        battleMon.innate = GetMonData(&party[monId], MON_DATA_ABILITY_2);
         battleMon.otId = GetMonData(&party[monId], MON_DATA_OT_ID);
         battleMon.genderFlag = GetMonData(&party[monId], MON_DATA_GENDER_FLAG);
         battleMon.metLevel = GetMonData(&party[monId], MON_DATA_MET_LEVEL);

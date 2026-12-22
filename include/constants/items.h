@@ -48,7 +48,7 @@
 #define ITEM_RESERVED_5 34
 #define ITEM_RESERVED_6 35
 #define ITEM_RESERVED_7 36
-#define ITEM_RESERVED_8 37
+#define ITEM_INNATE_PATCH 37 // Previously reserved. Keep all existing IDs stable.
 #define ITEM_LEGEND_PLATE 38 // thanks for the reserved items abbie, didn't want to mess with save data! Kleen.
 
 // Medicine

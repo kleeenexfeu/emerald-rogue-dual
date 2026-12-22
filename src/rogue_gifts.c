@@ -305,7 +305,7 @@ static u16 const sDynamicCustomMonMoves[] =
 };
 
 STATIC_ASSERT(ARRAY_COUNT(sDynamicCustomMonAbilities) <= 63, SizeOfDynamicCustomMonAbilities);
-STATIC_ASSERT(ARRAY_COUNT(sDynamicCustomMonMoves) <= 255, SizeOfDynamicCustomMonMoves);
+STATIC_ASSERT(ARRAY_COUNT(sDynamicCustomMonMoves) <= 127, SizeOfDynamicCustomMonMoves);
 
 #include "data/rogue/custom_mons.h"
 
@@ -313,7 +313,8 @@ struct CompressedDynamicData
 {
     u32 move1:8; // 255 indices
     u32 move2:8; // 255 indices
-    u32 move3:8; // 255 indices
+    u32 move3:7; // Existing indices are all below 128.
+    u32 isInnate:1; // bit 23, independent of both OT flags
     u32 ability:6; // 63 indices
     u32 reserved:2; // reserved for bitmask OTID_FLAG_CUSTOM_MON etc.
 };
@@ -331,7 +332,7 @@ static void UncompressDynamicMonData(u32 customMonId, struct DynamicMonData* out
 {
     struct CompressedDynamicData* compressedData = (struct CompressedDynamicData*)&customMonId;
 
-    outData->ability = ((compressedData->ability - 1) < ARRAY_COUNT(sDynamicCustomMonAbilities)) ? sDynamicCustomMonAbilities[compressedData->ability - 1] : ABILITY_NONE;
+    outData->ability = (compressedData->ability && compressedData->ability <= ARRAY_COUNT(sDynamicCustomMonAbilities)) ? sDynamicCustomMonAbilities[compressedData->ability - 1] : ABILITY_NONE;
     outData->movesCount = 0;
 
     if(compressedData->move1 != 0 && (compressedData->move1 - 1) < ARRAY_COUNT(sDynamicCustomMonMoves))
@@ -465,8 +466,20 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
     return 0;
 }
 
+u16 RogueGift_GetCustomMonInnate(u32 id)
+{
+    struct DynamicMonData data;
+    const u32 flags = OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON | (1u << 23);
+    if ((id & flags) != flags)
+        return ABILITY_NONE;
+    UncompressDynamicMonData(id, &data);
+    return data.ability;
+}
+
 u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 {
+    if (RogueGift_GetCustomMonInnate(id))
+        return 0;
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
         struct DynamicMonData dynamicData;
@@ -489,6 +502,8 @@ u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 
 u16 RogueGift_GetCustomMonAbilityCount(u32 id)
 {
+    if (RogueGift_GetCustomMonInnate(id))
+        return 0;
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
         struct DynamicMonData dynamicData;
@@ -541,7 +556,7 @@ u8 RogueGift_GetCustomMonRarity(u32 id)
         u16 moveCount = RogueGift_GetCustomMonMoveCount(id);
         u16 abilityCount = RogueGift_GetCustomMonAbilityCount(id);
 
-        if(abilityCount != 0)
+        if(abilityCount != 0 || RogueGift_GetCustomMonInnate(id) != ABILITY_NONE)
         {
             if(moveCount <= 1)
                 return UNIQUE_RARITY_RARE;
@@ -714,23 +729,26 @@ static u32 SelectNextMoveIndex(struct CompressedDynamicData* compressedData, u16
 
 static u32 SelectNextAbilityIndex(struct CompressedDynamicData* compressedData, u16 species)
 {
-    u8 i;
-
-    // Give the mon a new ability for it
-    while(TRUE)
+    u32 i, attempt;
+    u32 start = Random() % ARRAY_COUNT(sDynamicCustomMonAbilities);
+    for (attempt = 0; attempt < ARRAY_COUNT(sDynamicCustomMonAbilities); ++attempt)
     {
-        u32 idx = (Random() % ARRAY_COUNT(sDynamicCustomMonAbilities));
-
-        for(i = 0; i < NUM_ABILITY_SLOTS; ++i)
-        {
-            if(GetAbilityBySpecies(species, i, 0) == sDynamicCustomMonAbilities[idx])
-            {
-                idx = 10000;
+        u32 idx = (start + attempt) % ARRAY_COUNT(sDynamicCustomMonAbilities);
+        u16 ability = sDynamicCustomMonAbilities[idx];
+        if (!ability || ability == GetSpeciesInnate(species))
+            continue;
+#ifdef ROGUE_EXPANSION
+        // These rely on the primary slot or special identity/form handling.
+        if (compressedData->isInnate && (ability == ABILITY_NEUTRALIZING_GAS
+            || ability == ABILITY_ILLUSION || ability == ABILITY_IMPOSTER
+            || ability == ABILITY_POWER_OF_ALCHEMY || ability == ABILITY_MULTITYPE
+            || ability == ABILITY_COMATOSE || ability == ABILITY_TRACE))
+            continue;
+#endif
+        for (i = 0; i < NUM_ABILITY_SLOTS; ++i)
+            if (GetAbilityBySpecies(species, i, 0) == ability)
                 break;
-            }
-        }
-
-        if(idx != 10000)
+        if (i == NUM_ABILITY_SLOTS)
             return 1 + idx;
     }
 
@@ -771,6 +789,7 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species)
 
     case UNIQUE_RARITY_RARE:
         compressedData.move1 = SelectNextMoveIndex(&compressedData, species);
+        compressedData.isInnate = Random() & 1;
         compressedData.ability = SelectNextAbilityIndex(&compressedData, species);
         break;
 
@@ -779,6 +798,7 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species)
         compressedData.move2 = SelectNextMoveIndex(&compressedData, species);
         compressedData.move3 = SelectNextMoveIndex(&compressedData, species);
         //compressedData.move4 = SelectNextMoveIndex(&compressedData, species);
+        compressedData.isInnate = Random() & 1;
         compressedData.ability = SelectNextAbilityIndex(&compressedData, species);
         break;
 

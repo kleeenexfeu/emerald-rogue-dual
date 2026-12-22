@@ -1318,6 +1318,7 @@ u16 Rogue_GetPrice(u16 itemId)
             break;
 
         case ITEM_ABILITY_PATCH:
+        case ITEM_INNATE_PATCH:
             price = 7000;
             break;
 
@@ -1592,6 +1593,7 @@ void Rogue_ModifyItem(u16 itemId, struct Item* outItem)
 #ifdef ROGUE_EXPANSION
         case ITEM_ABILITY_CAPSULE:
         case ITEM_ABILITY_PATCH:
+        case ITEM_INNATE_PATCH:
             outItem->pocket = POCKET_MEDICINE;
             break;
 

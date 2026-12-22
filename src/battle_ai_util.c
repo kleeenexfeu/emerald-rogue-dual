@@ -454,7 +454,7 @@ void RecordAllMoves(u32 battler)
 void RecordAbilityBattle(u32 battlerId, u32 abilityId)
 {
     // An innate is public species data, not a discovery of the primary.
-    if (abilityId && abilityId == GetSpeciesInnate(gBattleMons[battlerId].species)
+    if (abilityId && abilityId == gBattleMons[battlerId].innate
         && abilityId != gBattleMons[battlerId].ability)
         return;
     BATTLE_HISTORY->abilities[battlerId] = abilityId;
@@ -2539,9 +2539,9 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
     if (flags == 0)
         return FALSE;
 
-    if ((ability == ABILITY_MAGIC_GUARD || GetSpeciesInnate(species) == ABILITY_MAGIC_GUARD))
+    if ((ability == ABILITY_MAGIC_GUARD || GetMonData(mon, MON_DATA_ABILITY_2) == ABILITY_MAGIC_GUARD))
         return FALSE;
-    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || (ability == ABILITY_KLUTZ || GetSpeciesInnate(species) == ABILITY_KLUTZ))
+    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || (ability == ABILITY_KLUTZ || GetMonData(mon, MON_DATA_ABILITY_2) == ABILITY_KLUTZ))
         holdEffect = HOLD_EFFECT_NONE;
     else
         holdEffect = gItems[GetMonData(mon, MON_DATA_HELD_ITEM)].holdEffect;
@@ -2552,7 +2552,7 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
         hazardDamage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, type1, type2, maxHp);
 
     if (flags & SIDE_STATUS_SPIKES && ((type1 != TYPE_FLYING && type2 != TYPE_FLYING
-        && ability != ABILITY_LEVITATE && GetSpeciesInnate(species) != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
+        && ability != ABILITY_LEVITATE && GetMonData(mon, MON_DATA_ABILITY_2) != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
         || holdEffect == HOLD_EFFECT_IRON_BALL || gFieldStatuses & STATUS_FIELD_GRAVITY))
     {
         s32 spikesDmg = maxHp / ((5 - gSideTimers[GetBattlerSide(currBattler)].spikesAmount) * 2);

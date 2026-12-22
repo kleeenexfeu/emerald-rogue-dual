@@ -2882,7 +2882,7 @@ static u16 ScriptAbility(u32 battler)
         && battler != gBattlerTarget && BattlerHasTrait(battler, ABILITY_DAMP))
         return ABILITY_DAMP;
     if (battler == gBattlerAbility && gLastUsedAbility != ABILITY_NONE
-        && gLastUsedAbility == GetSpeciesInnate(gBattleMons[battler].species))
+        && gLastUsedAbility == gBattleMons[battler].innate)
         return gLastUsedAbility;
     return gBattleMons[battler].ability;
 }
@@ -6511,7 +6511,7 @@ static void Cmd_moveend(void)
                     gSpecialStatuses[i].emergencyExited = TRUE;
                     gLastUsedAbility = (gBattleMons[i].ability == ABILITY_EMERGENCY_EXIT
                         || gBattleMons[i].ability == ABILITY_WIMP_OUT)
-                        ? gBattleMons[i].ability : GetSpeciesInnate(gBattleMons[i].species);
+                        ? gBattleMons[i].ability : gBattleMons[i].innate;
                     gBattlerTarget = gBattlerAbility = i;
                     BattleScriptPushCursor();
                     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER || GetBattlerSide(i) == B_SIDE_PLAYER)

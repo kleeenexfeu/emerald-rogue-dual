@@ -987,7 +987,8 @@ void ScriptMenu_DisplayTextInWindow(const u8* str, u8 x, u8 y, u8 width, u8 heig
 
 static u8 const sText_UniqueMonTitle[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR BLUE}({STR_VAR_2})");
 static u8 const sText_UniqueMonTitleRare[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR RED}({STR_VAR_2})");
-static u8 const sText_UniqueMonAbility[] = _("A/ {COLOR GREEN}{STR_VAR_1}");
+static u8 const sText_UniqueMonAbility[] = _("Ability/ {COLOR GREEN}{STR_VAR_1}");
+static u8 const sText_UniqueMonInnate[] = _("Innate/ {COLOR LIGHT_GRAY}{STR_VAR_1}");
 static u8 const sText_UniqueMonMove[] = _(" -{STR_VAR_1}");
 
 static void PrintUniqueMonInfoToWindow(u8 windowId)
@@ -1009,12 +1010,13 @@ static void PrintUniqueMonInfoToWindow(u8 windowId)
     line = 0;
 
     // Ability
-    if(RogueGift_GetCustomMonAbilityCount(customMonId) != 0)
+    if (RogueGift_GetCustomMonInnate(customMonId) || RogueGift_GetCustomMonAbilityCount(customMonId))
     {
-        u16 ability = RogueGift_GetCustomMonAbility(customMonId, 0);
+        u16 innate = RogueGift_GetCustomMonInnate(customMonId);
+        u16 ability = innate ? innate : RogueGift_GetCustomMonAbility(customMonId, 0);
 
         StringCopy(gStringVar1, gAbilityNames[ability]);
-        StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
+        StringExpandPlaceholders(gStringVar4, innate ? sText_UniqueMonInnate : sText_UniqueMonAbility);
         AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 13 * (line++), TEXT_SKIP_DRAW, NULL);
     }
 
@@ -1034,7 +1036,7 @@ static void PrintUniqueMonInfoToWindow(u8 windowId)
 void ScriptMenu_DisplayUniqueMonInfo()
 {
     u8 taskId;
-    u8 windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, 14, 12, 8 * 8);
+    u8 windowId = CreateWindowFromRectWithBaseBlockOffset(9, 0, 17, 12, 8 * 8);
     // uniques window is a little bigger for further customization in the future
 
     PrintUniqueMonInfoToWindow(windowId);

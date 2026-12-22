@@ -1378,6 +1378,7 @@ static bool8 Query_IsGeneralShopItem(u16 itemId)
 #ifdef ROGUE_EXPANSION
     case ITEM_ABILITY_CAPSULE:
     case ITEM_ABILITY_PATCH:
+    case ITEM_INNATE_PATCH:
 #endif
 
         return FALSE;

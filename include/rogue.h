@@ -32,7 +32,8 @@ struct RogueSafariMon
     u32 pokeball    : 5; // 31 balls for EX
     u32 abilityNum  : 9; // technically only needs to be 1 for Vanilla
     u32 genderFlag  : 1;
-    u32 unused0     : 2;
+    u32 innateActive: 1;
+    u32 unused0     : 1;
     
     // Adding this makes it jump from 8 bytes per mon to 20
     u8 nickname[POKEMON_NAME_LENGTH];

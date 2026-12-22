@@ -1256,6 +1256,7 @@ u16 Rogue_ModifyItemPickupAmount(u16 itemId, u16 amount)
 #ifdef ROGUE_EXPANSION
             case ITEM_ABILITY_CAPSULE:
             case ITEM_ABILITY_PATCH:
+            case ITEM_INNATE_PATCH:
                 amount = 1;
                 break;
 #endif
@@ -7949,6 +7950,9 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
                     }
                 }
 
+                // Recreating a unique above clears its BoxPokemon.
+                if (safariMon->innateActive)
+                    RestoreBoxMonInnate(&mon->box);
                 CalculateMonStats(mon);
             }
             u8 nature = safariMon->nature;

@@ -2137,6 +2137,7 @@ void Rogue_BattleSim_WagerItem()
 #ifdef ROGUE_EXPANSION
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_ABILITY_CAPSULE);
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_ABILITY_PATCH);
+    RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_INNATE_PATCH);
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_QUICK_BALL);
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_DUSK_BALL);
 #else

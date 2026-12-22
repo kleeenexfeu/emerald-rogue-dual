@@ -93,6 +93,8 @@ enum {
     MON_DATA_ABILITY_2,
     MON_DATA_TYPE1,
     MON_DATA_TYPE2,
+    MON_DATA_INNATE_ID,     // Displayed choice, including when locked
+    MON_DATA_INNATE_ACTIVE, // Activation survives evolution and storage
 };
 
 
@@ -112,11 +114,16 @@ struct BoxPokemon
     u32 species:16;
     u32 heldItem:16;
     
-    u32 move1:16;
-    u32 move2:16;
-
-    u32 move3:16;
-    u32 move4:16;
+    // Retain each move's original offset and use its upper nibble
+    // for one quarter of the saved 16-bit ability ID.
+    u32 move1:12;
+    u32 innate0:4;
+    u32 move2:12;
+    u32 innate1:4;
+    u32 move3:12;
+    u32 innate2:4;
+    u32 move4:12;
+    u32 innate3:4;
     
     u32 hpIV:5;
     u32 attackIV:5;
@@ -124,7 +131,8 @@ struct BoxPokemon
     u32 speedIV:5;
     u32 spAttackIV:5;
     u32 spDefenseIV:5;
-    u32 unused:2;
+    u32 innateActive:1;
+    u32 unused:1;
     
     u32 customHp:4;
     u32 customAtk:4;
@@ -236,7 +244,8 @@ struct BattlePokemon
     /*0x31*/ u8 nickname[POKEMON_NAME_LENGTH + 1];
     /*0x3C*/ u8 ppBonuses;
     /*0x3D*/ u8 otName[PLAYER_NAME_LENGTH + 1];
-    /*0x45*/ u32 experience;
+    /*0x46*/ u16 innate; // formerly alignment padding, zero when locked
+    /*0x48*/ u32 experience;
     /*0x49*/ u32 personality;
     /*0x4D*/ u32 status1;
     /*0x51*/ u32 status2;
@@ -246,6 +255,11 @@ struct BattlePokemon
              u8 nature;
              bool8 legendPlateDone;
 };
+
+STATIC_ASSERT(sizeof(struct BattlePokemon) == 96, InnateBattleSize);
+STATIC_ASSERT(__builtin_offsetof(struct BattlePokemon, innate) == 70, InnateBattleOffset);
+STATIC_ASSERT(__builtin_offsetof(struct BattlePokemon, experience) == 72, ExperienceBattleOffset);
+STATIC_ASSERT(__builtin_offsetof(struct BoxPokemon, nickname) == 50, InnateBoxNicknameOffset);
 
 struct Evolution
 {
@@ -558,6 +572,9 @@ u8 GetMonsStateToDoubles_2(void);
 u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId);
 u16 GetMonAbility(struct Pokemon *mon);
 u16 GetSpeciesInnate(u16 species);
+u16 GetInnateToUnlock(struct Pokemon *mon);
+bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected);
+void RestoreBoxMonInnate(struct BoxPokemon *mon);
 void CreateSecretBaseEnemyParty(struct SecretBase *secretBaseRecord);
 u8 GetSecretBaseTrainerPicIndex(void);
 u8 GetSecretBaseTrainerClass(void);

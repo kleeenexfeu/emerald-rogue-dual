@@ -737,7 +737,8 @@ static const u8 sTextColors[][3] =
     {0, 1, 2},
     {0, 3, 4},
     {0, 5, 6},
-    {0, 7, 8}
+    {0, 7, 8},
+    {0, 2, 4} // locked innate, light gray with dark gray shadow
 };
 
 static const u8 sButtons_Gfx[][4 * TILE_SIZE_4BPP] = {
@@ -3501,15 +3502,22 @@ static void PrintMonOTID(void)
 }
 
 static u8 const sText_GmaxFactor[] = _("GMAX");
+static u8 const sText_InnateLocked[] = _("Locked");
 
 static void PrintMonAbilityName(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
-    u16 ability2 = GetMonData(mon, MON_DATA_ABILITY_2, NULL);
+    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);
+    bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);
     PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability], 0, 1, 0, 2);
     if (ability2 != ABILITY_NONE)
-        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability2], 0, 32, 0, 2);
+    {
+        u8 window = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+        PrintTextOnWindow(window, gAbilityNames[ability2], 0, 32, 0, unlocked ? 2 : 13);
+        if (!unlocked)
+            PrintTextOnWindow(window, sText_InnateLocked, 104, 32, 0, 13);
+    }
     if(IsDynamaxEnabled() && (sMonSummaryScreen->summary.gigatamaxFactor || RogueQuest_GetMonMasteryFlag(sMonSummaryScreen->summary.species)))
     {
         PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), sText_GmaxFactor, 118, 1, 0, SUMMARY_TEXT_COLOR_RED);
@@ -3520,10 +3528,11 @@ static void PrintMonAbilityDescription(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
-    u16 ability2 = GetMonData(mon, MON_DATA_ABILITY_2, NULL);
+    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);
+    bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);
     PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability], 0, 17, 0, 0);
     if (ability2 != ABILITY_NONE)
-        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, 0);
+        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, unlocked ? 0 : 13);
 }
 
 static void BufferMonTrainerMemo(void)

@@ -1979,6 +1979,59 @@ u32 GetMonData2(struct Pokemon *mon, s32 field)
     return GetMonData3(mon, field, NULL);
 }
 
+STATIC_ASSERT(MOVES_COUNT_ALL <= 4096, MoveIdsMustFitIn12Bits);
+
+static u16 DefaultInnate(struct BoxPokemon *mon)
+{
+    u16 custom;
+    if (!mon->species || mon->species >= NUM_SPECIES)
+        return ABILITY_NONE;
+    custom = RogueGift_GetCustomMonInnate(mon->otId);
+    return custom ? custom : GetSpeciesInnate(mon->species);
+}
+
+static u16 ActiveInnate(struct BoxPokemon *mon)
+{
+    u16 id;
+    if (!mon->innateActive || mon->isEgg || !mon->species || mon->species >= NUM_SPECIES)
+        return ABILITY_NONE;
+    id = mon->innate0 | (mon->innate1 << 4) | (mon->innate2 << 8) | (mon->innate3 << 12);
+    return id < ABILITIES_COUNT && id != ABILITY_TRACE ? id : ABILITY_NONE;
+}
+
+static void StoreInnate(struct BoxPokemon *mon, u16 id)
+{
+    mon->innate0 = id;
+    mon->innate1 = id >> 4;
+    mon->innate2 = id >> 8;
+    mon->innate3 = id >> 12;
+    mon->innateActive = TRUE;
+}
+
+// Safari has room for the unlock flag. Reconstruct the ID from species and OT.
+// Retain the unlock even on a temporary form with no available innate.
+void RestoreBoxMonInnate(struct BoxPokemon *mon)
+{
+    StoreInnate(mon, DefaultInnate(mon));
+}
+
+u16 GetInnateToUnlock(struct Pokemon *mon)
+{
+    u16 id;
+    if (mon->box.innateActive || mon->box.isEgg)
+        return ABILITY_NONE;
+    id = DefaultInnate(&mon->box);
+    return id && id != GetMonAbility(mon) ? id : ABILITY_NONE;
+}
+
+bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected)
+{
+    if (!expected || expected != GetInnateToUnlock(mon))
+        return FALSE;
+    StoreInnate(&mon->box, expected);
+    return TRUE;
+}
+
 /* GameFreak called GetBoxMonData with either 2 or 3 arguments, for type
  * safety we have a GetBoxMonData macro (in include/pokemon.h) which
  * dispatches to either GetBoxMonData2 or GetBoxMonData3 based on the
@@ -2208,9 +2261,15 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         retVal = GetMonAbility((struct Pokemon*) boxMon);
         break;
     case MON_DATA_ABILITY_2:
-        retVal = GetSpeciesInnate(boxMon->species);
+        retVal = ActiveInnate(boxMon);
         if (retVal && retVal == GetMonAbility((struct Pokemon *)boxMon))
             retVal = ABILITY_NONE;
+        break;
+    case MON_DATA_INNATE_ID:
+        retVal = boxMon->innateActive ? ActiveInnate(boxMon) : DefaultInnate(boxMon);
+        break;
+    case MON_DATA_INNATE_ACTIVE:
+        retVal = boxMon->innateActive;
         break;
     case MON_DATA_MAIL:
         retVal = MAIL_NONE;
@@ -2324,6 +2383,8 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         break;
     case MON_DATA_OT_ID:
         SET32(boxMon->otId);
+        if (boxMon->innateActive)
+            RestoreBoxMonInnate(boxMon);
         break;
     case MON_DATA_NICKNAME:
     {
@@ -2344,6 +2405,8 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         break;
     case MON_DATA_SPECIES:
         SET16(boxMon->species);
+        if (boxMon->innateActive)
+            RestoreBoxMonInnate(boxMon);
         break;
     case MON_DATA_HELD_ITEM:
         SET16(boxMon->heldItem);
@@ -3034,6 +3097,7 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
     dst->type2 = GetMonData(src, MON_DATA_TYPE2, NULL);
     dst->type3 = TYPE_MYSTERY;
     dst->ability = GetMonData(src, MON_DATA_ABILITY, NULL);
+    dst->innate = GetMonData(src, MON_DATA_ABILITY_2, NULL);
     GetMonData(src, MON_DATA_NICKNAME, nickname);
     StringCopy_Nickname(dst->nickname, nickname);
     GetMonData(src, MON_DATA_OT_NAME, dst->otName);

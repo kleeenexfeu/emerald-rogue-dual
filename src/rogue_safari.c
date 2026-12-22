@@ -142,6 +142,8 @@ void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPok
 
     SetBoxMonData(toMon, MON_DATA_NICKNAME, fromMon->nickname);
     SetNatureBoxMon(toMon, fromMon->nature);
+    if (fromMon->innateActive)
+        RestoreBoxMonInnate(toMon);
 }
 
 #undef COPY_MON_DATA
@@ -169,6 +171,7 @@ void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariM
     COPY_MON_DATA(genderFlag, MON_DATA_GENDER_FLAG);
     COPY_MON_DATA(shinyFlag, MON_DATA_IS_SHINY);
     COPY_MON_DATA(nature, MON_DATA_NATURE);
+    COPY_MON_DATA(innateActive, MON_DATA_INNATE_ACTIVE);
     // The getter writes an EOS after the ten stored bytes. Keep it out of priorityCounter.
     GetBoxMonData(fromMon, MON_DATA_NICKNAME, nickname);
     memcpy(toMon->nickname, nickname, sizeof(toMon->nickname));

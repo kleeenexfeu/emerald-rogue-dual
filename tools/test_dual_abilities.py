@@ -79,7 +79,20 @@ def call(n, *args):
         else:
             w(sp + (i - 4) * 4, a, 4)
     try:
-        U.emu_start(sym[n] | 1, 0x3007000, count=300000)
+        U.emu_start(
+            sym[n] | 1,
+            0x3007000,
+            count=(
+                5000000
+                if n
+                in (
+                    "Task_AbilityPatch",
+                    "RogueGift_CreateDynamicMonId",
+                    "RogueGift_CreateMon",
+                )
+                else 300000
+            ),
+        )
     except UcError:
         print(
             n,
@@ -104,6 +117,8 @@ U.hook_add(UC_HOOK_MEM_INVALID, bad)
 def mon(slot, s, ab, typ=0):
     a = sym["gBattleMons"] + 96 * slot
     w(a, ids["SPECIES_" + s], 2)
+    # This fixture represents an already unlocked battler.
+    w(a + 70, call("GetSpeciesInnate", S(s)), 2)
     w(a + 32, ids["ABILITY_" + ab], 2)
     for i in [2, 4, 6, 8, 10, 42, 46]:
         w(a + i, 100, 2)
@@ -145,6 +160,10 @@ M = lambda n: ids["MOVE_" + n]
 
 def innate(n, ab):
     w("sSpeciesInnates", A(ab), 2, S(n) * 2)
+    for slot in range(4):
+        addr = sym["gBattleMons"] + 96 * slot
+        if r(addr, 2) == S(n):
+            w(addr + 70, call("GetSpeciesInnate", S(n)), 2)
 
 
 def damage(n, t=0):
@@ -262,6 +281,10 @@ if __name__ == "__main__":
     p = sym["gPlayerParty"]
     w(p + 12, S("CHARMANDER"), 2)
     print("summary", call("GetMonData2", p, 78), call("GetMonData2", p, 79))
+    assert call("GetMonData2", p, 79) == 0
+    assert call("GetMonData2", p, 82) == A("TOUGH_CLAWS")
+    assert call("UnlockMonInnate", p, A("TOUGH_CLAWS")) == 1
+    assert call("UnlockMonInnate", p, A("TOUGH_CLAWS")) == 0
     assert call("GetMonData2", p, 79) == A("TOUGH_CLAWS")
     w(p + 10, A("BEAST_BOOST") + 3, 2)
     assert call("GetMonData2", p, 78) == A("BEAST_BOOST") and call(
@@ -441,4 +464,384 @@ innate("SQUIRTLE", "TRACE")
 assert call("GetBattlerInnate", 1) == 0
 print("Stat caps and Trace exclusion")
 
-print("All checks passed.")
+
+# Individual unlocks and menu callbacks. Run on this fork's release ROM.
+def test_innate_patch():
+    pc = 0x2021000
+    p = sym["gPlayerParty"]
+    e = sym["gEnemyParty"]
+
+    def get(k, a=p):
+        return call("GetMonData2", a, k)
+
+    def setv(k, v, a=p):
+        w(pc + 200, v, 4)
+        call("SetMonData", a, k, pc + 200)
+
+    def state(a=p):
+        return tuple(get(k, a) for k in (78, 79, 82, 83))
+
+    def make(sp="VOLCARONA", ot=0, a=p):
+        U.mem_write(a, bytes(80))
+        setv(8, S(sp), a)
+        setv(1, ot, a)
+        U.mem_write(a + 50, b"\xbb\xbc\xbd\xff")
+
+    def unlock(a=p):
+        return call("UnlockMonInnate", a, get(82, a))
+
+    init()
+    make()
+    print("locked", state())
+    assert state()[1:] == (0, 312, 0)
+    for k in range(10, 14):
+        setv(k, 950 + k)
+    call("CopyMonAbilityAndTypesToBattleMon", 0)
+    assert call("GetBattlerInnate", 0) == 0
+    assert not call("UnlockMonInnate", p, 1) and unlock() and not unlock()
+    assert state()[1:] == (312, 312, 1)
+    for k in range(10, 14):
+        assert get(k) == 950 + k
+        setv(k, k + 1)
+        assert get(k) == k + 1 and get(79) == 312
+    call("CopyMonAbilityAndTypesToBattleMon", 0)
+    assert call("GetBattlerInnate", 0) == 312
+    U.mem_write(e, bytes(U.mem_read(p, 68)))
+    assert state(e) == state()
+    call("CopyMonAbilityAndTypesToBattleMon", 1)
+    assert call("GetBattlerInnate", 1) == 312
+    make(a=e)
+    call("CopyMonAbilityAndTypesToBattleMon", 1)
+    assert call("GetBattlerInnate", 1) == 0
+    setv(8, S("LARVESTA"))
+    assert get(79) == call("GetSpeciesInnate", S("LARVESTA"))
+    setv(8, S("VOLCARONA"))
+    assert get(79) == 312
+    print("move ID, species changes, boxed copy, battle both sides and switching OK")
+    for flag in (0, 1):
+        make()
+        if flag:
+            assert unlock()
+        call("RogueSafari_CopyToSafariMon", p, pc)
+        assert r(pc + 7) & 64 == flag * 64
+        make(a=e)
+        call("RogueSafari_CopyFromSafariMon", pc, e)
+        assert state() == state(e)
+    print("Safari OK")
+    tidx = next(
+        i + 1
+        for i in range(63)
+        if r("sDynamicCustomMonAbilities", 2, 2 * i) == A("TECHNICIAN")
+    )
+    old = 0xC0000000 | (tidx << 24) | (75 << 16) | 0x0201
+    new = old | 0x800000
+    for idx in range(1, 64):
+        for flag in (0, 1):
+            id = 0xC0000000 | (idx << 24) | (75 << 16) | 0x0201 | (flag << 23)
+            assert call("RogueGift_GetCustomMonMoveCount", id) == 3
+            assert call("RogueGift_GetCustomMonMove", id, 2) == r(
+                "sDynamicCustomMonMoves", 2, 148
+            )
+            assert call("RogueGift_GetCustomMonInnate", id) == (
+                r("sDynamicCustomMonAbilities", 2, 2 * (idx - 1)) if flag else 0
+            )
+            assert call("RogueGift_GetCustomMonAbilityCount", id) == (0 if flag else 3)
+            assert call("RogueGift_GetCustomMonRarity", id) == call(
+                "RogueGift_GetCustomMonRarity", old
+            )
+    make("SALAMENCE", old)
+    print("old unique", state())
+    assert get(78) == A("TECHNICIAN") and get(79) == 0
+    make("SALAMENCE", new)
+    print("new unique", state())
+    assert get(78) != A("TECHNICIAN") and state()[1:] == (0, A("TECHNICIAN"), 0)
+    assert unlock()
+    setv(8, S("BAGON"))
+    assert get(79) == A("TECHNICIAN")
+    print("unique 126 combinations, custom activation and evolution OK")
+    print("patch price", call("ItemId_GetPrice", 37))
+    # Exercise real serialization, move editing and both kinds of generated unique.
+    init()
+    for i in range(6):
+        a = p + i * 80
+        make(a=a)
+        for k in range(10, 14):
+            setv(k, k + i, a)
+        if i % 2:
+            assert unlock(a)
+        for k in range(31, 37):
+            setv(k, 31, a)
+    w("gPlayerPartyCount", 6)
+    orig = bytes(U.mem_read(p, 480))
+    call("SavePlayerParty")
+    U.mem_write(p, bytes(480))
+    call("LoadPlayerParty")
+    assert bytes(U.mem_read(p, 480)) == orig
+    for i in range(6):
+        a = p + i * 80
+        assert get(79, a) == 312 * (i % 2)
+        call("BoxMonToMon", a, e)
+        assert state(e) == state(a)
+        for k in range(10, 14):
+            assert get(k, e) == k + i
+    print(
+        "6 party slots mixed locked and activated preserved through SavePlayerParty, LoadPlayerParty, BoxMonToMon, move/IV edits"
+    )
+    init()
+    for rare in range(3):
+        counts = [0, 0]
+        for i in range(30):
+            uid = call("RogueGift_CreateDynamicMonId", rare, S("SALAMENCE"))
+            assert call("RogueGift_GetCustomMonRarity", uid) == rare
+            assert call("RogueGift_GetCustomMonMoveCount", uid) == [2, 1, 3][rare]
+            extra = call("RogueGift_GetCustomMonInnate", uid)
+            primary = call("RogueGift_GetCustomMonAbilityCount", uid)
+            assert bool(extra) + bool(primary) == int(rare != 0)
+            counts[int(bool(extra))] += 1
+            if extra:
+                assert extra not in [call("GetSpeciesInnate", S("SALAMENCE"))] + [
+                    call("GetAbilityBySpecies", S("SALAMENCE"), i, 0) for i in range(3)
+                ]
+        print("rolls", rare, counts)
+        assert not rare or min(counts) > 0
+    for flag in (0, 1):
+        uid = 0xC0000000 | (37 << 24) | (75 << 16) | 0x0201 | (flag << 23)
+        call("RogueGift_CreateMon", uid, p, S("SALAMENCE"), 50, 31)
+        print("generated unique", flag, state(), hex(get(1)))
+        assert get(1) == uid and get(79) == get(83) == 0
+        assert get(82 if flag else 78) == A("TECHNICIAN")
+        assert unlock()
+        assert get(79) == (
+            A("TECHNICIAN") if flag else call("GetSpeciesInnate", S("SALAMENCE"))
+        )
+
+    # Skip graphics/audio, waiting and button polling. Bag operations and the
+    # party task are the original ARM code. Reserve task 1 for the text printer.
+    def hook(name, cb):
+        def run(u, addr, size, _):
+            v = cb()
+            u.reg_write(UC_ARM_REG_R0, v & 0xFFFFFFFF if v else 0)
+            u.reg_write(UC_ARM_REG_PC, u.reg_read(UC_ARM_REG_LR))
+
+        return U.hook_add(UC_HOOK_CODE, run, None, sym[name], sym[name])
+
+    sym["PrintMessage"] = min(
+        (
+            int(l.split()[0], 16)
+            for l in run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
+            if l.endswith(" PrintMessage")
+        ),
+        key=lambda a: abs(a - sym["Task_AbilityPatch"]),
+    )
+    for (
+        name
+    ) in "PrintMessage CreateTask CreateYesNoMenu FuncIsActiveTask PlaySE DisplayPartyMenuMessage ScheduleBgCopyTilemapToVram IsPartyMenuTextPrinterActive PartyMenuDisplayYesNoMenu ClearStdWindowAndFrameToTransparent ClearWindowTilemap DisplayPartyMenuStdMessage SetUpItemUseCallback".split():
+        hook(name, lambda name=name: 1 if name == "CreateTask" else 0)
+    choice = 0
+    hook("Menu_ProcessInputNoWrapClearOnChoose", lambda: choice)
+
+    def pack(item, count):
+        w("gSpecialVar_ItemId", item, 2)
+        call("UpdateBagItemsPointers")
+        if count:
+            assert call("AddBagItem", item, count)
+        assert call("GetItemCountInBag", item) == count
+        assert (
+            call("ItemId_GetFieldFunc", item)
+            == sym["ItemUseOutOfBattle_AbilityPatch"] + 1
+        )
+        call("ItemUseOutOfBattle_AbilityPatch", 0)
+        assert r("gItemUseCB", 4) == sym["ItemUseCB_AbilityPatch"] + 1
+
+    def usepatch(answer, slot=0):
+        nonlocal choice
+        choice = answer
+        w("gPartyMenu", slot, 1, 9)
+        w("gTasks", 0x8000001, 4)
+        call("ItemUseCB_AbilityPatch", 0, 0x8000001)
+        for i in range(10):
+            if r("gTasks", 4) != sym["Task_AbilityPatch"] + 1:
+                break
+            call("Task_AbilityPatch", 0)
+        else:
+            raise AssertionError("stalled")
+        return r("gTasks", 4) - 1
+
+    init()
+    make()
+    pack(37, 2)
+    w(p + 10, A("MEGA_SOL") + 3, 2)
+    assert (
+        usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
+        and not get(83)
+        and call("GetItemCountInBag", 37) == 2
+    )
+    make()
+    for answer in (1, -1):
+        assert (
+            usepatch(answer) == 0x8000000
+            and get(79) == 0
+            and call("GetItemCountInBag", 37) == 2
+        )
+        assert not r("gPartyMenuUseExitCallback")
+    assert (
+        usepatch(0) == sym["Task_ClosePartyMenu"]
+        and get(79) == 312
+        and call("GetItemCountInBag", 37) == 1
+    )
+    assert (
+        usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
+        and call("GetItemCountInBag", 37) == 1
+    )
+    make(a=p + 80)
+    setv(37, 1, p + 80)
+    assert (
+        usepatch(0, 1) == sym["Task_ClosePartyMenuAfterText"]
+        and get(79, p + 80) == 0
+        and call("GetItemCountInBag", 37) == 1
+    )
+    make("SALAMENCE", new, p + 80)
+    assert (
+        usepatch(0, 1) == sym["Task_ClosePartyMenu"]
+        and get(79, p + 80) == A("TECHNICIAN")
+        and call("GetItemCountInBag", 37) == 0
+    )
+    assert get(79) == 312
+    make()
+    assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"] and not get(79)
+    init()
+    make("CHARMANDER")
+    pack(91, 1)
+    assert (
+        usepatch(0) == sym["Task_ClosePartyMenu"]
+        and get(38) == 2
+        and not get(79)
+        and call("GetItemCountInBag", 91) == 0
+    )
+    print(
+        "real bag and party task, no/B/yes, second slot unique, already active, egg, empty bag, normal Ability Patch OK"
+    )
+    init()
+    # Supply only the run context. Trainer classes are read from the compiled table.
+    badges = 0
+    hook("Rogue_IsRunActive", lambda: running)
+    hook("Rogue_GetCurrentDifficulty", lambda: badges)
+    running = 1
+    U.ctl_flush_tb()
+
+    def trindex(flag):
+        return next(
+            i for i in range(288) if r("gRogueTrainers", 4, i * 56 + 12) & 63 == flag
+        )
+
+    def ace(flag, n, dyn=6, tera=6, seed=1):
+        nonlocal badges
+        badges = n
+        for i in range(3):
+            make(a=e + i * 80)
+        w("sTrainerTemp", dyn)
+        w("sTrainerTemp", tera, 1, 1)
+        w("gRogueRun", seed, 2, 0x46C)
+        call("TryUnlockTrainerAce", trindex(flag), e, 3)
+        return [i for i in range(3) if get(79, e + i * 80)]
+
+    assert (
+        ace(1, 0) == [2]
+        and ace(1, 7, 0) == [0]
+        and ace(1, 8) == []
+        and ace(1, 12, 2, 1) == [1]
+    )
+    assert ace(2, 3) == [] and ace(2, 4) == [2]
+    assert not ace(8, 10) and not ace(16, 6) and not ace(32, 8)
+    running = 0
+    assert not ace(1, 5)
+    running = 1
+    U.ctl_flush_tb()
+    wins = [s for s in range(512) if ace(4, 5, seed=s)]
+    assert 3 <= len(wins) <= 34 and ace(4, 5, seed=wins[0]) == [2]
+    print("trainer ace cases OK, route wins in 512 seeds:", len(wins))
+    init()
+    call("SetDefaultFontsPointer")
+    assert call("Rogue_IsItemEnabled", 37) and r("gItemIconTable", 8, 8 * 37) == r(
+        "gItemIconTable", 8, 8 * 91
+    )
+    assert call("ItemId_GetPocket", 37) == call("ItemId_GetPocket", 91)
+    assert call("ItemId_GetPrice", 37) == 7000
+    assert (
+        max(
+            call("GetStringWidth", 1, sym["gAbilityNames"] + 17 * i, 0)
+            for i in range(1, 313)
+        )
+        < 104
+    )
+    assert call("GetStringWidth", 1, sym["sText_InnateLocked"], 0) <= 40
+    print(
+        "item enabled, icon, palette, pocket, price, summary name and label widths OK"
+    )
+    w("sMonSummaryScreen", pc, 4)
+    for (
+        name
+    ) in "AddWindow FillWindowPixelBuffer IsDynamaxEnabled SetStandardWindowBorderStyle CopyWindowToVram".split():
+        hook(name, lambda: 0)
+    # Capture actual arguments at the renderer boundary.
+    printed = []
+
+    def capture():
+        sp = U.reg_read(UC_ARM_REG_SP)
+        printed.append(
+            (
+                U.reg_read(UC_ARM_REG_R3),
+                r(sp + 16, 4),
+                tuple(U.mem_read(r(sp + 8, 4), 3)),
+            )
+        )
+
+    hook("AddTextPrinterParameterized4", capture)
+
+    def capture2():
+        text = U.reg_read(UC_ARM_REG_R2)
+        printed.append(bytes(U.mem_read(text, 60)).split(b"\xff")[0])
+
+    hook("AddTextPrinterParameterized", capture2)
+    U.ctl_flush_tb()
+    for ot, ab in [(new, A("TECHNICIAN")), (0, 312)]:
+        make("SALAMENCE" if ot else "VOLCARONA", ot, pc + 12)
+        for active in (False, True):
+            if active:
+                assert unlock(pc + 12)
+            printed.clear()
+            call("PrintMonAbilityName")
+            call("PrintMonAbilityDescription")
+            assert (
+                32,
+                sym["gAbilityNames"] + 17 * ab,
+                (0, 6, 5) if active else (0, 2, 4),
+            ) in printed, printed
+            assert (
+                49,
+                r("gAbilityDescriptionPointers", 4, 4 * ab),
+                (0, 1, 2) if active else (0, 2, 4),
+            ) in printed
+            assert len(printed) == 4 if active else len(printed) == 5
+    print(
+        "summary renders correct name, description, colors and label for custom & normal, locked & active"
+    )
+    for ot, key in [(new, "sText_UniqueMonInnate"), (old, "sText_UniqueMonAbility")]:
+        a = call("RogueGift_GetDynamicUniqueMon", 0)
+        w(a, ot, 4)
+        w(a + 4, S("SALAMENCE"), 2)
+        printed.clear()
+        call("PrintUniqueMonInfoToWindow", 1)
+        assert len(printed) == 5 and printed[1].startswith(
+            bytes(U.mem_read(sym[key], 6))
+        ), printed
+        assert (
+            bytes(U.mem_read(sym["gAbilityNames"] + 17 * A("TECHNICIAN"), 10))
+            in printed[1]
+        )
+    print("unique window both labels, names and three moves OK")
+
+
+if __name__ == "__main__":
+    test_innate_patch()
+    print("All checks passed.")

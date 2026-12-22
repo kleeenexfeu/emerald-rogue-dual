@@ -987,6 +987,17 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_AbilityPatch,
     },
 
+    [ITEM_INNATE_PATCH] =
+    {
+        .name = _("Innate Patch"),
+        .price = 0,
+        .holdEffectParam = 0,
+        .description = sInnatePatchDesc,
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AbilityPatch,
+    },
+
 // Mints
 
     [ITEM_LONELY_MINT] =

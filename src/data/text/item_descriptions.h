@@ -423,6 +423,11 @@ static const u8 sAbilityCapsuleDesc[] = _(
     "Switches a Poké-\n"
     "mon's ability.");
 
+static const u8 sInnatePatchDesc[] = _(
+    "Permanently unlocks\n"
+    "a Pokémon's innate\n"
+    "ability.");
+
 static const u8 sAbilityPatchDesc[] = _(
     "Turns the ability\n"
     "of a Pokémon into\n"
