@@ -152,6 +152,10 @@ u32 GetBattlerInnate(u32 battler);
 bool32 BattlerHasTrait(u32 battler, u32 ability);
 bool32 HasTraitWithAbility(u32 battler, u32 primary, u32 ability);
 u32 RunInnateEffect(u32 caseID, u32 battler);
+// Local conditions for move calculations. Never change the actual field.
+bool32 MoveUsesSun(u32 battler, u32 ability);
+u32 GetMoveTerrain(u32 battler, u32 ability);
+bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 flags);
 
 // Use the supplied primary (possibly an AI estimate) and the known species trait.
 // The switch body runs once per distinct active trait. A break exits its switch.

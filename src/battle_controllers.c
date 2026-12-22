@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_util.h"
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
 #include "battle_anim.h"
@@ -1083,7 +1084,12 @@ void BtlController_EmitMoveAnimation(u32 battler, u32 bufferId, u16 move, u8 tur
     gBattleResources->transferBuffer[9] = (dmg & 0xFF000000) >> 24;
     gBattleResources->transferBuffer[10] = friendship;
     gBattleResources->transferBuffer[11] = multihit;
-    if (WEATHER_HAS_EFFECT)
+    if (move == MOVE_WEATHER_BALL && MoveUsesSun(battler, GetBattlerAbility(battler)))
+    {
+        gBattleResources->transferBuffer[12] = B_WEATHER_SUN_TEMPORARY;
+        gBattleResources->transferBuffer[13] = 0;
+    }
+    else if (WEATHER_HAS_EFFECT)
     {
         gBattleResources->transferBuffer[12] = gBattleWeather;
         gBattleResources->transferBuffer[13] = (gBattleWeather & 0xFF00) >> 8;

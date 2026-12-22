@@ -297,6 +297,7 @@ static const s8 sAiAbilityRatings[ABILITIES_COUNT] =
     [ABILITY_EARTH_EATER] = 7,
 
     [ABILITY_FORECAST_PRIORITY] = 9,
+    [ABILITY_MEGA_SOL] = 8,
 };
 
 static const u16 sEncouragedEncoreEffects[] =
@@ -720,7 +721,7 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
         gBattleStruct->swapDamageCategory = (GetSplitBasedOnStats(gBattlerAttacker) == SPLIT_PHYSICAL);
 
     if (gBattleMoves[move].effect == EFFECT_NATURE_POWER)
-        move = GetNaturePowerMove();
+        move = GetNaturePowerMoveForBattler(battlerAtk, aiData->abilities[battlerAtk]);
 
     // Temporarily enable other gimmicks for damage calcs if planned
     if (AI_DATA->shouldDynamax[battlerAtk] && !gBattleStruct->dynamax.dynamaxed[battlerAtk])
@@ -1401,7 +1402,9 @@ u32 AI_GetWeather(struct AiLogicData *aiData)
 
 u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
 {
-    if (gBattleMoves[move].effect == EFFECT_EXPANDING_FORCE && AI_IsTerrainAffected(battlerId, STATUS_FIELD_PSYCHIC_TERRAIN))
+    if (gBattleMoves[move].effect == EFFECT_EXPANDING_FORCE
+        && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TERAVOLT)
+        && AI_IsTerrainAffected(battlerId, STATUS_FIELD_PSYCHIC_TERRAIN))
         return MOVE_TARGET_BOTH;
     else
         return gBattleMoves[move].target;
@@ -1513,7 +1516,7 @@ bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
         return TRUE;
 
     // discouraged from hitting
-    weather = AI_GetWeather(AI_DATA);
+    weather = MoveUsesSun(battlerAtk, AI_DATA->abilities[battlerAtk]) ? B_WEATHER_SUN_TEMPORARY : AI_GetWeather(AI_DATA);
     if ((weather & B_WEATHER_SUN)
       && (gBattleMoves[move].effect == EFFECT_THUNDER || gBattleMoves[move].effect == EFFECT_HURRICANE))
         return FALSE;
@@ -2296,10 +2299,11 @@ bool32 IsChargingMove(u32 battlerAtk, u32 effect)
     switch (effect)
     {
     case EFFECT_SOLAR_BEAM:
-        if (AI_GetWeather(AI_DATA) & B_WEATHER_SUN)
+        if (MoveUsesSun(battlerAtk, AI_DATA->abilities[battlerAtk]) || (AI_GetWeather(AI_DATA) & B_WEATHER_SUN))
             return FALSE;
+        return AI_DATA->holdEffects[battlerAtk] != HOLD_EFFECT_POWER_HERB;
     case EFFECT_ELECTRO_SHOT:
-        if (AI_GetWeather(AI_DATA) & B_WEATHER_RAIN)
+        if (!MoveUsesSun(battlerAtk, AI_DATA->abilities[battlerAtk]) && (AI_GetWeather(AI_DATA) & B_WEATHER_RAIN))
             return FALSE;
     case EFFECT_SKULL_BASH:
     case EFFECT_METEOR_BEAM:

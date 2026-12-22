@@ -1064,7 +1064,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 RETURN_SCORE_MINUS(30);
         }
 
-        if (!IS_MOVE_STATUS(move))
+        if (!IS_MOVE_STATUS(move) && !MoveUsesSun(battlerAtk, aiData->abilities[battlerAtk]))
         {
             if (weather & B_WEATHER_SUN_PRIMAL)
             {
@@ -1915,7 +1915,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         case EFFECT_MORNING_SUN:
         case EFFECT_SYNTHESIS:
         case EFFECT_MOONLIGHT:
-            if ((AI_GetWeather(aiData) & (B_WEATHER_RAIN | B_WEATHER_SANDSTORM | B_WEATHER_HAIL)))
+            if (!MoveUsesSun(battlerAtk, aiData->abilities[battlerAtk]) && (AI_GetWeather(aiData) & (B_WEATHER_RAIN | B_WEATHER_SANDSTORM | B_WEATHER_HAIL)))
                 ADJUST_SCORE(-3);
             else if (AtMaxHp(battlerAtk))
                 ADJUST_SCORE(-10);
@@ -2201,7 +2201,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 ADJUST_SCORE(-10);
             break;
         case EFFECT_NATURE_POWER:
-            return AI_CheckBadMove(battlerAtk, battlerDef, GetNaturePowerMove(), score);
+            return AI_CheckBadMove(battlerAtk, battlerDef, GetNaturePowerMoveForBattler(battlerAtk, aiData->abilities[battlerAtk]), score);
         case EFFECT_TAUNT:
             if (gDisableStructs[battlerDef].tauntTimer > 0
               || DoesPartnerHaveSameMoveEffect(BATTLE_PARTNER(battlerAtk), battlerDef, move, aiData->partnerMove))
@@ -4360,7 +4360,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         }
         break;
     case EFFECT_NATURE_POWER:
-        return AI_CheckViability(battlerAtk, battlerDef, GetNaturePowerMove(), score);
+        return AI_CheckViability(battlerAtk, battlerDef, GetNaturePowerMoveForBattler(battlerAtk, aiData->abilities[battlerAtk]), score);
     case EFFECT_CHARGE:
         if (HasDamagingMoveOfType(battlerAtk, TYPE_ELECTRIC))
             ADJUST_SCORE(2);

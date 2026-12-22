@@ -1376,7 +1376,7 @@ static bool32 TryArceusFormChange(u32 moveType, u32 battler)
 
 static inline bool32 TypeCancelledByPrimal(u32 type)
 {
-  if (!WEATHER_HAS_EFFECT)
+  if (!WEATHER_HAS_EFFECT || MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
     return FALSE;
   return (type == TYPE_FIRE && (gBattleWeather & B_WEATHER_RAIN_PRIMAL)) | (type == TYPE_WATER && (gBattleWeather & B_WEATHER_SUN_PRIMAL));
 }
@@ -1556,7 +1556,8 @@ static void Cmd_attackcanceler(void)
     // judgment's type search is done
 
 
-    if (WEATHER_HAS_EFFECT && gBattleMoves[gCurrentMove].power)
+    if (WEATHER_HAS_EFFECT && gBattleMoves[gCurrentMove].power
+        && !MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
     {
         if (moveType == TYPE_FIRE && (gBattleWeather & B_WEATHER_RAIN_PRIMAL))
         {
@@ -1867,7 +1868,7 @@ static bool32 AccuracyCalcHelper(u16 move)
         return TRUE;
     }
 
-    if (WEATHER_HAS_EFFECT)
+    if (WEATHER_HAS_EFFECT && !MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
     {
         if (IsBattlerWeatherAffected(gBattlerTarget, B_WEATHER_RAIN) &&
             (gBattleMoves[move].effect == EFFECT_THUNDER || gBattleMoves[move].effect == EFFECT_HURRICANE ||
@@ -1942,7 +1943,7 @@ u32 GetTotalAccuracy(u32 battlerAtk, u32 battlerDef, u32 move, u32 atkAbility, u
 
     moveAcc = gBattleMoves[move].accuracy;
     // Check Thunder and Hurricane on sunny weather.
-    if (IsBattlerWeatherAffected(battlerDef, B_WEATHER_SUN)
+    if ((MoveUsesSun(battlerAtk, atkAbility) || IsBattlerWeatherAffected(battlerDef, B_WEATHER_SUN))
       && (gBattleMoves[move].effect == EFFECT_THUNDER || gBattleMoves[move].effect == EFFECT_HURRICANE))
         moveAcc = 50;
     // Check Wonder Skin.
@@ -1973,11 +1974,11 @@ u32 GetTotalAccuracy(u32 battlerAtk, u32 battlerDef, u32 move, u32 atkAbility, u
     switch (traitId)
     {
     case ABILITY_SAND_VEIL:
-        if (WEATHER_HAS_EFFECT && gBattleWeather & B_WEATHER_SANDSTORM)
+        if (!MoveUsesSun(battlerAtk, atkAbility) && WEATHER_HAS_EFFECT && gBattleWeather & B_WEATHER_SANDSTORM)
             calc = (calc * 80) / 100; // 1.2 sand veil loss
         break;
     case ABILITY_SNOW_CLOAK:
-        if (WEATHER_HAS_EFFECT && (gBattleWeather & (B_WEATHER_HAIL | B_WEATHER_SNOW)))
+        if (!MoveUsesSun(battlerAtk, atkAbility) && WEATHER_HAS_EFFECT && (gBattleWeather & (B_WEATHER_HAIL | B_WEATHER_SNOW)))
             calc = (calc * 80) / 100; // 1.2 snow cloak loss
         break;
     case ABILITY_TANGLED_FEET:
@@ -2495,7 +2496,7 @@ END:
 
     // B_WEATHER_STRONG_WINDS prints a string when it's about to reduce the power
     // of a move that is Super Effective against a Flying-type Pokémon.
-    if (gBattleWeather & B_WEATHER_STRONG_WINDS)
+    if (gBattleWeather & B_WEATHER_STRONG_WINDS && !MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
     {
         if ((GetBattlerType(gBattlerTarget, 0, FALSE) == TYPE_FLYING
          && GetTypeModifier(moveType, GetBattlerType(gBattlerTarget, 0, FALSE)) >= UQ_4_12(2.0))
@@ -10746,7 +10747,9 @@ static void Cmd_various(void)
         {
             VARIOUS_ARGS(u32 flags, const u8 *jumpInstr);
             u32 flags = cmd->flags;
-            if (IsBattlerWeatherAffected(battler, flags))
+            // Solar Beam, Solar Blade, Growth and Electro Shot use move-local weather.
+            if (battler == gBattlerAttacker && MoveUsesSun(battler, GetBattlerAbility(battler))
+                ? (flags & B_WEATHER_SUN_TEMPORARY) : IsBattlerWeatherAffected(battler, flags))
                 gBattlescriptCurrInstr = cmd->jumpInstr;
             else
                 gBattlescriptCurrInstr = cmd->nextInstr;
@@ -14014,16 +14017,19 @@ static void Cmd_recoverbasedonsunlight(void)
     gBattlerTarget = gBattlerAttacker;
     if (gBattleMons[gBattlerAttacker].hp != gBattleMons[gBattlerAttacker].maxHP)
     {
+        bool32 sun = MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker));
         if (gCurrentMove == MOVE_SHORE_UP)
         {
-            if (WEATHER_HAS_EFFECT && gBattleWeather & B_WEATHER_SANDSTORM)
+            if (!sun && WEATHER_HAS_EFFECT && gBattleWeather & B_WEATHER_SANDSTORM)
                 gBattleMoveDamage = 20 * GetNonDynamaxMaxHP(gBattlerAttacker) / 30;
             else
                 gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerAttacker) / 2;
         }
         else
         {
-            if (!(gBattleWeather & B_WEATHER_ANY) || !WEATHER_HAS_EFFECT || GetBattlerHoldEffect(gBattlerAttacker, TRUE) == HOLD_EFFECT_UTILITY_UMBRELLA)
+            if (sun)
+                gBattleMoveDamage = 20 * GetNonDynamaxMaxHP(gBattlerAttacker) / 30;
+            else if (!(gBattleWeather & B_WEATHER_ANY) || !WEATHER_HAS_EFFECT || GetBattlerHoldEffect(gBattlerAttacker, TRUE) == HOLD_EFFECT_UTILITY_UMBRELLA)
                 gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerAttacker) / 2;
             else if (gBattleWeather & B_WEATHER_SUN)
                 gBattleMoveDamage = 20 * GetNonDynamaxMaxHP(gBattlerAttacker) / 30;
@@ -14284,13 +14290,19 @@ static void Cmd_callterrainattack(void)
 
 u16 GetNaturePowerMove(void)
 {
-    if (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)
+    return GetNaturePowerMoveForBattler(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker));
+}
+
+u16 GetNaturePowerMoveForBattler(u32 battler, u32 ability)
+{
+    u32 terrain = GetMoveTerrain(battler, ability);
+    if (terrain & STATUS_FIELD_MISTY_TERRAIN)
         return MOVE_MOONBLAST;
-    else if (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN)
+    else if (terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
         return MOVE_THUNDERBOLT;
-    else if (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN)
+    else if (terrain & STATUS_FIELD_GRASSY_TERRAIN)
         return MOVE_ENERGY_BALL;
-    else if (gFieldStatuses & STATUS_FIELD_PSYCHIC_TERRAIN)
+    else if (terrain & STATUS_FIELD_PSYCHIC_TERRAIN)
         return MOVE_PSYCHIC;
     else if (sNaturePowerMoves[gBattleTerrain] == MOVE_NONE)
         return MOVE_TRI_ATTACK;
@@ -14972,7 +14984,7 @@ static void Cmd_getsecretpowereffect(void)
 u16 GetSecretPowerMoveEffect(void)
 {
     u16 moveEffect;
-    u32 fieldTerrain = gFieldStatuses & STATUS_FIELD_TERRAIN_ANY;
+    u32 fieldTerrain = GetMoveTerrain(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker));
     if (fieldTerrain)
     {
         switch (fieldTerrain)
@@ -15256,7 +15268,7 @@ static void Cmd_settypetoterrain(void)
     CMD_ARGS(const u8 *failInstr);
 
     u8 terrainType;
-    switch(gFieldStatuses & STATUS_FIELD_TERRAIN_ANY)
+    switch (GetMoveTerrain(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)))
     {
     case STATUS_FIELD_ELECTRIC_TERRAIN:
         terrainType = TYPE_ELECTRIC;
@@ -17299,7 +17311,7 @@ void BS_TryHealPulse(void)
     {
         if (BattlerHasTrait(gBattlerAttacker, ABILITY_MEGA_LAUNCHER) && gBattleMoves[gCurrentMove].pulseMove)
             gBattleMoveDamage = -(GetNonDynamaxMaxHP(gBattlerTarget) * 75 / 100);
-        else if (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN && gBattleMoves[gCurrentMove].argument == MOVE_EFFECT_FLORAL_HEALING)
+        else if (GetMoveTerrain(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker)) & STATUS_FIELD_GRASSY_TERRAIN && gBattleMoves[gCurrentMove].argument == MOVE_EFFECT_FLORAL_HEALING)
             gBattleMoveDamage = -(GetNonDynamaxMaxHP(gBattlerTarget) * 2 / 3);
         else
             gBattleMoveDamage = -(GetNonDynamaxMaxHP(gBattlerTarget) / 2);

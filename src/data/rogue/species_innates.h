@@ -638,7 +638,7 @@
     [SPECIES_ZWEILOUS]                                = ABILITY_COMPOUND_EYES,
     [SPECIES_HYDREIGON]                               = ABILITY_BERSERK,
     [SPECIES_LARVESTA]                                = ABILITY_DROUGHT,
-    [SPECIES_VOLCARONA]                               = ABILITY_DROUGHT,
+    [SPECIES_VOLCARONA]                               = ABILITY_MEGA_SOL,
     [SPECIES_COBALION]                                = ABILITY_SHARPNESS,
     [SPECIES_TERRAKION]                               = ABILITY_SHARPNESS,
     [SPECIES_VIRIZION]                                = ABILITY_SHARPNESS,
