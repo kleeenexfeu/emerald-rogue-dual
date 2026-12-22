@@ -879,7 +879,6 @@ static u8 GetSumOfEnemyPartyLevel(u16 opponentId, u8 numMons)
 
 u8 GetWildBattleTransition(void)
 {
-    u8 transitionType = GetBattleTransitionTypeByMap();
     u8 enemyLevel = GetMonData(&gEnemyParty[0], MON_DATA_LEVEL);
     u8 playerLevel = GetSumOfPlayerPartyLevel(1);
 

@@ -65,7 +65,6 @@ static void VBlankCB_TradeEvolutionScene(void);
 static void EvoScene_DoMonAnimAndCry(u8 monSpriteId, u16 speciesId);
 static bool32 EvoScene_IsMonAnimFinished(u8 monSpriteId);
 static void StartBgAnimation(bool8 isLink);
-static void StopBgAnimation(void);
 static void Task_AnimateBg(u8 taskId);
 static void RestoreBgAfterAnim(void);
 
@@ -574,7 +573,6 @@ static void CreateShedinja(u16 preEvoSpecies, struct Pokemon *mon)
     #endif
     )
     {
-        s32 i;
         struct Pokemon *shedinja = &gPlayerParty[gPlayerPartyCount];
 
         Rogue_ModifyEvolution(preEvoSpecies, 1, &evo);
@@ -655,18 +653,6 @@ static void Task_EvolutionScene(u8 taskId)
 {
     u32 var;
     struct Pokemon *mon = &gPlayerParty[gTasks[taskId].tPartyId];
-
-    // check if B Button was held, so the evolution gets stopped
-    //if (gMain.heldKeys == B_BUTTON
-    //    && gTasks[taskId].tState == EVOSTATE_WAIT_CYCLE_MON_SPRITE
-    //    && gTasks[sEvoGraphicsTaskId].isActive
-    //    && gTasks[taskId].tBits & TASK_BIT_CAN_STOP)
-    //{
-    //    gTasks[taskId].tState = EVOSTATE_CANCEL;
-    //    gTasks[sEvoGraphicsTaskId].tEvoStopped = TRUE;
-    //    StopBgAnimation();
-    //    return;
-    //}
 
     switch (gTasks[taskId].tState)
     {
@@ -1683,19 +1669,6 @@ static void UNUSED PauseBgPaletteAnim(void)
 }
 
 #undef tPaused
-
-static void StopBgAnimation(void)
-{
-    u8 taskId;
-
-    if ((taskId = FindTaskIdByFunc(Task_UpdateBgPalette)) != TASK_NONE)
-        DestroyTask(taskId);
-    if ((taskId = FindTaskIdByFunc(Task_AnimateBg)) != TASK_NONE)
-        DestroyTask(taskId);
-
-    FillPalette(RGB_BLACK, BG_PLTT_ID(10), PLTT_SIZE_4BPP);
-    RestoreBgAfterAnim();
-}
 
 static void RestoreBgAfterAnim(void)
 {

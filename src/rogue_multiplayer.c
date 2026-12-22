@@ -318,7 +318,6 @@ u8 RogueMP_WaitPlayerStatusSync(bool8 allowCancel)
     if (taskId == TASK_NONE)
     {
         struct RogueNetPlayer* localPlayer = GetLocalPlayer();
-        struct RogueNetPlayer* remotePlayer = GetRemotePlayer();
 
         taskId = CreateTask(Task_WaitPlayerStatusSync, 80);
         gTasks[taskId].canCancel = allowCancel;
@@ -335,7 +334,6 @@ u8 RogueMP_WaitUpdatedPlayerStatus(bool8 allowCancel)
     if (taskId == TASK_NONE)
     {
         struct RogueNetPlayer* localPlayer = GetLocalPlayer();
-        struct RogueNetPlayer* remotePlayer = GetRemotePlayer();
 
         taskId = CreateTask(Task_WaitPlayerStatusSync, 80);
         gTasks[taskId].canCancel = allowCancel;
@@ -404,7 +402,6 @@ u8 RogueMP_WaitTradeSlotResponse()
     if (taskId == TASK_NONE)
     {
         struct RogueNetPlayer* localPlayer = GetLocalPlayer();
-        struct RogueNetPlayer* remotePlayer = GetRemotePlayer();
 
         AGB_ASSERT(localPlayer->activeStatus == MP_PLAYER_STATUS_BEGIN_TRADE);
 
@@ -1189,7 +1186,6 @@ static void ProcessPlayerCommands()
 {
     // Setup to assume 2 players
     struct RogueNetPlayer* localPlayer = GetLocalPlayer();
-    struct RogueNetPlayer* remotePlayer = GetRemotePlayer();
     AGB_ASSERT(gRogueMultiplayer != NULL);
 
     // Can't do anything if the other player isn't active

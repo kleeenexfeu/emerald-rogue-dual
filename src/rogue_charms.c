@@ -255,7 +255,6 @@ bool8 IsCurseActive(u8 effectType)
 bool8 AnyCharmsActive()
 {
     u8 effectType;
-    u16 itemId;
 
     for(effectType = 0; effectType < EFFECT_COUNT; ++effectType)
     {
@@ -269,7 +268,6 @@ bool8 AnyCharmsActive()
 bool8 AnyCursesActive()
 {
     u8 effectType;
-    u16 itemId;
 
     for(effectType = 0; effectType < EFFECT_COUNT; ++effectType)
     {

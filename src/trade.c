@@ -149,22 +149,6 @@ enum {
 // Checked to confirm DrawSelectedMonScreen has reached final state
 #define DRAW_SELECTED_FINISH 5
 
-struct InGameTrade {
-    u8 nickname[POKEMON_NAME_LENGTH + 1];
-    u16 species;
-    u8 ivs[NUM_STATS];
-    u8 abilityNum;
-    u32 otId;
-    u8 conditions[CONTEST_CATEGORIES_COUNT];
-    u32 personality;
-    u16 heldItem;
-    u8 mailNum;
-    u8 otName[TRAINER_NAME_LENGTH + 1];
-    u8 otGender;
-    u8 sheen;
-    u16 requestedSpecies;
-};
-
 static EWRAM_DATA u8 *sMenuTextTileBuffer = NULL;
 
 // Bytes 0-2 are used for the player's name text
@@ -308,13 +292,11 @@ static void SpriteCB_BouncingPokeballDepart(struct Sprite *);
 static void SpriteCB_BouncingPokeballDepartEnd(struct Sprite *);
 static void SpriteCB_BouncingPokeballArrive(struct Sprite *);
 static void BufferInGameTradeMonName(void);
-static void GetInGameTradeMail(struct Mail *, const struct InGameTrade *);
 static void CB2_UpdateLinkTrade(void);
 static void CB2_WaitTradeComplete(void);
 static void CB2_SaveAndEndTrade(void);
 static void CB2_FreeTradeAnim(void);
 static void Task_InGameTrade(u8);
-static void CheckPartnersMonForRibbons(void);
 static void Task_AnimateWirelessSignal(u8);
 static void Task_OpenCenterWhiteColumn(u8);
 static void Task_CloseCenterWhiteColumn(u8);
@@ -3850,7 +3832,6 @@ static bool8 DoTradeAnim_Cable(void)
             sTradeAnim->state++;
         break;
     case STATE_CHECK_RIBBONS:
-        CheckPartnersMonForRibbons();
         sTradeAnim->state++;
         break;
     case STATE_END_LINK_TRADE:
@@ -4348,7 +4329,6 @@ static bool8 DoTradeAnim_Wireless(void)
             sTradeAnim->state++;
         break;
     case STATE_CHECK_RIBBONS:
-        CheckPartnersMonForRibbons();
         sTradeAnim->state++;
         break;
     case STATE_END_LINK_TRADE:
@@ -4552,24 +4532,6 @@ static void CreateInGameTradePokemonInternal(u8 whichPlayerMon, u8 whichInGameTr
 
     SetMonData(&gEnemyParty[0], MON_DATA_MET_LOCATION, &metLocation);
     CalculateMonStats(&gEnemyParty[0]);
-}
-
-static void GetInGameTradeMail(struct Mail *mail, const struct InGameTrade *trade)
-{
-    s32 i;
-
-    for (i = 0; i < MAIL_WORDS_COUNT; i++)
-        mail->words[i] = sIngameTradeMail[trade->mailNum][i];
-
-    StringCopy(mail->playerName, trade->otName);
-    PadNameString(mail->playerName, CHAR_SPACE);
-
-    mail->trainerId[0] = trade->otId >> 24;
-    mail->trainerId[1] = trade->otId >> 16;
-    mail->trainerId[2] = trade->otId >> 8;
-    mail->trainerId[3] = trade->otId;
-    mail->species = trade->species;
-    mail->itemId = trade->heldItem;
 }
 
 u16 GetTradeSpecies(void)
@@ -4817,14 +4779,6 @@ static void Task_InGameTrade(u8 taskId)
         gFieldCallback = FieldCB_ContinueScriptHandleMusic;
         DestroyTask(taskId);
     }
-}
-
-static void CheckPartnersMonForRibbons(void)
-{
-    u8 i;
-    u8 numRibbons = 0;
-    if (numRibbons != 0)
-        FlagSet(FLAG_SYS_RIBBON_GET);
 }
 
 void LoadTradeAnimGfx(void)

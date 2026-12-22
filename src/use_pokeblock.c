@@ -144,7 +144,6 @@ static void PrintFirstEnhancement(void);
 static bool8 TryPrintNextEnhancement(void);
 static void BufferEnhancedText(u8 *, u8, s16);
 static void PrintMenuWindowText(const u8 *);
-static void CalculatePokeblockEffectiveness(struct Pokeblock *, struct Pokemon *);
 static void SpriteCB_UpDown(struct Sprite *);
 static void LoadInitialMonInfo(void);
 static void LoadMonInfo(s16, u8);
@@ -185,15 +184,6 @@ static const u32 sConditionToMonData[CONDITION_COUNT] =
     [CONDITION_SMART]  = 2,
     [CONDITION_CUTE]   = 3,
     [CONDITION_BEAUTY] = 4
-};
-
-static const u8 sConditionToFlavor[CONDITION_COUNT] =
-{
-    [CONDITION_COOL]   = FLAVOR_SPICY,
-    [CONDITION_TOUGH]  = FLAVOR_SOUR,
-    [CONDITION_SMART]  = FLAVOR_BITTER,
-    [CONDITION_CUTE]   = FLAVOR_SWEET,
-    [CONDITION_BEAUTY] = FLAVOR_DRY
 };
 
 static const u8 sNatureTextColors[] =
@@ -1008,37 +998,6 @@ static void CalculateConditionEnhancements(void)
     GetMonConditions(mon, sInfo->conditionsAfterBlock);
     for (i = 0; i < CONDITION_COUNT; i++)
         sInfo->enhancements[i] = sInfo->conditionsAfterBlock[i] - sInfo->conditionsBeforeBlock[i];
-}
-
-static void CalculatePokeblockEffectiveness(struct Pokeblock *pokeblock, struct Pokemon *mon)
-{
-    s8 i, direction, flavor;
-
-    sInfo->pokeblockStatBoosts[CONDITION_COOL] = pokeblock->spicy;
-    sInfo->pokeblockStatBoosts[CONDITION_TOUGH] = pokeblock->sour;
-    sInfo->pokeblockStatBoosts[CONDITION_SMART] = pokeblock->bitter;
-    sInfo->pokeblockStatBoosts[CONDITION_CUTE] = pokeblock->sweet;
-    sInfo->pokeblockStatBoosts[CONDITION_BEAUTY] = pokeblock->dry;
-
-    if (gPokeblockGain > 0)
-        direction = 1;
-    else if (gPokeblockGain < 0)
-        direction = -1;
-    else
-        return;
-
-    for (i = 0; i < CONDITION_COUNT; i++)
-    {
-        s16 amount = sInfo->pokeblockStatBoosts[i];
-        s8 boost = amount / 10;
-
-        if (amount % 10 >= 5) // round to the nearest
-            boost++;
-
-        flavor = GetMonFlavorRelation(mon, sConditionToFlavor[i]);
-        if (flavor == direction)
-            sInfo->pokeblockStatBoosts[i] += boost * flavor;
-    }
 }
 
 static bool8 IsSheenMaxed(void)

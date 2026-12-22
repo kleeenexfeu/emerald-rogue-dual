@@ -406,20 +406,6 @@ static const struct YesNoFuncTable sPlacePutAwayYesNoFunctions[] =
     }
 };
 
-static const u8 sDecorationStandElevations[] =
-{
-    4, 4, 4, 4,
-    0, 3, 3, 0
-};
-
-static const u8 sDecorationSlideElevation[] =
-{
-    4, 4,
-    4, 4,
-    0, 4,
-    3, 0,
-};
-
 static const u16 sDecorShapeSizes[] = {
     [DECORSHAPE_1x1] = 4,
     [DECORSHAPE_2x1] = 8,
@@ -1169,26 +1155,6 @@ static void WarpToInitialPosition(u8 taskId)
     DrawWholeMapView();
     SetWarpDestination(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, gTasks[taskId].tInitialX, gTasks[taskId].tInitialY);
     WarpIntoMap();
-}
-
-static u16 GetDecorationElevation(u8 decoration, u8 tileIndex)
-{
-    u16 elevation = -1;
-    switch (decoration)
-    {
-    case DECOR_STAND:
-        elevation = sDecorationStandElevations[tileIndex] << MAPGRID_ELEVATION_SHIFT;
-        return elevation;
-    case DECOR_SLIDE:
-        elevation = sDecorationSlideElevation[tileIndex] << MAPGRID_ELEVATION_SHIFT;
-        return elevation;
-    default:
-        return elevation;
-    }
-}
-
-static UNUSED void ShowDecorationOnMap_(u16 mapX, u16 mapY, u8 decWidth, u8 decHeight, u16 decoration)
-{
 }
 
 void ShowDecorationOnMap(u16 mapX, u16 mapY, u16 decoration)

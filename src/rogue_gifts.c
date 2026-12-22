@@ -98,7 +98,7 @@ static u16 const sDynamicCustomMonAbilities[] =
     ABILITY_COMATOSE,
     ABILITY_BERSERK,
     ABILITY_SIMPLE,
-    ABILITY_UNAWARE,
+    ABILITY_MEGA_SOL,
     ABILITY_HARVEST,
     ABILITY_MOLD_BREAKER,
     ABILITY_SHEER_FORCE,
@@ -757,7 +757,6 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species)
     u16 i;
     u32 temp;
     struct CompressedDynamicData compressedData = {0};
-    struct CustomTrainerData const* trainerData = &sCustomTrainers[sRarityToCustomTrainerIndex[rarity]];
 
     // Start query with moves which are valid
     RogueCustomQuery_Begin();
@@ -975,13 +974,10 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
 {
     u8 i, write;
     u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT];
-    u8 dexVariant = RoguePokedex_GetDexVariant();
 
     // We use query below, so grab some new unique species now
     {
-        // Override dex variant to our max nat dex
         u8 dexVariantToRestore = RoguePokedex_GetDexVariant();
-        // get rid of this so that we generate only from the current dex RoguePokedex_SetDexVariant(POKEDEX_VARIANT_DEFAULT);
 
         RogueMonQuery_Begin();
         RogueMonQuery_IsSpeciesActiveForceDexChecking(); // Only allows mon from our current dex to be generated

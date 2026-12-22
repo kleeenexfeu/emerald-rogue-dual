@@ -33,7 +33,6 @@
 static void ClearDaycareMonMail(struct DaycareMail *mail);
 static void SetInitialEggData(struct Pokemon *mon, u16 species, struct DayCare *daycare);
 static void DaycarePrintMonInfo(u8 windowId, u32 daycareSlotId, u8 y);
-static u8 ModifyBreedingScoreForOvalCharm(u8 score);
 
 //RogueNote: Stole memory for Rogue dynamic TMs
 
@@ -1096,21 +1095,7 @@ void GiveEggFromDaycare(void)
 
 static bool8 TryProduceOrHatchEgg(struct DayCare *daycare)
 {
-    u32 i;//, validEggs = 0;
-
-    //for (i = 0; i < DAYCARE_MON_COUNT; i++)
-    //{
-    //    if (GetBoxMonData(&daycare->mons[i].mon, MON_DATA_SANITY_HAS_SPECIES))
-    //        daycare->mons[i].steps++, validEggs++;
-    //}
-//
-    //// Check if an egg should be produced
-    //if (daycare->offspringPersonality == 0 && validEggs == DAYCARE_MON_COUNT && (daycare->mons[1].steps & 0xFF) == 0xFF)
-    //{
-    //    u8 compatibility = ModifyBreedingScoreForOvalCharm(GetDaycareCompatibilityScore(daycare));
-    //    if (compatibility > (Random() * 100u) / USHRT_MAX)
-    //        TriggerPendingDaycareEgg();
-    //}
+    u32 i;
 
     // Try to hatch Egg (Only need to do it in the Hub)
     if ((++daycare->stepCounter % 2) == 0 && !Rogue_IsRunActive())
@@ -1509,23 +1494,5 @@ void ChooseSendDaycareMon(void)
 {
     ChooseMonForDaycare();
     gMain.savedCallback = CB2_ReturnToField;
-}
-
-static u8 ModifyBreedingScoreForOvalCharm(u8 score)
-{
-    if (CheckBagHasItem(ITEM_OVAL_CHARM, 1))
-    {
-        switch (score)
-        {
-        case 20:
-            return 40;
-        case 50:
-            return 80;
-        case 70:
-            return 88;
-        }
-    }
-
-    return score;
 }
 

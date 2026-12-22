@@ -1193,15 +1193,6 @@ static void DisplayPartyPokemonDataForNatureMint(u8 slot)
     DisplayPartyPokemonDescriptionData(slot, PARTYBOX_DESC_FIRST_NATURE + GetNature(currentPokemon));
 }
 
-static void DisplayPartyPokemonDataForTeraShard(u8 slot)
-{
-    u16 species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES_OR_EGG, NULL);
-    if(species == SPECIES_EGG || (gSpeciesInfo[species].forceTeraType != TYPE_NONE && gSpeciesInfo[species].forceTeraType != 0))
-        DisplayPartyPokemonDescriptionData(slot, PARTYBOX_DESC_NOT_ABLE_2);
-    else
-        DisplayPartyPokemonDescriptionData(slot, PARTYBOX_DESC_ABLE_2);
-}
-
 static void DisplayPartyPokemonDataToTeachMove(u8 slot, u16 move)
 {
     switch (CanTeachMove(&gPlayerParty[slot], move))
@@ -5633,7 +5624,6 @@ void Task_TeraShard(u8 taskId)
         PlaySE(SE_USE_ITEM);
         SetMonData(mon, MON_DATA_TERA_TYPE, &teraType);
         RemoveBagItem(gSpecialVar_ItemId, 1);
-        //UpdateMonDisplayInfoAfterTeraShard(tMonId);
         tState++;
         break;
     case 4:
@@ -5651,13 +5641,6 @@ void Task_TeraShard(u8 taskId)
         break;
     }
 }
-
-//static void UpdateMonDisplayInfoAfterTeraShard(u8 slot)
-//{
-//    DisplayPartyPokemonDataForTeraShard(slot);
-//    AnimatePartySlot(slot, 1);
-//    ScheduleBgCopyTilemapToVram(0);
-//}
 
 void ItemUseCB_TeraShard(u8 taskId, TaskFunc task)
 {
@@ -5697,7 +5680,6 @@ void Task_MaxMushroom(u8 taskId)
     s16 *data = gTasks[taskId].data;
     struct Pokemon *mon = &gPlayerParty[tMonId];
     u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
-    u16 item = gSpecialVar_ItemId;
 
     switch (tState)
     {
@@ -5762,7 +5744,6 @@ void Task_MaxMushroom(u8 taskId)
         PlaySE(SE_USE_ITEM);
         SetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, &temp);
         RemoveBagItem(gSpecialVar_ItemId, 1);
-        //UpdateMonDisplayInfoAfterTeraShard(tMonId);
         tState++;
         break;
     }

@@ -919,7 +919,6 @@ static void DrawQuestScrollList()
         else
         {
             u16 questId = RogueQuest_GetOrderedQuest(questIndex, sQuestMenuData->alphabeticalSort);
-            u8 highestComplete = RogueQuest_GetHighestCompleteDifficulty(questId);
             u8* strPtr = gStringVar4;
 
             *strPtr = 0xFF;
@@ -982,7 +981,6 @@ static void HandleInput_FrontPage(u8 taskId)
 
 static void Draw_FrontPage()
 {
-    u8* txtPtr;
     u8 const color[3] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
     u16 trainerId = (gSaveBlock2Ptr->playerTrainerId[1] << 8) | gSaveBlock2Ptr->playerTrainerId[0];
 

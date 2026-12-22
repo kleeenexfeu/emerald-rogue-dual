@@ -213,7 +213,6 @@ static void SpriteCb_MegaIndicator(struct Sprite *);
 
 static u8 GetStatusIconForBattlerId(u8, u8);
 static s32 CalcNewBarValue(s32, s32, s32, s32 *, u8, u16);
-static u8 GetScaledExpFraction(s32, s32, s32, u8);
 static void MoveBattleBarGraphically(u8, u8);
 static u8 CalcBarFilledPixels(s32, s32, s32, s32 *, u8 *, u8);
 
@@ -2720,26 +2719,6 @@ s32 MoveBattleBar(u8 battlerId, u8 healthboxSpriteId, u8 whichBar, u8 unused)
             {
                 currentBarValue = -1;
             }
-
-            //if(gBattleSpritesDataPtr->battleBars[battlerId].oldValue == gBattleSpritesDataPtr->battleBars[battlerId].currValue)
-//
-            //u16 expFraction = GetScaledExpFraction(gBattleSpritesDataPtr->battleBars[battlerId].oldValue,
-            //            gBattleSpritesDataPtr->battleBars[battlerId].receivedValue,
-            //            gBattleSpritesDataPtr->battleBars[battlerId].maxValue, 8);
-            //if (expFraction == 0)
-            //    expFraction = 1;
-            //expFraction = abs(gBattleSpritesDataPtr->battleBars[battlerId].receivedValue / expFraction);
-//
-            //// RogueNote: Fast exp bar
-            //expFraction = 100;
-//
-            //currentBarValue = CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battlerId].maxValue,
-            //            gBattleSpritesDataPtr->battleBars[battlerId].oldValue,
-            //            gBattleSpritesDataPtr->battleBars[battlerId].receivedValue,
-            //            &gBattleSpritesDataPtr->battleBars[battlerId].currValue,
-            //            B_EXPBAR_PIXELS / 8, expFraction);
-//
-            //gBattleSpritesDataPtr->battleBars[battlerId].currValue = gBattleSpritesDataPtr->battleBars[battlerId].maxValue;
         }
 
         if(currentBarValue == -1)
@@ -2939,26 +2918,6 @@ static u8 CalcBarFilledPixels(s32 maxValue, s32 oldValue, s32 receivedValue, s32
     }
 
     return filledPixels;
-}
-
-static u8 GetScaledExpFraction(s32 oldValue, s32 receivedValue, s32 maxValue, u8 scale)
-{
-    s32 newVal, result;
-    s8 oldToMax, newToMax;
-
-    scale *= 8;
-    newVal = oldValue - receivedValue;
-
-    if (newVal < 0)
-        newVal = 0;
-    else if (newVal > maxValue)
-        newVal = maxValue;
-
-    oldToMax = oldValue * scale / maxValue;
-    newToMax = newVal * scale / maxValue;
-    result = oldToMax - newToMax;
-
-    return abs(result);
 }
 
 u8 GetScaledHPFraction(s16 hp, s16 maxhp, u8 scale)

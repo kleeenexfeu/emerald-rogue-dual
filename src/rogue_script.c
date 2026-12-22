@@ -874,82 +874,17 @@ void Rogue_BufferCampaignName(void)
     StringCopy(&gStringVar1[0], GetCampaignTitle(VarGet(VAR_ROGUE_DESIRED_CAMPAIGN)));
 }
 
-static bool8 CheckSpeciesCombo(u16 speciesCheckA, u16 speciesCheckB, u16 speciesTargetA, u16 speciesTargetB)
-{
-    return (speciesCheckA == speciesTargetA && speciesCheckB == speciesTargetB)
-        || (speciesCheckB == speciesTargetA && speciesCheckA == speciesTargetB);
-}
-
-static u16 GetSpeciesComboOutput(u16 speciesA, u16 speciesB, bool8 getItem)
-{
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_EEVEE, SPECIES_CHARMANDER))
-    //    return getItem ? ITEM_PECHA_BERRY : SPECIES_ABSOL;
-
-#ifdef ROGUE_EXPANSION
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_KYUREM, SPECIES_RESHIRAM))
-    //    return getItem ? ITEM_DNA_SPLICERS : SPECIES_KYUREM_WHITE;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_KYUREM, SPECIES_ZEKROM))
-    //    return getItem ? ITEM_DNA_SPLICERS : SPECIES_KYUREM_BLACK;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_ZYGARDE_COMPLETE, SPECIES_ZYGARDE_COMPLETE))
-    //    return getItem ? ITEM_ZYGARDE_CUBE : SPECIES_ZYGARDE_10;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_ZYGARDE_10, SPECIES_ZYGARDE_10))
-    //    return getItem ? ITEM_ZYGARDE_CUBE : SPECIES_ZYGARDE;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_ZYGARDE, SPECIES_ZYGARDE))
-    //    return getItem ? ITEM_ZYGARDE_CUBE : SPECIES_ZYGARDE_COMPLETE;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_NECROZMA, SPECIES_SOLGALEO))
-    //    return getItem ? ITEM_N_SOLARIZER : SPECIES_NECROZMA_DUSK_MANE;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_NECROZMA, SPECIES_LUNALA))
-    //    return getItem ? ITEM_N_LUNARIZER : SPECIES_NECROZMA_DAWN_WINGS;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_CALYREX, SPECIES_GLASTRIER))
-    //    return getItem ? ITEM_REINS_OF_UNITY : SPECIES_CALYREX_ICE_RIDER;
-//
-    //if(CheckSpeciesCombo(speciesA, speciesB, SPECIES_CALYREX, SPECIES_SPECTRIER))
-    //    return getItem ? ITEM_REINS_OF_UNITY : SPECIES_CALYREX_SHADOW_RIDER;
-#endif
-
-    return 0;
-}
-
 void Rogue_CheckMonCombo(void)
 {
-    u16 speciesA = GetMonData(&gPlayerParty[gSpecialVar_0x8003], MON_DATA_SPECIES);
-    u16 speciesB = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPECIES);
-
-    gSpecialVar_0x8005 = GetSpeciesComboOutput(speciesA, speciesB, TRUE);
-    gSpecialVar_0x8006 = GetSpeciesComboOutput(speciesA, speciesB, FALSE);
+    // No combinations are enabled. Keep both script outputs initialized.
+    gSpecialVar_0x8005 = ITEM_NONE;
+    gSpecialVar_0x8006 = SPECIES_NONE;
 }
 
 void Rogue_ApplyMonCombo(void)
 {
     // This is broken and we don't want to use it anyway
     AGB_ASSERT(FALSE);
-
-    //u16 speciesA = GetMonData(&gPlayerParty[gSpecialVar_0x8003], MON_DATA_SPECIES);
-    //u16 speciesB = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPECIES);
-    //u16 outputSpecies = GetSpeciesComboOutput(speciesA, speciesB, FALSE);
-//
-    //if(outputSpecies)
-    //{
-    //    u8 speciesName[POKEMON_NAME_LENGTH + 1];
-    //    StringCopyN(speciesName, RoguePokedex_GetSpeciesName(outputSpecies), ARRAY_COUNT(speciesName));
-//
-    //    SetMonData(&gPlayerParty[gSpecialVar_0x8003], MON_DATA_SPECIES, &outputSpecies);
-    //    SetMonData(&gPlayerParty[gSpecialVar_0x8003], MON_DATA_NICKNAME, speciesName);
-    //    RemoveMonAtSlot(gSpecialVar_0x8004, TRUE, TRUE, FALSE);
-//
-    //    gSpecialVar_Result = TRUE;
-    //}
-    //else
-    //{
-    //    gSpecialVar_Result = FALSE;
-    //}
 }
 
 #ifdef ROGUE_EXPANSION
@@ -1131,7 +1066,6 @@ u16 Rogue_BufferNextVictoryLapTrainer()
 
 void Rogue_BeginVictoryLap()
 {
-    u32 i;
     u16* historyBuffer = Rogue_GetVictoryLapHistoryBufferPtr();
     u32 historyBufferSize = Rogue_GetVictoryLapHistoryBufferSize();
 
@@ -1745,29 +1679,25 @@ void Rogue_HealAlivePlayerParty()
     // restore HP.
     for(i = 0; i < gPlayerPartyCount; i++)
     {
-        u16 currHp = GetMonData(&gPlayerParty[i], MON_DATA_HP);
-        // if(currHp != 0) Keep fainted mon
+        u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP);
+        arg[0] = maxHP;
+        arg[1] = maxHP >> 8;
+        SetMonData(&gPlayerParty[i], MON_DATA_HP, arg);
+        ppBonuses = GetMonData(&gPlayerParty[i], MON_DATA_PP_BONUSES);
+
+        // restore PP.
+        for(j = 0; j < MAX_MON_MOVES; j++)
         {
-            u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP);
-            arg[0] = maxHP;
-            arg[1] = maxHP >> 8;
-            SetMonData(&gPlayerParty[i], MON_DATA_HP, arg);
-            ppBonuses = GetMonData(&gPlayerParty[i], MON_DATA_PP_BONUSES);
-
-            // restore PP.
-            for(j = 0; j < MAX_MON_MOVES; j++)
-            {
-                arg[0] = CalculatePPWithBonus(GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j), ppBonuses, j);
-                SetMonData(&gPlayerParty[i], MON_DATA_PP1 + j, arg);
-            }
-
-            // since status is u32, the four 0 assignments here are probably for safety to prevent undefined data from reaching SetMonData.
-            arg[0] = 0;
-            arg[1] = 0;
-            arg[2] = 0;
-            arg[3] = 0;
-            SetMonData(&gPlayerParty[i], MON_DATA_STATUS, arg);
+            arg[0] = CalculatePPWithBonus(GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j), ppBonuses, j);
+            SetMonData(&gPlayerParty[i], MON_DATA_PP1 + j, arg);
         }
+
+        // Clear all four bytes of the status field.
+        arg[0] = 0;
+        arg[1] = 0;
+        arg[2] = 0;
+        arg[3] = 0;
+        SetMonData(&gPlayerParty[i], MON_DATA_STATUS, arg);
     }
 }
 

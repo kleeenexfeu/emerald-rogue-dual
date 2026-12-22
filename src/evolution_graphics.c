@@ -167,35 +167,6 @@ static void CreateSparkle_SpiralUpward(u8 trigIdx)
     }
 }
 
-static void SpriteCB_Sparkle_ArcDown(struct Sprite* sprite)
-{
-    if (sprite->y < 88)
-    {
-        sprite->y = 8 + (sprite->sTimer * sprite->sTimer) / 5;
-        sprite->y2 = Sin((u8)sprite->sTrigIdx, sprite->sAmplitude) / 4;
-        sprite->x2 = Cos((u8)sprite->sTrigIdx, sprite->sAmplitude);
-        sprite->sAmplitude = 8 + Sin((u8)(sprite->sTimer * 4), 40);
-        sprite->sTimer++;
-    }
-    else
-        DestroySprite(sprite);
-}
-
-static void CreateSparkle_ArcDown(u8 trigIdx)
-{
-    u8 spriteId = CreateSprite(&sEvoSparkleSpriteTemplate, DISPLAY_WIDTH / 2, 8, 0);
-    if (spriteId != MAX_SPRITES)
-    {
-        gSprites[spriteId].sAmplitude = 8;
-        gSprites[spriteId].sTrigIdx = trigIdx;
-        gSprites[spriteId].sTimer = 0;
-        gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
-        gSprites[spriteId].oam.matrixNum = 25;
-        gSprites[spriteId].subpriority = 1;
-        gSprites[spriteId].callback = SpriteCB_Sparkle_ArcDown;
-    }
-}
-
 static void SpriteCB_Sparkle_CircleInward(struct Sprite *sprite)
 {
     if (sprite->sAmplitude > 8)
@@ -337,18 +308,7 @@ static void Task_Sparkles_ArcDown_Init(u8 taskId)
 
 static void Task_Sparkles_ArcDown(u8 taskId)
 {
-    //if (gTasks[taskId].tTimer < 96)
-    //{
-    //    if (gTasks[taskId].tTimer < 6)
-    //    {
-    //        u8 i;
-    //        for (i = 0; i < 9; i++)
-    //            CreateSparkle_ArcDown(i * 16);
-    //    }
-    //    gTasks[taskId].tTimer += 4;
-    //}
-    //else
-        gTasks[taskId].func = Task_Sparkles_ArcDown_End;
+    gTasks[taskId].func = Task_Sparkles_ArcDown_End;
 }
 
 static void Task_Sparkles_ArcDown_End(u8 taskId)

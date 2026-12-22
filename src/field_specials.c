@@ -1209,14 +1209,12 @@ u8 GetLeadMonLevel(void)
 void IsGrassTypeInParty(void)
 {
     u8 i;
-    u16 species;
     struct Pokemon *pokemon;
     for (i = 0; i < PARTY_SIZE; i++)
     {
         pokemon = &gPlayerParty[i];
         if (GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES) && !GetMonData(pokemon, MON_DATA_IS_EGG))
         {
-            species = GetMonData(pokemon, MON_DATA_SPECIES);
             if (GetMonData(pokemon, MON_DATA_TYPE1) == TYPE_GRASS || GetMonData(pokemon, MON_DATA_TYPE2, NULL) == TYPE_GRASS)
             {
                 gSpecialVar_Result = TRUE;

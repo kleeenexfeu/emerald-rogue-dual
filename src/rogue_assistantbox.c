@@ -454,7 +454,6 @@ static void Task_AssitantBoxWaitForKeyPress(u8 taskId)
         }
         else if(sAssistantBoxState->currentHoldIdx != INVALID_IDX)
         {
-            u8 topSprite = sAssistantBoxState->boxSprites[sAssistantBoxState->currentHoldIdx];
             u8 bottomSprite = sAssistantBoxState->boxSprites[hoverIdx];
 
             // Swap both boxes
@@ -546,9 +545,6 @@ static u8 const sText_Pkmn[] = _("{PKMN}");
 
 static void DisplayAssitantLoadingText(void)
 {
-    u8* ptr;
-    u8 hoverBoxIdx = COORD_TO_IDX(sAssistantBoxState->cursorX, sAssistantBoxState->cursorY);
-
     AGB_ASSERT(sAssistantBoxState != NULL);
     SetGpuReg(REG_OFFSET_BG1HOFS, 0);
 
@@ -563,9 +559,6 @@ static void DisplayAssitantLoadingText(void)
 
 static void DisplayAssitantDisconnectedText(void)
 {
-    u8* ptr;
-    u8 hoverBoxIdx = COORD_TO_IDX(sAssistantBoxState->cursorX, sAssistantBoxState->cursorY);
-
     AGB_ASSERT(sAssistantBoxState != NULL);
     SetGpuReg(REG_OFFSET_BG1HOFS, 0);
 

@@ -3551,9 +3551,6 @@ static bool8 PrintBlendingResults(void)
 
 static void PrintMadePokeblockString(u16 pokeblockItemId, u16 itemCount, u8 *dst)
 {
-    u8 text[12];
-    u8 flavorLvl, feel;
-
     dst[0] = EOS;
     CopyItemNameHandlePlural(pokeblockItemId, dst, itemCount);
     if(itemCount > 1)

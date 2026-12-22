@@ -3442,13 +3442,6 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
         else if(outPreset->heldItem == ITEM_BLACK_SLUDGE)
         {
             scratch->heldItems.hasBlackSludge = TRUE;
-
-            // Replace at last second, as we will allow multiple leftovers for this edge case
-            if(IsTerastallizeEnabled())
-            {
-                // Avoid black sludge during tera because it's a bit silly
-                outPreset->heldItem == ITEM_LEFTOVERS;
-            }
         }
         else if(outPreset->heldItem >= ITEM_VENUSAURITE && outPreset->heldItem <= ITEM_DIANCITE)
         {

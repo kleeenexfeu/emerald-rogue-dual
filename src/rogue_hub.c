@@ -37,12 +37,6 @@ struct RegionCoords
     u16 yEnd;
 };
 
-struct MapInfo
-{
-    u16 group;
-    u16 num;
-};
-
 struct TileFixup
 {
     u8 path : 1;
@@ -125,13 +119,6 @@ static struct RegionCoords const sHomeRegionCoords[HOME_REGION_COUNT] =
     [HOME_REGION_HOUSE] =  { 15, 14, 19, 19 },
     [HOME_REGION_PLACEABLE_REGION] =  { 4, 4, 31, 31 },
     [HOME_REGION_PLACEABLE_REGION_INTERIOR] =  { 1, 1, 10, 10 },
-};
-
-static struct MapInfo const sHomeAreaStyles[HOME_AREA_STYLE_COUNT] = 
-{
-    [HOME_AREA_STYLE_OVERGROWN] = {}, // default
-    [HOME_AREA_STYLE_FLOWERS] = { MAP_GROUP(ROGUE_TEMPLATE_HOME_FLOWERS), MAP_NUM(ROGUE_TEMPLATE_HOME_FLOWERS) },
-    [HOME_AREA_STYLE_PLAIN] = { MAP_GROUP(ROGUE_TEMPLATE_HOME_GRASS), MAP_NUM(ROGUE_TEMPLATE_HOME_GRASS) },
 };
 
 enum
@@ -974,21 +961,6 @@ static void RogueHub_UpdateAdventureEntranceAreaMetatiles()
     }
 }
 
-static void BlitPlayerHomeRegion(u16 region, u16 style)
-{
-    AGB_ASSERT(region < HOME_REGION_COUNT);
-    AGB_ASSERT(style < HOME_AREA_STYLE_COUNT);
-
-    if(style != HOME_AREA_STYLE_OVERGROWN) // HOME_AREA_STYLE_OVERGROWN is default
-    {
-        MetatileFill_BlitMapRegion(
-            sHomeAreaStyles[style].group, sHomeAreaStyles[style].num,
-            sHomeRegionCoords[region].xStart, sHomeRegionCoords[region].yStart, sHomeRegionCoords[region].xEnd, sHomeRegionCoords[region].yEnd,
-            sHomeRegionCoords[region].xStart, sHomeRegionCoords[region].yStart
-        );
-    }
-}
-
 static void BlitPlayerHouse(u16 style, bool8 isUpgraded)
 {
     u16 const width = (sHomeRegionCoords[HOME_REGION_HOUSE].xEnd - sHomeRegionCoords[HOME_REGION_HOUSE].xStart + 1);
@@ -1088,10 +1060,6 @@ static void BlitPlayerHouseEnvDecor(s32 x, s32 y, u16 decorVariant)
 
 static void RogueHub_UpdateHomeAreaMetatiles()
 {
-    // Blit map styles first
-    u8 i;
-    struct RogueHubMap* hubMap = GetActiveHubMap();
-
     RogueHub_PlaceHomeEnvironmentDecorations(TRUE, FALSE);
 
     // Remove connections
@@ -2247,7 +2215,6 @@ void RogueHub_SetupDecorationMultichoice()
     u16 menuDepth = VarGet(VAR_MENU_DEPTH);
     u16 selectedGroup = VarGet(VAR_SELECTED_GROUP);
     u16 selectedDecorId = VarGet(VAR_SELECTED_DECOR_ID);
-    u16 selectedDecorVariant = VarGet(VAR_SELECTED_DECOR_VARIANT);
 
     // QoL hide variant menu if has only 1
     if(menuDepth == MENU_DEPTH_CHOOSE_VARIANT && sDecorations[selectedDecorId].firstVariantId == sDecorations[selectedDecorId].lastVariantId)

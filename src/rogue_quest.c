@@ -1139,6 +1139,7 @@ void RogueDebug_FillMonMasteries()
 // QuestCondition
 //
 
+// The quest exporter selects callbacks by name. Some are unused in the current quest data.
 #define ASSERT_PARAM_COUNT(count) AGB_ASSERT(trigger->paramCount == count)
 
 static bool8 QuestCondition_Always(u16 questId, struct RogueQuestTrigger const* trigger)
@@ -1153,7 +1154,7 @@ static bool8 QuestCondition_DifficultyGreaterThan(u16 questId, struct RogueQuest
     return Rogue_GetCurrentDifficulty() > threshold;
 }
 
-static bool8 QuestCondition_DifficultyLessThan(u16 questId, struct RogueQuestTrigger const* trigger)
+static bool8 UNUSED QuestCondition_DifficultyLessThan(u16 questId, struct RogueQuestTrigger const* trigger)
 {
     u16 threshold = trigger->params[0];
     ASSERT_PARAM_COUNT(1);
@@ -1197,7 +1198,7 @@ static bool8 QuestCondition_HasCompletedQuestOR(u16 triggerQuestId, struct Rogue
 static bool8 UNUSED QuestCondition_PartyContainsType(u16 questId, struct RogueQuestTrigger const* trigger)
 {
     u8 i;
-    u16 species, targetType;
+    u16 targetType;
 
     ASSERT_PARAM_COUNT(1);
     targetType = trigger->params[0];
@@ -1216,15 +1217,13 @@ static bool8 UNUSED QuestCondition_PartyContainsType(u16 questId, struct RogueQu
 static bool8 QuestCondition_PartyOnlyContainsType(u16 questId, struct RogueQuestTrigger const* trigger)
 {
     u8 i;
-    u16 species, targetType;
+    u16 targetType;
 
     ASSERT_PARAM_COUNT(1);
     targetType = trigger->params[0];
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
-
         if(GetMonData(&gPlayerParty[i], MON_DATA_TYPE1, NULL)  != targetType && GetMonData(&gPlayerParty[i], MON_DATA_TYPE2, NULL)  != targetType)
         {
             return FALSE;
@@ -1269,7 +1268,6 @@ static bool8 QuestCondition_PartyContainsOnlyLegendaries(u16 questId, struct Rog
 static bool8 QuestCondition_PartyContainsOnlyShinys(u16 questId, struct RogueQuestTrigger const* trigger)
 {
     u8 i;
-    u16 species;
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
@@ -1354,12 +1352,9 @@ static bool8 QuestCondition_PartyContainsOnlyUniqueTypes(u16 questId, struct Rog
     u8 i;
     u32 partyTypeFlags = 0;
     u32 checkTypeFlags;
-    u16 species;
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
-
         checkTypeFlags = 0;
         Rogue_AppendSpeciesTypeFlags(i, &checkTypeFlags, TRUE);
 
@@ -1377,7 +1372,7 @@ static bool8 QuestCondition_PartyContainsInitialPartner(u16 questId, struct Rogu
     return Rogue_IsPartnerMonInTeam();
 }
 
-static bool8 QuestCondition_PartyContainsSpecies(u16 questId, struct RogueQuestTrigger const* trigger)
+static bool8 UNUSED QuestCondition_PartyContainsSpecies(u16 questId, struct RogueQuestTrigger const* trigger)
 {
     u16 i;
     u16 species;
@@ -1648,7 +1643,7 @@ static bool8 QuestCondition_VarGetEqual(u16 questId, struct RogueQuestTrigger co
     return VarGet(trigger->params[0]) == trigger->params[1];
 }
 
-static bool8 QuestCondition_VarGetLessThan(u16 questId, struct RogueQuestTrigger const* trigger)
+static bool8 UNUSED QuestCondition_VarGetLessThan(u16 questId, struct RogueQuestTrigger const* trigger)
 {
     ASSERT_PARAM_COUNT(2);
     return VarGet(trigger->params[0]) < trigger->params[1];

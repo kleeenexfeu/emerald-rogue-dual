@@ -156,6 +156,7 @@ struct RogueLocalData
     bool8 hasPendingRidemonTrappedCheck : 1;
 };
 
+#ifdef ROGUE_FEATURE_HOT_TRACKING
 typedef u16 hot_track_dat;
 
 struct RogueHotTracking
@@ -168,7 +169,6 @@ struct RogueHotTracking
     hot_track_dat triggerAccumulation;
 };
 
-#ifdef ROGUE_FEATURE_HOT_TRACKING
 static struct RogueHotTracking gRogueHotTracking;
 #endif
 
@@ -1583,10 +1583,6 @@ void Rogue_ModifyBattleWinnings(u16 trainerNum, u32* money)
 {
     if(Rogue_IsRunActive())
     {
-        // Once we've gotten champion we want to give a bit more money 
-        u8 difficulty = Rogue_GetCurrentDifficulty();
-        u8 difficultyModifier = Rogue_GetEncounterDifficultyModifier();
-
         // Increase by 20%
         *money = (CalculateBattleWinnings(trainerNum) * 120) / 100;
 
@@ -1618,31 +1614,6 @@ void Rogue_ModifyBattleWinnings(u16 trainerNum, u32* money)
             }
             break;
         }
-        
-        //if(FlagGet(FLAG_ROGUE_HARD_ITEMS))
-        //{
-        //    if(difficulty <= 11)
-        //    {
-        //        if(difficultyModifier == ADVPATH_SUBROOM_ROUTE_TOUGH) // Hard
-        //            *money = *money / 2;
-        //        else
-        //            *money = *money / 3;
-        //    }
-        //    else
-        //    {
-        //        // Kinder but not by much ;)
-        //        if(difficultyModifier != ADVPATH_SUBROOM_ROUTE_TOUGH) // !Hard
-        //            *money = *money / 2;
-        //    }
-        //}
-        //else if(!FlagGet(FLAG_ROGUE_EASY_ITEMS))
-        //{
-        //    if(difficulty <= 11)
-        //    {
-        //        if(difficultyModifier != ADVPATH_SUBROOM_ROUTE_TOUGH) // !Hard
-        //            *money = *money / 2;
-        //    }
-        //}
 
         // Snap/Floor to multiple of ten
         if(*money > 100)
@@ -3351,6 +3322,7 @@ bool8 Rogue_OnProcessPlayerFieldInput(void)
     return FALSE;
 }
 
+#ifdef ROGUE_FEATURE_HOT_TRACKING
 static hot_track_dat HotTrackingRtcToCounter(struct SiiRtcInfo* rtc)
 {
     return RtcGetDayCount(rtc) * 24 * 60 * 60 +
@@ -3366,7 +3338,7 @@ static hot_track_dat HotTrackingLocalRtcToCounter(void)
 
     return HotTrackingRtcToCounter(&localRtc);
 }
-
+#endif
 
 static void ResetHotTracking()
 {
