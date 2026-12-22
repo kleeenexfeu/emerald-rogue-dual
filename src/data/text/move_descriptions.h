@@ -2173,12 +2173,12 @@ static const u8 sFieryDanceDescription[] = _(
     "May raise Sp. Atk.");
 
 static const u8 sFreezeShockDescription[] = _(
-    "A powerful 2-turn move that\n"
-    "may paralyze the foe.");
+    "Fires electrified ice.\n"
+    "May paralyze the foe.");
 
 static const u8 sIceBurnDescription[] = _(
-    "A powerful 2-turn move that\n"
-    "may inflict a burn.");
+    "Blasts the foe with icy\n"
+    "flames. May cause a burn.");
 
 static const u8 sSnarlDescription[] = _(
     "Yells and rants at the foe\n"
