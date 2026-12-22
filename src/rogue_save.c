@@ -455,6 +455,62 @@ void RogueSave_SaveHubStates()
     }
 }
 
+// Preserve permanent training gains for original party members before restoring the hub.
+// Match identity rather than party slot or species, since the party can be reordered
+// and Pokemon can evolve during an adventure. Nature is stored separately from personality.
+static void PreserveRunPartyTraining(void)
+{
+    static const u8 ivFields[] = {
+        MON_DATA_HP_IV, MON_DATA_ATK_IV, MON_DATA_DEF_IV,
+        MON_DATA_SPEED_IV, MON_DATA_SPATK_IV, MON_DATA_SPDEF_IV,
+    };
+    u8 i, j, k;
+    bool8 matched[PARTY_SIZE] = {FALSE};
+
+    for(i = 0; i < PARTY_SIZE; ++i)
+    {
+        struct Pokemon *original = &sRunRestoreBlock.playerParty[i];
+        if(GetMonData(original, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+            continue;
+
+        for(j = 0; j < PARTY_SIZE; ++j)
+        {
+            struct Pokemon *current = &gPlayerParty[j];
+            bool8 changed = FALSE;
+            u8 nature;
+
+            if(matched[j] || GetMonData(current, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+                continue;
+            if(GetMonData(original, MON_DATA_PERSONALITY, NULL) != GetMonData(current, MON_DATA_PERSONALITY, NULL)
+                || GetMonData(original, MON_DATA_OT_ID, NULL) != GetMonData(current, MON_DATA_OT_ID, NULL))
+                continue;
+
+            matched[j] = TRUE;
+            for(k = 0; k < ARRAY_COUNT(ivFields); ++k)
+            {
+                u8 iv = GetMonData(current, ivFields[k], NULL);
+                if(iv > GetMonData(original, ivFields[k], NULL))
+                {
+                    SetMonData(original, ivFields[k], &iv);
+                    changed = TRUE;
+                }
+            }
+
+            nature = GetNature(current);
+            if(nature != GetNature(original))
+            {
+                SetMonData(original, MON_DATA_NATURE, &nature);
+                changed = TRUE;
+            }
+
+            // Recalculate using the original hub species, level and EVs.
+            if(changed)
+                CalculateMonStats(original);
+            break;
+        }
+    }
+}
+
 void RogueSave_LoadHubStates()
 {
     u8 i;
@@ -485,6 +541,8 @@ void RogueSave_LoadHubStates()
         PlayTimeCounter_SetToMax();
     }
 
+
+    PreserveRunPartyTraining();
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
