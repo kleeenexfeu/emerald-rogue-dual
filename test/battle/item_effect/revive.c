@@ -73,4 +73,15 @@ SINGLE_BATTLE_TEST("Max Honey restores a fainted battler's HP fully")
     }
 }
 
-TO_DO_BATTLE_TEST("Revive won't restore a battler's HP if it hasn't fainted")
+SINGLE_BATTLE_TEST("Revive cannot heal an injured but conscious Pokemon")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { HP(1); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { USE_ITEM(player, ITEM_REVIVE, partyIndex: 0); }
+    } THEN {
+        EXPECT_EQ(player->hp, 1);
+        EXPECT_EQ(gPlayerParty[0].hp, 1);
+    }
+}

@@ -3,7 +3,7 @@
 
 #include "map_groups.h"
 
-// Warps using this map will instead use the warp data stored in gSaveBlock1Ptr->dynamicWarp.
+// Warps using this map will instead use the warp data stored in gSaveBlockWorldPtr->dynamicWarp.
 // Used for warps that need to change destinations, e.g. when stepping off an elevator.
 #define MAP_NONE (0x7F | (0x7F << 8))
 #define MAP_DYNAMIC MAP_NONE

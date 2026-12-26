@@ -118,7 +118,7 @@ static struct RogueQuestState* RogueQuest_GetState(u16 questId)
 {
     AGB_ASSERT(questId < QUEST_ID_COUNT);
     if(questId < QUEST_ID_COUNT)
-        return &gRogueSaveBlock->questStates[questId];
+        return &gRogueProgressPtr->questStates[questId];
 
     return NULL;
 }
@@ -443,7 +443,7 @@ static bool8 GiveRewardInternal(struct RogueQuestReward const* rewardInfo)
         break;
 
     case QUEST_REWARD_MONEY:
-        AddMoney(&gSaveBlock1Ptr->money, rewardInfo->perType.money.amount);
+        AddMoney(&gSaveBlockWorldPtr->money, rewardInfo->perType.money.amount);
 
         if(sRogueQuestRewardOutput)
             sRogueQuestRewardOutput->moneyCount += rewardInfo->perType.money.amount;
@@ -500,7 +500,7 @@ static void RemoveRewardInternal(struct RogueQuestReward const* rewardInfo)
         break;
 
     case QUEST_REWARD_MONEY:
-        RemoveMoney(&gSaveBlock1Ptr->money, rewardInfo->perType.money.amount);
+        RemoveMoney(&gSaveBlockWorldPtr->money, rewardInfo->perType.money.amount);
 
         if(sRogueQuestRewardOutput)
             sRogueQuestRewardOutput->moneyCount -= rewardInfo->perType.money.amount;
@@ -868,7 +868,7 @@ static void EnsureUnlockedDefaultQuests()
 
 void RogueQuest_OnNewGame()
 {
-    memset(gRogueSaveBlock->questStates, 0, sizeof(gRogueSaveBlock->questStates));
+    memset(gRogueProgressPtr->questStates, 0, sizeof(gRogueProgressPtr->questStates));
     EnsureUnlockedDefaultQuests();
 }
 
@@ -1070,8 +1070,8 @@ bool8 RogueQuest_GetMonMasteryFlag(u16 species)
         u8 bit = idx % 8;
         u8 bitMask = 1 << bit;
 
-        AGB_ASSERT(offset < ARRAY_COUNT(gRogueSaveBlock->monMasteryFlags));
-        return (gRogueSaveBlock->monMasteryFlags[offset] & bitMask) != 0;
+        AGB_ASSERT(offset < ARRAY_COUNT(gRogueProgressPtr->monMasteryFlags));
+        return (gRogueProgressPtr->monMasteryFlags[offset] & bitMask) != 0;
     }
 
     return FALSE;
@@ -1086,9 +1086,9 @@ void RogueQuest_SetMonMasteryFlag(u16 species)
         u8 bit = idx % 8;
         u8 bitMask = 1 << bit;
 
-        AGB_ASSERT(offset < ARRAY_COUNT(gRogueSaveBlock->monMasteryFlags));
+        AGB_ASSERT(offset < ARRAY_COUNT(gRogueProgressPtr->monMasteryFlags));
 
-        gRogueSaveBlock->monMasteryFlags[offset] |= bitMask;
+        gRogueProgressPtr->monMasteryFlags[offset] |= bitMask;
     }
 }
 
@@ -1115,7 +1115,7 @@ u32 RogueQuest_GetMonMasteryTotalPerc()
         u8 bit = i % 8;
         u8 bitMask = 1 << bit;
 
-        if((gRogueSaveBlock->monMasteryFlags[offset] & bitMask) != 0)
+        if((gRogueProgressPtr->monMasteryFlags[offset] & bitMask) != 0)
             ++complete;
     }
 
@@ -1125,14 +1125,14 @@ u32 RogueQuest_GetMonMasteryTotalPerc()
 void RogueDebug_ClearMonMasteries()
 {
 #ifdef ROGUE_DEBUG
-    memset(gRogueSaveBlock->monMasteryFlags, 0, sizeof(gRogueSaveBlock->monMasteryFlags));
+    memset(gRogueProgressPtr->monMasteryFlags, 0, sizeof(gRogueProgressPtr->monMasteryFlags));
 #endif
 }
 
 void RogueDebug_FillMonMasteries()
 {
 #ifdef ROGUE_DEBUG
-    memset(gRogueSaveBlock->monMasteryFlags, 255, sizeof(gRogueSaveBlock->monMasteryFlags));
+    memset(gRogueProgressPtr->monMasteryFlags, 255, sizeof(gRogueProgressPtr->monMasteryFlags));
 #endif
 }
 
@@ -1205,7 +1205,7 @@ static bool8 UNUSED QuestCondition_PartyContainsType(u16 questId, struct RogueQu
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_TYPE1, NULL) == targetType || GetMonData(&gPlayerParty[i], MON_DATA_TYPE2, NULL)  == targetType)
+        if (targetType < NUMBER_OF_MON_TYPES && (Rogue_GetMonTypeFlags(&gPlayerParty[i]) & MON_TYPE_VAL_TO_FLAGS(targetType)))
         {
             return TRUE;
         }
@@ -1224,7 +1224,7 @@ static bool8 QuestCondition_PartyOnlyContainsType(u16 questId, struct RogueQuest
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_TYPE1, NULL)  != targetType && GetMonData(&gPlayerParty[i], MON_DATA_TYPE2, NULL)  != targetType)
+        if (targetType >= NUMBER_OF_MON_TYPES || !(Rogue_GetMonTypeFlags(&gPlayerParty[i]) & MON_TYPE_VAL_TO_FLAGS(targetType)))
         {
             return FALSE;
         }
@@ -1355,8 +1355,7 @@ static bool8 QuestCondition_PartyContainsOnlyUniqueTypes(u16 questId, struct Rog
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        checkTypeFlags = 0;
-        Rogue_AppendSpeciesTypeFlags(i, &checkTypeFlags, TRUE);
+        checkTypeFlags = Rogue_GetMonTypeFlags(&gPlayerParty[i]);
 
         if(partyTypeFlags & checkTypeFlags)
             return FALSE;
@@ -1495,7 +1494,7 @@ static bool8 QuestCondition_CurrentlyInMap(u16 questId, struct RogueQuestTrigger
     u16 mapNum = (mapId & 0xFF); // equiv to MAP_NUM
 
     ASSERT_PARAM_COUNT(1);
-    return gSaveBlock1Ptr->location.mapNum == mapNum || gSaveBlock1Ptr->location.mapGroup == mapGroup;
+    return gSaveBlockWorldPtr->location.mapNum == mapNum || gSaveBlockWorldPtr->location.mapGroup == mapGroup;
 }
 
 static bool8 QuestCondition_CurrentlyInRoomType(u16 questId, struct RogueQuestTrigger const* trigger)
@@ -1584,7 +1583,7 @@ static bool8 QuestCondition_PlayerMoneyGreaterThan(u16 questId, struct RogueQues
 {
     u16 count = trigger->params[0];
     ASSERT_PARAM_COUNT(1);
-    return GetMoney(&gSaveBlock1Ptr->money) > count;
+    return GetMoney(&gSaveBlockWorldPtr->money) > count;
 }
 
 static bool8 QuestCondition_RandomanWasUsed(u16 questId, struct RogueQuestTrigger const* trigger)
@@ -1657,7 +1656,7 @@ static bool8 QuestCondition_VarGetGreaterThan(u16 questId, struct RogueQuestTrig
 
 static bool8 QuestCondition_RunTimerLessThanMins(u16 questId, struct RogueQuestTrigger const* trigger)
 {
-    u32 totalMinutes = gSaveBlock2Ptr->playTimeHours * 60 + gSaveBlock2Ptr->playTimeMinutes;
+    u32 totalMinutes = gSaveBlockPlayerPtr->playTimeHours * 60 + gSaveBlockPlayerPtr->playTimeMinutes;
     ASSERT_PARAM_COUNT(1);
     return totalMinutes < trigger->params[0];
 }

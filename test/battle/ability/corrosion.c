@@ -46,20 +46,31 @@ SINGLE_BATTLE_TEST("Corrosion can poison or badly poison a Steel type with a sta
     }
 }
 
-SINGLE_BATTLE_TEST("Corrosion does not effect poison type damaging moves if the target is immune to it")
+SINGLE_BATTLE_TEST("Kleen Corrosion lets Poison attacks hit Steel from either slot")
 {
+    u32 slot;
+    PARAMETRIZE { slot = 0; }
+    PARAMETRIZE { slot = 1; }
+    PARAMETRIZE { slot = 2; }
+
     GIVEN {
-        ASSUME(gBattleMoves[MOVE_SLUDGE_BOMB].effect == EFFECT_POISON_HIT);
-        PLAYER(SPECIES_SALANDIT) { Ability(ABILITY_CORROSION); }
+        PLAYER(SPECIES_SALANDIT) {
+            Ability(slot == 1 ? ABILITY_CORROSION : ABILITY_OBLIVIOUS);
+            if (slot == 2) Innate(ABILITY_CORROSION);
+        }
         OPPONENT(SPECIES_BELDUM);
     } WHEN {
         TURN { MOVE(player, MOVE_SLUDGE_BOMB); }
     } SCENE {
-        NONE_OF {
+        if (slot == 0) {
+            NONE_OF {
+                ANIMATION(ANIM_TYPE_MOVE, MOVE_SLUDGE_BOMB, player);
+                HP_BAR(opponent);
+                STATUS_ICON(opponent, poison: TRUE);
+            }
+        } else {
             ANIMATION(ANIM_TYPE_MOVE, MOVE_SLUDGE_BOMB, player);
             HP_BAR(opponent);
-            ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_PSN, opponent);
-            STATUS_ICON(opponent, poison: TRUE);
         }
     }
 }
@@ -123,6 +134,36 @@ SINGLE_BATTLE_TEST("If a Poison- or Steel-type Pokémon with Corrosion poisons a
     }
 }
 
-TO_DO_BATTLE_TEST("Corrosion cannot bypass moves or Abilities that prevent poisoning, such as Safeguard or Immunity");
-TO_DO_BATTLE_TEST("If the Pokémon with this Ability uses Magic Coat to reflect a status move that inflicts poison, the reflected move will be able to poison Poison- or Steel-type Pokémon.");
-TO_DO_BATTLE_TEST("Moves used by a Pokémon with Corrosion that are reflected by Magic Coat or Magic Bounce do not retain the ability to poison Poison- or Steel-type Pokémon.")
+SINGLE_BATTLE_TEST("Corrosion bypasses typing, but not Safeguard or Immunity")
+{
+    u32 ability, move;
+    PARAMETRIZE { ability = ABILITY_IMMUNITY; move = MOVE_SPLASH; }
+    PARAMETRIZE { ability = ABILITY_NONE; move = MOVE_SAFEGUARD; }
+    GIVEN {
+        PLAYER(SPECIES_SALAZZLE) { Ability(ABILITY_CORROSION); }
+        OPPONENT(SPECIES_STEELIX) { Ability(ability); }
+    } WHEN {
+        TURN { MOVE(opponent, move); }
+        TURN { MOVE(player, MOVE_TOXIC); }
+    } THEN {
+        EXPECT_EQ(opponent->status1, STATUS1_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Reflected Toxic uses the reflector's Corrosion, never the original user's")
+{
+    u32 ability;
+    PARAMETRIZE { ability = ABILITY_CORROSION; }
+    PARAMETRIZE { ability = ABILITY_NONE; }
+    PARAMETRIZE { ability = ABILITY_MAGIC_BOUNCE; }
+    GIVEN {
+        PLAYER(SPECIES_STEELIX) { Ability(ability == ABILITY_CORROSION ? ABILITY_NONE : ABILITY_CORROSION); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ability); }
+    } WHEN {
+        TURN { MOVE(opponent, ability == ABILITY_MAGIC_BOUNCE ? MOVE_SPLASH : MOVE_MAGIC_COAT);
+               MOVE(player, MOVE_TOXIC); }
+    } THEN {
+        EXPECT_EQ(opponent->status1, STATUS1_NONE);
+        EXPECT_EQ(!!(player->status1 & STATUS1_TOXIC_POISON), ability == ABILITY_CORROSION);
+    }
+}

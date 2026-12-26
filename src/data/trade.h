@@ -15,11 +15,11 @@
 // Exists unused in RS as well
 static const u32 sUnusedStructSizes[] =
 {
-    sizeof(struct SaveBlock2),
-    sizeof(struct SaveBlock1),
+    sizeof(struct SaveBlockPlayer),
+    sizeof(struct SaveBlockWorld),
     sizeof(struct MapHeader),
  // 0x00000530, in RS
-    sizeof(struct Mail),        //or ObjectEvent / ObjectEventGraphicsInfo
+    TRADE_RESERVED_SLOT_BYTES,
     sizeof(struct Pokemon),     //or TrainerCard
     0x00000528  // 0x000004D8, in RS
 };

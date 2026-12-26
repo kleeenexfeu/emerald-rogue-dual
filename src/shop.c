@@ -35,7 +35,6 @@
 #include "string_util.h"
 #include "strings.h"
 #include "text_window.h"
-#include "tv.h"
 #include "constants/decorations.h"
 #include "constants/items.h"
 #include "constants/metatile_behaviors.h"
@@ -137,8 +136,6 @@ static EWRAM_DATA struct MartInfo sMartInfo = {0};
 static EWRAM_DATA struct ShopData *sShopData = NULL;
 static EWRAM_DATA struct ListMenuItem *sListMenuItems = NULL;
 static EWRAM_DATA u8 (*sItemNames)[ITEM_NAME_LENGTH + 4] = {0};
-static EWRAM_DATA u8 sPurchaseHistoryId = 0;
-EWRAM_DATA struct ItemSlot gMartPurchaseHistory[SMARTSHOPPER_NUM_ITEMS] = {0};
 static EWRAM_DATA ShopCallback sFreeCallback = NULL;
 
 static void Task_ShopMenu(u8 taskId);
@@ -180,7 +177,6 @@ static void BuyMenuPrintBuildDirection(u8 taskId);
 static void Task_BuyHowManyDialogueHandleInput(u8 taskId);
 static void Task_BuyWhichDirectionDialogueHandleInput(u8 taskId);
 static void BuyMenuSubtractMoney(u8 taskId);
-static void RecordItemPurchase(u8 taskId);
 static void Task_ReturnToItemListAfterItemPurchase(u8 taskId);
 static void Task_ReturnToItemListAfterDecorationPurchase(u8 taskId);
 static void Task_HandleShopMenuBuy(u8 taskId);
@@ -541,7 +537,6 @@ static void Task_HandleShopMenuQuit(u8 taskId)
         RemoveWindow(sMartInfo.windowId);
     }
 
-    TryPutSmartShopperOnAir();
     UnlockPlayerFieldControls();
     DestroyTask(taskId);
 
@@ -1587,7 +1582,6 @@ static void BuyMenuTryMakePurchase(u8 taskId)
         if (BuyShopItem(tItemId, tItemCount) != FALSE)
         {
             BuyMenuDisplayMessage(taskId, gText_HereYouGoThankYou, BuyMenuSubtractMoney);
-            RecordItemPurchase(taskId);
         }
         else
         {
@@ -1599,7 +1593,6 @@ static void BuyMenuTryMakePurchase(u8 taskId)
         if (BuyShopItem(tItemId, tItemCount) != FALSE)
         {
             BuyMenuDisplayMessage(taskId, gText_ThanksIllGiveLater, BuyMenuSubtractMoney);
-            RecordItemPurchase(taskId);
         }
         else
         {
@@ -1836,38 +1829,6 @@ static void Task_ExitBuyMenu(u8 taskId)
     }
 }
 
-static void ClearItemPurchases(void)
-{
-    sPurchaseHistoryId = 0;
-    memset(gMartPurchaseHistory, 0, sizeof(gMartPurchaseHistory));
-}
-
-static void RecordItemPurchase(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-
-    u16 i;
-
-    for (i = 0; i < ARRAY_COUNT(gMartPurchaseHistory); i++)
-    {
-        if (gMartPurchaseHistory[i].itemId == tItemId && gMartPurchaseHistory[i].quantity != 0)
-        {
-            if (gMartPurchaseHistory[i].quantity + tItemCount > 255)
-                gMartPurchaseHistory[i].quantity = 255;
-            else
-                gMartPurchaseHistory[i].quantity += tItemCount;
-            return;
-        }
-    }
-
-    if (sPurchaseHistoryId < ARRAY_COUNT(gMartPurchaseHistory))
-    {
-        gMartPurchaseHistory[sPurchaseHistoryId].itemId = tItemId;
-        gMartPurchaseHistory[sPurchaseHistoryId].quantity = tItemCount;
-        sPurchaseHistoryId++;
-    }
-}
-
 #undef tItemCount
 #undef tItemId
 #undef tListTaskId
@@ -1888,7 +1849,6 @@ void CreatePokemartMenu(const u16 *itemsForSale)
 
     CreateShopMenu(MART_TYPE_NORMAL);
     SetShopItemsFromStaticList(itemsForSale, ITEM_NONE);
-    ClearItemPurchases();
     SetShopMenuCallback(ScriptContext_Enable);
 }
 
@@ -1921,7 +1881,6 @@ void CreatePokemartMenuWithMinPrice(const u16 *itemsForSale, u16 minPrice)
 
     CreateShopMenu(MART_TYPE_NORMAL);
     SetShopItemsFromStaticList(itemsForSale, ITEM_NONE);
-    ClearItemPurchases();
     SetShopMenuCallback(ScriptContext_Enable);
 }
 
@@ -2054,7 +2013,6 @@ void CreateDynamicPokemartMenu(const u16 category)
         CreateShopMenu(martType);
         SetShopItemsFromCallback(QueryShopItemListCallback, ITEM_NONE, NULL);
         sMartInfo.dynamicMartCategory = category;
-        ClearItemPurchases();
     }
     SetShopMenuCallback(ScriptContext_Enable);
 }
@@ -2117,7 +2075,7 @@ static u32 GetShopItemPrice(u16 item)
 {
     if (sMartInfo.martType == MART_TYPE_NORMAL || sMartInfo.martType == MART_TYPE_PURCHASE_ONLY || sMartInfo.martType == MART_TYPE_SINGLE_PURCHASE)
     {
-        u32 price = Mart_GetItemPrice(item) >> IsPokeNewsActive(POKENEWS_SLATEPORT);
+        u32 price = Mart_GetItemPrice(item);
 
         if(sMartInfo.dynamicMartCategory == ROGUE_SHOP_TMS)
         {
@@ -2196,7 +2154,7 @@ static u32 GetShopCurrencyAmount()
         return GetItemCountInBag(ITEM_BUILDING_SUPPLIES);
     }
 
-    return GetMoney(&gSaveBlock1Ptr->money);
+    return GetMoney(&gSaveBlockWorldPtr->money);
 }
 
 static void RemoveShopCurrencyAmount(u32 amount)
@@ -2207,7 +2165,7 @@ static void RemoveShopCurrencyAmount(u32 amount)
     }
     else
     {
-        RemoveMoney(&gSaveBlock1Ptr->money, amount);
+        RemoveMoney(&gSaveBlockWorldPtr->money, amount);
         Rogue_OnSpendMoney(amount);
     }
 }

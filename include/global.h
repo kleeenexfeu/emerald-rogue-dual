@@ -69,10 +69,8 @@
 #define SAFE_DIV(a, b) ((a) / (b))
 #endif
 
-// The below macro does a%n, but (to match) will switch to a&(n-1) if n is a power of 2.
-// There are cases where GF does a&(n-1) where we would really like to have a%n, because
-// if n is changed to a value that isn't a power of 2 then a&(n-1) is unlikely to work as
-// intended, and a%n for powers of 2 isn't always optimized to use &.
+// Wrap a nonnegative index. A power-of-two limit needs only a mask.
+// Pass a positive limit with no side effects because n is evaluated repeatedly.
 #define MOD(a, n)(((n) & ((n)-1)) ? ((a) % (n)) : ((a) & ((n)-1)))
 
 // Extracts the upper 16 bits of a 32-bit number
@@ -81,21 +79,15 @@
 // Extracts the lower 16 bits of a 32-bit number
 #define LOHALF(n) ((n) & 0xFFFF)
 
-// There are many quirks in the source code which have overarching behavioral differences from
-// a number of other files. For example, diploma.c seems to declare rodata before each use while
-// other files declare out of order and must be at the beginning. There are also a number of
-// macros which differ from one file to the next due to the method of obtaining the result, such
-// as these below. Because of this, there is a theory (Two Team Theory) that states that these
-// programming projects had more than 1 "programming team" which utilized different macros for
-// each of the files that were worked on.
+// Script commands can be unaligned. Read little-endian bytes individually.
+// Keep the original pointer types for battle commands (u8 *) and animation
+// or map script destinations (void *). The historical T1/T2 prefixes identify
+// the two sets of helpers, with identical byte order.
 #define T1_READ_8(ptr)  ((ptr)[0])
 #define T1_READ_16(ptr) ((ptr)[0] | ((ptr)[1] << 8))
 #define T1_READ_32(ptr) ((ptr)[0] | ((ptr)[1] << 8) | ((ptr)[2] << 16) | ((ptr)[3] << 24))
 #define T1_READ_PTR(ptr) (u8 *) T1_READ_32(ptr)
 
-// T2_READ_8 is a duplicate to remain consistent with each group.
-#define T2_READ_8(ptr)  ((ptr)[0])
-#define T2_READ_16(ptr) ((ptr)[0] + ((ptr)[1] << 8))
 #define T2_READ_32(ptr) ((ptr)[0] + ((ptr)[1] << 8) + ((ptr)[2] << 16) + ((ptr)[3] << 24))
 #define T2_READ_PTR(ptr) (void *) T2_READ_32(ptr)
 
@@ -141,15 +133,6 @@
 // RogueNote: we don't need dex entries so wipe them
 #define POKEDEX_DESC_STRING(str) (const u8[]) _("")
 
-// Calls m0/m1/.../m8 depending on how many arguments are passed.
-#define VARARG_8(m, ...) CAT(m, NARG_8(__VA_ARGS__))(__VA_ARGS__)
-
-// This returns the number of arguments passed to it (up to 8).
-#define NARG_8(...) NARG_8_(_, ##__VA_ARGS__, 8, 7, 6, 5, 4, 3, 2, 1, 0)
-#define NARG_8_(_, a, b, c, d, e, f, g, h, N, ...) N
-
-#define CAT(a, b) CAT_(a, b)
-#define CAT_(a, b) a ## b
 // This produces an error at compile-time if expr is zero.
 // It looks like file.c:line: size of array `id' is negative
 #define STATIC_ASSERT(expr, id) typedef char id[(expr) ? 1 : -1];
@@ -160,6 +143,7 @@ struct Coords8
 {
     s8 x;
     s8 y;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct UCoords8
@@ -200,6 +184,7 @@ struct PCG32
 };
 
 #include "rogue.h"
+#include "random.h" // RAND_TYPE in the Rogue save
 
 struct Time
 {
@@ -207,6 +192,7 @@ struct Time
     /*0x02*/ s8 hours;
     /*0x03*/ s8 minutes;
     /*0x04*/ s8 seconds;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct Pokedex
@@ -220,67 +206,10 @@ struct Pokedex
     /*0x0C*/ u32 unknown3;
 };
 
-struct PokemonJumpRecords
-{
-    u16 jumpsInRow;
-    u16 unused1; // Set to 0, never read
-    u16 excellentsInRow;
-    u16 gamesWithMaxPlayers;
-    u32 unused2; // Set to 0, never read
-    u32 bestJumpScore;
-};
-
-struct BerryPickingResults
-{
-    u32 bestScore;
-    u16 berriesPicked;
-    u16 berriesPickedInRow;
-    u8 field_8;
-    u8 field_9;
-    u8 field_A;
-    u8 field_B;
-    u8 field_C;
-    u8 field_D;
-    u8 field_E;
-    u8 field_F;
-};
-
 struct PyramidBag
 {
     u16 itemId[FRONTIER_LVL_MODE_COUNT][PYRAMID_BAG_ITEMS_COUNT];
     u8 quantity[FRONTIER_LVL_MODE_COUNT][PYRAMID_BAG_ITEMS_COUNT];
-};
-
-struct BerryCrush
-{
-    u16 pressingSpeeds[4]; // For the record with each possible group size, 2-5 players
-    u32 berryPowderAmount;
-    u32 unk;
-};
-
-struct ApprenticeMon
-{
-    u16 species;
-    u16 moves[MAX_MON_MOVES];
-    u16 item;
-};
-
-// This is for past players Apprentices or Apprentices received via Record Mix.
-// For the current Apprentice, see struct PlayersApprentice
-struct Apprentice
-{
-    u8 id:5;
-    u8 lvlMode:2;
-    //u8 padding1:1;
-    u8 numQuestions;
-    u8 number;
-    //u8 padding2;
-    struct ApprenticeMon party[MULTI_PARTY_SIZE];
-    u16 speechWon[EASY_CHAT_BATTLE_WORDS_COUNT];
-    u8 playerId[TRAINER_ID_LENGTH];
-    u8 playerName[PLAYER_NAME_LENGTH];
-    u8 language;
-    u32 checksum;
 };
 
 struct BattleTowerPokemon
@@ -335,20 +264,6 @@ struct BattleTowerInterview
     u8 opponentLanguage;
 };
 
-struct BattleTowerEReaderTrainer
-{
-    /*0x00*/ u8 unk0;
-    /*0x01*/ u8 facilityClass;
-    /*0x02*/ u16 winStreak;
-    /*0x04*/ u8 name[PLAYER_NAME_LENGTH + 1];
-    /*0x0C*/ u8 trainerId[TRAINER_ID_LENGTH];
-    /*0x10*/ u16 greeting[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x1C*/ u16 farewellPlayerLost[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x28*/ u16 farewellPlayerWon[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x34*/ struct BattleTowerPokemon party[FRONTIER_PARTY_SIZE];
-    /*0xB8*/ u32 checksum;
-};
-
 // For displaying party information on the player's Battle Dome tourney page
 struct DomeMonData
 {
@@ -374,6 +289,7 @@ struct BattleDomeTrainer
     u16 isEliminated:1;
     u16 eliminatedAt:2;
     u16 forfeited:3;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 #define DOME_TOURNAMENT_TRAINERS_COUNT 16
@@ -384,7 +300,6 @@ struct BattleFrontier
     /*0x64C*/ struct EmeraldBattleTowerRecord towerPlayer;
     /*0x738*/ struct EmeraldBattleTowerRecord towerRecords[BATTLE_TOWER_RECORD_COUNT]; // From record mixing.
     /*0xBEB*/ struct BattleTowerInterview towerInterview;
-    /*0xBEC*/ struct BattleTowerEReaderTrainer ereaderTrainer;
     /*0xCA8*/ u8 challengeStatus;
     /*0xCA9*/ u8 lvlMode:2;
               u8 challengePaused:1;
@@ -464,31 +379,6 @@ struct BattleFrontier
     /*0xEFC*/ struct DomeMonData domePlayerPartyData[FRONTIER_PARTY_SIZE];
 };
 
-struct ApprenticeQuestion
-{
-    u8 questionId:2;
-    u8 monId:2;
-    u8 moveSlot:2;
-    u8 suggestedChange:2; // TRUE if told to use held item or second move, FALSE if told to use no item or first move
-    //u8 padding;
-    u16 data; // used both as an itemId and a moveId
-};
-
-struct PlayersApprentice
-{
-    /*0xB0*/ u8 id;
-    /*0xB1*/ u8 lvlMode:2;  //0: Unassigned, 1: Lv 50, 2: Open Lv
-    /*0xB1*/ u8 questionsAnswered:4;
-    /*0xB1*/ u8 leadMonId:2;
-    /*0xB2*/ u8 party:3;
-             u8 saveId:2;
-             //u8 padding1:3;
-    /*0xB3*/ u8 unused;
-    /*0xB4*/ u8 speciesIds[MULTI_PARTY_SIZE];
-    /*0xB7*/ //u8 padding2;
-    /*0xB8*/ struct ApprenticeQuestion questions[APPRENTICE_MAX_QUESTIONS];
-};
-
 struct RankingHall1P
 {
     u8 id[TRAINER_ID_LENGTH];
@@ -515,6 +405,7 @@ struct FollowerMapData
     /*0x0*/ u8 id;
     /*0x1*/ u8 number;
     /*0x2*/ u8 group;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 }; /* size = 0x4 */
 struct Follower
 {
@@ -534,90 +425,21 @@ struct Follower
     /*0x15*/ u8 locked;
 }; /* size = 0x18 */
 
-struct SaveBlock2
-{
-    /*0x00*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
-    /*0x08*/ u8 playerGender; // MALE, FEMALE
-    /*0x09*/ u8 specialSaveWarpFlags;
-    /*0x0A*/ u8 playerTrainerId[TRAINER_ID_LENGTH];
-    /*0x0E*/ u16 playTimeHours;
-    /*0x10*/ u8 playTimeMinutes;
-    /*0x11*/ u8 playTimeSeconds;
-    /*0x12*/ u8 playTimeVBlanks;
-    /*0x13*/ u8 optionsButtonMode;  // OPTIONS_BUTTON_MODE_[NORMAL/LR/L_EQUALS_A]
-             u32 optionsWindowFrameType:5; // Specifies one of the 20 decorative borders for text boxes
-             u32 optionsTextSpeed:3; // OPTIONS_TEXT_SPEED_[SLOW/MID/FAST]
-             u32 optionsSoundChannelBGM:4;
-             u32 optionsSoundChannelSE:4;
-             u32 optionsSoundChannelBattleSE:4;
-             u32 optionsNicknameMode:3; // //OPTIONS_NICKNAME_MODE_[ASK/ALWAYS/NEVER/RANDOM]
-             u32 optionsWildBattleScene:3; // OPTIONS_BATTLE_SCENE_[...]
-             u32 optionsTrainerBattleScene:3; // OPTIONS_BATTLE_SCENE_[...]
-             u32 optionsBossBattleScene:3; // OPTIONS_BATTLE_SCENE_[...]
-             // ...
-             u32 optionsLowHealthBeep:2; // OPTIONS_HEALTH_BEEP_[...]
-             u32 optionsAutoRunToggle:1; // whether running is trigger by a B toggle or a hold
-             u32 optionsSound:1; // OPTIONS_SOUND_[MONO/STEREO]
-             u32 optionsPopupSoundOff:1;
-             u32 timeOfDayVisuals:1;
-             u32 seasonVisuals:1;
-             u32 weatherVisuals:1;
-             u32 regionMapZoom:1; // whether the map is zoomed in
-             u32 settingsReserved:25; // unused/reserved bits
-    /*0x18*/ struct Pokedex pokedex;
-             s8 playerStyles[8];
-             u32 playerOutfitUnlockFlags;
-    /*0x98*/ struct Time localTimeOffset;
-    /*0xA0*/ struct Time lastBerryTreeUpdate;
-    /*0xAC*/ u32 encryptionKey;
-    /*0xB0*/ struct PlayersApprentice playerApprentice;
-    /*0xDC*/ struct Apprentice apprentices[APPRENTICE_COUNT];
-    /*0x1EC*/ struct BerryCrush berryCrush;
-    /*0x1FC*/ struct PokemonJumpRecords pokeJump;
-    /*0x20C*/ struct BerryPickingResults berryPick;
-    /*0x21C*/ struct RankingHall1P hallRecords1P[HALL_FACILITIES_COUNT][FRONTIER_LVL_MODE_COUNT][HALL_RECORDS_COUNT]; // From record mixing.
-    /*0x57C*/ struct RankingHall2P hallRecords2P[FRONTIER_LVL_MODE_COUNT][HALL_RECORDS_COUNT]; // From record mixing.
-    /*0x624*/ u16 contestLinkResults[CONTEST_CATEGORIES_COUNT][CONTESTANT_COUNT];
-    /*0x64C*/ struct BattleFrontier frontier;
-    /*0xF2C*/ struct Follower follower;
-              u8 pokemonHubName[POKEMON_HUB_NAME_LENGTH + 1];
-}; // sizeof=0xF2C
-
-extern struct SaveBlock2 *gSaveBlock2Ptr;
-
-struct SecretBaseParty
-{
-    u32 personality[PARTY_SIZE];
-    u16 moves[PARTY_SIZE * MAX_MON_MOVES];
-    u16 species[PARTY_SIZE];
-    u16 heldItems[PARTY_SIZE];
-    u8 levels[PARTY_SIZE];
-    u8 EVs[PARTY_SIZE];
-};
-
-struct SecretBase
-{
-    /*0x1A9C*/ u8 secretBaseId;
-    /*0x1A9D*/ bool8 toRegister:4;
-    /*0x1A9D*/ u8 gender:1;
-    /*0x1A9D*/ u8 battledOwnerToday:1;
-    /*0x1A9D*/ u8 registryStatus:2;
-    /*0x1A9E*/ u8 trainerName[PLAYER_NAME_LENGTH];
-    /*0x1AA5*/ u8 trainerId[TRAINER_ID_LENGTH]; // byte 0 is used for determining trainer class
-    /*0x1AA9*/ u8 language;
-    /*0x1AAA*/ u16 numSecretBasesReceived;
-    /*0x1AAC*/ u8 numTimesEntered;
-    /*0x1AAD*/ u8 unused;
-    /*0x1AAE*/ u8 decorations[DECOR_MAX_SECRET_BASE];
-    /*0x1ABE*/ u8 decorationPositions[DECOR_MAX_SECRET_BASE];
-    /*0x1ACE*/ //u8 padding[2];
-    /*0x1AD0*/ struct SecretBaseParty party;
-};
-
 #include "constants/game_stat.h"
 #include "global.fieldmap.h"
 #include "global.berry.h"
-#include "global.tv.h"
+// Shared by script number formatting and field displays.
+static inline u8 CountDigits(u32 value)
+{
+    u8 digits = 1;
+    while (value >= 10)
+    {
+        value /= 10;
+        digits++;
+    }
+    return digits;
+}
+
 #include "pokemon.h"
 
 struct WarpData
@@ -635,112 +457,14 @@ struct ItemSlot
     u16 quantity;
 };
 
-struct Pokeblock
+// Rogue reuses Easy Chat, but these three pairs are independent of Hoenn's
+// daily trend changes, sorting and record mixing. Never shuffle them.
+struct RogueChatWords
 {
-    u8 color;
-    u8 spicy;
-    u8 dry;
-    u8 sweet;
-    u8 bitter;
-    u8 sour;
-    u8 feel;
+    u16 seed[2];
+    u16 campaign[2];
+    u16 gameShow[2];
 };
-
-struct RamScriptData
-{
-    u8 magic;
-    u8 mapGroup;
-    u8 mapNum;
-    u8 objectId;
-    u8 script[1];
-    //u8 padding;
-};
-
-struct RamScript
-{
-    u32 checksum;
-    struct RamScriptData data;
-};
-
-// See dewford_trend.c
-struct DewfordTrend
-{
-    u16 trendiness:7;
-    u16 maxTrendiness:7;
-    u16 gainingTrendiness:1;
-    //u16 padding:1;
-    u16 rand;
-    u16 words[2];
-}; /*size = 0x8*/
-
-struct MauvilleManCommon
-{
-    u8 id;
-};
-
-struct MauvilleManBard
-{
-    /*0x00*/ u8 id;
-    /*0x01*/ //u8 padding1;
-    /*0x02*/ u16 songLyrics[BARD_SONG_LENGTH];
-    /*0x0E*/ u16 temporaryLyrics[BARD_SONG_LENGTH];
-    /*0x1A*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
-    /*0x22*/ u8 filler_2DB6[0x3];
-    /*0x25*/ u8 playerTrainerId[TRAINER_ID_LENGTH];
-    /*0x29*/ bool8 hasChangedSong;
-    /*0x2A*/ u8 language;
-    /*0x2B*/ //u8 padding2;
-}; /*size = 0x2C*/
-
-struct MauvilleManStoryteller
-{
-    u8 id;
-    bool8 alreadyRecorded;
-    u8 filler2[2];
-    u8 gameStatIDs[NUM_STORYTELLER_TALES];
-    u8 trainerNames[NUM_STORYTELLER_TALES][PLAYER_NAME_LENGTH];
-    u8 statValues[NUM_STORYTELLER_TALES][4];
-    u8 language[NUM_STORYTELLER_TALES];
-};
-
-struct MauvilleManGiddy
-{
-    /*0x00*/ u8 id;
-    /*0x01*/ u8 taleCounter;
-    /*0x02*/ u8 questionNum;
-    /*0x03*/ //u8 padding1;
-    /*0x04*/ u16 randomWords[GIDDY_MAX_TALES];
-    /*0x18*/ u8 questionList[GIDDY_MAX_QUESTIONS];
-    /*0x20*/ u8 language;
-    /*0x21*/ //u8 padding2;
-}; /*size = 0x2C*/
-
-struct MauvilleManHipster
-{
-    u8 id;
-    bool8 taughtWord;
-    u8 language;
-};
-
-struct MauvilleOldManTrader
-{
-    u8 id;
-    u8 decorations[NUM_TRADER_ITEMS];
-    u8 playerNames[NUM_TRADER_ITEMS][11];
-    u8 alreadyTraded;
-    u8 language[NUM_TRADER_ITEMS];
-};
-
-typedef union OldMan
-{
-    struct MauvilleManCommon common;
-    struct MauvilleManBard bard;
-    struct MauvilleManGiddy giddy;
-    struct MauvilleManHipster hipster;
-    struct MauvilleOldManTrader trader;
-    struct MauvilleManStoryteller storyteller;
-    u8 filler[0x40];
-} OldMan;
 
 #define LINK_B_RECORDS_COUNT 5
 
@@ -758,44 +482,12 @@ struct LinkBattleRecords
     struct LinkBattleRecord entries[LINK_B_RECORDS_COUNT];
     u8 languages[LINK_B_RECORDS_COUNT];
     //u8 padding;
-};
-
-struct RecordMixingGiftData
-{
-    u8 unk0;
-    u8 quantity;
-    u16 itemId;
-    u8 filler4[8];
-};
-
-struct RecordMixingGift
-{
-    int checksum;
-    struct RecordMixingGiftData data;
-};
-
-struct Mail
-{
-    /*0x00*/ u16 words[MAIL_WORDS_COUNT];
-    /*0x12*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
-    /*0x1A*/ u8 trainerId[TRAINER_ID_LENGTH];
-    /*0x1E*/ u16 species;
-    /*0x20*/ u16 itemId;
-};
-
-struct DaycareMail
-{
-    struct Mail message;
-    u8 otName[PLAYER_NAME_LENGTH + 1];
-    u8 monName[POKEMON_NAME_LENGTH + 1];
-    u8 gameLanguage:4;
-    u8 monLanguage:4;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct DaycareMon
 {
     struct BoxPokemon mon;
-    struct DaycareMail mail;
     u32 steps;
 };
 
@@ -807,248 +499,268 @@ struct DayCare
     //u8 padding[3];
 };
 
-struct LilycoveLadyQuiz
-{
-    /*0x000*/ u8 id;
-    /*0x001*/ u8 state;
-    /*0x002*/ u16 question[QUIZ_QUESTION_LEN];
-    /*0x014*/ u16 correctAnswer;
-    /*0x016*/ u16 playerAnswer;
-    /*0x018*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
-    /*0x020*/ u16 playerTrainerId[TRAINER_ID_LENGTH];
-    /*0x028*/ u16 prize;
-    /*0x02A*/ bool8 waitingForChallenger;
-    /*0x02B*/ u8 questionId;
-    /*0x02C*/ u8 prevQuestionId;
-    /*0x02D*/ u8 language;
-};
-
-struct LilycoveLadyFavor
-{
-    /*0x000*/ u8 id;
-    /*0x001*/ u8 state;
-    /*0x002*/ bool8 likedItem;
-    /*0x003*/ u8 numItemsGiven;
-    /*0x004*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
-    /*0x00C*/ u8 favorId;
-    /*0x00D*/ //u8 padding1;
-    /*0x00E*/ u16 itemId;
-    /*0x010*/ u16 bestItem;
-    /*0x012*/ u8 language;
-    /*0x013*/ //u8 padding2;
-};
-
-struct LilycoveLadyContest
-{
-    /*0x000*/ u8 id;
-    /*0x001*/ bool8 givenPokeblock;
-    /*0x002*/ u8 numGoodPokeblocksGiven;
-    /*0x003*/ u8 numOtherPokeblocksGiven;
-    /*0x004*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
-    /*0x00C*/ u8 maxSheen;
-    /*0x00D*/ u8 category;
-    /*0x00E*/ u8 language;
-};
-
-typedef union // 3b58
-{
-    struct LilycoveLadyQuiz quiz;
-    struct LilycoveLadyFavor favor;
-    struct LilycoveLadyContest contest;
-    u8 id;
-    u8 filler[0x40];
-} LilycoveLady;
-
-struct WaldaPhrase
-{
-    u16 colors[2]; // Background, foreground.
-    u8 text[16];
-    u8 iconId;
-    u8 patternId;
-    bool8 patternUnlocked;
-    //u8 padding;
-};
-
 struct TrainerNameRecord
 {
     u32 trainerId;
     u8 ALIGNED(2) trainerName[PLAYER_NAME_LENGTH + 1];
 };
 
-struct WonderNewsMetadata
+// ==========================================================================
+// Save data. Keep the four roots and their EWRAM declarations together here.
+// ==========================================================================
+// Each of the four roots has independent flash capacity (see save.h). Only
+// actual fields take EWRAM. Never add filler to reach a sector boundary.
+
+// 1. Trainer profile, preferences and records
+struct SaveBlockPlayer
 {
-    u8 newsType:2;
-    u8 sentRewardCounter:3;
-    u8 rewardCounter:3;
-    u8 berry;
-    //u8 padding[2];
+    // Trainer identity. The ROM header exports offsets for external readers.
+    u8 playerName[PLAYER_NAME_LENGTH + 1];
+    u8 playerGender; // MALE, FEMALE
+    u8 specialSaveWarpFlags;
+    u8 playerTrainerId[TRAINER_ID_LENGTH];
+
+    // Play clock and input preferences
+    u16 playTimeHours;
+    u8 playTimeMinutes;
+    u8 playTimeSeconds;
+    u8 playTimeVBlanks;
+    u8 optionsButtonMode;  // OPTIONS_BUTTON_MODE_[NORMAL/LR/L_EQUALS_A]
+
+    // Display, battle and sound options. The compiler aligns the next field.
+    u32 optionsWindowFrameType:5; // Specifies one of the 20 decorative borders for text boxes
+    u32 optionsTextSpeed:3; // OPTIONS_TEXT_SPEED_[SLOW/MID/FAST]
+    u32 optionsSoundChannelBGM:4;
+    u32 optionsSoundChannelSE:4;
+    u32 optionsSoundChannelBattleSE:4;
+    u32 optionsNicknameMode:3; // OPTIONS_NICKNAME_MODE_[ASK/ALWAYS/NEVER/RANDOM]
+    u32 optionsWildBattleScene:3; // OPTIONS_BATTLE_SCENE_[...]
+    u32 optionsTrainerBattleScene:3; // OPTIONS_BATTLE_SCENE_[...]
+    u32 optionsBossBattleScene:3; // OPTIONS_BATTLE_SCENE_[...]
+    u32 optionsLowHealthBeep:2; // OPTIONS_HEALTH_BEEP_[...]
+    u32 optionsAutoRunToggle:1; // whether running is trigger by a B toggle or a hold
+    u32 optionsSound:1; // OPTIONS_SOUND_[MONO/STEREO]
+    u32 optionsPopupSoundOff:1;
+    u32 timeOfDayVisuals:1;
+    u32 seasonVisuals:1;
+    u32 weatherVisuals:1;
+    u32 optionsAllInnates:1; // Global override. Does not unlock individual Pokémon.
+    u32 optionsAlwaysCatch:1; // Guarantee eligible ball throws.
+    u32 regionMapZoom:1; // whether the map is zoomed in
+    u32 optionsKeepFainted:1; // Override release and include fainted party members at run heals.
+
+    // Player appearance and hub identity
+    u8 titleScreenVariant;
+    // One RGB555 halfword per outfit layer. Let the compiler insert the
+    // alignment byte after titleScreenVariant. The fourth slot is reserved.
+    u16 playerStyles[4];
+    u32 playerOutfitUnlockFlags;
+    u8 pokemonHubName[POKEMON_HUB_NAME_LENGTH + 1];
+    struct Follower follower;
+
+    // Pokédex, real-time clock and inventory key
+    struct Pokedex pokedex;
+    struct Time localTimeOffset;
+    struct Time lastBerryTreeUpdate;
+    u32 encryptionKey;
+
+    // Facility and link records
+    struct BattleFrontier frontier;
+    struct RankingHall1P hallRecords1P[HALL_FACILITIES_COUNT][FRONTIER_LVL_MODE_COUNT][HALL_RECORDS_COUNT]; // From record mixing.
+    struct RankingHall2P hallRecords2P[FRONTIER_LVL_MODE_COUNT][HALL_RECORDS_COUNT]; // From record mixing.
+    u16 contestLinkResults[CONTEST_CATEGORIES_COUNT][CONTESTANT_COUNT];
+
+    // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
+    // Keep older fields in place. See the layout checks in src/save.c.
+    u32 padSaveBlockPlayer[128];
 };
 
-struct WonderNews
+// 2. Current world, party and inventory
+struct SaveBlockWorld
 {
-    u16 id;
-    u8 sendType; // SEND_TYPE_*
-    u8 bgType;
-    u8 titleText[WONDER_NEWS_TEXT_LENGTH];
-    u8 bodyText[WONDER_NEWS_BODY_TEXT_LINES][WONDER_NEWS_TEXT_LENGTH];
+    // Overworld position, return points and map state
+    struct Coords16 pos;
+    struct WarpData location;
+    struct WarpData continueGameWarp;
+    struct WarpData dynamicWarp;
+    struct WarpData lastHealLocation; // used by white-out and teleport
+    struct WarpData escapeWarp; // used by Dig and Escape Rope
+    u16 savedMusic;
+    u16 mapLayoutId;
+    u8 weather;
+    u8 weatherCycleStage;
+    u8 flashLevel;
+    u8 objectEventTemplatesCount;
+    u16 mapView[0x100];
+    struct ObjectEvent objectEvents[OBJECT_EVENTS_COUNT];
+    struct ObjectEventTemplate objectEventTemplates[OBJECT_EVENT_TEMPLATES_COUNT];
+
+    // Current party and inventory. Hub originals are in SaveBlockRogue.hubReturn.
+    u8 playerPartyCount;
+    u8 bagSortMode;
+    u8 bagCapacityUpgrades;
+    struct Pokemon playerParty[PARTY_SIZE];
+    u32 money;
+    u16 registeredItems[MAX_REGISTERED_ITEMS];
+    struct ItemSlot pcItems[PC_ITEMS_COUNT];
+    struct ItemSlot bagPockets[BAG_ITEM_CAPACITY];
+
+    // Script progress, statistics and both redundant Pokédex seen flags
+    u8 flags[NUM_FLAG_BYTES];
+    u16 vars[VARS_COUNT];
+    u32 gameStats[NUM_GAME_STATS];
+    u8 pokedexBitFlags1[NUM_DEX_FLAG_BYTES];
+    u8 pokedexBitFlags2[NUM_DEX_FLAG_BYTES];
+
+    // Pokémon care, berries and decorations
+    struct DayCare daycare;
+    struct BerryTree berryTrees[BERRY_TREES_COUNT];
+    u32 padWorldCare[78]; // e-Reader and registry space. Room decorations are still live.
+    u8 playerRoomDecorations[DECOR_MAX_PLAYERS_HOUSE];
+    u8 playerRoomDecorationPositions[DECOR_MAX_PLAYERS_HOUSE];
+    u32 padWorldRoom[6];
+
+    // Rogue phrases and shared Easy Chat vocabulary
+    struct RogueChatWords rogueWords;
+    u16 easyChatProfile[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 easyChatBattleStart[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 easyChatBattleWon[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 easyChatBattleLost[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u8 unlockedTrendySayings[NUM_TRENDY_SAYING_BYTES]; // Bitfield for unlockable Easy Chat words in EC_GROUP_TRENDY_SAYING
+
+    // Reclaimed broadcast and outbreak data. Keep the trainer records in place.
+    u32 padWorldEvents[245];
+
+    // Trainer records and link data
+    u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
+    u16 trainerCardSpecies[PARTY_SIZE];
+    struct LinkBattleRecords linkBattleRecords;
+    struct TrainerNameRecord trainerNameRecords[20];
+    u8 giftRibbons[GIFT_RIBBONS_COUNT];
+    u8 registeredTexts[UNION_ROOM_KB_ROW_COUNT][21];
+
+    // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
+    // Keep older fields in place. See the layout checks in src/save.c.
+    u32 padSaveBlockWorld[256];
 };
 
-struct WonderCard
+// 3. PC boxes and labels
+// Change only TOTAL_BOXES_COUNT to expose more boxes. Existing save offsets
+// stay fixed, including names and wallpapers. Never shrink a populated PC.
+#define TOTAL_BOXES_COUNT       15
+#define PC_ORIGINAL_BOXES       15
+#define PC_BOX_CAPACITY         18
+#define IN_BOX_ROWS             5 // Number of rows, 6 Pokémon per row
+#define IN_BOX_COLUMNS          6 // Number of columns, 5 Pokémon per column
+#define IN_BOX_COUNT            (IN_BOX_ROWS * IN_BOX_COLUMNS)
+#define BOX_NAME_LENGTH         8
+
+/*
+            COLUMNS
+ROWS        0   1   2   3   4   5
+            6   7   8   9   10  11
+            12  13  14  15  16  17
+            18  19  20  21  22  23
+            24  25  26  27  28  29
+*/
+
+struct SaveBlockPc
 {
-    u16 flagId; // Event flag (sReceivedGiftFlags) + WONDER_CARD_FLAG_OFFSET
-    u16 iconSpecies;
-    u32 idNumber;
-    u8 type:2; // CARD_TYPE_*
-    u8 bgType:4;
-    u8 sendType:2; // SEND_TYPE_*
-    u8 maxStamps;
-    u8 titleText[WONDER_CARD_TEXT_LENGTH];
-    u8 subtitleText[WONDER_CARD_TEXT_LENGTH];
-    u8 bodyText[WONDER_CARD_BODY_TEXT_LINES][WONDER_CARD_TEXT_LENGTH];
-    u8 footerLine1Text[WONDER_CARD_TEXT_LENGTH];
-    u8 footerLine2Text[WONDER_CARD_TEXT_LENGTH];
-    //u8 padding[2];
+    u8 currentBox;
+    u8 boxNames[PC_ORIGINAL_BOXES][BOX_NAME_LENGTH + 1];
+    u8 boxWallpapers[PC_ORIGINAL_BOXES];
+    // Box 16 starts exactly where the original v8 PC ended.
+    struct BoxPokemon boxes[PC_BOX_CAPACITY][IN_BOX_COUNT];
+    u8 extraNames[PC_BOX_CAPACITY - PC_ORIGINAL_BOXES][BOX_NAME_LENGTH + 1];
+    u8 extraWallpapers[PC_BOX_CAPACITY - PC_ORIGINAL_BOXES];
+    u32 padSaveBlockPc[22]; // 88 bytes after the three future boxes and their labels.
 };
 
-struct WonderCardMetadata
+// 4. Permanent Rogue progress, run snapshot and hub return data
+struct RogueProgress
 {
-    u16 battlesWon;
-    u16 battlesLost;
-    u16 numTrades;
-    u16 iconSpecies;
-    u16 stampData[2][MAX_STAMP_CARD_STAMPS]; // First element is STAMP_SPECIES, second is STAMP_ID
+    // Progress and records
+    struct RogueQuestState questStates[QUEST_SAVE_COUNT];
+    struct RogueCampaignState campaignData[ROGUE_CAMPAIGN_COUNT];
+    struct AdventureReplay adventureReplay[ROGUE_ADVENTURE_REPLAY_COUNT];
+    u8 monMasteryFlags[MON_MASTERY_BYTE_COUNT];
+
+    // Each Safari entry owns its custom identity, including during compaction.
+    struct RogueSafariMon safariMons[ROGUE_SAFARI_TOTAL_MONS];
+    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];
+    struct UniqueMon dynamicUniquePokemon[DYNAMIC_UNIQUE_MON_COUNT];
+
+    // Hub construction, settings and calendar
+    struct RogueHubMap hubMap;
+    struct RogueDifficultyConfig difficultyConfig;
+    u16 timeOfDayMinutes;
+    u8 seasonCounter;
 };
 
-struct MysteryGiftSave
+// Persistent fields must contain values or stable IDs, never live pointers.
+// The same image is used by release and debug builds. Its header must fit
+// inside one sector so the loader can check it before choosing a save slot.
+struct SaveBlockRogueHeader
 {
-    u32 newsCrc;
-    struct WonderNews news;
-    u32 cardCrc;
-    struct WonderCard card;
-    u32 cardMetadataCrc;
-    struct WonderCardMetadata cardMetadata;
-    u16 questionnaireWords[NUM_QUESTIONNAIRE_WORDS];
-    struct WonderNewsMetadata newsMetadata;
-    u32 trainerIds[2][5]; // Saved ids for 10 trainers, 5 each for battles and trades
-}; // 0x36C 0x3598
-
-// For external event data storage. The majority of these may have never been used.
-// In Emerald, the only known used fields are the PokeCoupon and BoxRS ones, but hacking the distribution discs allows Emerald to receive events and set the others
-struct ExternalEventData
-{
-    u8 unknownExternalDataFields1[7]; // if actually used, may be broken up into different fields.
-    u32 unknownExternalDataFields2:8;
-    u32 currentPokeCoupons:24; // PokéCoupons stored by Pokémon Colosseum and XD from Mt. Battle runs. Earned PokéCoupons are also added to totalEarnedPokeCoupons. Colosseum/XD caps this at 9,999,999, but will read up to 16,777,215.
-    u32 gotGoldPokeCouponTitleReward:1; // Master Ball from JP Colosseum Bonus Disc; for reaching 30,000 totalEarnedPokeCoupons
-    u32 gotSilverPokeCouponTitleReward:1; // Light Ball Pikachu from JP Colosseum Bonus Disc; for reaching 5000 totalEarnedPokeCoupons
-    u32 gotBronzePokeCouponTitleReward:1; // PP Max from JP Colosseum Bonus Disc; for reaching 2500 totalEarnedPokeCoupons
-    u32 receivedAgetoCelebi:1; // from JP Colosseum Bonus Disc
-    u32 unknownExternalDataFields3:4;
-    u32 totalEarnedPokeCoupons:24; // Used by the JP Colosseum bonus disc. Determines PokéCoupon rank to distribute rewards. Unread in International games. Colosseum/XD caps this at 9,999,999.
-    u8 unknownExternalDataFields4[5]; // if actually used, may be broken up into different fields.
-} __attribute__((packed)); /*size = 0x14*/
-
-// For external event flags. The majority of these may have never been used.
-// In Emerald, Jirachi cannot normally be received, but hacking the distribution discs allows Emerald to receive Jirachi and set the flag
-struct ExternalEventFlags
-{
-    u8 usedBoxRS:1; // Set by Pokémon Box: Ruby & Sapphire; denotes whether this save has connected to it and triggered the free False Swipe Swablu Egg giveaway.
-    u8 boxRSEggsUnlocked:2; // Set by Pokémon Box: Ruby & Sapphire; denotes the number of Eggs unlocked from deposits; 1 for ExtremeSpeed Zigzagoon (at 100 deposited), 2 for Pay Day Skitty (at 500 deposited), 3 for Surf Pichu (at 1499 deposited)
-    //u8 padding:5;
-    u8 unknownFlag1;
-    u8 receivedGCNJirachi; // Both the US Colosseum Bonus Disc and PAL/AUS Pokémon Channel use this field. One cannot receive a WISHMKR Jirachi and CHANNEL Jirachi with the same savefile.
-    u8 unknownFlag3;
-    u8 unknownFlag4;
-    u8 unknownFlag5;
-    u8 unknownFlag6;
-    u8 unknownFlag7;
-    u8 unknownFlag8;
-    u8 unknownFlag9;
-    u8 unknownFlag10;
-    u8 unknownFlag11;
-    u8 unknownFlag12;
-    u8 unknownFlag13;
-    u8 unknownFlag14;
-    u8 unknownFlag15;
-    u8 unknownFlag16;
-    u8 unknownFlag17;
-    u8 unknownFlag18;
-    u8 unknownFlag19;
-    u8 unknownFlag20;
-
-} __attribute__((packed));/*size = 0x15*/
-
-struct SaveBlock1
-{
-    /*0x00*/ struct Coords16 pos;
-    /*0x04*/ struct WarpData location;
-    /*0x0C*/ struct WarpData continueGameWarp;
-    /*0x14*/ struct WarpData dynamicWarp;
-    /*0x1C*/ struct WarpData lastHealLocation; // used by white-out and teleport
-    /*0x24*/ struct WarpData escapeWarp; // used by Dig and Escape Rope
-    /*0x2C*/ u16 savedMusic;
-    /*0x2E*/ u8 weather;
-    /*0x2F*/ u8 weatherCycleStage;
-    /*0x30*/ u8 flashLevel;
-    /*0x32*/ u16 mapLayoutId;
-    /*0x34*/ u16 mapView[0x100];
-    /*0x234*/ u8 playerPartyCount;
-    /*0x238*/ struct Pokemon playerParty[PARTY_SIZE];
-    /*0x490*/ u32 money;
-    /*0x494*/ u8 bagSortMode;
-              u8 bagCapacityUpgrades;
-    /*0x498*/ struct ItemSlot pcItems[PC_ITEMS_COUNT];
-    /*0x560*/ struct ItemSlot bagPockets[BAG_ITEM_CAPACITY];
-    /*0x9BC*/ u16 berryBlenderRecords[3];
-              u8 objectEventTemplatesCount;
-              u16 registeredItems[MAX_REGISTERED_ITEMS];
-    /*0xA30*/ struct ObjectEvent objectEvents[OBJECT_EVENTS_COUNT];
-    /*0xC70*/ struct ObjectEventTemplate objectEventTemplates[OBJECT_EVENT_TEMPLATES_COUNT];
-    /*0x1270*/ u8 flags[NUM_FLAG_BYTES];
-    /*0x139C*/ u16 vars[VARS_COUNT];
-    /*0x159C*/ u32 gameStats[NUM_GAME_STATS];
-    /*0x169C*/ struct BerryTree berryTrees[BERRY_TREES_COUNT];
-    /*0x1A9C*/ struct SecretBase secretBases[SECRET_BASES_COUNT];
-    /*0x271C*/ u8 playerRoomDecorations[DECOR_MAX_PLAYERS_HOUSE];
-    /*0x2728*/ u8 playerRoomDecorationPositions[DECOR_MAX_PLAYERS_HOUSE];
-               u16 trainerCardSpecies[PARTY_SIZE];
-    /*0x27CC*/ TVShow tvShows[TV_SHOWS_COUNT];
-    /*0x2B50*/ PokeNews pokeNews[POKE_NEWS_COUNT];
-    /*0x2B90*/ u16 outbreakPokemonSpecies;
-    /*0x2B92*/ u8 outbreakLocationMapNum;
-    /*0x2B93*/ u8 outbreakLocationMapGroup;
-    /*0x2B94*/ u8 outbreakPokemonLevel;
-    /*0x2B98*/ u16 outbreakPokemonMoves[MAX_MON_MOVES];
-    /*0x2BA0*/ u8 titleScreenVariant;
-    /*0x2BA1*/ u8 outbreakPokemonProbability;
-    /*0x2BA2*/ u16 outbreakDaysLeft;
-    /*0x2BB0*/ u16 easyChatProfile[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BBC*/ u16 easyChatBattleStart[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BC8*/ u16 easyChatBattleWon[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BD4*/ u16 easyChatBattleLost[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BE0*/ struct Mail mail[MAIL_COUNT];
-    /*0x2E20*/ u8 unlockedTrendySayings[NUM_TRENDY_SAYING_BYTES]; // Bitfield for unlockable Easy Chat words in EC_GROUP_TRENDY_SAYING
-    /*0x2E28*/ OldMan oldMan;
-    /*0x2e64*/ struct DewfordTrend dewfordTrends[SAVED_TRENDS_COUNT];
-    /*0x3030*/ struct DayCare daycare;
-    /*0x3150*/ struct LinkBattleRecords linkBattleRecords;
-    /*0x31A8*/ u8 giftRibbons[GIFT_RIBBONS_COUNT];
-    /*0x31F8*/ struct EnigmaBerry enigmaBerry;
-    /*0x322C*/ struct MysteryGiftSave mysteryGift;
-    /*0x3718*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
-    /*0x3728*/ struct RamScript ramScript;
-    /*0x3B14*/ struct RecordMixingGift recordMixingGift;
-    /*0x988*/ u8 pokedexBitFlags1[NUM_DEX_FLAG_BYTES];
-    /*0x3B24*/ u8 pokedexBitFlags2[NUM_DEX_FLAG_BYTES];
-    /*0x3B58*/ LilycoveLady lilycoveLady;
-    /*0x3B98*/ struct TrainerNameRecord trainerNameRecords[20];
-    /*0x3C88*/ u8 registeredTexts[UNION_ROOM_KB_ROW_COUNT][21];
-    u8 testSize[1];
-    /*0x3D70*/ struct WaldaPhrase waldaPhrase;
-    // sizeof: 0x3D88
+    u32 magic;
+    u16 version;
+    u16 imageSize;
+    u16 progressSize;
+    u16 restoreSize;
+    u16 runSize;
+    u16 pcSize;
+    u16 worldSize;
+    u16 playerSize;
 };
 
-extern struct SaveBlock1* gSaveBlock1Ptr;
+// Snapshot taken once on departure. Keep this separate from the current party,
+// bag and money in SaveBlockWorld so an in-run save cannot overwrite hub progress.
+struct HubReturnSave
+{
+    struct Pokemon playerParty[PARTY_SIZE];
+    struct ItemSlot bagItems[BAG_ITEM_CAPACITY];
+    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];
+    struct RogueDifficultyConfig difficultyConfig;
+    u32 money;
+    u32 playTime;
+};
+
+struct SaveBlockRogue
+{
+    struct SaveBlockRogueHeader header;
+    struct RogueProgress progress;
+    struct HubReturnSave hubReturn;
+
+    // Freeze the active run before a full or frame-by-frame save. Quicksave
+    // uses this same snapshot, including its single-use validity flag. Only
+    // restore it to the live run after the whole slot passes validation.
+    struct RogueRunData run;
+    RAND_TYPE rng;
+    struct RogueRideMonState ride;
+    struct RogueAdvPathRoomParams roomParams;
+    u8 roomType;
+    bool8 hasDebug;
+    struct RogueDebugConfig debug;
+
+    // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
+    // Keep older fields in place. See the layout checks in src/save.c.
+    u32 padSaveBlockRogue[307]; // v9 uses 820 bytes of the old reserve for Safari records.
+};
+
+// Fixed EWRAM objects, in the same order as the flash layout in save.h.
+// The Assistant reads the player, world and progress pointers indirectly.
+extern struct SaveBlockPlayer gSaveBlockPlayer;
+extern struct SaveBlockWorld gSaveBlockWorld;
+extern struct SaveBlockPc gSaveBlockPc;
+extern struct SaveBlockRogue gSaveBlockRogue;
+
+extern struct SaveBlockPlayer *gSaveBlockPlayerPtr;
+extern struct SaveBlockWorld *gSaveBlockWorldPtr;
+extern struct SaveBlockPc *gSaveBlockPcPtr;
+extern struct RogueProgress *gRogueProgressPtr;
+
+// The live run can change while an incremental save is being written.
+extern EWRAM_DATA struct RogueRunData gRogueRun;
 
 struct MapPosition
 {

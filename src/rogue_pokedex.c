@@ -447,7 +447,7 @@ void Rogue_SelectPokemonInPokedexFromDexVariant(u8 variant, bool8 requireSeen, b
 
 void Rogue_SelectPokemonInSafari()
 {
-    if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_SAFARI_CAVE) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROGUE_INTERIOR_SAFARI_CAVE))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_SAFARI_CAVE) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTERIOR_SAFARI_CAVE))
         Rogue_SelectPokemonInPokedexFromDexVariant(POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI, FALSE, FALSE);
     else
         Rogue_SelectPokemonInPokedexFromDexVariant(POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI, FALSE, FALSE);
@@ -464,7 +464,22 @@ static bool8 IsCurrentlySelectingMon()
 static void CB2_Rogue_ShowPokedex(void)
 {
     u8 i;
-    sPokedexMenu = AllocZeroed(sizeof(struct PokedexMenu));
+    // Reserve both 32x32 maps with the menu before touching VRAM. A single
+    // owner also keeps deferred BG copies valid across page transitions.
+    sPokedexMenu = AllocZeroed(sizeof(*sPokedexMenu) + 2 * BG_SCREEN_SIZE);
+    if (sPokedexMenu == NULL)
+    {
+        if (sPokedexViewReq.dexVariantToRestore != POKEDEX_INVALID_VARIANT)
+            RoguePokedex_SetDexVariant(sPokedexViewReq.dexVariantToRestore);
+        if (IsCurrentlySelectingMon())
+            gSpecialVar_Result = sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON ? ROGUE_SAFARI_TOTAL_MONS : SPECIES_NONE;
+        if (sPokedexViewReq.view == DEX_VIEW_SPECIFIC_MON)
+            ReturnToPartyMenuSubMenu();
+        else
+            SetMainCallback2(gMain.savedCallback);
+        return;
+    }
+    sTilemapBufferPtr = (u8 *)(sPokedexMenu + 1);
     sPokedexMenu->currentPage = PAGE_NONE;
     sPokedexMenu->desiredPage = PAGE_TITLE_SCREEN;
 
@@ -514,16 +529,10 @@ static void CB2_Rogue_ShowPokedex(void)
     ResetPaletteFade();
     FreeAllSpritePalettes();
     LoadPalette(sDiplomaPalettes, 0, 64);
-    sTilemapBufferPtr = Alloc(BG_SCREEN_SIZE);
-
+    // Keep both maps alive until the dex closes. Window teardown must not
+    // release a tilemap still queued for DMA. Each map is one 32x32 screen.
     InitOverviewBg();
     ResetTempTileDataBuffers();
-    
-    //DecompressAndCopyTileDataToVram(1, &sOverviewTiles, 0, 0, 0);
-    //while (FreeTempTileDataBuffersIfPossible())
-    //    ;
-    //LZDecompressWram(sOverviewTilemap, sTilemapBufferPtr);
-    //CopyBgTilemapBufferToVram(1);
 
     sPokedexMenu->currentPage = sPokedexMenu->desiredPage;
     InitPageResources(PAGE_NONE, sPokedexMenu->currentPage);
@@ -552,22 +561,13 @@ static void InitPageResources(u8 fromPage, u8 toPage)
 {
     sPokedexMenu->listScrollAmount = 0;
 
-    InitOverviewBg();
-    ResetTempTileDataBuffers();
-
-    // If we're swapping onto a mon page for the first tile load tiles
-    if(toPage >= PAGE_MON_FIRST && toPage <= PAGE_MON_LAST)
+    // All details pages use the same tiles. Only the map changes between them.
+    if (toPage >= PAGE_MON_FIRST && toPage <= PAGE_MON_LAST
+        && (fromPage < PAGE_MON_FIRST || fromPage > PAGE_MON_LAST))
     {
-        if(fromPage >= PAGE_MON_FIRST && fromPage <= PAGE_MON_LAST)
-        {
-            // No need + causes VRAM issues
-        }
-        else
-        {
-            DecompressAndCopyTileDataToVram(1, &sPageTiles, 0, 0, 0);
-            while (FreeTempTileDataBuffersIfPossible())
-                ;
-        }
+        DecompressAndCopyTileDataToVram(1, &sPageTiles, 0, 0, 0);
+        while (FreeTempTileDataBuffersIfPossible())
+            ;
     }
 
     switch (toPage)
@@ -768,13 +768,25 @@ static void DestroyPageResources(u8 fromPage, u8 toPage)
 
     ResetSpriteData();
     FreeAllSpritePalettes();
-    CopyBgTilemapBufferToVram(0);
+    ClearScheduledBgCopiesToVram();
+    if (toPage != PAGE_NONE)
+    {
+        memset(sTilemapBufferPtr + BG_SCREEN_SIZE, 0, BG_SCREEN_SIZE);
+        CopyBgTilemapBufferToVram(0);
+    }
+    else
+    {
+        UnsetBgTilemapBuffer(0);
+        UnsetBgTilemapBuffer(1);
+    }
 }
 
 #define tDoFade data[0]
 
 static void Task_SetupPage(u8 taskId)
 {
+    if (IsDma3ManagerBusyWithBgCopy())
+        return;
     DestroyPageResources(sPokedexMenu->currentPage, sPokedexMenu->desiredPage);
     InitPageResources(sPokedexMenu->currentPage, sPokedexMenu->desiredPage);
     
@@ -936,7 +948,7 @@ static void Task_PageWaitForKeyPress(u8 taskId)
 
 static void Task_PageFadeOutExitAndRelaunch(u8 taskId)
 {
-    if (!gPaletteFade.active)
+    if (!gPaletteFade.active && !IsDma3ManagerBusyWithBgCopy())
     {
         if(sPokedexViewReq.dexVariantToRestore != POKEDEX_INVALID_VARIANT)
             RoguePokedex_SetDexVariant(sPokedexViewReq.dexVariantToRestore);
@@ -945,8 +957,6 @@ static void Task_PageFadeOutExitAndRelaunch(u8 taskId)
 
         Free(sPokedexMenu);
         sPokedexMenu = NULL;
-
-        Free(sTilemapBufferPtr);
         sTilemapBufferPtr = NULL;
         DestroyTask(taskId);
 
@@ -956,19 +966,44 @@ static void Task_PageFadeOutExitAndRelaunch(u8 taskId)
     }
 }
 
-// Kleen | Reopen the Safari list with the saved request. Both the scroll offset and cursor
-// matter because the same screen position can refer to different Pokemon.
+// The summary returns a raw save slot. The grid omits empty slots, so
+// count only occupied entries before the selected one. Species cannot be
+// used as a key here because two identical Pokemon can have different gifts.
 static void CB2_ReturnFromSafariSummary(void)
 {
-    // Re-enter the selector directly. The map script stays suspended until Battle or B.
-    RoguePokedex_SetDexVariant(sPokedexViewReq.perView.selectMon.safariSlot >= ROGUE_SAFARI_LEGENDS_START_INDEX
-        ? POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI : POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI);
+    bool8 legends = sPokedexViewReq.perView.selectMon.safariSlot >= ROGUE_SAFARI_LEGENDS_START_INDEX;
+    u16 first = legends ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;
+    u16 end = legends ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;
+    u16 slot = gLastViewedMonIndex;
+
+    if (slot >= first && slot < end && gRogueProgressPtr->safariMons[slot].species != SPECIES_NONE)
+    {
+        u16 i, index = 0;
+        u16 scroll = sPokedexViewReq.perView.selectMon.safariScroll;
+        for (i = first; i < slot; i++)
+            if (gRogueProgressPtr->safariMons[i].species != SPECIES_NONE)
+                index++;
+
+        // Preserve the viewport until the new selection would be offscreen.
+        if (index < scroll * COLUMN_ENTRY_COUNT)
+            scroll = index / COLUMN_ENTRY_COUNT;
+        else if (index >= scroll * COLUMN_ENTRY_COUNT + OVERVIEW_ENTRY_COUNT)
+            scroll = index / COLUMN_ENTRY_COUNT + 1 - ROW_ENTRY_COUNT;
+
+        sPokedexViewReq.perView.selectMon.safariSlot = slot;
+        sPokedexViewReq.perView.selectMon.safariScroll = scroll;
+        sPokedexViewReq.perView.selectMon.safariCursor = index - scroll * COLUMN_ENTRY_COUNT;
+    }
+
+    // Reopen the action menu on the last preview. The map script stays
+    // suspended until the player chooses Battle or leaves the selector.
+    RoguePokedex_SetDexVariant(legends ? POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI : POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI);
     SetMainCallback2(CB2_Rogue_ShowPokedex);
 }
 
 static void Task_PageFadeOutAndExit(u8 taskId)
 {
-    if (!gPaletteFade.active)
+    if (!gPaletteFade.active && !IsDma3ManagerBusyWithBgCopy())
     {
         if(sPokedexViewReq.dexVariantToRestore != POKEDEX_INVALID_VARIANT)
             RoguePokedex_SetDexVariant(sPokedexViewReq.dexVariantToRestore);
@@ -977,8 +1012,6 @@ static void Task_PageFadeOutAndExit(u8 taskId)
 
         Free(sPokedexMenu);
         sPokedexMenu = NULL;
-
-        Free(sTilemapBufferPtr);
         sTilemapBufferPtr = NULL;
 
         FreeAllWindowBuffers();
@@ -1306,6 +1339,20 @@ extern const u8 gAbilityNames[][ABILITY_NAME_LENGTH + 1];
 #define GET_STAT_COLOUR(stat) GET_STAT_COLOUR_RANGE(stats[stat], bestStatValue, worstStatValue)
 #define GET_STAT_COLOUR_RANGE(value, bestValue, worstColor) (value >= bestValue ? bestStatColor : (value <= worstColor ? worstStatColor : statColor))
 
+static struct Pokemon *GetDexIndividual(void)
+{
+    if (sPokedexViewReq.view == DEX_VIEW_SPECIFIC_MON && sPokedexMenu->partySlot < PARTY_SIZE)
+        return &gPlayerParty[sPokedexMenu->partySlot];
+    return NULL;
+}
+
+static u8 GetDexIndividualType(u8 slot)
+{
+    struct Pokemon *mon = GetDexIndividual();
+    return mon ? GetMonData(mon, MON_DATA_TYPE1 + slot, NULL)
+               : RoguePokedex_GetSpeciesType(sPokedexMenu->viewBaseSpecies, slot);
+}
+
 static void DisplayMonStatsText(void)
 {
     u8 i;
@@ -1330,7 +1377,10 @@ static void DisplayMonStatsText(void)
 
         for(i = 0; i < NUM_ABILITY_SLOTS; ++i)
         {
+            struct Pokemon *mon = GetDexIndividual();
             u16 ability = GetAbilityBySpecies(sPokedexMenu->viewBaseSpecies, i, sPokedexMenu->viewOtId);
+            if (mon && mon->box.traits.ability)
+                ability = i == 0 ? mon->box.traits.ability : ABILITY_NONE;
 
             if(ability != ABILITY_NONE && ability != prevAbility)
             {
@@ -1350,17 +1400,27 @@ static void DisplayMonStatsText(void)
     // Print stats
     {
         u16 bst;
-        u8 stats[NUM_STATS];
-        u8 bestStatValue;
-        u8 worstStatValue;
+        u16 stats[NUM_STATS];
+        u8 baseStats[NUM_STATS];
+        u16 bestStatValue;
+        u16 worstStatValue;
+        struct Pokemon *mon = GetDexIndividual();
         u8 bestStatColor[3] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_GREEN, TEXT_COLOR_LIGHT_GRAY };
         u8 worstStatColor[3] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_RED, TEXT_COLOR_LIGHT_GRAY };
         i = 0;
 
-        GatherSpeciesStatsArray(sPokedexMenu->viewBaseSpecies, stats);
-        bestStatValue = stats[RoguePokedex_GetSpeciesBestStat(sPokedexMenu->viewBaseSpecies)];
-        worstStatValue = stats[RoguePokedex_GetSpeciesWorstStat(sPokedexMenu->viewBaseSpecies)];
-        bst = RoguePokedex_GetSpeciesBST(sPokedexMenu->viewBaseSpecies);
+        GatherSpeciesStatsArray(sPokedexMenu->viewBaseSpecies, baseStats);
+        bst = 0;
+        bestStatValue = 0;
+        worstStatValue = 0xffff;
+        for (i = 0; i < NUM_STATS; ++i)
+        {
+            stats[i] = baseStats[i] + (mon ? 10 * GetMonData(mon, MON_DATA_CUSTOM_HP + i, NULL) : 0);
+            bestStatValue = max(bestStatValue, stats[i]);
+            worstStatValue = min(worstStatValue, stats[i]);
+            bst += stats[i];
+        }
+        i = 0;
 
         // Total
         ++i;
@@ -2062,7 +2122,7 @@ static const struct BgTemplate sDiplomaBgTemplates[2] =
         .bg = 1,
         .charBaseIndex = 0,
         .mapBaseIndex = 6,
-        .screenSize = 1,
+        .screenSize = 0,
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0,
@@ -2073,6 +2133,7 @@ static void InitOverviewBg(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sDiplomaBgTemplates, ARRAY_COUNT(sDiplomaBgTemplates));
+    SetBgTilemapBuffer(0, sTilemapBufferPtr + BG_SCREEN_SIZE);
     SetBgTilemapBuffer(1, sTilemapBufferPtr);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     ShowBg(0);
@@ -2103,7 +2164,6 @@ static void DestroyMonEntryWindows(void)
 
     for(i = 0; i < WIN_COUNT; ++i)
     {
-        ClearStdWindowAndFrameToTransparent(i, TRUE);
         RemoveWindow(i);
     }
 
@@ -2890,7 +2950,7 @@ static u16 SafariSlotAt(u8 variant, u16 index)
 
     for (; i < end; i++)
     {
-        if (gRogueSaveBlock->safariMons[i].species == SPECIES_NONE)
+        if (gRogueProgressPtr->safariMons[i].species == SPECIES_NONE)
             continue;
         if (index == 0)
             return i;
@@ -3426,7 +3486,9 @@ void DestroyMonTypIcon(u8 spriteId);
 static void MonInfo_CreateSprites(bool8 includeType)
 {
     // display as shiny if we have seen it
-    bool8 isShiny = GetSpeciesDisplayDexFlag(sPokedexMenu->viewBaseSpecies, FLAG_GET_CAUGHT_SHINY);
+    struct Pokemon *individual = GetDexIndividual();
+    bool8 isShiny = individual ? GetMonData(individual, MON_DATA_IS_SHINY, NULL)
+                              : GetSpeciesDisplayDexFlag(sPokedexMenu->viewBaseSpecies, FLAG_GET_CAUGHT_SHINY);
 
     LoadMoveTypesSpritesheetAndPalette(); // TODO - move
 
@@ -3448,14 +3510,23 @@ static void MonInfo_CreateSprites(bool8 includeType)
 #endif
     );
 
+    if (individual && sPokedexMenu->pageSprites[MON_SPRITE_FRONT_PIC] < MAX_SPRITES)
+    {
+        u16 pal[16];
+        u16 offset = OBJ_PLTT_ID(gSprites[sPokedexMenu->pageSprites[MON_SPRITE_FRONT_PIC]].oam.paletteNum);
+        memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
+        if (RogueGift_TintPalette(individual->box.otId, individual->box.traits.types, isShiny, pal))
+            LoadPalette(pal, offset, sizeof(pal));
+    }
+
     sPokedexMenu->pageSprites[MON_SPRITE_ICON] = CreateMonIcon(sPokedexMenu->viewBaseSpecies, SpriteCallbackDummy, 48, 8, 0, 0, MON_MALE);
 
     if(includeType)
     {
-        sPokedexMenu->pageSprites[MON_SPRITE_TYPE1] = CreateMonTypeIcon(RoguePokedex_GetSpeciesType(sPokedexMenu->viewBaseSpecies, 0), 138, 24);
+        sPokedexMenu->pageSprites[MON_SPRITE_TYPE1] = CreateMonTypeIcon(GetDexIndividualType(0), 138, 24);
 
-        if(RoguePokedex_GetSpeciesType(sPokedexMenu->viewBaseSpecies, 0) != RoguePokedex_GetSpeciesType(sPokedexMenu->viewBaseSpecies, 1))
-            sPokedexMenu->pageSprites[MON_SPRITE_TYPE2] = CreateMonTypeIcon(RoguePokedex_GetSpeciesType(sPokedexMenu->viewBaseSpecies, 1), 138 + 33, 24);
+        if(GetDexIndividualType(0) != GetDexIndividualType(1))
+            sPokedexMenu->pageSprites[MON_SPRITE_TYPE2] = CreateMonTypeIcon(GetDexIndividualType(1), 138 + 33, 24);
     }
 }
 
@@ -4713,7 +4784,7 @@ static u16 GetVariantSpeciesAt(u8 variant, u16 index)
                 u16 slot = SafariSlotAt(variant, index);
                 if (slot == ROGUE_SAFARI_TOTAL_MONS)
                     return SPECIES_NONE;
-                return Rogue_GetEggSpecies(gRogueSaveBlock->safariMons[slot].species);
+                return Rogue_GetEggSpecies(gRogueProgressPtr->safariMons[slot].species);
             }
 
             case POKEDEX_DYNAMIC_VARIANT_EGG_SPECIES:
@@ -4752,7 +4823,7 @@ static u16 GetVariantSpeciesCount(u8 variant)
 
                 for(; i < total; ++i)
                 {
-                    if(gRogueSaveBlock->safariMons[i].species != SPECIES_NONE)
+                    if(gRogueProgressPtr->safariMons[i].species != SPECIES_NONE)
                         ++count;
                 }
 

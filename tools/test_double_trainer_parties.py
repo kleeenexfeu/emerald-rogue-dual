@@ -8,7 +8,7 @@ from pathlib import Path
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 
 TRAINER, DOUBLE, TWO, PARTNER = 8, 1, 1 << 15, 1 << 22
-MON_SIZE = 80
+MON_SIZE = 72
 ENEMY = sym["gEnemyParty"]
 PLAYER = sym["gPlayerParty"]
 difficulty = 1
@@ -34,7 +34,7 @@ def trainer(flags, sub=0):
 
 boss, rival, route, chief = map(trainer, (1, 2, 4, 16))
 sim = trainer(32, 2)
-w("gRogueRun", rival, 2, 0x46E)  # rivalTrainerNum
+w("gRogueRun", rival, 2, 0x456)  # rivalTrainerNum
 
 
 def generate(t, first=True):
@@ -155,5 +155,5 @@ U.ctl_flush_tb()
 generate(boss)
 assert party()[:3] == original[:3] and party()[3] and not any(party()[4:])
 assert call("CalculateEnemyPartyCount") == 4
-assert party(call("GetRecordedPlayerPartyPtr")) == original
+assert party(sym["sTemporaryPlayerParty"]) == original
 print("The final quest's swapped party is even and the saved player team is intact.")

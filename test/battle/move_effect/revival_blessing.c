@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "battle_script_commands.h"
 
 // Note: Since these tests are recorded battle, they don't test the right battle controller
 // behaviors. These have been tested in-game, in double, in multi, and in link battles. AI will always
@@ -59,57 +60,45 @@ SINGLE_BATTLE_TEST("Revival Blessing fails if no party members are fainted")
     }
 }
 
-// Note: There isn't a good way to test multi battles at the moment, but
-// this PASSES in game!
-TO_DO_BATTLE_TEST("Revival Blessing cannot revive a partner's party member");
-// DOUBLE_BATTLE_TEST("Revival Blessing cannot revive a partner's party member")
-// {
-//     struct BattlePokemon *user;
-//     gBattleTypeFlags |= BATTLE_TYPE_TWO_OPPONENTS;
-//     PARAMETRIZE { user = opponentLeft; }
-//     PARAMETRIZE { user = opponentRight; }
-//     GIVEN {
-//         ASSUME((gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) != FALSE);
-//         PLAYER(SPECIES_WOBBUFFET);
-//         PLAYER(SPECIES_WOBBUFFET);
-//         OPPONENT(SPECIES_WOBBUFFET);
-//         OPPONENT(SPECIES_WOBBUFFET);
-//         OPPONENT(SPECIES_WOBBUFFET);
-//         OPPONENT(SPECIES_WYNAUT);
-//         OPPONENT(SPECIES_WYNAUT) { HP(0); }
-//         OPPONENT(SPECIES_WYNAUT);
-//     } WHEN {
-//         TURN { MOVE(user, MOVE_REVIVAL_BLESSING); }
-//     } SCENE {
-//         if (user == opponentLeft) {
-//             MESSAGE("Foe Wobbuffet used " REVIVAL_BLESSING "!");
-//             MESSAGE("But it failed!");
-//         } else {
-//             MESSAGE("Foe Wynaut used " REVIVAL_BLESSING "!");
-//             MESSAGE("Wynaut was revived and is ready to fight again!");
-//         }
-//     }
-// }
+DOUBLE_BATTLE_TEST("Revival Blessing restricts each trainer to their own three party slots")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WYNAUT) { HP(0); }
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN {}
+    } THEN {
+        // Recorded battles use a shared controller. Test the actual target
+        // selector with the split-party flag the two-trainer controller sets.
+        gBattleTypeFlags |= BATTLE_TYPE_TWO_OPPONENTS;
+        EXPECT_EQ(GetFirstFaintedPartyIndex(B_POSITION_OPPONENT_LEFT), PARTY_SIZE);
+        EXPECT_EQ(GetFirstFaintedPartyIndex(B_POSITION_OPPONENT_RIGHT), 4);
+    }
+}
 
-// Note: The test runner gets upset about "sending out" a battler on the field,
-// but this PASSES in game!
-TO_DO_BATTLE_TEST("Revived battlers still lose their turn");
-// DOUBLE_BATTLE_TEST("Revived battlers still lose their turn")
-// {
-//     GIVEN {
-//         PLAYER(SPECIES_WOBBUFFET);
-//         PLAYER(SPECIES_WYNAUT);
-//         OPPONENT(SPECIES_WOBBUFFET);
-//         OPPONENT(SPECIES_WYNAUT) { HP(1); }
-//     } WHEN {
-//         TURN { MOVE(playerLeft, MOVE_TACKLE, target: opponentRight);
-//                MOVE(opponentLeft, MOVE_REVIVAL_BLESSING);
-//                SEND_OUT(opponentLeft, 1); }
-//     } SCENE {
-//         MESSAGE("Wobbuffet used Tackle!");
-//         MESSAGE("Foe Wynaut fainted!");
-//         MESSAGE("Foe Wobbuffet used " REVIVAL_BLESSING "!");
-//         MESSAGE("Wynaut was revived and is ready to fight again!");
-//         NOT { MESSAGE("Wynaut used Celebrate!"); }
-//     }
-// }
+DOUBLE_BATTLE_TEST("A revived partner loses its pending action that turn")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        PLAYER(SPECIES_WYNAUT) { Speed(90); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(80); }
+        OPPONENT(SPECIES_WYNAUT) { Speed(10); HP(1); }
+    } WHEN {
+        TURN {
+            MOVE(playerLeft, MOVE_TACKLE, target: opponentRight);
+            MOVE(opponentLeft, MOVE_REVIVAL_BLESSING);
+            SEND_OUT(opponentLeft, 1);
+            MOVE(opponentRight, MOVE_SPLASH);
+        }
+    } SCENE {
+        MESSAGE("Foe Wynaut fainted!");
+        MESSAGE("Wynaut was revived and is ready to fight again!");
+        NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_SPLASH, opponentRight);
+    }
+}

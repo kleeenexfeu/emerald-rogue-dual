@@ -275,7 +275,7 @@ u16 Rogue_GetTrainerNumFromObjectEvent(struct ObjectEvent *curObject)
 u16 Rogue_GetTrainerNumFromLastInteracted()
 {
     u8 lastTalkedId = VarGet(VAR_LAST_TALKED);
-    u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+    u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
 
     if(objEventId < OBJECT_EVENTS_COUNT)
     {

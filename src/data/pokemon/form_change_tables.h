@@ -639,14 +639,6 @@ static const struct FormChange sLandorusFormChangeTable[] = {
 };
 #endif //P_FAMILY_LANDORUS
 
-#if P_FAMILY_KYUREM
-static const struct Fusion sKyuremFusionTable[] = {
-    {0, ITEM_DNA_SPLICERS,   SPECIES_KYUREM,   SPECIES_RESHIRAM,  SPECIES_KYUREM_WHITE},
-    {0, ITEM_DNA_SPLICERS,   SPECIES_KYUREM,   SPECIES_ZEKROM,    SPECIES_KYUREM_BLACK},
-    {FUSION_TERMINATOR},
-};
-#endif //P_FAMILY_KYUREM
-
 #if P_FAMILY_KELDEO
 static const struct FormChange sKeldeoFormChangeTable[] = {
     {FORM_CHANGE_MOVE, SPECIES_KELDEO_RESOLUTE, MOVE_SECRET_SWORD, WHEN_LEARNED},
@@ -861,12 +853,6 @@ static const struct FormChange sMimikyuFormChangeTable[] = {
 #endif //P_FAMILY_MIMIKYU
 
 #if P_FAMILY_NECROZMA
-static const struct Fusion sNecrozmaFusionTable[] = {
-    {1, ITEM_N_SOLARIZER,    SPECIES_NECROZMA, SPECIES_SOLGALEO,  SPECIES_NECROZMA_DUSK_MANE,   MOVE_SUNSTEEL_STRIKE, MOVE_CONFUSION},
-    {2, ITEM_N_LUNARIZER,    SPECIES_NECROZMA, SPECIES_LUNALA,    SPECIES_NECROZMA_DAWN_WINGS,  MOVE_MOONGEIST_BEAM,  MOVE_CONFUSION},
-    {FUSION_TERMINATOR},
-};
-
 static const struct FormChange sNecrozmaDuskManeFormChangeTable[] = {
     {FORM_CHANGE_BATTLE_ULTRA_BURST,    SPECIES_NECROZMA_ULTRA, ITEM_ULTRANECROZIUM_Z},
     {FORM_CHANGE_TERMINATOR},
@@ -1080,14 +1066,6 @@ static const struct FormChange sUrshifuRapidStrikeFormChangeTable[] = {
     {FORM_CHANGE_TERMINATOR},
 };
 #endif //P_FAMILY_KUBFU
-
-#if P_FAMILY_CALYREX
-static const struct Fusion sCalyrexFusionTable[] = {
-    {3, ITEM_REINS_OF_UNITY, SPECIES_CALYREX,  SPECIES_GLASTRIER, SPECIES_CALYREX_ICE_RIDER,    MOVE_GLACIAL_LANCE,   MOVE_CONFUSION},
-    {3, ITEM_REINS_OF_UNITY, SPECIES_CALYREX,  SPECIES_SPECTRIER, SPECIES_CALYREX_SHADOW_RIDER, MOVE_ASTRAL_BARRAGE,  MOVE_CONFUSION},
-    {FUSION_TERMINATOR},
-};
-#endif //P_FAMILY_CALYREX
 
 #if P_FAMILY_ENAMORUS
 static const struct FormChange sEnamorusFormChangeTable[] = {

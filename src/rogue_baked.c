@@ -672,12 +672,12 @@ const u8* Rogue_GetTrainerName(u16 trainerNum)
     const struct RogueTrainer* trainer = Rogue_GetTrainer(trainerNum);
     //if((trainer->trainerFlags & TRAINER_FLAG_NAME_IS_PLAYER))
     //{
-    //    return gSaveBlock2Ptr->playerName;
+    //    return gSaveBlockPlayerPtr->playerName;
     //}
 
     //if((trainer->trainerFlags & TRAINER_FLAG_NAME_IS_OPPOSITE_AVATAR))
     //{
-    //    switch(gSaveBlock2Ptr->playerGender)
+    //    switch(gSaveBlockPlayerPtr->playerGender)
     //    {
     //        case(STYLE_EMR_BRENDAN):
     //            return gText_TrainerName_May;
@@ -932,6 +932,9 @@ void Rogue_ModifyBattleMusic(u16 musicType, u16 trainerSpecies, struct RogueBatt
 
 static u16 SanitizeItemId(u16 itemId)
 {
+    if (IS_RETIRED_ITEM(itemId))
+        return ITEM_NONE;
+
 #ifdef ROGUE_FEATURE_REMOVE_HIDDEN_MACHINES
     if(itemId >= ITEM_HM01 && itemId <= ITEM_HM08)
         return ITEM_NONE;
@@ -1213,7 +1216,7 @@ u16 Rogue_GetPrice(u16 itemId)
         applyDefaultHubIncrease = TRUE;
     }
 
-    if(itemId >= ITEM_ROTOM_CATALOG && itemId <= ITEM_REINS_OF_UNITY)
+    if(itemId >= ITEM_ROTOM_CATALOG && itemId <= ITEM_PRISON_BOTTLE)
     {
         price = 0;
     }
@@ -2028,25 +2031,35 @@ bool8 Rogue_DoesEvolveInto(u16 fromSpecies, u16 toSpecies)
     return FALSE;
 }
 
-void Rogue_AppendSpeciesTypeFlags(u16 species, u32* outFlags, bool32 isMonCheckedFromPlayer)
+// Species pools have no individual overrides. Never pass a party index here.
+void Rogue_AppendSpeciesTypeFlags(u16 species, u32 *outFlags)
 {
 #ifdef ROGUE_EXPANSION
-if (isMonCheckedFromPlayer)
-{
-    // species is actually the index of the checked mon from the player party when isMonCheckedFromPlayer is true
-    *outFlags |= MON_TYPE_VAL_TO_FLAGS(GetMonData(&gPlayerParty[species], MON_DATA_TYPE1, NULL));
-    *outFlags |= MON_TYPE_VAL_TO_FLAGS(GetMonData(&gPlayerParty[species], MON_DATA_TYPE2, NULL));
-}
-else
-{
     *outFlags |= MON_TYPE_VAL_TO_FLAGS(gSpeciesInfo[species].types[0]);
     *outFlags |= MON_TYPE_VAL_TO_FLAGS(gSpeciesInfo[species].types[1]);
-}
 #else
     *outFlags |= MON_TYPE_VAL_TO_FLAGS(gRogueSpeciesInfo[species].type1);
     *outFlags |= MON_TYPE_VAL_TO_FLAGS(gRogueSpeciesInfo[species].type2);
 #endif
 }
+
+#ifndef ROGUE_BAKING
+// Mastery and party coverage use the same out-of-battle types as the summary.
+// GetMonData resolves both saved overrides (including Normal, type zero).
+// A duplicate type contributes just one bit. Temporary battle effects never qualify.
+u32 Rogue_GetMonTypeFlags(struct Pokemon *mon)
+{
+    u32 first = GetMonData(mon, MON_DATA_TYPE1, NULL);
+    u32 second = GetMonData(mon, MON_DATA_TYPE2, NULL);
+    u32 flags = 0;
+
+    if (first < NUMBER_OF_MON_TYPES)
+        flags |= MON_TYPE_VAL_TO_FLAGS(first);
+    if (second < NUMBER_OF_MON_TYPES)
+        flags |= MON_TYPE_VAL_TO_FLAGS(second);
+    return flags;
+}
+#endif
 
 u32 Rogue_GetSpeciesEvolutionChainTypeFlags(u16 species)
 {

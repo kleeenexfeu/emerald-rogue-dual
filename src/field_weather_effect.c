@@ -2803,21 +2803,21 @@ static void UpdateRainCounter(u8, u8);
 
 void SetSavedWeather(u32 weather)
 {
-    u8 oldWeather = gSaveBlock1Ptr->weather;
-    gSaveBlock1Ptr->weather = TranslateWeatherNum(weather);
-    UpdateRainCounter(gSaveBlock1Ptr->weather, oldWeather);
+    u8 oldWeather = gSaveBlockWorldPtr->weather;
+    gSaveBlockWorldPtr->weather = TranslateWeatherNum(weather);
+    UpdateRainCounter(gSaveBlockWorldPtr->weather, oldWeather);
 }
 
 u8 GetSavedWeather(void)
 {
-    return gSaveBlock1Ptr->weather;
+    return gSaveBlockWorldPtr->weather;
 }
 
 void SetSavedWeatherFromCurrMapHeader(void)
 {
-    u8 oldWeather = gSaveBlock1Ptr->weather;
-    gSaveBlock1Ptr->weather = TranslateWeatherNum(Rogue_ModifyOverworldMapWeather(gMapHeader.weather));
-    UpdateRainCounter(gSaveBlock1Ptr->weather, oldWeather);
+    u8 oldWeather = gSaveBlockWorldPtr->weather;
+    gSaveBlockWorldPtr->weather = TranslateWeatherNum(Rogue_ModifyOverworldMapWeather(gMapHeader.weather));
+    UpdateRainCounter(gSaveBlockWorldPtr->weather, oldWeather);
 }
 
 void SetWeather(u32 weather)
@@ -2908,17 +2908,17 @@ static u8 TranslateWeatherNum(u8 weather)
     case WEATHER_UNDERWATER_BUBBLES: return WEATHER_UNDERWATER_BUBBLES;
     case WEATHER_ABNORMAL:           return WEATHER_ABNORMAL;
     case WEATHER_LEAVES:             return WEATHER_LEAVES;
-    case WEATHER_ROUTE119_CYCLE:     return sWeatherCycleRoute119[gSaveBlock1Ptr->weatherCycleStage];
-    case WEATHER_ROUTE123_CYCLE:     return sWeatherCycleRoute123[gSaveBlock1Ptr->weatherCycleStage];
+    case WEATHER_ROUTE119_CYCLE:     return sWeatherCycleRoute119[gSaveBlockWorldPtr->weatherCycleStage];
+    case WEATHER_ROUTE123_CYCLE:     return sWeatherCycleRoute123[gSaveBlockWorldPtr->weatherCycleStage];
     default:                         return WEATHER_NONE;
     }
 }
 
 void UpdateWeatherPerDay(u16 increment)
 {
-    u16 weatherStage = gSaveBlock1Ptr->weatherCycleStage + increment;
+    u16 weatherStage = gSaveBlockWorldPtr->weatherCycleStage + increment;
     weatherStage %= WEATHER_CYCLE_LENGTH;
-    gSaveBlock1Ptr->weatherCycleStage = weatherStage;
+    gSaveBlockWorldPtr->weatherCycleStage = weatherStage;
 }
 
 static void UpdateRainCounter(u8 newWeather, u8 oldWeather)

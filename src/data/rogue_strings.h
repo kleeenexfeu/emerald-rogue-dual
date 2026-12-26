@@ -1,25 +1,16 @@
-
-
-// When changing this, make sure to:
-// -bump ROGUE_SAVE_VERSION in rogue_save.c
-// -update SAVE_VER_ID_X_Y_Z enum in rogue_save.h
-// -update RogueSave_GetVersionIdFor()
-const u8 gText_RogueVersion[] = _("v2.0.1a");
-
-#ifdef ROGUE_EXPANSION
-const u8 gText_RogueVersionPrefix[] = _("EX");
-#else
-const u8 gText_RogueVersionPrefix[] = _("Vanilla");
-#endif
+// Public build label, independent of the save schema in rogue_save.h.
+const u8 gText_RogueVersionPrefix[] = _("2.1");
+const u8 gText_RogueVersion[] = _("Kleen");
 
 #if defined(ROGUE_FEATURE_AUTOMATION)
+const u8 gText_RogueVersionSpacer[] = _(" - ");
 const u8 gText_RogueVersionSuffix[] = _("(AUTOMATION)");
 #elif defined(ROGUE_DEBUG)
 const u8 gText_RogueVersionSpacer[] = _(" - ");
 const u8 gText_RogueVersionSuffix[] = _("(DEBUG)");
 #else
 const u8 gText_RogueVersionSpacer[] = _("");
-const u8 gText_RogueVersionSuffix[] = _(""); // no subtitle for 2.0
+const u8 gText_RogueVersionSuffix[] = _("");
 #endif
 
 // UI String

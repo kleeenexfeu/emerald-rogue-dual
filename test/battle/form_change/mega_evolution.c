@@ -83,7 +83,7 @@ SINGLE_BATTLE_TEST("Mega Evolution affects turn order")
         MESSAGE("Gardevoir used Celebrate!");
         MESSAGE("Foe Wobbuffet used Celebrate!");
     } THEN {
-        ASSUME(player->speed == 205);
+        EXPECT_EQ(player->speed, 205);
     }
 }
 
@@ -101,7 +101,7 @@ SINGLE_BATTLE_TEST("Abilities replaced by Mega Evolution do not affect turn orde
         MESSAGE("Sableye used Celebrate!");
         MESSAGE("Foe Wobbuffet used Celebrate!");
     } THEN {
-        ASSUME(player->speed == 45);
+        EXPECT_EQ(player->speed, 45);
     }
 }
 

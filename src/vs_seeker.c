@@ -18,7 +18,6 @@
 #include "vs_seeker.h"
 #include "menu.h"
 #include "string_util.h"
-#include "tv.h"
 #include "malloc.h"
 #include "field_screen_effect.h"
 #include "gym_leader_rematch.h"
@@ -181,7 +180,7 @@ u16 VsSeekerConvertLocalIdToTableId(u16 localId)
 
 void VsSeekerResetObjectMovementAfterChargeComplete(void)
 {
-    struct ObjectEventTemplate * templates = gSaveBlock1Ptr->objectEventTemplates;
+    struct ObjectEventTemplate * templates = gSaveBlockWorldPtr->objectEventTemplates;
     u32 i;
     u32 movementType;
     u8 objEventId;
@@ -197,7 +196,7 @@ void VsSeekerResetObjectMovementAfterChargeComplete(void)
             continue;
 
         movementType = GetRandomFaceDirectionMovementType();
-        TryGetObjectEventIdByLocalIdAndMap(templates[i].localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId);
+        TryGetObjectEventIdByLocalIdAndMap(templates[i].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objEventId);
         objectEvent = &gObjectEvents[objEventId];
 
         if (!ObjectEventIdIsSane(objEventId))
@@ -292,14 +291,14 @@ static void Task_VsSeeker_PlaySoundAndGetResponseCode(u8 taskId)
         data[2] = 0;
         VsSeekerResetInBagStepCounter();
         sVsSeeker->responseCode = GetVsSeekerResponseInArea();
-        ScriptMovement_StartObjectMovementScript(0xFF, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, sMovementScript_Wait48);
+        ScriptMovement_StartObjectMovementScript(0xFF, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, sMovementScript_Wait48);
         gTasks[taskId].func = Task_VsSeeker_ShowResponseToPlayer;
     }
 }
 
 static void GatherNearbyTrainerInfo(void)
 {
-    struct ObjectEventTemplate *templates = gSaveBlock1Ptr->objectEventTemplates;
+    struct ObjectEventTemplate *templates = gSaveBlockWorldPtr->objectEventTemplates;
     u8 objectEventId = 0;
     u8 vsSeekerObjectIdx = 0;
     s32 objectEventIdx;
@@ -312,7 +311,7 @@ static void GatherNearbyTrainerInfo(void)
         sVsSeeker->trainerInfo[vsSeekerObjectIdx].script = templates[objectEventIdx].script;
         sVsSeeker->trainerInfo[vsSeekerObjectIdx].trainerIdx = GetTrainerFlagFromScript(templates[objectEventIdx].script);
         sVsSeeker->trainerInfo[vsSeekerObjectIdx].localId = templates[objectEventIdx].localId;
-        TryGetObjectEventIdByLocalIdAndMap(templates[objectEventIdx].localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objectEventId);
+        TryGetObjectEventIdByLocalIdAndMap(templates[objectEventIdx].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objectEventId);
         sVsSeeker->trainerInfo[vsSeekerObjectIdx].objectEventId = objectEventId;
         sVsSeeker->trainerInfo[vsSeekerObjectIdx].xCoord = gObjectEvents[objectEventId].currentCoords.x - 7;
         sVsSeeker->trainerInfo[vsSeekerObjectIdx].yCoord = gObjectEvents[objectEventId].currentCoords.y - 7;
@@ -324,7 +323,7 @@ static void GatherNearbyTrainerInfo(void)
 
 static void Task_VsSeeker_ShowResponseToPlayer(u8 taskId)
 {
-    if (!ScriptMovement_IsObjectMovementFinished(0xFF, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup))
+    if (!ScriptMovement_IsObjectMovementFinished(0xFF, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup))
         return;
 
     if (sVsSeeker->responseCode == VSSEEKER_RESPONSE_NO_RESPONSE)
@@ -346,7 +345,7 @@ static void Task_VsSeeker_ShowResponseToPlayer(u8 taskId)
 
 static u8 CanUseVsSeeker(void)
 {
-    //u8 vsSeekerChargeSteps = gSaveBlock1Ptr->trainerRematchStepCounter;
+    //u8 vsSeekerChargeSteps = gSaveBlockWorldPtr->trainerRematchStepCounter;
 //
     //if ((vsSeekerChargeSteps == VSSEEKER_RECHARGE_STEPS) && (GetRematchableTrainerLocalId() == 0xFF))
     //    return VSSEEKER_NO_ONE_IN_RANGE;
@@ -407,7 +406,7 @@ static u8 GetVsSeekerResponseInArea(void)
             }
             else
             {
-                //gSaveBlock1Ptr->trainerRematches[VsSeekerConvertLocalIdToTableId(sVsSeeker->trainerInfo[vsSeekerIdx].localId)] = rematchTrainerIdx;
+                //gSaveBlockWorldPtr->trainerRematches[VsSeekerConvertLocalIdToTableId(sVsSeeker->trainerInfo[vsSeekerIdx].localId)] = rematchTrainerIdx;
                 ShiftStillObjectEventCoords(&gObjectEvents[sVsSeeker->trainerInfo[vsSeekerIdx].objectEventId]);
                 StartTrainerObjectMovementScript(&sVsSeeker->trainerInfo[vsSeekerIdx], sMovementScript_TrainerRematch);
                 sVsSeeker->trainerIdxArray[sVsSeeker->numRematchableTrainers] = trainerIdx;
@@ -437,7 +436,7 @@ void ClearRematchMovementByTrainerId(void)
 {
     //s32 i;
     //u8 objEventId = 0;
-    //struct ObjectEventTemplate *objectEventTemplates = gSaveBlock1Ptr->objectEventTemplates;
+    //struct ObjectEventTemplate *objectEventTemplates = gSaveBlockWorldPtr->objectEventTemplates;
     //struct ObjectEvent *objectEvent;
 //
     //int vsSeekerDataIdx = TrainerIdToRematchTableId(gRematchTable, gTrainerBattleOpponent_A);
@@ -454,7 +453,7 @@ void ClearRematchMovementByTrainerId(void)
     //    || vsSeekerDataIdx != TrainerIdToRematchTableId(gRematchTable, GetTrainerFlagFromScript(objectEventTemplates[i].script)))
     //        continue;
 //
-    //    TryGetObjectEventIdByLocalIdAndMap(objectEventTemplates[i].localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId);
+    //    TryGetObjectEventIdByLocalIdAndMap(objectEventTemplates[i].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objEventId);
     //    objectEvent = &gObjectEvents[objEventId];
     //    GetRandomFaceDirectionMovementType(&objectEventTemplates[i]);
     //    TryOverrideTemplateCoordsForObjectEvent(objectEvent, sFaceDirectionMovementTypeByFacingDirection[objectEvent->facingDirection]);
@@ -651,8 +650,8 @@ static void ClearAllTrainerRematchStates(void)
     //if (!CheckBagHasItem(ITEM_VS_SEEKER, 1))
     //    return;
 //
-    //for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->trainerRematches); i++)
-    //    gSaveBlock1Ptr->trainerRematches[i] = 0;
+    //for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->trainerRematches); i++)
+    //    gSaveBlockWorldPtr->trainerRematches[i] = 0;
 }
 
 static bool8 IsTrainerVisibleOnScreen(struct VsSeekerTrainerInfo * trainerInfo)
@@ -692,7 +691,7 @@ static u32 UNUSED GetRematchableTrainerLocalId(void)
 static void StartTrainerObjectMovementScript(struct VsSeekerTrainerInfo * trainerInfo, const u8 * script)
 {
     UnfreezeObjectEvent(&gObjectEvents[trainerInfo->objectEventId]);
-    ScriptMovement_StartObjectMovementScript(trainerInfo->localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, script);
+    ScriptMovement_StartObjectMovementScript(trainerInfo->localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, script);
 }
 
 static u8 GetCurVsSeekerResponse(s32 vsSeekerIdx, u16 trainerIdx)
@@ -731,7 +730,7 @@ static void StartAllRespondantIdleMovements(void)
     //            if (ObjectEventIdIsSane(sVsSeeker->trainerInfo[j].objectEventId) == 1)
     //                SetTrainerMovementType(objectEvent, sVsSeeker->runningBehaviourEtcArray[i]);
     //            TryOverrideTemplateCoordsForObjectEvent(objectEvent, sVsSeeker->runningBehaviourEtcArray[i]);
-    //            gSaveBlock1Ptr->trainerRematches[VsSeekerConvertLocalIdToTableId(sVsSeeker->trainerInfo[j].localId)] = GetRematchTrainerIdFromTable(gRematchTable, sVsSeeker->trainerInfo[j].trainerIdx);
+    //            gSaveBlockWorldPtr->trainerRematches[VsSeekerConvertLocalIdToTableId(sVsSeeker->trainerInfo[j].localId)] = GetRematchTrainerIdFromTable(gRematchTable, sVsSeeker->trainerInfo[j].trainerIdx);
     //        }
     //    }
     //}

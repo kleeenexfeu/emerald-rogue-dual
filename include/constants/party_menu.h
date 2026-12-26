@@ -31,7 +31,6 @@
 #define PARTY_MENU_TYPE_UNION_ROOM_REGISTER       8  // trading board
 #define PARTY_MENU_TYPE_UNION_ROOM_TRADE          9  // trading board
 #define PARTY_MENU_TYPE_SPIN_TRADE                10 // Unused beta for Gen IV's Spin Trade
-#define PARTY_MENU_TYPE_MINIGAME                  11
 #define PARTY_MENU_TYPE_STORE_PYRAMID_HELD_ITEMS  12
 #define PARTY_MENU_TYPE_USE_NATURE_MINT           13
 
@@ -48,7 +47,6 @@
 #define PARTY_ACTION_SOFTBOILED         10
 #define PARTY_ACTION_CHOOSE_AND_CLOSE   11
 #define PARTY_ACTION_MOVE_TUTOR         12
-#define PARTY_ACTION_MINIGAME           13
 #define PARTY_ACTION_REUSABLE_ITEM      14  // Unused. The only reusable items are handled separately
 #define PARTY_ACTION_CHOOSE_RELEASE     PARTY_ACTION_REUSABLE_ITEM
 #define PARTY_ACTION_CHOOSE_FAINTED_MON 15
@@ -82,7 +80,6 @@
 #define PARTY_MSG_DO_WHAT_WITH_MAIL         25
 #define PARTY_MSG_ALREADY_HOLDING_ONE       26
 #define PARTY_MSG_WHICH_APPLIANCE           27
-#define PARTY_MSG_CHOOSE_SECOND_FUSION      28
 #define PARTY_MSG_WHICH_DEOXYS_FORM         29
 #define PARTY_MSG_NONE                      127
 

@@ -146,20 +146,20 @@ extern const u16 gTilesetPalettes_General02_Night[];
 
 u16 RogueToD_GetTime()
 {
-    return gRogueSaveBlock->timeOfDayMinutes;
+    return gRogueProgressPtr->timeOfDayMinutes;
 }
 
 void RogueToD_SetTime(u16 time)
 {
-    u16 prevMins = gRogueSaveBlock->timeOfDayMinutes;
-    gRogueSaveBlock->timeOfDayMinutes = time % CALC_TIME(24, 00);
+    u16 prevMins = gRogueProgressPtr->timeOfDayMinutes;
+    gRogueProgressPtr->timeOfDayMinutes = time % CALC_TIME(24, 00);
 
     //RogueHub_UpdateWeatherState
 
     // Just changed day
-    if(prevMins > gRogueSaveBlock->timeOfDayMinutes)
+    if(prevMins > gRogueProgressPtr->timeOfDayMinutes)
     {
-        RogueToD_SetSeasonCounter(gRogueSaveBlock->seasonCounter + 1);
+        RogueToD_SetSeasonCounter(gRogueProgressPtr->seasonCounter + 1);
 
         if(!Rogue_IsRunActive())
         {
@@ -167,7 +167,7 @@ void RogueToD_SetTime(u16 time)
             RogueHub_OnNewDayStarted();
         }
     }
-    else if(prevMins < CALC_TIME(12, 0) && gRogueSaveBlock->timeOfDayMinutes >= CALC_TIME(12, 0))
+    else if(prevMins < CALC_TIME(12, 0) && gRogueProgressPtr->timeOfDayMinutes >= CALC_TIME(12, 0))
     {
         // Each half day update the weather state
         if(!Rogue_IsRunActive())
@@ -179,7 +179,7 @@ void RogueToD_SetTime(u16 time)
 
 u8 RogueToD_GetSeason()
 {
-    u8 season = gRogueSaveBlock->seasonCounter / DAYS_PER_SEASON;
+    u8 season = gRogueProgressPtr->seasonCounter / DAYS_PER_SEASON;
     return min(season, SEASON_COUNT - 1);
 }
 
@@ -191,7 +191,7 @@ void RogueToD_SetSeason(u8 season)
 
 u8 RogueToD_GetSeasonCounter()
 {
-    return gRogueSaveBlock->seasonCounter;
+    return gRogueProgressPtr->seasonCounter;
 }
 
 u8 RogueToD_GetVisualSeason()
@@ -208,7 +208,7 @@ u8 RogueToD_GetVisualSeason()
 
 void RogueToD_SetSeasonCounter(u8 value)
 {
-    gRogueSaveBlock->seasonCounter = (value) % (DAYS_PER_SEASON * SEASON_COUNT);
+    gRogueProgressPtr->seasonCounter = (value) % (DAYS_PER_SEASON * SEASON_COUNT);
 }
 
 void RogueToD_SetTimePreset(u8 time, u8 season)
@@ -236,17 +236,17 @@ void RogueToD_SetTimePreset(u8 time, u8 season)
 
 u16 RogueToD_GetHours()
 {
-    return CALC_HOUR_FROM_TIME(gRogueSaveBlock->timeOfDayMinutes);
+    return CALC_HOUR_FROM_TIME(gRogueProgressPtr->timeOfDayMinutes);
 }
 
 u16 RogueToD_GetMinutes()
 {
-    return CALC_MINS_FROM_TIME(gRogueSaveBlock->timeOfDayMinutes);
+    return CALC_MINS_FROM_TIME(gRogueProgressPtr->timeOfDayMinutes);
 }
 
 void RogueToD_AddMinutes(u16 minutes)
 {
-    RogueToD_SetTime(gRogueSaveBlock->timeOfDayMinutes + minutes);
+    RogueToD_SetTime(gRogueProgressPtr->timeOfDayMinutes + minutes);
 }
 
 bool8 RogueToD_IsDawn()
@@ -413,7 +413,7 @@ bool8 RogueToD_ApplySeasonVisuals()
     }
 
 
-    return gSaveBlock2Ptr->seasonVisuals && gMapHeader.mapType != MAP_TYPE_INDOOR;
+    return gSaveBlockPlayerPtr->seasonVisuals && gMapHeader.mapType != MAP_TYPE_INDOOR;
 }
 
 bool8 RogueToD_ApplyTimeVisuals()
@@ -424,12 +424,12 @@ bool8 RogueToD_ApplyTimeVisuals()
         return FALSE;
     }
 
-    return gSaveBlock2Ptr->timeOfDayVisuals && gMapHeader.mapType != MAP_TYPE_INDOOR && !sTimeOfDay.timeVisualsTempDisabled;
+    return gSaveBlockPlayerPtr->timeOfDayVisuals && gMapHeader.mapType != MAP_TYPE_INDOOR && !sTimeOfDay.timeVisualsTempDisabled;
 }
 
 bool8 RogueToD_ApplyWeatherVisuals()
 {
-    return gSaveBlock2Ptr->weatherVisuals;
+    return gSaveBlockPlayerPtr->weatherVisuals;
 }
 
 void RogueToD_SetTempDisableTimeVisuals(bool8 state)
@@ -516,14 +516,14 @@ static void RecalculateToDDataIfRequired()
         sTimeOfDay.areCalcsValid = TRUE;
 
         // Check the bounds
-        if(gRogueSaveBlock->timeOfDayMinutes < sToDPaletteLookup[0].time)
+        if(gRogueProgressPtr->timeOfDayMinutes < sToDPaletteLookup[0].time)
         {
             sTimeOfDay.overworldColour = sToDPaletteLookup[0].overworldColour;
             sTimeOfDay.battleColour = sToDPaletteLookup[0].battleColour;
 
             sTimeOfDay.timeCode = sToDPaletteLookup[0].timeCode;
         }
-        else if(gRogueSaveBlock->timeOfDayMinutes >= sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].time)
+        else if(gRogueProgressPtr->timeOfDayMinutes >= sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].time)
         {
             sTimeOfDay.overworldColour = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].overworldColour;
             sTimeOfDay.battleColour = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].battleColour;
@@ -539,9 +539,9 @@ static void RecalculateToDDataIfRequired()
                 const struct ToDPalette* palA = &sToDPaletteLookup[i];
                 const struct ToDPalette* palB = &sToDPaletteLookup[i + 1];
 
-                if(gRogueSaveBlock->timeOfDayMinutes >= palA->time && gRogueSaveBlock->timeOfDayMinutes < palB->time)
+                if(gRogueProgressPtr->timeOfDayMinutes >= palA->time && gRogueProgressPtr->timeOfDayMinutes < palB->time)
                 {
-                    u16 t = ((gRogueSaveBlock->timeOfDayMinutes - palA->time) * 100) / (palB->time - palA->time);
+                    u16 t = ((gRogueProgressPtr->timeOfDayMinutes - palA->time) * 100) / (palB->time - palA->time);
                     sTimeOfDay.overworldColour = RGB_Lerp(palA->overworldColour, palB->overworldColour, t);
                     sTimeOfDay.battleColour = RGB_Lerp(palA->battleColour, palB->battleColour, t);
 

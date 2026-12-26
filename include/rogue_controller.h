@@ -13,9 +13,6 @@ enum
 struct MenuAction;
 struct MusicPlayerInfo;
 
-extern struct RogueSaveBlock* gRogueSaveBlock;
-extern EWRAM_DATA struct RogueRunData gRogueRun;
-
 #ifdef ROGUE_DEBUG
 extern EWRAM_DATA struct RogueDebugConfig gRogueDebug;
 #endif
@@ -144,6 +141,8 @@ bool8 Rogue_TryGetCachedObjectEventId(u32 localId, u8* eventObjectId);
 
 void Rogue_GetHotTrackingData(u16* count, u16* average, u16* min, u16* max);
 
+// Finalize all run catches before restoring the hub party and daycare.
+void Rogue_EndRun(void);
 void Rogue_OnLoadMap(void);
 bool8 Rogue_ShouldSkipReloadMapTileView();
 void Rogue_OnWarpIntoMap(void);

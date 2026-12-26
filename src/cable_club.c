@@ -18,7 +18,6 @@
 #include "overworld.h"
 #include "palette.h"
 #include "union_room.h"
-#include "mystery_gift.h"
 #include "script.h"
 #include "script_pokemon_util.h"
 #include "sound.h"
@@ -65,7 +64,6 @@ static void Task_StopLinkup(u8 taskId);
 static void Task_LinkupFailed(u8 taskId);
 static void Task_LinkupConnectionError(u8 taskId);
 static bool8 TryLinkTimeout(u8 taskId);
-static void Task_ValidateMixingGameLanguage(u8 taskId);
 static void Task_ReestablishLink(u8 taskId);
 static void Task_ReestablishLinkAwaitConnection(u8 taskId);
 static void Task_ReestablishLinkLeader(u8 taskId);
@@ -590,7 +588,7 @@ void TryBattleLinkup(void)
         break;
     case USING_BATTLE_TOWER:
         minPlayers = 2;
-        if (gSaveBlock2Ptr->frontier.lvlMode == FRONTIER_LVL_50)
+        if (gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_50)
             gLinkType = LINKTYPE_BATTLE_TOWER_50;
         else
             gLinkType = LINKTYPE_BATTLE_TOWER_OPEN;
@@ -612,92 +610,6 @@ void TryTradeLinkup(void)
     gLinkType = LINKTYPE_TRADE_SETUP;
     gBattleTypeFlags = 0;
     CreateLinkupTask(2, 2);
-}
-
-void TryRecordMixLinkup(void)
-{
-    gSpecialVar_Result = LINKUP_ONGOING;
-    gLinkType = LINKTYPE_RECORD_MIX_BEFORE;
-    gBattleTypeFlags = 0;
-    CreateLinkupTask(2, 4);
-}
-
-void ValidateMixingGameLanguage(void)
-{
-    u32 taskId = FindTaskIdByFunc(Task_ValidateMixingGameLanguage);
-
-    if (taskId == TASK_NONE)
-    {
-        taskId = CreateTask(Task_ValidateMixingGameLanguage, 80);
-        gTasks[taskId].tState = 0;
-    }
-}
-
-static void Task_ValidateMixingGameLanguage(u8 taskId)
-{
-    int playerCount;
-    int i;
-
-    switch (gTasks[taskId].tState)
-    {
-    case 0:
-        if (gSpecialVar_Result == LINKUP_SUCCESS)
-        {
-            bool32 mixingForeignGames = FALSE;
-            bool32 isEnglishRSLinked = FALSE;
-            bool32 isJapaneseEmeraldLinked = FALSE;
-
-            playerCount = GetLinkPlayerCount();
-            for (i = 0; i < playerCount; i++)
-            {
-                u32 version = (u8)gLinkPlayers[i].version;
-                u32 language = gLinkPlayers[i].language;
-
-                if (version == VERSION_RUBY || version == VERSION_SAPPHIRE)
-                {
-                    if (language == LANGUAGE_JAPANESE)
-                    {
-                        mixingForeignGames = TRUE;
-                        break;
-                    }
-                    else
-                    {
-                        isEnglishRSLinked = TRUE;
-                    }
-                }
-                else if (version == VERSION_EMERALD)
-                {
-                    if (language == LANGUAGE_JAPANESE)
-                    {
-                        isJapaneseEmeraldLinked = TRUE;
-                    }
-                }
-            }
-
-            if (isEnglishRSLinked && isJapaneseEmeraldLinked)
-            {
-                mixingForeignGames = TRUE;
-            }
-
-            if (mixingForeignGames)
-            {
-                gSpecialVar_Result = LINKUP_FOREIGN_GAME;
-                SetCloseLinkCallbackHandleJP();
-                gTasks[taskId].tState = 1;
-                return;
-            }
-        }
-        ScriptContext_Enable();
-        DestroyTask(taskId);
-        break;
-    case 1:
-        if (!gReceivedRemoteLinkPlayers)
-        {
-            ScriptContext_Enable();
-            DestroyTask(taskId);
-        }
-        break;
-    }
 }
 
 void TryBerryBlenderLinkup(void)
@@ -738,7 +650,7 @@ u8 CreateTask_ReestablishCableClubLink(void)
         gLinkType = LINKTYPE_MULTI_BATTLE;
         break;
     case USING_BATTLE_TOWER:
-        if (gSaveBlock2Ptr->frontier.lvlMode == FRONTIER_LVL_50)
+        if (gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_50)
             gLinkType = LINKTYPE_BATTLE_TOWER_50;
         else
             gLinkType = LINKTYPE_BATTLE_TOWER_OPEN;
@@ -998,19 +910,6 @@ void CB2_ReturnFromCableClubBattle(void)
     if (gSpecialVar_0x8004 == USING_SINGLE_BATTLE || gSpecialVar_0x8004 == USING_DOUBLE_BATTLE)
     {
         UpdatePlayerLinkBattleRecords(gLocalLinkPlayerId ^ 1);
-        if (gWirelessCommType)
-        {
-            switch (gBattleOutcome)
-            {
-            case B_OUTCOME_WON:
-                MysteryGift_TryIncrementStat(CARD_STAT_BATTLES_WON, gLinkPlayers[GetMultiplayerId() ^ 1].trainerId);
-                break;
-            case B_OUTCOME_LOST:
-            case B_OUTCOME_FORFEITED:
-                MysteryGift_TryIncrementStat(CARD_STAT_BATTLES_LOST, gLinkPlayers[GetMultiplayerId() ^ 1].trainerId);
-                break;
-            }
-        }
     }
 
     if (InUnionRoom() == TRUE)
@@ -1207,17 +1106,17 @@ void Script_ShowTrainerCard(void)
 // These are here because I'm lazy, no other reason :)
 void Script_ChangePlayerGender(void)
 {
-    //gSaveBlock2Ptr->playerGender = gSpecialVar_0x8006;
+    //gSaveBlockPlayerPtr->playerGender = gSpecialVar_0x8006;
 }
 
 void Script_ChangePlayerStyle0(void)
 {
-    //gSaveBlock2Ptr->playerStyle0 = gSpecialVar_0x8006;
+    //gSaveBlockPlayerPtr->playerStyle0 = gSpecialVar_0x8006;
 }
 
 void Script_ChangePlayerStyle1(void)
 {
-    //gSaveBlock2Ptr->playerStyle1 = gSpecialVar_0x8006;
+    //gSaveBlockPlayerPtr->playerStyle1 = gSpecialVar_0x8006;
 }
 
 // Returns FALSE if the player has no stars. Returns TRUE otherwise, and puts the name of the

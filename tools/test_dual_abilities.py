@@ -139,13 +139,15 @@ def init():
     for n, a in [
         ("gBattleStruct", 0x2001000),
         ("gBattleResources", 0x2004000),
-        ("gRogueSaveBlock", 0x2009000),
-        ("gSaveBlock1Ptr", 0x200E000),
-        ("gSaveBlock2Ptr", 0x2014000),
+        ("gSaveBlockPcPtr", sym["gSaveBlockPc"]),
+        ("gSaveBlockWorldPtr", 0x200E000),
+        ("gSaveBlockPlayerPtr", 0x2014000),
     ]:
         w(n, a, 4)
-    for i in range(1, 9):
-        w(0x2004000 + i * 4, 0x2006000 + 0x400 * i, 4)
+    call("SaveBlockRogue_UpdatePointers")
+    # BattleResources starts with flags now. The old base pointer is gone.
+    for i in range(8):
+        w(0x2004000 + i * 4, 0x2006400 + 0x400 * i, 4)
     w("gBattlersCount", 2)
     w("gBattlerTarget", 1)
     for a in ("gBattlerPositions", "gBattlerByTurnOrder"):
@@ -288,11 +290,11 @@ if __name__ == "__main__":
     assert call("UnlockMonInnate", p, A("TOUGH_CLAWS")) == 1
     assert call("UnlockMonInnate", p, A("TOUGH_CLAWS")) == 0
     assert call("GetMonData2", p, 79) == A("TOUGH_CLAWS")
-    w(p + 10, A("BEAST_BOOST") + 3, 2)
+    w(p + 20, (r(p + 20, 4) & ~511) | A("BEAST_BOOST"), 4)
     assert call("GetMonData2", p, 78) == A("BEAST_BOOST") and call(
         "GetMonData2", p, 79
     ) == A("TOUGH_CLAWS")
-    w(p + 10, A("TOUGH_CLAWS") + 3, 2)
+    w(p + 20, (r(p + 20, 4) & ~511) | A("TOUGH_CLAWS"), 4)
     assert call("GetMonData2", p, 79) == 0
     print("custom primary and duplicate summary passed")
 
@@ -509,10 +511,17 @@ def test_innate_patch():
     def state(a=p):
         return tuple(get(k, a) for k in (78, 79, 82, 83))
 
+    # Dynamic OT carries three permanent moves. Only the second word
+    # distinguishes an ability override from a locked innate override.
+    old = 0xC0000000 | 57 | (85 << 10) | (33 << 20)
+    new = old + 1
+    overrides = {old: A("TECHNICIAN"), new: (A("TECHNICIAN") << 9) | (1 << 26)}
+
     def make(sp="VOLCARONA", ot=0, a=p):
-        U.mem_write(a, bytes(80))
+        U.mem_write(a, bytes(72))
         setv(8, S(sp), a)
         setv(1, ot, a)
+        w(a + 20, overrides.get(ot, 0), 4)
         U.mem_write(a + 50, b"\xbb\xbc\xbd\xff")
 
     def unlock(a=p):
@@ -538,7 +547,7 @@ def test_innate_patch():
     assert not call("GetSetPokedexSpeciesFlag", S("PIKIN_MEGA"), 0)
     print("Kyurem-C level 84 moves, innate, shiny Safari round trip and dex flags OK")
 
-    # Inject unsafe IDs at each boundary, including the four nibbles of
+    # Inject unsafe IDs at each boundary, including the 9-bit trait of
     # an already unlocked save and the two bytes of a live battle slot.
     replacements = {
         A("TRACE"): A("ILLUMINATE"),
@@ -566,7 +575,7 @@ def test_innate_patch():
         assert unlock() and state()[1:] == (safe, safe, 1)
         for k in range(4):
             setv(10 + k, 100 + k)
-            w(p + 16 + 2 * k, (100 + k) | (((raw >> (4 * k)) & 15) << 12), 2)
+        w(p + 20, raw << 9, 4)
         assert state()[1:] == (safe, safe, 1)
         assert [get(10 + k) for k in range(4)] == list(range(100, 104))
         call("CopyMonAbilityAndTypesToBattleMon", 0)
@@ -574,7 +583,7 @@ def test_innate_patch():
         w("gBattleMons", raw, 2, 70)
         assert call("GetBattlerInnate", 0) == safe
         assert not call("IsNeutralizingGasOnField")
-        w(p + 10, raw + 3, 2)
+        setv(75, raw)
         assert get(78) == raw
     print(
         "All 9 forbidden innates redirected, remaining IDs, locks and primary abilities preserved"
@@ -596,7 +605,7 @@ def test_innate_patch():
         assert get(k) == k + 1 and get(79) == 312
     call("CopyMonAbilityAndTypesToBattleMon", 0)
     assert call("GetBattlerInnate", 0) == 312
-    U.mem_write(e, bytes(U.mem_read(p, 68)))
+    U.mem_write(e, bytes(U.mem_read(p, 60)))
     assert state(e) == state()
     call("CopyMonAbilityAndTypesToBattleMon", 1)
     assert call("GetBattlerInnate", 1) == 312
@@ -613,33 +622,22 @@ def test_innate_patch():
         if flag:
             assert unlock()
         call("RogueSafari_CopyToSafariMon", p, pc)
-        assert r(pc + 7) & 64 == flag * 64
+        assert r(pc + 6) & 128 == flag * 128
         make(a=e)
         call("RogueSafari_CopyFromSafariMon", pc, e)
         assert state() == state(e)
     print("Safari OK")
-    tidx = next(
-        i + 1
-        for i in range(63)
-        if r("sDynamicCustomMonAbilities", 2, 2 * i) == A("TECHNICIAN")
-    )
-    old = 0xC0000000 | (tidx << 24) | (75 << 16) | 0x0201
-    new = old | 0x800000
     for idx in range(1, 64):
         pool_id = r("sDynamicCustomMonAbilities", 2, 2 * (idx - 1))
         for flag in (0, 1):
-            id = 0xC0000000 | (idx << 24) | (75 << 16) | 0x0201 | (flag << 23)
-            assert call("RogueGift_GetCustomMonMoveCount", id) == 3
-            assert call("RogueGift_GetCustomMonMove", id, 2) == r(
-                "sDynamicCustomMonMoves", 2, 148
-            )
-            assert call("RogueGift_GetCustomMonInnate", id) == (
-                replacements.get(pool_id, pool_id) if flag else 0
-            )
-            assert call("RogueGift_GetCustomMonAbilityCount", id) == (0 if flag else 3)
-            assert call("RogueGift_GetCustomMonRarity", id) == call(
-                "RogueGift_GetCustomMonRarity", old
-            )
+            make("SALAMENCE", old)
+            w(p + 20, (pool_id << 9) | (1 << 26) if flag else pool_id, 4)
+            assert call("RogueGift_GetCustomMonMoveCount", old) == 3
+            assert call("RogueGift_GetCustomMonMove", old, 2) == 33
+            if flag:
+                assert get(82) == (replacements.get(pool_id, pool_id) or call("GetSpeciesInnate", S("SALAMENCE")))
+            else:
+                assert get(75) == pool_id
     make("SALAMENCE", old)
     print("old unique", state())
     assert get(78) == A("TECHNICIAN") and get(79) == 0
@@ -654,7 +652,7 @@ def test_innate_patch():
     # Exercise real serialization, move editing and both kinds of generated unique.
     init()
     for i in range(6):
-        a = p + i * 80
+        a = p + i * 72
         make(a=a)
         for k in range(10, 14):
             setv(k, k + i, a)
@@ -663,13 +661,13 @@ def test_innate_patch():
         for k in range(31, 37):
             setv(k, 31, a)
     w("gPlayerPartyCount", 6)
-    orig = bytes(U.mem_read(p, 480))
+    orig = bytes(U.mem_read(p, 432))
     call("SavePlayerParty")
-    U.mem_write(p, bytes(480))
+    U.mem_write(p, bytes(432))
     call("LoadPlayerParty")
-    assert bytes(U.mem_read(p, 480)) == orig
+    assert bytes(U.mem_read(p, 432)) == orig
     for i in range(6):
-        a = p + i * 80
+        a = p + i * 72
         assert get(79, a) == 312 * (i % 2)
         call("BoxMonToMon", a, e)
         assert state(e) == state(a)
@@ -680,24 +678,24 @@ def test_innate_patch():
     )
     init()
     for rare in range(3):
-        counts = [0, 0]
-        for i in range(30):
-            uid = call("RogueGift_CreateDynamicMonId", rare, S("SALAMENCE"))
-            assert call("RogueGift_GetCustomMonRarity", uid) == rare
+        kinds = set()
+        for i in range(90):
+            uid = call("RogueGift_CreateDynamicMonId", rare, S("SALAMENCE"), pc)
+            traits = r(pc, 4)
+            assert (traits >> 27) & 3 == rare
             assert call("RogueGift_GetCustomMonMoveCount", uid) == [2, 1, 3][rare]
-            extra = call("RogueGift_GetCustomMonInnate", uid)
-            primary = call("RogueGift_GetCustomMonAbilityCount", uid)
-            assert bool(extra) + bool(primary) == int(rare != 0)
-            counts[int(bool(extra))] += 1
+            extra = (traits >> 9) & 511
+            primary = traits & 511
+            assert bool(extra) == bool(traits & (1 << 26))
+            kinds.add((bool(primary), bool(extra)))
             if extra:
-                assert extra not in [call("GetSpeciesInnate", S("SALAMENCE"))] + [
+                assert extra not in [primary, call("GetSpeciesInnate", S("SALAMENCE"))] + [
                     call("GetAbilityBySpecies", S("SALAMENCE"), i, 0) for i in range(3)
                 ]
-        print("rolls", rare, counts)
-        assert not rare or min(counts) > 0
-    for flag in (0, 1):
-        uid = 0xC0000000 | (37 << 24) | (75 << 16) | 0x0201 | (flag << 23)
-        call("RogueGift_CreateMon", uid, p, S("SALAMENCE"), 50, 31)
+        assert kinds == [{(False, False)}, {(True, False), (False, True)},
+                         {(True, False), (False, True), (True, True)}][rare]
+    for flag, uid in enumerate((old, new)):
+        call("RogueGift_CreateWithTraits", uid, overrides[uid], p, S("SALAMENCE"), 50, 31)
         print("generated unique", flag, state(), hex(get(1)))
         assert get(1) == uid and get(79) == get(83) == 0
         assert get(82 if flag else 78) == A("TECHNICIAN")
@@ -772,7 +770,7 @@ def test_innate_patch():
     init()
     make()
     pack(37, 2)
-    w(p + 10, A("MEGA_SOL") + 3, 2)
+    setv(75, A("MEGA_SOL"))
     assert (
         usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
         and not get(83)
@@ -795,17 +793,17 @@ def test_innate_patch():
         usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
         and call("GetItemCountInBag", 37) == 1
     )
-    make(a=p + 80)
-    setv(37, 1, p + 80)
+    make(a=p + 72)
+    setv(37, 1, p + 72)
     assert (
         usepatch(0, 1) == sym["Task_ClosePartyMenuAfterText"]
-        and get(79, p + 80) == 0
+        and get(79, p + 72) == 0
         and call("GetItemCountInBag", 37) == 1
     )
-    make("SALAMENCE", new, p + 80)
+    make("SALAMENCE", new, p + 72)
     assert (
         usepatch(0, 1) == sym["Task_ClosePartyMenu"]
-        and get(79, p + 80) == A("TECHNICIAN")
+        and get(79, p + 72) == A("TECHNICIAN")
         and call("GetItemCountInBag", 37) == 0
     )
     assert get(79) == 312
@@ -840,12 +838,12 @@ def test_innate_patch():
         nonlocal badges
         badges = n
         for i in range(3):
-            make(a=e + i * 80)
+            make(a=e + i * 72)
         w("sTrainerTemp", dyn)
         w("sTrainerTemp", tera, 1, 1)
-        w("gRogueRun", seed, 2, 0x46C)
+        w("gRogueRun", seed, 2, 0x454)
         call("TryUnlockTrainerAce", trindex(flag), e, 3)
-        return [i for i in range(3) if get(79, e + i * 80)]
+        return [i for i in range(3) if get(79, e + i * 72)]
 
     assert (
         ace(1, 0) == [2]
@@ -943,7 +941,8 @@ def test_innate_patch():
     for ot, key in [(new, "sText_UniqueMonInnate"), (old, "sText_UniqueMonAbility")]:
         a = call("RogueGift_GetDynamicUniqueMon", 0)
         w(a, ot, 4)
-        w(a + 4, S("SALAMENCE"), 2)
+        w(a + 4, overrides[ot], 4)
+        w(a + 8, S("SALAMENCE") | (32 << 11), 4)
         printed.clear()
         call("PrintUniqueMonInfoToWindow", 1)
         assert len(printed) == 5 and printed[1].startswith(
@@ -956,7 +955,7 @@ def test_innate_patch():
     print("unique window both labels, names and three moves OK")
 
     # Both the game and Rogue difficulty editor have a task with this name.
-    # Choose the game menu using its All Innates drawing routine as the anchor.
+    # Choose the game menu using its On/Off drawing routine as the anchor.
     menu_name = "Task_OptionMenuProcessInput"
     sym[menu_name] = min(
         (
@@ -964,7 +963,7 @@ def test_innate_patch():
             for line in run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
             if line.endswith(" " + menu_name)
         ),
-        key=lambda addr: abs(addr - sym["AllInnates_DrawChoices"]),
+        key=lambda addr: abs(addr - sym["OnOff_DrawChoices"]),
     )
     hook("SetGpuReg", lambda: 0)
     U.ctl_flush_tb()
@@ -972,15 +971,15 @@ def test_innate_patch():
     running = 0
     make()
     make("SALAMENCE", new, e)
-    make("CHARMANDER", 0, p + 80)
-    assert unlock(p + 80)
-    saved = get(79, p + 80)
-    assert saved and get(83, p + 80)
+    make("CHARMANDER", 0, p + 72)
+    assert unlock(p + 72)
+    saved = get(79, p + 72)
+    assert saved and get(83, p + 72)
     pack(37, 1)
-    sb2 = r("gSaveBlock2Ptr", 4)
+    sb2 = r("gSaveBlockPlayerPtr", 4)
     before = bytes(U.mem_read(sb2, 64))
-    party = bytes(U.mem_read(p, 480))
-    enemy = bytes(U.mem_read(e, 480))
+    party = bytes(U.mem_read(p, 432))
+    enemy = bytes(U.mem_read(e, 432))
     assert not get(79) and not get(79, e)
 
     def press(key):
@@ -993,15 +992,37 @@ def test_innate_patch():
         return bytes(U.mem_read(sym[name], 32)).split(b"\xff")[0]
 
     def select_toggle():
+        # Cheats is the fifth category. Back returns to the previous selection.
+        for _ in range(4 - r("gTasks", 2, 4 * 40 + 8)):
+            press(128)
         printed.clear()
         press(1)
-        assert text_at("sText_AllInnates") in printed, printed
-        for _ in range(3):
-            press(128)
-        assert r("gTasks", 2, 4 * 40 + 8) == 3
+        for label in ("sText_AllInnates", "sText_AlwaysCatch", "sText_KeepFainted"):
+            assert text_at(label) in printed, printed
+        assert r("gTasks", 2, 4 * 40 + 8) == 0
 
     select_toggle()
     assert text_at("gText_BattleSceneOff") in printed
+    press(128)
+    assert r("gTasks", 2, 4 * 40 + 8) == 1
+    press(16)
+    assert printed[-1] == text_at("gText_BattleSceneOn")
+    catch_on = bytes(U.mem_read(sb2, 64))
+    assert sum((a ^ b).bit_count() for a, b in zip(before, catch_on)) == 1
+    assert not get(79) and not get(79, e)
+    press(32)
+    assert printed[-1] == text_at("gText_BattleSceneOff")
+    assert bytes(U.mem_read(sb2, 64)) == before
+    press(128)
+    press(16)
+    keep_on = bytes(U.mem_read(sb2, 64))
+    assert sum((a ^ b).bit_count() for a, b in zip(before, keep_on)) == 1
+    assert keep_on != catch_on
+    press(32)
+    assert bytes(U.mem_read(sb2, 64)) == before
+    press(64)
+    press(64)
+    print("100% Catch and Keep Fainted independent On/Off input OK")
     press(16)
     assert printed[-1] == text_at("gText_BattleSceneOn")
     on = bytes(U.mem_read(sb2, 64))
@@ -1009,7 +1030,7 @@ def test_innate_patch():
     press(2)
     assert state()[1:] == (312, 312, 0)
     assert state(e)[1:] == (A("TECHNICIAN"), A("TECHNICIAN"), 0)
-    assert get(79, p + 80) == saved and get(83, p + 80)
+    assert get(79, p + 72) == saved and get(83, p + 72)
     assert not call("GetInnateToUnlock", p) and not unlock()
     assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
     assert call("GetItemCountInBag", 37) == 1
@@ -1017,8 +1038,8 @@ def test_innate_patch():
         call("CopyMonAbilityAndTypesToBattleMon", slot)
         assert call("GetBattlerInnate", slot) == ab
     call("RogueSafari_CopyToSafariMon", p, pc + 400)
-    assert not (r(pc + 407) & 64)
-    assert bytes(U.mem_read(p, 480)) == party and bytes(U.mem_read(e, 480)) == enemy
+    assert not (r(pc + 406) & 128)
+    assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
     setv(37, 1)
     assert get(79) == 0
     setv(37, 0)
@@ -1034,9 +1055,12 @@ def test_innate_patch():
     call("SetDefaultFontsPointer")
     assert call("GetStringWidth", 1, sym["sText_InnateGlobal"], 0) <= 40
     assert call("GetStringWidth", 1, sym["sText_AllInnates"], 0) <= 116
+    assert call("GetStringWidth", 1, sym["sText_AlwaysCatch"], 0) <= 116
+    assert call("GetStringWidth", 1, sym["sText_KeepFainted"], 0) <= 116
     unique = call("RogueGift_GetDynamicUniqueMon", 0)
     w(unique, new, 4)
-    w(unique + 4, S("SALAMENCE"), 2)
+    w(unique + 4, overrides[new], 4)
+    w(unique + 8, S("SALAMENCE") | (32 << 11), 4)
     printed.clear()
     call("PrintUniqueMonInfoToWindow", 1)
     assert printed[1].startswith(
@@ -1048,8 +1072,8 @@ def test_innate_patch():
     assert printed[-1] == text_at("gText_BattleSceneOff")
     assert bytes(U.mem_read(sb2, 64)) == before
     assert state()[1:] == (0, 312, 0) and not get(79, e)
-    assert get(79, p + 80) == saved and get(83, p + 80)
-    assert bytes(U.mem_read(p, 480)) == party and bytes(U.mem_read(e, 480)) == enemy
+    assert get(79, p + 72) == saved and get(83, p + 72)
+    assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
     assert call("GetInnateToUnlock", p) == 312
     for slot in (0, 1):
         call("CopyMonAbilityAndTypesToBattleMon", slot)

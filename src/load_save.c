@@ -1,6 +1,5 @@
 #include "global.h"
 #include "malloc.h"
-#include "berry_powder.h"
 #include "item.h"
 #include "load_save.h"
 #include "main.h"
@@ -24,23 +23,23 @@ static void ApplyNewEncryptionKeyToAllEncryptedData(u32 encryptionKey);
 struct LoadedSaveData
 {
     struct ItemSlot items[BAG_ITEM_CAPACITY];
-    struct Mail mail[MAIL_COUNT];
 };
 
-// EWRAM DATA
-EWRAM_DATA struct SaveBlock2 gSaveBlock2 = {0};    // Directly use SaveBlock2
-EWRAM_DATA struct SaveBlock1 gSaveBlock1 = {0};    // Directly use SaveBlock1
-EWRAM_DATA struct PokemonStorage gPokemonStorage = {0};  // Directly use PokemonStorage
+// One allocation per save region. PC and Rogue data never alias each other.
+EWRAM_DATA struct SaveBlockPlayer gSaveBlockPlayer = {0};
+EWRAM_DATA struct SaveBlockWorld gSaveBlockWorld = {0};
+EWRAM_DATA struct SaveBlockPc gSaveBlockPc = {0};
+EWRAM_DATA struct SaveBlockRogue gSaveBlockRogue = {0};
 
 EWRAM_DATA struct LoadedSaveData gLoadedSaveData = {0};
 EWRAM_DATA u32 gLastEncryptionKey = 0;
 
 // IWRAM common
 bool32 gFlashMemoryPresent;
-struct SaveBlock1 *gSaveBlock1Ptr;
-struct SaveBlock2 *gSaveBlock2Ptr;
-struct PokemonStorage *gPokemonStoragePtr;
-struct RogueSaveBlock *gRogueSaveBlock;
+struct SaveBlockWorld *gSaveBlockWorldPtr;
+struct SaveBlockPlayer *gSaveBlockPlayerPtr;
+struct SaveBlockPc *gSaveBlockPcPtr;
+struct RogueProgress *gRogueProgressPtr;
 
 // code
 void CheckForFlashMemory(void)
@@ -56,27 +55,28 @@ void CheckForFlashMemory(void)
     }
 }
 
-void ClearSav2(void)
+void ClearSaveBlockPlayer(void)
 {
-    CpuFill16(0, &gSaveBlock2, sizeof(struct SaveBlock2));
+    CpuFill16(0, &gSaveBlockPlayer, sizeof(struct SaveBlockPlayer));
 }
 
-void ClearSav1(void)
+void ClearSaveBlockWorld(void)
 {
-    CpuFill16(0, &gSaveBlock1, sizeof(struct SaveBlock1));
+    CpuFill16(0, &gSaveBlockWorld, sizeof(struct SaveBlockWorld));
 }
 
-// Save blocks have fixed addresses. Keep the offset parameter for existing callers.
-void SetSaveBlocksPointers(u16 offset)
+// Fixed EWRAM addresses. Keep pointer indirection for the Assistant interface.
+void InitSavePointers(void)
 {
-    gSaveBlock2Ptr = &gSaveBlock2;
-    gSaveBlock1Ptr = &gSaveBlock1;
-    gPokemonStoragePtr = &gPokemonStorage;
+    gSaveBlockPlayerPtr = &gSaveBlockPlayer;
+    gSaveBlockWorldPtr = &gSaveBlockWorld;
+    gSaveBlockPcPtr = &gSaveBlockPc;
+    SaveBlockRogue_UpdatePointers();
 
     SetDecorationInventoriesPointers();
 }
 
-void MoveSaveBlocks_ResetHeap(void)
+void ResetHeapAndRefreshSavePointers(void)
 {
     void *vblankCB, *hblankCB;
     u32 encryptionKey;
@@ -89,7 +89,7 @@ void MoveSaveBlocks_ResetHeap(void)
     gTrainerHillVBlankCounter = NULL;
 
     UpdateBagItemsPointers();
-    RogueSave_UpdatePointers();
+    SaveBlockRogue_UpdatePointers();
 
     InitHeap(gHeap, HEAP_SIZE);
 
@@ -99,53 +99,53 @@ void MoveSaveBlocks_ResetHeap(void)
 
     encryptionKey = 0; // This fork keeps the save data unencrypted.
     ApplyNewEncryptionKeyToAllEncryptedData(encryptionKey);
-    gSaveBlock2Ptr->encryptionKey = encryptionKey;
+    gSaveBlockPlayerPtr->encryptionKey = encryptionKey;
 }
 
 u32 UseContinueGameWarp(void)
 {
-    return gSaveBlock2Ptr->specialSaveWarpFlags & CONTINUE_GAME_WARP;
+    return gSaveBlockPlayerPtr->specialSaveWarpFlags & CONTINUE_GAME_WARP;
 }
 
 void ClearContinueGameWarpStatus(void)
 {
-    gSaveBlock2Ptr->specialSaveWarpFlags &= ~CONTINUE_GAME_WARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~CONTINUE_GAME_WARP;
 }
 
 void SetContinueGameWarpStatus(void)
 {
-    gSaveBlock2Ptr->specialSaveWarpFlags |= CONTINUE_GAME_WARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags |= CONTINUE_GAME_WARP;
 }
 
 void SetContinueGameWarpStatusToDynamicWarp(void)
 {
     SetContinueGameWarpToDynamicWarp(0);
-    gSaveBlock2Ptr->specialSaveWarpFlags |= CONTINUE_GAME_WARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags |= CONTINUE_GAME_WARP;
 }
 
 void ClearContinueGameWarpStatus2(void)
 {
-    gSaveBlock2Ptr->specialSaveWarpFlags &= ~CONTINUE_GAME_WARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~CONTINUE_GAME_WARP;
 }
 
 void SavePlayerParty(void)
 {
     int i;
 
-    gSaveBlock1Ptr->playerPartyCount = gPlayerPartyCount;
+    gSaveBlockWorldPtr->playerPartyCount = gPlayerPartyCount;
 
     for (i = 0; i < PARTY_SIZE; i++)
-        gSaveBlock1Ptr->playerParty[i] = gPlayerParty[i];
+        gSaveBlockWorldPtr->playerParty[i] = gPlayerParty[i];
 }
 
 void LoadPlayerParty(void)
 {
     int i;
 
-    gPlayerPartyCount = gSaveBlock1Ptr->playerPartyCount;
+    gPlayerPartyCount = gSaveBlockWorldPtr->playerPartyCount;
 
     for (i = 0; i < PARTY_SIZE; i++)
-        gPlayerParty[i] = gSaveBlock1Ptr->playerParty[i];
+        gPlayerParty[i] = gSaveBlockWorldPtr->playerParty[i];
 }
 
 void SaveObjectEvents(void)
@@ -154,10 +154,10 @@ void SaveObjectEvents(void)
 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
-        gSaveBlock1Ptr->objectEvents[i] = gObjectEvents[i];
+        gSaveBlockWorldPtr->objectEvents[i] = gObjectEvents[i];
 
-        if(Rogue_IsObjectEventExcludedFromSave(&gSaveBlock1Ptr->objectEvents[i]))
-            gSaveBlock1Ptr->objectEvents[i].active = FALSE;
+        if(Rogue_IsObjectEventExcludedFromSave(&gSaveBlockWorldPtr->objectEvents[i]))
+            gSaveBlockWorldPtr->objectEvents[i].active = FALSE;
     }
 }
 
@@ -167,7 +167,7 @@ void LoadObjectEvents(void)
 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
-        gObjectEvents[i] = gSaveBlock1Ptr->objectEvents[i];
+        gObjectEvents[i] = gSaveBlockWorldPtr->objectEvents[i];
 
         if(Rogue_IsObjectEventExcludedFromSave(&gObjectEvents[i]))
             gObjectEvents[i].active = FALSE;
@@ -192,13 +192,11 @@ void LoadPlayerBag(void)
 
     // load bag items.
     for (i = 0; i < BAG_ITEM_CAPACITY; i++)
-        gLoadedSaveData.items[i] = gSaveBlock1Ptr->bagPockets[i];
+        gLoadedSaveData.items[i] = gSaveBlockWorldPtr->bagPockets[i];
 
-    // load mail.
-    for (i = 0; i < MAIL_COUNT; i++)
-        gLoadedSaveData.mail[i] = gSaveBlock1Ptr->mail[i];
 
-    gLastEncryptionKey = gSaveBlock2Ptr->encryptionKey;
+
+    gLastEncryptionKey = gSaveBlockPlayerPtr->encryptionKey;
 }
 
 void SavePlayerBag(void)
@@ -208,27 +206,25 @@ void SavePlayerBag(void)
 
     // save player items.
     for (i = 0; i < BAG_ITEM_CAPACITY; i++)
-        gSaveBlock1Ptr->bagPockets[i] = gLoadedSaveData.items[i];
+        gSaveBlockWorldPtr->bagPockets[i] = gLoadedSaveData.items[i];
 
-    // save mail.
-    for (i = 0; i < MAIL_COUNT; i++)
-        gSaveBlock1Ptr->mail[i] = gLoadedSaveData.mail[i];
 
-    encryptionKeyBackup = gSaveBlock2Ptr->encryptionKey;
-    gSaveBlock2Ptr->encryptionKey = gLastEncryptionKey;
+
+    encryptionKeyBackup = gSaveBlockPlayerPtr->encryptionKey;
+    gSaveBlockPlayerPtr->encryptionKey = gLastEncryptionKey;
     ApplyNewEncryptionKeyToBagItems(encryptionKeyBackup);
-    gSaveBlock2Ptr->encryptionKey = encryptionKeyBackup; // updated twice?
+    gSaveBlockPlayerPtr->encryptionKey = encryptionKeyBackup; // updated twice?
 }
 
 void ApplyNewEncryptionKeyToHword(u16 *hWord, u32 newKey)
 {
-    *hWord ^= gSaveBlock2Ptr->encryptionKey;
+    *hWord ^= gSaveBlockPlayerPtr->encryptionKey;
     *hWord ^= newKey;
 }
 
 void ApplyNewEncryptionKeyToWord(u32 *word, u32 newKey)
 {
-    *word ^= gSaveBlock2Ptr->encryptionKey;
+    *word ^= gSaveBlockPlayerPtr->encryptionKey;
     *word ^= newKey;
 }
 
@@ -236,7 +232,6 @@ static void ApplyNewEncryptionKeyToAllEncryptedData(u32 encryptionKey)
 {
     ApplyNewEncryptionKeyToGameStats(encryptionKey);
     ApplyNewEncryptionKeyToBagItems_(encryptionKey);
-    ApplyNewEncryptionKeyToBerryPowder(encryptionKey);
-    ApplyNewEncryptionKeyToWord(&gSaveBlock1Ptr->money, encryptionKey);
-    //ApplyNewEncryptionKeyToHword(&gSaveBlock1Ptr->coins, encryptionKey);
+    ApplyNewEncryptionKeyToWord(&gSaveBlockWorldPtr->money, encryptionKey);
+    //ApplyNewEncryptionKeyToHword(&gSaveBlockWorldPtr->coins, encryptionKey);
 }

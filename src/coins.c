@@ -40,12 +40,12 @@ void HideCoinsWindow(void)
 
 u16 GetCoins(void)
 {
-    return 0;//gSaveBlock1Ptr->coins ^ gSaveBlock2Ptr->encryptionKey;
+    return 0;//gSaveBlockWorldPtr->coins ^ gSaveBlockPlayerPtr->encryptionKey;
 }
 
 void SetCoins(u16 coinAmount)
 {
-    //gSaveBlock1Ptr->coins = coinAmount ^ gSaveBlock2Ptr->encryptionKey;
+    //gSaveBlockWorldPtr->coins = coinAmount ^ gSaveBlockPlayerPtr->encryptionKey;
 }
 
 bool8 AddCoins(u16 toAdd)

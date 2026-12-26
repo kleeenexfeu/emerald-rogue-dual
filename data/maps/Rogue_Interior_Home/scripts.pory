@@ -5,7 +5,7 @@ mapscripts Rogue_Interior_Home_MapScripts
 
 script Rogue_Interior_Home_OnResume
 {
-    setstepcallback(STEP_CB_SECRET_BASE)
+    setstepcallback(STEP_CB_ROGUE_HOME)
 }
 
 script Rogue_Interior_Home_TurnOnPC

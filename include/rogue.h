@@ -1,26 +1,15 @@
 #ifndef GUARD_ROGUE_H
 #define GUARD_ROGUE_H
 
-// Extra data for pokemon in party
-struct RoguePartyMon
-{
-    bool8 hasPendingEvo : 1;
-    u8 lastPopupLevel : 7;
+#include "pokemon_types.h"
 
-    bool8 isSafariIllegal : 1;
-    u8 pad0 : 7;
-
-    u8 pad1[2];
-};
-
-STATIC_ASSERT(sizeof(struct RoguePartyMon) == 4, SizeOfRoguePartyMon);
-
-// Minimal version of mon info to allow easy tracking for safari area
-// Split into 32bit blocks
+// A Safari encounter returns at starter level with fresh moves and no
+// equipment. Keep the individual and its permanent unlocks together. There
+// is no second pool whose exhaustion can evict unrelated custom catches.
 struct RogueSafariMon
 {
     u32 species     : 11;
-    u32 nature      : 5; // 24 natures
+    u32 nature      : 5;
     u32 hpIV        : 5;
     u32 attackIV    : 5;
     u32 defenseIV   : 5;
@@ -29,20 +18,24 @@ struct RogueSafariMon
     u32 speedIV     : 5;
     u32 spAttackIV  : 5;
     u32 spDefenseIV : 5;
-    u32 pokeball    : 5; // 31 balls for EX
-    u32 abilityNum  : 9; // technically only needs to be 1 for Vanilla
-    u32 genderFlag  : 1;
-    u32 innateActive: 1;
-    u32 unused0     : 1;
-    
-    // Adding this makes it jump from 8 bytes per mon to 20
+    u32 pokeball    : 5;
+    u32 abilityNum  : 2;
+    u32 gigantamaxFactor : 1;
+    u32 innateActive : 1;
+    u32 genderFlag  : 3;
+    u32 markings    : 4;
+    u32 reserved    : 1;
+
     u8 nickname[POKEMON_NAME_LENGTH];
     u8 priorityCounter;
-    u8 customMonLookup; // (We can only store a limited number of custom mons in the safari)
+    u8 teraType;
+    u32 personality;
+    u32 customMonId; // Zero for an ordinary encounter. Dynamic IDs contain three tutor moves.
+    struct UniqueTraits traits; // Includes all nine bits of the saved innate.
 };
 
-//STATIC_ASSERT(sizeof(struct RogueSafariMon) == 8, SizeOfRogueSafariMon);
-STATIC_ASSERT(sizeof(struct RogueSafariMon) == 20, SizeOfRogueSafariMon);
+_Static_assert(sizeof(struct RogueSafariMon) == 32, "Changing a Safari record moves every later slot.");
+_Static_assert(NUM_SPECIES <= 2048, "Safari species IDs must fit in 11 bits.");
 
 struct RogueRoamerMon
 {
@@ -102,6 +95,7 @@ struct RogueAdvPathRoomParams
             u16 trainerNum;
         } miniboss;
     } perType;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct RogueAdvPathNode
@@ -164,13 +158,14 @@ struct RogueAdventureSettings
     u8 phaseCount;
 };
 
-struct RogueQuestState
+struct __attribute__((packed, aligned(2))) RogueQuestState
 {
-    u32 stateFlags : 16;
-    u32 highestCompleteDifficulty : 3;
-    u32 highestCollectedRewardDifficulty : 3;
-    u32 unused : 12;
+    // Six flags in use, room for four more. Preserve both difficulty counters.
+    u16 stateFlags : 10;
+    u16 highestCompleteDifficulty : 3;
+    u16 highestCollectedRewardDifficulty : 3;
 };
+STATIC_ASSERT(sizeof(struct RogueQuestState) == 2, QuestRecordSize);
 
 struct RogueCampaignState
 {
@@ -203,11 +198,13 @@ struct RogueHubMap
 struct RogueCampaignData_LowBst
 {
     u16 scoreSpecies;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct RogueCampaignData_Generic
 {
     u16 score;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct RogueWildEncounters
@@ -216,23 +213,16 @@ struct RogueWildEncounters
     u16 species[WILD_ENCOUNTER_TOTAL_CAPACITY];
     u8 catchCounts[WILD_ENCOUNTER_TOTAL_CAPACITY];
     u8 roamerActiveThisPath : 1;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
-// We just want this to be the same size as box pokemon so we can reserve the memory and cast laterpartyPid
-struct RogueBoxPokemonFacade
-{
-    u8 data[68];
-};
-
-struct RoguePokemonFacade
-{
-    u8 data[80];
-};
-
+// The byte buffer relied on ABI padding. A typed box keeps the
+// next slot aligned, including in the hub snapshot used on the return trip.
 struct RogueDaycarePokemon
 {
-    struct RogueBoxPokemonFacade boxMonFacade;
-    u8 isSafariIllegal : 1;
+    struct BoxPokemon box;
+    bool8 isSafariIllegal;
+    u8 reserved[3];
 };
 
 struct RoguePartySnapshot
@@ -245,7 +235,7 @@ struct RogueRunData
 {
     struct RogueWildEncounters wildEncounters;
     struct RoguePartySnapshot partySnapshots[ROGUE_MAX_BOSS_COUNT + 2];
-    struct RoguePokemonFacade labParty[LAB_MON_COUNT];
+    struct Pokemon labParty[LAB_MON_COUNT];
     u16 bossTrainerNums[ROGUE_MAX_BOSS_COUNT];
     u16 rivalSpecies[ROGUE_RIVAL_TOTAL_MON_COUNT];
     u16 legendarySpecies[ADVPATH_LEGEND_COUNT];
@@ -424,12 +414,14 @@ struct RogueDifficultyConfig
 {
     u8 toggleBits[CONFIG_TOGGLE_BYTE_COUNT];
     u8 rangeValues[CONFIG_RANGE_COUNT];
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct RogueDebugConfig
 {
     u8 toggleBits[DEBUG_TOGGLE_BYTE_COUNT];
     u8 rangeValues[DEBUG_RANGE_COUNT];
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 // Rogue Multiplayer
@@ -560,9 +552,9 @@ struct RogueAssistantHeader
     u32 homeDestMonSize;
     u32 homeRemoteIndexOrderOffset;
     u32 homeTrainerIdOffset;
-    void const* saveBlock1Ptr;
-    void const* saveBlock2Ptr;
-    void const* rogueBlockPtr;
+    void const* saveBlockWorldPtr;
+    void const* saveBlockPlayerPtr;
+    void const* rogueProgressPtr;
     void const* assistantState;
     void const* multiplayerPtr;
     void const* homeBoxPtr;
@@ -643,6 +635,7 @@ struct RogueRideMonState
     u8 flyingHeight : 6;
     u8 whistleType : 1;
     bool8 flyingState : 1;
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
 };
 
 struct AdventureReplay
@@ -655,30 +648,13 @@ struct AdventureReplay
 struct UniqueMon
 {
     u32 customMonId;
-    u16 species;
-    u16 countDown;
+    struct UniqueTraits traits;
+    u32 species:11;   // 0..2047
+    u32 countDown:14; // 0..16383, including manually extended encounters
+    u32 reserved:7;
 };
-
-struct RogueSaveBlock
-{
-    u16 saveVersion;
-    u8 currentBlockFormat;
-
-    // Everything past this point is not safe to read until the block format
-    // has been adjusted
-    struct RogueQuestState questStates[QUEST_SAVE_COUNT];
-    struct RogueCampaignState campaignData[ROGUE_CAMPAIGN_COUNT];
-    struct RogueSafariMon safariMons[ROGUE_SAFARI_TOTAL_MONS];
-    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];
-    struct UniqueMon dynamicUniquePokemon[DYNAMIC_UNIQUE_MON_COUNT];
-    struct AdventureReplay adventureReplay[ROGUE_ADVENTURE_REPLAY_COUNT];
-    u32 safariMonCustomIds[ROGUE_SAFARI_TOTAL_CUSTOM_MONS];
-    u8 monMasteryFlags[MON_MASTERY_BYTE_COUNT];
-    struct RogueHubMap hubMap;
-    struct RogueDifficultyConfig difficultyConfig;
-    u16 timeOfDayMinutes;
-    u8 seasonCounter;
-};
+STATIC_ASSERT(sizeof(struct UniqueMon) == 12, UniqueMonSize);
+STATIC_ASSERT(NUM_SPECIES <= 2048, UniqueSpeciesWidth);
 
 struct RogueSpeciesBakedData
 {

@@ -30,6 +30,24 @@ SINGLE_BATTLE_TEST("Triple Kick damage is increased by its base damage for each 
     }
 }
 
-TO_DO_BATTLE_TEST("Accuracy for Triple Kick is checked independently for each hit")
-TO_DO_BATTLE_TEST("Accuracy for Triple Kick is only checked for the first hit with Skill Link")
-TO_DO_BATTLE_TEST("Accuracy for Triple Kick is only checked for the first hit with Loaded Dice")
+SINGLE_BATTLE_TEST("Triple Kick checks each hit unless Skill Link or Loaded Dice bypasses later rolls")
+{
+    u32 item, ability;
+    PARAMETRIZE { ability = ABILITY_NONE; item = ITEM_NONE; }
+    PARAMETRIZE { ability = ABILITY_SKILL_LINK; item = ITEM_NONE; }
+    PARAMETRIZE { ability = ABILITY_NONE; item = ITEM_LOADED_DICE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ability); Item(item); }
+        OPPONENT(SPECIES_WOBBUFFET) { MaxHP(1000); HP(1000); }
+    } WHEN {
+        // Only a second accuracy check can miss. The runner picks the
+        // upper end of a hit-count roll unless a test specifies otherwise.
+        TURN { MOVE(player, MOVE_TRIPLE_KICK, missAfterFirst: TRUE); }
+    } SCENE {
+        HP_BAR(opponent);
+        if (item == ITEM_NONE && ability == ABILITY_NONE)
+            NOT HP_BAR(opponent);
+        else
+            MESSAGE("Hit 3 time(s)!");
+    }
+}

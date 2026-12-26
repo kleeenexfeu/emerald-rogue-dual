@@ -63,7 +63,7 @@ void Rogue_ResetCampaignAfter(u16 count)
         // Reset the state for any new quests
         for(i = count; i < ROGUE_CAMPAIGN_COUNT; ++i)
         {
-            memset(&gRogueSaveBlock->campaignData[i], 0, sizeof(struct RogueCampaignState));
+            memset(&gRogueProgressPtr->campaignData[i], 0, sizeof(struct RogueCampaignState));
         }
     }
 }
@@ -111,7 +111,7 @@ bool8 Rogue_TryUpdateDesiredCampaign(u16 word0, u16 word1)
 
     if(campaignId != ROGUE_CAMPAIGN_NONE)
     {
-        gRogueSaveBlock->campaignData[campaignId - ROGUE_CAMPAIGN_FIRST].isUnlocked =  TRUE;
+        gRogueProgressPtr->campaignData[campaignId - ROGUE_CAMPAIGN_FIRST].isUnlocked =  TRUE;
         return TRUE;
     }
 
@@ -232,8 +232,8 @@ void Rogue_DeactivateActiveCampaign(void)
             //if (GetGameStat(GAME_STAT_CAMPAIGNS_COMPLETED) < 999)
             //    IncrementGameStat(GAME_STAT_CAMPAIGNS_COMPLETED);
 
-            gRogueSaveBlock->campaignData[Rogue_GetActiveCampaign() - ROGUE_CAMPAIGN_FIRST].isCompleted =  TRUE;
-            gRogueSaveBlock->campaignData[Rogue_GetActiveCampaign() - ROGUE_CAMPAIGN_FIRST].bestScore =  Rogue_GetCampaignScore();
+            gRogueProgressPtr->campaignData[Rogue_GetActiveCampaign() - ROGUE_CAMPAIGN_FIRST].isCompleted =  TRUE;
+            gRogueProgressPtr->campaignData[Rogue_GetActiveCampaign() - ROGUE_CAMPAIGN_FIRST].bestScore =  Rogue_GetCampaignScore();
         }
     }
 
@@ -285,8 +285,8 @@ u16 Rogue_GetCampaignRunId(void)
 {
     // Some basic verification for screenshots, do bitwise XOR on this and score and then bitflip
     u16 scoreEncode;
-    u16 trainerId = (gSaveBlock2Ptr->playerTrainerId[0]) | (gSaveBlock2Ptr->playerTrainerId[1] << 8);
-    u16 compatOffset = RogueSave_GetVersionId();
+    u16 trainerId = (gSaveBlockPlayerPtr->playerTrainerId[0]) | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8);
+    u16 compatOffset = SaveBlockRogue_GetVersionId();
 
     switch (Rogue_GetActiveCampaign())
     {

@@ -7,7 +7,6 @@
 #include "battle_message.h"
 #include "battle_setup.h"
 #include "battle_tower.h"
-#include "battle_tv.h"
 #include "bg.h"
 #include "data.h"
 #include "link.h"
@@ -247,12 +246,12 @@ static void LinkPartnerHandleTrainerSlideBack(u32 battler)
 
 static void LinkPartnerHandleMoveAnimation(u32 battler)
 {
-    BtlController_HandleMoveAnimation(battler, TRUE);
+    BtlController_HandleMoveAnimation(battler);
 }
 
 static void LinkPartnerHandlePrintString(u32 battler)
 {
-    BtlController_HandlePrintString(battler, TRUE, FALSE);
+    BtlController_HandlePrintString(battler, FALSE);
 }
 
 static void LinkPartnerHandleHealthBarUpdate(u32 battler)
@@ -275,7 +274,7 @@ static void LinkPartnerHandleDrawPartyStatusSummary(u32 battler)
 
 static void LinkPartnerHandleBattleAnimation(u32 battler)
 {
-    BtlController_HandleBattleAnimation(battler, FALSE, TRUE);
+    BtlController_HandleBattleAnimation(battler, FALSE);
 }
 
 static void LinkPartnerHandleLinkStandbyMsg(u32 battler)
@@ -288,7 +287,7 @@ static void LinkPartnerHandleEndLinkBattle(u32 battler)
 {
     RecordedBattle_RecordAllBattlerData(&gBattleResources->bufferA[battler][4]);
     gBattleOutcome = gBattleResources->bufferA[battler][1];
-    gSaveBlock2Ptr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
+    gSaveBlockPlayerPtr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
     FadeOutMapMusic(5);
     BeginFastPaletteFade(3);
     LinkPartnerBufferExecCompleted(battler);

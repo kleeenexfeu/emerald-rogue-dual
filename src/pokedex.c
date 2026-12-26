@@ -16,7 +16,6 @@
 #include "pokedex.h"
 #include "pokedex_area_screen.h"
 #include "pokedex_cry_screen.h"
-#include "pokedex_plus_hgss.h"
 #include "scanline_effect.h"
 #include "sound.h"
 #include "sprite.h"
@@ -1512,18 +1511,18 @@ void ResetPokedex(void)
     sLastSelectedPokemon = 0;
     sPokeBallRotation = POKEBALL_ROTATION_TOP;
     gUnusedPokedexU8 = 0;
-    gSaveBlock2Ptr->pokedex.mode = DEX_MODE_HOENN;
-    gSaveBlock2Ptr->pokedex.order = 0;
-    gSaveBlock2Ptr->pokedex.nationalMagic = 0;
-    gSaveBlock2Ptr->pokedex.unknown2 = 0;
-    gSaveBlock2Ptr->pokedex.unownPersonality = 0;
-    gSaveBlock2Ptr->pokedex.spindaPersonality = 0;
-    gSaveBlock2Ptr->pokedex.unknown3 = 0;
+    gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;
+    gSaveBlockPlayerPtr->pokedex.order = 0;
+    gSaveBlockPlayerPtr->pokedex.nationalMagic = 0;
+    gSaveBlockPlayerPtr->pokedex.unknown2 = 0;
+    gSaveBlockPlayerPtr->pokedex.unownPersonality = 0;
+    gSaveBlockPlayerPtr->pokedex.spindaPersonality = 0;
+    gSaveBlockPlayerPtr->pokedex.unknown3 = 0;
     DisableNationalPokedex();
     for (i = 0; i < NUM_DEX_FLAG_BYTES; i++)
     {
-        gSaveBlock1Ptr->pokedexBitFlags1[i] = 0;
-        gSaveBlock1Ptr->pokedexBitFlags2[i] = 0;
+        gSaveBlockWorldPtr->pokedexBitFlags1[i] = 0;
+        gSaveBlockWorldPtr->pokedexBitFlags2[i] = 0;
     }
 }
 
@@ -1593,14 +1592,6 @@ static void ResetPokedexView(struct PokedexView *pokedexView)
 
 void CB2_OpenPokedex(void)
 {
-#if POKEDEX_PLUS_HGSS
-    if (POKEDEX_PLUS_HGSS)
-    {
-        CB2_OpenPokedexPlusHGSS();
-        return;
-    }
-#endif
-
     switch (gMain.state)
     {
     case 0:
@@ -1626,10 +1617,10 @@ void CB2_OpenPokedex(void)
         sPokedexView = AllocZeroed(sizeof(struct PokedexView));
         ResetPokedexView(sPokedexView);
         CreateTask(Task_OpenPokedexMainPage, 0);
-        sPokedexView->dexMode = gSaveBlock2Ptr->pokedex.mode;
+        sPokedexView->dexMode = gSaveBlockPlayerPtr->pokedex.mode;
         if (!IsNationalPokedexEnabled())
             sPokedexView->dexMode = DEX_MODE_HOENN;
-        sPokedexView->dexOrder = gSaveBlock2Ptr->pokedex.order;
+        sPokedexView->dexOrder = gSaveBlockPlayerPtr->pokedex.order;
         sPokedexView->selectedPokemon = sLastSelectedPokemon;
         sPokedexView->pokeBallRotation = sPokeBallRotation;
         sPokedexView->selectedScreen = AREA_SCREEN;
@@ -1856,10 +1847,10 @@ static void Task_ClosePokedex(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        gSaveBlock2Ptr->pokedex.mode = sPokedexView->dexMode;
+        gSaveBlockPlayerPtr->pokedex.mode = sPokedexView->dexMode;
         if (!IsNationalPokedexEnabled())
-            gSaveBlock2Ptr->pokedex.mode = DEX_MODE_HOENN;
-        gSaveBlock2Ptr->pokedex.order = sPokedexView->dexOrder;
+            gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;
+        gSaveBlockPlayerPtr->pokedex.order = sPokedexView->dexOrder;
         ClearMonSprites();
         FreeWindowAndBgBuffers();
         DestroyTask(taskId);
@@ -2365,7 +2356,7 @@ static void CreateMonListEntry(u8 position, u16 b, u16 ignored)
 
 static void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 unused)
 {
-    u8 text[7];
+    u8 text[sizeof(sText_No0000)];
     u16 dexNum, offset = 2;
 
     dexNum = sPokedexView->pokedexList[entryNum].dexNum;
@@ -3388,7 +3379,7 @@ static void Task_HandleInfoScreenInput(u8 taskId)
         return;
     }
     if ((JOY_NEW(DPAD_LEFT)
-     || (JOY_NEW(L_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+     || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
      && sPokedexView->selectedScreen > 0)
     {
         sPokedexView->selectedScreen--;
@@ -3397,7 +3388,7 @@ static void Task_HandleInfoScreenInput(u8 taskId)
         return;
     }
     if ((JOY_NEW(DPAD_RIGHT)
-     || (JOY_NEW(R_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+     || (JOY_NEW(R_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
      && sPokedexView->selectedScreen < CANCEL_SCREEN)
     {
         sPokedexView->selectedScreen++;
@@ -3635,7 +3626,7 @@ static void Task_HandleCryScreenInput(u8 taskId)
             return;
         }
         if (JOY_NEW(DPAD_LEFT)
-         || (JOY_NEW(L_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+         || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
         {
             BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
             m4aMPlayContinue(&gMPlayInfo_BGM);
@@ -3645,7 +3636,7 @@ static void Task_HandleCryScreenInput(u8 taskId)
             return;
         }
         if (JOY_NEW(DPAD_RIGHT)
-         || (JOY_NEW(R_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+         || (JOY_NEW(R_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
         {
             if (!sPokedexListItem->owned)
             {
@@ -3733,7 +3724,7 @@ static void Task_LoadSizeScreen(u8 taskId)
             u8 string[64];
 
             StringCopy(string, gText_SizeComparedTo);
-            StringAppend(string, gSaveBlock2Ptr->playerName);
+            StringAppend(string, gSaveBlockPlayerPtr->playerName);
             PrintInfoScreenText(string, GetStringCenterAlignXOffset(FONT_NORMAL, string, DISPLAY_WIDTH), 121);
             gMain.state++;
         }
@@ -3743,7 +3734,7 @@ static void Task_LoadSizeScreen(u8 taskId)
         gMain.state++;
         break;
     case 5:
-        spriteId = CreateSizeScreenTrainerPic(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender), 152, 56, 0);
+        spriteId = CreateSizeScreenTrainerPic(PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender), 152, 56, 0);
         gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
         gSprites[spriteId].oam.matrixNum = 1;
         gSprites[spriteId].oam.priority = 0;
@@ -3805,7 +3796,7 @@ static void Task_HandleSizeScreenInput(u8 taskId)
         PlaySE(SE_PC_OFF);
     }
     else if (JOY_NEW(DPAD_LEFT)
-     || (JOY_NEW(L_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+     || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
     {
         BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
         sPokedexView->screenSwitchState = 2;
@@ -3916,12 +3907,7 @@ static void HighlightSubmenuScreenSelectBarItem(u8 a, u16 b)
 
 u8 DisplayCaughtMonDexPage(u16 species, u32 otId, u32 personality)
 {
-    u8 taskId = 0;
-    #if POKEDEX_PLUS_HGSS
-    taskId = CreateTask(Task_DisplayCaughtMonDexPageHGSS, 0);
-    #else
-    taskId = CreateTask(Task_DisplayCaughtMonDexPage, 0);
-    #endif
+    u8 taskId = CreateTask(Task_DisplayCaughtMonDexPage, 0);
 
     gTasks[taskId].tState = 0;
     gTasks[taskId].tSpecies = species;
@@ -4252,14 +4238,14 @@ s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
     bit = species % 8;
     mask = 1 << bit;
 
-    AGB_ASSERT(index < ARRAY_COUNT(gSaveBlock1Ptr->pokedexBitFlags1));
-    AGB_ASSERT(index < ARRAY_COUNT(gSaveBlock1Ptr->pokedexBitFlags2));
+    AGB_ASSERT(index < ARRAY_COUNT(gSaveBlockWorldPtr->pokedexBitFlags1));
+    AGB_ASSERT(index < ARRAY_COUNT(gSaveBlockWorldPtr->pokedexBitFlags2));
 
     dexState = 0;
 
-    if((gSaveBlock1Ptr->pokedexBitFlags1[index] & mask) != 0)
+    if((gSaveBlockWorldPtr->pokedexBitFlags1[index] & mask) != 0)
         dexState |= 1;
-    if((gSaveBlock1Ptr->pokedexBitFlags2[index] & mask) != 0)
+    if((gSaveBlockWorldPtr->pokedexBitFlags2[index] & mask) != 0)
         dexState |= 2;
 
     prevDexStat = dexState;
@@ -4295,15 +4281,15 @@ s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
         }
 
         // Wipe old state
-        gSaveBlock1Ptr->pokedexBitFlags1[index] &= ~mask;
-        gSaveBlock1Ptr->pokedexBitFlags2[index] &= ~mask;
+        gSaveBlockWorldPtr->pokedexBitFlags1[index] &= ~mask;
+        gSaveBlockWorldPtr->pokedexBitFlags2[index] &= ~mask;
 
         // Set new state
         if((dexState & 1) != 0)
-            gSaveBlock1Ptr->pokedexBitFlags1[index] |= mask;
+            gSaveBlockWorldPtr->pokedexBitFlags1[index] |= mask;
 
         if((dexState & 2) != 0)
-            gSaveBlock1Ptr->pokedexBitFlags2[index] |= mask;
+            gSaveBlockWorldPtr->pokedexBitFlags2[index] |= mask;
 
         if(prevDexStat != dexState)
             RogueQuest_OnTrigger(QUEST_TRIGGER_POKEDEX_UPDATE);
@@ -4656,9 +4642,9 @@ u32 GetPokedexMonPersonality(u16 species)
     if (species == SPECIES_UNOWN || species == SPECIES_SPINDA)
     {
         if (species == SPECIES_UNOWN)
-            return gSaveBlock2Ptr->pokedex.unownPersonality;
+            return gSaveBlockPlayerPtr->pokedex.unownPersonality;
         else
-            return gSaveBlock2Ptr->pokedex.spindaPersonality;
+            return gSaveBlockPlayerPtr->pokedex.spindaPersonality;
     }
     else
     {
@@ -5045,12 +5031,12 @@ static void Task_HandleSearchMenuInput(u8 taskId)
                 sPokedexView->pokeBallRotationBackup = POKEBALL_ROTATION_TOP;
                 sLastSelectedPokemon = 0;
                 sPokedexView->selectedPokemonBackup = 0;
-                gSaveBlock2Ptr->pokedex.mode = GetSearchModeSelection(taskId, SEARCH_MODE);
+                gSaveBlockPlayerPtr->pokedex.mode = GetSearchModeSelection(taskId, SEARCH_MODE);
                 if (!IsNationalPokedexEnabled())
-                    gSaveBlock2Ptr->pokedex.mode = DEX_MODE_HOENN;
-                sPokedexView->dexModeBackup = gSaveBlock2Ptr->pokedex.mode;
-                gSaveBlock2Ptr->pokedex.order = GetSearchModeSelection(taskId, SEARCH_ORDER);
-                sPokedexView->dexOrderBackup = gSaveBlock2Ptr->pokedex.order;
+                    gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;
+                sPokedexView->dexModeBackup = gSaveBlockPlayerPtr->pokedex.mode;
+                gSaveBlockPlayerPtr->pokedex.order = GetSearchModeSelection(taskId, SEARCH_ORDER);
+                sPokedexView->dexOrderBackup = gSaveBlockPlayerPtr->pokedex.order;
                 PlaySE(SE_PC_OFF);
                 gTasks[taskId].func = Task_ExitSearch;
             }

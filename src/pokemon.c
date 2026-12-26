@@ -1,8 +1,11 @@
 #include "global.h"
+#include "mon_markings.h"
+#if TESTING
+#include "test_runner.h"
+#endif
 #include "innate_options.h"
 #include "innate.h"
 #include "malloc.h"
-#include "apprentice.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
@@ -22,11 +25,11 @@
 #include "link.h"
 #include "main.h"
 #include "move_relearner.h"
+#include "new_game.h"
 #include "overworld.h"
 #include "m4a.h"
 #include "party_menu.h"
 #include "pokedex.h"
-#include "pokeblock.h"
 #include "pokemon.h"
 #include "pokemon_animation.h"
 #include "pokemon_icon.h"
@@ -79,8 +82,10 @@ struct SpeciesItem
     u16 item;
 };
 
-static u8 GetDataPokemonType(struct Pokemon *mon, u8 customtype);
-static u16 GetDataCalculatedStats(struct Pokemon *mon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex);
+static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s32 field, u8 *data);
+static u16 GetStoredAbility(struct BoxPokemon *box);
+static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype);
+static u16 GetDataCalculatedStats(struct BoxPokemon *mon, struct Pokemon *partyMon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex);
 static u8 GetSpeciesBaseStat(u16 species, u8 statIndex);
 static void Task_PlayMapChosenOrBattleBGM(u8 taskId);
 static bool8 ShouldSkipFriendshipChange(void);
@@ -407,7 +412,6 @@ const s8 gNatureStatTable[NUM_NATURES][NUM_NATURE_STATS] =
 #include "data/pokemon/experience_tables.h"
 #include "data/pokemon/form_species_tables.h"
 #include "data/pokemon/form_change_tables.h"
-#include "data/pokemon/form_change_table_pointers.h"
 
 #include "data/pokemon/species_info.h"
 
@@ -645,24 +649,6 @@ static const struct SpriteTemplate sTrainerBackSpriteTemplates[] =
     },
 };
 
-#define NUM_SECRET_BASE_CLASSES 5
-static const u8 sSecretBaseFacilityClasses[GENDER_COUNT][NUM_SECRET_BASE_CLASSES] =
-{
-    [MALE] = {
-        FACILITY_CLASS_YOUNGSTER,
-        FACILITY_CLASS_BUG_CATCHER,
-        FACILITY_CLASS_RICH_BOY,
-        FACILITY_CLASS_CAMPER,
-        FACILITY_CLASS_COOLTRAINER_M
-    },
-    [FEMALE] = {
-        FACILITY_CLASS_LASS,
-        FACILITY_CLASS_SCHOOL_KID_F,
-        FACILITY_CLASS_LADY,
-        FACILITY_CLASS_PICNICKER,
-        FACILITY_CLASS_COOLTRAINER_F
-    }
-};
 
 static const u8 sGetMonDataEVConstants[] =
 {
@@ -836,10 +822,10 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
     }
     else // Player is the OT
     {
-        value = gSaveBlock2Ptr->playerTrainerId[0]
-              | (gSaveBlock2Ptr->playerTrainerId[1] << 8)
-              | (gSaveBlock2Ptr->playerTrainerId[2] << 16)
-              | (gSaveBlock2Ptr->playerTrainerId[3] << 24);
+        value = gSaveBlockPlayerPtr->playerTrainerId[0]
+              | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8)
+              | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16)
+              | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);
         value &= OTID_FLAG_STANDARD_MASK;
 
 #if P_FLAG_FORCE_NO_SHINY != 0
@@ -884,7 +870,6 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
 
     StringCopy(speciesName, GetSpeciesName(species));
     SetBoxMonData(boxMon, MON_DATA_NICKNAME, speciesName);
-    SetBoxMonData(boxMon, MON_DATA_OT_NAME, gSaveBlock2Ptr->playerName);
     SetBoxMonData(boxMon, MON_DATA_SPECIES, &species);
 
     exp = Rogue_ModifyExperienceTables(gSpeciesInfo[species].growthRate, level);
@@ -904,7 +889,7 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
 
     {
         // Just affects colour of name on trainer screen I think? Maybe this could be a cooler player ID associated colour for all menus?
-        u16 gender = RoguePlayer_GetTextVariantId(); //gSaveBlock2Ptr->playerGender % 2;
+        u16 gender = RoguePlayer_GetTextVariantId(); //gSaveBlockPlayerPtr->playerGender % 2;
         SetBoxMonData(boxMon, MON_DATA_OT_GENDER, &gender);
     }
 
@@ -1162,8 +1147,8 @@ void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPok
     u8 language;
     u8 value;
 
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-        level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
+    if (gSaveBlockPlayerPtr->frontier.lvlMode != FRONTIER_LVL_50)
+        level = GetFrontierEnemyMonLevel(gSaveBlockPlayerPtr->frontier.lvlMode);
     else if (lvl50)
         level = FRONTIER_MAX_LEVEL_50;
     else
@@ -1216,37 +1201,6 @@ void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPok
     CalculateMonStats(mon);
 }
 
-void CreateApprenticeMon(struct Pokemon *mon, const struct Apprentice *src, u8 monId)
-{
-    s32 i;
-    u16 evAmount;
-    u8 language;
-    u32 otId = gApprentices[src->id].otId;
-    u32 personality = ((gApprentices[src->id].otId >> 8) | ((gApprentices[src->id].otId & 0xFF) << 8))
-                    + src->party[monId].species + src->number;
-
-    CreateMon(mon,
-              src->party[monId].species,
-              GetFrontierEnemyMonLevel(src->lvlMode - 1),
-              MAX_PER_STAT_IVS,
-              TRUE,
-              personality,
-              OT_ID_PRESET,
-              otId);
-
-    SetMonData(mon, MON_DATA_HELD_ITEM, &src->party[monId].item);
-    for (i = 0; i < MAX_MON_MOVES; i++)
-        SetMonMoveSlot(mon, src->party[monId].moves[i], i);
-
-    evAmount = MAX_TOTAL_EVS / NUM_STATS;
-    for (i = 0; i < NUM_STATS; i++)
-        SetMonData(mon, MON_DATA_HP_EV + i, &evAmount);
-
-    language = src->language;
-    SetMonData(mon, MON_DATA_LANGUAGE, &language);
-    SetMonData(mon, MON_DATA_OT_NAME, GetApprenticeNameInLanguage(src->id, language));
-    CalculateMonStats(mon);
-}
 
 void CreateMonWithEVSpreadNatureOTID(struct Pokemon *mon, u16 species, u8 level, u8 nature, u8 fixedIV, u8 evSpread, u32 otId)
 {
@@ -1289,9 +1243,6 @@ void ConvertPokemonToBattleTowerPokemon(struct Pokemon *mon, struct BattleTowerP
 
     dest->species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
-
-    if (heldItem == ITEM_ENIGMA_BERRY_E_READER)
-        heldItem = ITEM_NONE;
 
     dest->heldItem = heldItem;
 
@@ -1968,24 +1919,27 @@ u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data)
     case MON_DATA_LEVEL:
         retVal = mon->level;
         break;
-    default:    
-    retVal = GetBoxMonData(&mon->box, field, data);
+    default:
+        return ReadStoredMon(&mon->box, mon, field, data);
     }
     return retVal;
 }
 
 
-STATIC_ASSERT(MOVES_COUNT_ALL <= 4096, MoveIdsMustFitIn12Bits);
+// Party and PC records share the four marking bits beside the ribbon flags.
+STATIC_ASSERT(NUM_MON_MARKINGS == 4, MarkingMenuMatchesBox);
+#define MON_MARKINGS_MASK ((1u << NUM_MON_MARKINGS) - 1)
 
-// Kleen | Look for a custom choice encoded in the original trainer ID first. Two unique
-// Pokemon of the same species can therefore have different innates. Ordinary Pokemon use
-// the species default.
+STATIC_ASSERT(MOVES_COUNT_ALL <= 1024, MoveIdsMustFitIn10Bits);
+STATIC_ASSERT(ABILITIES_COUNT <= 512, AbilityIdsMustFitIn9Bits);
+STATIC_ASSERT(NUM_ABILITY_SLOTS <= 4, AbilitySlotMustFitIn2Bits);
+
 static u16 DefaultInnate(struct BoxPokemon *mon)
 {
     u16 custom;
     if (!mon->species || mon->species >= NUM_SPECIES)
         return ABILITY_NONE;
-    custom = RogueGift_GetCustomMonInnate(mon->otId);
+    custom = mon->traits.customInnate ? ResolveInnateId(mon->traits.innate) : ABILITY_NONE;
     return custom ? custom : GetSpeciesInnate(mon->species);
 }
 
@@ -1999,25 +1953,17 @@ static u16 ActiveInnate(struct BoxPokemon *mon)
     // Keep saved IDs authoritative. Only borrow the default for locked mons.
     if (!mon->innateActive)
         return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;
-    id = mon->innate0 | (mon->innate1 << 4) | (mon->innate2 << 8) | (mon->innate3 << 12);
+    id = mon->traits.innate;
     return ResolveInnateId(id);
 }
 
-// Kleen | Each field holds four bits. For example, ID 0x0123 puts 3 in innate0, 2 in
-// innate1, 1 in innate2 and 0 in innate3. Save the unlock flag separately.
+// A locked custom choice and a permanent unlock share the same ID field.
 static void StoreInnate(struct BoxPokemon *mon, u16 id)
 {
-    mon->innate0 = id;
-    mon->innate1 = id >> 4;
-    mon->innate2 = id >> 8;
-    mon->innate3 = id >> 12;
+    mon->traits.innate = id;
     mon->innateActive = TRUE;
 }
 
-// Safari has room for the unlock flag. Reconstruct the ID from species and OT.
-// Retain the unlock even on a temporary form with no available innate.
-// Kleen | The compact Safari record remembers that the trait was unlocked. Rebuild its
-// value once the species and original trainer have been restored.
 void RestoreBoxMonInnate(struct BoxPokemon *mon)
 {
     StoreInnate(mon, DefaultInnate(mon));
@@ -2049,10 +1995,21 @@ bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected)
 // summary screen and party in agreement about stored values.
 u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
 {
+    return ReadStoredMon(boxMon, NULL, field, data);
+}
+
+// Only a real party member has a cached level after its boxed data.
+// Never dereference a 60-byte PC slot as a 72-byte party record.
+static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s32 field, u8 *data)
+{
     u32 retVal = 0;
-    // struct Pokemon *mon = boxMon;
     switch (field)
     {
+    case MON_DATA_LEVEL:
+        // Boxed records carry experience, not a trailing party level.
+        // Safari retention uses this value to reward levels gained in a run.
+        retVal = boxMon->species ? GetLevelFromBoxMonExp(boxMon) : 0;
+        break;
     case MON_DATA_PERSONALITY:
         retVal = boxMon->personality;
         break;
@@ -2086,20 +2043,17 @@ u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
         retVal = boxMon->isEgg;
         break;
     case MON_DATA_OT_NAME:
-    {
-        retVal = 0;
-
-        while (retVal < PLAYER_NAME_LENGTH)
+        // Names follow the current player, even after a rename. Keep the
+        // fixed-width return value and terminator expected by older callers.
+        if (data != NULL)
         {
-            data[retVal] = boxMon->otName[retVal];
-            retVal++;
+            for (retVal = 0; retVal < PLAYER_NAME_LENGTH; retVal++)
+                data[retVal] = gSaveBlockPlayerPtr->playerName[retVal];
+            data[retVal] = EOS;
         }
-
-        data[retVal] = EOS;
         break;
-    }
     case MON_DATA_MARKINGS:
-        retVal = boxMon->markings;
+        retVal = boxMon->markings & MON_MARKINGS_MASK;
         break;
     case MON_DATA_SPECIES:
         retVal = boxMon->species;
@@ -2217,35 +2171,35 @@ u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
         break;
     case MON_DATA_ATK:
     case MON_DATA_ATK2:
-        retVal = GetDataCalculatedStats((struct Pokemon*) boxMon, MON_DATA_ATK_IV, MON_DATA_ATK_EV, MON_DATA_CUSTOM_ATK, STAT_ATK);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_ATK_IV, MON_DATA_ATK_EV, MON_DATA_CUSTOM_ATK, STAT_ATK);
         break;
     case MON_DATA_CUSTOM_ATK:
         retVal = boxMon->customAtk;
         break;
     case MON_DATA_DEF:
     case MON_DATA_DEF2:
-        retVal = GetDataCalculatedStats((struct Pokemon*) boxMon, MON_DATA_DEF_IV, MON_DATA_DEF_EV, MON_DATA_CUSTOM_DEF, STAT_DEF);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_DEF_IV, MON_DATA_DEF_EV, MON_DATA_CUSTOM_DEF, STAT_DEF);
         break;
     case MON_DATA_CUSTOM_DEF:
         retVal = boxMon->customDef;
         break;
     case MON_DATA_SPEED:
     case MON_DATA_SPEED2:
-        retVal = GetDataCalculatedStats((struct Pokemon*) boxMon, MON_DATA_SPEED_IV, MON_DATA_SPEED_EV, MON_DATA_CUSTOM_SPEED, STAT_SPEED);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPEED_IV, MON_DATA_SPEED_EV, MON_DATA_CUSTOM_SPEED, STAT_SPEED);
         break;
     case MON_DATA_CUSTOM_SPEED:
         retVal = boxMon->customSpeed;
         break;
     case MON_DATA_SPATK:
     case MON_DATA_SPATK2:
-        retVal = GetDataCalculatedStats((struct Pokemon*) boxMon, MON_DATA_SPATK_IV, MON_DATA_SPATK_EV, MON_DATA_CUSTOM_SPATK, STAT_SPATK);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPATK_IV, MON_DATA_SPATK_EV, MON_DATA_CUSTOM_SPATK, STAT_SPATK);
         break;
     case MON_DATA_CUSTOM_SPATK:
         retVal = boxMon->customSpAtk;
         break;
     case MON_DATA_SPDEF:
     case MON_DATA_SPDEF2:
-        retVal = GetDataCalculatedStats((struct Pokemon*) boxMon, MON_DATA_SPDEF_IV, MON_DATA_SPDEF_EV, MON_DATA_CUSTOM_SPDEF, STAT_SPDEF);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPDEF_IV, MON_DATA_SPDEF_EV, MON_DATA_CUSTOM_SPDEF, STAT_SPDEF);
         break;
     case MON_DATA_CUSTOM_SPDEF:
         retVal = boxMon->customSpDef;
@@ -2257,23 +2211,20 @@ u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
         retVal = boxMon->customType2;
         break;
     case MON_DATA_TYPE1:
-        retVal = GetDataPokemonType((struct Pokemon*) boxMon, MON_DATA_CUSTOM_TYPE1);
+        retVal = GetDataPokemonType(boxMon, MON_DATA_CUSTOM_TYPE1);
         break;
     case MON_DATA_TYPE2:
-        retVal = GetDataPokemonType((struct Pokemon*) boxMon, MON_DATA_CUSTOM_TYPE2);
+        retVal = GetDataPokemonType(boxMon, MON_DATA_CUSTOM_TYPE2);
         break;
     case MON_DATA_CUSTOM_ABILITY:
-        if (boxMon->abilityNum < 4) // ability nnum is used normally
-            retVal = 0;
-        else // ability stores the index of the custom ability minus 3.
-            retVal = boxMon->abilityNum -3; // 
+        retVal = boxMon->traits.ability;
         break;
     case MON_DATA_ABILITY:
-        retVal = GetMonAbility((struct Pokemon*) boxMon);
+        retVal = GetStoredAbility(boxMon);
         break;
     case MON_DATA_ABILITY_2:
         retVal = ActiveInnate(boxMon);
-        if (retVal && retVal == GetMonAbility((struct Pokemon *)boxMon))
+        if (retVal && retVal == GetStoredAbility(boxMon))
             retVal = ABILITY_NONE;
         break;
     case MON_DATA_INNATE_ID:
@@ -2282,9 +2233,6 @@ u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
     case MON_DATA_INNATE_ACTIVE:
         // Permanent flag only. Safari and evolution depend on this distinction.
         retVal = boxMon->innateActive;
-        break;
-    case MON_DATA_MAIL:
-        retVal = MAIL_NONE;
         break;
     case MON_DATA_MET_LOCATION:
         retVal = boxMon->metLocation;
@@ -2336,8 +2284,7 @@ u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
         {
             if (boxMon->teraType == 0)
             {
-                const u8 *types = gSpeciesInfo[boxMon->species].types;
-                retVal = (boxMon->personality & 0x1) == 0 ? types[0] : types[1];
+                retVal = GetBoxMonData(boxMon, (boxMon->personality & 1) ? MON_DATA_TYPE2 : MON_DATA_TYPE1, NULL);
             }
             else
             {
@@ -2377,7 +2324,8 @@ void SetMonData(struct Pokemon *mon, s32 field, const void *dataArg)
         SET16(mon->maxHP);
         break;
     default:
-    SetBoxMonData(&mon->box, field, data);
+        SetBoxMonData(&mon->box, field, data);
+        break;
     }
 }
 
@@ -2404,14 +2352,10 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         break;
     }
     case MON_DATA_OT_NAME:
-    {
-        s32 i;
-        for (i = 0; i < PLAYER_NAME_LENGTH; i++)
-            boxMon->otName[i] = data[i];
-        break;
-    }
+        break; // Read-only. Never change the player name through a Pokémon.
     case MON_DATA_MARKINGS:
-        SET8(boxMon->markings);
+        // Store only the four symbols. OK and Cancel are menu actions.
+        boxMon->markings = data[0] & MON_MARKINGS_MASK;
         break;
     case MON_DATA_SPECIES:
         SET16(boxMon->species);
@@ -2529,6 +2473,12 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
     case MON_DATA_NATURE:
         SET8(boxMon->nature);
         break;
+    case MON_DATA_CUSTOM_HP:
+        SET8(boxMon->customHp);
+        break;
+    case MON_DATA_CUSTOM_ABILITY:
+        SET16(boxMon->traits.ability);
+        break;
     case MON_DATA_CUSTOM_ATK:
         SET8(boxMon->customAtk);
         break;
@@ -2582,15 +2532,20 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
     }
 }
 
-u16 GetDataCalculatedStats(struct Pokemon *mon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex)
+static u16 GetDataCalculatedStats(struct BoxPokemon *mon, struct Pokemon *partyMon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex)
 {
+#if TESTING
+    u16 forced = partyMon ? TestRunner_Battle_GetForcedStat(partyMon, statIndex) : 0;
+    if (forced)
+        return forced;
+#endif
     u32 n = 0;
-    s32 statIv = GetMonData(mon, ivid, NULL);
-    s32 statEv = GetMonData(mon, evid, NULL);
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
-    u16 baseStat =  GetSpeciesBaseStat(species, statIndex) + (10 * GetMonData(mon, customstatid, NULL));
-    u8 nature = GetMonData(mon, MON_DATA_NATURE, NULL);
-    s32 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
+    s32 statIv = GetBoxMonData(mon, ivid, NULL);
+    s32 statEv = GetBoxMonData(mon, evid, NULL);
+    u16 species = GetBoxMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 baseStat =  GetSpeciesBaseStat(species, statIndex) + (10 * GetBoxMonData(mon, customstatid, NULL));
+    u8 nature = GetBoxMonData(mon, MON_DATA_NATURE, NULL);
+    s32 level = partyMon ? partyMon->level : GetLevelFromBoxMonExp(mon);
 
     if (statIndex != STAT_HP)
     {
@@ -2631,11 +2586,11 @@ u8 GetSpeciesBaseStat(u16 species, u8 statIndex)
     return stat;
 }
 
-u8 GetDataPokemonType(struct Pokemon *mon, u8 customtype)
+static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)
 {
-    u8 type = GetMonData(mon, customtype, NULL);
-    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
-    u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
+    u8 type = GetBoxMonData(mon, customtype, NULL);
+    u16 item = GetBoxMonData(mon, MON_DATA_HELD_ITEM, NULL);
+    u16 ability = GetBoxMonData(mon, MON_DATA_ABILITY, NULL);
 
     if (type != 0)
     {
@@ -2664,18 +2619,18 @@ u8 GetDataPokemonType(struct Pokemon *mon, u8 customtype)
             case ITEM_PIXIE_PLATE:  case ITEM_FAIRIUM_Z:    type = TYPE_FAIRY; break;
             default:
                 if (customtype == MON_DATA_CUSTOM_TYPE1)
-                    type = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES, NULL)].types[0];
+                    type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[0];
                 else
-                    type = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES, NULL)].types[1];
+                    type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[1];
                 break;
         }
     }
     else
     {
         if (customtype == MON_DATA_CUSTOM_TYPE1)
-            type = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES, NULL)].types[0];
+            type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[0];
         else
-            type = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES, NULL)].types[1];
+            type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[1];
     }
 
     return type;
@@ -2700,11 +2655,14 @@ u16 GetSpeciesInnate(u16 species)
 // when an innate should also qualify.
 u16 GetMonAbility(struct Pokemon *mon)
 {
-    u16 abilitycust = GetMonData(mon, MON_DATA_CUSTOM_ABILITY, NULL);
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
-    u8 abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
-    u32 otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
-    return (abilitycust != 0) ? abilitycust : GetAbilityBySpecies(species, abilityNum, otId);
+    return GetStoredAbility(&mon->box);
+}
+
+static u16 GetStoredAbility(struct BoxPokemon *box)
+{
+    if (box->traits.ability)
+        return box->traits.ability;
+    return GetAbilityBySpecies(box->species, box->abilityNum, box->otId);
 }
 
 void CopyMon(void *dest, void *src, size_t size)
@@ -2718,9 +2676,8 @@ static u8 GiveMonToPlayerInternal(struct Pokemon *mon, bool8 isTraded)
 
     if(!isTraded)
     {
-        SetMonData(mon, MON_DATA_OT_NAME, gSaveBlock2Ptr->playerName);
-        SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlock2Ptr->playerGender);
-        SetMonData(mon, MON_DATA_OT_ID, gSaveBlock2Ptr->playerTrainerId);
+        SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);
+        SetMonData(mon, MON_DATA_OT_ID, gSaveBlockPlayerPtr->playerTrainerId);
     }
 
     Rogue_ModifyGiveMon(mon);
@@ -2736,13 +2693,11 @@ static u8 GiveMonToPlayerInternal(struct Pokemon *mon, bool8 isTraded)
 
     CopyMon(&gPlayerParty[i], mon, sizeof(*mon));
 
-    // Work backwards to find the actual party size
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        gPlayerPartyCount = PARTY_SIZE - i;
-        if (GetMonData(&gPlayerParty[gPlayerPartyCount - 1], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
-            break;
-    }
+    // A replacement may have filled a gap. Count through the last occupied
+    // slot, not the last empty one (which usually made a first catch look full).
+    gPlayerPartyCount = PARTY_SIZE;
+    while (gPlayerPartyCount > 0 && gPlayerParty[gPlayerPartyCount - 1].box.species == SPECIES_NONE)
+        gPlayerPartyCount--;
 
     return MON_GIVEN_TO_PARTY;
 }
@@ -2934,52 +2889,6 @@ u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId)
 
     return selectedAbility;
 #endif
-}
-
-void CreateSecretBaseEnemyParty(struct SecretBase *secretBaseRecord)
-{
-    s32 i, j;
-
-    ZeroEnemyPartyMons();
-    *gBattleResources->secretBase = *secretBaseRecord;
-
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        if (gBattleResources->secretBase->party.species[i])
-        {
-            CreateMon(&gEnemyParty[i],
-                gBattleResources->secretBase->party.species[i],
-                gBattleResources->secretBase->party.levels[i],
-                15,
-                TRUE,
-                gBattleResources->secretBase->party.personality[i],
-                OT_ID_RANDOM_NO_SHINY,
-                0);
-
-            SetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM, &gBattleResources->secretBase->party.heldItems[i]);
-
-            for (j = 0; j < NUM_STATS; j++)
-                SetMonData(&gEnemyParty[i], MON_DATA_HP_EV + j, &gBattleResources->secretBase->party.EVs[i]);
-
-            for (j = 0; j < MAX_MON_MOVES; j++)
-            {
-                SetMonData(&gEnemyParty[i], MON_DATA_MOVE1 + j, &gBattleResources->secretBase->party.moves[i * MAX_MON_MOVES + j]);
-                SetMonData(&gEnemyParty[i], MON_DATA_PP1 + j, &gBattleMoves[gBattleResources->secretBase->party.moves[i * MAX_MON_MOVES + j]].pp);
-            }
-        }
-    }
-}
-
-u8 GetSecretBaseTrainerPicIndex(void)
-{
-    u8 facilityClass = sSecretBaseFacilityClasses[gBattleResources->secretBase->gender][gBattleResources->secretBase->trainerId[0] % NUM_SECRET_BASE_CLASSES];
-    return gFacilityClassToPicIndex[facilityClass];
-}
-
-u8 GetSecretBaseTrainerClass(void)
-{
-    u8 facilityClass = sSecretBaseFacilityClasses[gBattleResources->secretBase->gender][gBattleResources->secretBase->trainerId[0] % NUM_SECRET_BASE_CLASSES];
-    return gFacilityClassToTrainerClass[facilityClass];
 }
 
 bool8 IsPlayerPartyAndPokemonStorageFull(void)
@@ -3204,15 +3113,12 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
 
     // Get item hold effect
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
-    if (heldItem == ITEM_ENIGMA_BERRY_E_READER)
-        holdEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-    else
-        holdEffect = ItemId_GetHoldEffect(heldItem);
+    holdEffect = ItemId_GetHoldEffect(heldItem);
 
     itemEffect = GetItemEffect(item);
 
     // Skip using the item if it won't do anything
-    if (itemEffect == NULL && item != ITEM_ENIGMA_BERRY)
+    if (itemEffect == NULL)
         return TRUE;
 
     // Get item effect
@@ -3643,13 +3549,8 @@ u8 GetItemEffectParamOffset(u32 battler, u16 itemId, u8 effectByte, u8 effectBit
 
     temp = gItemEffectTable[itemId];
 
-    if (temp != NULL && !temp && itemId != ITEM_ENIGMA_BERRY_E_READER)
+    if (temp == NULL)
         return 0;
-
-    if (itemId == ITEM_ENIGMA_BERRY_E_READER)
-    {
-        temp = gEnigmaBerries[battler].itemEffect;
-    }
 
     itemEffect = temp;
 
@@ -3764,17 +3665,7 @@ u8 *UseStatIncreaseItem(u16 itemId)
 {
     const u8 *itemEffect;
 
-    if (itemId == ITEM_ENIGMA_BERRY_E_READER)
-    {
-        if (gMain.inBattle)
-            itemEffect = gEnigmaBerries[gBattlerInMenuId].itemEffect;
-        else
-            itemEffect = gSaveBlock1Ptr->enigmaBerry.itemEffect;
-    }
-    else
-    {
-        itemEffect = gItemEffectTable[itemId];
-    }
+    itemEffect = gItemEffectTable[itemId];
 
     gPotentialItemEffectBattler = gBattlerInMenuId;
 
@@ -3858,10 +3749,7 @@ u16 GetEvolutionTargetSpecies(struct Pokemon *mon, u8 mode, u16 evolutionItem, s
         partnerSpecies = GetMonData(tradePartner, MON_DATA_SPECIES, 0);
         partnerHeldItem = GetMonData(tradePartner, MON_DATA_HELD_ITEM, 0);
 
-        if (partnerHeldItem == ITEM_ENIGMA_BERRY_E_READER)
-            partnerHoldEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-        else
-            partnerHoldEffect = ItemId_GetHoldEffect(partnerHeldItem);
+        partnerHoldEffect = ItemId_GetHoldEffect(partnerHeldItem);
     }
     else
     {
@@ -3870,10 +3758,7 @@ u16 GetEvolutionTargetSpecies(struct Pokemon *mon, u8 mode, u16 evolutionItem, s
         partnerHoldEffect = HOLD_EFFECT_NONE;
     }
 
-    if (heldItem == ITEM_ENIGMA_BERRY_E_READER)
-        holdEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-    else
-        holdEffect = ItemId_GetHoldEffect(heldItem);
+    holdEffect = ItemId_GetHoldEffect(heldItem);
 
     // Prevent evolution with Everstone, unless we're just viewing the party menu with an evolution item
     if (holdEffect == HOLD_EFFECT_PREVENT_EVOLVE
@@ -4065,7 +3950,7 @@ u16 GetEvolutionTargetSpecies(struct Pokemon *mon, u8 mode, u16 evolutionItem, s
                     targetSpecies = evo.targetSpecies;
                 break;
             case EVO_SPECIFIC_MAP:
-                currentMap = ((gSaveBlock1Ptr->location.mapGroup) << 8 | gSaveBlock1Ptr->location.mapNum);
+                currentMap = ((gSaveBlockWorldPtr->location.mapGroup) << 8 | gSaveBlockWorldPtr->location.mapNum);
                 if (currentMap == evo.param)
                     targetSpecies = evo.targetSpecies;
                 break;
@@ -4541,17 +4426,7 @@ void AdjustFriendship(struct Pokemon *mon, u8 event)
     species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, 0);
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, 0);
 
-    if (heldItem == ITEM_ENIGMA_BERRY_E_READER)
-    {
-        if (gMain.inBattle)
-            holdEffect = gEnigmaBerries[0].holdEffect;
-        else
-            holdEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-    }
-    else
-    {
-        holdEffect = ItemId_GetHoldEffect(heldItem);
-    }
+    holdEffect = ItemId_GetHoldEffect(heldItem);
 
     if (species && species != SPECIES_EGG)
     {
@@ -4598,17 +4473,7 @@ void MonGainEVs(struct Pokemon *mon, u16 defeatedSpecies)
     u8 bonus;
 
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, 0);
-    if (heldItem == ITEM_ENIGMA_BERRY_E_READER)
-    {
-        if (gMain.inBattle)
-            holdEffect = gEnigmaBerries[0].holdEffect;
-        else
-            holdEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-    }
-    else
-    {
-        holdEffect = ItemId_GetHoldEffect(heldItem);
-    }
+    holdEffect = ItemId_GetHoldEffect(heldItem);
 
     stat = ItemId_GetSecondaryId(heldItem);
     bonus = ItemId_GetHoldEffectParam(heldItem);
@@ -4977,7 +4842,30 @@ const u32 *GetMonFrontSpritePal(struct Pokemon *mon)
     u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, 0);
     bool8 shiny = GetMonData(mon, MON_DATA_IS_SHINY, 0);
     u8 gender = GetMonGender(mon);
-    return GetMonSpritePalFromSpecies(species, gender, shiny);
+    return GetIndividualMonPalette(&mon->box, species, gender, shiny);
+}
+
+// Return a valid literal LZ77 stream, compatible with all the existing compressed
+// palette loaders. The caller must consume it before requesting another palette.
+const u32 *GetIndividualMonPalette(const struct BoxPokemon *mon, u16 species, u8 gender, bool8 shiny)
+{
+    static EWRAM_DATA u32 compressed[10] = {0};
+    const u32 *base = GetMonSpritePalFromSpecies(species, gender, shiny);
+    u16 pal[16];
+    u8 *out = (u8 *)compressed;
+    u8 i;
+    if (species == SPECIES_EGG || !mon->traits.types || !(mon->otId & OTID_FLAG_DYNAMIC_CUSTOM_MON))
+        return base;
+    LZ77UnCompWram(base, pal);
+    if (!RogueGift_TintPalette(mon->otId, mon->traits.types, shiny, pal))
+        return base;
+    compressed[0] = 0x2010; // LZ77, 32 uncompressed bytes
+    for (i = 0; i < 4; i++)
+    {
+        out[4 + i * 9] = 0; // eight literal bytes
+        memcpy(out + 5 + i * 9, (u8 *)pal + i * 8, 8);
+    }
+    return compressed;
 }
 
 const u32 *GetMonSpritePalFromSpecies(u16 species, u8 gender, bool8 shiny)
@@ -5038,43 +4926,57 @@ bool8 IsMonSpriteNotFlipped(u16 species)
     return gSpeciesInfo[species].noFlip;
 }
 
+// Flavor preferences also determine the effects of held berries.
+static const s8 sNatureFlavorTable[NUM_NATURES * FLAVOR_COUNT] =
+{
+     // Spicy,  Dry, Sweet, Bitter, Sour
+          0,      0,    0,     0,     0, // Hardy
+          1,      0,    0,     0,    -1, // Lonely
+          1,      0,   -1,     0,     0, // Brave
+          1,     -1,    0,     0,     0, // Adamant
+          1,      0,    0,    -1,     0, // Naughty
+         -1,      0,    0,     0,     1, // Bold
+          0,      0,    0,     0,     0, // Docile
+          0,      0,   -1,     0,     1, // Relaxed
+          0,     -1,    0,     0,     1, // Impish
+          0,      0,    0,    -1,     1, // Lax
+         -1,      0,    1,     0,     0, // Timid
+          0,      0,    1,     0,    -1, // Hasty
+          0,      0,    0,     0,     0, // Serious
+          0,     -1,    1,     0,     0, // Jolly
+          0,      0,    1,    -1,     0, // Naive
+         -1,      1,    0,     0,     0, // Modest
+          0,      1,    0,     0,    -1, // Mild
+          0,      1,   -1,     0,     0, // Quiet
+          0,      0,    0,     0,     0, // Bashful
+          0,      1,    0,    -1,     0, // Rash
+         -1,      0,    0,     1,     0, // Calm
+          0,      0,    0,     1,    -1, // Gentle
+          0,      0,   -1,     1,     0, // Sassy
+          0,     -1,    0,     1,     0, // Careful
+          0,      0,    0,     0,     0  // Quirky
+};
+
 s8 GetMonFlavorRelation(struct Pokemon *mon, u8 flavor)
 {
     u8 nature = GetNature(mon);
-    return gPokeblockFlavorCompatibilityTable[nature * FLAVOR_COUNT + flavor];
+    return sNatureFlavorTable[nature * FLAVOR_COUNT + flavor];
 }
 
 s8 GetFlavorRelationByPersonality(u32 personality, u8 flavor)
 {
     u8 nature = GetNatureFromPersonality(personality);
-    return gPokeblockFlavorCompatibilityTable[nature * FLAVOR_COUNT + flavor];
+    return sNatureFlavorTable[nature * FLAVOR_COUNT + flavor];
 }
 
 bool8 IsTradedMon(struct Pokemon *mon)
 {
-    //u8 otName[PLAYER_NAME_LENGTH + 1];
-    u32 otId;
-    //GetMonData(mon, MON_DATA_OT_NAME, otName);
-    otId = GetMonData(mon, MON_DATA_OT_ID, 0);
-    return IsOtherTrainer(otId);//, otName);
+    return IsOtherTrainer(GetMonData(mon, MON_DATA_OT_ID, NULL));
 }
 
-bool8 IsOtherTrainer(u32 otId)//, u8 *otName)
+bool8 IsOtherTrainer(u32 otId)
 {
-    if (otId ==
-        (gSaveBlock2Ptr->playerTrainerId[0]
-      | (gSaveBlock2Ptr->playerTrainerId[1] << 8)
-      | (gSaveBlock2Ptr->playerTrainerId[2] << 16)
-      | (gSaveBlock2Ptr->playerTrainerId[3] << 24)))
-    {
-        //int i;
-        //for (i = 0; otName[i] != EOS; i++)
-        //    if (otName[i] != gSaveBlock2Ptr->playerName[i])
-        //        return TRUE;
-        return FALSE;
-    }
-
-    return TRUE;
+    return otId != GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId);
 }
 
 void MonRestorePP(struct Pokemon *mon)
@@ -5412,9 +5314,9 @@ void HandleSetPokedexFlag(u16 species, u8 caseId, u32 personality)
     {
         GetSetPokedexSpeciesFlag(species, caseId);
         if (species == SPECIES_UNOWN)
-            gSaveBlock2Ptr->pokedex.unownPersonality = personality;
+            gSaveBlockPlayerPtr->pokedex.unownPersonality = personality;
         if (species == SPECIES_SPINDA)
-            gSaveBlock2Ptr->pokedex.spindaPersonality = personality;
+            gSaveBlockPlayerPtr->pokedex.spindaPersonality = personality;
     }
 }
 
@@ -5672,7 +5574,7 @@ u16 GetFormChangeTargetSpeciesBoxMon(struct BoxPokemon *boxMon, u16 method, u32 
 
     {
         heldItem = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
-        ability = GetAbilityBySpecies(species, GetBoxMonData(boxMon, MON_DATA_ABILITY_NUM, NULL), GetBoxMonData(boxMon, MON_DATA_OT_ID, NULL));
+        ability = GetBoxMonData(boxMon, MON_DATA_ABILITY, NULL);
 
         for (i = 0; TRUE; i++)
         {

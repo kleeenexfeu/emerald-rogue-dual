@@ -282,16 +282,13 @@ static const struct SpriteTemplate sSpriteTemplate_TeraTrigger =
 // Tera Evolution Trigger icon functions.
 void ChangeTeraTriggerSprite(u8 spriteId, u8 animId)
 {
-    StartSpriteAnim(&gSprites[spriteId], animId);
+    if (spriteId < MAX_SPRITES)
+        StartSpriteAnim(&gSprites[spriteId], animId);
 }
 
-#define SINGLES_TERA_TRIGGER_POS_X_OPTIMAL (30)
-#define SINGLES_TERA_TRIGGER_POS_X_PRIORITY (31)
 #define SINGLES_TERA_TRIGGER_POS_X_SLIDE (15)
 #define SINGLES_TERA_TRIGGER_POS_Y_DIFF (-11)
 
-#define DOUBLES_TERA_TRIGGER_POS_X_OPTIMAL (30)
-#define DOUBLES_TERA_TRIGGER_POS_X_PRIORITY (31)
 #define DOUBLES_TERA_TRIGGER_POS_X_SLIDE (15)
 #define DOUBLES_TERA_TRIGGER_POS_Y_DIFF (-4)
 
@@ -316,6 +313,11 @@ void CreateTeraTriggerSprite(u8 battler, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battler]].x - SINGLES_TERA_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battler]].y - SINGLES_TERA_TRIGGER_POS_Y_DIFF, 0);
     }
+    if (gBattleStruct->tera.triggerSpriteId >= MAX_SPRITES)
+    {
+        DestroyTeraTriggerSprite();
+        return;
+    }
     gSprites[gBattleStruct->tera.triggerSpriteId].tBattler = battler;
     gSprites[gBattleStruct->tera.triggerSpriteId].tHide = FALSE;
 
@@ -324,52 +326,8 @@ void CreateTeraTriggerSprite(u8 battler, u8 palId)
 
 static void SpriteCb_TeraTrigger(struct Sprite *sprite)
 {
-    s32 xSlide, xPriority, xOptimal;
-    s32 yDiff;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
-    {
-        xSlide = DOUBLES_TERA_TRIGGER_POS_X_SLIDE;
-        xPriority = DOUBLES_TERA_TRIGGER_POS_X_PRIORITY;
-        xOptimal = DOUBLES_TERA_TRIGGER_POS_X_OPTIMAL;
-        yDiff = DOUBLES_TERA_TRIGGER_POS_Y_DIFF;
-    }
-    else
-    {
-        xSlide = SINGLES_TERA_TRIGGER_POS_X_SLIDE;
-        xPriority = SINGLES_TERA_TRIGGER_POS_X_PRIORITY;
-        xOptimal = SINGLES_TERA_TRIGGER_POS_X_OPTIMAL;
-        yDiff = SINGLES_TERA_TRIGGER_POS_Y_DIFF;
-    }
-
-    if (sprite->tHide)
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            sprite->x++;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-        if (sprite->x == gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            DestroyTeraTriggerSprite();
-    }
-    else
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xOptimal)
-            sprite->x--;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-    }
+    if (UpdateBattleTriggerSlide(sprite, FALSE))
+        DestroyTeraTriggerSprite();
 }
 
 bool32 IsTeraTriggerSpriteActive(void)
@@ -384,7 +342,7 @@ bool32 IsTeraTriggerSpriteActive(void)
 
 void HideTeraTriggerSprite(void)
 {
-    if (gBattleStruct->tera.triggerSpriteId != 0xFF)
+    if (gBattleStruct->tera.triggerSpriteId < MAX_SPRITES)
     {
         ChangeTeraTriggerSprite(gBattleStruct->tera.triggerSpriteId, 0);
         gSprites[gBattleStruct->tera.triggerSpriteId].tHide = TRUE;
@@ -395,7 +353,7 @@ void DestroyTeraTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_TERA_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_TERA_TRIGGER_TILE);
-    if (gBattleStruct->tera.triggerSpriteId != 0xFF)
+    if (gBattleStruct->tera.triggerSpriteId < MAX_SPRITES)
         DestroySprite(&gSprites[gBattleStruct->tera.triggerSpriteId]);
     gBattleStruct->tera.triggerSpriteId = 0xFF;
 }

@@ -266,7 +266,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
                         personality,
                         gender,
                         TRUE);
-    LoadCompressedPalette(GetMonSpritePalFromSpecies(currSpecies, gender, isShiny), OBJ_PLTT_ID(1), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, currSpecies, gender, isShiny), OBJ_PLTT_ID(1), PLTT_SIZE_4BPP);
 
     SetMultiuseSpriteTemplateToPokemon(currSpecies, B_POSITION_OPPONENT_LEFT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -282,7 +282,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
                         personality,
                         gender,
                         TRUE);
-    LoadCompressedPalette(GetMonSpritePalFromSpecies(postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_RIGHT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -361,7 +361,7 @@ static void CB2_EvolutionSceneLoadGraphics(void)
                         personality,
                         gender,
                         TRUE);
-    LoadCompressedPalette(GetMonSpritePalFromSpecies(postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_RIGHT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -433,7 +433,7 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
                                 personality,
                                 gender,
                                 TRUE);
-            LoadCompressedPalette(GetMonSpritePalFromSpecies(postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+            LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
             gMain.state++;
         }
         break;
@@ -500,7 +500,7 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
                         gender,
                         TRUE);
 
-    LoadCompressedPalette(GetMonSpritePalFromSpecies(postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_LEFT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;

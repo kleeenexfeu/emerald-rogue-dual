@@ -26,7 +26,6 @@
 #define ACTIVITY_WONDER_CARD_DUP    6 // Duplicates of later WONDER constants
 #define ACTIVITY_WONDER_NEWS_DUP    7 //
 #define ACTIVITY_CARD               8
-#define ACTIVITY_POKEMON_JUMP       9
 #define ACTIVITY_BERRY_CRUSH        10
 #define ACTIVITY_BERRY_PICK         11 // unused
 #define ACTIVITY_SEARCH             12
@@ -59,7 +58,6 @@
 #define LINK_GROUP_DOUBLE_BATTLE        1
 #define LINK_GROUP_MULTI_BATTLE         2
 #define LINK_GROUP_TRADE                3
-#define LINK_GROUP_POKEMON_JUMP         4
 #define LINK_GROUP_BERRY_CRUSH          5
 #define LINK_GROUP_BERRY_PICKING        6 // unused
 #define LINK_GROUP_WONDER_CARD          7

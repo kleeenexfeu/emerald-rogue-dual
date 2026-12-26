@@ -1245,9 +1245,11 @@ BattleScript_EffectElectroShot::
 	goto BattleScript_TwoTurnMovesSecondTurn
 
 BattleScript_FirstChargingTurnElectroShot::
+	@ Announce before charging, including instant attacks in rain or with a Herb.
 	attackcanceler
 	flushtextbox
 	ppreduce
+	attackstring
 	attackanimation
 	waitanimation
 	orword gHitMarker, HITMARKER_CHARGING
@@ -2006,10 +2008,13 @@ BattleScript_SpectralThiefSteal::
 	goto BattleScript_HitFromDamageCalc
 
 BattleScript_EffectSpectralThief:
+	@ The hit path checks accuracy and steals boosts before calculating damage.
 	setmoveeffect MOVE_EFFECT_SPECTRAL_THIEF
 	goto BattleScript_EffectHit
 
 BattleScript_EffectPartingShot::
+	@ Resolve each drop separately. Defiant and Competitive can both respond
+	@ to each one. Process copies before the user leaves the field.
 	attackcanceler
 	attackstring
 	ppreduce
@@ -4060,8 +4065,9 @@ BattleScript_StatDownEnd::
 BattleScript_MirrorArmorReflect::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp
-	jumpifsubstituteblocks BattleScript_AbilityNoSpecificStatLoss
 BattleScript_MirrorArmorReflectStatLoss:
+@ The reflected drop would hit the original attacker, not the Mirror Armor holder.
+	jumpifstatus2 BS_ATTACKER, STATUS2_SUBSTITUTE, BattleScript_MirrorArmorReflectEnd
 	statbuffchange MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_MIRROR_ARMOR | STAT_CHANGE_NOT_PROTECT_AFFECTED | STAT_CHANGE_ALLOW_PTR, BattleScript_MirrorArmorReflectEnd
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_DECREASE, BattleScript_MirrorArmorReflectAnim
 	goto BattleScript_MirrorArmorReflectWontFall
@@ -4710,6 +4716,9 @@ BattleScript_EffectAccuracyDownHit::
 	goto BattleScript_EffectHit
 
 BattleScript_PowerHerbActivation:
+	@ Charging already played a move animation. Let spread moves like Razor Wind
+	@ play the strike once, before the next target reuses that animation.
+	setbyte sB_ANIM_TARGETS_HIT, 0
 	playanimation BS_ATTACKER, B_ANIM_HELD_ITEM_EFFECT
 	printstring STRINGID_POWERHERB
 	waitmessage B_WAIT_TIME_LONG
@@ -6319,6 +6328,8 @@ BattleScript_EffectBrickBreak::
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
 	ppreduce
+@ Check immunity before removing screens. Damage calculation comes later.
+	typecalc
 	removelightscreenreflect
 	critcalc
 	damagecalc
@@ -6886,7 +6897,6 @@ BattleScript_LocalBattleLost::
 	jumpifbattletype BATTLE_TYPE_FRONTIER, BattleScript_LocalBattleLostPrintTrainersWinText
 	jumpifbattletype BATTLE_TYPE_TRAINER_HILL, BattleScript_LocalBattleLostPrintTrainersWinText
 	jumpifbattletype BATTLE_TYPE_EREADER_TRAINER, BattleScript_LocalBattleLostEnd
-	jumpifhalfword CMP_EQUAL, gTrainerBattleOpponent_A, TRAINER_SECRET_BASE, BattleScript_LocalBattleLostEnd
 BattleScript_LocalBattleLostPrintWhiteOut::
 .if B_WHITEOUT_MONEY >= GEN_4
 	jumpifbattletype BATTLE_TYPE_TRAINER, BattleScript_LocalBattleLostEnd
@@ -8846,6 +8856,8 @@ BattleScript_DrizzleActivates::
 	end3
 
 BattleScript_BothDefenderStats::
+	@ Fixed reaction order for both slot assignments. Each popup names the
+	@ effect being applied, even when it came from the active innate.
 	call BattleScript_AbilityRaisesDefenderStat
 	sethword gLastUsedAbility, ABILITY_COMPETITIVE
 	setstatchanger STAT_SPATK, 2, FALSE
@@ -8980,6 +8992,13 @@ BattleScript_CheekPouchActivates::
 	copybyte gBattlerAttacker, sSAVED_BATTLER
 	return
 
+BattleScript_PickupActivates::
+	waitstate
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_XFOUNDONEY
+	waitmessage B_WAIT_TIME_LONG
+	end3
+
 BattleScript_HarvestActivates::
 	pause 5
 	tryrecycleitem BattleScript_HarvestActivatesEnd
@@ -9094,6 +9113,7 @@ BattleScript_IntimidateLoopIncrement:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_IntimidateLoop
 BattleScript_IntimidateEnd:
+	callnative BS_TryWhiteHerbs
 	copybyte sBATTLER, gBattlerAttacker
 	destroyabilitypopup
 	copybyte gBattlerTarget, sSAVED_BATTLER

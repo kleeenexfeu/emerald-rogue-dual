@@ -7,7 +7,6 @@
 #include "battle_interface.h"
 #include "battle_message.h"
 #include "battle_setup.h"
-#include "battle_tv.h"
 #include "battle_z_move.h"
 #include "bg.h"
 #include "data.h"
@@ -268,7 +267,7 @@ static void HandleInputChooseAction(u32 battler)
 
     // Preserve R for quick balls and L=A for players using that layout.
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
-        && JOY_NEW(gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A ? SELECT_BUTTON : L_BUTTON))
+        && JOY_NEW(gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A ? SELECT_BUTTON : L_BUTTON))
     {
         OverviewOpen(battler);
         return;
@@ -277,7 +276,7 @@ static void HandleInputChooseAction(u32 battler)
     DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(battler, BOUNCE_MON, 7, 1);
 
-    if (JOY_REPEAT(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_REPEAT(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -472,7 +471,7 @@ static void HandleInputChooseTarget(u32 battler)
             EndBounceEffect(i, BOUNCE_HEALTHBOX);
     }
 
-    if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -636,7 +635,7 @@ static void HideShownTargets(u32 battler)
 
 static void HandleInputShowEntireFieldTargets(u32 battler)
 {
-    if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -670,7 +669,7 @@ static void HandleInputShowEntireFieldTargets(u32 battler)
 
 static void HandleInputShowTargets(u32 battler)
 {
-    if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -718,7 +717,7 @@ static void HandleInputChooseMove(u32 battler)
     u32 canSelectTarget = 0;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
-    if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -1220,8 +1219,6 @@ static void SetLinkBattleEndCallbacks(u32 battler)
             gMain.inBattle = FALSE;
             gMain.callback1 = gPreBattleCallback1;
             SetMainCallback2(CB2_InitEndLinkBattle);
-            if (gBattleOutcome == B_OUTCOME_WON)
-                TryPutLinkBattleTvShowOnAir();
             FreeAllWindowBuffers();
         }
     }
@@ -1233,8 +1230,6 @@ static void SetLinkBattleEndCallbacks(u32 battler)
             gMain.inBattle = FALSE;
             gMain.callback1 = gPreBattleCallback1;
             SetMainCallback2(CB2_InitEndLinkBattle);
-            if (gBattleOutcome == B_OUTCOME_WON)
-                TryPutLinkBattleTvShowOnAir();
             FreeAllWindowBuffers();
         }
     }
@@ -2148,7 +2143,7 @@ static void PlayerHandleDrawTrainerPic(u32 battler)
     // Use front pic table for any tag battles unless your partner is Steven or a custom partner.
     if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && gPartnerTrainerId != TRAINER_STEVEN_PARTNER && gPartnerTrainerId < TRAINER_CUSTOM_PARTNER)
     {
-        trainerPicId = PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender);
+        trainerPicId = PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender);
         isFrontPic = TRUE;
     }
     else // Use back pic in all the other usual circumstances.
@@ -2198,12 +2193,12 @@ static void PlayerHandlePause(u32 battler)
 
 static void PlayerHandleMoveAnimation(u32 battler)
 {
-    BtlController_HandleMoveAnimation(battler, TRUE);
+    BtlController_HandleMoveAnimation(battler);
 }
 
 static void PlayerHandlePrintString(u32 battler)
 {
-    BtlController_HandlePrintString(battler, TRUE, TRUE);
+    BtlController_HandlePrintString(battler, TRUE);
 }
 
 static void PlayerHandlePrintSelectionString(u32 battler)
@@ -2244,7 +2239,6 @@ static void PlayerHandleChooseAction(u32 battler)
     PUSH_ASSISTANT_STATE2(BATTLE, CHOOSE_ACTION);
 
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
-    BattleTv_ClearExplosionFaintCause();
 
     if(gBattleTypeFlags & BATTLE_TYPE_TRAINER)
         BattlePutTextOnWindow(gText_TrainerBattleMenu, B_WIN_ACTION_MENU);
@@ -2620,7 +2614,7 @@ static void PlayerHandleEndBounceEffect(u32 battler)
 
 static void PlayerHandleBattleAnimation(u32 battler)
 {
-    BtlController_HandleBattleAnimation(battler, FALSE, TRUE);
+    BtlController_HandleBattleAnimation(battler, FALSE);
 }
 
 static void PlayerHandleLinkStandbyMsg(u32 battler)
@@ -2664,7 +2658,7 @@ static void PlayerHandleEndLinkBattle(u32 battler)
 {
     RecordedBattle_RecordAllBattlerData(&gBattleResources->bufferA[battler][4]);
     gBattleOutcome = gBattleResources->bufferA[battler][1];
-    gSaveBlock2Ptr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
+    gSaveBlockPlayerPtr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
     FadeOutMapMusic(5);
     BeginFastPaletteFade(3);
     PlayerBufferExecCompleted(battler);

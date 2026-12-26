@@ -11,7 +11,7 @@
 #define TRAINER_EREADER                     500
 #define TRAINER_FRONTIER_BRAIN              1022
 #define TRAINER_PLAYER                      1023
-#define TRAINER_SECRET_BASE                 1024
+// Trainer 1024 is reserved.
 #define TRAINER_LINK_OPPONENT               2048
 #define TRAINER_UNION_ROOM                  3072
 #define TRAINER_STEVEN_PARTNER              3075

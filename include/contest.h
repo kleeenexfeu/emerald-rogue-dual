@@ -264,16 +264,6 @@ struct ContestFinalStandings
     s32 contestant;
 };
 
-struct ContestTV
-{
-    u16 appeals[CONTEST_NUM_APPEALS];
-    s16 move;
-    u8 winnerFlags;
-    u8 loserFlags;
-    bool8 madeAppeal:1;
-    bool8 madeExcitingAppeal:1;
-};
-
 struct ContestUnused
 {
     u8 filler[12];
@@ -288,7 +278,6 @@ struct ContestResources
     struct ContestExcitement *excitement;
     struct ContestGraphicsState *gfxState;
     struct ContestMoveAnimData *moveAnim;
-    struct ContestTV *tv;
     struct ContestUnused * unused;
     u8 *contestBgTilemaps[CONTESTANT_COUNT];
     void * boxBlinkTiles1;
@@ -352,5 +341,7 @@ bool8 SaveContestWinner(u8 rank);
 u8 GetContestWinnerSaveIdx(u8 rank, bool8 shift);
 void ClearContestWinnerPicsInContestHall(void);
 void StripPlayerAndMonNamesForLinkContest(struct ContestPokemon *mon, s32 language);
+
+void BufferContestName(u8 *dest, u8 category);
 
 #endif //GUARD_CONTEST_H

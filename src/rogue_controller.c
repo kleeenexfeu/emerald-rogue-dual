@@ -78,8 +78,7 @@
 #include "rogue_timeofday.h"
 #include "rogue_trainers.h"
 
-STATIC_ASSERT(sizeof(struct BoxPokemon) == sizeof(struct RogueBoxPokemonFacade), SizeOfRogueBoxPokemonFacade);
-STATIC_ASSERT(sizeof(struct Pokemon) == sizeof(struct RoguePokemonFacade), SizeOfRoguePokemonFacade);
+
 
 #define ROGUE_TRAINER_COUNT (FLAG_ROGUE_TRAINER_END - FLAG_ROGUE_TRAINER_START + 1)
 #define ROGUE_ITEM_COUNT (FLAG_ROGUE_ITEM_END - FLAG_ROGUE_ITEM_START + 1)
@@ -390,11 +389,11 @@ bool8 InBattleRunningActions();
 static u8 GetBattleSceneOption() 
 {
     if(Rogue_UseKeyBattleAnims())
-        return gSaveBlock2Ptr->optionsBossBattleScene;
+        return gSaveBlockPlayerPtr->optionsBossBattleScene;
     else if((gBattleTypeFlags & BATTLE_TYPE_TRAINER) != 0)
-        return gSaveBlock2Ptr->optionsTrainerBattleScene;
+        return gSaveBlockPlayerPtr->optionsTrainerBattleScene;
     else
-        return gSaveBlock2Ptr->optionsWildBattleScene;
+        return gSaveBlockPlayerPtr->optionsWildBattleScene;
 }
 
 u8 Rogue_GetBattleSpeedScale(bool8 forHealthbar)
@@ -647,7 +646,7 @@ u8 Rogue_ModifySoundVolume(struct MusicPlayerInfo *mplayInfo, u8 volume, u16 sou
             }
             else
             {
-                audioLevel = gSaveBlock2Ptr->optionsSoundChannelBGM;
+                audioLevel = gSaveBlockPlayerPtr->optionsSoundChannelBGM;
             }
         }
         else 
@@ -661,12 +660,12 @@ u8 Rogue_ModifySoundVolume(struct MusicPlayerInfo *mplayInfo, u8 volume, u16 sou
             )
             {
                 // UI sound effects
-                audioLevel = gSaveBlock2Ptr->optionsSoundChannelSE;
+                audioLevel = gSaveBlockPlayerPtr->optionsSoundChannelSE;
             }
             else if(gMain.inBattle)
             {
                 // Assume all sounds are battle effects
-                audioLevel = gSaveBlock2Ptr->optionsSoundChannelBattleSE;
+                audioLevel = gSaveBlockPlayerPtr->optionsSoundChannelBattleSE;
             }
         }
         break;
@@ -1041,7 +1040,7 @@ void Rogue_ModifyCatchRate(u16 species, u16* catchRate, u16* ballMultiplier)
     }
 }
 
-static void ModifyExistingMonToCustomMon(u32 customMonId, struct Pokemon* mon)
+static void ModifyExistingMonToCustomMon(u32 customMonId, struct UniqueTraits traits, struct Pokemon* mon)
 {
     u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u32 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
@@ -1063,7 +1062,7 @@ static void ModifyExistingMonToCustomMon(u32 customMonId, struct Pokemon* mon)
     if(StringCompareN(text, RoguePokedex_GetSpeciesName(species), POKEMON_NAME_LENGTH) != 0)
         hasCustomNickname = TRUE;
     
-    RogueGift_CreateMon(customMonId, mon, species, level, 0);
+    RogueGift_CreateWithTraits(customMonId, traits, mon, species, level, 0);
     
     SetMonData(mon, MON_DATA_HP_IV, &hpIV);
     SetMonData(mon, MON_DATA_ATK_IV, &atkIV);
@@ -1078,6 +1077,7 @@ static void ModifyExistingMonToCustomMon(u32 customMonId, struct Pokemon* mon)
 
     if(hasCustomNickname)
         SetMonData(mon, MON_DATA_NICKNAME, text);
+    CalculateMonStats(mon);
 }
 
 // Kleen | Prepare the newly caught Pokemon before the final party decision. Anything that
@@ -1092,8 +1092,8 @@ void Rogue_ModifyCaughtMon(struct Pokemon *mon)
 
         if(gRogueLocal.wildBattleCustomMonId != 0)
         {
-            ModifyExistingMonToCustomMon(gRogueLocal.wildBattleCustomMonId, mon);
-            RogueGift_RemoveDynamicCustomMon(gRogueLocal.wildBattleCustomMonId);
+            // The individual already has its two gift words. Never reroll it on capture.
+            RogueGift_RemoveDynamicCustomMon(gRogueLocal.wildBattleCustomMonId, mon->box.species);
             gRogueLocal.wildBattleCustomMonId = 0;
         }
 
@@ -1157,7 +1157,6 @@ void Rogue_ModifyCaughtMon(struct Pokemon *mon)
         if(IsCurseActive(EFFECT_SNAG_TRAINER_MON) && FlagGet(FLAG_ROGUE_IN_SNAG_BATTLE))
         {
             mon->rogueExtraData.isSafariIllegal = TRUE;
-            SetMonData(mon, MON_DATA_OT_NAME, Rogue_GetTrainerName(gTrainerBattleOpponent_A));
         }
 
         // Make sure we log if we end up replacing a fainted mon
@@ -1715,7 +1714,7 @@ s16 Rogue_ModifyBattleSlideAnim(s16 rate)
 
 bool8 Rogue_UseFastLevelUpAnim()
 {
-    return gSaveBlock2Ptr->optionsTextSpeed != OPTIONS_TEXT_SPEED_SLOW;
+    return gSaveBlockPlayerPtr->optionsTextSpeed != OPTIONS_TEXT_SPEED_SLOW;
 }
 
 const u8* Rogue_ModifyOverworldInteractionScript(struct MapPosition *position, u16 metatileBehavior, u8 direction, u8 const* script)
@@ -2090,20 +2089,12 @@ static u8 ItemToGen(u16 item)
             return 4;
 
         case ITEM_REVEAL_GLASS:
-        case ITEM_DNA_SPLICERS:
             return 5;
 
         case ITEM_ZYGARDE_CUBE:
         case ITEM_PRISON_BOTTLE:
             return 6;
 
-        case ITEM_N_SOLARIZER:
-        case ITEM_N_LUNARIZER:
-            return 7;
-
-        case ITEM_REINS_OF_UNITY:
-            return 8;
-        
         // Hisui items gen8
         case ITEM_BLACK_AUGURITE:
         case ITEM_PEAT_BLOCK:
@@ -2208,6 +2199,9 @@ extern const struct RogueItem gRogueItems[];
 
 bool8 Rogue_IsItemEnabled(u16 itemId)
 {
+    if (IS_RETIRED_ITEM(itemId))
+        return FALSE;
+
     // Handle perma banned entries
     // (There is no scenario in which we will allow these)
     {
@@ -2335,7 +2329,6 @@ bool8 Rogue_IsItemEnabled(u16 itemId)
         case ITEM_PINAP_BERRY:
         case ITEM_NANAB_BERRY:
         case ITEM_RAZZ_BERRY:
-        case ITEM_ENIGMA_BERRY:
         case ITEM_WEPEAR_BERRY:
         case ITEM_BLUK_BERRY:
 
@@ -2347,7 +2340,6 @@ bool8 Rogue_IsItemEnabled(u16 itemId)
         case ITEM_MAGO_BERRY:
         case ITEM_FIGY_BERRY:
 #ifdef ROGUE_EXPANSION
-        case ITEM_ENIGMA_BERRY_E_READER:
 
         // Not implemented/needed
         case ITEM_MAX_HONEY:
@@ -2649,7 +2641,7 @@ u8* Debug_GetMiniMenuContent(void)
         u8 wildLevel = CalculateWildLevel(0);
 
         strPointer = StringAppend(strPointer, gText_RogueDebug_Header);
-        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Save, RogueSave_GetVersionId());
+        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Save, SaveBlockRogue_GetVersionId());
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_Room, gRogueRun.enteredRoomCounter);
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_Difficulty, difficultyLevel);
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_PlayerLvl, playerLevel);
@@ -2688,8 +2680,8 @@ u8* Debug_GetMiniMenuContent(void)
     {
 
         strPointer = StringAppend(strPointer, gText_RogueDebug_Header);
-        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlock1Ptr->dewfordTrends[0].words[0]);
-        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlock1Ptr->dewfordTrends[0].words[1]);
+        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlockWorldPtr->rogueWords.seed[0]);
+        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlockWorldPtr->rogueWords.seed[1]);
     }
 #endif
 
@@ -2781,8 +2773,8 @@ u8* Rogue_GetMiniMenuContent(void)
     if(Rogue_IsRunActive())
     {
         // Run time
-        ConvertIntToDecimalStringN(gStringVar1, gSaveBlock2Ptr->playTimeHours, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        ConvertIntToDecimalStringN(gStringVar2, gSaveBlock2Ptr->playTimeMinutes, STR_CONV_MODE_LEADING_ZEROS, 2);
+        ConvertIntToDecimalStringN(gStringVar1, gSaveBlockPlayerPtr->playTimeHours, STR_CONV_MODE_RIGHT_ALIGN, 3);
+        ConvertIntToDecimalStringN(gStringVar2, gSaveBlockPlayerPtr->playTimeMinutes, STR_CONV_MODE_LEADING_ZEROS, 2);
         StringExpandPlaceholders(gStringVar3, gText_StatusTimer);
         strPointer = StringAppend(strPointer, gStringVar3);
 
@@ -3103,19 +3095,19 @@ static void ChooseRandomPokeballReward()
 
 void Rogue_OnNewGame(void)
 {
-    RogueSave_ClearData();
+    SaveBlockRogue_ClearData();
 
-    gSaveBlock1Ptr->bagSortMode = ITEM_SORT_MODE_TYPE;
-    gSaveBlock1Ptr->bagCapacityUpgrades = 0;
+    gSaveBlockWorldPtr->bagSortMode = ITEM_SORT_MODE_TYPE;
+    gSaveBlockWorldPtr->bagCapacityUpgrades = 0;
 
     RoguePlayer_SetNewGameOutfit();
     RogueQuest_OnNewGame();
 
-    StringCopy(gSaveBlock2Ptr->playerName, gText_TrainerName_Default);
-    StringCopy(gSaveBlock2Ptr->pokemonHubName, gText_ExpandedPlaceholder_PokemonHub);
+    StringCopy(gSaveBlockPlayerPtr->playerName, gText_TrainerName_Default);
+    StringCopy(gSaveBlockPlayerPtr->pokemonHubName, gText_ExpandedPlaceholder_PokemonHub);
     memset(&gRogueRun.completedBadges[0], TYPE_NONE, sizeof(gRogueRun.completedBadges));
     
-    SetMoney(&gSaveBlock1Ptr->money, 0);
+    SetMoney(&gSaveBlockWorldPtr->money, 0);
     memset(&gRogueLocal, 0, sizeof(gRogueLocal));
 
     FlagClear(FLAG_ROGUE_RUN_ACTIVE);
@@ -3173,11 +3165,11 @@ void Rogue_OnNewGame(void)
     FlagSet(FLAG_ROGUE_DEBUG_DISABLED);
 #endif
 
-    memset(gRogueSaveBlock->safariMons, 0, sizeof(gRogueSaveBlock->safariMons));
-    memset(gRogueSaveBlock->dynamicUniquePokemon, 0, sizeof(gRogueSaveBlock->dynamicUniquePokemon));
-    memset(gRogueSaveBlock->daycarePokemon, 0, sizeof(gRogueSaveBlock->daycarePokemon));
-    memset(gRogueSaveBlock->adventureReplay, 0, sizeof(gRogueSaveBlock->adventureReplay));
-    memset(gRogueSaveBlock->monMasteryFlags, 0, sizeof(gRogueSaveBlock->monMasteryFlags));
+    memset(gRogueProgressPtr->safariMons, 0, sizeof(gRogueProgressPtr->safariMons));
+    memset(gRogueProgressPtr->dynamicUniquePokemon, 0, sizeof(gRogueProgressPtr->dynamicUniquePokemon));
+    memset(gRogueProgressPtr->daycarePokemon, 0, sizeof(gRogueProgressPtr->daycarePokemon));
+    memset(gRogueProgressPtr->adventureReplay, 0, sizeof(gRogueProgressPtr->adventureReplay));
+    memset(gRogueProgressPtr->monMasteryFlags, 0, sizeof(gRogueProgressPtr->monMasteryFlags));
 
     Rogue_ClearPopupQueue();
 }
@@ -3190,13 +3182,13 @@ void Rogue_GameClear(void)
 void Rogue_SetDefaultOptions(void)
 {
 #ifdef ROGUE_DEBUG
-    gSaveBlock2Ptr->optionsTextSpeed = OPTIONS_TEXT_SPEED_FAST;
+    gSaveBlockPlayerPtr->optionsTextSpeed = OPTIONS_TEXT_SPEED_FAST;
 #else
-    gSaveBlock2Ptr->optionsTextSpeed = OPTIONS_TEXT_SPEED_MID;
+    gSaveBlockPlayerPtr->optionsTextSpeed = OPTIONS_TEXT_SPEED_MID;
 #endif
-    //gSaveBlock2Ptr->optionsSound = OPTIONS_SOUND_MONO;
-    //gSaveBlock2Ptr->optionsBattleSceneOff = FALSE;
-    //gSaveBlock2Ptr->regionMapZoom = FALSE;
+    //gSaveBlockPlayerPtr->optionsSound = OPTIONS_SOUND_MONO;
+    //gSaveBlockPlayerPtr->optionsBattleSceneOff = FALSE;
+    //gSaveBlockPlayerPtr->regionMapZoom = FALSE;
 }
 
 extern const u8 Rogue_QuickSaveLoad[];
@@ -3218,13 +3210,13 @@ void Rogue_NotifySaveVersionUpdated(u16 fromNumber, u16 toNumber)
         gRogueLocal.hasVersionUpdateMsgPending = TRUE;
 
     // Clear saved adventures
-    for(i = 0; i < ARRAY_COUNT(gRogueSaveBlock->adventureReplay); ++i)
-        gRogueSaveBlock->adventureReplay[i].isValid = FALSE;
+    for(i = 0; i < ARRAY_COUNT(gRogueProgressPtr->adventureReplay); ++i)
+        gRogueProgressPtr->adventureReplay[i].isValid = FALSE;
 
     FlagClear(FLAG_ROGUE_ADVENTURE_REPLAY_ACTIVE);
     
     // TODO - Hook up warnings here??
-    //if(IsPreReleaseCompatVersion(gSaveBlock1Ptr->rogueCompatVersion))
+    //if(IsPreReleaseCompatVersion(gSaveBlockWorldPtr->rogueCompatVersion))
     //    FlagSet(FLAG_ROGUE_PRE_RELEASE_COMPAT_WARNING);
 }
 
@@ -3459,7 +3451,7 @@ void Rogue_OverworldCB(u16 newKeys, u16 heldKeys, bool8 inputActive)
         if(!(gPlayerAvatar.flags & (PLAYER_AVATAR_FLAG_MACH_BIKE | PLAYER_AVATAR_FLAG_ACRO_BIKE | PLAYER_AVATAR_FLAG_SURFING | PLAYER_AVATAR_FLAG_UNDERWATER | PLAYER_AVATAR_FLAG_CONTROLLABLE)))
         {
             // Update running toggle
-            if(gSaveBlock2Ptr->optionsAutoRunToggle && (newKeys & B_BUTTON) != 0)
+            if(gSaveBlockPlayerPtr->optionsAutoRunToggle && (newKeys & B_BUTTON) != 0)
             {
                 gRogueLocal.runningToggleActive = !gRogueLocal.runningToggleActive;
             }
@@ -3824,14 +3816,14 @@ u16 Rogue_PostRunRewardMoney()
         }
     }
 
-    AddMoney(&gSaveBlock1Ptr->money, amount);
+    AddMoney(&gSaveBlockWorldPtr->money, amount);
     return amount;
 }
 
 static struct Pokemon* GetLabMon(u8 slot)
 {
     AGB_ASSERT(slot < LAB_MON_COUNT);
-    return (struct Pokemon*)&gRogueRun.labParty[slot];
+    return &gRogueRun.labParty[slot];
 }
 
 static void ResetFaintedLabMonAtSlot(u16 slot)
@@ -4024,7 +4016,7 @@ static void BeginRogueRun_ModifyParty(void)
                 }
             }
 
-            gRogueSaveBlock->daycarePokemon[i].isSafariIllegal = TRUE;
+            gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = TRUE;
         }
     }
 }
@@ -4138,25 +4130,25 @@ static void SetupRogueRunBag()
     u32 quantity;
     bool8 isBasicBagEnabled = Rogue_GetConfigToggle(CONFIG_TOGGLE_BAG_WIPE);
 
-    SetMoney(&gSaveBlock1Ptr->money, 0);
+    SetMoney(&gSaveBlockWorldPtr->money, 0);
     ClearBag();
 
     // Re-add items
     for(i = 0; i < BAG_ITEM_CAPACITY; ++i)
     {
-        itemId = RogueSave_GetHubBagItemIdAt(i);
-        quantity = RogueSave_GetHubBagItemQuantityAt(i);
+        itemId = SaveBlockRogue_GetHubBagItemIdAt(i);
+        quantity = SaveBlockRogue_GetHubBagItemQuantityAt(i);
         
         if(itemId != ITEM_NONE && CanEnterWithItem(itemId, isBasicBagEnabled))
         {
             switch (itemId)
             {
             case ITEM_SMALL_COIN_CASE:
-                AddMoney(&gSaveBlock1Ptr->money, 1000 * quantity);
+                AddMoney(&gSaveBlockWorldPtr->money, 1000 * quantity);
                 break;
 
             case ITEM_LARGE_COIN_CASE:
-                AddMoney(&gSaveBlock1Ptr->money, 10000 * quantity);
+                AddMoney(&gSaveBlockWorldPtr->money, 10000 * quantity);
                 break;
 
             default:
@@ -4176,7 +4168,7 @@ static void SetupRogueRunBag()
     RecalcCharmCurseValues();
 
     // TODO - Rework this??
-    //SetMoney(&gSaveBlock1Ptr->money, VarGet(VAR_ROGUE_ADVENTURE_MONEY));
+    //SetMoney(&gSaveBlockWorldPtr->money, VarGet(VAR_ROGUE_ADVENTURE_MONEY));
 }
 
 static void BeginRogueRun(void)
@@ -4190,7 +4182,7 @@ static void BeginRogueRun(void)
     ResetHotTracking();
 
     RogueGift_EnsureDynamicCustomMonsAreValid();
-    RogueSave_SaveHubStates();
+    SaveBlockRogue_SaveHubStates();
 
 #ifdef ROGUE_EXPANSION
     // Cache the results for the run (Must do before ActiveRun flag is set)
@@ -4223,12 +4215,12 @@ static void BeginRogueRun(void)
     }
     else
     {
-        struct AdventureReplay const* replay = &gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
+        struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
 
         if(RogueHub_HasUpgrade(HUB_UPGRADE_ADVENTURE_ENTRANCE_ADVENTURE_REPLAY) && FlagGet(FLAG_ROGUE_ADVENTURE_REPLAY_ACTIVE) && replay->isValid)
         {
             gRogueRun.baseSeed = replay->baseSeed;
-            memcpy(&gRogueSaveBlock->difficultyConfig, &replay->difficultyConfig, sizeof(gRogueSaveBlock->difficultyConfig));
+            memcpy(&gRogueProgressPtr->difficultyConfig, &replay->difficultyConfig, sizeof(gRogueProgressPtr->difficultyConfig));
 
             Rogue_PushPopup_AdventureReplay();
         }
@@ -4274,6 +4266,7 @@ static void BeginRogueRun(void)
         {
             struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);
             ZeroBoxMonData(boxMon);
+            gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = FALSE;
         }
     }
 
@@ -4358,18 +4351,18 @@ static void BeginRogueRun(void)
 
     // Remember adventure replay
     //
-    gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].isValid = TRUE;
-    gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].baseSeed = gRogueRun.baseSeed;
+    gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].isValid = TRUE;
+    gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].baseSeed = gRogueRun.baseSeed;
     
     if(RogueMP_IsActive() && RogueMP_IsClient())
     {
         AGB_ASSERT(gRogueMultiplayer != NULL);
         AGB_ASSERT(gRogueMultiplayer->gameState.adventure.isRunActive);
-        memcpy(&gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].difficultyConfig, &gRogueMultiplayer->gameState.hub.difficultyConfig, sizeof(gRogueSaveBlock->difficultyConfig));
+        memcpy(&gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].difficultyConfig, &gRogueMultiplayer->gameState.hub.difficultyConfig, sizeof(gRogueProgressPtr->difficultyConfig));
     }
     else
     {
-        memcpy(&gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].difficultyConfig, &gRogueSaveBlock->difficultyConfig, sizeof(gRogueSaveBlock->difficultyConfig));
+        memcpy(&gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].difficultyConfig, &gRogueProgressPtr->difficultyConfig, sizeof(gRogueProgressPtr->difficultyConfig));
     }
 
     RogueQuest_CheckQuestRequirements();
@@ -4385,7 +4378,7 @@ static u16 GetRequiredBadgesForEggToHatch(u16 species)
     return gRogueSpeciesInfo[species].eggCycles / 10;
 }
 
-static void EndRogueRun(void)
+void Rogue_EndRun(void)
 {
     HandleForfeitingInCatchingContest();
 
@@ -4403,7 +4396,7 @@ static void EndRogueRun(void)
     {
         u8 i;
 
-        for(i = 0; i < gPlayerPartyCount; ++i)
+        for(i = 0; i < PARTY_SIZE; ++i)
         {
             u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
             if(species != SPECIES_NONE)
@@ -4413,7 +4406,15 @@ static void EndRogueRun(void)
         }
     }
 
-    RogueSave_LoadHubStates();
+    // A catch parked in the run daycare is about to be overwritten by
+    // the hub snapshot. Imported hub mons were marked ineligible on entry.
+    for (u32 slot = 0; slot < DAYCARE_SLOT_COUNT; slot++)
+    {
+        struct RogueDaycarePokemon *entry = &gRogueProgressPtr->daycarePokemon[slot];
+        if (!entry->isSafariIllegal && entry->box.species != SPECIES_NONE)
+            RogueSafari_PushBoxMon(&entry->box);
+    }
+    SaveBlockRogue_LoadHubStates();
     RogueGift_EnsureDynamicCustomMonsAreValid();
 
     // Trigger before and after as we may have hub/run only quests which are interested in this trigger
@@ -5218,7 +5219,7 @@ void Rogue_OnWarpIntoMap(void)
     }
     else if((gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_ADVENTURE_ENTRANCE || gMapHeader.mapLayoutId == LAYOUT_ROGUE_HUB_ADVENTURE_ENTERANCE) && Rogue_IsRunActive())
     {
-        EndRogueRun();
+        Rogue_EndRun();
     }
     else if(gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_SAFARI_ZONE_TUTORIAL)
     {
@@ -5342,7 +5343,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
             BeginRogueRun();
         }
     }
-    else if(warp->warpId != 0 && warp->mapGroup == gSaveBlock1Ptr->location.mapGroup && warp->mapNum == gSaveBlock1Ptr->location.mapNum)
+    else if(warp->warpId != 0 && warp->mapGroup == gSaveBlockWorldPtr->location.mapGroup && warp->mapNum == gSaveBlockWorldPtr->location.mapNum)
     {
         // Allow warping to non-0 warps within the same ID
         if(warp->warpId == WARP_ID_MAP_START)
@@ -5640,7 +5641,7 @@ bool8 Rogue_AcceptMapConnection(struct MapHeader *mapHeader, const struct MapCon
 
 static bool8 IsHubMapGroup()
 {
-    return gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_HUB) || gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_AREA_HOME) || gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_HOME);
+    return gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_HUB) || gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_AREA_HOME) || gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_HOME);
 }
 
 static bool8 ShouldAdjustRouteObjectEvents()
@@ -6008,7 +6009,9 @@ void RemoveAnyFaintedMons(bool8 keepItems)
     u8 write = 0;
     bool8 skipReleasing = FALSE;
 
-    return; // Keep fainted mons
+    // Keep this override separate from difficulty, quest tracking and shop rules.
+    if (gSaveBlockPlayerPtr->optionsKeepFainted)
+        return;
 
     if(Rogue_IsRunActive())
     {
@@ -6076,13 +6079,15 @@ void RemoveAnyFaintedMons(bool8 keepItems)
     gPlayerPartyCount = CalculatePlayerPartyCount();
 }
 
-struct Pokemon* GetRecordedPlayerPartyPtr();
-struct Pokemon* GetRecordedEnemyPartyPtr();
+// Rogue borrows entire teams for simulations and party swaps. These buffers
+// have no relationship to replay data or the persistent hub return party.
+EWRAM_DATA static struct Pokemon sTemporaryPlayerParty[PARTY_SIZE] = {0};
+EWRAM_DATA static struct Pokemon sTemporaryEnemyParty[PARTY_SIZE] = {0};
 
 static void TempSavePlayerTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = GetRecordedPlayerPartyPtr();
+    struct Pokemon* tempParty = sTemporaryPlayerParty;
     AGB_ASSERT(!gRogueLocal.hasUsePlayerTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6094,7 +6099,7 @@ static void TempSavePlayerTeam()
 static void TempRestorePlayerTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = GetRecordedPlayerPartyPtr();
+    struct Pokemon* tempParty = sTemporaryPlayerParty;
     AGB_ASSERT(gRogueLocal.hasUsePlayerTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6117,7 +6122,7 @@ static void ClearPlayerTeam()
 static void TempSaveEnemyTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = GetRecordedEnemyPartyPtr();
+    struct Pokemon* tempParty = sTemporaryEnemyParty;
     AGB_ASSERT(!gRogueLocal.hasUseEnemyTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6129,7 +6134,7 @@ static void TempSaveEnemyTeam()
 static void UNUSED TempRestoreEnemyTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = GetRecordedEnemyPartyPtr();
+    struct Pokemon* tempParty = sTemporaryEnemyParty;
     AGB_ASSERT(gRogueLocal.hasUseEnemyTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6271,8 +6276,8 @@ void Rogue_Battle_TrainerTeamReady(void)
     {
         u32 temp;
         u8 i, j;
-        struct Pokemon* tempPlayerParty = GetRecordedPlayerPartyPtr();
-        struct Pokemon* tempEnemyParty = GetRecordedEnemyPartyPtr();
+        struct Pokemon* tempPlayerParty = sTemporaryPlayerParty;
+        struct Pokemon* tempEnemyParty = sTemporaryEnemyParty;
 
         // Now swap teams but the player's team keeps it's IVs/EVs and the EnemyTeam keeps it's IVs/EVs
         TempSavePlayerTeam();
@@ -6452,17 +6457,7 @@ static void MonGainRewardEVs(struct Pokemon *mon)
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, 0);
     nature = GetNature(mon);
 
-    if (heldItem == ITEM_ENIGMA_BERRY)
-    {
-        if (gMain.inBattle)
-            holdEffect = gEnigmaBerries[0].holdEffect;
-        else
-            holdEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-    }
-    else
-    {
-        holdEffect = ItemId_GetHoldEffect(heldItem);
-    }
+    holdEffect = ItemId_GetHoldEffect(heldItem);
 
     stat = ItemId_GetSecondaryId(heldItem);
     bonus = ItemId_GetHoldEffectParam(heldItem);
@@ -6827,25 +6822,25 @@ void Rogue_Safari_EndWildBattle(void)
         {
             u8 i;
 
-            for(i = 0; i < gSaveBlock1Ptr->objectEventTemplatesCount; ++i)
+            for(i = 0; i < gSaveBlockWorldPtr->objectEventTemplatesCount; ++i)
             {
                 // Hide all the mons and the NPC
-                if(gSaveBlock1Ptr->objectEventTemplates[i].graphicsId == OBJ_EVENT_GFX_MISC_RUIN_MANIAC || (gSaveBlock1Ptr->objectEventTemplates[i].graphicsId >= OBJ_EVENT_GFX_FOLLOW_MON_FIRST && gSaveBlock1Ptr->objectEventTemplates[i].graphicsId <= OBJ_EVENT_GFX_FOLLOW_MON_LAST))
+                if(gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId == OBJ_EVENT_GFX_MISC_RUIN_MANIAC || (gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId >= OBJ_EVENT_GFX_FOLLOW_MON_FIRST && gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId <= OBJ_EVENT_GFX_FOLLOW_MON_LAST))
                 {
-                    RemoveObjectEventByLocalIdAndMap(gSaveBlock1Ptr->objectEventTemplates[i].localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
-                    FlagSet(gSaveBlock1Ptr->objectEventTemplates[i].flagId);
+                    RemoveObjectEventByLocalIdAndMap(gSaveBlockWorldPtr->objectEventTemplates[i].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+                    FlagSet(gSaveBlockWorldPtr->objectEventTemplates[i].flagId);
                 }
 
                 // Move prof just above the player
-                if(gSaveBlock1Ptr->objectEventTemplates[i].graphicsId == OBJ_EVENT_GFX_MISC_PROFESSOR_ELM)
+                if(gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId == OBJ_EVENT_GFX_MISC_PROFESSOR_ELM)
                 {
-                    SetObjEventTemplateCoords(gSaveBlock1Ptr->objectEventTemplates[i].localId, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y - 2);
-                    TryMoveObjectEventToMapCoords(gSaveBlock1Ptr->objectEventTemplates[i].localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y - 2);
+                    SetObjEventTemplateCoords(gSaveBlockWorldPtr->objectEventTemplates[i].localId, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y - 2);
+                    TryMoveObjectEventToMapCoords(gSaveBlockWorldPtr->objectEventTemplates[i].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y - 2);
                 }
             }
 
             // Prof may not have been in view, so force it to spawn
-            TrySpawnObjectEvents(gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y);
+            TrySpawnObjectEvents(gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y);
 
             VarSet(VAR_ROGUE_INTRO_STATE, VarGet(VAR_ROGUE_INTRO_STATE) + 1);
         }
@@ -6978,13 +6973,13 @@ u32 Rogue_GetTotalSpentOnActiveMap()
 
 u16 Rogue_GetBagCapacity()
 {
-    if(gSaveBlock1Ptr->bagCapacityUpgrades >= ITEM_BAG_MAX_CAPACITY_UPGRADE)
+    if(gSaveBlockWorldPtr->bagCapacityUpgrades >= ITEM_BAG_MAX_CAPACITY_UPGRADE)
         return BAG_ITEM_CAPACITY;
     else
     {
         // Takes into account BAG_ITEM_RESERVED_SLOTS
         u16 startingSlots = BAG_ITEM_CAPACITY - ITEM_BAG_MAX_CAPACITY_UPGRADE * ITEM_BAG_SLOTS_PER_UPGRADE;
-        u16 slotCount = startingSlots + gSaveBlock1Ptr->bagCapacityUpgrades * ITEM_BAG_SLOTS_PER_UPGRADE;
+        u16 slotCount = startingSlots + gSaveBlockWorldPtr->bagCapacityUpgrades * ITEM_BAG_SLOTS_PER_UPGRADE;
         return min(slotCount, BAG_ITEM_CAPACITY);
     }
 }
@@ -6996,7 +6991,7 @@ u16 Rogue_GetBagPocketAmountPerItem(u8 pocket)
 
 u32 Rogue_CalcBagUpgradeCost()
 {
-    return 500 + 250 * (u32)(gSaveBlock1Ptr->bagCapacityUpgrades);
+    return 500 + 250 * (u32)(gSaveBlockWorldPtr->bagCapacityUpgrades);
 }
 
 void Rogue_AddPartySnapshot()
@@ -7929,18 +7924,18 @@ static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
         // Only a chance to apply if not legendary
         if ((gRogueAdvPath.currentRoomType == ADVPATH_ROOM_LEGENDARY) || ((Random() % 2) == 0))
         {
-            u32 customMonId = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species);
+            struct UniqueMon *entry = RogueGift_FindUnique(species);
 
-            if(customMonId != 0)
+            if(entry != NULL)
             {
                 // Make sure shiny state isn't changed
                 u32 shinyState = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
 
-                ModifyExistingMonToCustomMon(customMonId, mon);
+                ModifyExistingMonToCustomMon(entry->customMonId, entry->traits, mon);
 
                 SetMonData(mon, MON_DATA_IS_SHINY, &shinyState);
 
-                gRogueLocal.wildBattleCustomMonId = customMonId;
+                gRogueLocal.wildBattleCustomMonId = entry->customMonId;
             }
         }
     }
@@ -7967,16 +7962,24 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
         }
     }
 
-    if (safariMon->customMonLookup != 0)
+    if (safariMon->customMonId != CUSTOM_MON_NONE)
     {
-        u32 customMonId = gRogueSaveBlock->safariMonCustomIds[safariMon->customMonLookup - 1];
-        u32 abilityNum = safariMon->abilityNum;
-        ModifyExistingMonToCustomMon(customMonId, mon);
-        // Gift creation can roll a new ability and clears the innate.
-        SetMonData(mon, MON_DATA_ABILITY_NUM, &abilityNum);
+        // Recreate permanent moves, types and bonus stats first. Creation
+        // rolls a new personality and resets several fields, so restore
+        // the saved individual afterwards. Keep the base species and name
+        // chosen above rather than reapplying the evolved species.
+        ModifyExistingMonToCustomMon(safariMon->customMonId, safariMon->traits, mon);
+        mon->box.abilityNum = safariMon->abilityNum;
+        mon->box.pokeball = safariMon->pokeball;
+        mon->box.markings = safariMon->markings;
+        mon->box.teraType = safariMon->teraType;
+        mon->box.gigantamaxFactor = safariMon->gigantamaxFactor;
+        mon->box.personality = safariMon->personality;
+        mon->box.traits = safariMon->traits;
+        mon->box.innateActive = safariMon->innateActive;
     }
 
-    if (safariMon->innateActive)
+    if (safariMon->innateActive && !mon->box.traits.customInnate && eggSpecies != safariMon->species)
         RestoreBoxMonInnate(&mon->box);
     SetMonData(mon, MON_DATA_NATURE, &nature);
     CalculateMonStats(mon);
@@ -7986,7 +7989,7 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
 // states so browsing summaries cannot change the next encounter.
 void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index)
 {
-    struct RogueSafariMon *entry = &gRogueSaveBlock->safariMons[index];
+    struct RogueSafariMon *entry = &gRogueProgressPtr->safariMons[index];
     RAND_TYPE mainRng = gRngValue;
     RAND_TYPE altRng = gRng2Value;
     RAND_TYPE rogueRng = gRngRogueValue;
@@ -8237,7 +8240,7 @@ void Rogue_ModifyGiveMon(struct Pokemon* mon)
 struct BoxPokemon* Rogue_GetDaycareBoxMon(u8 slot)
 {
     AGB_ASSERT(slot < DAYCARE_SLOT_COUNT);
-    return (struct BoxPokemon*)&gRogueSaveBlock->daycarePokemon[slot].boxMonFacade;
+    return &gRogueProgressPtr->daycarePokemon[slot].box;
 }
 
 u8 Rogue_GetCurrentDaycareSlotCount()
@@ -8254,7 +8257,7 @@ void Rogue_SwapMonInDaycare(struct Pokemon* partyMon, u8 daycareSlot)
 {
     u16 species;
     u8 wasSafariIllegal = (GetMonData(partyMon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) ? FALSE : partyMon->rogueExtraData.isSafariIllegal;
-    struct BoxPokemon* daycareMon = (struct BoxPokemon*)&gRogueSaveBlock->daycarePokemon[daycareSlot].boxMonFacade;
+    struct BoxPokemon* daycareMon = Rogue_GetDaycareBoxMon(daycareSlot);
     struct BoxPokemon temp = *daycareMon;
 
     AGB_ASSERT(daycareSlot < DAYCARE_SLOT_COUNT);
@@ -8267,8 +8270,8 @@ void Rogue_SwapMonInDaycare(struct Pokemon* partyMon, u8 daycareSlot)
 
     if(Rogue_IsRunActive())
     {
-        partyMon->rogueExtraData.isSafariIllegal = gRogueSaveBlock->daycarePokemon[daycareSlot].isSafariIllegal;
-        gRogueSaveBlock->daycarePokemon[daycareSlot].isSafariIllegal = wasSafariIllegal;
+        partyMon->rogueExtraData.isSafariIllegal = gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal;
+        gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal = wasSafariIllegal;
     }
 
     species = GetMonData(partyMon, MON_DATA_SPECIES, NULL);
@@ -8907,14 +8910,13 @@ void Rogue_CorrectMonDetails(struct Pokemon* party, u8 count)
 
 void Rogue_CorrectBoxMonDetails(struct BoxPokemon* mon)
 {
-    // Ensure OT details are updated for all slots, as they can change
+    // The name is derived on read. Refresh the stored text variant for our own Pokémon.
     u32 otId = GetBoxMonData(mon, MON_DATA_OT_ID, NULL);
 
     if(!IsOtherTrainer(otId))
     {
         u16 gender = RoguePlayer_GetTextVariantId();
 
-        SetBoxMonData(mon, MON_DATA_OT_NAME, gSaveBlock2Ptr->playerName);
         SetBoxMonData(mon, MON_DATA_OT_GENDER, &gender);
     }
 }

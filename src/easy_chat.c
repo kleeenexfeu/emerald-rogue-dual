@@ -3,7 +3,6 @@
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
-#include "dewford_trend.h"
 #include "dynamic_placeholder_text_util.h"
 #include "easy_chat.h"
 #include "event_data.h"
@@ -14,7 +13,6 @@
 #include "graphics.h"
 #include "international_string_util.h"
 #include "main.h"
-#include "mystery_gift.h"
 #include "menu.h"
 #include "overworld.h"
 #include "palette.h"
@@ -46,8 +44,6 @@ static void CB2_EasyChatScreen(void);
 static bool8 InitEasyChatScreen(u8);
 static void Task_EasyChatScreen(u8);
 static void ExitEasyChatScreen(MainCallback);
-static bool32 IsFuncIdForQuizLadyScreen(u16);
-static void EnterQuizLadyScreen(u16);
 static bool8 InitEasyChatScreenStruct(u8, u16 *, u8);
 static void FreeEasyChatScreenStruct(void);
 static u16 HandleEasyChatInput(void);
@@ -225,10 +221,6 @@ static u16 SetSelectedWordGroup_GroupMode(u16);
 static u16 SetSelectedWordGroup_AlphabetMode(u16);
 static bool8 IsEasyChatIndexAndGroupUnlocked(u16, u8);
 static int IsRestrictedWordSpecies(u16);
-static void DoQuizAnswerEasyChatScreen(void);
-static void DoQuizQuestionEasyChatScreen(void);
-static void DoQuizSetAnswerEasyChatScreen(void);
-static void DoQuizSetQuestionEasyChatScreen(void);
 
 enum {
     PALTAG_TRIANGLE_CURSOR,
@@ -405,29 +397,6 @@ enum {
 #define FRAME_TILE_BOTTOM_L_CORNER 0x9
 #define FRAME_TILE_BOTTOM_EDGE     0xA
 #define FRAME_TILE_BOTTOM_R_CORNER 0xB
-
-struct
-{
-    u16 funcId;
-    MainCallback callback;
-} static const sQuizLadyEasyChatScreens[] = {
-    {
-        .funcId = ECFUNC_QUIZ_ANSWER,
-        .callback = DoQuizAnswerEasyChatScreen,
-    },
-    {
-        .funcId = ECFUNC_QUIZ_QUESTION,
-        .callback = DoQuizQuestionEasyChatScreen,
-    },
-    {
-        .funcId = ECFUNC_SET_QUIZ_ANSWER,
-        .callback = DoQuizSetAnswerEasyChatScreen,
-    },
-    {
-        .funcId = ECFUNC_SET_QUIZ_QUESTION,
-        .callback = DoQuizSetQuestionEasyChatScreen,
-    },
-};
 
 static const struct EasyChatScreenTemplate sEasyChatScreenTemplates[] = {
     {
@@ -1373,14 +1342,7 @@ static void Task_EasyChatScreen(u8 taskId)
         break;
     case MAINSTATE_HANDLE_INPUT:
         funcId = HandleEasyChatInput();
-        if (IsFuncIdForQuizLadyScreen(funcId))
-        {
-            // Fade to Quiz Lady screen
-            BeginNormalPaletteFade(PALETTES_ALL, -2, 0, 16, RGB_BLACK);
-            tState = MAINSTATE_TO_QUIZ_LADY;
-            tFuncId = funcId;
-        }
-        else if (funcId == ECFUNC_EXIT)
+        if (funcId == ECFUNC_EXIT)
         {
             // Fade and exit Easy Chat
             BeginNormalPaletteFade(PALETTES_ALL, -1, 0, 16, RGB_BLACK);
@@ -1396,10 +1358,6 @@ static void Task_EasyChatScreen(u8 taskId)
     case MAINSTATE_RUN_FUNC:
         if (!RunEasyChatFunction())
             tState = MAINSTATE_HANDLE_INPUT;
-        break;
-    case MAINSTATE_TO_QUIZ_LADY:
-        if (!gPaletteFade.active)
-            EnterQuizLadyScreen(tFuncId);
         break;
     case MAINSTATE_EXIT:
         if (!gPaletteFade.active)
@@ -1477,96 +1435,39 @@ static bool8 CanPokemonBeShown(u16 species)
 
 void ShowEasyChatScreen(void)
 {
-    int i;
     u16 *words = NULL;
-    struct MauvilleManBard *bard;
     u8 displayedPersonType = EASY_CHAT_PERSON_DISPLAY_NONE;
     switch (gSpecialVar_0x8004)
     {
     case EASY_CHAT_TYPE_PROFILE:
-        words = gSaveBlock1Ptr->easyChatProfile;
+        words = gSaveBlockWorldPtr->easyChatProfile;
         break;
     case EASY_CHAT_TYPE_BATTLE_START:
-        words = gSaveBlock1Ptr->easyChatBattleStart;
+        words = gSaveBlockWorldPtr->easyChatBattleStart;
         break;
     case EASY_CHAT_TYPE_BATTLE_WON:
-        words = gSaveBlock1Ptr->easyChatBattleWon;
+        words = gSaveBlockWorldPtr->easyChatBattleWon;
         break;
     case EASY_CHAT_TYPE_BATTLE_LOST:
-        words = gSaveBlock1Ptr->easyChatBattleLost;
-        break;
-    case EASY_CHAT_TYPE_MAIL:
-        words = gSaveBlock1Ptr->mail[gSpecialVar_0x8005].words;
-        break;
-    case EASY_CHAT_TYPE_BARD_SONG:
-        bard = &gSaveBlock1Ptr->oldMan.bard;
-        for (i = 0; i < BARD_SONG_LENGTH; i ++)
-            bard->temporaryLyrics[i] = bard->songLyrics[i];
-
-        words = bard->temporaryLyrics;
-        break;
-    case EASY_CHAT_TYPE_INTERVIEW:
-        words = gSaveBlock1Ptr->tvShows[gSpecialVar_0x8005].bravoTrainer.words;
-        displayedPersonType = gSpecialVar_0x8006;
-        break;
-    case EASY_CHAT_TYPE_FAN_CLUB:
-        words = &gSaveBlock1Ptr->tvShows[gSpecialVar_0x8005].fanclubOpinions.words[gSpecialVar_0x8006];
-        displayedPersonType = EASY_CHAT_PERSON_REPORTER_FEMALE;
-        break;
-    case EASY_CHAT_TYPE_DUMMY_SHOW:
-        words = gSaveBlock1Ptr->tvShows[gSpecialVar_0x8005].dummy.words;
-        displayedPersonType = EASY_CHAT_PERSON_REPORTER_MALE;
+        words = gSaveBlockWorldPtr->easyChatBattleLost;
         break;
     case EASY_CHAT_TYPE_ROGUE_SEED:
         words = (u16 *)gStringVar3;
-        words[0] = gSaveBlock1Ptr->dewfordTrends[0].words[0];
-        words[1] = gSaveBlock1Ptr->dewfordTrends[0].words[1];
+        words[0] = gSaveBlockWorldPtr->rogueWords.seed[0];
+        words[1] = gSaveBlockWorldPtr->rogueWords.seed[1];
         break;
     case EASY_CHAT_TYPE_ROGUE_CAMPAIGN:
         words = (u16 *)gStringVar3;
-        words[0] = gSaveBlock1Ptr->dewfordTrends[1].words[0];
-        words[1] = gSaveBlock1Ptr->dewfordTrends[1].words[1];
-        break;
-    case EASY_CHAT_TYPE_GABBY_AND_TY:
-        //words = gSaveBlock1Ptr->gabbyAndTyData.quote;
-        //*words = EC_EMPTY_WORD;
-        AGB_ASSERT(FALSE);
-        displayedPersonType = EASY_CHAT_PERSON_REPORTER_FEMALE;
-        break;
-    case EASY_CHAT_TYPE_CONTEST_INTERVIEW:
-        words = &gSaveBlock1Ptr->tvShows[gSpecialVar_0x8005].bravoTrainer.words[gSpecialVar_0x8006];
-        displayedPersonType = EASY_CHAT_PERSON_REPORTER_MALE;
+        words[0] = gSaveBlockWorldPtr->rogueWords.campaign[0];
+        words[1] = gSaveBlockWorldPtr->rogueWords.campaign[1];
         break;
     case EASY_CHAT_TYPE_ROGUE_GAMESHOW_CHOOSE_MON:
-        words = gSaveBlock1Ptr->dewfordTrends[2].words;
+        words = gSaveBlockWorldPtr->rogueWords.gameShow;
         displayedPersonType = EASY_CHAT_PERSON_RANDOMAN;
-        //words = gSaveBlock1Ptr->tvShows[gSpecialVar_0x8005].bravoTrainerTower.words;
         break;
     case EASY_CHAT_TYPE_GOOD_SAYING:
         words = (u16 *)gStringVar3;
         InitializeEasyChatWordArray(words, 2);
-        break;
-    case EASY_CHAT_TYPE_FAN_QUESTION:
-        words = gSaveBlock1Ptr->tvShows[gSpecialVar_0x8005].fanClubSpecial.words;
-        words[0] = EC_EMPTY_WORD;
-        displayedPersonType = EASY_CHAT_PERSON_BOY;
-        break;
-    case EASY_CHAT_TYPE_QUIZ_ANSWER:
-        words = &gSaveBlock1Ptr->lilycoveLady.quiz.playerAnswer;
-        break;
-    case EASY_CHAT_TYPE_QUIZ_QUESTION:
-        return;
-    case EASY_CHAT_TYPE_QUIZ_SET_QUESTION:
-        words = gSaveBlock1Ptr->lilycoveLady.quiz.question;
-        break;
-    case EASY_CHAT_TYPE_QUIZ_SET_ANSWER:
-        words = &gSaveBlock1Ptr->lilycoveLady.quiz.correctAnswer;
-        break;
-    case EASY_CHAT_TYPE_APPRENTICE:
-        words = gSaveBlock2Ptr->apprentices[0].speechWon;
-        break;
-    case EASY_CHAT_TYPE_QUESTIONNAIRE:
-        words = GetQuestionnaireWordsPtr();
         break;
     default:
         return;
@@ -1574,93 +1475,6 @@ void ShowEasyChatScreen(void)
 
     CleanupOverworldWindowsAndTilemaps();
     DoEasyChatScreen(gSpecialVar_0x8004, words, CB2_ReturnToFieldContinueScript, displayedPersonType);
-}
-
-static void CB2_QuizLadyQuestion(void)
-{
-    LilycoveLady *lilycoveLady;
-
-    UpdatePaletteFade();
-    switch (gMain.state)
-    {
-    case 0:
-        FadeScreen(FADE_TO_BLACK, 0);
-        break;
-    case 1:
-        if (!gPaletteFade.active)
-        {
-            lilycoveLady = &gSaveBlock1Ptr->lilycoveLady;
-            lilycoveLady->quiz.playerAnswer = EC_EMPTY_WORD;
-            CleanupOverworldWindowsAndTilemaps();
-            DoQuizQuestionEasyChatScreen();
-        }
-        return;
-    }
-    gMain.state ++;
-}
-
-void QuizLadyShowQuizQuestion(void)
-{
-    SetMainCallback2(CB2_QuizLadyQuestion);
-}
-
-static int GetQuizLadyScreenByFuncId(u16 funcId)
-{
-    int i;
-
-    for (i = 0; i < ARRAY_COUNT(sQuizLadyEasyChatScreens); i ++)
-    {
-        if (funcId == sQuizLadyEasyChatScreens[i].funcId)
-            return i;
-    }
-    return -1;
-}
-
-static bool32 IsFuncIdForQuizLadyScreen(u16 funcId)
-{
-    return GetQuizLadyScreenByFuncId(funcId) == -1 ? FALSE : TRUE;
-}
-
-static void EnterQuizLadyScreen(u16 funcId)
-{
-    int i;
-
-    i = GetQuizLadyScreenByFuncId(funcId);
-    ResetTasks();
-    ExitEasyChatScreen(sQuizLadyEasyChatScreens[i].callback);
-}
-
-static void DoQuizAnswerEasyChatScreen(void)
-{
-    DoEasyChatScreen(
-        EASY_CHAT_TYPE_QUIZ_ANSWER,
-        &gSaveBlock1Ptr->lilycoveLady.quiz.playerAnswer,
-        CB2_ReturnToFieldContinueScript,
-        EASY_CHAT_PERSON_DISPLAY_NONE);
-}
-
-static void DoQuizQuestionEasyChatScreen(void)
-{
-    DoEasyChatScreen(EASY_CHAT_TYPE_QUIZ_QUESTION,
-        gSaveBlock1Ptr->lilycoveLady.quiz.question,
-        CB2_ReturnToFieldContinueScript,
-        EASY_CHAT_PERSON_DISPLAY_NONE);
-}
-
-static void DoQuizSetAnswerEasyChatScreen(void)
-{
-    DoEasyChatScreen(EASY_CHAT_TYPE_QUIZ_SET_ANSWER,
-        &gSaveBlock1Ptr->lilycoveLady.quiz.correctAnswer,
-        CB2_ReturnToFieldContinueScript,
-        EASY_CHAT_PERSON_DISPLAY_NONE);
-}
-
-static void DoQuizSetQuestionEasyChatScreen(void)
-{
-    DoEasyChatScreen(EASY_CHAT_TYPE_QUIZ_SET_QUESTION,
-        gSaveBlock1Ptr->lilycoveLady.quiz.question,
-        CB2_ReturnToFieldContinueScript,
-        EASY_CHAT_PERSON_DISPLAY_NONE);
 }
 
 static bool8 InitEasyChatScreenStruct(u8 type, u16 *words, u8 displayedPersonType)
@@ -2938,54 +2752,11 @@ static bool32 IsCurrentPhraseFull(void)
     return TRUE;
 }
 
-static int IsQuizQuestionEmpty(void)
-{
-    int i;
-    struct SaveBlock1 *saveBlock1;
-
-    if (sEasyChatScreen->type == EASY_CHAT_TYPE_QUIZ_SET_QUESTION)
-        return IsCurrentPhraseEmpty();
-
-    saveBlock1 = gSaveBlock1Ptr;
-    for (i = 0; i < QUIZ_QUESTION_LEN; i++)
-    {
-        if (saveBlock1->lilycoveLady.quiz.question[i] != EC_EMPTY_WORD)
-            return FALSE;
-    }
-
-    return TRUE;
-}
-
-static int IsQuizAnswerEmpty(void)
-{
-    struct LilycoveLadyQuiz *quiz;
-    if (sEasyChatScreen->type == EASY_CHAT_TYPE_QUIZ_SET_ANSWER)
-        return IsCurrentPhraseEmpty();
-
-    quiz = &gSaveBlock1Ptr->lilycoveLady.quiz;
-    return quiz->correctAnswer == EC_EMPTY_WORD ? TRUE : FALSE;
-}
-
-static void GetQuizTitle(u8 *dst)
-{
-    u8 name[32];
-    struct SaveBlock1 *saveBlock1 = gSaveBlock1Ptr;
-    DynamicPlaceholderTextUtil_Reset();
-
-    // Buffer author's name
-    if (StringLength(saveBlock1->lilycoveLady.quiz.playerName) != 0)
-    {
-        TVShowConvertInternationalString(name, saveBlock1->lilycoveLady.quiz.playerName, saveBlock1->lilycoveLady.quiz.language);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, name);
-    }
-    else
-    {
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gText_Lady);
-    }
-
-    // "<author>'s Quiz"
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(dst, gText_F700sQuiz);
-}
+// The legacy quiz templates are unreachable, but shared Easy Chat code
+// still checks their callbacks. No saved quiz or answer exists in Rogue.
+static int IsQuizQuestionEmpty(void) { return TRUE; }
+static int IsQuizAnswerEmpty(void) { return TRUE; }
+static void GetQuizTitle(u8 *dst) { *dst = EOS; }
 
 static void BufferCurrentPhraseToStringVar2(void)
 {
@@ -3024,17 +2795,15 @@ static void SetSpecialEasyChatResult(void)
         break;
     case EASY_CHAT_TYPE_ROGUE_SEED:
         BufferCurrentPhraseToStringVar2();
-        //gSpecialVar_0x8004 = TrySetTrendyPhrase(sEasyChatScreen->currentPhrase);
-        gSaveBlock1Ptr->dewfordTrends[0].words[0] = sEasyChatScreen->currentPhrase[0];
-        gSaveBlock1Ptr->dewfordTrends[0].words[1] = sEasyChatScreen->currentPhrase[1];
+        gSaveBlockWorldPtr->rogueWords.seed[0] = sEasyChatScreen->currentPhrase[0];
+        gSaveBlockWorldPtr->rogueWords.seed[1] = sEasyChatScreen->currentPhrase[1];
         gSpecialVar_0x8004 = TRUE;
         break;
     case EASY_CHAT_TYPE_ROGUE_CAMPAIGN:
         BufferCurrentPhraseToStringVar2();
-        //gSpecialVar_0x8004 = TrySetTrendyPhrase(sEasyChatScreen->currentPhrase);
-        gSaveBlock1Ptr->dewfordTrends[1].words[0] = sEasyChatScreen->currentPhrase[0];
-        gSaveBlock1Ptr->dewfordTrends[1].words[1] = sEasyChatScreen->currentPhrase[1];
-        gSpecialVar_0x8004 = Rogue_TryUpdateDesiredCampaign(gSaveBlock1Ptr->dewfordTrends[1].words[0], gSaveBlock1Ptr->dewfordTrends[1].words[1]);
+        gSaveBlockWorldPtr->rogueWords.campaign[0] = sEasyChatScreen->currentPhrase[0];
+        gSaveBlockWorldPtr->rogueWords.campaign[1] = sEasyChatScreen->currentPhrase[1];
+        gSpecialVar_0x8004 = Rogue_TryUpdateDesiredCampaign(gSaveBlockWorldPtr->rogueWords.campaign[0], gSaveBlockWorldPtr->rogueWords.campaign[1]);
         break;
     case EASY_CHAT_TYPE_GOOD_SAYING:
         gSpecialVar_0x8004 = DidPlayerInputABerryMasterWifePhrase();
@@ -4107,7 +3876,7 @@ static void AddPhraseWindow(void)
 
 static void PrintCurrentPhrase(void)
 {
-    u8 strClear[4];
+    u8 strClear[sizeof(sText_Clear17)];
     u16 *currentPhrase;
     u8 numColumns, numRows;
     u8 *str;
@@ -5445,13 +5214,13 @@ void ShowEasyChatProfile(void)
     switch (gSpecialVar_0x8004)
     {
     case 0:
-        easyChatWords = gSaveBlock1Ptr->easyChatProfile;
+        easyChatWords = gSaveBlockWorldPtr->easyChatProfile;
         columns = 2;
         rows = 2;
         break;
     case 1:
-        easyChatWords = gSaveBlock1Ptr->easyChatBattleStart;
-        if (CanPhraseFitInXRowsYCols(gSaveBlock1Ptr->easyChatBattleStart, 3, 2, 18))
+        easyChatWords = gSaveBlockWorldPtr->easyChatBattleStart;
+        if (CanPhraseFitInXRowsYCols(gSaveBlockWorldPtr->easyChatBattleStart, 3, 2, 18))
         {
             columns = 2;
             rows = 3;
@@ -5463,12 +5232,12 @@ void ShowEasyChatProfile(void)
         }
         break;
     case 2:
-        easyChatWords = gSaveBlock1Ptr->easyChatBattleWon;
+        easyChatWords = gSaveBlockWorldPtr->easyChatBattleWon;
         columns = 3;
         rows = 2;
         break;
     case 3:
-        easyChatWords = gSaveBlock1Ptr->easyChatBattleLost;
+        easyChatWords = gSaveBlockWorldPtr->easyChatBattleLost;
         columns = 3;
         rows = 2;
         break;
@@ -5498,7 +5267,7 @@ void BufferDeepLinkPhrase(void)
     or from the "Hipster" variety of the Mauville Old Man. The Hipster can unlock one word each
     time he is received via record mixing (and once if he is the player's default Old Man).
 
-    Which words have been unlocked is saved in the unlockedTrendySayings bitfield in SaveBlock1
+    Which words have been unlocked is saved in the unlockedTrendySayings bitfield in SaveBlockWorld
 
     Unlocked trendy saying words are only accessible if the flag FLAG_UNLOCKED_TRENDY_SAYINGS is set.
     It's set any time the player talks to the Hipster, but is not apparently set by Mystery Event,
@@ -5510,7 +5279,7 @@ static bool8 IsTrendySayingUnlocked(u8 wordIndex)
     return TRUE;
     //int byteOffset = additionalPhraseId / 8;
     //int shift = additionalPhraseId % 8;
-    //return (gSaveBlock1Ptr->additionalPhrases[byteOffset] >> shift) & 1;
+    //return (gSaveBlockWorldPtr->additionalPhrases[byteOffset] >> shift) & 1;
 }
 
 void UnlockTrendySaying(u8 wordIndex)
@@ -5519,7 +5288,7 @@ void UnlockTrendySaying(u8 wordIndex)
     {
         int byteOffset = wordIndex / 8;
         int shift = wordIndex % 8;
-        gSaveBlock1Ptr->unlockedTrendySayings[byteOffset] |= 1 << shift;
+        gSaveBlockWorldPtr->unlockedTrendySayings[byteOffset] |= 1 << shift;
     }
 }
 
@@ -5624,37 +5393,29 @@ static u16 GetRandomUnlockedEasyChatPokemon(void)
 
 void InitEasyChatPhrases(void)
 {
-    u16 i, j;
+    u16 i;
 
     for (i = 0; i < ARRAY_COUNT(sDefaultProfileWords); i++)
-        gSaveBlock1Ptr->easyChatProfile[i] = sDefaultProfileWords[i];
+        gSaveBlockWorldPtr->easyChatProfile[i] = sDefaultProfileWords[i];
 
     for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
-        gSaveBlock1Ptr->easyChatBattleStart[i] = sDefaultBattleStartWords[i];
+        gSaveBlockWorldPtr->easyChatBattleStart[i] = sDefaultBattleStartWords[i];
 
     for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
-        gSaveBlock1Ptr->easyChatBattleWon[i] = sDefaultBattleWonWords[i];
+        gSaveBlockWorldPtr->easyChatBattleWon[i] = sDefaultBattleWonWords[i];
 
     for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
-        gSaveBlock1Ptr->easyChatBattleLost[i] = sDefaultBattleLostWords[i];
+        gSaveBlockWorldPtr->easyChatBattleLost[i] = sDefaultBattleLostWords[i];
 
-    for (i = 0; i < MAIL_COUNT; i++)
+    // This array holds 64 bits, not 64 bytes. Never clear adjacent save data.
+    memset(gSaveBlockWorldPtr->unlockedTrendySayings, 0, sizeof(gSaveBlockWorldPtr->unlockedTrendySayings));
+    memset(&gSaveBlockWorldPtr->rogueWords, 0, sizeof(gSaveBlockWorldPtr->rogueWords));
+    for (i = 0; i < 2; ++i)
     {
-        for (j = 0; j < MAIL_WORDS_COUNT; j++)
-            gSaveBlock1Ptr->mail[i].words[j] = EC_EMPTY_WORD;
+        u8 group = i ? EC_GROUP_LIFESTYLE : EC_GROUP_CONDITIONS;
+        gSaveBlockWorldPtr->rogueWords.seed[i] = GetRandomEasyChatWordFromGroup(group);
+        gSaveBlockWorldPtr->rogueWords.campaign[i] = GetRandomEasyChatWordFromGroup(group);
     }
-
-#ifndef UBFIX
-    // BUG: This is supposed to clear 64 bits, but this loop is clearing 64 bytes.
-    // However, this bug has no resulting effect on gameplay because only the
-    // Mauville old man data is corrupted, which is initialized directly after
-    // this function is called when starting a new game.
-    for (i = 0; i < 64; i++)
-        gSaveBlock1Ptr->unlockedTrendySayings[i] = 0;
-#else
-    for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->unlockedTrendySayings); i++)
-        gSaveBlock1Ptr->unlockedTrendySayings[i] = 0;
-#endif
 }
 
 static bool8 InitEasyChatScreenWordData(void)
@@ -5896,10 +5657,7 @@ void InitializeEasyChatWordArray(u16 *words, u16 length)
 
 void InitQuestionnaireWords(void)
 {
-    int i;
-    u16 *words = GetQuestionnaireWordsPtr();
-    for (i = 0; i < NUM_QUESTIONNAIRE_WORDS; i++)
-        words[i] = EC_EMPTY_WORD;
+    // No saved Mystery Gift questionnaire.
 }
 
 bool32 IsEasyChatAnswerUnlocked(int easyChatWord)

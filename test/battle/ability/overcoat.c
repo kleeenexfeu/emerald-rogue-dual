@@ -16,6 +16,34 @@ SINGLE_BATTLE_TEST("Overcoat blocks powder and spore moves")
     }
 }
 
-TO_DO_BATTLE_TEST("Overcoat blocks damage from hail");
-TO_DO_BATTLE_TEST("Overcoat blocks damage from sandstorm");
-TO_DO_BATTLE_TEST("Overcoat blocks Effect Spore's effect");
+SINGLE_BATTLE_TEST("Overcoat prevents hail and sandstorm damage")
+{
+    u32 move;
+    PARAMETRIZE { move = MOVE_HAIL; }
+    PARAMETRIZE { move = MOVE_SANDSTORM; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_OVERCOAT); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, move); }
+    } THEN {
+        EXPECT_EQ(player->hp, player->maxHP);
+        EXPECT_LT(opponent->hp, opponent->maxHP);
+    }
+}
+
+SINGLE_BATTLE_TEST("Overcoat blocks Effect Spore on contact")
+{
+    bool32 guarded;
+    PARAMETRIZE { guarded = FALSE; }
+    PARAMETRIZE { guarded = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { if (guarded) Ability(ABILITY_OVERCOAT); }
+        OPPONENT(SPECIES_PARAS) { Ability(ABILITY_EFFECT_SPORE); }
+    } WHEN {
+        // Select the poison branch. The unprotected control proves it fired.
+        TURN { MOVE(player, MOVE_TACKLE, WITH_RNG(RNG_EFFECT_SPORE, 0)); }
+    } THEN {
+        EXPECT_EQ(player->status1, guarded ? STATUS1_NONE : STATUS1_POISON);
+    }
+}

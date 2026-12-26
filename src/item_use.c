@@ -5,7 +5,6 @@
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
 #include "berry.h"
-#include "berry_powder.h"
 #include "bike.h"
 #include "coins.h"
 #include "data.h"
@@ -22,7 +21,6 @@
 #include "item.h"
 #include "item_menu.h"
 #include "item_use.h"
-#include "mail.h"
 #include "main.h"
 #include "menu.h"
 #include "menu_helpers.h"
@@ -30,7 +28,6 @@
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
-#include "pokeblock.h"
 #include "pokemon.h"
 #include "script.h"
 #include "sound.h"
@@ -66,7 +63,6 @@ static bool8 ItemfinderCheckForHiddenItems(const struct MapEvents *, u8);
 static u8 GetDirectionToHiddenItem(s16, s16);
 static void PlayerFaceHiddenItem(u8);
 static void CheckForHiddenItemsInMapConnection(u8);
-static void Task_OpenRegisteredPokeblockCase(u8);
 static void ItemUseOnFieldCB_Bike(u8);
 static void ItemUseOnFieldCB_RideMon(u8);
 static void ItemUseOnFieldCB_Rod(u8);
@@ -86,7 +82,6 @@ static void Task_UseRepel(u8);
 static void Task_UseLure(u8 taskId);
 static void Task_CloseCantUseKeyItemMessage(u8);
 static void SetDistanceOfClosestHiddenItem(u8, s16, s16);
-static void CB2_OpenPokeblockFromBag(void);
 static void ItemUseOnFieldCB_Honey(u8 taskId);
 static bool32 IsValidLocationForVsSeeker(void);
 static bool32 CannotUseBagBattleItem(u16 itemId);
@@ -115,14 +110,10 @@ static const struct YesNoFuncTable sUseTMHMYesNoFuncTable =
     .noFunc = CloseItemMessage,
 };
 
-#define tEnigmaBerryType data[4]
 static void SetUpItemUseCallback(u8 taskId)
 {
     u8 type;
-    if (gSpecialVar_ItemId == ITEM_ENIGMA_BERRY_E_READER)
-        type = gTasks[taskId].tEnigmaBerryType - 1;
-    else
-        type = ItemId_GetType(gSpecialVar_ItemId) - 1;
+    type = ItemId_GetType(gSpecialVar_ItemId) - 1;
 
     AGB_ASSERT(type < ARRAY_COUNT(sItemUseCallbacks));
 
@@ -201,20 +192,6 @@ u8 CheckIfItemIsTMHMOrEvolutionStone(u16 itemId)
         return 2;
     else
         return 0;
-}
-
-// Mail in the bag menu can't have a message but it can be checked (view the mail background, no message)
-static void CB2_CheckMail(void)
-{
-    struct Mail mail;
-    mail.itemId = gSpecialVar_ItemId;
-    ReadMail(&mail, CB2_ReturnToBagMenuPocket, FALSE);
-}
-
-void ItemUseOutOfBattle_Mail(u8 taskId)
-{
-    gBagMenu->newScreenCallback = CB2_CheckMail;
-    Task_FadeAndCloseBagMenu(taskId);
 }
 
 STATIC_ASSERT(I_EXP_SHARE_ITEM < GEN_6 || I_EXP_SHARE_FLAG > TEMP_FLAGS_END, YouNeedToSetAFlagToUseGen6ExpShare);
@@ -727,40 +704,6 @@ static void Task_StandingOnHiddenItem(u8 taskId)
 #undef tItemfinderBeeps
 #undef tFacingDir
 
-void ItemUseOutOfBattle_PokeblockCase(u8 taskId)
-{
-    if (MenuHelpers_IsLinkActive() == TRUE)
-    {
-        DisplayDadsAdviceCannotUseItemMessage(taskId, gTasks[taskId].tUsingRegisteredKeyItem);
-    }
-    else if (gTasks[taskId].tUsingRegisteredKeyItem != TRUE)
-    {
-        gBagMenu->newScreenCallback = CB2_OpenPokeblockFromBag;
-        Task_FadeAndCloseBagMenu(taskId);
-    }
-    else
-    {
-        gFieldCallback = FieldCB_ReturnToFieldNoScript;
-        FadeScreen(FADE_TO_BLACK, 0);
-        gTasks[taskId].func = Task_OpenRegisteredPokeblockCase;
-    }
-}
-
-static void CB2_OpenPokeblockFromBag(void)
-{
-    OpenPokeblockCase(PBLOCK_CASE_FIELD, CB2_ReturnToBagMenuPocket);
-}
-
-static void Task_OpenRegisteredPokeblockCase(u8 taskId)
-{
-    if (!gPaletteFade.active)
-    {
-        CleanupOverworldWindowsAndTilemaps();
-        OpenPokeblockCase(PBLOCK_CASE_FIELD, CB2_ReturnToField);
-        DestroyTask(taskId);
-    }
-}
-
 static void CB2_OpenQuestLogFromBag(void)
 {
     Rogue_OpenQuestMenu(CB2_ReturnToBagMenuPocket, TRUE);
@@ -912,17 +855,7 @@ void ItemUseOutOfBattle_CoinCase(u8 taskId)
 
 void ItemUseOutOfBattle_PowderJar(u8 taskId)
 {
-    ConvertIntToDecimalStringN(gStringVar1, GetBerryPowder(), STR_CONV_MODE_LEFT_ALIGN, 5);
-    StringExpandPlaceholders(gStringVar4, gText_PowderQty);
-
-    if (!gTasks[taskId].tUsingRegisteredKeyItem)
-    {
-        DisplayItemMessage(taskId, FONT_NORMAL, gStringVar4, CloseItemMessage);
-    }
-    else
-    {
-        DisplayItemMessageOnField(taskId, gStringVar4, Task_CloseCantUseKeyItemMessage);
-    }
+    ItemUseOutOfBattle_CannotUse(taskId);
 }
 
 void ItemUseOutOfBattle_Berry(u8 taskId)
@@ -1326,7 +1259,8 @@ void ItemUseOutOfBattle_EvolutionStone(u8 taskId)
     SetUpItemUseCallback(taskId);
 }
 
-static u32 GetBallThrowableState(void)
+// Pass the configured flag explicitly. Zero means no map flag restricts catching.
+u32 GetBallThrowableState(u16 noCatchingFlag)
 {
     if (IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))
      && IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT)))
@@ -1335,7 +1269,7 @@ static u32 GetBallThrowableState(void)
         return BALL_THROW_UNABLE_NO_ROOM;
     else if (B_SEMI_INVULNERABLE_CATCH >= GEN_4 && (gStatuses3[GetCatchingBattler()] & STATUS3_SEMI_INVULNERABLE))
         return BALL_THROW_UNABLE_SEMI_INVULNERABLE;
-    else if (FlagGet(B_FLAG_NO_CATCHING))
+    else if (noCatchingFlag && FlagGet(noCatchingFlag))
         return BALL_THROW_UNABLE_DISABLED_FLAG;
     else if(IsCurseActive(EFFECT_SNAG_TRAINER_MON) && !FlagGet(FLAG_ROGUE_IN_SNAG_BATTLE))
         return BALL_THROW_UNABLE_DISABLED_FLAG;
@@ -1345,7 +1279,7 @@ static u32 GetBallThrowableState(void)
 
 bool32 CanThrowBall(void)
 {
-    return (GetBallThrowableState() == BALL_THROW_ABLE);
+    return (GetBallThrowableState(B_FLAG_NO_CATCHING) == BALL_THROW_ABLE);
 }
 
 static const u8 sText_CantThrowPokeBall_TwoMons[] = _("Cannot throw a ball!\nThere are two Pokémon out there!\p");
@@ -1353,7 +1287,7 @@ static const u8 sText_CantThrowPokeBall_SemiInvulnerable[] = _("Cannot throw a b
 static const u8 sText_CantThrowPokeBall_Disabled[] = _("POKé BALLS cannot be used\nright now!\p");
 void ItemUseInBattle_PokeBall(u8 taskId)
 {
-    switch (GetBallThrowableState())
+    switch (GetBallThrowableState(B_FLAG_NO_CATCHING))
     {
     case BALL_THROW_ABLE:
     default:
@@ -1423,12 +1357,10 @@ static bool32 CannotUseBagBattleItem(u16 itemId)
     u16 battleUsage = ItemId_GetBattleUsage(itemId);
     const u8* failStr = NULL;
 
-    // Embargo Check
-    if ((gPartyMenu.slotId == 0 && gStatuses3[B_POSITION_PLAYER_LEFT] & STATUS3_EMBARGO)
-        || (gPartyMenu.slotId == 1 && gStatuses3[B_POSITION_PLAYER_RIGHT] & STATUS3_EMBARGO))
-    {
-        return TRUE;
-    }
+    // Bag-only items have no party target. Reuse the execution-time check
+    // so old party menu selections cannot block a ball or an escape item.
+    if (IsTrainerItemBlocked(gBattlerInMenuId, battleUsage, PARTY_SIZE))
+        cannotUse++;
     // X-Items
     if (battleUsage == EFFECT_ITEM_INCREASE_STAT
         && gBattleMons[gBattlerInMenuId].statStages[gItemEffectTable[itemId][1]] == MAX_STAT_STAGE)
@@ -1456,7 +1388,7 @@ static bool32 CannotUseBagBattleItem(u16 itemId)
     // Poke Balls
     if (battleUsage == EFFECT_ITEM_THROW_BALL)
     {
-        switch (GetBallThrowableState())
+        switch (GetBallThrowableState(B_FLAG_NO_CATCHING))
         {
             case BALL_THROW_UNABLE_TWO_MONS:
                 failStr = sText_CantThrowPokeBall_TwoMons;
@@ -1516,50 +1448,6 @@ void ItemUseInBattle_BagMenu(u8 taskId)
             gTasks[taskId].func = Task_FadeAndCloseBagMenu;
         else
             gTasks[taskId].func = CloseBattlePyramidBag;
-    }
-}
-
-void ItemUseOutOfBattle_EnigmaBerry(u8 taskId)
-{
-    switch (GetItemEffectType(gSpecialVar_ItemId))
-    {
-    case ITEM_EFFECT_HEAL_HP:
-    case ITEM_EFFECT_CURE_POISON:
-    case ITEM_EFFECT_CURE_SLEEP:
-    case ITEM_EFFECT_CURE_BURN:
-    case ITEM_EFFECT_CURE_FREEZE_FROSTBITE:
-    case ITEM_EFFECT_CURE_PARALYSIS:
-    case ITEM_EFFECT_CURE_ALL_STATUS:
-    case ITEM_EFFECT_ATK_EV:
-    case ITEM_EFFECT_HP_EV:
-    case ITEM_EFFECT_SPATK_EV:
-    case ITEM_EFFECT_SPDEF_EV:
-    case ITEM_EFFECT_SPEED_EV:
-    case ITEM_EFFECT_DEF_EV:
-        gTasks[taskId].tEnigmaBerryType = ITEM_USE_PARTY_MENU;
-        ItemUseOutOfBattle_Medicine(taskId);
-        break;
-    case ITEM_EFFECT_SACRED_ASH:
-        gTasks[taskId].tEnigmaBerryType = ITEM_USE_PARTY_MENU;
-        ItemUseOutOfBattle_SacredAsh(taskId);
-        break;
-    case ITEM_EFFECT_RAISE_LEVEL:
-        gTasks[taskId].tEnigmaBerryType = ITEM_USE_PARTY_MENU;
-        ItemUseOutOfBattle_RareCandy(taskId);
-        break;
-    case ITEM_EFFECT_PP_UP:
-    case ITEM_EFFECT_PP_MAX:
-        gTasks[taskId].tEnigmaBerryType = ITEM_USE_PARTY_MENU;
-        ItemUseOutOfBattle_PPUp(taskId);
-        break;
-    case ITEM_EFFECT_HEAL_PP:
-        gTasks[taskId].tEnigmaBerryType = ITEM_USE_PARTY_MENU;
-        ItemUseOutOfBattle_PPRecovery(taskId);
-        break;
-    default:
-        gTasks[taskId].tEnigmaBerryType = ITEM_USE_BAG_MENU;
-        ItemUseOutOfBattle_CannotUse(taskId);
-        break;
     }
 }
 
@@ -1636,13 +1524,6 @@ void ItemUseOutOfBattle_Meteorite(u8 taskId)
         // TODO: handle key items with callbacks to menus allow to be used by registering them.
         DisplayDadsAdviceCannotUseItemMessage(taskId, gTasks[taskId].tUsingRegisteredKeyItem);
     }
-}
-
-void ItemUseOutOfBattle_Fusion(u8 taskId)
-{
-    gItemUseCB = ItemUseCB_Fusion;
-    gTasks[taskId].data[0] = FALSE;
-    SetUpItemUseCallback(taskId);
 }
 
 void Task_UseHoneyOnField(u8 taskId)

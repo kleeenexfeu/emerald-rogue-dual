@@ -529,7 +529,7 @@ static u8 GetMoveStatsYOffset(u8 yEnabledOffset)
 static bool8 HasEnoughMoneyToTeach(u16 chosenMove)
 {
     u32 cost = Rogue_CalculateMovePrice(chosenMove);
-    u32 playerMoney = GetMoney(&gSaveBlock1Ptr->money);
+    u32 playerMoney = GetMoney(&gSaveBlockWorldPtr->money);
     return playerMoney >= cost;
 }
 
@@ -985,7 +985,7 @@ static void DoMoveRelearnerMain(void)
             if(DoesTeachingCostMoney())
             {
                 u32 cost = Rogue_CalculateMovePrice(GetCurrentSelectedMove());
-                RemoveMoney(&gSaveBlock1Ptr->money, cost);
+                RemoveMoney(&gSaveBlockWorldPtr->money, cost);
                 PlaySE(SE_VEND);
             }
             else
@@ -1365,7 +1365,7 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     if(DoesTeachingCostMoney())
     {
         u32 cost = Rogue_CalculateMovePrice(chosenMove);
-        u32 playerMoney = GetMoney(&gSaveBlock1Ptr->money);
+        u32 playerMoney = GetMoney(&gSaveBlockWorldPtr->money);
 
         ConvertIntToDecimalStringN(gStringVar1, cost, STR_CONV_MODE_LEFT_ALIGN, 6);
         ConvertIntToDecimalStringN(gStringVar2, playerMoney, STR_CONV_MODE_LEFT_ALIGN, 6);

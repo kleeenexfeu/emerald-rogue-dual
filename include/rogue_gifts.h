@@ -7,7 +7,7 @@ enum
 {
     UNIQUE_RARITY_COMMON,   // 2 moves
     UNIQUE_RARITY_RARE,     // 1 moves & ability
-    UNIQUE_RARITY_EPIC,     // 4 moves & ability
+    UNIQUE_RARITY_EPIC,     // 3 moves and main ability, innate or both
     UNIQUE_RARITY_EXOTIC,   // bespoke made mons for Quest rewards
 };
 
@@ -20,7 +20,11 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id);
 
 u16 RogueGift_GetCustomMonAbility(u32 id, u8 i);
 u16 RogueGift_GetCustomMonAbilityCount(u32 id);
-u16 RogueGift_GetCustomMonInnate(u32 id);
+#define UNIQUE_STAT_UNITS 3
+u8 RogueGift_MoveType(u32 id, u8 slot);
+bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal);
+void RogueGift_CreateWithTraits(u32 id, struct UniqueTraits traits, struct Pokemon *mon, u16 species, u8 level, u8 fixedIV);
+struct UniqueMon *RogueGift_FindUnique(u16 species);
 
 bool8 RogueGift_CanRenameCustomMon(u32 id);
 
@@ -29,11 +33,11 @@ u8 RogueGift_GetCustomMonRarity(u32 id);
 u8 const* RogueGift_GetRarityName(u8 rarity);
 
 void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 level, u8 fixedIV);
-u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species);
+u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *traits);
 
 void RogueGift_EnsureDynamicCustomMonsAreValid();
 void RogueGift_CountDownDynamicCustomMons();
-void RogueGift_RemoveDynamicCustomMon(u32 customMonId);
+void RogueGift_RemoveDynamicCustomMon(u32 customMonId, u16 species);
 struct UniqueMon* RogueGift_GetDynamicUniqueMon(u8 slot);
 bool8 RogueGift_IsDynamicMonSlotEnabled(u8 slot);
 

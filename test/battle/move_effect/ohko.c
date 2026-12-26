@@ -20,7 +20,36 @@ SINGLE_BATTLE_TEST("Sheer Cold doesn't affect Ice-type Pokémon")
         MESSAGE("It doesn't affect Foe Glalie…");
     }
 }
-TO_DO_BATTLE_TEST("Fissure faints the target, skipping regular damage calculations")
-TO_DO_BATTLE_TEST("Fissure always fails if the target has a higher level than the user")
-TO_DO_BATTLE_TEST("Fissure's accuracy increases by 1% for every level the user has over the target")
-TO_DO_BATTLE_TEST("Fissure's ignores non-stage accuracy modifiers") // Gravity, Wide Lens, Compound Eyes
+
+SINGLE_BATTLE_TEST("Fissure ignores Defense but cannot KO a higher-level target")
+{
+    u32 level;
+    PARAMETRIZE { level = 50; }
+    PARAMETRIZE { level = 51; }
+    GIVEN {
+        PLAYER(SPECIES_WYNAUT) { Level(50); Ability(ABILITY_NO_GUARD); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(level); MaxHP(900); HP(900); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_FISSURE); }
+    } THEN {
+        EXPECT_EQ(opponent->hp, level == 50 ? 0 : 900);
+    }
+}
+
+SINGLE_BATTLE_TEST("Fissure adds a point per level and ignores Gravity, Wide Lens and Compound Eyes")
+{
+    u32 level, ability, item, setup;
+    PARAMETRIZE { level = 50; ability = ABILITY_NONE; item = ITEM_NONE; setup = MOVE_SPLASH; }
+    PARAMETRIZE { level = 57; ability = ABILITY_NONE; item = ITEM_NONE; setup = MOVE_SPLASH; }
+    PARAMETRIZE { level = 57; ability = ABILITY_COMPOUND_EYES; item = ITEM_WIDE_LENS; setup = MOVE_GRAVITY; }
+    PASSES_RANDOMLY(30 + level - 50, 100, RNG_ACCURACY);
+    GIVEN {
+        PLAYER(SPECIES_WYNAUT) { Level(level); Ability(ability); Item(item); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(50); }
+    } WHEN {
+        TURN { MOVE(player, setup); }
+        TURN { MOVE(player, MOVE_FISSURE); }
+    } SCENE {
+        HP_BAR(opponent, hp: 0);
+    }
+}

@@ -982,12 +982,12 @@ static void HandleInput_FrontPage(u8 taskId)
 static void Draw_FrontPage()
 {
     u8 const color[3] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
-    u16 trainerId = (gSaveBlock2Ptr->playerTrainerId[1] << 8) | gSaveBlock2Ptr->playerTrainerId[0];
+    u16 trainerId = (gSaveBlockPlayerPtr->playerTrainerId[1] << 8) | gSaveBlockPlayerPtr->playerTrainerId[0];
 
     FillWindowPixelBuffer(WIN_RIGHT_PAGE, PIXEL_FILL(0));
 
     // Trainer name
-    AddTextPrinterParameterized4(WIN_RIGHT_PAGE, FONT_SMALL_NARROW, 4, 111 + 9, 0, 0, color, TEXT_SKIP_DRAW, gSaveBlock2Ptr->playerName);
+    AddTextPrinterParameterized4(WIN_RIGHT_PAGE, FONT_SMALL_NARROW, 4, 111 + 9, 0, 0, color, TEXT_SKIP_DRAW, gSaveBlockPlayerPtr->playerName);
 
     // Trainer number
     ConvertIntToDecimalStringN(gStringVar4, trainerId, STR_CONV_MODE_LEADING_ZEROS, 5);

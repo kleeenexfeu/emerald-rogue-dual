@@ -514,9 +514,10 @@ void RogueDebug_GiveDynamicUniqueMon()
 {
 #ifdef ROGUE_DEBUG
     struct Pokemon* mon = &gEnemyParty[0];
-    u32 customMonId = RogueGift_CreateDynamicMonId(gSpecialVar_0x8004, SPECIES_AIPOM);
+    struct UniqueTraits traits;
+    u32 customMonId = RogueGift_CreateDynamicMonId(gSpecialVar_0x8004, SPECIES_AIPOM, &traits);
 
-    RogueGift_CreateMon(customMonId, mon, SPECIES_AIPOM, STARTER_MON_LEVEL, 0);
+    RogueGift_CreateWithTraits(customMonId, traits, mon, SPECIES_AIPOM, STARTER_MON_LEVEL, 0);
     GiveTradedMonToPlayer(mon);
 #endif
 }
@@ -824,7 +825,7 @@ void Rogue_GetUnlockedCampaignCount(void)
 
     for(i = ROGUE_CAMPAIGN_FIRST; i <= ROGUE_CAMPAIGN_LAST; ++i)
     {
-        if(gRogueSaveBlock->campaignData[i - ROGUE_CAMPAIGN_FIRST].isUnlocked)
+        if(gRogueProgressPtr->campaignData[i - ROGUE_CAMPAIGN_FIRST].isUnlocked)
             ++count;
     }
 
@@ -842,7 +843,7 @@ void Rogue_GetNextUnlockedCampaign(void)
 
     for(; i <= ROGUE_CAMPAIGN_LAST; ++i)
     {
-        if(gRogueSaveBlock->campaignData[i - ROGUE_CAMPAIGN_FIRST].isUnlocked)
+        if(gRogueProgressPtr->campaignData[i - ROGUE_CAMPAIGN_FIRST].isUnlocked)
         {
             gSpecialVar_0x8004 = i;
             return;
@@ -858,9 +859,9 @@ void Rogue_GetCampaignHighScore(void)
 
     if(i != ROGUE_CAMPAIGN_NONE)
     {
-        if(gRogueSaveBlock->campaignData[i - ROGUE_CAMPAIGN_FIRST].isCompleted)
+        if(gRogueProgressPtr->campaignData[i - ROGUE_CAMPAIGN_FIRST].isCompleted)
         {
-            gSpecialVar_Result = gRogueSaveBlock->campaignData[i - ROGUE_CAMPAIGN_FIRST].bestScore;
+            gSpecialVar_Result = gRogueProgressPtr->campaignData[i - ROGUE_CAMPAIGN_FIRST].bestScore;
             return;
         }
     }
@@ -1114,11 +1115,11 @@ void Rogue_RunRewardMoney()
 
 void ReloadWarpSilent()
 {
-    u8 mapGroup = gSaveBlock1Ptr->location.mapGroup;
-    u8 mapNum = gSaveBlock1Ptr->location.mapNum;
+    u8 mapGroup = gSaveBlockWorldPtr->location.mapGroup;
+    u8 mapNum = gSaveBlockWorldPtr->location.mapNum;
     u8 warpId = (u8)-1;
-    u16 x = gSaveBlock1Ptr->pos.x;
-    u16 y = gSaveBlock1Ptr->pos.y;
+    u16 x = gSaveBlockWorldPtr->pos.x;
+    u16 y = gSaveBlockWorldPtr->pos.y;
 
     StoreInitialPlayerAvatarStateForReloadWarp();
     SetWarpDestination(mapGroup, mapNum, warpId, x, y);
@@ -1127,8 +1128,8 @@ void ReloadWarpSilent()
 
 void ReloadSafeWarp()
 {
-    u8 mapGroup = gSaveBlock1Ptr->location.mapGroup;
-    u8 mapNum = gSaveBlock1Ptr->location.mapNum;
+    u8 mapGroup = gSaveBlockWorldPtr->location.mapGroup;
+    u8 mapNum = gSaveBlockWorldPtr->location.mapNum;
 
     StoreInitialPlayerAvatarStateForReloadWarp();
     SetWarpDestination(mapGroup, mapNum, WARP_ID_MAP_START, 0, 0);
@@ -1167,16 +1168,16 @@ void Popup_NewBadgeGet()
 
 u16 Rogue_GetBagCapacityUpgradeLevel()
 {
-    return gSaveBlock1Ptr->bagCapacityUpgrades;
+    return gSaveBlockWorldPtr->bagCapacityUpgrades;
 }
 
 void Rogue_IncreaseBagCapacityUpgradeLevel()
 {
     gSpecialVar_Result = FALSE;
 
-    if(gSaveBlock1Ptr->bagCapacityUpgrades < ITEM_BAG_MAX_CAPACITY_UPGRADE)
+    if(gSaveBlockWorldPtr->bagCapacityUpgrades < ITEM_BAG_MAX_CAPACITY_UPGRADE)
     {
-        ++gSaveBlock1Ptr->bagCapacityUpgrades;
+        ++gSaveBlockWorldPtr->bagCapacityUpgrades;
         Rogue_PushPopup_UpgradeBagCapacity();
         gSpecialVar_Result = TRUE;
         ShrinkBagItems();
@@ -1192,7 +1193,7 @@ void Rogue_BufferBagUpgradeCost()
 void Rogue_CheckBagUpgradeCost()
 {
     u32 cost = Rogue_CalcBagUpgradeCost();
-    if(IsEnoughMoney(&gSaveBlock1Ptr->money, cost))
+    if(IsEnoughMoney(&gSaveBlockWorldPtr->money, cost))
         gSpecialVar_Result = TRUE;
     else
         gSpecialVar_Result = FALSE;
@@ -1201,7 +1202,7 @@ void Rogue_CheckBagUpgradeCost()
 void Rogue_RemoveBagUpgradeCost()
 {
     u32 cost = Rogue_CalcBagUpgradeCost();
-    RemoveMoney(&gSaveBlock1Ptr->money, cost);
+    RemoveMoney(&gSaveBlockWorldPtr->money, cost);
 }
 
 void Rogue_SeedRng()
@@ -1336,6 +1337,8 @@ void Rogue_TryScatterPokeblockNearHoneyTree()
 
 void Rogue_ScatterPokeblockItem()
 {
+    // Market blenders make bag items. A scatter consumes one on success
+    // and uses the item type to reroll the current route.
     if(VarGet(VAR_ROGUE_ACTIVE_POKEBLOCK) == ITEM_POKEBLOCK_SHINY)
     {
         // For the shiny pokeblock always scatter it
@@ -1670,6 +1673,8 @@ void Rogue_SetupDaycareSpeciesGraphics()
 
 void Rogue_HealAlivePlayerParty()
 {
+    // At scripted heals include retained KOs only when Keep Fainted is on.
+    // Normal flask rules and battle revives are handled elsewhere.
     u8 i, j;
     u8 ppBonuses;
     u8 arg[4];
@@ -1679,7 +1684,10 @@ void Rogue_HealAlivePlayerParty()
     // restore HP.
     for(i = 0; i < gPlayerPartyCount; i++)
     {
-        u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP, NULL);
+        u16 maxHP;
+        if (!gSaveBlockPlayerPtr->optionsKeepFainted && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) == 0)
+            continue;
+        maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP, NULL);
         arg[0] = maxHP;
         arg[1] = maxHP >> 8;
         SetMonData(&gPlayerParty[i], MON_DATA_HP, arg);
@@ -1781,7 +1789,7 @@ void Rogue_AnyLegendsInSafari()
 
     for(i = ROGUE_SAFARI_LEGENDS_START_INDEX; i <ROGUE_SAFARI_TOTAL_MONS; ++i)
     {
-        if(gRogueSaveBlock->safariMons[i].species != SPECIES_NONE)
+        if(gRogueProgressPtr->safariMons[i].species != SPECIES_NONE)
         {
             gSpecialVar_Result = TRUE;
             return;
@@ -1809,7 +1817,7 @@ static bool8 WillSpeciesLikePokeblockInternal(u16 pokeblockItem, u16 species)
 void Rogue_CheckSafariMonLikesPokeblock()
 {
     u8 safariIndex = gSpecialVar_0x8008;
-    gSpecialVar_Result = WillSpeciesLikePokeblockInternal(gSpecialVar_ItemId, gRogueSaveBlock->safariMons[safariIndex].species);
+    gSpecialVar_Result = WillSpeciesLikePokeblockInternal(gSpecialVar_ItemId, gRogueProgressPtr->safariMons[safariIndex].species);
 }
 
 void Rogue_AppendMultichoicePokeblockItems()
@@ -1893,19 +1901,19 @@ void Rogue_EnqueueSafariBattle()
     u8 safariIndex = gSpecialVar_0x8008;
     RogueSafari_EnqueueBattleMonByIndex(safariIndex);
 
-    gSpecialVar_Result = gRogueSaveBlock->safariMons[safariIndex].species;
+    gSpecialVar_Result = gRogueProgressPtr->safariMons[safariIndex].species;
 }
 
 void Rogue_BufferSafariMonInfo()
 {
     u8 safariIndex = gSpecialVar_0x8008;
-    u8 const* speciesName = RoguePokedex_GetSpeciesName(gRogueSaveBlock->safariMons[safariIndex].species);
+    u8 const* speciesName = RoguePokedex_GetSpeciesName(gRogueProgressPtr->safariMons[safariIndex].species);
 
-    StringCopy_Nickname(gStringVar1, gRogueSaveBlock->safariMons[safariIndex].nickname);
+    StringCopy_Nickname(gStringVar1, gRogueProgressPtr->safariMons[safariIndex].nickname);
 
-    if(gRogueSaveBlock->safariMons[safariIndex].shinyFlag || StringCompareN(gStringVar1, speciesName, POKEMON_NAME_LENGTH) != 0)
+    if(gRogueProgressPtr->safariMons[safariIndex].shinyFlag || StringCompareN(gStringVar1, speciesName, POKEMON_NAME_LENGTH) != 0)
     {
-        if(gRogueSaveBlock->safariMons[safariIndex].shinyFlag)
+        if(gRogueProgressPtr->safariMons[safariIndex].shinyFlag)
             StringAppend(gStringVar1, sText_TheShiny);
         else
             StringAppend(gStringVar1, sText_The);
@@ -2194,17 +2202,17 @@ void Rogue_BattleSim_HandleItemMoney()
     {
         if(Rogue_GetCurrentDifficulty() >= ROGUE_ELITE_START_DIFFICULTY)
         {
-            AddMoney(&gSaveBlock1Ptr->money, 15000);
+            AddMoney(&gSaveBlockWorldPtr->money, 15000);
             Rogue_PushPopup_AddMoney(15000);
         }
         else if(Rogue_GetCurrentDifficulty() >= ROGUE_GYM_MID_DIFFICULTY)
         {
-            AddMoney(&gSaveBlock1Ptr->money, 10000);
+            AddMoney(&gSaveBlockWorldPtr->money, 10000);
             Rogue_PushPopup_AddMoney(10000);
         }
         else
         {
-            AddMoney(&gSaveBlock1Ptr->money, 5000);
+            AddMoney(&gSaveBlockWorldPtr->money, 5000);
             Rogue_PushPopup_AddMoney(5000);
         }
     }
@@ -2212,9 +2220,9 @@ void Rogue_BattleSim_HandleItemMoney()
     else
     {
         // take half of money
-        u32 money = GetMoney(&gSaveBlock1Ptr->money) / 2;
+        u32 money = GetMoney(&gSaveBlockWorldPtr->money) / 2;
 
-        RemoveMoney(&gSaveBlock1Ptr->money, money);
+        RemoveMoney(&gSaveBlockWorldPtr->money, money);
         Rogue_PushPopup_LostMoney(money);
     }
 }
@@ -2229,17 +2237,17 @@ void Rogue_FixPartyMonDetails()
 
 void Rogue_IsValidAdventureToRemember()
 {
-    gSpecialVar_Result = gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].isValid;
+    gSpecialVar_Result = gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].isValid;
 }
 
 void Rogue_IsValidAdventureToReplay()
 {
-    gSpecialVar_Result = FlagGet(FLAG_ROGUE_MET_PEONIA) && gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED].isValid;
+    gSpecialVar_Result = FlagGet(FLAG_ROGUE_MET_PEONIA) && gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED].isValid;
 }
 
 void Rogue_RememberAdventure()
 {
-    memcpy(&gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED], &gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT], sizeof(struct AdventureReplay));
+    memcpy(&gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED], &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT], sizeof(struct AdventureReplay));
 }
 
 void Rogue_ShouldNursePromptConfigLabSettingsChange()
@@ -2269,7 +2277,7 @@ bool8 Rogue_SafeSmartCheckInternal()
 
     for (i = 0; otName[i] != 0xFF; i++)
     {
-        if (otName[i] != gSaveBlock2Ptr->playerName[i])
+        if (otName[i] != gSaveBlockPlayerPtr->playerName[i])
             return FALSE;
     }
 #endif
@@ -2294,4 +2302,11 @@ void Rogue_CanActivatePikinEasterEgg()
             gSpecialVar_Result = TRUE;
         }
     }
+}
+
+// Retired Emerald script IDs remain safe to call from an old map.
+u16 Rogue_RemovedSpecial(void)
+{
+    gSpecialVar_Result = FALSE;
+    return FALSE;
 }

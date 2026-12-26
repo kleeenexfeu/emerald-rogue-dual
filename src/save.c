@@ -18,81 +18,98 @@
 static u16 CalculateChecksum(void *, u16);
 static bool8 ReadFlashSector(u8, struct SaveSector *);
 static u8 GetSaveValidStatus(const struct SaveSectorLocation *);
-static u8 CopySaveSlotData(u16, struct SaveSectorLocation *);
 static u8 TryWriteSector(u8, u8 *);
 static u8 HandleWriteSector(u16, const struct SaveSectorLocation *);
 static u8 HandleReplaceSector(u16, const struct SaveSectorLocation *);
 
-// Divide save blocks into individual chunks to be written to flash sectors
-
-/*
- * Sector Layout:
- *
- * Sectors 0 - 13:      Save Slot 1
- * Sectors 14 - 27:     Save Slot 2
- * Sectors 28 - 29:     Hall of Fame
- * Sector 30:           Trainer Hill
- * Sector 31:           Recorded Battle
- *
- * There are two save slots for saving the player's game data. We alternate between
- * them each time the game is saved, so that if the current save slot is corrupt,
- * we can load the previous one. We also rotate the sectors in each save slot
- * so that the same data is not always being written to the same sector. This
- * might be done to reduce wear on the flash memory, but I'm not sure, since all
- * 14 sectors get written anyway.
- *
- * See SECTOR_ID_* constants in save.h
- */
-
-#define SAVEBLOCK_CHUNK(structure, chunkNum)                                   \
-{                                                                              \
-    chunkNum * SECTOR_DATA_SIZE,                                               \
-    sizeof(structure) >= chunkNum * SECTOR_DATA_SIZE ?                         \
-    min(sizeof(structure) - chunkNum * SECTOR_DATA_SIZE, SECTOR_DATA_SIZE) : 0 \
+// Each slot rotates over fifteen physical positions. Keep the two original
+// contiguous ranges and skip the Hall of Fame for the extra position.
+// All readers and writers, including the final link commit, go through here.
+static u16 PhysicalSector(u16 slot, u16 position)
+{
+    if (position == SLOT_BASE_SECTORS)
+        return SLOT_EXTENSION_FIRST + slot;
+    return slot * SLOT_BASE_SECTORS + position;
 }
 
-struct
+static u16 CurrentWriteSector(u16 id)
 {
-    u16 offset;
-    u16 size;
-} static const sSaveSlotLayout[NUM_SECTORS_PER_SLOT] =
-{
-    SAVEBLOCK_CHUNK(struct SaveBlock2, 0), // SECTOR_ID_SAVEBLOCK2
+    return PhysicalSector(gSaveCounter % NUM_SAVE_SLOTS,
+                          (gLastWrittenSector + id) % NUM_SECTORS_PER_SLOT);
+}
 
-    SAVEBLOCK_CHUNK(struct SaveBlock1, 0), // SECTOR_ID_SAVEBLOCK1_START
-    SAVEBLOCK_CHUNK(struct SaveBlock1, 1),
-    SAVEBLOCK_CHUNK(struct SaveBlock1, 2), // SECTOR_ID_SAVEBLOCK1_END
+STATIC_ASSERT(sizeof(struct SaveSector) == 4096, PhysicalFlashSector);
+STATIC_ASSERT(NUM_SECTORS_PER_SLOT == SLOT_BASE_SECTORS + 1, OneExtensionPerSlot);
+STATIC_ASSERT(NUM_SAVE_SLOTS == 2 && NUM_HOF_SECTORS == 2, FlashLayout);
+STATIC_ASSERT(SLOT_EXTENSION_FIRST + NUM_SAVE_SLOTS == SECTORS_COUNT, FullFlashCoverage);
+STATIC_ASSERT(SECTORS_COUNT <= 32 && NUM_SECTORS_PER_SLOT < 32, SectorBitMasks);
+STATIC_ASSERT(SECTOR_DATA_SIZE % 4 == 0, SectorWordAlignment);
+// These numbers describe the on-flash layout. A larger struct can still fit
+// in flash and silently move existing fields, so check both sizes and offsets.
+_Static_assert(TOTAL_BOXES_COUNT >= PC_ORIGINAL_BOXES && TOTAL_BOXES_COUNT <= PC_BOX_CAPACITY,
+               "PC supports 15 to 18 boxes. More requires a new flash layout and migration.");
+_Static_assert(IN_BOX_COUNT == 30 && BOX_NAME_LENGTH == 8, "Changing the PC grid or name length moves existing data.");
+_Static_assert(sizeof(struct BoxPokemon) == 60, "BoxPokemon must stay 60 bytes. Changing its stride corrupts every PC box.");
+_Static_assert(sizeof(struct Pokemon) == 72, "Pokemon must stay 72 bytes. Migrate party, daycare and hub copies first.");
+_Static_assert(sizeof(struct SaveBlockPlayer) == 3784, "SaveBlockPlayer size changed. Append before padSaveBlockPlayer and resize the pad.");
+_Static_assert(sizeof(struct SaveBlockWorld) == 10748, "SaveBlockWorld size changed. Append before padSaveBlockWorld and resize the pad.");
+_Static_assert(sizeof(struct SaveBlockPc) == 32672, "SaveBlockPc size changed. Use TOTAL_BOXES_COUNT or consume padSaveBlockPc.");
+_Static_assert(sizeof(struct SaveBlockRogue) == 9216, "SaveBlockRogue size changed. Append before padSaveBlockRogue and resize the pad.");
+_Static_assert(sizeof(struct RogueProgress) == 4364 && sizeof(struct HubReturnSave) == 2444 && sizeof(struct RogueRunData) == 1128,
+               "A nested Rogue block changed size. Store new fields before padSaveBlockRogue or migrate the save.");
+#define CHECK_SAVE_OFFSET(type, member, offset) \
+    _Static_assert(offsetof(struct type, member) == (offset), #type "." #member " moved. Restore the offset or migrate existing saves.")
+// Check stride as well as the first address. Misaligned word loads can
+// rotate data on the ARM7 even if a desktop build reads the same bytes fine.
+_Static_assert(sizeof(struct RogueDaycarePokemon) == 64, "Daycare slots need 60 bytes for the box and 4 for metadata.");
+_Static_assert(offsetof(struct RogueProgress, daycarePokemon) % 4 == 0
+            && offsetof(struct HubReturnSave, daycarePokemon) % 4 == 0
+            && offsetof(struct RogueRunData, labParty) % 4 == 0,
+               "Daycare, hub and lab Pokemon must start on word boundaries.");
+CHECK_SAVE_OFFSET(SaveBlockPlayer, titleScreenVariant, 26);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, playerStyles, 28);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, playerOutfitUnlockFlags, 36);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, pokedex, 80);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, encryptionKey, 112);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, contestLinkResults, 3232);
+CHECK_SAVE_OFFSET(SaveBlockWorld, playerParty, 2680);
+CHECK_SAVE_OFFSET(SaveBlockWorld, bagPockets, 3324);
+CHECK_SAVE_OFFSET(SaveBlockWorld, flags, 5124);
+CHECK_SAVE_OFFSET(SaveBlockWorld, vars, 5424);
+CHECK_SAVE_OFFSET(SaveBlockWorld, playerRoomDecorations, 8048);
+CHECK_SAVE_OFFSET(SaveBlockWorld, rogueWords, 8096);
+CHECK_SAVE_OFFSET(SaveBlockWorld, trainerHillTimes, 9144);
+CHECK_SAVE_OFFSET(SaveBlockWorld, registeredTexts, 9511);
+CHECK_SAVE_OFFSET(SaveBlockPc, boxNames, 1);
+CHECK_SAVE_OFFSET(SaveBlockPc, boxWallpapers, 136);
+CHECK_SAVE_OFFSET(SaveBlockPc, boxes, 152);
+CHECK_SAVE_OFFSET(SaveBlockPc, extraNames, 32552);
+CHECK_SAVE_OFFSET(SaveBlockPc, extraWallpapers, 32579);
+CHECK_SAVE_OFFSET(SaveBlockRogue, progress, 20);
+CHECK_SAVE_OFFSET(SaveBlockRogue, hubReturn, 4384);
+CHECK_SAVE_OFFSET(SaveBlockRogue, run, 6828);
+CHECK_SAVE_OFFSET(SaveBlockRogue, debug, 7980);
+CHECK_SAVE_OFFSET(RogueProgress, safariMons, 528);
+CHECK_SAVE_OFFSET(RogueProgress, daycarePokemon, 3248);
+CHECK_SAVE_OFFSET(RogueProgress, dynamicUniquePokemon, 3440);
+CHECK_SAVE_OFFSET(RogueProgress, difficultyConfig, 4348);
+#undef CHECK_SAVE_OFFSET
 
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 0), // SECTOR_ID_PKMN_STORAGE_START
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 1),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 2),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 3),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 4),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 5),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 6),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 7),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 8),
-    SAVEBLOCK_CHUNK(struct PokemonStorage, 9), // SECTOR_ID_PKMN_STORAGE_END
-};
-
-// These will produce an error if a save struct is larger than the space
-// alloted for it in the flash.
-STATIC_ASSERT(sizeof(struct SaveBlock2) <= SECTOR_DATA_SIZE, SaveBlock2FreeSpace);
-STATIC_ASSERT(sizeof(struct SaveBlock1) <= SECTOR_DATA_SIZE * (SECTOR_ID_SAVEBLOCK1_END - SECTOR_ID_SAVEBLOCK1_START + 1), SaveBlock1FreeSpace);
-STATIC_ASSERT(sizeof(struct PokemonStorage) <= SECTOR_DATA_SIZE * (SECTOR_ID_PKMN_STORAGE_END - SECTOR_ID_PKMN_STORAGE_START + 1), PokemonStorageFreeSpace);
+STATIC_ASSERT(sizeof(struct SaveBlockPlayer) <= SAVE_PLAYER_BYTES, PlayerCapacity);
+STATIC_ASSERT(sizeof(struct SaveBlockWorld) <= SAVE_WORLD_BYTES, WorldCapacity);
+STATIC_ASSERT(sizeof(struct SaveBlockPc) <= SAVE_PC_BYTES, PcCapacity);
+STATIC_ASSERT(sizeof(struct SaveBlockRogue) <= SAVE_ROGUE_BYTES, RogueCapacity);
+STATIC_ASSERT(offsetof(struct SaveBlockPc, currentBox) < SECTOR_DATA_SIZE, CurrentBoxInFirstSector);
 
 u16 gLastWrittenSector;
 u32 gLastSaveCounter;
 u16 gLastKnownGoodSector;
 u32 gDamagedSaveSectors;
 u32 gSaveCounter;
-struct SaveSector *gReadWriteSector; // Pointer to a buffer for reading/writing a sector
 u16 gIncrementalSectorId;
-u16 gSaveUnusedVar;
 u16 gSaveFileStatus;
 void (*gGameContinueCallback)(void);
 struct SaveSectorLocation gRamSaveSectorLocations[NUM_SECTORS_PER_SLOT];
-u16 gSaveUnusedVar2;
 u16 gSaveAttemptStatus;
 
 EWRAM_DATA struct SaveSector gSaveDataBuffer = {0}; // Buffer used for reading/writing sectors
@@ -123,13 +140,13 @@ static bool32 SetDamagedSectorBits(u8 op, u8 sectorId)
     switch (op)
     {
     case ENABLE:
-        gDamagedSaveSectors |= (1 << sectorId);
+        gDamagedSaveSectors |= (1u << sectorId);
         break;
     case DISABLE:
-        gDamagedSaveSectors &= ~(1 << sectorId);
+        gDamagedSaveSectors &= ~(1u << sectorId);
         break;
     case CHECK: // unused
-        if (gDamagedSaveSectors & (1 << sectorId))
+        if (gDamagedSaveSectors & (1u << sectorId))
             retVal = TRUE;
         break;
     }
@@ -137,76 +154,53 @@ static bool32 SetDamagedSectorBits(u8 op, u8 sectorId)
     return retVal;
 }
 
-static u8 WriteSaveSectorOrSlot(u16 sectorId, const struct SaveSectorLocation *locations)
+// Advance rotation and slot together. Keep the last pair for write failure.
+static void BeginSlotWrite(void)
 {
-    u32 status;
-    u16 i;
-
-    gReadWriteSector = &gSaveDataBuffer;
-
-    if (sectorId != FULL_SAVE_SLOT)
-    {
-        // A sector was specified, just write that sector.
-        // This is never reached, FULL_SAVE_SLOT is always used instead.
-        status = HandleWriteSector(sectorId, locations);
-    }
-    else
-    {
-        // No sector was specified, write full save slot.
-        gLastKnownGoodSector = gLastWrittenSector; // backup the current written sector before attempting to write.
-        gLastSaveCounter = gSaveCounter;
-        gLastWrittenSector++;
-        gLastWrittenSector = gLastWrittenSector % NUM_SECTORS_PER_SLOT;
-        gSaveCounter++;
-        status = SAVE_STATUS_OK;
-
-        for (i = 0; i < NUM_SECTORS_PER_SLOT; i++)
-            HandleWriteSector(i, locations);
-
-        if (gDamagedSaveSectors)
-        {
-            // At least one sector save failed
-            status = SAVE_STATUS_ERROR;
-            gLastWrittenSector = gLastKnownGoodSector;
-            gSaveCounter = gLastSaveCounter;
-        }
-    }
-
-    return status;
+    gLastKnownGoodSector = gLastWrittenSector;
+    gLastSaveCounter = gSaveCounter;
+    gLastWrittenSector = (gLastWrittenSector + 1) % NUM_SECTORS_PER_SLOT;
+    gSaveCounter++;
+    gIncrementalSectorId = 0;
+    gDamagedSaveSectors = 0;
 }
 
-static u8 HandleWriteSector(u16 sectorId, const struct SaveSectorLocation *locations)
+// Always write a complete slot. Mixing a new party with an old hub or run
+// would make an otherwise valid quicksave inconsistent.
+static void WriteSaveSlot(const struct SaveSectorLocation *locations)
 {
     u16 i;
-    u16 sector;
-    u8 *data;
-    u16 size;
+    BeginSlotWrite();
 
-    // Adjust sector id for current save slot
-    sector = sectorId + gLastWrittenSector;
-    sector %= NUM_SECTORS_PER_SLOT;
-    sector += NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
+    for (i = 0; i < NUM_SECTORS_PER_SLOT; ++i)
+        HandleWriteSector(i, locations);
 
-    // Get current save data
-    data = locations[sectorId].data;
-    size = locations[sectorId].size;
+    if (gDamagedSaveSectors)
+    {
+        gLastWrittenSector = gLastKnownGoodSector;
+        gSaveCounter = gLastSaveCounter;
+    }
+}
 
-    // Clear temp save sector
-    for (i = 0; i < SECTOR_SIZE; i++)
-        ((u8 *)gReadWriteSector)[i] = 0;
+// Both the ordinary writer and the incremental link writer commit exactly
+// this format. Zero-fill the last chunk of each region, including a chunk
+// reserved entirely for future growth. Never read beyond the source object.
+static void PrepareSaveSector(u16 id, const struct SaveSectorLocation *locations)
+{
+    struct SaveSector *sector = &gSaveDataBuffer;
+    memset(sector->data, 0, SECTOR_DATA_SIZE);
+    if (locations[id].size != 0)
+        memcpy(sector->data, locations[id].data, locations[id].size);
+    sector->id = id;
+    sector->signature = SECTOR_SIGNATURE;
+    sector->counter = gSaveCounter;
+    sector->checksum = CalculateChecksum(sector->data, SECTOR_DATA_SIZE);
+}
 
-    // Set footer data
-    gReadWriteSector->id = sectorId;
-    gReadWriteSector->signature = SECTOR_SIGNATURE;
-    gReadWriteSector->counter = gSaveCounter;
-
-    // Copy current data to temp buffer for writing
-    for (i = 0; i < size; i++)
-        gReadWriteSector->data[i] = data[i];
-
-    gReadWriteSector->checksum = CalculateChecksum(data, size);
-
-    return TryWriteSector(sector, gReadWriteSector->data);
+static u8 HandleWriteSector(u16 id, const struct SaveSectorLocation *locations)
+{
+    PrepareSaveSector(id, locations);
+    return TryWriteSector(CurrentWriteSector(id), gSaveDataBuffer.data);
 }
 
 static u8 HandleWriteSectorNBytes(u8 sectorId, u8 *data, u16 size)
@@ -224,7 +218,8 @@ static u8 HandleWriteSectorNBytes(u8 sectorId, u8 *data, u16 size)
     for (i = 0; i < size; i++)
         sector->data[i] = data[i];
 
-    sector->id = CalculateChecksum(data, size); // though this appears to be incorrect, it might be some sector checksum instead of a whole save checksum and only appears to be relevent to HOF data, if used.
+    // Hall of Fame sectors store the checksum in the ID field.
+    sector->id = CalculateChecksum(data, size);
     return TryWriteSector(sectorId, sector->data);
 }
 
@@ -242,29 +237,6 @@ static u8 TryWriteSector(u8 sector, u8 *data)
         SetDamagedSectorBits(DISABLE, sector);
         return SAVE_STATUS_OK;
     }
-}
-
-static u32 RestoreSaveBackupVarsAndIncrement(const struct SaveSectorLocation *locations)
-{
-    gReadWriteSector = &gSaveDataBuffer;
-    gLastKnownGoodSector = gLastWrittenSector;
-    gLastSaveCounter = gSaveCounter;
-    gLastWrittenSector++;
-    gLastWrittenSector %= NUM_SECTORS_PER_SLOT;
-    gSaveCounter++;
-    gIncrementalSectorId = 0;
-    gDamagedSaveSectors = 0;
-    return 0;
-}
-
-static u32 RestoreSaveBackupVars(const struct SaveSectorLocation *locations)
-{
-    gReadWriteSector = &gSaveDataBuffer;
-    gLastKnownGoodSector = gLastWrittenSector;
-    gLastSaveCounter = gSaveCounter;
-    gIncrementalSectorId = 0;
-    gDamagedSaveSectors = 0;
-    return 0;
 }
 
 static u8 HandleWriteIncrementalSector(u16 numSectors, const struct SaveSectorLocation *locations)
@@ -311,34 +283,10 @@ static u8 HandleReplaceSectorAndVerify(u16 sectorId, const struct SaveSectorLoca
 static u8 HandleReplaceSector(u16 sectorId, const struct SaveSectorLocation *locations)
 {
     u16 i;
-    u16 sector;
-    u8 *data;
-    u16 size;
+    u16 sector = CurrentWriteSector(sectorId);
     u8 status;
 
-    // Adjust sector id for current save slot
-    sector = sectorId + gLastWrittenSector;
-    sector %= NUM_SECTORS_PER_SLOT;
-    sector += NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
-
-    // Get current save data
-    data = locations[sectorId].data;
-    size = locations[sectorId].size;
-
-    // Clear temp save sector.
-    for (i = 0; i < SECTOR_SIZE; i++)
-        ((u8 *)gReadWriteSector)[i] = 0;
-
-    // Set footer data
-    gReadWriteSector->id = sectorId;
-    gReadWriteSector->signature = SECTOR_SIGNATURE;
-    gReadWriteSector->counter = gSaveCounter;
-
-    // Copy current data to temp buffer for writing
-    for (i = 0; i < size; i++)
-        gReadWriteSector->data[i] = data[i];
-
-    gReadWriteSector->checksum = CalculateChecksum(data, size);
+    PrepareSaveSector(sectorId, locations);
 
     // Erase old save data
     EraseFlashSector(sector);
@@ -348,7 +296,7 @@ static u8 HandleReplaceSector(u16 sectorId, const struct SaveSectorLocation *loc
     // Write new save data up to signature field
     for (i = 0; i < SECTOR_SIGNATURE_OFFSET; i++)
     {
-        if (ProgramFlashByte(sector, i, ((u8 *)gReadWriteSector)[i]))
+        if (ProgramFlashByte(sector, i, ((u8 *)&gSaveDataBuffer)[i]))
         {
             status = SAVE_STATUS_ERROR;
             break;
@@ -367,10 +315,10 @@ static u8 HandleReplaceSector(u16 sectorId, const struct SaveSectorLocation *loc
         status = SAVE_STATUS_OK;
 
         // Write signature (skipping the first byte) and counter fields.
-        // The byte of signature that is skipped is instead written by WriteSectorSignatureByte or WriteSectorSignatureByte_NoOffset
+        // The byte of signature that is skipped is instead written by CopySectorSignatureByte
         for (i = 0; i < SECTOR_SIZE - (SECTOR_SIGNATURE_OFFSET + 1); i++)
         {
-            if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET + 1 + i, ((u8 *)gReadWriteSector)[SECTOR_SIGNATURE_OFFSET + 1 + i]))
+            if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET + 1 + i, ((u8 *)&gSaveDataBuffer)[SECTOR_SIGNATURE_OFFSET + 1 + i]))
             {
                 status = SAVE_STATUS_ERROR;
                 break;
@@ -392,40 +340,13 @@ static u8 HandleReplaceSector(u16 sectorId, const struct SaveSectorLocation *loc
     }
 }
 
-static u8 WriteSectorSignatureByte_NoOffset(u16 sectorId, const struct SaveSectorLocation *locations)
-{
-    // Adjust sector id for current save slot
-    // This first line lacking -1 is the only difference from WriteSectorSignatureByte
-    u16 sector = sectorId + gLastWrittenSector;
-    sector %= NUM_SECTORS_PER_SLOT;
-    sector += NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
-
-    // Write just the first byte of the signature field, which was skipped by HandleReplaceSector
-    if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET, SECTOR_SIGNATURE & 0xFF))
-    {
-        // Sector is damaged, so enable the bit in gDamagedSaveSectors and restore the last written sector and save counter.
-        SetDamagedSectorBits(ENABLE, sector);
-        gLastWrittenSector = gLastKnownGoodSector;
-        gSaveCounter = gLastSaveCounter;
-        return SAVE_STATUS_ERROR;
-    }
-    else
-    {
-        // Succeeded
-        SetDamagedSectorBits(DISABLE, sector);
-        return SAVE_STATUS_OK;
-    }
-}
 
 static u8 CopySectorSignatureByte(u16 sectorId, const struct SaveSectorLocation *locations)
 {
-    // Adjust sector id for current save slot
-    u16 sector = sectorId + gLastWrittenSector - 1;
-    sector %= NUM_SECTORS_PER_SLOT;
-    sector += NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
+    u16 sector = CurrentWriteSector(sectorId - 1);
 
     // Copy just the first byte of the signature field from the read/write buffer
-    if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET, ((u8 *)gReadWriteSector)[SECTOR_SIGNATURE_OFFSET]))
+    if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET, ((u8 *)&gSaveDataBuffer)[SECTOR_SIGNATURE_OFFSET]))
     {
         // Sector is damaged, so enable the bit in gDamagedSaveSectors and restore the last written sector and save counter.
         SetDamagedSectorBits(ENABLE, sector);
@@ -441,167 +362,85 @@ static u8 CopySectorSignatureByte(u16 sectorId, const struct SaveSectorLocation 
     }
 }
 
-static u8 WriteSectorSignatureByte(u16 sectorId, const struct SaveSectorLocation *locations)
+// Inspect without modifying game data first. Only the selected complete slot
+// is read again with copy=TRUE. An interrupted write can leave a mixture of
+// two generations whose individual checksums all pass. Require one counter,
+// the correct physical slot, and exactly one of each logical sector ID.
+static u8 InspectSaveSlot(u8 slot, const struct SaveSectorLocation *locations, u32 *counter, bool8 copy)
 {
-    // Adjust sector id for current save slot
-    u16 sector = sectorId + gLastWrittenSector - 1;
-    sector %= NUM_SECTORS_PER_SLOT;
-    sector += NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
-
-    // Write just the first byte of the signature field, which was skipped by HandleReplaceSector
-    if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET, SECTOR_SIGNATURE & 0xFF))
-    {
-        // Sector is damaged, so enable the bit in gDamagedSaveSectors and restore the last written sector and save counter.
-        SetDamagedSectorBits(ENABLE, sector);
-        gLastWrittenSector = gLastKnownGoodSector;
-        gSaveCounter = gLastSaveCounter;
-        return SAVE_STATUS_ERROR;
-    }
-    else
-    {
-        // Succeeded
-        SetDamagedSectorBits(DISABLE, sector);
-        return SAVE_STATUS_OK;
-    }
-}
-
-static u8 TryLoadSaveSlot(u16 sectorId, struct SaveSectorLocation *locations)
-{
-    u8 status;
-    gReadWriteSector = &gSaveDataBuffer;
-    if (sectorId != FULL_SAVE_SLOT)
-    {
-        // This function may not be used with a specific sector id
-        status = SAVE_STATUS_ERROR;
-    }
-    else
-    {
-        status = GetSaveValidStatus(locations);
-        CopySaveSlotData(FULL_SAVE_SLOT, locations);
-    }
-
-    return status;
-}
-
-// sectorId arg is ignored, this always reads the full save slot
-static u8 CopySaveSlotData(u16 sectorId, struct SaveSectorLocation *locations)
-{
+    u32 seen = 0;
     u16 i;
-    u16 checksum;
-    u16 slotOffset = NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
-    u16 id;
+    struct SaveSector *sector = &gSaveDataBuffer;
 
-    for (i = 0; i < NUM_SECTORS_PER_SLOT; i++)
+    for (i = 0; i < NUM_SECTORS_PER_SLOT; ++i)
     {
-        ReadFlashSector(i + slotOffset, gReadWriteSector);
+        u16 id;
+        ReadFlashSector(PhysicalSector(slot, i), sector);
+        if (sector->signature != SECTOR_SIGNATURE)
+            continue;
 
-        id = gReadWriteSector->id;
-        if (id == 0)
-            gLastWrittenSector = i;
+        id = sector->id;
+        // Reject corrupt IDs before indexing locations or shifting a bit.
+        if (id >= NUM_SECTORS_PER_SLOT || (seen & (1u << id)))
+            return SAVE_STATUS_ERROR;
+        if (!seen && !copy)
+            *counter = sector->counter;
+        if (sector->counter != *counter || sector->counter % NUM_SAVE_SLOTS != slot)
+            return SAVE_STATUS_ERROR;
+        if (sector->checksum != CalculateChecksum(sector->data, SECTOR_DATA_SIZE)
+            || !SaveBlockRogue_IsSectorValid(id, sector->data))
+            return SAVE_STATUS_ERROR;
 
-        checksum = CalculateChecksum(gReadWriteSector->data, locations[id].size);
+        // Validate counts before selecting a slot, so a valid backup can
+        // still win even when a malformed count has a matching checksum.
+        if (id == SAVE_PC_FIRST && sector->data[offsetof(struct SaveBlockPc, currentBox)] >= TOTAL_BOXES_COUNT)
+            return SAVE_STATUS_ERROR;
+        if (id == SAVE_WORLD_FIRST + offsetof(struct SaveBlockWorld, playerPartyCount) / SECTOR_DATA_SIZE
+            && sector->data[offsetof(struct SaveBlockWorld, playerPartyCount) % SECTOR_DATA_SIZE] > PARTY_SIZE)
+            return SAVE_STATUS_ERROR;
 
-        // Only copy data for sectors whose signature and checksum fields are correct
-        if (gReadWriteSector->signature == SECTOR_SIGNATURE && gReadWriteSector->checksum == checksum)
+        seen |= 1u << id;
+        if (copy)
         {
-            u16 j;
-            for (j = 0; j < locations[id].size; j++)
-                ((u8 *)locations[id].data)[j] = gReadWriteSector->data[j];
+            if (id == SAVE_PLAYER_FIRST)
+                gLastWrittenSector = i;
+            if (locations[id].size != 0)
+                memcpy(locations[id].data, sector->data, locations[id].size);
         }
     }
 
-    return SAVE_STATUS_OK;
+    if (!seen)
+        return SAVE_STATUS_EMPTY;
+    return seen == (1u << NUM_SECTORS_PER_SLOT) - 1 ? SAVE_STATUS_OK : SAVE_STATUS_ERROR;
+}
+
+static u8 TryLoadSaveSlot(const struct SaveSectorLocation *locations)
+{
+    u8 status;
+    status = GetSaveValidStatus(locations);
+
+    // In this API ERROR means one slot failed but a verified backup exists.
+    // CORRUPT and EMPTY mean that no slot may be unpacked.
+    if (status == SAVE_STATUS_OK || status == SAVE_STATUS_ERROR)
+    {
+        if (InspectSaveSlot(gSaveCounter % NUM_SAVE_SLOTS, locations, &gSaveCounter, TRUE) != SAVE_STATUS_OK)
+            return SAVE_STATUS_CORRUPT;
+    }
+    return status;
 }
 
 static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 {
-    u16 i;
-    u16 checksum;
     u32 saveSlot1Counter = 0;
     u32 saveSlot2Counter = 0;
-    u32 validSectorFlags = 0;
-    bool8 signatureValid = FALSE;
-    u8 saveSlot1Status;
-    u8 saveSlot2Status;
-
-    // Check save slot 1
-    for (i = 0; i < NUM_SECTORS_PER_SLOT; i++)
-    {
-        ReadFlashSector(i, gReadWriteSector);
-        if (gReadWriteSector->signature == SECTOR_SIGNATURE)
-        {
-            signatureValid = TRUE;
-            checksum = CalculateChecksum(gReadWriteSector->data, locations[gReadWriteSector->id].size);
-            if (gReadWriteSector->checksum == checksum)
-            {
-                saveSlot1Counter = gReadWriteSector->counter;
-                validSectorFlags |= 1 << gReadWriteSector->id;
-            }
-        }
-    }
-
-    if (signatureValid)
-    {
-        if (validSectorFlags == (1 << NUM_SECTORS_PER_SLOT) - 1)
-            saveSlot1Status = SAVE_STATUS_OK;
-        else
-            saveSlot1Status = SAVE_STATUS_ERROR;
-    }
-    else
-    {
-        // No sectors in slot 1 have the correct signature, treat it as empty
-        saveSlot1Status = SAVE_STATUS_EMPTY;
-    }
-
-    validSectorFlags = 0;
-    signatureValid = FALSE;
-
-    // Check save slot 2
-    for (i = 0; i < NUM_SECTORS_PER_SLOT; i++)
-    {
-        ReadFlashSector(i + NUM_SECTORS_PER_SLOT, gReadWriteSector);
-        if (gReadWriteSector->signature == SECTOR_SIGNATURE)
-        {
-            signatureValid = TRUE;
-            checksum = CalculateChecksum(gReadWriteSector->data, locations[gReadWriteSector->id].size);
-            if (gReadWriteSector->checksum == checksum)
-            {
-                saveSlot2Counter = gReadWriteSector->counter;
-                validSectorFlags |= 1 << gReadWriteSector->id;
-            }
-        }
-    }
-
-    if (signatureValid)
-    {
-        if (validSectorFlags == (1 << NUM_SECTORS_PER_SLOT) - 1)
-            saveSlot2Status = SAVE_STATUS_OK;
-        else
-            saveSlot2Status = SAVE_STATUS_ERROR;
-    }
-    else
-    {
-        // No sectors in slot 2 have the correct signature, treat it as empty.
-        saveSlot2Status = SAVE_STATUS_EMPTY;
-    }
+    u8 saveSlot1Status = InspectSaveSlot(0, locations, &saveSlot1Counter, FALSE);
+    u8 saveSlot2Status = InspectSaveSlot(1, locations, &saveSlot2Counter, FALSE);
 
     if (saveSlot1Status == SAVE_STATUS_OK && saveSlot2Status == SAVE_STATUS_OK)
     {
-        if ((saveSlot1Counter == -1 && saveSlot2Counter ==  0)
-         || (saveSlot1Counter ==  0 && saveSlot2Counter == -1))
-        {
-            if ((unsigned)(saveSlot1Counter + 1) < (unsigned)(saveSlot2Counter + 1))
-                gSaveCounter = saveSlot2Counter;
-            else
-                gSaveCounter = saveSlot1Counter;
-        }
-        else
-        {
-            if (saveSlot1Counter < saveSlot2Counter)
-                gSaveCounter = saveSlot2Counter;
-            else
-                gSaveCounter = saveSlot1Counter;
-        }
+        // Unsigned distance treats zero as newer than UINT32_MAX after wrap.
+        gSaveCounter = (saveSlot1Counter - saveSlot2Counter < 0x80000000u)
+            ? saveSlot1Counter : saveSlot2Counter;
         return SAVE_STATUS_OK;
     }
 
@@ -687,23 +526,29 @@ static u16 CalculateChecksum(void *data, u16 size)
     return ((checksum >> 16) + checksum);
 }
 
+// Assign only existing bytes. In particular a reserved sector with no
+// payload must not point beyond the end of its EWRAM allocation. The writer
+// zeroes every unused byte and checksums all 4,084 bytes, even an empty chunk.
+static void MapSaveRegion(u16 first, u16 count, void *data, u32 remaining)
+{
+    u8 *cursor = data;
+    u16 i;
+    for (i = 0; i < count; ++i)
+    {
+        struct SaveSectorLocation *chunk = &gRamSaveSectorLocations[first + i];
+        chunk->size = min(remaining, SECTOR_DATA_SIZE);
+        chunk->data = cursor;
+        cursor += chunk->size;
+        remaining -= chunk->size;
+    }
+}
+
 static void UpdateSaveAddresses(void)
 {
-    int i = SECTOR_ID_SAVEBLOCK2;
-    gRamSaveSectorLocations[i].data = (void *)(gSaveBlock2Ptr) + sSaveSlotLayout[i].offset;
-    gRamSaveSectorLocations[i].size = sSaveSlotLayout[i].size;
-
-    for (i = SECTOR_ID_SAVEBLOCK1_START; i <= SECTOR_ID_SAVEBLOCK1_END; i++)
-    {
-        gRamSaveSectorLocations[i].data = (void *)(gSaveBlock1Ptr) + sSaveSlotLayout[i].offset;
-        gRamSaveSectorLocations[i].size = sSaveSlotLayout[i].size;
-    }
-
-    for (; i <= SECTOR_ID_PKMN_STORAGE_END; i++) //setting i to SECTOR_ID_PKMN_STORAGE_START does not match
-    {
-        gRamSaveSectorLocations[i].data = (void *)(gPokemonStoragePtr) + sSaveSlotLayout[i].offset;
-        gRamSaveSectorLocations[i].size = sSaveSlotLayout[i].size;
-    }
+    MapSaveRegion(SAVE_PLAYER_FIRST, SAVE_PLAYER_SECTORS, gSaveBlockPlayerPtr, sizeof(*gSaveBlockPlayerPtr));
+    MapSaveRegion(SAVE_WORLD_FIRST, SAVE_WORLD_SECTORS, gSaveBlockWorldPtr, sizeof(*gSaveBlockWorldPtr));
+    MapSaveRegion(SAVE_PC_FIRST, SAVE_PC_SECTORS, gSaveBlockPcPtr, sizeof(*gSaveBlockPcPtr));
+    MapSaveRegion(SAVE_ROGUE_FIRST, SAVE_ROGUE_SECTORS, &gSaveBlockRogue, sizeof(gSaveBlockRogue));
 }
 
 u8 HandleSavingData(u8 saveType)
@@ -712,16 +557,14 @@ u8 HandleSavingData(u8 saveType)
     u32 *backupVar = gTrainerHillVBlankCounter;
     u8 *tempAddr;
 
-    // RogueNote: todo pre save
-
     gTrainerHillVBlankCounter = NULL;
     UpdateSaveAddresses();
     switch (saveType)
     {
     case SAVE_HALL_OF_FAME_ERASE_BEFORE:
-        // Unused. Erases the special save sectors (HOF, Trainer Hill, Recorded Battle)
+        // Never erase the slot extensions adjacent to the Hall of Fame
         // before overwriting HOF.
-        for (i = SECTOR_ID_HOF_1; i < SECTORS_COUNT; i++)
+        for (i = SECTOR_ID_HOF_1; i <= SECTOR_ID_HOF_2; i++)
             EraseFlashSector(i);
         // fallthrough
     case SAVE_HALL_OF_FAME:
@@ -730,44 +573,35 @@ u8 HandleSavingData(u8 saveType)
 
         // Write the full save slot first
         CopyPartyAndObjectsToSave();
-        RogueSave_FormatForWriting();
-        WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
+        SaveBlockRogue_FormatForWriting();
+        WriteSaveSlot(gRamSaveSectorLocations);
 
         // Save the Hall of Fame
         tempAddr = gDecompressionBuffer;
         HandleWriteSectorNBytes(SECTOR_ID_HOF_1, tempAddr, SECTOR_DATA_SIZE);
         HandleWriteSectorNBytes(SECTOR_ID_HOF_2, tempAddr + SECTOR_DATA_SIZE, SECTOR_DATA_SIZE);
         break;
+    // A Rogue save also needs the run and hub data in the PC sectors.
+    // A partial link save would mix current party data with a stale run.
+    case SAVE_LINK:
+    case SAVE_EREADER:
     case SAVE_NORMAL:
     default:
         CopyPartyAndObjectsToSave();
-        RogueSave_FormatForWriting();
-        WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
-        break;
-    case SAVE_LINK:
-    case SAVE_EREADER: // Dummied, now duplicate of SAVE_LINK
-        // Used by link / Battle Frontier
-        // Write only SaveBlocks 1 and 2 (skips the PC)
-        CopyPartyAndObjectsToSave();
-        RogueSave_FormatForWriting();
-        for(i = SECTOR_ID_SAVEBLOCK2; i <= SECTOR_ID_SAVEBLOCK1_END; i++)
-            HandleReplaceSector(i, gRamSaveSectorLocations);
-        for(i = SECTOR_ID_SAVEBLOCK2; i <= SECTOR_ID_SAVEBLOCK1_END; i++)
-            WriteSectorSignatureByte_NoOffset(i, gRamSaveSectorLocations);
+        SaveBlockRogue_FormatForWriting();
+        WriteSaveSlot(gRamSaveSectorLocations);
         break;
     case SAVE_OVERWRITE_DIFFERENT_FILE:
         // Erase Hall of Fame
-        for (i = SECTOR_ID_HOF_1; i < SECTORS_COUNT; i++)
+        for (i = SECTOR_ID_HOF_1; i <= SECTOR_ID_HOF_2; i++)
             EraseFlashSector(i);
 
         // Overwrite save slot
         CopyPartyAndObjectsToSave();
-        RogueSave_FormatForWriting();
-        WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
+        SaveBlockRogue_FormatForWriting();
+        WriteSaveSlot(gRamSaveSectorLocations);
         break;
     }
-
-    RogueSave_FormatForReading();
 
     gTrainerHillVBlankCounter = backupVar;
     return 0;
@@ -801,8 +635,8 @@ bool8 LinkFullSave_Init(void)
         return TRUE;
     UpdateSaveAddresses();
     CopyPartyAndObjectsToSave();
-    RogueSave_FormatForWriting();
-    RestoreSaveBackupVarsAndIncrement(gRamSaveSectorLocations);
+    SaveBlockRogue_FormatForWriting();
+    BeginSlotWrite();
     return FALSE;
 }
 
@@ -837,47 +671,22 @@ bool8 LinkFullSave_SetLastSectorSignature(void)
     return FALSE;
 }
 
-u8 WriteSaveBlock2(void)
+// Existing link tasks use these two entry points. Reuse the full incremental
+// writer so the previous slot survives an interruption at any stage.
+bool8 BeginIncrementalSave(void)
 {
-    if (gFlashMemoryPresent != TRUE)
-        return TRUE;
-
-    UpdateSaveAddresses();
-    CopyPartyAndObjectsToSave();
-    RestoreSaveBackupVars(gRamSaveSectorLocations);
-
-    // Because RestoreSaveBackupVars is called immediately prior, gIncrementalSectorId will always be 0 below,
-    // so this function only saves the first sector (SECTOR_ID_SAVEBLOCK2)
-    HandleReplaceSectorAndVerify(gIncrementalSectorId + 1, gRamSaveSectorLocations);
-    return FALSE;
+    return LinkFullSave_Init();
 }
 
-// Used in conjunction with WriteSaveBlock2 to write both for certain link saves.
-// This will be called repeatedly in a task, writing each sector of SaveBlock1 incrementally.
-// It returns TRUE when finished.
-bool8 WriteSaveBlock1Sector(void)
+bool8 ContinueIncrementalSave(void)
 {
-    u8 finished = FALSE;
-    u16 sectorId = ++gIncrementalSectorId; // Because WriteSaveBlock2 will have been called prior, this will be SECTOR_ID_SAVEBLOCK1_START
-    if (sectorId <= SECTOR_ID_SAVEBLOCK1_END)
-    {
-        // Write a single sector of SaveBlock1
-        HandleReplaceSectorAndVerify(gIncrementalSectorId + 1, gRamSaveSectorLocations);
-        WriteSectorSignatureByte(sectorId, gRamSaveSectorLocations);
-    }
-    else
-    {
-        // Beyond SaveBlock1, don't write the sector.
-        // Does write 1 byte of the next sector's signature field, but as these
-        // are the same for all valid sectors it doesn't matter.
-        WriteSectorSignatureByte(sectorId, gRamSaveSectorLocations);
-        finished = TRUE;
-    }
-
-    if (gDamagedSaveSectors)
-        DoSaveFailedScreen(SAVE_LINK);
-
-    return finished;
+    if (!gFlashMemoryPresent)
+        return TRUE;
+    if (!LinkFullSave_WriteSector())
+        return FALSE;
+    LinkFullSave_ReplaceLastSector();
+    LinkFullSave_SetLastSectorSignature();
+    return TRUE;
 }
 
 u8 LoadGameSave(u8 saveType)
@@ -895,10 +704,17 @@ u8 LoadGameSave(u8 saveType)
     {
     case SAVE_NORMAL:
     default:
-        status = TryLoadSaveSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
-        CopyPartyAndObjectsFromSave();
-        RogueSave_FormatForReading();
-        RogueSave_OnSaveLoaded();
+        status = TryLoadSaveSlot(gRamSaveSectorLocations);
+        if (status == SAVE_STATUS_OK || status == SAVE_STATUS_ERROR)
+        {
+            if (!SaveBlockRogue_FormatForReading())
+                status = SAVE_STATUS_CORRUPT;
+            else
+            {
+                CopyPartyAndObjectsFromSave();
+                SaveBlockRogue_OnSaveLoaded();
+            }
+        }
         gSaveFileStatus = status;
         gGameContinueCallback = 0;
         break;
@@ -912,83 +728,11 @@ u8 LoadGameSave(u8 saveType)
     return status;
 }
 
-u16 GetSaveBlocksPointersBaseOffset(void)
-{
-    u16 i, slotOffset;
-    struct SaveSector* sector;
-
-    sector = gReadWriteSector = &gSaveDataBuffer;
-    if (gFlashMemoryPresent != TRUE)
-        return 0;
-    UpdateSaveAddresses();
-    GetSaveValidStatus(gRamSaveSectorLocations);
-    slotOffset = NUM_SECTORS_PER_SLOT * (gSaveCounter % NUM_SAVE_SLOTS);
-    for (i = 0; i < NUM_SECTORS_PER_SLOT; i++)
-    {
-        ReadFlashSector(i + slotOffset, gReadWriteSector);
-
-        // Base offset for SaveBlock2 is calculated using the trainer id
-        if (gReadWriteSector->id == SECTOR_ID_SAVEBLOCK2)
-            return sector->data[offsetof(struct SaveBlock2, playerTrainerId[0])] +
-                   sector->data[offsetof(struct SaveBlock2, playerTrainerId[1])] +
-                   sector->data[offsetof(struct SaveBlock2, playerTrainerId[2])] +
-                   sector->data[offsetof(struct SaveBlock2, playerTrainerId[3])];
-    }
-    return 0;
-}
-
-u32 TryReadSpecialSaveSector(u8 sector, u8 *dst)
-{
-    s32 i;
-    s32 size;
-    u8 *savData;
-
-    if (sector != SECTOR_ID_TRAINER_HILL && sector != SECTOR_ID_RECORDED_BATTLE)
-        return SAVE_STATUS_ERROR;
-
-    ReadFlash(sector, 0, (u8 *)&gSaveDataBuffer, SECTOR_SIZE);
-    if (*(u32 *)(&gSaveDataBuffer.data[0]) != SPECIAL_SECTOR_SENTINEL)
-        return SAVE_STATUS_ERROR;
-
-    // Copies whole save sector except u32 counter
-    i = 0;
-    size = SECTOR_COUNTER_OFFSET - 1;
-    savData = &gSaveDataBuffer.data[4]; // data[4] to skip past SPECIAL_SECTOR_SENTINEL
-    for (; i <= size; i++)
-        dst[i] = savData[i];
-    return SAVE_STATUS_OK;
-}
-
-u32 TryWriteSpecialSaveSector(u8 sector, u8 *src)
-{
-    s32 i;
-    s32 size;
-    u8 *savData;
-    void *savDataBuffer;
-
-    if (sector != SECTOR_ID_TRAINER_HILL && sector != SECTOR_ID_RECORDED_BATTLE)
-        return SAVE_STATUS_ERROR;
-
-    savDataBuffer = &gSaveDataBuffer;
-    *(u32 *)(savDataBuffer) = SPECIAL_SECTOR_SENTINEL;
-
-    // Copies whole save sector except u32 counter
-    i = 0;
-    size = SECTOR_COUNTER_OFFSET - 1;
-    savData = &gSaveDataBuffer.data[4]; // data[4] to skip past SPECIAL_SECTOR_SENTINEL
-    for (; i <= size; i++)
-        savData[i] = src[i];
-    if (ProgramFlashSectorAndVerify(sector, savDataBuffer) != 0)
-        return SAVE_STATUS_ERROR;
-    return SAVE_STATUS_OK;
-}
-
 #define tState         data[0]
 #define tTimer         data[1]
 #define tInBattleTower data[2]
 
-// Note that this is very different from TrySavingData(SAVE_LINK).
-// Most notably it does save the PC data.
+// Frame-by-frame version of a full save for link tasks.
 void Task_LinkFullSave(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;

@@ -42,7 +42,6 @@
 #include "strings.h"
 #include "task.h"
 #include "text.h"
-#include "tv.h"
 #include "window.h"
 #include "constants/battle_move_effects.h"
 #include "constants/hold_effects.h"
@@ -155,7 +154,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     /*0x04*/ MainCallback callback;
     /*0x08*/ struct Sprite *markingsSprite;
     /*0x0C*/ struct Pokemon currentMon;
-    /*0x70*/ struct PokeSummary
+    /*0x54*/ struct PokeSummary
     {
         u16 species; // 0x0
         u16 species2; // 0x2
@@ -230,7 +229,8 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     // Zero disables comparison. Keep curMonIndex on the last real party slot.
     u8 caughtSlotPlusOne;
     bool8 viewingCatch;
-    u8 unk_filler4[4];
+    bool8 isSafari; // curMonIndex is a physical Safari slot, never a party offset.
+    u8 unk_filler4[3];
     u8 splitIconSpriteId;
     struct SummaryScroll abilities[2];
     struct SummaryScroll moveScroll;
@@ -1442,18 +1442,17 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     SetMainCallback2(CB2_InitSummaryScreen);
 }
 
-// Kleen | Build a preview owned by the summary screen. Keep it selected so scrolling cannot
-// accidentally read neighboring memory as a party of Pokemon.
+// Keep only one read-only preview. The normal summary change task rebuilds
+// it when the player presses Up or Down, without allocating an entire party.
 void ShowSafariSummary(u8 index, MainCallback callback)
 {
-    ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, NULL, 0, 0, callback);
+    // Pass the real slot through even on allocation failure, so B or a
+    // failed open always brings the player back to the same entry.
+    ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, NULL, index, 0, callback);
     if (sMonSummaryScreen != NULL)
     {
-        // The summary owns this single preview for its entire lifetime.
-        sMonSummaryScreen->lockMonFlag = TRUE;
+        sMonSummaryScreen->isSafari = TRUE;
         sMonSummaryScreen->handleDeoxys = TRUE;
-        sMonSummaryScreen->monList.mons = &sMonSummaryScreen->currentMon;
-        RogueSafari_CreatePreview(&sMonSummaryScreen->currentMon, index);
     }
 }
 
@@ -1723,7 +1722,14 @@ static bool8 DecompressGraphics(void)
 // views.
 static void CopyMonToSummaryStruct(struct Pokemon *mon)
 {
-    if (sMonSummaryScreen->caughtSlotPlusOne)
+    if (sMonSummaryScreen->isSafari)
+    {
+        // Never index monList here. Safari records are smaller than a Pokemon
+        // and are expanded into the summary's own buffer only when needed.
+        RogueSafari_CreatePreview(mon, sMonSummaryScreen->curMonIndex);
+        Rogue_CorrectMonDetails(mon, 1);
+    }
+    else if (sMonSummaryScreen->caughtSlotPlusOne)
     {
         // Use the existing display copy. Never edit either party during comparison.
         if (sMonSummaryScreen->viewingCatch)
@@ -2014,11 +2020,15 @@ static s8 AdvanceCatchComparison(s8 delta)
 // to replace the current picture and text.
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 {
-    s8 monId;
+    s16 monId;
 
     if (!sMonSummaryScreen->lockMonFlag)
     {
-        if (sMonSummaryScreen->caughtSlotPlusOne)
+        if (sMonSummaryScreen->isSafari)
+        {
+            monId = RogueSafari_NextOccupiedSlot(sMonSummaryScreen->curMonIndex, delta);
+        }
+        else if (sMonSummaryScreen->caughtSlotPlusOne)
         {
             monId = AdvanceCatchComparison(delta);
         }
@@ -3614,7 +3624,11 @@ static void PrintMonOTID(void)
 
         if(customMonId != 0 && RogueGift_DisplayCustomMonRarity(customMonId))
         {
-            StringCopy(gStringVar1, sMonSummaryScreen->summary.OTName);
+            // This row is a rarity label, independent of the player's name.
+            u8 rarity = (customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON)
+                ? sMonSummaryScreen->currentMon.box.traits.rarity
+                : RogueGift_GetCustomMonRarity(customMonId);
+            StringCopy(gStringVar1, RogueGift_GetRarityName(rarity));
             xPos = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
             
             if (sMonSummaryScreen->summary.OTGender == 0)
@@ -3946,7 +3960,7 @@ static void BufferMonTrainerMemo(void)
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, sMemoMiscTextColor);
     BufferNatureString();
 
-    if (sMonSummaryScreen->monList.mons == &sMonSummaryScreen->currentMon)
+    if (sMonSummaryScreen->isSafari)
     {
         static const u8 safariMemo[] = _("{DYNAMIC 0}{DYNAMIC 2}{DYNAMIC 1} nature,\nwaiting in the\nSafari Area.");
         DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, safariMemo);
@@ -4018,25 +4032,12 @@ static void GetMetLevelString(u8 *output)
 
 static bool8 DoesMonOTMatchOwner(void)
 {
-    struct PokeSummary *sum = &sMonSummaryScreen->summary;
-    u32 trainerId;
+    u32 otId = sMonSummaryScreen->summary.OTID;
 
     if (sMonSummaryScreen->monList.mons == gEnemyParty)
-    {
-        u8 multiID = GetMultiplayerId() ^ 1;
-        trainerId = gLinkPlayers[multiID].trainerId & 0xFFFF;
-        StringCopy(gStringVar1, gLinkPlayers[multiID].name);
-    }
-    else
-    {
-        trainerId = GetPlayerIDAsU32() & 0xFFFF;
-        StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
-    }
+        return otId == gLinkPlayers[GetMultiplayerId() ^ 1].trainerId;
 
-    if (trainerId != (sum->OTID & 0xFFFF) || StringCompareWithoutExtCtrlCodes(gStringVar1, sum->OTName))
-        return FALSE;
-    else
-        return TRUE;
+    return !IsOtherTrainer(otId);
 }
 
 static bool8 DidMonComeFromGBAGames(void)
@@ -4177,13 +4178,7 @@ static void PrintHeldItemName(void)
     const u8 *text;
     int x;
 
-    if (sMonSummaryScreen->summary.item == ITEM_ENIGMA_BERRY_E_READER
-        && IsMultiBattle() == TRUE
-        && (sMonSummaryScreen->curMonIndex == 1 || sMonSummaryScreen->curMonIndex == 4 || sMonSummaryScreen->curMonIndex == 5))
-    {
-        text = ItemId_GetName(ITEM_ENIGMA_BERRY_E_READER);
-    }
-    else if (sMonSummaryScreen->summary.item == ITEM_NONE)
+    if (sMonSummaryScreen->summary.item == ITEM_NONE)
     {
         text = gText_None;
     }
@@ -4901,7 +4896,7 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
         (*state)++;
         return 0xFF;
     case 1:
-        LoadCompressedSpritePaletteWithTag(GetMonSpritePalFromSpecies(summary->species2, GetGenderForSpecies(summary->species2, summary->genderFlag), summary->isShiny), summary->species2);
+        LoadCompressedSpritePaletteWithTag(GetIndividualMonPalette(&mon->box, summary->species2, GetGenderForSpecies(summary->species2, summary->genderFlag), summary->isShiny), summary->species2);
         SetMultiuseSpriteTemplateToPokemon(summary->species2, B_POSITION_OPPONENT_LEFT);
         (*state)++;
         return 0xFF;

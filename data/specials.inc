@@ -5,6 +5,15 @@
 	.4byte \ptr
 	.endm
 
+@ Preserve original special numbers so every subsequent Rogue script still
+@ points to its intended function. Removed specials all report failure.
+.macro def_removed_special ptr
+.global SPECIAL_\ptr
+.set SPECIAL_\ptr, __special__
+.set __special__, __special__ + 1
+    .4byte Rogue_RemovedSpecial
+.endm
+
 .set __special__, 0
 		.align 2
 gSpecials::
@@ -14,32 +23,32 @@ gSpecials::
 	def_special ReturnFromLinkRoom
 	def_special CleanupLinkRoomState
 	def_special ExitLinkRoom
-	def_special SetPlayerSecretBase
-	def_special CheckPlayerHasSecretBase
-	def_special EnterSecretBase
-	def_special ClearAndLeaveSecretBase
-	def_special MoveOutOfSecretBase
-	def_special IsCurSecretBaseOwnedByAnotherPlayer
-	def_special GetCurSecretBaseRegistrationValidity
-	def_special ToggleCurSecretBaseRegistry
-	def_special ShowSecretBaseDecorationMenu
-	def_special ShowSecretBaseRegistryMenu
-	def_special PrepSecretBaseBattleFlags
-	def_special GetSecretBaseOwnerAndState
-	def_special InitSecretBaseDecorationSprites
+	def_removed_special SetPlayerSecretBase
+	def_removed_special CheckPlayerHasSecretBase
+	def_removed_special EnterSecretBase
+	def_removed_special ClearAndLeaveSecretBase
+	def_removed_special MoveOutOfSecretBase
+	def_removed_special IsCurSecretBaseOwnedByAnotherPlayer
+	def_removed_special GetCurSecretBaseRegistrationValidity
+	def_removed_special ToggleCurSecretBaseRegistry
+	def_removed_special ShowSecretBaseDecorationMenu
+	def_removed_special ShowSecretBaseRegistryMenu
+	def_removed_special PrepSecretBaseBattleFlags
+	def_removed_special GetSecretBaseOwnerAndState
+	def_removed_special InitSecretBaseDecorationSprites
 	def_special SetDecoration
 	def_special GetObjectEventLocalIdByFlag
-	def_special GetSecretBaseTypeInFrontOfPlayer
-	def_special SetSecretBaseOwnerGfxId
+	def_removed_special GetSecretBaseTypeInFrontOfPlayer
+	def_removed_special SetSecretBaseOwnerGfxId
 	def_special PutAwayDecorationIteration
-	def_special EnterNewlyCreatedSecretBase
-	def_special SetBattledOwnerFromResult
+	def_removed_special EnterNewlyCreatedSecretBase
+	def_removed_special SetBattledOwnerFromResult
 	def_special DoSecretBasePCTurnOffEffect
-	def_special RecordMixingPlayerSpotTriggered
+	def_removed_special RecordMixingPlayerSpotTriggered
 	def_special TryBattleLinkup
 	def_special TryTradeLinkup
-	def_special TryRecordMixLinkup
-	def_special ValidateMixingGameLanguage
+	def_removed_special TryRecordMixLinkup
+	def_removed_special ValidateMixingGameLanguage
 	def_special CloseLink
 	def_special ColosseumPlayerSpotTriggered
 	def_special PlayerEnteredTradeSeat
@@ -67,7 +76,7 @@ gSpecials::
 	def_special ObjectEventInteractionRemoveBerryTree
 	def_special ObjectEventInteractionWaterBerryTree
 	def_special PlayerHasBerries
-	def_special IsEnigmaBerryValid
+	def_removed_special Unused_BerryValidity
 	def_special GetTrainerBattleMode
 	def_special ShowTrainerIntroSpeech
 	def_special ShowTrainerCantBattleSpeech
@@ -79,20 +88,20 @@ gSpecials::
 	def_special BattleSetup_StartRematchBattle
 	def_special ShowPokemonStorageSystemPC
 	def_special HasEnoughMonsForDoubleBattle
-	def_special TurnOffTVScreen
-	def_special DoTVShow
-	def_special DoPokeNews
-	def_special GetRandomActiveShowIdx
-	def_special GetSelectedTVShow
-	def_special InterviewBefore
-	def_special InterviewAfter
-	def_special IsLeadMonNicknamedOrNotEnglish
-	def_special SetContestCategoryStringVarForInterview
-	def_special GetNextActiveShowIfMassOutbreak
-	def_special IsTVShowAlreadyInQueue
-	def_special CheckForPlayersHouseNews
-	def_special GetMomOrDadStringForTVMessage
-	def_special ResetTVShowState
+	def_removed_special TurnOffTVScreen
+	def_removed_special DoTVShow
+	def_removed_special DoPokeNews
+	def_removed_special GetRandomActiveShowIdx
+	def_removed_special GetSelectedTVShow
+	def_removed_special InterviewBefore
+	def_removed_special InterviewAfter
+	def_removed_special IsLeadMonNicknamedOrNotEnglish
+	def_removed_special SetContestCategoryStringVarForInterview
+	def_removed_special GetNextActiveShowIfMassOutbreak
+	def_removed_special IsTVShowAlreadyInQueue
+	def_removed_special CheckForPlayersHouseNews
+	def_removed_special GetMomOrDadStringForTVMessage
+	def_removed_special ResetTVShowState
 	def_special GetContestWinnerId
 	def_special GetContestPlayerId
 	def_special GetNpcContestantLocalId
@@ -115,41 +124,66 @@ gSpecials::
 	def_special DoWateringBerryTreeAnim
 	def_special ShowEasyChatScreen
 	def_special ShowEasyChatProfile
-	def_special Script_GetCurrentMauvilleMan
-	def_special HasBardSongBeenChanged
-	def_special SaveBardSongLyrics
-	def_special HasHipsterTaughtWord
-	def_special SetHipsterTaughtWord
-	def_special HipsterTryTeachWord
-	def_special PlayBardSong
-	def_special SetMauvilleOldManObjEventGfx
-	def_special GenerateGiddyLine
-	def_special GiddyShouldTellAnotherTale
-	def_special StorytellerGetFreeStorySlot
-	def_special Script_StorytellerDisplayStory
-	def_special StorytellerStoryListMenu
-	def_special StorytellerUpdateStat
-	def_special Script_StorytellerInitializeRandomStat
-	def_special HasStorytellerAlreadyRecorded
-	def_special TraderMenuGetDecoration
-	def_special GetTraderTradedFlag
-	def_special DoesPlayerHaveNoDecorations
-	def_special IsDecorationCategoryFull
-	def_special TraderShowDecorationMenu
-	def_special TraderDoDecorationTrade
-	def_special GetSeedotSizeRecordInfo
-	def_special CompareSeedotSize
-	def_special GetLotadSizeRecordInfo
-	def_special CompareLotadSize
-	def_special TryPutNameRaterShowOnTheAir
+
+	def_removed_special Script_GetCurrentMauvilleMan
+
+	def_removed_special HasBardSongBeenChanged
+
+	def_removed_special SaveBardSongLyrics
+
+	def_removed_special HasHipsterTaughtWord
+
+	def_removed_special SetHipsterTaughtWord
+
+	def_removed_special HipsterTryTeachWord
+
+	def_removed_special PlayBardSong
+
+	def_removed_special SetMauvilleOldManObjEventGfx
+
+	def_removed_special GenerateGiddyLine
+
+	def_removed_special GiddyShouldTellAnotherTale
+
+	def_removed_special StorytellerGetFreeStorySlot
+
+	def_removed_special Script_StorytellerDisplayStory
+
+	def_removed_special StorytellerStoryListMenu
+
+	def_removed_special StorytellerUpdateStat
+
+	def_removed_special Script_StorytellerInitializeRandomStat
+
+	def_removed_special HasStorytellerAlreadyRecorded
+
+	def_removed_special TraderMenuGetDecoration
+
+	def_removed_special GetTraderTradedFlag
+
+	def_removed_special DoesPlayerHaveNoDecorations
+
+	def_removed_special IsDecorationCategoryFull
+
+	def_removed_special TraderShowDecorationMenu
+
+	def_removed_special TraderDoDecorationTrade
+	def_removed_special GetSeedotSizeRecordInfo
+	def_removed_special CompareSeedotSize
+	def_removed_special GetLotadSizeRecordInfo
+	def_removed_special CompareLotadSize
+	def_removed_special TryPutNameRaterShowOnTheAir
 	def_special BufferMonNickname
 	def_special ChangePlayerNickname
 	def_special ChangePokemonHubName
 	def_special IsMonOTIDNotPlayers
-	def_special BufferTrendyPhraseString
-	def_special IsTrendyPhraseBoring
+
+	def_removed_special BufferTrendyPhraseString
+
+	def_removed_special IsTrendyPhraseBoring
 	def_special BufferDeepLinkPhrase
-	def_special GetDewfordHallPaintingNameIndex
+
+	def_removed_special GetDewfordHallPaintingNameIndex
 	def_special SwapRegisteredBike
 	def_special CalculatePlayerPartyCount
 	def_special CountPartyNonEggMons
@@ -159,12 +193,15 @@ gSpecials::
 	def_special DoesContestCategoryHaveMuseumPainting
 	def_special CountPlayerMuseumPaintings
 	def_special ShowContestPainting  @ Unused, redundant with showcontestpainting command
-	def_special MauvilleGymSetDefaultBarriers
-	def_special MauvilleGymPressSwitch
+
+	def_removed_special MauvilleGymSetDefaultBarriers
+
+	def_removed_special MauvilleGymPressSwitch
 	def_special ShowFieldMessageStringVar4
 	def_special DrawWholeMapView
 	def_special StorePlayerCoordsInVars
-	def_special MauvilleGymDeactivatePuzzle
+
+	def_removed_special MauvilleGymDeactivatePuzzle
 	def_special PetalburgGymSlideOpenRoomDoors
 	def_special PetalburgGymUnlockRoomDoors
 	def_special GetPlayerTrainerIdOnesDigit
@@ -344,7 +381,7 @@ gSpecials::
 	def_special GameShow_NextTriviaQuestion
 	def_special ReloadWarpSilent
 	def_special ReloadSafeWarp
-	def_special GetFirstFreePokeblockSlot
+	def_removed_special GetFirstFreePokeblockSlot
 	def_special DoBerryBlending
 	def_special PlayRoulette
 	def_special IsFanClubMemberFanOfPlayer
@@ -356,14 +393,14 @@ gSpecials::
 	def_special UpdateTrainerFanClubGameClear
 	def_special Script_TryGainNewFanFromCounter
 	def_special RockSmashWildEncounter
-	def_special GabbyAndTyGetBattleNum
-	def_special GabbyAndTyAfterInterview
-	def_special GabbyAndTyBeforeInterview
-	def_special DoTVShowInSearchOfTrainers
-	def_special IsGabbyAndTyShowOnTheAir
-	def_special GabbyAndTyGetLastQuote
-	def_special GabbyAndTyGetLastBattleTrivia
-	def_special GetGabbyAndTyLocalIds
+	def_removed_special GabbyAndTyGetBattleNum
+	def_removed_special GabbyAndTyAfterInterview
+	def_removed_special GabbyAndTyBeforeInterview
+	def_removed_special DoTVShowInSearchOfTrainers
+	def_removed_special IsGabbyAndTyShowOnTheAir
+	def_removed_special GabbyAndTyGetLastQuote
+	def_removed_special GabbyAndTyGetLastBattleTrivia
+	def_removed_special GetGabbyAndTyLocalIds
 	def_special GetBattleOutcome
 	def_special GetDaycareMonNicknames
 	def_special GetDaycareState
@@ -379,7 +416,8 @@ gSpecials::
 	def_special TakePokemonFromDaycare
 	def_special ScriptHatchMon
 	def_special EggHatch
-	def_special CheckDaycareMonReceivedMail
+
+	def_removed_special CheckDaycareMonReceivedMail
 	def_special ShowLinkBattleRecords
 	def_special IsEnoughForCostInVar0x8005
 	def_special SubtractMoneyFromVar0x8005
@@ -391,8 +429,8 @@ gSpecials::
 	def_special ResetSSTidalFlag
 	def_special EnterSafariMode
 	def_special ExitSafariMode
-	def_special GetPokeblockFeederInFront
-	def_special OpenPokeblockCaseOnFeeder
+	def_removed_special GetPokeblockFeederInFront
+	def_removed_special OpenPokeblockCaseOnFeeder
 	def_special IsMirageIslandPresent
 	def_special UpdateShoalTideFlag
 	def_special InitBirchState
@@ -447,7 +485,7 @@ gSpecials::
 	def_special GetWeekCount
 	def_special RetrieveLotteryNumber
 	def_special PickLotteryCornerTicket
-	def_special ShowBerryBlenderRecordWindow
+	def_removed_special ShowBerryBlenderRecordWindow
 	def_special ResetTrickHouseNuggetFlag
 	def_special SetTrickHouseNuggetFlag
 	def_special ScriptMenu_CreatePCMultichoice
@@ -481,8 +519,8 @@ gSpecials::
 	def_special RemoveCameraObject
 	def_special ShowPlayerObject
 	def_special HidePlayerObject
-	def_special GetPokeblockNameByMonNature
-	def_special GetSecretBaseNearbyMapName
+	def_removed_special GetPokeblockNameByMonNature
+	def_removed_special GetSecretBaseNearbyMapName
 	def_special CheckRelicanthWailord
 	def_special ShouldDoBrailleRegirockEffectOld
 	def_special DoOrbEffect
@@ -506,7 +544,7 @@ gSpecials::
 	def_special DoContestHallWarp
 	def_special LoadWallyZigzagoon
 	def_special IsStarterInParty
-	def_special CopyCurSecretBaseOwnerName_StrVar1
+	def_removed_special CopyCurSecretBaseOwnerName_StrVar1
 	def_special ScriptCheckFreePokemonStorageSpace
 	def_special DoSealedChamberShakingEffect_Long
 	def_special ShowDeptStoreElevatorFloorSelect
@@ -534,7 +572,7 @@ gSpecials::
 	def_special ScriptGetPartyMonSpecies
 	def_special IsSelectedMonEgg
 	def_special TryInitBattleTowerAwardManObjectEvent
-	def_special MoveOutOfSecretBaseFromOutside
+	def_removed_special MoveOutOfSecretBaseFromOutside
 	def_special LoadPlayerBag
 	def_special Script_FadeOutMapMusic
 	def_special SetPacifidlogTMReceivedDay
@@ -543,73 +581,116 @@ gSpecials::
 	def_special MonOTNameNotPlayer
 	def_special BufferLottoTicketNumber
 	def_special TryHideBattleTowerReporter
-	def_special DoesPartyHaveEnigmaBerry
+	def_removed_special Unused_BerryLinkCheck
 	def_special GenerateContestRand
 	def_special SetChampionSaveWarp
-	def_special TryPutTreasureInvestigatorsOnAir
-	def_special TryPutLotteryWinnerReportOnAir
-	def_special TryPutTrainerFanClubOnAir
-	def_special ShouldHideFanClubInterviewer
+	def_removed_special TryPutTreasureInvestigatorsOnAir
+	def_removed_special TryPutLotteryWinnerReportOnAir
+	def_removed_special TryPutTrainerFanClubOnAir
+	def_removed_special ShouldHideFanClubInterviewer
 	def_special ShowGlassWorkshopMenu
-	def_special PutFanClubSpecialOnTheAir
-	def_special IncrementDailyPlantedBerries
-	def_special IncrementDailyPickedBerries
-	def_special InitSecretBaseVars
-	def_special CheckInteractedWithFriendsSandOrnament
-	def_special DeclinedSecretBaseBattle
-	def_special DrewSecretBaseBattle
-	def_special WonSecretBaseBattle
-	def_special LostSecretBaseBattle
-	def_special CheckInteractedWithFriendsDollDecor
-	def_special CheckInteractedWithFriendsCushionDecor
-	def_special CheckInteractedWithFriendsFurnitureBottom
-	def_special CheckInteractedWithFriendsFurnitureMiddle
-	def_special CheckInteractedWithFriendsFurnitureTop
-	def_special CheckInteractedWithFriendsPosterDecor
-	def_special SetLilycoveLadyGfx
-	def_special Script_GetLilycoveLadyId
-	def_special GetFavorLadyState
-	def_special BufferFavorLadyRequest
-	def_special HasAnotherPlayerGivenFavorLadyItem
-	def_special BufferFavorLadyItemName
-	def_special BufferFavorLadyPlayerName
-	def_special DidFavorLadyLikeItem
-	def_special Script_FavorLadyOpenBagMenu
-	def_special Script_DoesFavorLadyLikeItem
-	def_special IsFavorLadyThresholdMet
-	def_special FavorLadyGetPrize
-	def_special SetFavorLadyState_Complete
-	def_special GetQuizLadyState
-	def_special GetQuizAuthor
-	def_special IsQuizLadyWaitingForChallenger
-	def_special QuizLadyShowQuizQuestion
-	def_special QuizLadyGetPlayerAnswer
-	def_special IsQuizAnswerCorrect
-	def_special BufferQuizPrizeItem
-	def_special SetQuizLadyState_Complete
-	def_special BufferQuizAuthorNameAndCheckIfLady
-	def_special SetQuizLadyState_GivePrize
-	def_special ClearQuizLadyPlayerAnswer
-	def_special Script_QuizLadyOpenBagMenu
-	def_special ClearQuizLadyQuestionAndAnswer
-	def_special QuizLadySetCustomQuestion
-	def_special QuizLadyTakePrizeForCustomQuiz
-	def_special GetMysteryGiftCardStat
-	def_special QuizLadyRecordCustomQuizData
-	def_special QuizLadySetWaitingForChallenger
-	def_special BufferQuizCorrectAnswer
-	def_special BufferQuizPrizeName
-	def_special QuizLadyPickNewQuestion
-	def_special ShouldContestLadyShowGoOnAir
-	def_special HasPlayerGivenContestLadyPokeblock
-	def_special Script_BufferContestLadyCategoryAndMonName
-	def_special OpenPokeblockCaseForContestLady
-	def_special SetContestLadyGivenPokeblock
-	def_special GetContestLadyMonSpecies
-	def_special GetContestLadyCategory
-	def_special PutLilycoveContestLadyShowOnTheAir
+	def_removed_special PutFanClubSpecialOnTheAir
+	def_removed_special IncrementDailyPlantedBerries
+	def_removed_special IncrementDailyPickedBerries
+	def_removed_special InitSecretBaseVars
+	def_removed_special CheckInteractedWithFriendsSandOrnament
+	def_removed_special DeclinedSecretBaseBattle
+	def_removed_special DrewSecretBaseBattle
+	def_removed_special WonSecretBaseBattle
+	def_removed_special LostSecretBaseBattle
+	def_removed_special CheckInteractedWithFriendsDollDecor
+	def_removed_special CheckInteractedWithFriendsCushionDecor
+	def_removed_special CheckInteractedWithFriendsFurnitureBottom
+	def_removed_special CheckInteractedWithFriendsFurnitureMiddle
+	def_removed_special CheckInteractedWithFriendsFurnitureTop
+	def_removed_special CheckInteractedWithFriendsPosterDecor
+
+	def_removed_special SetLilycoveLadyGfx
+
+	def_removed_special Script_GetLilycoveLadyId
+
+	def_removed_special GetFavorLadyState
+
+	def_removed_special BufferFavorLadyRequest
+
+	def_removed_special HasAnotherPlayerGivenFavorLadyItem
+
+	def_removed_special BufferFavorLadyItemName
+
+	def_removed_special BufferFavorLadyPlayerName
+
+	def_removed_special DidFavorLadyLikeItem
+
+	def_removed_special Script_FavorLadyOpenBagMenu
+
+	def_removed_special Script_DoesFavorLadyLikeItem
+
+	def_removed_special IsFavorLadyThresholdMet
+
+	def_removed_special FavorLadyGetPrize
+
+	def_removed_special SetFavorLadyState_Complete
+
+	def_removed_special GetQuizLadyState
+
+	def_removed_special GetQuizAuthor
+
+	def_removed_special IsQuizLadyWaitingForChallenger
+
+	def_removed_special QuizLadyShowQuizQuestion
+
+	def_removed_special QuizLadyGetPlayerAnswer
+
+	def_removed_special IsQuizAnswerCorrect
+
+	def_removed_special BufferQuizPrizeItem
+
+	def_removed_special SetQuizLadyState_Complete
+
+	def_removed_special BufferQuizAuthorNameAndCheckIfLady
+
+	def_removed_special SetQuizLadyState_GivePrize
+
+	def_removed_special ClearQuizLadyPlayerAnswer
+
+	def_removed_special Script_QuizLadyOpenBagMenu
+
+	def_removed_special ClearQuizLadyQuestionAndAnswer
+
+	def_removed_special QuizLadySetCustomQuestion
+
+	def_removed_special QuizLadyTakePrizeForCustomQuiz
+
+	def_removed_special GetMysteryGiftCardStat
+
+	def_removed_special QuizLadyRecordCustomQuizData
+
+	def_removed_special QuizLadySetWaitingForChallenger
+
+	def_removed_special BufferQuizCorrectAnswer
+
+	def_removed_special BufferQuizPrizeName
+
+	def_removed_special QuizLadyPickNewQuestion
+
+	def_removed_special ShouldContestLadyShowGoOnAir
+
+	def_removed_special HasPlayerGivenContestLadyPokeblock
+
+	def_removed_special Script_BufferContestLadyCategoryAndMonName
+
+	def_removed_special OpenPokeblockCaseForContestLady
+
+	def_removed_special SetContestLadyGivenPokeblock
+
+	def_removed_special GetContestLadyMonSpecies
+
+	def_removed_special GetContestLadyCategory
+
+	def_removed_special PutLilycoveContestLadyShowOnTheAir
 	def_special CloseBattlePikeCurtain
-	def_special CallApprenticeFunction
+
+	def_removed_special CallApprenticeFunction
 	def_special ShouldTryGetTrainerScript
 	def_special ShowMapNamePopup
 	def_special ShowMapNamePopup
@@ -624,14 +705,16 @@ gSpecials::
 	def_special ShowWirelessCommunicationScreen
 	def_special InitUnionRoom
 	def_special BufferUnionRoomPlayerName
-	def_special WonderNews_GetRewardInfo
-	def_special ChooseMonForWirelessMinigame
+
+	def_removed_special WonderNews_GetRewardInfo
+	def_removed_special ChooseMonForWirelessMinigame
 	def_special Script_ResetUnionRoomTrade
 	def_special IsBadEggInParty
-	def_special ValidateSavedWonderCard
+
+	def_removed_special ValidateSavedWonderCard
 	def_special HasAtLeastOneBerry
-	def_special IsPokemonJumpSpeciesInParty
-	def_special ShowPokemonJumpRecords
+	def_removed_special IsPokemonJumpSpeciesInParty
+	def_removed_special ShowPokemonJumpRecords
 	def_special OffsetCameraForBattle
 	def_special GetDeptStoreDefaultFloorChoice
 	def_special BufferVarsForIVRater
@@ -663,11 +746,16 @@ gSpecials::
 	def_special GetFrontierBattlePoints
 	def_special ShowFrontierExchangeCornerItemIconWindow
 	def_special CloseFrontierExchangeCornerItemIconWindow
-	def_special DisplayBerryPowderVendorMenu
-	def_special RemoveBerryPowderVendorMenu
-	def_special HasEnoughBerryPowder
-	def_special TakeBerryPowder
-	def_special PrintPlayerBerryPowderAmount
+
+	def_removed_special DisplayBerryPowderVendorMenu
+
+	def_removed_special RemoveBerryPowderVendorMenu
+
+	def_removed_special HasEnoughBerryPowder
+
+	def_removed_special TakeBerryPowder
+
+	def_removed_special PrintPlayerBerryPowderAmount
 	def_special ShowFrontierGamblerLookingMessage
 	def_special ShowFrontierGamblerGoMessage
 	def_special Script_DoRayquazaScene
@@ -701,7 +789,7 @@ gSpecials::
 	def_special EnableNationalPokedex
 	def_special ScriptMenu_CreateLilycoveSSTidalMultichoice
 	def_special GetLilycoveSSTidalSelection
-	def_special TurnOnTVScreen
+	def_removed_special TurnOnTVScreen
 	def_special SetMewAboveGrass
 	def_special ShouldDistributeEonTicket
 	def_special LinkRetireStatusWithBattleTowerPartner
@@ -710,10 +798,11 @@ gSpecials::
 	def_special Script_DoRayquazaScene @ Listed twice
 	def_special LoopWingFlapSE
 	def_special DestroyMewEmergingGrassSprite
-	def_special ShowBerryCrushRankings
-	def_special TryBufferWaldaPhrase
-	def_special DoWaldaNamingScreen
-	def_special TryGetWallpaperWithWaldaPhrase
+
+	def_removed_special ShowBerryCrushRankings
+	def_removed_special TryBufferWaldaPhrase
+	def_removed_special DoWaldaNamingScreen
+	def_removed_special TryGetWallpaperWithWaldaPhrase
 	def_special PlayerNotAtTrainerHillEntrance
 	def_special GetBattlePyramidHint
 	def_special LoadLinkContestPlayerPalettes

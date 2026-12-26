@@ -7,6 +7,7 @@
 //Ghoulslash:           https://github.com/ghoulslash/pokeemerald
 //Jaizu:                https://jaizu.moe/
 #include "global.h"
+#include "rogue_save.h"
 #include "battle.h"
 #include "battle_setup.h"
 #include "clock.h"
@@ -2022,40 +2023,31 @@ static void DebugAction_Util_Warp_SelectWarp(u8 taskId)
 #undef tMapNum
 #undef tWarp
 
-void CheckSaveBlock1Size(struct ScriptContext *ctx)
+static void ShowSaveSize(u32 used, u32 capacity)
 {
-    u32 currSb1Size = sizeof(struct SaveBlock1);
-    u32 maxSb1Size = SECTOR_DATA_SIZE * (SECTOR_ID_SAVEBLOCK1_END - SECTOR_ID_SAVEBLOCK1_START + 1);
-    ConvertIntToDecimalStringN(gStringVar1, currSb1Size, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar2, maxSb1Size, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar3, maxSb1Size - currSb1Size, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ConvertIntToDecimalStringN(gStringVar1, used, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ConvertIntToDecimalStringN(gStringVar2, capacity, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ConvertIntToDecimalStringN(gStringVar3, capacity - used, STR_CONV_MODE_LEFT_ALIGN, 6);
 }
 
-void CheckSaveBlock2Size(struct ScriptContext *ctx)
+void CheckSaveBlockPlayerSize(struct ScriptContext *ctx)
 {
-    u32 currSb2Size = (sizeof(struct SaveBlock2));
-    u32 maxSb2Size = SECTOR_DATA_SIZE;
-    ConvertIntToDecimalStringN(gStringVar1, currSb2Size, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar2, maxSb2Size, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar3, maxSb2Size - currSb2Size, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ShowSaveSize(sizeof(struct SaveBlockPlayer), SAVE_PLAYER_BYTES);
 }
 
-void CheckPokemonStorageSize(struct ScriptContext *ctx)
+void CheckSaveBlockWorldSize(struct ScriptContext *ctx)
 {
-    u32 currPkmnStorageSize = sizeof(struct __UseablePokemonStorage);
-    u32 maxPkmnStorageSize = SECTOR_DATA_SIZE * (SECTOR_ID_PKMN_STORAGE_END - SECTOR_ID_PKMN_STORAGE_START + 1) - sizeof(struct __LeftoverPokemonStorage);
-    ConvertIntToDecimalStringN(gStringVar1, currPkmnStorageSize, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar2, maxPkmnStorageSize, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar3, maxPkmnStorageSize - currPkmnStorageSize, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ShowSaveSize(sizeof(struct SaveBlockWorld), SAVE_WORLD_BYTES);
 }
 
-void CheckRogueSaveSize(struct ScriptContext *ctx)
+void CheckSaveBlockPcSize(struct ScriptContext *ctx)
 {
-    u32 currStorageSize = sizeof(struct RogueSaveBlock);
-    u32 maxStorageSize = SECTOR_DATA_SIZE * (SECTOR_ID_PKMN_STORAGE_END - SECTOR_ID_PKMN_STORAGE_START + 1) - sizeof(struct __UseablePokemonStorage);
-    ConvertIntToDecimalStringN(gStringVar1, currStorageSize, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar2, maxStorageSize, STR_CONV_MODE_LEFT_ALIGN, 6);
-    ConvertIntToDecimalStringN(gStringVar3, maxStorageSize - currStorageSize, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ShowSaveSize(sizeof(struct SaveBlockPc), SAVE_PC_BYTES);
+}
+
+void CheckSaveBlockRogueSize(struct ScriptContext *ctx)
+{
+    ShowSaveSize(sizeof(struct SaveBlockRogue), SAVE_ROGUE_BYTES);
 }
 
 static void DebugAction_Util_CheckSaveBlock(u8 taskId)
@@ -2241,15 +2233,15 @@ static void DebugAction_Util_WatchCredits(u8 taskId)
 
 static void DebugAction_Util_Player_Name(u8 taskId)
 {
-    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlock2Ptr->playerName, gSaveBlock2Ptr->playerGender, 0, 0, CB2_ReturnToFieldContinueScript);
+    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldContinueScript);
 }
 
 static void DebugAction_Util_Player_Gender(u8 taskId)
 {
-    if (gSaveBlock2Ptr->playerGender == MALE)
-        gSaveBlock2Ptr->playerGender = FEMALE;
+    if (gSaveBlockPlayerPtr->playerGender == MALE)
+        gSaveBlockPlayerPtr->playerGender = FEMALE;
     else
-        gSaveBlock2Ptr->playerGender = MALE;
+        gSaveBlockPlayerPtr->playerGender = MALE;
     Debug_DestroyMenu_Full(taskId);
     ScriptContext_Enable();
 }
@@ -2257,7 +2249,7 @@ static void DebugAction_Util_Player_Gender(u8 taskId)
 static void DebugAction_Util_Player_Id(u8 taskId)
 {
     u32 trainerId = ((Random() << 16) | Random());
-    SetTrainerId(trainerId, gSaveBlock2Ptr->playerTrainerId);
+    SetTrainerId(trainerId, gSaveBlockPlayerPtr->playerTrainerId);
     Debug_DestroyMenu_Full(taskId);
     ScriptContext_Enable();
 }
@@ -2677,8 +2669,8 @@ static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
     u16 species;
 
     // Reset Pokedex to emtpy
-    memset(&gSaveBlock1Ptr->pokedexBitFlags1, 0, sizeof(gSaveBlock1Ptr->pokedexBitFlags1));
-    memset(&gSaveBlock1Ptr->pokedexBitFlags2, 0, sizeof(gSaveBlock1Ptr->pokedexBitFlags2));
+    memset(&gSaveBlockWorldPtr->pokedexBitFlags1, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags1));
+    memset(&gSaveBlockWorldPtr->pokedexBitFlags2, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags2));
 
     // Add party Pokemon to Pokedex
     for (partyId = 0; partyId < PARTY_SIZE; partyId++)
@@ -2696,9 +2688,9 @@ static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
     {
         for (boxPosition = 0; boxPosition < IN_BOX_COUNT; boxPosition++)
         {
-            if (GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
             {
-                species = GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SPECIES, NULL);
+                species = GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SPECIES, NULL);
                 GetSetPokedexSpeciesFlag(species, FLAG_SET_CAUGHT);
                 GetSetPokedexSpeciesFlag(species, FLAG_SET_SEEN);
             }
@@ -3802,10 +3794,10 @@ static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId) //https://githu
     if (isShiny == 1)
     {
         u32 personality;
-        u32 otid = gSaveBlock2Ptr->playerTrainerId[0]
-            | (gSaveBlock2Ptr->playerTrainerId[1] << 8)
-            | (gSaveBlock2Ptr->playerTrainerId[2] << 16)
-            | (gSaveBlock2Ptr->playerTrainerId[3] << 24);
+        u32 otid = gSaveBlockPlayerPtr->playerTrainerId[0]
+            | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8)
+            | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16)
+            | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);
 
         do
         {
@@ -3847,8 +3839,7 @@ static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId) //https://githu
     SetMonData(&mon, MON_DATA_ABILITY_NUM, &abilityNum);
 
     // give player the mon
-    SetMonData(&mon, MON_DATA_OT_NAME, gSaveBlock2Ptr->playerName);
-    SetMonData(&mon, MON_DATA_OT_GENDER, &gSaveBlock2Ptr->playerGender);
+    SetMonData(&mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);
     for (i = 0; i < PARTY_SIZE; i++)
     {
         if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
@@ -3889,7 +3880,7 @@ static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId) //https://githu
 
 static void DebugAction_Give_MaxMoney(u8 taskId)
 {
-    SetMoney(&gSaveBlock1Ptr->money, MAX_MONEY);
+    SetMoney(&gSaveBlockWorldPtr->money, MAX_MONEY);
 }
 
 static void DebugAction_Give_MaxCoins(u8 taskId)
@@ -3899,18 +3890,18 @@ static void DebugAction_Give_MaxCoins(u8 taskId)
 
 static void DebugAction_Give_MaxBattlePoints(u8 taskId)
 {
-    gSaveBlock2Ptr->frontier.battlePoints = MAX_BATTLE_FRONTIER_POINTS;
+    gSaveBlockPlayerPtr->frontier.battlePoints = MAX_BATTLE_FRONTIER_POINTS;
 }
 
 static void DebugAction_Give_DayCareEgg(u8 taskId)
 {
     AGB_ASSERT(FALSE); // todo
-    //s32 emptySlot = Daycare_FindEmptySpot(&gSaveBlock1Ptr->daycare);
+    //s32 emptySlot = Daycare_FindEmptySpot(&gSaveBlockWorldPtr->daycare);
     //if (emptySlot == 0) // no daycare mons
     //    Debug_DestroyMenu_Full_Script(taskId, DebugScript_ZeroDaycareMons);
     //else if (emptySlot == 1) // 1 daycare mon
     //    Debug_DestroyMenu_Full_Script(taskId, DebugScript_OneDaycareMons);
-    //else if (GetDaycareCompatibilityScore(&gSaveBlock1Ptr->daycare) == PARENTS_INCOMPATIBLE) // not compatible parents
+    //else if (GetDaycareCompatibilityScore(&gSaveBlockWorldPtr->daycare) == PARENTS_INCOMPATIBLE) // not compatible parents
     //    Debug_DestroyMenu_Full_Script(taskId, DebugScript_DaycareMonsNotCompatible);
     //else // 2 pokemon which can have a pokemon baby together
     //    TriggerPendingDaycareEgg();
@@ -3934,7 +3925,7 @@ static void DebugAction_Fill_PCBoxes_Fast(u8 taskId) //Credit: Sierraffinity
     {
         for (boxPosition = 0; boxPosition < IN_BOX_COUNT; boxPosition++, species++)
         {
-            if (!GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
+            if (!GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
             {
                 StringCopy(speciesName, RoguePokedex_GetSpeciesName(species));
                 SetBoxMonData(&boxMon, MON_DATA_NICKNAME, &speciesName);
@@ -3944,7 +3935,7 @@ static void DebugAction_Fill_PCBoxes_Fast(u8 taskId) //Credit: Sierraffinity
 #else
                 GiveBoxMonInitialMoveset(&boxMon);
 #endif
-                gPokemonStoragePtr->boxes[boxId][boxPosition] = boxMon;
+                gSaveBlockPcPtr->boxes[boxId][boxPosition] = boxMon;
             }
         }
     }
@@ -3966,12 +3957,12 @@ static void DebugAction_Fill_PCBoxes_Slow(u8 taskId)
     {
         for (boxPosition = 0; boxPosition < IN_BOX_COUNT; boxPosition++)
         {
-            if (!GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
+            if (!GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
             {
                 if (!spaceAvailable)
                     PlayBGM(MUS_RG_MYSTERY_GIFT);
                 CreateBoxMon(&boxMon, species, 100, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
-                gPokemonStoragePtr->boxes[boxId][boxPosition] = boxMon;
+                gSaveBlockPcPtr->boxes[boxId][boxPosition] = boxMon;
                 species = (species < NUM_SPECIES - 1) ? species + 1 : 1;
                 spaceAvailable = TRUE;
             }
@@ -4420,7 +4411,6 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
     X(MUS_RG_NEW_GAME_INSTRUCT) \
     X(MUS_RG_NEW_GAME_INTRO) \
     X(MUS_RG_NEW_GAME_EXIT) \
-    X(MUS_RG_POKE_JUMP) \
     X(MUS_RG_UNION_ROOM) \
     X(MUS_RG_NET_CENTER) \
     X(MUS_RG_MYSTERY_GIFT) \
@@ -4898,8 +4888,6 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
     X(SE_RG_HELP_CLOSE) \
     X(SE_RG_HELP_ERROR) \
     X(SE_RG_DEOXYS_MOVE) \
-    X(SE_RG_POKE_JUMP_SUCCESS) \
-    X(SE_RG_POKE_JUMP_FAILURE) \
     X(SE_PHONE_CALL) \
     X(SE_PHONE_CLICK) \
     X(SE_ARENA_TIMEUP1) \

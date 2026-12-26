@@ -1069,66 +1069,7 @@ static const u8 sDyniteOreDesc[] = _(
     "It can be found in\n"
     "Galar's Max Lair.");
 
-// Mail
-static const u8 sOrangeMailDesc[] = _(
-    "A Zigzagoon-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sHarborMailDesc[] = _(
-    "A Wingull-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sGlitterMailDesc[] = _(
-    "A Pikachu-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sMechMailDesc[] = _(
-    "A Magnemite-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sWoodMailDesc[] = _(
-    "A Slakoth-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sWaveMailDesc[] = _(
-    "A Wailmer-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sBeadMailDesc[] = _(
-    "Mail featuring a\n"
-    "sketch of the\n"
-    "holding Pokémon.");
-
-static const u8 sShadowMailDesc[] = _(
-    "A Duskull-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sTropicMailDesc[] = _(
-    "A Bellossom-print\n"
-    "Mail to be held by\n"
-    "a Pokémon.");
-
-static const u8 sDreamMailDesc[] = _(
-    "Mail featuring a\n"
-    "sketch of the\n"
-    "holding Pokémon.");
-
-static const u8 sFabMailDesc[] = _(
-    "A gorgeous-print\n"
-    "Mail to be held\n"
-    "by a Pokémon.");
-
-static const u8 sRetroMailDesc[] = _(
-    "Mail featuring the\n"
-    "drawings of three\n"
-    "Pokémon.");
+// The old mail IDs are reserved to keep later item IDs stable.
 
 // Evolution Items
 static const u8 sFireStoneDesc[] = _(
@@ -3040,10 +2981,7 @@ static const u8 sMarangaBerryDesc[] = _(
     "move, it raises the\n"
     "Sp. Def. a bit.");
 
-static const u8 sEnigmaBerryEReaderDesc[] = _(
-    "{POKEBLOCK} ingredient.\n"
-    "Plant in loamy soil\n"
-    "to grow a mystery.");
+
 
 // TMs/HMs
 static const u8 sTM01Desc[] = _(
@@ -3523,11 +3461,6 @@ static const u8 sRevealGlassDesc[] = _(
     "a Pokémon back to\n"
     "its original form.");
 
-static const u8 sDNASplicersDesc[] = _(
-    "Splicer that fuses\n"
-    "Kyurem and a\n"
-    "certain Pokémon.");
-
 static const u8 sZygardeCubeDesc[] = _(
     "An item to store\n"
     "Zygarde Cores and\n"
@@ -3537,21 +3470,6 @@ static const u8 sPrisonBottleDesc[] = _(
     "A bottle used to\n"
     "seal a certain\n"
     "Pokémon long ago.");
-
-static const u8 sNSolarizerDesc[] = _(
-    "A device to fuse\n"
-    "and split Necrozma\n"
-    "using a Solgaleo.");
-
-static const u8 sNLunarizerDesc[] = _(
-    "A device to fuse\n"
-    "and split Necrozma\n"
-    "using a Lunala.");
-
-static const u8 sReinsOfUnityDesc[] = _(
-    "Reins that unite\n"
-    "Calyrex with its\n"
-    "beloved steed.");
 
 // Battle Mechanic Key Items
 static const u8 sMegaRingDesc[] = _(
@@ -3648,11 +3566,6 @@ static const u8 sPokeRadarDesc[] = _(
     "A tool used to\n"
     "search out Pokémon\n"
     "hiding in grass.");
-
-static const u8 sPokeblockCaseDesc[] = _(
-    "A case for holding\n"
-    "{POKEBLOCK}s made with\n"
-    "a Berry Blender.");
 
 static const u8 sSootSackDesc[] = _(
     "A sack used to\n"

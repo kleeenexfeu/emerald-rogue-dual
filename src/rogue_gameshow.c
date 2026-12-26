@@ -29,7 +29,7 @@ void GameShow_RestartGameShow()
     VarSet(VAR_CURRENT_ROUND, 1);
 
     // Reset default answer
-    gSaveBlock1Ptr->dewfordTrends[2].words[0] = 0;
+    gSaveBlockWorldPtr->rogueWords.gameShow[0] = 0;
 }
 
 static void BeginGameshowSpeciesQuery()

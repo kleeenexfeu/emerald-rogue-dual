@@ -355,8 +355,8 @@ static void AutoCmd_SetWeather(u16* args)
 
 static void AutoCmd_SetRogueSeed(u16* args)
 {
-    gSaveBlock1Ptr->dewfordTrends[0].words[0] = args[0];
-    gSaveBlock1Ptr->dewfordTrends[0].words[1] = args[1];
+    gSaveBlockWorldPtr->rogueWords.seed[0] = args[0];
+    gSaveBlockWorldPtr->rogueWords.seed[1] = args[1];
 }
 
 static void AutoCmd_SetFlag(u16* args)

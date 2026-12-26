@@ -17,7 +17,7 @@ enum {
     MON_DATA_LANGUAGE,
     MON_DATA_SANITY_HAS_SPECIES,
     MON_DATA_SANITY_IS_EGG,
-    MON_DATA_OT_NAME,
+    MON_DATA_OT_NAME, // Read-only. The current player supplies the display name.
     MON_DATA_MARKINGS,
     MON_DATA_SPECIES,
     MON_DATA_HELD_ITEM,
@@ -62,7 +62,7 @@ enum {
     MON_DATA_SPEED,
     MON_DATA_SPATK,
     MON_DATA_SPDEF,
-    MON_DATA_MAIL,
+    MON_DATA_RESERVED_51, // Preserve the IDs used by scripts and tools.
     MON_DATA_SPECIES_OR_EGG,
     MON_DATA_IVS,
     MON_DATA_CHAMPION_RIBBON,
@@ -98,95 +98,7 @@ enum {
 };
 
 
-struct BoxPokemon
-{
-    u32 personality;
-
-    u32 otId;
-
-    u32 experience:16;
-    u32 abilityNum:9;   // if mon->abilityNum < 4, it's the index of one of the possible abilities of the species.
-                        //Otherwise, it's the index of a custom ability +3
-    u32 pokeball:5; //31 balls but space for more
-    u32 isShiny:1;
-    u32 gigantamaxFactor:1;
-    
-    u32 species:16;
-    u32 heldItem:16;
-    
-    // Retain each move's original offset and use its upper nibble
-    // for one quarter of the saved 16-bit ability ID.
-    u32 move1:12;
-    u32 innate0:4;
-    u32 move2:12;
-    u32 innate1:4;
-    u32 move3:12;
-    u32 innate2:4;
-    u32 move4:12;
-    u32 innate3:4;
-    
-    u32 hpIV:5;
-    u32 attackIV:5;
-    u32 defenseIV:5;
-    u32 speedIV:5;
-    u32 spAttackIV:5;
-    u32 spDefenseIV:5;
-    u32 innateActive:1;
-    u32 unused:1;
-    
-    u32 customHp:4;
-    u32 customAtk:4;
-    u32 customDef:4;
-    u32 customSpeed:4;
-    u32 customSpAtk:4;
-    u32 customSpDef:4;
-    u32 customType1:8;
-
-    u8 customType2;
-    u8 nature:7; 
-    u8 isEgg:1;
-    u8 ppBonuses;
-    u8 ppmove1;
-
-    u8 ppmove2;
-    u8 ppmove3;
-    u8 ppmove4;
-    u8 metLocation;
-
-    u8 friendship;
-    u8 metLevel:7;
-    u8 otGender:1;
-    u8 markings:4;
-    u8 championRibbon:1;
-    u8 winningRibbon:1;
-    u8 victoryRibbon:1;
-    u8 effortRibbon:1;
-    u8 teraType:5;
-    u8 genderFlag:3;
-
-    u8 hpEV;
-    u8 attackEV;
-    u8 defenseEV;
-    u8 speedEV;
-
-    u8 spAttackEV;
-    u8 spDefenseEV;
-    u8 nickname[POKEMON_NAME_LENGTH];
-    u8 otName[PLAYER_NAME_LENGTH];
-};
-
-struct Pokemon
-{
-    struct BoxPokemon box;
-    u16 status; // u16 probably enough, because only non-volatile statuses are stored here, rest is only for the BattleMons structure
-    u16 hp;
-    u16 maxHP;
-    u8 level;
-    struct RoguePartyMon rogueExtraData;
-};
-
-STATIC_ASSERT(sizeof(struct BoxPokemon) == 68, SizeOfBoxPokemon);
-STATIC_ASSERT(sizeof(struct Pokemon) == 80, SizeOfPokemon);
+#include "pokemon_types.h"
 
 struct MonSpritesGfxManager
 {
@@ -449,19 +361,6 @@ struct FormChange
     u16 param3;
 };
 
-struct Fusion
-{
-    u16 fusionStorageIndex;
-    u16 itemId;
-    u16 targetSpecies1;
-    u16 targetSpecies2;
-    u16 fusingIntoMon;
-    u16 fusionMove;
-    u16 unfuseForgetMove;
-};
-
-extern const struct Fusion *const gFusionTablePointers[NUM_SPECIES];
-
 #define NUM_UNOWN_FORMS 28
 
 #define GET_UNOWN_LETTER(personality) ((   \
@@ -509,7 +408,6 @@ void CreateMonWithIVsOTID(struct Pokemon *mon, u16 species, u8 level, u8 *ivs, u
 void CreateMonWithEVSpread(struct Pokemon *mon, u16 species, u8 level, u8 fixedIV, u8 evSpread);
 void CreateBattleTowerMon(struct Pokemon *mon, struct BattleTowerPokemon *src);
 void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPokemon *src, bool8 lvl50);
-void CreateApprenticeMon(struct Pokemon *mon, const struct Apprentice *src, u8 monId);
 void CreateMonWithEVSpreadNatureOTID(struct Pokemon *mon, u16 species, u8 level, u8 nature, u8 fixedIV, u8 evSpread, u32 otId);
 void ConvertPokemonToBattleTowerPokemon(struct Pokemon *mon, struct BattleTowerPokemon *dest);
 bool8 ShouldIgnoreDeoxysForm(u8 caseId, u8 battlerId);
@@ -567,9 +465,6 @@ u16 GetSpeciesInnate(u16 species);
 u16 GetInnateToUnlock(struct Pokemon *mon);
 bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected);
 void RestoreBoxMonInnate(struct BoxPokemon *mon);
-void CreateSecretBaseEnemyParty(struct SecretBase *secretBaseRecord);
-u8 GetSecretBaseTrainerPicIndex(void);
-u8 GetSecretBaseTrainerClass(void);
 bool8 IsPlayerPartyAndPokemonStorageFull(void);
 bool8 IsPokemonStorageFull(void);
 const u8 *GetSpeciesName(u16 species);
@@ -630,6 +525,7 @@ u16 GetBattleBGM(void);
 void PlayBattleBGM(void);
 void PlayMapChosenOrBattleBGM(u16 songId);
 void CreateTask_PlayMapChosenOrBattleBGM(u16 songId);
+const u32 *GetIndividualMonPalette(const struct BoxPokemon *box, u16 species, u8 gender, bool8 shiny);
 const u32 *GetMonFrontSpritePal(struct Pokemon *mon);
 const u32 *GetMonSpritePalFromSpecies(u16 species, u8 gender, bool8 shiny);
 bool32 CanUseHMMove2(u16 move);
@@ -638,7 +534,7 @@ bool8 IsMonSpriteNotFlipped(u16 species);
 s8 GetMonFlavorRelation(struct Pokemon *mon, u8 flavor);
 s8 GetFlavorRelationByPersonality(u32 personality, u8 flavor);
 bool8 IsTradedMon(struct Pokemon *mon);
-bool8 IsOtherTrainer(u32 otId);//, u8 *otName);
+bool8 IsOtherTrainer(u32 otId);
 void MonRestorePP(struct Pokemon *mon);
 void BoxMonRestorePP(struct BoxPokemon *boxMon);
 void SetMonPreventsSwitchingString(void);

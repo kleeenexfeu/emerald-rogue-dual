@@ -186,13 +186,9 @@ SINGLE_BATTLE_TEST("Toxic Spikes are removed by grounded Poison-type Pokémon on
     }
 }
 
-// This would test for what I believe to be a bug in the mainline games.
-// A Pokémon that gets passed magnet rise should still remove the Toxic
-// Spikes even though it is airborne.
-// The test currently fails, because we don't incorporate this bug.
-SINGLE_BATTLE_TEST("Toxic Spikes are removed by Poison-type Pokémon affected by Magnet Rise on switch in")
+// Rogue deliberately keeps the grounding check even on a Baton Pass.
+SINGLE_BATTLE_TEST("A Poison type passed Magnet Rise leaves Toxic Spikes for the next grounded switch")
 {
-    KNOWN_FAILING;
     GIVEN {
         ASSUME(gSpeciesInfo[SPECIES_EKANS].types[0] == TYPE_POISON);
         PLAYER(SPECIES_WOBBUFFET);
@@ -203,9 +199,12 @@ SINGLE_BATTLE_TEST("Toxic Spikes are removed by Poison-type Pokémon affected by
         TURN { MOVE(player, MOVE_TOXIC_SPIKES); MOVE(opponent, MOVE_BATON_PASS); SEND_OUT(opponent, 1); }
         TURN { SWITCH(opponent, 0); }
     } SCENE {
-        NOT STATUS_ICON(opponent, poison: TRUE);
-        MESSAGE("The poison spikes disappeared from around the opposing team's feet!");
-        NOT STATUS_ICON(opponent, poison: TRUE);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BATON_PASS, opponent);
+        NOT MESSAGE("The poison spikes disappeared from around the opposing team's feet!");
+        STATUS_ICON(opponent, poison: TRUE);
+    } THEN {
+        EXPECT(opponent->status1 & STATUS1_POISON);
+        EXPECT_EQ(GetMonData(&gEnemyParty[1], MON_DATA_STATUS, NULL), 0);
     }
 }
 

@@ -191,7 +191,7 @@ u32 PokenavCallback_Init_RegionMap(void)
 
 void FreeRegionMapSubstruct1(void)
 {
-    gSaveBlock2Ptr->regionMapZoom = IsRegionMapZoomed();
+    gSaveBlockPlayerPtr->regionMapZoom = IsRegionMapZoomed();
     FreePokenavSubstruct(POKENAV_SUBSTRUCT_REGION_MAP);
     FreePokenavSubstruct(POKENAV_SUBSTRUCT_REGION_MAP_STATE);
 }
@@ -297,7 +297,7 @@ static bool8 ShouldOpenRegionMapZoomed(void)
     if (GetZoomDisabled())
         return FALSE;
 
-    return gSaveBlock2Ptr->regionMapZoom == TRUE;
+    return gSaveBlockPlayerPtr->regionMapZoom == TRUE;
 }
 
 static u32 LoopedTask_OpenRegionMap(s32 taskState)

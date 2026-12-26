@@ -47,17 +47,6 @@
 
 #define GET_BASE_SPECIES_ID(speciesId) (gRogueSpeciesInfo[speciesId].formSpeciesIdTable != NULL ? gRogueSpeciesInfo[speciesId].formSpeciesIdTable[0] : speciesId)
 
-struct Fusion
-{
-    u16 fusionStorageIndex;
-    u16 itemId;
-    u16 targetSpecies1;
-    u16 targetSpecies2;
-    u16 fusingIntoMon;
-    u16 fusionMove;
-    u16 unfuseForgetMove;
-};
-
 // From Sprite.h
 struct AnimFrameCmd
 {

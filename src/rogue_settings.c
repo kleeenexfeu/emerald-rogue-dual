@@ -173,7 +173,7 @@ const struct RogueDifficultyPreset gRogueDifficultyPresets[DIFFICULTY_PRESET_COU
 
 static struct RogueDifficultyConfig* GetWritableDifficultyConfig()
 {
-    return &gRogueSaveBlock->difficultyConfig;
+    return &gRogueProgressPtr->difficultyConfig;
 }
 
 static struct RogueDifficultyConfig const* GetReadableDifficultyConfig()
@@ -184,7 +184,7 @@ static struct RogueDifficultyConfig const* GetReadableDifficultyConfig()
         return &gRogueMultiplayer->gameState.hub.difficultyConfig;
     }
 
-    return &gRogueSaveBlock->difficultyConfig;
+    return &gRogueProgressPtr->difficultyConfig;
 }
 
 static bool8 IsDifficultyToggle(u16 elem)
@@ -297,7 +297,7 @@ struct GameModeRules const* Rogue_GetModeRules()
 
 bool8 Rogue_ShouldDisableMainQuests()
 {
-    struct AdventureReplay const* replay = &gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
+    struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
 
     if(Rogue_GetModeRules()->disableMainQuests)
         return TRUE;
@@ -313,7 +313,7 @@ bool8 Rogue_ShouldDisableMainQuests()
 
 bool8 Rogue_ShouldDisableChallengeQuests()
 {
-    struct AdventureReplay const* replay = &gRogueSaveBlock->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
+    struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
 
     if(RogueQuest_HasUnlockedChallenges())
     {
@@ -605,12 +605,12 @@ u8 Rogue_GetStartingMonCapacity()
 static u16 GetCurrentNicknameMode()
 {
     if(gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_SAFARI_ZONE_TUTORIAL)
-        return gSaveBlock2Ptr->optionsNicknameMode;
+        return gSaveBlockPlayerPtr->optionsNicknameMode;
 
     if(Rogue_InWildSafari())
         return OPTIONS_NICKNAME_MODE_NEVER;
 
-    return gSaveBlock2Ptr->optionsNicknameMode;
+    return gSaveBlockPlayerPtr->optionsNicknameMode;
 }
 
 static bool8 DoesPartyContainNickname(u8 const* str)
@@ -670,7 +670,7 @@ bool8 Rogue_ShouldSkipAssignNickname(struct Pokemon* mon)
     return FALSE;
 }
 
-bool8 Rogue_ShouldSkipAssignNicknameYesNoMessage(struct Pokemon* mon)
+bool8 Rogue_ShouldSkipAssignNicknameYesNoMessage(void)
 {
     switch (GetCurrentNicknameMode())
     {

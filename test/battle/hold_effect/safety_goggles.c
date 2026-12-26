@@ -44,4 +44,18 @@ SINGLE_BATTLE_TEST("Safety Goggles blocks damage from Sandstorm")
     }
 }
 
-TO_DO_BATTLE_TEST("Safety Goggles blocks Effect Spore's effect");
+SINGLE_BATTLE_TEST("Safety Goggles blocks Effect Spore on contact")
+{
+    bool32 guarded;
+    PARAMETRIZE { guarded = FALSE; }
+    PARAMETRIZE { guarded = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { if (guarded) Item(ITEM_SAFETY_GOGGLES); }
+        OPPONENT(SPECIES_PARAS) { Ability(ABILITY_EFFECT_SPORE); }
+    } WHEN {
+        // Select the poison branch. The unprotected control proves it fired.
+        TURN { MOVE(player, MOVE_TACKLE, WITH_RNG(RNG_EFFECT_SPORE, 0)); }
+    } THEN {
+        EXPECT_EQ(player->status1, guarded ? STATUS1_NONE : STATUS1_POISON);
+    }
+}

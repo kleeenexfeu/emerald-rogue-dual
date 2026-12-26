@@ -25,11 +25,12 @@ for form in ("DIALGA", "DIALGA_ORIGIN"):
         assert call("GetAbilityBySpecies", S(form), slot, 0) == path
     assert call("GetMonAbility", p) == path
     assert call("GetInnateToUnlock", p) == A("DAZZLING")
-    # Emulate an old save by unlocking the previous species-table entry.
+    # An unlocked ID remains stable when the species table changes.
+    assert call("UnlockMonInnate", p, A("DAZZLING"))
     w("sSpeciesInnates", A("BATTLE_ARMOR"), 2, S(form) * 2)
-    assert call("UnlockMonInnate", p, A("BATTLE_ARMOR"))
+    assert not call("UnlockMonInnate", p, A("BATTLE_ARMOR"))
     assert call("GetMonData", p, 79, 0) == A("DAZZLING")
-print("Both forms, legacy ability slots & Battle Armor unlocks passed")
+print("Both forms, ability slots and saved innate stability passed")
 
 
 def reset():

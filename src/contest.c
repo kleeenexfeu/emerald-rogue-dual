@@ -23,7 +23,6 @@
 #include "string_util.h"
 #include "task.h"
 #include "text.h"
-#include "tv.h"
 #include "scanline_effect.h"
 #include "util.h"
 #include "contest_util.h"
@@ -181,10 +180,6 @@ static void Task_WaitRaiseCurtainAtRoundEnd(u8);
 static void Task_StartRaiseCurtainAtRoundEnd(u8);
 static void Task_WaitForSliderHeartAnim(u8);
 static void SetBattleTargetSpritePosition(void);
-static void CalculateContestLiveUpdateData(void);
-static void SetConestLiveUpdateTVData(void);
-static void SetContestLiveUpdateFlags(u8);
-static void ContestDebugPrintBitStrings(void);
 static void StripPlayerNameForLinkContest(u8 *);
 static void StripMonNameForLinkContest(u8 *, s32);
 static void SwapMoveDescAndContestTilemaps(void);
@@ -1117,7 +1112,6 @@ static void InitContestResources(void)
     // Calling this here while all the nextTurnOrder values are CONTESTANT_NONE will actually
     // just reverse the turn order.
     ApplyNextTurnOrder();
-    memset(gContestResources->tv, 0, sizeof(*gContestResources->tv) * CONTESTANT_COUNT);
 }
 
 static void AllocContestResources(void)
@@ -1130,7 +1124,6 @@ static void AllocContestResources(void)
     gContestResources->excitement = AllocZeroed(sizeof(struct ContestExcitement) * CONTESTANT_COUNT);
     gContestResources->gfxState = AllocZeroed(sizeof(struct ContestGraphicsState) * CONTESTANT_COUNT);
     gContestResources->moveAnim = AllocZeroed(sizeof(struct ContestMoveAnimData));
-    gContestResources->tv = AllocZeroed(sizeof(struct ContestTV) * CONTESTANT_COUNT);
     gContestResources->unused = AllocZeroed(sizeof(struct ContestUnused));
     gContestResources->contestBgTilemaps[0] = AllocZeroed(0x1000);
     gContestResources->contestBgTilemaps[1] = AllocZeroed(0x1000);
@@ -1152,7 +1145,6 @@ static void FreeContestResources(void)
     FREE_AND_SET_NULL(gContestResources->excitement);
     FREE_AND_SET_NULL(gContestResources->gfxState);
     FREE_AND_SET_NULL(gContestResources->moveAnim);
-    FREE_AND_SET_NULL(gContestResources->tv);
     FREE_AND_SET_NULL(gContestResources->unused);
     FREE_AND_SET_NULL(gContestResources->contestBgTilemaps[0]);
     FREE_AND_SET_NULL(gContestResources->contestBgTilemaps[1]);
@@ -1760,8 +1752,6 @@ static void Task_DoAppeals(u8 taskId)
             gTasks[taskId].tState = APPEALSTATE_CHECK_SKIP_TURN;
         return;
     case APPEALSTATE_CHECK_SKIP_TURN:
-        SetContestLiveUpdateFlags(contestant);
-        ContestDebugPrintBitStrings();
         if (eContestantStatus[contestant].numTurnsSkipped != 0
             || eContestantStatus[contestant].noMoreTurns)
         {
@@ -2662,14 +2652,6 @@ static void Task_EndAppeals(u8 taskId)
         gContestMonAppealPointTotals[i] = eContestantStatus[i].pointTotal;
     CalculateFinalScores();
     ContestClearGeneralTextWindow();
-    if (!(gLinkContestFlags & LINK_CONTEST_FLAG_IS_LINK))
-        BravoTrainerPokemonProfile_BeforeInterview1(eContestantStatus[gContestPlayerMonIndex].prevMove);
-    else
-    {
-        CalculateContestLiveUpdateData();
-        SetConestLiveUpdateTVData();
-        ContestDebugPrintBitStrings();
-    }
 #ifdef ROGUE_FEATURE_HQ_RANDOM
     gContestRngValue = gRngValue.seed;
 #else
@@ -2782,11 +2764,11 @@ void CreateContestMonFromParty(u8 partyIndex)
     s16 smart;
     s16 tough;
 
-    StringCopy(name, gSaveBlock2Ptr->playerName);
+    StringCopy(name, gSaveBlockPlayerPtr->playerName);
     if (gLinkContestFlags & LINK_CONTEST_FLAG_IS_LINK)
         StripPlayerNameForLinkContest(name);
     memcpy(gContestMons[gContestPlayerMonIndex].trainerName, name, PLAYER_NAME_LENGTH + 1);
-    if (gSaveBlock2Ptr->playerGender == MALE)
+    if (gSaveBlockPlayerPtr->playerGender == MALE)
         gContestMons[gContestPlayerMonIndex].trainerGfxId = OBJ_EVENT_GFX_LINK_BRENDAN;
     else
         gContestMons[gContestPlayerMonIndex].trainerGfxId = OBJ_EVENT_GFX_LINK_MAY;
@@ -3603,9 +3585,9 @@ void SaveLinkContestResults(void)
 {
     if ((gLinkContestFlags & LINK_CONTEST_FLAG_IS_LINK))
     {
-        gSaveBlock2Ptr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] =
-        ((gSaveBlock2Ptr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] + 1) > 9999) ? 9999 :
-        (gSaveBlock2Ptr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] + 1);
+        gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] =
+        ((gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] + 1) > 9999) ? 9999 :
+        (gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] + 1);
 
     }
 }
@@ -4222,10 +4204,6 @@ static void ContestDebugDoPrint(void)
     switch (eContestDebugMode)
     {
     case CONTEST_DEBUG_MODE_OFF:
-        break;
-    case CONTEST_DEBUG_MODE_PRINT_WINNER_FLAGS:
-    case CONTEST_DEBUG_MODE_PRINT_LOSER_FLAGS:
-        ContestDebugPrintBitStrings();
         break;
     // The only other possible value is 1, which is only set by ContestDebugTogglePointTotal.
     //
@@ -5480,7 +5458,7 @@ void ResetContestLinkResults(void)
 
     for(i = 0; i < CONTEST_CATEGORIES_COUNT; i++)
         for(j = 0; j < CONTESTANT_COUNT; j++)
-            gSaveBlock2Ptr->contestLinkResults[i][j] = 0;
+            gSaveBlockPlayerPtr->contestLinkResults[i][j] = 0;
 }
 
 bool8 SaveContestWinner(u8 rank)
@@ -5561,382 +5539,6 @@ u8 GetContestWinnerSaveIdx(u8 rank, bool8 shift)
 
 void ClearContestWinnerPicsInContestHall(void)
 {
-}
-
-static void SetContestLiveUpdateFlags(u8 contestant)
-{
-    s32 i;
-
-    if (!eContestExcitement.frozen
-        && eContestExcitement.moveExcitement > 0
-        && !eContestantStatus[contestant].repeatedMove)
-    {
-        gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_EXCITING_APPEAL;
-        gContestResources->tv[contestant].madeExcitingAppeal = TRUE;
-    }
-
-    if (eContestantStatus[contestant].nervous)
-        gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_GOT_NERVOUS;
-
-    if (!eContestExcitement.frozen
-        && eContestExcitement.moveExcitement != 0
-        && eContestExcitement.excitementAppealBonus == 60)
-    {
-        gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_MAXED_EXCITEMENT;
-    }
-
-    if (eContestantStatus[contestant].usedComboMove
-        && eContestantStatus[contestant].completedCombo)
-    {
-        gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_USED_COMBO;
-    }
-
-    for (i = 0; i < CONTESTANT_COUNT; i++)
-    {
-        if (i != contestant && eContestantStatus[i].jam != 0)
-        {
-            gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_STARTLED_OTHER;
-            gContestResources->tv[i].winnerFlags |= CONTESTLIVE_FLAG_GOT_STARTLED;
-        }
-    }
-
-    if (eContestantStatus[contestant].numTurnsSkipped != 0
-        || eContestantStatus[contestant].noMoreTurns)
-    {
-        gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_SKIPPED_TURN;
-    }
-    else if (!eContestantStatus[contestant].nervous)
-    {
-        gContestResources->tv[contestant].winnerFlags |= CONTESTLIVE_FLAG_MADE_APPEAL;
-        gContestResources->tv[contestant].madeAppeal = TRUE;
-        gContestResources->tv[contestant].appeals[eContest.appealNumber] = eContestantStatus[contestant].currMove;
-    }
-
-    if (eContestantStatus[contestant].repeatedMove)
-        gContestResources->tv[contestant].loserFlags |= CONTESTLIVE_FLAG_REPEATED_MOVE;
-
-    if (eContest.applauseLevel == 4
-        && !eContestExcitement.frozen
-        && eContestExcitement.moveExcitement < 0)
-    {
-        gContestResources->tv[contestant].loserFlags |= CONTESTLIVE_FLAG_MISSED_EXCITEMENT;
-    }
-}
-
-#define APPEAL_MOVES_END 0xFFFF
-
-static void CalculateContestLiveUpdateData(void)
-{
-    u8 loser;
-    s32 i, j;
-    bool32 notLastInRound1, notLastInRound2;
-    u16 appealMoves[CONTEST_NUM_APPEALS + 1];
-    u8 numMoveUses[CONTEST_NUM_APPEALS + 1];
-    u16 moveCandidates[CONTEST_NUM_APPEALS];
-    u8 winner;
-    u8 mostUses;
-    u8 numMoveCandidates;
-
-    loser = 0;
-    winner = 0;
-
-    // Get loser/winner ids
-    for (i = 0; i < CONTESTANT_COUNT; i++)
-    {
-        if (gContestFinalStandings[i] == 0)
-            winner = i;
-        else if (gContestFinalStandings[i] == CONTESTANT_COUNT - 1)
-            loser = i;
-    }
-
-    // Set flags for commenting on loser
-    gContestResources->tv[loser].loserFlags |= CONTESTLIVE_FLAG_LOST;
-    for (i = 0; i < CONTESTANT_COUNT; i++)
-    {
-        if (i != winner && gContestMonTotalPoints[winner] - gContestMonTotalPoints[i] <= 50)
-            gContestResources->tv[i].loserFlags |= CONTESTLIVE_FLAG_LOST_SMALL_MARGIN;
-
-        if (!gContestResources->tv[i].madeExcitingAppeal)
-            gContestResources->tv[i].loserFlags |= CONTESTLIVE_FLAG_NO_EXCITEMENT;
-
-        for (j = 0; j < CONTESTANT_COUNT; j++)
-        {
-            if (gContestMonRound1Points[i] < gContestMonRound1Points[j])
-                break;
-        }
-        if (j == CONTESTANT_COUNT && gContestFinalStandings[i] != 0)
-            gContestResources->tv[i].loserFlags |= CONTESTLIVE_FLAG_BLEW_LEAD;
-
-        notLastInRound1 = FALSE;
-        notLastInRound2 = FALSE;
-        for (j = 0; j < CONTESTANT_COUNT; j++)
-        {
-            if (gContestMonRound1Points[i] > gContestMonRound1Points[j])
-                notLastInRound1 = TRUE;
-            if (gContestMonRound2Points[i] > gContestMonRound2Points[j])
-                notLastInRound2 = TRUE;
-        }
-        if (!notLastInRound1 && !notLastInRound2)
-            gContestResources->tv[i].loserFlags |= CONTESTLIVE_FLAG_LAST_BOTH_ROUNDS;
-
-        if (!gContestResources->tv[i].madeAppeal)
-            gContestResources->tv[i].loserFlags |= CONTESTLIVE_FLAG_NO_APPEALS;
-    }
-
-    // Get what moves the winner used and how many times they used them
-    for (i = 0; i < CONTEST_NUM_APPEALS; i++)
-    {
-        appealMoves[i] = MOVE_NONE;
-        numMoveUses[i] = 0;
-    }
-    appealMoves[CONTEST_NUM_APPEALS] = APPEAL_MOVES_END;
-    numMoveUses[CONTEST_NUM_APPEALS] = 0;
-
-    for (i = 0; i < CONTEST_NUM_APPEALS; i++)
-    {
-        if (gContestResources->tv[winner].appeals[i] != MOVE_NONE)
-        {
-            for (j = 0; j < CONTEST_NUM_APPEALS; j++)
-            {
-                if (gContestResources->tv[winner].appeals[i] != appealMoves[j])
-                {
-                    if (appealMoves[j] == MOVE_NONE)
-                    {
-                        appealMoves[j] = gContestResources->tv[winner].appeals[i];
-                        numMoveUses[j]++;
-                    }
-                }
-                else
-                {
-                    numMoveUses[j]++;
-                }
-            }
-        }
-    }
-
-    // Choose an appeal move to comment on for the winner (most commonly used)
-    moveCandidates[0] = appealMoves[0];
-    mostUses = numMoveUses[0];
-    numMoveCandidates = 0;
-    for (i = 1; appealMoves[i] != APPEAL_MOVES_END; i++)
-    {
-        if (mostUses < numMoveUses[i])
-        {
-            moveCandidates[0] = appealMoves[i];
-            mostUses = numMoveUses[i];
-            numMoveCandidates = 1;
-        }
-        else if (mostUses == numMoveUses[i])
-        {
-            moveCandidates[numMoveCandidates] = appealMoves[i];
-            numMoveCandidates++;
-        }
-    }
-
-    gContestResources->tv[winner].move = moveCandidates[Random() % numMoveCandidates];
-}
-
-static void SetConestLiveUpdateTVData(void)
-{
-    s32 i;
-    u32 flags;
-    u8 winner;
-    u8 round1Placing, round2Placing;
-    u8 count;
-    u8 randAction;
-    u8 numLoserCandidates;
-    u8 flagId;
-    u16 winnerFlag;
-    u8 loserFlag;
-    u8 loser;
-    u8 loserCandidates[CONTESTANT_COUNT - 1];
-
-    // Players mon didn't win, don't generate show
-    if (gContestFinalStandings[gContestPlayerMonIndex] != 0)
-        return;
-
-    // Get winner id (unnecessary, we now know it's gContestPlayerMonIndex)
-    winner = 0;
-    for (i = 0; i < CONTESTANT_COUNT; i++)
-    {
-        if (gContestFinalStandings[i] == 0)
-            winner = i;
-    }
-
-    // Get winner's placement in Round 1 and 2
-    round1Placing = 0;
-    round2Placing = 0;
-    for (i = 0; i < CONTESTANT_COUNT; i++)
-    {
-        if (gContestMonRound1Points[winner] < gContestMonRound1Points[i])
-            round1Placing++;
-        if (gContestMonRound2Points[winner] < gContestMonRound2Points[i])
-            round2Placing++;
-    }
-
-    // Count how many TV comment-worthy actions the winner took
-    flags = gContestResources->tv[winner].winnerFlags;
-    count = 0;
-    for (i = 0; i < 8; flags >>= 1, i++)
-    {
-        if (flags & 1)
-            count++;
-    }
-
-    // Randomly choose one of these actions to comment on
-    randAction = Random() % count;
-    flags = gContestResources->tv[winner].winnerFlags;
-    count = 0;
-    flagId = 0;
-    for (i = 0; i < 8; flags >>= 1, flagId++, i++)
-    {
-        if (!(flags & 1))
-            continue;
-        if (randAction == count)
-            break;
-        count++;
-    }
-    winnerFlag = 1 << flagId;
-
-    // Pick a losing player with the highest severity of bad actions to comment on
-    if (winner == 0)
-    {
-        loserCandidates[0] = 1;
-        loserFlag = gContestResources->tv[1].loserFlags;
-        i = 2;
-    }
-    else
-    {
-        loserCandidates[0] = 0;
-        loserFlag = gContestResources->tv[0].loserFlags;
-        i = 1;
-    }
-
-    numLoserCandidates = 1;
-    for (; i < CONTESTANT_COUNT; i++)
-    {
-        if (i != winner)
-        {
-            if (loserFlag < gContestResources->tv[i].loserFlags)
-            {
-                // Losing player currently has the worst (highest) set of flags, only candidate
-                loserCandidates[0] = i;
-                loserFlag = gContestResources->tv[i].loserFlags;
-                numLoserCandidates = 1;
-            }
-            else if (loserFlag == gContestResources->tv[i].loserFlags)
-            {
-                // Tie, increment number of loser candidates
-                loserCandidates[numLoserCandidates] = i;
-                numLoserCandidates++;
-            }
-        }
-    }
-    loser = loserCandidates[Random() % numLoserCandidates];
-
-    // Choose the "worst" action to comment on (flag with highest value)
-    flagId = CONTESTLIVE_FLAG_NO_APPEALS;
-    for (i = 0; i < 8; flagId >>= 1, i++)
-    {
-        loserFlag = gContestResources->tv[loser].loserFlags & flagId;
-        if (loserFlag)
-            break;
-    }
-
-    ContestLiveUpdates_Init(round1Placing);
-    ContestLiveUpdates_SetRound2Placing(round2Placing);
-    ContestLiveUpdates_SetWinnerAppealFlag(winnerFlag);
-    ContestLiveUpdates_SetWinnerMoveUsed(gContestResources->tv[winner].move);
-    ContestLiveUpdates_SetLoserData(loserFlag, loser);
-}
-
-// Unused
-void ContestDebugToggleBitfields(bool8 loserFlags)
-{
-    if (eContestDebugMode == CONTEST_DEBUG_MODE_OFF)
-    {
-        if (!loserFlags)
-            eContestDebugMode = CONTEST_DEBUG_MODE_PRINT_WINNER_FLAGS;
-        else
-            eContestDebugMode = CONTEST_DEBUG_MODE_PRINT_LOSER_FLAGS;
-    }
-    else
-    {
-        eContestDebugMode = CONTEST_DEBUG_MODE_OFF;
-    }
-
-    if (eContestDebugMode == CONTEST_DEBUG_MODE_OFF)
-    {
-        DrawContestantWindowText();
-        SwapMoveDescAndContestTilemaps();
-    }
-    else
-    {
-        ContestDebugPrintBitStrings();
-    }
-}
-
-static void ContestDebugPrintBitStrings(void)
-{
-    u8 i;
-    s8 j;
-    u8 text1[20];
-    u8 text2[20];
-    u8 *txtPtr;
-    u32 bits;
-
-    if (!gEnableContestDebugging)
-        return;
-
-    if (eContestDebugMode != CONTEST_DEBUG_MODE_PRINT_WINNER_FLAGS && eContestDebugMode != CONTEST_DEBUG_MODE_PRINT_LOSER_FLAGS)
-        return;
-
-    for (i = 0; i < CONTESTANT_COUNT; i++)
-        FillWindowPixelBuffer(i, PIXEL_FILL(0));
-
-    if (eContestDebugMode == CONTEST_DEBUG_MODE_PRINT_WINNER_FLAGS)
-    {
-        for (i = 0; i < CONTESTANT_COUNT; i++)
-        {
-            txtPtr = StringCopy(text1, gText_CDot);
-            Contest_PrintTextToBg0WindowAt(gContestantTurnOrder[i], text1, 5, 1, FONT_NARROW);
-            bits = gContestResources->tv[i].winnerFlags;
-            for (j = 7; j > -1; j--) // Weird loop.
-            {
-                txtPtr = ConvertIntToDecimalStringN(txtPtr, bits & 1, STR_CONV_MODE_LEFT_ALIGN, 1);
-                bits >>= 1;
-            }
-
-            for (j = 0; j < 5; j++)
-                text2[j] = text1[j];
-
-            text2[j] = EOS;
-            Contest_PrintTextToBg0WindowAt(gContestantTurnOrder[i], text2, 5, 1, 7);
-            Contest_PrintTextToBg0WindowAt(gContestantTurnOrder[i], text1 + j, 55, 1, FONT_NARROW);
-        }
-    }
-    else // CONTEST_DEBUG_MODE_PRINT_LOSER_FLAGS
-    {
-        for (i = 0; i < CONTESTANT_COUNT; i++)
-        {
-            StringCopy(text1, gText_BDot);
-            bits = gContestResources->tv[i].loserFlags;
-            txtPtr = &text1[2];
-            for (j = 7; j > -1; j--) // Weird loop.
-            {
-                txtPtr = ConvertIntToDecimalStringN(txtPtr, bits & 1, STR_CONV_MODE_LEFT_ALIGN, 1);
-                bits >>= 1;
-            }
-
-            for (j = 0; j < 5; j++)
-                text2[j] = text1[j];
-
-            text2[j] = EOS;
-            Contest_PrintTextToBg0WindowAt(gContestantTurnOrder[i], text2, 5, 1, FONT_NARROW);
-            Contest_PrintTextToBg0WindowAt(gContestantTurnOrder[i], text1 + j, 55, 1, FONT_NARROW);
-        }
-    }
-    SwapMoveDescAndContestTilemaps();
 }
 
 static u8 GetMonNicknameLanguage(u8 *nickname)
@@ -6051,3 +5653,21 @@ void StripPlayerAndMonNamesForLinkContest(struct ContestPokemon *mon, s32 langua
     }
 }
 
+
+// Shared contest labels are still used by ordinary TV shows and script commands.
+static const u8 *const sContestNames[] =
+{
+    [CONTEST_CATEGORY_COOL]   = gText_CoolnessContest,
+    [CONTEST_CATEGORY_BEAUTY] = gText_BeautyContest,
+    [CONTEST_CATEGORY_CUTE]   = gText_CutenessContest,
+    [CONTEST_CATEGORY_SMART]  = gText_SmartnessContest,
+    [CONTEST_CATEGORY_TOUGH]  = gText_ToughnessContest
+};
+
+void BufferContestName(u8 *dest, u8 category)
+{
+    if (category < ARRAY_COUNT(sContestNames))
+        StringCopy(dest, sContestNames[category]);
+    else
+        *dest = EOS;
+}

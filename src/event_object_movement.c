@@ -13,7 +13,6 @@
 #include "field_effect_helpers.h"
 #include "field_player_avatar.h"
 #include "fieldmap.h"
-#include "mauville_old_man.h"
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "palette.h"
@@ -30,7 +29,6 @@
 #include "constants/field_effects.h"
 #include "constants/items.h"
 #include "constants/layouts.h"
-#include "constants/mauville_old_man.h"
 #include "constants/metatile_behaviors.h"
 #include "constants/trainer_types.h"
 #include "constants/union_room.h"
@@ -1763,13 +1761,13 @@ u8 Unref_TryInitLocalObjectEvent(u8 localId)
         else if (InTrainerHill())
             objectEventCount = HILL_TRAINERS_PER_FLOOR;
         else
-            objectEventCount = gSaveBlock1Ptr->objectEventTemplatesCount;
+            objectEventCount = gSaveBlockWorldPtr->objectEventTemplatesCount;
 
         for (i = 0; i < objectEventCount; i++)
         {
-            template = &gSaveBlock1Ptr->objectEventTemplates[i];
+            template = &gSaveBlockWorldPtr->objectEventTemplates[i];
             if (template->localId == localId && !FlagGet(template->flagId))
-                return InitObjectEventStateFromTemplate(template, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+                return InitObjectEventStateFromTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
         }
     }
     return OBJECT_EVENTS_COUNT;
@@ -1934,7 +1932,7 @@ u8 SpawnSpecialObjectEvent(struct ObjectEventTemplate *objectEventTemplate)
     s16 cameraY;
 
     GetObjectEventMovingCameraOffset(&cameraX, &cameraY);
-    return TrySpawnObjectEventTemplate(objectEventTemplate, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, cameraX, cameraY);
+    return TrySpawnObjectEventTemplate(objectEventTemplate, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);
 }
 
 u8 SpawnSpecialObjectEventParameterized(u16 graphicsId, u8 movementBehavior, u8 localId, s16 x, s16 y, u8 elevation)
@@ -2165,17 +2163,17 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 
     if (gMapHeader.events != NULL)
     {
-        s16 left = gSaveBlock1Ptr->pos.x - 2;
-        s16 right = gSaveBlock1Ptr->pos.x + MAP_OFFSET_W + 2;
-        s16 top = gSaveBlock1Ptr->pos.y;
-        s16 bottom = gSaveBlock1Ptr->pos.y + MAP_OFFSET_H + 2;
+        s16 left = gSaveBlockWorldPtr->pos.x - 2;
+        s16 right = gSaveBlockWorldPtr->pos.x + MAP_OFFSET_W + 2;
+        s16 top = gSaveBlockWorldPtr->pos.y;
+        s16 bottom = gSaveBlockWorldPtr->pos.y + MAP_OFFSET_H + 2;
 
         if (InBattlePyramid())
             objectCount = GetNumBattlePyramidObjectEvents();
         else if (InTrainerHill())
             objectCount = HILL_TRAINERS_PER_FLOOR;
         else
-            objectCount = gSaveBlock1Ptr->objectEventTemplatesCount;
+            objectCount = gSaveBlockWorldPtr->objectEventTemplatesCount;
 
         if(ShouldSpawnObjectEventsLeftToRight())
         {
@@ -2185,7 +2183,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 
             for (i = 0; i < objectCount; i++)
             {
-                const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                const struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];
                 s16 npcX = template->x + MAP_OFFSET;
                 minX = min(minX, npcX);
                 maxX = max(maxX, npcX);
@@ -2196,7 +2194,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
             {
                 for (i = 0; i < objectCount; i++)
                 {
-                    struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                    struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];
                     s16 npcX = template->x + MAP_OFFSET;
                     s16 npcY = template->y + MAP_OFFSET;
 
@@ -2204,7 +2202,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
                     {
                         if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
                             && !FlagGet(template->flagId))
-                            TrySpawnObjectEventTemplate(template, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, cameraX, cameraY);
+                            TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);
                     }
                 }
             }
@@ -2214,13 +2212,13 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
         {
             for (i = 0; i < objectCount; i++)
             {
-                struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];
                 s16 npcX = template->x + MAP_OFFSET;
                 s16 npcY = template->y + MAP_OFFSET;
 
                 if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
                     && !FlagGet(template->flagId))
-                    TrySpawnObjectEventTemplate(template, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, cameraX, cameraY);
+                    TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);
             }
         }
     }
@@ -2250,10 +2248,10 @@ void RemoveObjectEventsOutsideView(void)
 
 static void RemoveObjectEventIfOutsideView(struct ObjectEvent *objectEvent)
 {
-    s16 left =   gSaveBlock1Ptr->pos.x - 2;
-    s16 right =  gSaveBlock1Ptr->pos.x + 17;
-    s16 top =    gSaveBlock1Ptr->pos.y;
-    s16 bottom = gSaveBlock1Ptr->pos.y + 16;
+    s16 left =   gSaveBlockWorldPtr->pos.x - 2;
+    s16 right =  gSaveBlockWorldPtr->pos.x + 17;
+    s16 top =    gSaveBlockWorldPtr->pos.y;
+    s16 bottom = gSaveBlockWorldPtr->pos.y + 16;
 
     if (objectEvent->currentCoords.x >= left && objectEvent->currentCoords.x <= right
      && objectEvent->currentCoords.y >= top && objectEvent->currentCoords.y <= bottom)
@@ -2483,7 +2481,6 @@ static void UNUSED UpdateDynamicObjectEventPicTable(struct SpriteFrameImage* img
 
 const struct ObjectEventGraphicsInfo *GetObjectEventGraphicsInfo(u16 graphicsId)
 {
-    u8 bard;
 
     if (graphicsId >= OBJ_EVENT_GFX_VAR_FIRST && graphicsId <= OBJ_EVENT_GFX_VAR_LAST)
         graphicsId = VarGetObjectEventGraphicsId(graphicsId - OBJ_EVENT_GFX_VAR_FIRST);
@@ -2506,12 +2503,9 @@ const struct ObjectEventGraphicsInfo *GetObjectEventGraphicsInfo(u16 graphicsId)
             return gObjectEventGraphicsInfoPointers[OBJ_EVENT_GFX_BOY_1];
     }
 
-    // Handle bard
+    // An old map may still contain the original variable NPC graphic.
     else if (graphicsId == OBJ_EVENT_GFX_BARD)
-    {
-        bard = GetCurrentMauvilleOldMan();
-        return gMauvilleOldManGraphicsInfoPointers[bard];
-    }
+        return gObjectEventGraphicsInfoPointers[OBJ_EVENT_GFX_BOY_1];
 
     // Handle player avatar
     else if (graphicsId >= OBJ_EVENT_GFX_PLAYER_FIRST && graphicsId <= OBJ_EVENT_GFX_PLAYER_LAST)
@@ -3100,10 +3094,10 @@ const struct ObjectEventTemplate *GetObjectEventTemplateByLocalIdAndMap(u8 local
     const struct MapHeader *mapHeader;
     u8 count;
 
-    if (gSaveBlock1Ptr->location.mapNum == mapNum && gSaveBlock1Ptr->location.mapGroup == mapGroup)
+    if (gSaveBlockWorldPtr->location.mapNum == mapNum && gSaveBlockWorldPtr->location.mapGroup == mapGroup)
     {
-        templates = gSaveBlock1Ptr->objectEventTemplates;
-        count = gSaveBlock1Ptr->objectEventTemplatesCount;
+        templates = gSaveBlockWorldPtr->objectEventTemplates;
+        count = gSaveBlockWorldPtr->objectEventTemplatesCount;
     }
     else
     {
@@ -3130,14 +3124,14 @@ struct ObjectEventTemplate *GetBaseTemplateForObjectEvent(const struct ObjectEve
 {
     int i;
 
-    if (objectEvent->mapNum != gSaveBlock1Ptr->location.mapNum
-     || objectEvent->mapGroup != gSaveBlock1Ptr->location.mapGroup)
+    if (objectEvent->mapNum != gSaveBlockWorldPtr->location.mapNum
+     || objectEvent->mapGroup != gSaveBlockWorldPtr->location.mapGroup)
         return NULL;
 
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
-        if (objectEvent->localId == gSaveBlock1Ptr->objectEventTemplates[i].localId)
-            return &gSaveBlock1Ptr->objectEventTemplates[i];
+        if (objectEvent->localId == gSaveBlockWorldPtr->objectEventTemplates[i].localId)
+            return &gSaveBlockWorldPtr->objectEventTemplates[i];
     }
     return NULL;
 }
@@ -5249,8 +5243,7 @@ void SetStepAnimHandleAlternation(struct ObjectEvent *objectEvent, struct Sprite
             //if(sprite->animCmdIndex == stepTable->animPos[3])
             //    sprite->animCmdIndex = stepTable->animPos[0];
         }
-        else 
-        if (stepTable != NULL)
+        else if (stepTable != NULL)
         {
             if (sprite->animCmdIndex == stepTable->animPos[0])
                 sprite->animCmdIndex  = stepTable->animPos[3];
@@ -5599,8 +5592,8 @@ static void MoveCoordsInDirection(u32 dir, s16 *x, s16 *y, s16 deltaX, s16 delta
 
 void GetMapCoordsFromSpritePos(s16 x, s16 y, s16 *destX, s16 *destY)
 {
-    *destX = (x - gSaveBlock1Ptr->pos.x) << 4;
-    *destY = (y - gSaveBlock1Ptr->pos.y) << 4;
+    *destX = (x - gSaveBlockWorldPtr->pos.x) << 4;
+    *destY = (y - gSaveBlockWorldPtr->pos.y) << 4;
     *destX -= gTotalCameraPixelOffsetX;
     *destY -= gTotalCameraPixelOffsetY;
 }
@@ -5621,8 +5614,8 @@ void SetSpritePosToMapCoords(s16 mapX, s16 mapY, s16 *destX, s16 *destY)
     if (gFieldCamera.y < 0)
         dy -= 16;
 
-    *destX = ((mapX - gSaveBlock1Ptr->pos.x) << 4) + dx;
-    *destY = ((mapY - gSaveBlock1Ptr->pos.y) << 4) + dy;
+    *destX = ((mapX - gSaveBlockWorldPtr->pos.x) << 4) + dx;
+    *destY = ((mapY - gSaveBlockWorldPtr->pos.y) << 4) + dy;
 }
 
 void SetSpritePosToOffsetMapCoords(s16 *x, s16 *y, s16 dx, s16 dy)
@@ -8874,7 +8867,7 @@ void GroundEffect_SpawnOnTallGrass(struct ObjectEvent *objEvent, struct Sprite *
         gFieldEffectArguments[3] = 2; // priority
         gFieldEffectArguments[4] = objEvent->localId << 8 | objEvent->mapNum;
         gFieldEffectArguments[5] = objEvent->mapGroup;
-        gFieldEffectArguments[6] = (u8)gSaveBlock1Ptr->location.mapNum << 8 | (u8)gSaveBlock1Ptr->location.mapGroup;
+        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;
         gFieldEffectArguments[7] = TRUE; // skip to end of anim
         FieldEffectStart(FLDEFF_TALL_GRASS);
     }
@@ -8891,7 +8884,7 @@ void GroundEffect_StepOnTallGrass(struct ObjectEvent *objEvent, struct Sprite *s
         gFieldEffectArguments[3] = 2; // priority
         gFieldEffectArguments[4] = objEvent->localId << 8 | objEvent->mapNum;
         gFieldEffectArguments[5] = objEvent->mapGroup;
-        gFieldEffectArguments[6] = (u8)gSaveBlock1Ptr->location.mapNum << 8 | (u8)gSaveBlock1Ptr->location.mapGroup;
+        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;
         //gFieldEffectArguments[7] = FALSE; // don't skip to end of anim
         gFieldEffectArguments[7] = TRUE; // skip to end of anim 
         FieldEffectStart(FLDEFF_TALL_GRASS);
@@ -8909,7 +8902,7 @@ void GroundEffect_SpawnOnLongGrass(struct ObjectEvent *objEvent, struct Sprite *
         gFieldEffectArguments[3] = 2;
         gFieldEffectArguments[4] = objEvent->localId << 8 | objEvent->mapNum;
         gFieldEffectArguments[5] = objEvent->mapGroup;
-        gFieldEffectArguments[6] = (u8)gSaveBlock1Ptr->location.mapNum << 8 | (u8)gSaveBlock1Ptr->location.mapGroup;
+        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;
         gFieldEffectArguments[7] = TRUE; // skip to end of anim
         FieldEffectStart(FLDEFF_LONG_GRASS);
     }
@@ -8926,7 +8919,7 @@ void GroundEffect_StepOnLongGrass(struct ObjectEvent *objEvent, struct Sprite *s
         gFieldEffectArguments[3] = 2;
         gFieldEffectArguments[4] = (objEvent->localId << 8) | objEvent->mapNum;
         gFieldEffectArguments[5] = objEvent->mapGroup;
-        gFieldEffectArguments[6] = (u8)gSaveBlock1Ptr->location.mapNum << 8 | (u8)gSaveBlock1Ptr->location.mapGroup;
+        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;
         //gFieldEffectArguments[7] = FALSE; // don't skip to end of anim
         gFieldEffectArguments[7] = TRUE; // skip to end of anim 
         FieldEffectStart(FLDEFF_LONG_GRASS);

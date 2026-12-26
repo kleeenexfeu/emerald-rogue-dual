@@ -15,7 +15,6 @@
 #include "item.h"
 #include "item_icon.h"
 #include "item_menu.h"
-#include "mail.h"
 #include "main.h"
 #include "menu.h"
 #include "mon_markings.h"
@@ -34,7 +33,6 @@
 #include "text.h"
 #include "text_window.h"
 #include "trig.h"
-#include "walda_phrase.h"
 #include "window.h"
 #include "constants/form_change_types.h"
 #include "constants/items.h"
@@ -87,7 +85,6 @@ enum {
     MSG_CAME_BACK,
     MSG_WORRIED,
     MSG_SURPRISE,
-    MSG_PLEASE_REMOVE_MAIL,
     MSG_IS_SELECTED2,
     MSG_GIVE_TO_MON,
     MSG_PLACED_IN_BAG,
@@ -95,7 +92,6 @@ enum {
     MSG_PUT_IN_BAG,
     MSG_ITEM_IS_HELD,
     MSG_CHANGED_TO_ITEM,
-    MSG_CANT_STORE_MAIL,
 };
 
 // IDs for how to resolve variables in the above messages
@@ -134,7 +130,6 @@ enum {
     MENU_SCENERY_2,
     MENU_SCENERY_3,
     MENU_ETCETERA,
-    MENU_FRIENDS,
     MENU_FOREST,
     MENU_CITY,
     MENU_DESERT,
@@ -614,7 +609,6 @@ static void Task_PokeStorageMain(u8);
 static void Task_JumpBox(u8);
 static void Task_HandleWallpapers(u8);
 static void Task_NameBox(u8);
-static void Task_PrintCantStoreMail(u8);
 static void Task_HandleMovingMonFromParty(u8);
 
 // Input handlers
@@ -815,8 +809,6 @@ static void DrawWallpaper(const void *, s8, u8);
 static void TrimOldWallpaper(void *);
 static void AddWallpaperSetsMenu(void);
 static void AddWallpapersMenu(u8);
-static u8 GetBoxWallpaper(u8);
-static void SetBoxWallpaper(u8, u8);
 
 // General box
 static void CreateInitBoxTask(u8);
@@ -1098,7 +1090,6 @@ static const struct StorageMessage sMessages[] =
     [MSG_CAME_BACK]            = {gText_PkmnCameBack,            MSG_VAR_MON_NAME_1},
     [MSG_WORRIED]              = {gText_WasItWorriedAboutYou,    MSG_VAR_NONE},
     [MSG_SURPRISE]             = {gText_FourEllipsesExclamation, MSG_VAR_NONE},
-    [MSG_PLEASE_REMOVE_MAIL]   = {gText_PleaseRemoveTheMail,     MSG_VAR_NONE},
     [MSG_IS_SELECTED2]         = {gText_PkmnIsSelected,          MSG_VAR_ITEM_NAME},
     [MSG_GIVE_TO_MON]          = {gText_GiveToAPkmn,             MSG_VAR_NONE},
     [MSG_PLACED_IN_BAG]        = {gText_PlacedItemInBag,         MSG_VAR_ITEM_NAME},
@@ -1106,7 +1097,6 @@ static const struct StorageMessage sMessages[] =
     [MSG_PUT_IN_BAG]           = {gText_PutItemInBag,            MSG_VAR_NONE},
     [MSG_ITEM_IS_HELD]         = {gText_ItemIsNowHeld,           MSG_VAR_ITEM_NAME},
     [MSG_CHANGED_TO_ITEM]      = {gText_ChangedToNewItem,        MSG_VAR_ITEM_NAME},
-    [MSG_CANT_STORE_MAIL]      = {gText_MailCantBeStored,        MSG_VAR_NONE},
 };
 
 static const struct WindowTemplate sYesNoWindowTemplate =
@@ -1738,10 +1728,29 @@ static s16 UNUSED StorageSystemGetNextMonIndex(struct BoxPokemon *box, s8 startI
     return -1;
 }
 
+// Newly exposed boxes have zero-filled metadata, not EOS-terminated strings.
+void InitExtraBoxLabels(void)
+{
+    u32 box;
+    for (box = PC_ORIGINAL_BOXES; box < TOTAL_BOXES_COUNT; ++box)
+    {
+        u8 *name = GetBoxNamePtr(box);
+        u32 i;
+        for (i = 0; i <= BOX_NAME_LENGTH && name[i] != EOS; ++i) {}
+        if (i > BOX_NAME_LENGTH)
+        {
+            u8 *dest = StringCopy(name, gText_Box);
+            ConvertIntToDecimalStringN(dest, box + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
+            SetBoxWallpaper(box, box % (MAX_DEFAULT_WALLPAPER + 1));
+        }
+    }
+}
+
 void ResetPokemonStorageSystem(void)
 {
     u16 boxId, boxPosition;
 
+    memset(gSaveBlockPcPtr, 0, sizeof(*gSaveBlockPcPtr));
     SetCurrentBox(0);
     for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
     {
@@ -1757,7 +1766,6 @@ void ResetPokemonStorageSystem(void)
     for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
         SetBoxWallpaper(boxId, boxId % (MAX_DEFAULT_WALLPAPER + 1));
 
-    ResetWaldaWallpaper();
 }
 
 
@@ -2270,7 +2278,6 @@ enum {
     MSTATE_SCROLL_BOX,
     MSTATE_WAIT_MSG,
     MSTATE_ERROR_LAST_PARTY_MON,
-    MSTATE_ERROR_HAS_MAIL,
     MSTATE_WAIT_ERROR_MSG,
     MSTATE_MULTIMOVE_RUN,
     MSTATE_MULTIMOVE_RUN_CANCEL,
@@ -2305,10 +2312,7 @@ static void Task_PokeStorageMain(u8 taskId)
         case INPUT_HIDE_PARTY:
             if (sStorage->boxOption == OPTION_MOVE_MONS)
             {
-                if (IsMonBeingMoved() && ItemIsMail(sStorage->displayMonItemId))
-                    sStorage->state = MSTATE_ERROR_HAS_MAIL;
-                else
-                    SetPokeStorageTask(Task_HidePartyPokemon);
+                SetPokeStorageTask(Task_HidePartyPokemon);
             }
             else if (sStorage->boxOption == OPTION_MOVE_ITEMS)
             {
@@ -2363,15 +2367,8 @@ static void Task_PokeStorageMain(u8 taskId)
         case INPUT_DEPOSIT:
             if (!IsRemovingLastPartyMon())
             {
-                if (ItemIsMail(sStorage->displayMonItemId))
-                {
-                    sStorage->state = MSTATE_ERROR_HAS_MAIL;
-                }
-                else
-                {
-                    PlaySE(SE_SELECT);
-                    SetPokeStorageTask(Task_DepositMenu);
-                }
+                PlaySE(SE_SELECT);
+                SetPokeStorageTask(Task_DepositMenu);
             }
             else
             {
@@ -2499,11 +2496,6 @@ static void Task_PokeStorageMain(u8 taskId)
     case MSTATE_ERROR_LAST_PARTY_MON:
         PlaySE(SE_FAILURE);
         PrintMessage(MSG_LAST_POKE);
-        sStorage->state = MSTATE_WAIT_ERROR_MSG;
-        break;
-    case MSTATE_ERROR_HAS_MAIL:
-        PlaySE(SE_FAILURE);
-        PrintMessage(MSG_PLEASE_REMOVE_MAIL);
         sStorage->state = MSTATE_WAIT_ERROR_MSG;
         break;
     case MSTATE_WAIT_ERROR_MSG:
@@ -2659,10 +2651,6 @@ static void Task_OnSelectedMon(u8 taskId)
             {
                 sStorage->state = 3;
             }
-            else if (ItemIsMail(sStorage->displayMonItemId))
-            {
-                sStorage->state = 4;
-            }
             else
             {
                 PlaySE(SE_SELECT);
@@ -2678,10 +2666,6 @@ static void Task_OnSelectedMon(u8 taskId)
             else if (sStorage->displayMonIsEgg)
             {
                 sStorage->state = 5; // Cannot release an Egg.
-            }
-            else if (ItemIsMail(sStorage->displayMonItemId))
-            {
-                sStorage->state = 4;
             }
             else
             {
@@ -2729,11 +2713,6 @@ static void Task_OnSelectedMon(u8 taskId)
     case 5:
         PlaySE(SE_FAILURE);
         PrintMessage(MSG_CANT_RELEASE_EGG);
-        sStorage->state = 6;
-        break;
-    case 4:
-        PlaySE(SE_FAILURE);
-        PrintMessage(MSG_PLEASE_REMOVE_MAIL);
         sStorage->state = 6;
         break;
     case 6:
@@ -3080,15 +3059,8 @@ static void Task_TakeItemForMoving(u8 taskId)
     switch (sStorage->state)
     {
     case 0:
-        if (!ItemIsMail(sStorage->displayMonItemId))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        else
-        {
-            SetPokeStorageTask(Task_PrintCantStoreMail);
-        }
+        ClearBottomWindow();
+        sStorage->state++;
         break;
     case 1:
         StartCursorAnim(CURSOR_ANIM_OPEN);
@@ -3203,15 +3175,8 @@ static void Task_SwitchSelectedItem(u8 taskId)
     switch (sStorage->state)
     {
     case 0:
-        if (!ItemIsMail(sStorage->displayMonItemId))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        else
-        {
-            SetPokeStorageTask(Task_PrintCantStoreMail);
-        }
+        ClearBottomWindow();
+        sStorage->state++;
         break;
     case 1:
         StartCursorAnim(CURSOR_ANIM_OPEN);
@@ -3361,32 +3326,6 @@ static void Task_HandleMovingMonFromParty(u8 taskId)
     }
 }
 
-static void Task_PrintCantStoreMail(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        PrintMessage(MSG_CANT_STORE_MAIL);
-        sStorage->state++;
-        break;
-    case 1:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            sStorage->state++;
-        break;
-    case 2:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        break;
-    case 3:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    }
-}
-
 // Handle options menu that shows when the box title bar is selected
 static void Task_HandleBoxOptions(u8 taskId)
 {
@@ -3459,14 +3398,6 @@ static void Task_HandleWallpapers(u8 taskId)
             RemoveMenu();
             sStorage->wallpaperSetId -= MENU_WALLPAPER_SETS_START;
             sStorage->state++;
-            break;
-        case MENU_FRIENDS:
-            // New wallpaper from Walda.
-            PlaySE(SE_SELECT);
-            sStorage->wallpaperId = WALLPAPER_FRIENDS;
-            RemoveMenu();
-            ClearBottomWindow();
-            sStorage->state = 6;
             break;
         }
         break;
@@ -3813,7 +3744,7 @@ static void GiveChosenBagItem(void)
         else
         {
             SetCurrentBoxMonData(pos, MON_DATA_HELD_ITEM, &itemId);
-            SetMonFormPSS(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][pos]);
+            SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][pos]);
         }
 
         RemoveBagItem(itemId, 1);
@@ -4365,8 +4296,6 @@ static void AddWallpaperSetsMenu(void)
     SetMenuText(MENU_SCENERY_2);
     SetMenuText(MENU_SCENERY_3);
     SetMenuText(MENU_ETCETERA);
-    if (IsWaldaWallpaperUnlocked())
-        SetMenuText(MENU_FRIENDS);
     AddMenu();
 }
 
@@ -5425,8 +5354,7 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
 {
     u8 wallpaperId;
     const struct Wallpaper *wallpaper;
-    void *iconGfx;
-    u32 tilesSize, iconSize;
+    u32 tilesSize;
 
     sStorage->wallpaperLoadState = 0;
     sStorage->wallpaperLoadBoxId = boxId;
@@ -5438,41 +5366,17 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
     }
 
     wallpaperId = GetBoxWallpaper(sStorage->wallpaperLoadBoxId);
-    if (wallpaperId != WALLPAPER_FRIENDS)
-    {
-        wallpaper = &sWallpapers[wallpaperId];
-        LZ77UnCompWram(wallpaper->tilemap, sStorage->wallpaperTilemap);
-        DrawWallpaper(sStorage->wallpaperTilemap, sStorage->wallpaperLoadDir, sStorage->wallpaperOffset);
+    wallpaper = &sWallpapers[wallpaperId];
+    LZ77UnCompWram(wallpaper->tilemap, sStorage->wallpaperTilemap);
+    DrawWallpaper(sStorage->wallpaperTilemap, sStorage->wallpaperLoadDir, sStorage->wallpaperOffset);
 
-        if (sStorage->wallpaperLoadDir != 0)
-            LoadPalette(wallpaper->palettes, BG_PLTT_ID(4) + BG_PLTT_ID(sStorage->wallpaperOffset * 2), 2 * PLTT_SIZE_4BPP);
-        else
-            CpuCopy16(wallpaper->palettes, &gPlttBufferUnfaded[BG_PLTT_ID(4) + BG_PLTT_ID(sStorage->wallpaperOffset * 2)], 2 * PLTT_SIZE_4BPP);
-
-        sStorage->wallpaperTiles = malloc_and_decompress(wallpaper->tiles, &tilesSize);
-        LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset << 8);
-    }
+    if (sStorage->wallpaperLoadDir != 0)
+        LoadPalette(wallpaper->palettes, BG_PLTT_ID(4) + BG_PLTT_ID(sStorage->wallpaperOffset * 2), 2 * PLTT_SIZE_4BPP);
     else
-    {
-        wallpaper = &sWaldaWallpapers[GetWaldaWallpaperPatternId()];
-        LZ77UnCompWram(wallpaper->tilemap, sStorage->wallpaperTilemap);
-        DrawWallpaper(sStorage->wallpaperTilemap, sStorage->wallpaperLoadDir, sStorage->wallpaperOffset);
+        CpuCopy16(wallpaper->palettes, &gPlttBufferUnfaded[BG_PLTT_ID(4) + BG_PLTT_ID(sStorage->wallpaperOffset * 2)], 2 * PLTT_SIZE_4BPP);
 
-        CpuCopy16(wallpaper->palettes, sStorage->wallpaperTilemap, 0x40);
-        CpuCopy16(GetWaldaWallpaperColorsPtr(), &sStorage->wallpaperTilemap[1], 4);
-        CpuCopy16(GetWaldaWallpaperColorsPtr(), &sStorage->wallpaperTilemap[17], 4);
-
-        if (sStorage->wallpaperLoadDir != 0)
-            LoadPalette(sStorage->wallpaperTilemap, BG_PLTT_ID(4) + BG_PLTT_ID(sStorage->wallpaperOffset * 2), 2 * PLTT_SIZE_4BPP);
-        else
-            CpuCopy16(sStorage->wallpaperTilemap, &gPlttBufferUnfaded[BG_PLTT_ID(4) + BG_PLTT_ID(sStorage->wallpaperOffset * 2)], 2 * PLTT_SIZE_4BPP);
-
-        sStorage->wallpaperTiles = malloc_and_decompress(wallpaper->tiles, &tilesSize);
-        iconGfx = malloc_and_decompress(sWaldaWallpaperIcons[GetWaldaWallpaperIconId()], &iconSize);
-        CpuCopy32(iconGfx, sStorage->wallpaperTiles + 0x800, iconSize);
-        Free(iconGfx);
-        LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset << 8);
-    }
+    sStorage->wallpaperTiles = malloc_and_decompress(wallpaper->tiles, &tilesSize);
+    LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset << 8);
 
     CopyBgTilemapBufferToVram(2);
 }
@@ -6574,8 +6478,8 @@ static void GetRestrictedReleaseMoves(u16 *moves)
     //for (i = 0; i < ARRAY_COUNT(sRestrictedReleaseMoves); i++)
     //{
     //    if (sRestrictedReleaseMoves[i].mapGroup == MAP_GROUPS_COUNT
-    //    || (sRestrictedReleaseMoves[i].mapGroup == gSaveBlock1Ptr->location.mapGroup
-    //     && sRestrictedReleaseMoves[i].mapNum == gSaveBlock1Ptr->location.mapNum))
+    //    || (sRestrictedReleaseMoves[i].mapGroup == gSaveBlockWorldPtr->location.mapGroup
+    //     && sRestrictedReleaseMoves[i].mapNum == gSaveBlockWorldPtr->location.mapNum))
     //    {
     //        *moves = sRestrictedReleaseMoves[i].move;
     //        moves++;
@@ -6847,6 +6751,8 @@ s16 CompactEnemyPartySlots(void)
 
 static void SetMonMarkings(u8 markings)
 {
+    // The cursor can be carrying a mon over a different occupied slot.
+    // Update the carried copy until the destination is committed.
     sStorage->displayMonMarkings = markings;
     if (sIsMonBeingMoved)
     {
@@ -7008,7 +6914,7 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             sStorage->displayMonLevel = GetLevelFromBoxMonExp(boxMon);
             sStorage->displayMonMarkings = GetBoxMonData(boxMon, MON_DATA_MARKINGS, NULL);
             sStorage->displayMonPersonality = GetBoxMonData(boxMon, MON_DATA_PERSONALITY, NULL);
-            sStorage->displayMonPalette = GetMonSpritePalFromSpecies(sStorage->displayMonSpecies, sStorage->displayMonGender, sStorage->displayMonIsShiny);
+            sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, sStorage->displayMonSpecies, sStorage->displayMonGender, sStorage->displayMonIsShiny);
             gender = GetBoxMonGender(boxMon);
             sStorage->displayMonItemId = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
         }
@@ -7231,7 +7137,7 @@ static u8 InBoxInput_Normal(void)
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
 
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7400,7 +7306,7 @@ static u8 InBoxInput_MovingMultiple(void)
     }
     else
     {
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7568,7 +7474,7 @@ static u8 HandleInput_OnBox(void)
         if (JOY_HELD(DPAD_RIGHT))
             return INPUT_SCROLL_RIGHT;
 
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7793,11 +7699,8 @@ static bool8 SetMenuTexts_Item(void)
         }
         else
         {
-            if (!ItemIsMail(sStorage->displayMonItemId))
-            {
-                SetMenuText(MENU_TAKE);
-                SetMenuText(MENU_BAG);
-            }
+            SetMenuText(MENU_TAKE);
+            SetMenuText(MENU_BAG);
             SetMenuText(MENU_INFO);
         }
     }
@@ -7812,9 +7715,6 @@ static bool8 SetMenuTexts_Item(void)
         }
         else
         {
-            if (ItemIsMail(sStorage->displayMonItemId) == TRUE)
-                return FALSE;
-
             SetMenuText(MENU_SWITCH);
         }
     }
@@ -8059,7 +7959,6 @@ static const u8 *const sMenuTexts[] =
     [MENU_SCENERY_2]  = gPCText_Scenery2,
     [MENU_SCENERY_3]  = gPCText_Scenery3,
     [MENU_ETCETERA]   = gPCText_Etcetera,
-    [MENU_FRIENDS]    = gPCText_Friends,
     [MENU_FOREST]     = gPCText_Forest,
     [MENU_CITY]       = gPCText_City,
     [MENU_DESERT]     = gPCText_Desert,
@@ -8929,7 +8828,7 @@ static void TakeItemFromMon(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
     }
     else
     {
@@ -8971,7 +8870,7 @@ static void SwapItemsWithMon(u8 cursorArea, u8 cursorPos)
         itemId = GetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM);
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         sStorage->movingItemId = itemId;
-        SetMonFormPSS(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
     }
     else
     {
@@ -9001,7 +8900,7 @@ static void GiveItemToMon(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_NORMAL);
-        SetMonFormPSS(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
     }
     else
     {
@@ -9028,7 +8927,7 @@ static void MoveItemFromMonToBag(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
     }
     else
     {
@@ -9506,34 +9405,21 @@ static void SpriteCB_ItemIcon_HideParty(struct Sprite *sprite)
 //------------------------------------------------------------------------------
 
 
-// Leftover from FRLG
-static void UNUSED BackupPokemonStorage(void/*struct PokemonStorage * dest*/)
-{
-    //*dest = *gPokemonStoragePtr;
-}
-
-// Leftover from FRLG
-static void UNUSED RestorePokemonStorage(void/*struct PokemonStorage * src*/)
-{
-    //*gPokemonStoragePtr = *src;
-}
-
-// Functions here are general utility functions.
 u8 StorageGetCurrentBox(void)
 {
-    return gPokemonStoragePtr->currentBox;
+    return gSaveBlockPcPtr->currentBox;
 }
 
 static void SetCurrentBox(u8 boxId)
 {
     if (boxId < TOTAL_BOXES_COUNT)
-        gPokemonStoragePtr->currentBox = boxId;
+        gSaveBlockPcPtr->currentBox = boxId;
 }
 
 u32 GetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        return GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], request, NULL);
+        return GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], request, NULL);
     else
         return 0;
 }
@@ -9541,23 +9427,23 @@ u32 GetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request)
 void SetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, const void *value)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        SetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], request, value);
+        SetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], request, value);
 }
 
 u32 GetCurrentBoxMonData(u8 boxPosition, s32 request)
 {
-    return GetBoxMonDataAt(gPokemonStoragePtr->currentBox, boxPosition, request);
+    return GetBoxMonDataAt(gSaveBlockPcPtr->currentBox, boxPosition, request);
 }
 
 void SetCurrentBoxMonData(u8 boxPosition, s32 request, const void *value)
 {
-    SetBoxMonDataAt(gPokemonStoragePtr->currentBox, boxPosition, request, value);
+    SetBoxMonDataAt(gSaveBlockPcPtr->currentBox, boxPosition, request, value);
 }
 
 void GetBoxMonNickAt(u8 boxId, u8 boxPosition, u8 *dst)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_NICKNAME, dst);
+        GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_NICKNAME, dst);
     else
         *dst = EOS;
 }
@@ -9566,8 +9452,8 @@ u32 GetBoxMonLevelAt(u8 boxId, u8 boxPosition)
 {
     u32 lvl;
 
-    if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT && GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
-        lvl = GetLevelFromBoxMonExp(&gPokemonStoragePtr->boxes[boxId][boxPosition]);
+    if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT && GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
+        lvl = GetLevelFromBoxMonExp(&gSaveBlockPcPtr->boxes[boxId][boxPosition]);
 #ifdef BUGFIX
     else
 #endif
@@ -9579,13 +9465,13 @@ u32 GetBoxMonLevelAt(u8 boxId, u8 boxPosition)
 void SetBoxMonNickAt(u8 boxId, u8 boxPosition, const u8 *nick)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        SetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_NICKNAME, nick);
+        SetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_NICKNAME, nick);
 }
 
 u32 GetAndCopyBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, void *dst)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        return GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], request, dst);
+        return GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], request, dst);
     else
         return 0;
 }
@@ -9593,20 +9479,20 @@ u32 GetAndCopyBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, void *dst)
 void SetBoxMonAt(u8 boxId, u8 boxPosition, struct BoxPokemon *src)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        gPokemonStoragePtr->boxes[boxId][boxPosition] = *src;
+        gSaveBlockPcPtr->boxes[boxId][boxPosition] = *src;
 }
 
 void CopyBoxMonAt(u8 boxId, u8 boxPosition, struct BoxPokemon *dst)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        *dst = gPokemonStoragePtr->boxes[boxId][boxPosition];
+        *dst = gSaveBlockPcPtr->boxes[boxId][boxPosition];
 }
 
 void CreateBoxMonAt(u8 boxId, u8 boxPosition, u16 species, u8 level, u8 fixedIV, u8 hasFixedPersonality, u32 personality, u8 otIDType, u32 otID)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
     {
-        CreateBoxMon(&gPokemonStoragePtr->boxes[boxId][boxPosition],
+        CreateBoxMon(&gSaveBlockPcPtr->boxes[boxId][boxPosition],
                      species,
                      level,
                      fixedIV,
@@ -9618,19 +9504,19 @@ void CreateBoxMonAt(u8 boxId, u8 boxPosition, u16 species, u8 level, u8 fixedIV,
 void ZeroBoxMonAt(u8 boxId, u8 boxPosition)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        ZeroBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition]);
+        ZeroBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition]);
 }
 
 void BoxMonAtToMon(u8 boxId, u8 boxPosition, struct Pokemon *dst)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        BoxMonToMon(&gPokemonStoragePtr->boxes[boxId][boxPosition], dst);
+        BoxMonToMon(&gSaveBlockPcPtr->boxes[boxId][boxPosition], dst);
 }
 
 struct BoxPokemon *GetBoxedMonPtr(u8 boxId, u8 boxPosition)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        return &gPokemonStoragePtr->boxes[boxId][boxPosition];
+        return &gSaveBlockPcPtr->boxes[boxId][boxPosition];
     else
         return NULL;
 }
@@ -9638,23 +9524,32 @@ struct BoxPokemon *GetBoxedMonPtr(u8 boxId, u8 boxPosition)
 u8 *GetBoxNamePtr(u8 boxId)
 {
     if (boxId < TOTAL_BOXES_COUNT)
-        return gPokemonStoragePtr->boxNames[boxId];
+        return boxId < PC_ORIGINAL_BOXES ? gSaveBlockPcPtr->boxNames[boxId] : gSaveBlockPcPtr->extraNames[boxId - PC_ORIGINAL_BOXES];
     else
         return NULL;
 }
 
-static u8 GetBoxWallpaper(u8 boxId)
+u8 GetBoxWallpaper(u8 boxId)
 {
     if (boxId < TOTAL_BOXES_COUNT)
-        return gPokemonStoragePtr->boxWallpapers[boxId];
+    {
+        // Every caller, including the box-title palette lookup, needs a valid index.
+        u8 id = boxId < PC_ORIGINAL_BOXES ? gSaveBlockPcPtr->boxWallpapers[boxId] : gSaveBlockPcPtr->extraWallpapers[boxId - PC_ORIGINAL_BOXES];
+        return id < WALLPAPER_COUNT ? id : WALLPAPER_FOREST;
+    }
     else
         return 0;
 }
 
-static void SetBoxWallpaper(u8 boxId, u8 wallpaperId)
+void SetBoxWallpaper(u8 boxId, u8 wallpaperId)
 {
     if (boxId < TOTAL_BOXES_COUNT && wallpaperId < WALLPAPER_COUNT)
-        gPokemonStoragePtr->boxWallpapers[boxId] = wallpaperId;
+    {
+        if (boxId < PC_ORIGINAL_BOXES)
+            gSaveBlockPcPtr->boxWallpapers[boxId] = wallpaperId;
+        else
+            gSaveBlockPcPtr->extraWallpapers[boxId - PC_ORIGINAL_BOXES] = wallpaperId;
+    }
 }
 
 // For moving to the next Pokémon while viewing the summary screen
@@ -9695,7 +9590,7 @@ bool8 CheckFreePokemonStorageSpace(void)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (!GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL))
+            if (!GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL))
                 return TRUE;
         }
     }
@@ -9707,8 +9602,8 @@ bool32 CheckBoxMonSanityAt(u32 boxId, u32 boxPosition)
 {
     if (boxId < TOTAL_BOXES_COUNT
         && boxPosition < IN_BOX_COUNT
-        && GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL)
-        && !GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_IS_EGG, NULL))
+        && GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL)
+        && !GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_IS_EGG, NULL))
         return TRUE;
     else
         return FALSE;
@@ -9723,8 +9618,8 @@ u32 CountStorageNonEggMons(void)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
-                && !GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL))
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
+                && !GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL))
                 count++;
         }
     }
@@ -9741,8 +9636,8 @@ u32 CountAllStorageMons(void)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
-                || GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL))
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
+                || GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL))
                 count++;
         }
     }
@@ -9759,9 +9654,9 @@ bool32 AnyStorageMonWithMove(u16 moveId)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
-                && !GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL)
-                && GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_KNOWN_MOVES, (u8 *)moves))
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
+                && !GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL)
+                && GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_KNOWN_MOVES, (u8 *)moves))
                 return TRUE;
         }
     }
@@ -9777,9 +9672,9 @@ bool8 AnyStorageMonOfSpecies(u16 species)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
-                && !GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL)
-                && GetBoxMonData(&gPokemonStoragePtr->boxes[i][j], MON_DATA_SPECIES, NULL) == species)
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
+                && !GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL)
+                && GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SPECIES, NULL) == species)
                 return TRUE;
         }
     }
@@ -9803,81 +9698,6 @@ bool8 AnyPlayerPartyMonOfSpecies(u16 species)
 }
 
 
-//------------------------------------------------------------------------------
-//  SECTION: Walda
-//------------------------------------------------------------------------------
-
-
-void ResetWaldaWallpaper(void)
-{
-    gSaveBlock1Ptr->waldaPhrase.iconId = 0;
-    gSaveBlock1Ptr->waldaPhrase.patternId = 0;
-    gSaveBlock1Ptr->waldaPhrase.patternUnlocked = FALSE;
-    gSaveBlock1Ptr->waldaPhrase.colors[0] = RGB(21, 25, 30);
-    gSaveBlock1Ptr->waldaPhrase.colors[1] = RGB(6, 12, 24);
-    gSaveBlock1Ptr->waldaPhrase.text[0] = EOS;
-}
-
-void SetWaldaWallpaperLockedOrUnlocked(bool32 unlocked)
-{
-    gSaveBlock1Ptr->waldaPhrase.patternUnlocked = unlocked;
-}
-
-bool32 IsWaldaWallpaperUnlocked(void)
-{
-    return gSaveBlock1Ptr->waldaPhrase.patternUnlocked;
-}
-
-u32 GetWaldaWallpaperPatternId(void)
-{
-    return gSaveBlock1Ptr->waldaPhrase.patternId;
-}
-
-void SetWaldaWallpaperPatternId(u8 id)
-{
-    if (id < ARRAY_COUNT(sWaldaWallpapers))
-        gSaveBlock1Ptr->waldaPhrase.patternId = id;
-}
-
-u32 GetWaldaWallpaperIconId(void)
-{
-    return gSaveBlock1Ptr->waldaPhrase.iconId;
-}
-
-void SetWaldaWallpaperIconId(u8 id)
-{
-    if (id < ARRAY_COUNT(sWaldaWallpaperIcons))
-        gSaveBlock1Ptr->waldaPhrase.iconId = id;
-}
-
-u16 *GetWaldaWallpaperColorsPtr(void)
-{
-    return gSaveBlock1Ptr->waldaPhrase.colors;
-}
-
-void SetWaldaWallpaperColors(u16 color1, u16 color2)
-{
-    gSaveBlock1Ptr->waldaPhrase.colors[0] = color1;
-    gSaveBlock1Ptr->waldaPhrase.colors[1] = color2;
-}
-
-u8 *GetWaldaPhrasePtr(void)
-{
-    return gSaveBlock1Ptr->waldaPhrase.text;
-}
-
-void SetWaldaPhrase(const u8 *src)
-{
-    StringCopy(gSaveBlock1Ptr->waldaPhrase.text, src);
-}
-
-bool32 IsWaldaPhraseEmpty(void)
-{
-    return (gSaveBlock1Ptr->waldaPhrase.text[0] == EOS);
-}
-
-
-//------------------------------------------------------------------------------
 //  SECTION: TilemapUtil
 //
 //  Handles 3 particular tilemaps in a somewhat unusual way.
@@ -10217,7 +10037,7 @@ void UpdateSpeciesSpritePSS(struct BoxPokemon *boxMon)
 
     // Update front sprite
     sStorage->displayMonSpecies = species;
-    sStorage->displayMonPalette = GetMonSpritePalFromSpecies(species, gender, isShiny);
+    sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, species, gender, isShiny);
     if (!sJustOpenedBag)
     {
         LoadDisplayMonGfx(species, pid, gender);

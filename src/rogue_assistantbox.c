@@ -305,8 +305,8 @@ void CB2_ShowAssitantBoxView(void)
     while (FreeTempTileDataBuffersIfPossible())
         ;
     LZDecompressWram(sAssitantBoxTilemap, sAssitantBoxTilemapPtr);
-    LoadBgTiles(0, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
-    LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, BG_PLTT_ID(BG_PAL_ID_WINDOW_FRAMES), PLTT_SIZE_4BPP);
+    LoadBgTiles(0, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
+    LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, BG_PLTT_ID(BG_PAL_ID_WINDOW_FRAMES), PLTT_SIZE_4BPP);
     CopyBgTilemapBufferToVram(1);
 
     DisplayAssitantLoadingText();

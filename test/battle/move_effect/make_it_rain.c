@@ -1,9 +1,11 @@
 #include "global.h"
+#include "battle_scripts.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
 {
-    ASSUME(gBattleMoves[MOVE_MAKE_IT_RAIN].effect == EFFECT_MAKE_IT_RAIN);
+    ASSUME(gBattleMoves[MOVE_MAKE_IT_RAIN].effect == EFFECT_PAY_DAY);
+    ASSUME(gBattleMoves[MOVE_MAKE_IT_RAIN].argument2 == BattleScript_EffectMakeItRain);
 }
 
 SINGLE_BATTLE_TEST("Make It Rain lowers special attack by one stage")
@@ -36,7 +38,7 @@ SINGLE_BATTLE_TEST("Make It Rain lowers special attack by one stage")
 DOUBLE_BATTLE_TEST("Make It Rain lowers special attack by one stage if it hits both targets")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET)
+        PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -45,8 +47,9 @@ DOUBLE_BATTLE_TEST("Make It Rain lowers special attack by one stage if it hits b
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_MAKE_IT_RAIN, playerLeft);
         HP_BAR(opponentLeft);
+        // Pay Day scatters coins per target. The self-drop is once per move.
+        MESSAGE("Coins scattered everywhere!");
         NONE_OF {
-            MESSAGE("Coins scattered everywhere!");
             ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, playerLeft);
             MESSAGE("Wobbuffet's Sp. Atk fell!");
         }
@@ -54,5 +57,7 @@ DOUBLE_BATTLE_TEST("Make It Rain lowers special attack by one stage if it hits b
         MESSAGE("Coins scattered everywhere!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, playerLeft);
         MESSAGE("Wobbuffet's Sp. Atk fell!");
+    } THEN {
+        EXPECT_EQ(playerLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
     }
 }

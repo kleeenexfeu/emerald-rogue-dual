@@ -13,7 +13,7 @@
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "script.h"
-#include "secret_base.h"
+#include "fldeff_misc.h"
 #include "sound.h"
 #include "task.h"
 #include "constants/field_tasks.h"
@@ -31,7 +31,7 @@
  *      . PacifidlogBridgePerStepCallback: Submerges Pacifidlog log bridges that the player steps on.
  *      . SootopolisGymIcePerStepCallback: Cracks/breaks ice in Sootopolis Gym that the player steps on.
  *      . EndTruckSequence: Sets the moving truck boxes to their final position when the truck sequence ends.
- *      . SecretBasePerStepCallback: Records the decorations in a friend's secret base that the player steps on.
+ *      . HomePerStepCallback: Animates interactive decorations in the Rogue home.
  *      . CrackedFloorPerStepCallback: Breaks cracked floors that the player steps on.
  *
  *  NOTE: "PerStep" is perhaps misleading. One function in sPerStepCallbacks is called
@@ -40,6 +40,33 @@
  *        the table check if the player has moved from their previous position before
  *        doing anything else.
  */
+
+// The house shares Emerald's decoration tiles. Trigger each effect only once
+// per step, without writing any visitor statistics into the save.
+static void HomePerStepCallback(u8 taskId)
+{
+    s16 *state = gTasks[taskId].data;
+    s16 x, y;
+    u8 behavior;
+
+    PlayerGetDestCoords(&x, &y);
+    if (!state[1] || x != state[2] || y != state[3])
+    {
+        state[2] = x;
+        state[3] = y;
+        if (!state[1])
+        {
+            state[1] = TRUE;
+            return;
+        }
+
+        behavior = MapGridGetMetatileBehaviorAt(x, y);
+        if (MetatileBehavior_IsSecretBaseBalloon(behavior))
+            PopSecretBaseBalloon(MapGridGetMetatileIdAt(x, y), x, y);
+        else if (MetatileBehavior_IsSecretBaseBreakableDoor(behavior))
+            ShatterSecretBaseBreakableDoor(x, y);
+    }
+}
 
 struct PacifidlogMetatileOffsets
 {
@@ -64,7 +91,7 @@ static const TaskFunc sPerStepCallbacks[] =
     [STEP_CB_PACIFIDLOG_BRIDGE] = PacifidlogBridgePerStepCallback,
     [STEP_CB_SOOTOPOLIS_ICE]    = SootopolisGymIcePerStepCallback,
     [STEP_CB_TRUCK]             = EndTruckSequence,
-    [STEP_CB_SECRET_BASE]       = SecretBasePerStepCallback,
+    [STEP_CB_ROGUE_HOME]        = HomePerStepCallback,
     [STEP_CB_CRACKED_FLOOR]     = CrackedFloorPerStepCallback
 };
 
@@ -890,7 +917,7 @@ static void Task_MuddySlope(u8 taskId)
     u16 mapId;
     s16 *data = gTasks[taskId].data;
     PlayerGetDestCoords(&x, &y);
-    mapId = (gSaveBlock1Ptr->location.mapGroup << 8) | gSaveBlock1Ptr->location.mapNum;
+    mapId = (gSaveBlockWorldPtr->location.mapGroup << 8) | gSaveBlockWorldPtr->location.mapNum;
     switch (tState)
     {
     case 0:

@@ -1,11 +1,13 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_ai_util.h"
+#include "battle_z_move.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "characters.h"
 #include "fieldmap.h"
 #include "item_menu.h"
+#include "innate.h"
 #include "main.h"
 #include "malloc.h"
 #include "random.h"
@@ -230,7 +232,7 @@ static void SetImplicitSpeeds(void)
             if (!(hasSpeeds & (1 << i))
              && !(DATA.slowerThan[B_SIDE_PLAYER][i] & ~hasSpeeds))
             {
-                SetMonData(&DATA.recordedBattle.playerParty[i], MON_DATA_SPEED, &speed);
+                DATA.forcedStats[B_SIDE_PLAYER][i][STAT_SPEED] = speed;
                 speed--;
                 hasSpeeds |= 1 << i;
                 madeProgress = TRUE;
@@ -241,7 +243,7 @@ static void SetImplicitSpeeds(void)
             if (!(hasSpeeds & ((1 << 6) << i))
              && !(DATA.slowerThan[B_SIDE_OPPONENT][i] & ~hasSpeeds))
             {
-                SetMonData(&DATA.recordedBattle.opponentParty[i], MON_DATA_SPEED, &speed);
+                DATA.forcedStats[B_SIDE_OPPONENT][i][STAT_SPEED] = speed;
                 speed--;
                 hasSpeeds |= (1 << 6) << i;
                 madeProgress = TRUE;
@@ -331,7 +333,7 @@ static void BattleTest_Run(void *data)
     if (DATA.hasExplicitSpeeds)
     {
         if (DATA.explicitSpeeds[B_SIDE_PLAYER] != (1 << DATA.playerPartySize) - 1
-         && DATA.explicitSpeeds[B_SIDE_OPPONENT] != (1 << DATA.opponentPartySize) - 1)
+         || DATA.explicitSpeeds[B_SIDE_OPPONENT] != (1 << DATA.opponentPartySize) - 1)
         {
             Test_ExitWithResult(TEST_RESULT_INVALID, "Speed required for all PLAYERs and OPPONENTs");
         }
@@ -473,6 +475,8 @@ u32 RandomWeightedArray(enum RandomTag tag, u32 sum, u32 n, const u8 *weights)
     {
     case RNG_ACCURACY:
         ASSUME(n == 2);
+        if (turn && turn->missAfterFirst && gSpecialStatuses[gBattlerAttacker].multiHitOn)
+            return FALSE;
         if (turn && turn->hit)
             return turn->hit - 1;
         else
@@ -781,6 +785,15 @@ static u32 CountAiExpectMoves(struct ExpectedAIAction *expectedAction, u32 battl
 
 void TestRunner_Battle_CheckChosenMove(u32 battlerId, u32 moveId, u32 target)
 {
+    // Recorded battles bypass the move menu. Use its real viability check
+    // and queue the Z-Move before priority is evaluated.
+    if (gBattleResults.battleTurnCounter < MAX_TURNS
+        && DATA.battleRecordTurns[gBattleResults.battleTurnCounter][battlerId].zMove)
+    {
+        if (!IsViableZMove(battlerId, moveId))
+            Test_ExitWithResult(TEST_RESULT_INVALID, "Unable to queue Z-Move for %S", gMoveNames[moveId]);
+        QueueZMove(battlerId, moveId);
+    }
     const char *filename = gTestRunnerState.test->filename;
     u32 id = DATA.aiActionsPlayed[battlerId];
     struct ExpectedAIAction *expectedAction = &DATA.expectedAiActions[battlerId][id];
@@ -1558,12 +1571,13 @@ void ClosePokemon(u32 sourceLine)
         }
     }
     UpdateMonPersonality(&DATA.currentMon->box, GenerateNature(DATA.nature, 0));
+    SetMonData(DATA.currentMon, MON_DATA_NATURE, &DATA.nature);
     DATA.currentMon = NULL;
 }
 
 void Gender_(u32 sourceLine, u32 gender)
 {
-    u8 flag = (gender == MON_MALE) ? 1 : 0;
+    u8 flag = (gender == MON_FEMALE);
     const struct SpeciesInfo *info;
     INVALID_IF(!DATA.currentMon, "Gender outside of PLAYER/OPPONENT");
     info = &gSpeciesInfo[GetMonData(DATA.currentMon, MON_DATA_SPECIES, NULL)];
@@ -1614,6 +1628,34 @@ void Ability_(u32 sourceLine, u32 ability)
     }
 }
 
+void Innate_(u32 sourceLine, u32 ability)
+{
+    INVALID_IF(!DATA.currentMon, "Innate outside of PLAYER/OPPONENT");
+    INVALID_IF(!ability || ability >= ABILITIES_COUNT || ResolveInnateId(ability) != ability, "Illegal innate: %d", ability);
+    DATA.currentMon->box.traits.innate = ability;
+    DATA.currentMon->box.traits.customInnate = TRUE;
+    DATA.currentMon->box.innateActive = TRUE;
+}
+
+// Fixtures are copied from the recording into the live parties before each
+// trial. Do not change the v8 storage format to hold test-only stats.
+u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat)
+{
+    u32 i;
+    if (!gTestRunnerState.test || gTestRunnerState.test->runner != &gBattleTestRunner)
+        return 0;
+    for (i = 0; i < PARTY_SIZE; ++i)
+    {
+        if (mon == &DATA.recordedBattle.playerParty[i]
+            || (mon == &gPlayerParty[i] && mon->box.species == DATA.recordedBattle.playerParty[i].box.species))
+            return DATA.forcedStats[B_SIDE_PLAYER][i][stat];
+        if (mon == &DATA.recordedBattle.opponentParty[i]
+            || (mon == &gEnemyParty[i] && mon->box.species == DATA.recordedBattle.opponentParty[i].box.species))
+            return DATA.forcedStats[B_SIDE_OPPONENT][i][stat];
+    }
+    return 0;
+}
+
 void Level_(u32 sourceLine, u32 level)
 {
     // TODO: Preserve any explicitly-set stats.
@@ -1645,35 +1687,35 @@ void Attack_(u32 sourceLine, u32 attack)
 {
     INVALID_IF(!DATA.currentMon, "Attack outside of PLAYER/OPPONENT");
     INVALID_IF(attack == 0, "Illegal attack: %d", attack);
-    SetMonData(DATA.currentMon, MON_DATA_ATK, &attack);
+    DATA.forcedStats[DATA.currentSide][DATA.currentPartyIndex][STAT_ATK] = attack;
 }
 
 void Defense_(u32 sourceLine, u32 defense)
 {
     INVALID_IF(!DATA.currentMon, "Defense outside of PLAYER/OPPONENT");
     INVALID_IF(defense == 0, "Illegal defense: %d", defense);
-    SetMonData(DATA.currentMon, MON_DATA_DEF, &defense);
+    DATA.forcedStats[DATA.currentSide][DATA.currentPartyIndex][STAT_DEF] = defense;
 }
 
 void SpAttack_(u32 sourceLine, u32 spAttack)
 {
     INVALID_IF(!DATA.currentMon, "SpAttack outside of PLAYER/OPPONENT");
     INVALID_IF(spAttack == 0, "Illegal special attack: %d", spAttack);
-    SetMonData(DATA.currentMon, MON_DATA_SPATK, &spAttack);
+    DATA.forcedStats[DATA.currentSide][DATA.currentPartyIndex][STAT_SPATK] = spAttack;
 }
 
 void SpDefense_(u32 sourceLine, u32 spDefense)
 {
     INVALID_IF(!DATA.currentMon, "SpDefense outside of PLAYER/OPPONENT");
     INVALID_IF(spDefense == 0, "Illegal special defense: %d", spDefense);
-    SetMonData(DATA.currentMon, MON_DATA_SPDEF, &spDefense);
+    DATA.forcedStats[DATA.currentSide][DATA.currentPartyIndex][STAT_SPDEF] = spDefense;
 }
 
 void Speed_(u32 sourceLine, u32 speed)
 {
     INVALID_IF(!DATA.currentMon, "Speed outside of PLAYER/OPPONENT");
     INVALID_IF(speed == 0, "Illegal speed: %d", speed);
-    SetMonData(DATA.currentMon, MON_DATA_SPEED, &speed);
+    DATA.forcedStats[DATA.currentSide][DATA.currentPartyIndex][STAT_SPEED] = speed;
     DATA.hasExplicitSpeeds = TRUE;
     DATA.explicitSpeeds[DATA.currentSide] |= 1 << DATA.currentPartyIndex;
 }
@@ -1728,10 +1770,11 @@ void Status1_(u32 sourceLine, u32 status1)
     SetMonData(DATA.currentMon, MON_DATA_STATUS, &status1);
 }
 
-void OTName_(u32 sourceLine, const u8 *otName)
+void Traded_(u32 sourceLine)
 {
+    u32 foreignId = IsOtherTrainer(1) ? 1 : 2;
     INVALID_IF(!DATA.currentMon, "Traded outside of PLAYER/OPPONENT");
-    SetMonData(DATA.currentMon, MON_DATA_OT_NAME, &otName);
+    SetMonData(DATA.currentMon, MON_DATA_OT_ID, &foreignId);
 }
 
 void TeraType_(u32 sourceLine, u32 teraType)
@@ -1984,7 +2027,7 @@ void MoveGetIdAndSlot(s32 battlerId, struct MoveContext *ctx, u32 *moveId, u32 *
             {
                 INVALID_IF(DATA.explicitMoves[battlerId & BIT_SIDE] & (1 << DATA.currentMonIndexes[battlerId]), "Missing explicit %S", gMoveNames[ctx->move]);
                 SetMonData(mon, MON_DATA_MOVE1 + i, &ctx->move);
-                SetMonData(DATA.currentMon, MON_DATA_PP1 + i, &gBattleMoves[ctx->move].pp);
+                SetMonData(mon, MON_DATA_PP1 + i, &gBattleMoves[ctx->move].pp);
                 *moveSlot = i;
                 *moveId = ctx->move;
                 break;
@@ -2028,6 +2071,9 @@ void Move(u32 sourceLine, struct BattlePokemon *battler, struct MoveContext ctx)
     MoveGetIdAndSlot(battlerId, &ctx, &moveId, &moveSlot, sourceLine);
     target = MoveGetTarget(battlerId, moveId, &ctx, sourceLine);
 
+    DATA.battleRecordTurns[DATA.turns][battlerId].missAfterFirst = ctx.missAfterFirst;
+    DATA.battleRecordTurns[DATA.turns][battlerId].zMove = ctx.zMove;
+    DATA.battleRecordTurns[DATA.turns][battlerId].revivalSelection = moveId == MOVE_REVIVAL_BLESSING;
     if (ctx.explicitHit)
         DATA.battleRecordTurns[DATA.turns][battlerId].hit = 1 + ctx.hit;
     if (ctx.explicitCriticalHit)
@@ -2283,6 +2329,13 @@ void SendOut(u32 sourceLine, struct BattlePokemon *battler, u32 partyIndex)
     INVALID_IF(DATA.turnState == TURN_CLOSED, "SEND_OUT outside TURN");
     INVALID_IF(partyIndex >= ((battlerId & BIT_SIDE) == B_SIDE_PLAYER ? DATA.playerPartySize : DATA.opponentPartySize), "SWITCH to invalid party index");
     INVALID_IF(IsAITest() && (battlerId & BIT_SIDE) == B_SIDE_OPPONENT, "SEND_OUT is not allowed for opponent in AI tests. Use EXPECT_SEND_OUT instead");
+    // Revival Blessing also opens the party selector. Its target may have
+    // fainted earlier this turn, and selecting it does not switch the user.
+    if (DATA.battleRecordTurns[DATA.turns][battlerId].revivalSelection)
+    {
+        PushBattlerAction(sourceLine, battlerId, RECORDED_PARTY_INDEX, partyIndex);
+        return;
+    }
     for (i = 0; i < STATE->battlersCount; i++)
     {
         if (battlerId != i && (battlerId & BIT_SIDE) == (i & BIT_SIDE))

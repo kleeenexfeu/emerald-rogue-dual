@@ -2389,6 +2389,11 @@ void AnimTask_MegaSwapSprite(u8 taskId)
 
     u8 spriteId = gBattlerSpriteIds[gBattleAnimAttacker];
 
+    if (spriteId >= MAX_SPRITES)
+    {
+        DestroyAnimVisualTask(taskId);
+        return;
+    }
     switch (gTasks[taskId].data[0])
     {
     case 0:
@@ -2410,7 +2415,9 @@ void AnimTask_MegaSwapSprite(u8 taskId)
         src = gMonSpritesGfxPtr->sprites.ptr[position];
         dest = animBg.bgTiles;
         CpuCopy32(src, dest, MON_PIC_SIZE);
-        LoadBgTiles(1, animBg.bgTiles, 0x800, animBg.tilesOffset);
+        // In doubles the transformed battler can occupy BG2. Keep the
+        // new tiles on the layer that owns this battler's tilemap.
+        LoadBgTiles(animBg.bgId, animBg.bgTiles, MON_PIC_SIZE, animBg.tilesOffset);
         if (IsContest())
         {
             if (IsSpeciesNotUnown(gContestResources->moveAnim->species) != IsSpeciesNotUnown(gContestResources->moveAnim->targetSpecies))
@@ -2507,7 +2514,9 @@ void AnimTask_TransformMon(u8 taskId)
         src = gMonSpritesGfxPtr->sprites.ptr[position];
         dest = animBg.bgTiles;
         CpuCopy32(src, dest, MON_PIC_SIZE);
-        LoadBgTiles(1, animBg.bgTiles, 0x800, animBg.tilesOffset);
+        // In doubles the transformed battler can occupy BG2. Keep the
+        // new tiles on the layer that owns this battler's tilemap.
+        LoadBgTiles(animBg.bgId, animBg.bgTiles, MON_PIC_SIZE, animBg.tilesOffset);
         if (IsContest())
         {
             if (IsSpeciesNotUnown(gContestResources->moveAnim->species) != IsSpeciesNotUnown(gContestResources->moveAnim->targetSpecies))

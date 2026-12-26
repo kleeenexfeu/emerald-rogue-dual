@@ -9,7 +9,6 @@
 #include "trig.h"
 #include "overworld.h"
 #include "event_data.h"
-#include "secret_base.h"
 #include "string_util.h"
 #include "international_string_util.h"
 #include "strings.h"
@@ -925,7 +924,7 @@ static void InitMapBasedOnPlayerLocation(void)
     u16 xOnMap;
     struct WarpData *warp;
 
-    switch (GetMapTypeByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum))
+    switch (GetMapTypeByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum))
     {
     default:
     case MAP_TYPE_TOWN:
@@ -937,8 +936,8 @@ static void InitMapBasedOnPlayerLocation(void)
         sRegionMap->playerIsInCave = FALSE;
         mapWidth = gMapHeader.mapLayout->width;
         mapHeight = gMapHeader.mapLayout->height;
-        x = gSaveBlock1Ptr->pos.x;
-        y = gSaveBlock1Ptr->pos.y;
+        x = gSaveBlockWorldPtr->pos.x;
+        y = gSaveBlockWorldPtr->pos.y;
         if (sRegionMap->mapSecId == MAPSEC_UNDERWATER_SEAFLOOR_CAVERN || sRegionMap->mapSecId == MAPSEC_UNDERWATER_MARINE_CAVE)
             sRegionMap->playerIsInCave = TRUE;
         break;
@@ -946,13 +945,13 @@ static void InitMapBasedOnPlayerLocation(void)
     case MAP_TYPE_UNKNOWN:
         if (gMapHeader.allowEscaping)
         {
-            mapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->escapeWarp.mapGroup, gSaveBlock1Ptr->escapeWarp.mapNum);
+            mapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->escapeWarp.mapGroup, gSaveBlockWorldPtr->escapeWarp.mapNum);
             sRegionMap->mapSecId = mapHeader->regionMapSectionId;
             sRegionMap->playerIsInCave = TRUE;
             mapWidth = mapHeader->mapLayout->width;
             mapHeight = mapHeader->mapLayout->height;
-            x = gSaveBlock1Ptr->escapeWarp.x;
-            y = gSaveBlock1Ptr->escapeWarp.y;
+            x = gSaveBlockWorldPtr->escapeWarp.x;
+            y = gSaveBlockWorldPtr->escapeWarp.y;
         }
         else
         {
@@ -965,24 +964,24 @@ static void InitMapBasedOnPlayerLocation(void)
         }
         break;
     case MAP_TYPE_SECRET_BASE:
-        mapHeader = Overworld_GetMapHeaderByGroupAndId((u16)gSaveBlock1Ptr->dynamicWarp.mapGroup, (u16)gSaveBlock1Ptr->dynamicWarp.mapNum);
+        mapHeader = Overworld_GetMapHeaderByGroupAndId((u16)gSaveBlockWorldPtr->dynamicWarp.mapGroup, (u16)gSaveBlockWorldPtr->dynamicWarp.mapNum);
         sRegionMap->mapSecId = mapHeader->regionMapSectionId;
         sRegionMap->playerIsInCave = TRUE;
         mapWidth = mapHeader->mapLayout->width;
         mapHeight = mapHeader->mapLayout->height;
-        x = gSaveBlock1Ptr->dynamicWarp.x;
-        y = gSaveBlock1Ptr->dynamicWarp.y;
+        x = gSaveBlockWorldPtr->dynamicWarp.x;
+        y = gSaveBlockWorldPtr->dynamicWarp.y;
         break;
     case MAP_TYPE_INDOOR:
         sRegionMap->mapSecId = gMapHeader.regionMapSectionId;
         if (sRegionMap->mapSecId != MAPSEC_DYNAMIC)
         {
-            warp = &gSaveBlock1Ptr->escapeWarp;
+            warp = &gSaveBlockWorldPtr->escapeWarp;
             mapHeader = Overworld_GetMapHeaderByGroupAndId(warp->mapGroup, warp->mapNum);
         }
         else
         {
-            warp = &gSaveBlock1Ptr->dynamicWarp;
+            warp = &gSaveBlockWorldPtr->dynamicWarp;
             mapHeader = Overworld_GetMapHeaderByGroupAndId(warp->mapGroup, warp->mapNum);
             sRegionMap->mapSecId = mapHeader->regionMapSectionId;
         }
@@ -1032,15 +1031,15 @@ static void InitMapBasedOnPlayerLocation(void)
     case MAPSEC_ROUTE_126:
     case MAPSEC_UNDERWATER_126:
         x = 0;
-        if (gSaveBlock1Ptr->pos.x > 32)
+        if (gSaveBlockWorldPtr->pos.x > 32)
             x++;
-        if (gSaveBlock1Ptr->pos.x > 51)
+        if (gSaveBlockWorldPtr->pos.x > 51)
             x++;
 
         y = 0;
-        if (gSaveBlock1Ptr->pos.y > 37)
+        if (gSaveBlockWorldPtr->pos.y > 37)
             y++;
-        if (gSaveBlock1Ptr->pos.y > 56)
+        if (gSaveBlockWorldPtr->pos.y > 56)
             y++;
         break;
     case MAPSEC_ROUTE_121:
@@ -1380,7 +1379,7 @@ void CreateRegionMapPlayerIcon(u16 tileTag, u16 paletteTag)
         sRegionMap->playerIconSprite = NULL;
         return;
     }
-    if (gSaveBlock2Ptr->playerGender == FEMALE)
+    if (gSaveBlockPlayerPtr->playerGender == FEMALE)
     {
         sheet.data = sRegionMapPlayerIcon_MayGfx;
         palette.data = sRegionMapPlayerIcon_MayPal;
@@ -1494,11 +1493,7 @@ u8 *GetMapName(u8 *dest, u16 regionMapId, u16 padLength)
     u8 *str;
     u16 i;
 
-    if (regionMapId == MAPSEC_SECRET_BASE)
-    {
-        str = GetSecretBaseMapName(dest);
-    }
-    else if (regionMapId < MAPSEC_NONE)
+    if (regionMapId < MAPSEC_NONE)
     {
         if(regionMapId == MAPSEC_POKEMON_HUB)
         {
@@ -1509,7 +1504,7 @@ u8 *GetMapName(u8 *dest, u16 regionMapId, u16 padLength)
             }
             else
             {
-                str = StringCopyN(dest, gSaveBlock2Ptr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);
+                str = StringCopyN(dest, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);
             }
         }
         else

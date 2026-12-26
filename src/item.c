@@ -5,7 +5,6 @@
 #include "text.h"
 #include "event_data.h"
 #include "malloc.h"
-#include "secret_base.h"
 #include "item_menu.h"
 #include "party_menu.h"
 #include "strings.h"
@@ -39,12 +38,12 @@ EWRAM_DATA struct BagPocket gBagPockets[POCKETS_COUNT] = {0};
 
 u16 GetBagItemQuantity(u16 *quantity)
 {
-    return gSaveBlock2Ptr->encryptionKey ^ *quantity;
+    return gSaveBlockPlayerPtr->encryptionKey ^ *quantity;
 }
 
 void SetBagItemQuantity(u16 *quantity, u16 newValue)
 {
-    *quantity =  newValue ^ gSaveBlock2Ptr->encryptionKey;
+    *quantity =  newValue ^ gSaveBlockPlayerPtr->encryptionKey;
 }
 
 u16 GetPCItemQuantity(u16 *quantity)
@@ -62,7 +61,7 @@ void ApplyNewEncryptionKeyToBagItems(u32 newKey)
     u16 i;
     
     for(i = 0; i < BAG_ITEM_CAPACITY; ++i)
-        ApplyNewEncryptionKeyToHword(&gSaveBlock1Ptr->bagPockets[i].quantity, newKey);
+        ApplyNewEncryptionKeyToHword(&gSaveBlockWorldPtr->bagPockets[i].quantity, newKey);
 }
 
 void ApplyNewEncryptionKeyToBagItems_(u32 newKey) // really GF?
@@ -84,13 +83,13 @@ void UpdateBagItemsPointers(void)
 
         for(; itemIdx < BAG_ITEM_CAPACITY; ++itemIdx)
         {
-            itemId = gSaveBlock1Ptr->bagPockets[itemIdx].itemId;
+            itemId = gSaveBlockWorldPtr->bagPockets[itemIdx].itemId;
 
             if(itemId == ITEM_NONE)
                 // Reach end
                 break;
 
-            itemPocket = ItemId_GetPocket(gSaveBlock1Ptr->bagPockets[itemIdx].itemId);
+            itemPocket = ItemId_GetPocket(gSaveBlockWorldPtr->bagPockets[itemIdx].itemId);
 
             // Convert from POCKET_XYZ to XYZ_POCKET which is offset by 1
             if(itemPocket == POCKET_NONE || itemPocket != (bagPocket + 1))
@@ -100,12 +99,12 @@ void UpdateBagItemsPointers(void)
 
         if(startIdx != itemIdx)
         {
-            gBagPockets[bagPocket].itemSlots = &gSaveBlock1Ptr->bagPockets[startIdx];
+            gBagPockets[bagPocket].itemSlots = &gSaveBlockWorldPtr->bagPockets[startIdx];
             gBagPockets[bagPocket].capacity = (itemIdx - startIdx); // capacity is actually used as size now
         }
         else
         {
-            gBagPockets[bagPocket].itemSlots = &gSaveBlock1Ptr->bagPockets[0];
+            gBagPockets[bagPocket].itemSlots = &gSaveBlockWorldPtr->bagPockets[0];
             gBagPockets[bagPocket].capacity = 0;
         }
     }
@@ -176,11 +175,11 @@ void RemoveEmptyBagItems(void)
     {
         for (j = i + 1; j < BAG_ITEM_CAPACITY; j++)
         {
-            if (gSaveBlock1Ptr->bagPockets[i].itemId == 0)
+            if (gSaveBlockWorldPtr->bagPockets[i].itemId == 0)
             {
-                struct ItemSlot temp = gSaveBlock1Ptr->bagPockets[i];
-                gSaveBlock1Ptr->bagPockets[i] = gSaveBlock1Ptr->bagPockets[j];
-                gSaveBlock1Ptr->bagPockets[j] = temp;
+                struct ItemSlot temp = gSaveBlockWorldPtr->bagPockets[i];
+                gSaveBlockWorldPtr->bagPockets[i] = gSaveBlockWorldPtr->bagPockets[j];
+                gSaveBlockWorldPtr->bagPockets[j] = temp;
             }
         }
     }
@@ -207,12 +206,12 @@ void ShrinkBagItems(void)
         for (i = 1; i < BAG_ITEM_CAPACITY; i++)
         {
             // If the items are the same, attempt to shrink
-            if(gSaveBlock1Ptr->bagPockets[i].itemId != ITEM_NONE && gSaveBlock1Ptr->bagPockets[i - 1].itemId == gSaveBlock1Ptr->bagPockets[i].itemId)
+            if(gSaveBlockWorldPtr->bagPockets[i].itemId != ITEM_NONE && gSaveBlockWorldPtr->bagPockets[i - 1].itemId == gSaveBlockWorldPtr->bagPockets[i].itemId)
             {
-                quantityA = GetBagItemQuantity(&gSaveBlock1Ptr->bagPockets[i - 1].quantity);
-                quantityB = GetBagItemQuantity(&gSaveBlock1Ptr->bagPockets[i].quantity);
+                quantityA = GetBagItemQuantity(&gSaveBlockWorldPtr->bagPockets[i - 1].quantity);
+                quantityB = GetBagItemQuantity(&gSaveBlockWorldPtr->bagPockets[i].quantity);
 
-                pocket = ItemId_GetPocket(gSaveBlock1Ptr->bagPockets[i].itemId) - 1;
+                pocket = ItemId_GetPocket(gSaveBlockWorldPtr->bagPockets[i].itemId) - 1;
                 quantityCapacity = Rogue_GetBagPocketAmountPerItem(pocket);
 
                 while(quantityA < quantityCapacity && quantityB > 0)
@@ -221,12 +220,12 @@ void ShrinkBagItems(void)
                     ++quantityA;
                 }
 
-                SetBagItemQuantity(&gSaveBlock1Ptr->bagPockets[i - 1].quantity, quantityA);
-                SetBagItemQuantity(&gSaveBlock1Ptr->bagPockets[i].quantity, quantityB);
+                SetBagItemQuantity(&gSaveBlockWorldPtr->bagPockets[i - 1].quantity, quantityA);
+                SetBagItemQuantity(&gSaveBlockWorldPtr->bagPockets[i].quantity, quantityB);
 
                 if(quantityB == 0)
                 {
-                    gSaveBlock1Ptr->bagPockets[i].itemId = ITEM_NONE;
+                    gSaveBlockWorldPtr->bagPockets[i].itemId = ITEM_NONE;
                     repeat = TRUE; // Have to repeat to see if can fill this empty space
                 }
             }
@@ -587,10 +586,11 @@ bool8 SortItemPlaceBefore(u8 sortMode, u16 itemIdA, u16 itemIdB, u16 quantityA, 
             ItemUseFunc fieldUseFuncA = ItemId_GetFieldFunc(itemIdA);
             ItemUseFunc fieldUseFuncB = ItemId_GetFieldFunc(itemIdB);
 
-            if(fieldUseFuncA != fieldUseFuncB)
+            if ((fieldUseFuncA != NULL) != (fieldUseFuncB != NULL))
             {
-                // Prefer showing items which have a field func first
-                return fieldUseFuncA > fieldUseFuncB;
+                // A usable item sorts first. The ROM address of its callback
+                // changes between builds and must not affect the bag order.
+                return fieldUseFuncA != NULL;
             }
         }
 
@@ -634,7 +634,7 @@ static bool8 SortItemSlotPlaceBefore(struct ItemSlot slotA, struct ItemSlot slot
 {
     u16 quantityA = GetBagItemQuantity(&slotA.quantity);
     u16 quantityB = GetBagItemQuantity(&slotB.quantity);
-    return SortItemPlaceBefore(gSaveBlock1Ptr->bagSortMode, slotA.itemId, slotB.itemId, quantityA, quantityB);
+    return SortItemPlaceBefore(gSaveBlockWorldPtr->bagSortMode, slotA.itemId, slotB.itemId, quantityA, quantityB);
 }
 
 static void SortInsertItemSlot(struct ItemSlot itemSlot, struct ItemSlot* buffer, u16 currBufferCount, bool8 flipSort)
@@ -792,10 +792,10 @@ bool8 AddBagItem(u16 itemId, u16 count)
 
         for(i = 0; i < BAG_ITEM_CAPACITY; ++i)
         {
-            if(gSaveBlock1Ptr->bagPockets[i].itemId == ITEM_NONE)
+            if(gSaveBlockWorldPtr->bagPockets[i].itemId == ITEM_NONE)
             {
                 // Found end
-                gSaveBlock1Ptr->bagPockets[i] = currItemSlot;
+                gSaveBlockWorldPtr->bagPockets[i] = currItemSlot;
                 UpdateBagItemsPointers();
 
                 //QuestNotify_OnAddBagItem(itemId, count);
@@ -805,11 +805,11 @@ bool8 AddBagItem(u16 itemId, u16 count)
 
                 return TRUE;
             }
-            else if(SortItemSlotPlaceBefore(currItemSlot, gSaveBlock1Ptr->bagPockets[i]))
+            else if(SortItemSlotPlaceBefore(currItemSlot, gSaveBlockWorldPtr->bagPockets[i]))
             {
                 // Swap, as currItemSlot should be infront
-                tempSlot = gSaveBlock1Ptr->bagPockets[i];
-                gSaveBlock1Ptr->bagPockets[i] = currItemSlot;
+                tempSlot = gSaveBlockWorldPtr->bagPockets[i];
+                gSaveBlockWorldPtr->bagPockets[i] = currItemSlot;
                 currItemSlot = tempSlot;
             }
         }
@@ -845,12 +845,6 @@ bool8 RemoveBagItem(u16 itemId, u16 count)
 
         if (totalQuantity < count)
             return FALSE;   // We don't have enough of the item
-
-        if (CurMapIsSecretBase() == TRUE)
-        {
-            VarSet(VAR_SECRET_BASE_LOW_TV_FLAGS, VarGet(VAR_SECRET_BASE_LOW_TV_FLAGS) | SECRET_BASE_USED_BAG);
-            VarSet(VAR_SECRET_BASE_LAST_ITEM_USED, itemId);
-        }
 
         var = GetItemListPosition(pocket);
         if (itemPocket->capacity > var
@@ -950,7 +944,7 @@ static s32 FindFreePCItemSlot(void)
 
     for (i = 0; i < PC_ITEMS_COUNT; i++)
     {
-        if (gSaveBlock1Ptr->pcItems[i].itemId == ITEM_NONE)
+        if (gSaveBlockWorldPtr->pcItems[i].itemId == ITEM_NONE)
             return i;
     }
     return -1;
@@ -963,7 +957,7 @@ u8 CountUsedPCItemSlots(void)
 
     for (i = 0; i < PC_ITEMS_COUNT; i++)
     {
-        if (gSaveBlock1Ptr->pcItems[i].itemId != ITEM_NONE)
+        if (gSaveBlockWorldPtr->pcItems[i].itemId != ITEM_NONE)
             usedSlots++;
     }
     return usedSlots;
@@ -975,7 +969,7 @@ bool8 CheckPCHasItem(u16 itemId, u16 count)
 
     for (i = 0; i < PC_ITEMS_COUNT; i++)
     {
-        if (gSaveBlock1Ptr->pcItems[i].itemId == itemId && GetPCItemQuantity(&gSaveBlock1Ptr->pcItems[i].quantity) >= count)
+        if (gSaveBlockWorldPtr->pcItems[i].itemId == itemId && GetPCItemQuantity(&gSaveBlockWorldPtr->pcItems[i].quantity) >= count)
             return TRUE;
     }
     return FALSE;
@@ -989,8 +983,8 @@ bool8 AddPCItem(u16 itemId, u16 count)
     struct ItemSlot *newItems;
 
     // Copy PC items
-    newItems = AllocZeroed(sizeof(gSaveBlock1Ptr->pcItems));
-    memcpy(newItems, gSaveBlock1Ptr->pcItems, sizeof(gSaveBlock1Ptr->pcItems));
+    newItems = AllocZeroed(sizeof(gSaveBlockWorldPtr->pcItems));
+    memcpy(newItems, gSaveBlockWorldPtr->pcItems, sizeof(gSaveBlockWorldPtr->pcItems));
 
     // Use any item slots that already contain this item
     for (i = 0; i < PC_ITEMS_COUNT; i++)
@@ -1001,7 +995,7 @@ bool8 AddPCItem(u16 itemId, u16 count)
             if (ownedCount + count <= MAX_PC_ITEM_CAPACITY)
             {
                 SetPCItemQuantity(&newItems[i].quantity, ownedCount + count);
-                memcpy(gSaveBlock1Ptr->pcItems, newItems, sizeof(gSaveBlock1Ptr->pcItems));
+                memcpy(gSaveBlockWorldPtr->pcItems, newItems, sizeof(gSaveBlockWorldPtr->pcItems));
                 Free(newItems);
                 return TRUE;
             }
@@ -1009,7 +1003,7 @@ bool8 AddPCItem(u16 itemId, u16 count)
             SetPCItemQuantity(&newItems[i].quantity, MAX_PC_ITEM_CAPACITY);
             if (count == 0)
             {
-                memcpy(gSaveBlock1Ptr->pcItems, newItems, sizeof(gSaveBlock1Ptr->pcItems));
+                memcpy(gSaveBlockWorldPtr->pcItems, newItems, sizeof(gSaveBlockWorldPtr->pcItems));
                 Free(newItems);
                 return TRUE;
             }
@@ -1033,17 +1027,17 @@ bool8 AddPCItem(u16 itemId, u16 count)
     }
 
     // Copy items back to the PC
-    memcpy(gSaveBlock1Ptr->pcItems, newItems, sizeof(gSaveBlock1Ptr->pcItems));
+    memcpy(gSaveBlockWorldPtr->pcItems, newItems, sizeof(gSaveBlockWorldPtr->pcItems));
     Free(newItems);
     return TRUE;
 }
 
 void RemovePCItem(u8 index, u16 count)
 {
-    gSaveBlock1Ptr->pcItems[index].quantity -= count;
-    if (gSaveBlock1Ptr->pcItems[index].quantity == 0)
+    gSaveBlockWorldPtr->pcItems[index].quantity -= count;
+    if (gSaveBlockWorldPtr->pcItems[index].quantity == 0)
     {
-        gSaveBlock1Ptr->pcItems[index].itemId = ITEM_NONE;
+        gSaveBlockWorldPtr->pcItems[index].itemId = ITEM_NONE;
         CompactPCItems();
     }
 }
@@ -1057,11 +1051,11 @@ void CompactPCItems(void)
     {
         for (j = i + 1; j < PC_ITEMS_COUNT; j++)
         {
-            if (gSaveBlock1Ptr->pcItems[i].itemId == 0)
+            if (gSaveBlockWorldPtr->pcItems[i].itemId == 0)
             {
-                struct ItemSlot temp = gSaveBlock1Ptr->pcItems[i];
-                gSaveBlock1Ptr->pcItems[i] = gSaveBlock1Ptr->pcItems[j];
-                gSaveBlock1Ptr->pcItems[j] = temp;
+                struct ItemSlot temp = gSaveBlockWorldPtr->pcItems[i];
+                gSaveBlockWorldPtr->pcItems[i] = gSaveBlockWorldPtr->pcItems[j];
+                gSaveBlockWorldPtr->pcItems[j] = temp;
             }
         }
     }
@@ -1110,12 +1104,12 @@ void SortItemsInBag()
 
     for(i = 0; i < BAG_ITEM_CAPACITY; ++i)
     {
-        currItem = gSaveBlock1Ptr->bagPockets[i];
+        currItem = gSaveBlockWorldPtr->bagPockets[i];
 
         if(currItem.itemId == ITEM_NONE)
             break;
 
-        SortInsertItemSlot(currItem, gSaveBlock1Ptr->bagPockets, i, FALSE);
+        SortInsertItemSlot(currItem, gSaveBlockWorldPtr->bagPockets, i, FALSE);
     }
 }
 
@@ -1169,7 +1163,7 @@ void MoveItemSlotInList(struct ItemSlot* itemSlots_, u32 from, u32 to_)
 
 void ClearBag(void)
 {
-    ClearItemSlots(gSaveBlock1Ptr->bagPockets, BAG_ITEM_CAPACITY);
+    ClearItemSlots(gSaveBlockWorldPtr->bagPockets, BAG_ITEM_CAPACITY);
     UpdateBagItemsPointers();
     RecalcCharmCurseValues();
 }
@@ -1192,8 +1186,8 @@ u16 CountTotalItemQuantityInBag(u16 itemId)
 static bool8 UNUSED CheckPyramidBagHasItem(u16 itemId, u16 count)
 {
     u8 i;
-    u16 *items = gSaveBlock2Ptr->frontier.pyramidBag.itemId[gSaveBlock2Ptr->frontier.lvlMode];
-    u8 *quantities = gSaveBlock2Ptr->frontier.pyramidBag.quantity[gSaveBlock2Ptr->frontier.lvlMode];
+    u16 *items = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u8 *quantities = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode];
 
     for (i = 0; i < PYRAMID_BAG_ITEMS_COUNT; i++)
     {
@@ -1214,8 +1208,8 @@ static bool8 UNUSED CheckPyramidBagHasItem(u16 itemId, u16 count)
 static bool8 UNUSED CheckPyramidBagHasSpace(u16 itemId, u16 count)
 {
     u8 i;
-    u16 *items = gSaveBlock2Ptr->frontier.pyramidBag.itemId[gSaveBlock2Ptr->frontier.lvlMode];
-    u8 *quantities = gSaveBlock2Ptr->frontier.pyramidBag.quantity[gSaveBlock2Ptr->frontier.lvlMode];
+    u16 *items = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u8 *quantities = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode];
 
     for (i = 0; i < PYRAMID_BAG_ITEMS_COUNT; i++)
     {
@@ -1237,8 +1231,8 @@ bool8 AddPyramidBagItem(u16 itemId, u16 count)
 {
     u16 i;
 
-    u16 *items = gSaveBlock2Ptr->frontier.pyramidBag.itemId[gSaveBlock2Ptr->frontier.lvlMode];
-    u8 *quantities = gSaveBlock2Ptr->frontier.pyramidBag.quantity[gSaveBlock2Ptr->frontier.lvlMode];
+    u16 *items = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u8 *quantities = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode];
 
     u16 *newItems = Alloc(PYRAMID_BAG_ITEMS_COUNT * sizeof(*newItems));
     u8 *newQuantities = Alloc(PYRAMID_BAG_ITEMS_COUNT * sizeof(*newQuantities));
@@ -1310,8 +1304,8 @@ bool8 RemovePyramidBagItem(u16 itemId, u16 count)
 {
     u16 i;
 
-    u16 *items = gSaveBlock2Ptr->frontier.pyramidBag.itemId[gSaveBlock2Ptr->frontier.lvlMode];
-    u8 *quantities = gSaveBlock2Ptr->frontier.pyramidBag.quantity[gSaveBlock2Ptr->frontier.lvlMode];
+    u16 *items = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u8 *quantities = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode];
 
     i = gPyramidBagMenuState.cursorPosition + gPyramidBagMenuState.scrollPosition;
     if (items[i] == itemId && quantities[i] >= count)

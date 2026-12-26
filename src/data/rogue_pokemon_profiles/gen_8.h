@@ -1,0 +1,19527 @@
+// Generation 8. Forms follow pokemon/species_info/gen_8.h.
+// Included twice by rogue_pokemon_profiles.h. Keep definitions above the
+// separator and designated profile entries below it. Do not add pragma once.
+#ifndef ROGUE_PROFILE_INDEX
+
+#ifdef APPEND_MON_FLAGS_SPECIES_GROOKEY
+#define MON_FLAGS_SPECIES_GROOKEY (APPEND_MON_FLAGS_SPECIES_GROOKEY | MON_FLAGS_GEN8LC | MON_FLAGS_GEN9LC)
+#else
+#define MON_FLAGS_SPECIES_GROOKEY (0 | MON_FLAGS_GEN8LC | MON_FLAGS_GEN9LC)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_GROOKEY[] = 
+{
+	{ .move=MOVE_SCRATCH, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_BRANCH_POKE, .level=6 },
+	{ .move=MOVE_TAUNT, .level=8 },
+	{ .move=MOVE_RAZOR_LEAF, .level=12 },
+	{ .move=MOVE_SCREECH, .level=17 },
+	{ .move=MOVE_KNOCK_OFF, .level=20 },
+	{ .move=MOVE_SLAM, .level=24 },
+	{ .move=MOVE_UPROAR, .level=28 },
+	{ .move=MOVE_WOOD_HAMMER, .level=32 },
+	{ .move=MOVE_ENDEAVOR, .level=36 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_GROOKEY[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLET_SEED,
+	MOVE_DRAIN_PUNCH,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FAKE_OUT,
+	MOVE_FALSE_SWIPE,
+	MOVE_FLING,
+	MOVE_GIGA_DRAIN,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASS_PLEDGE,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GROWTH,
+	MOVE_HAMMER_ARM,
+	MOVE_HIDDEN_POWER,
+	MOVE_KNOCK_OFF,
+	MOVE_LEAF_STORM,
+	MOVE_LEECH_SEED,
+	MOVE_LOW_KICK,
+	MOVE_MAGICAL_LEAF,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_SOLAR_BLADE,
+	MOVE_STRENGTH,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_UPROAR,
+	MOVE_WORRY_SEED,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_GROOKEY[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_DRAIN_PUNCH,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_DRAIN_PUNCH,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_ACROBATICS,
+			MOVE_DRAIN_PUNCH,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_DRAIN_PUNCH,
+			MOVE_KNOCK_OFF,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WOOD_HAMMER,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_THWACKEY
+#define MON_FLAGS_SPECIES_THWACKEY (APPEND_MON_FLAGS_SPECIES_THWACKEY | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_THWACKEY (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_THWACKEY[] = 
+{
+	{ .move=MOVE_DOUBLE_HIT, .level=0 },
+	{ .move=MOVE_SCRATCH, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_TAUNT, .level=1 },
+	{ .move=MOVE_BRANCH_POKE, .level=1 },
+	{ .move=MOVE_RAZOR_LEAF, .level=12 },
+	{ .move=MOVE_SCREECH, .level=19 },
+	{ .move=MOVE_KNOCK_OFF, .level=24 },
+	{ .move=MOVE_SLAM, .level=30 },
+	{ .move=MOVE_UPROAR, .level=36 },
+	{ .move=MOVE_WOOD_HAMMER, .level=42 },
+	{ .move=MOVE_ENDEAVOR, .level=48 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_THWACKEY[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLET_SEED,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FAKE_OUT,
+	MOVE_FALSE_SWIPE,
+	MOVE_FLING,
+	MOVE_GIGA_DRAIN,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASS_PLEDGE,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GROWTH,
+	MOVE_HAMMER_ARM,
+	MOVE_HIDDEN_POWER,
+	MOVE_KNOCK_OFF,
+	MOVE_LEAF_STORM,
+	MOVE_LEECH_SEED,
+	MOVE_LOW_KICK,
+	MOVE_MAGICAL_LEAF,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_SOLAR_BLADE,
+	MOVE_STRENGTH,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_UPROAR,
+	MOVE_WORRY_SEED,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_THWACKEY[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_KNOCK_OFF,
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_WOOD_HAMMER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_WOOD_HAMMER,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_RILLABOOM
+#define MON_FLAGS_SPECIES_RILLABOOM (APPEND_MON_FLAGS_SPECIES_RILLABOOM | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN91V1)
+#else
+#define MON_FLAGS_SPECIES_RILLABOOM (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN91V1)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_RILLABOOM[] = 
+{
+	{ .move=MOVE_DRUM_BEATING, .level=0 },
+	{ .move=MOVE_SCRATCH, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_TAUNT, .level=1 },
+	{ .move=MOVE_DOUBLE_HIT, .level=1 },
+	{ .move=MOVE_NOBLE_ROAR, .level=1 },
+	{ .move=MOVE_GRASSY_TERRAIN, .level=1 },
+	{ .move=MOVE_BRANCH_POKE, .level=1 },
+	{ .move=MOVE_RAZOR_LEAF, .level=12 },
+	{ .move=MOVE_SCREECH, .level=19 },
+	{ .move=MOVE_KNOCK_OFF, .level=24 },
+	{ .move=MOVE_SLAM, .level=30 },
+	{ .move=MOVE_UPROAR, .level=38 },
+	{ .move=MOVE_WOOD_HAMMER, .level=46 },
+	{ .move=MOVE_ENDEAVOR, .level=54 },
+	{ .move=MOVE_BOOMBURST, .level=62 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_RILLABOOM[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_BULLDOZE,
+	MOVE_BULLET_SEED,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FAKE_OUT,
+	MOVE_FALSE_SWIPE,
+	MOVE_FLING,
+	MOVE_FOCUS_BLAST,
+	MOVE_FOCUS_PUNCH,
+	MOVE_FRENZY_PLANT,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASS_PLEDGE,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GROWTH,
+	MOVE_HAMMER_ARM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_KNOCK_OFF,
+	MOVE_LEAF_STORM,
+	MOVE_LEECH_SEED,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_MAGICAL_LEAF,
+	MOVE_MUD_SHOT,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_SOLAR_BLADE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STRENGTH,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SUPERPOWER,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_UPROAR,
+	MOVE_WORRY_SEED,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_RILLABOOM[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_ACROBATICS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_SUPERPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_SWORDS_DANCE,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_WOOD_HAMMER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_SUPERPOWER,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_WOOD_HAMMER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_FAKE_OUT,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_DRUM_BEATING,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_SUPERPOWER,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_FAKE_OUT,
+			MOVE_KNOCK_OFF,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_GRASSY_GLIDE,
+			MOVE_SWORDS_DANCE,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_ACROBATICS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_WOOD_HAMMER,
+			MOVE_GRASSY_GLIDE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_PROTECT,
+			MOVE_LEECH_SEED,
+			MOVE_DRUM_BEATING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WOOD_HAMMER,
+			MOVE_GRASSY_GLIDE,
+			MOVE_BULK_UP,
+			MOVE_ENDURE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_FAKE_OUT,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_DRUM_BEATING,
+			MOVE_KNOCK_OFF,
+			MOVE_ACROBATICS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_SUPERPOWER,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_GRASSY_GLIDE,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+			MOVE_LOW_KICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_KNOCK_OFF,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_KNOCK_OFF,
+			MOVE_DRAIN_PUNCH,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+			MOVE_WOOD_HAMMER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_WOOD_HAMMER,
+			MOVE_U_TURN,
+			MOVE_BRICK_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_WOOD_HAMMER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FAKE_OUT,
+			MOVE_WOOD_HAMMER,
+			MOVE_KNOCK_OFF,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_DRUM_BEATING,
+			MOVE_LEECH_SEED,
+			MOVE_PROTECT,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_DRUM_BEATING,
+			MOVE_LEECH_SEED,
+			MOVE_PROTECT,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_WOOD_HAMMER,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_KNOCK_OFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+			MOVE_WOOD_HAMMER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_GRASSY_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRASSY_GLIDE,
+			MOVE_U_TURN,
+			MOVE_KNOCK_OFF,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SCORBUNNY
+#define MON_FLAGS_SPECIES_SCORBUNNY (APPEND_MON_FLAGS_SPECIES_SCORBUNNY | MON_FLAGS_GEN8LC | MON_FLAGS_GEN9LC)
+#else
+#define MON_FLAGS_SPECIES_SCORBUNNY (0 | MON_FLAGS_GEN8LC | MON_FLAGS_GEN9LC)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SCORBUNNY[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_EMBER, .level=6 },
+	{ .move=MOVE_QUICK_ATTACK, .level=8 },
+	{ .move=MOVE_DOUBLE_KICK, .level=12 },
+	{ .move=MOVE_FLAME_CHARGE, .level=17 },
+	{ .move=MOVE_AGILITY, .level=20 },
+	{ .move=MOVE_HEADBUTT, .level=24 },
+	{ .move=MOVE_COUNTER, .level=28 },
+	{ .move=MOVE_BOUNCE, .level=32 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=36 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SCORBUNNY[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BLAZE_KICK,
+	MOVE_BURNING_JEALOUSY,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_FANG,
+	MOVE_FIRE_PLEDGE,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAME_CHARGE,
+	MOVE_FLAMETHROWER,
+	MOVE_FLARE_BLITZ,
+	MOVE_GUNK_SHOT,
+	MOVE_HEAT_WAVE,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_JUMP_KICK,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_OVERHEAT,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SAND_ATTACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_SUPER_FANG,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TEMPER_FLARE,
+	MOVE_TERA_BLAST,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SCORBUNNY[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_BERRY_JUICE,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BLAZE_KICK,
+			MOVE_GUNK_SHOT,
+			MOVE_U_TURN,
+			MOVE_HIGH_JUMP_KICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_BERRY_JUICE,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_BLAZE_KICK,
+			MOVE_U_TURN,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_U_TURN,
+			MOVE_FLARE_BLITZ,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_RABOOT
+#define MON_FLAGS_SPECIES_RABOOT (APPEND_MON_FLAGS_SPECIES_RABOOT | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_RABOOT (0 | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_RABOOT[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_EMBER, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_DOUBLE_KICK, .level=12 },
+	{ .move=MOVE_FLAME_CHARGE, .level=19 },
+	{ .move=MOVE_AGILITY, .level=24 },
+	{ .move=MOVE_HEADBUTT, .level=30 },
+	{ .move=MOVE_COUNTER, .level=36 },
+	{ .move=MOVE_BOUNCE, .level=42 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=48 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_RABOOT[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BULK_UP,
+	MOVE_BURNING_JEALOUSY,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_FANG,
+	MOVE_FIRE_PLEDGE,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAME_CHARGE,
+	MOVE_FLAMETHROWER,
+	MOVE_FLARE_BLITZ,
+	MOVE_GUNK_SHOT,
+	MOVE_HEAT_WAVE,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_JUMP_KICK,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_MUD_SHOT,
+	MOVE_OVERHEAT,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SAND_ATTACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_SUPER_FANG,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TEMPER_FLARE,
+	MOVE_TERA_BLAST,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_WEATHER_BALL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_RABOOT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_U_TURN,
+			MOVE_FLARE_BLITZ,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+			MOVE_FLARE_BLITZ,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FLARE_BLITZ,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_U_TURN,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CINDERACE
+#define MON_FLAGS_SPECIES_CINDERACE (APPEND_MON_FLAGS_SPECIES_CINDERACE | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_CINDERACE (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CINDERACE[] = 
+{
+	{ .move=MOVE_PYRO_BALL, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_EMBER, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_FEINT, .level=1 },
+	{ .move=MOVE_DOUBLE_KICK, .level=12 },
+	{ .move=MOVE_FLAME_CHARGE, .level=19 },
+	{ .move=MOVE_AGILITY, .level=24 },
+	{ .move=MOVE_HEADBUTT, .level=30 },
+	{ .move=MOVE_COUNTER, .level=38 },
+	{ .move=MOVE_BOUNCE, .level=46 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=54 },
+	{ .move=MOVE_COURT_CHANGE, .level=62 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CINDERACE[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BLAST_BURN,
+	MOVE_BULK_UP,
+	MOVE_BURNING_JEALOUSY,
+	MOVE_COACHING,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_FANG,
+	MOVE_FIRE_PLEDGE,
+	MOVE_FIRE_PUNCH,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAME_CHARGE,
+	MOVE_FLAMETHROWER,
+	MOVE_FLARE_BLITZ,
+	MOVE_FLING,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_GUNK_SHOT,
+	MOVE_HEAT_WAVE,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_JUMP_KICK,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_HEAD,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_MUD_SHOT,
+	MOVE_MUD_SLAP,
+	MOVE_OVERHEAT,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SAND_ATTACK,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SHADOW_BALL,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SNARL,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_SUPER_FANG,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TEMPER_FLARE,
+	MOVE_TERA_BLAST,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_WEATHER_BALL,
+	MOVE_WILL_O_WISP,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CINDERACE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_COURT_CHANGE,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_SUCKER_PUNCH,
+			MOVE_HIGH_JUMP_KICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_GUNK_SHOT,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_BOUNCE,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_COUNTER,
+			MOVE_SUCKER_PUNCH,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_U_TURN,
+			MOVE_PYRO_BALL,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+			MOVE_BOUNCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_BOUNCE,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+			MOVE_GUNK_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_SUCKER_PUNCH,
+			MOVE_LOW_KICK,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_SUCKER_PUNCH,
+			MOVE_COURT_CHANGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_BLAZE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_WILL_O_WISP,
+			MOVE_COURT_CHANGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_COURT_CHANGE,
+			MOVE_U_TURN,
+			MOVE_WILL_O_WISP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_NORMALIUM_Z,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_DOUBLE_EDGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_COURT_CHANGE,
+			MOVE_HIGH_JUMP_KICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+			MOVE_WILL_O_WISP,
+			MOVE_COURT_CHANGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_COURT_CHANGE,
+			MOVE_U_TURN,
+			MOVE_HIGH_JUMP_KICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_COURT_CHANGE,
+			MOVE_SUCKER_PUNCH,
+			MOVE_HIGH_JUMP_KICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_SUCKER_PUNCH,
+			MOVE_COURT_CHANGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_GUNK_SHOT,
+			MOVE_PYRO_BALL,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_COURT_CHANGE,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PYRO_BALL,
+			MOVE_HIGH_JUMP_KICK,
+			MOVE_U_TURN,
+			MOVE_COURT_CHANGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_NORMALIUM_Z,
+		.ability=ABILITY_LIBERO,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_PYRO_BALL,
+			MOVE_GIGA_IMPACT,
+			MOVE_GUNK_SHOT,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SOBBLE
+#define MON_FLAGS_SPECIES_SOBBLE (APPEND_MON_FLAGS_SPECIES_SOBBLE)
+#else
+#define MON_FLAGS_SPECIES_SOBBLE (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SOBBLE[] = 
+{
+	{ .move=MOVE_POUND, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=6 },
+	{ .move=MOVE_BIND, .level=8 },
+	{ .move=MOVE_WATER_PULSE, .level=12 },
+	{ .move=MOVE_TEARFUL_LOOK, .level=17 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=20 },
+	{ .move=MOVE_U_TURN, .level=24 },
+	{ .move=MOVE_LIQUIDATION, .level=28 },
+	{ .move=MOVE_SOAK, .level=32 },
+	{ .move=MOVE_RAIN_DANCE, .level=36 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SOBBLE[] = 
+{
+	MOVE_AQUA_JET,
+	MOVE_AQUA_RING,
+	MOVE_CHILLING_WATER,
+	MOVE_DOUBLE_TEAM,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FELL_STINGER,
+	MOVE_HAZE,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_ICE_SHARD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LIQUIDATION,
+	MOVE_MIST,
+	MOVE_MUD_SHOT,
+	MOVE_MUDDY_WATER,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_U_TURN,
+	MOVE_WATER_PLEDGE,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WEATHER_BALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SOBBLE[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DRIZZILE
+#define MON_FLAGS_SPECIES_DRIZZILE (APPEND_MON_FLAGS_SPECIES_DRIZZILE | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_DRIZZILE (0 | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DRIZZILE[] = 
+{
+	{ .move=MOVE_POUND, .level=1 },
+	{ .move=MOVE_BIND, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=1 },
+	{ .move=MOVE_WATER_PULSE, .level=12 },
+	{ .move=MOVE_TEARFUL_LOOK, .level=19 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_U_TURN, .level=30 },
+	{ .move=MOVE_LIQUIDATION, .level=36 },
+	{ .move=MOVE_SOAK, .level=42 },
+	{ .move=MOVE_RAIN_DANCE, .level=48 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DRIZZILE[] = 
+{
+	MOVE_AQUA_JET,
+	MOVE_AQUA_RING,
+	MOVE_BATON_PASS,
+	MOVE_CHILLING_WATER,
+	MOVE_DOUBLE_TEAM,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FELL_STINGER,
+	MOVE_FLING,
+	MOVE_HAZE,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_ICE_SHARD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LIQUIDATION,
+	MOVE_MIST,
+	MOVE_MUD_SHOT,
+	MOVE_MUDDY_WATER,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_U_TURN,
+	MOVE_WATER_PLEDGE,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WEATHER_BALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DRIZZILE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TORRENT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_U_TURN,
+			MOVE_HYDRO_PUMP,
+			MOVE_SURF,
+			MOVE_TERA_BLAST,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_INTELEON
+#define MON_FLAGS_SPECIES_INTELEON (APPEND_MON_FLAGS_SPECIES_INTELEON | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU)
+#else
+#define MON_FLAGS_SPECIES_INTELEON (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_INTELEON[] = 
+{
+	{ .move=MOVE_SNIPE_SHOT, .level=0 },
+	{ .move=MOVE_POUND, .level=1 },
+	{ .move=MOVE_BIND, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=1 },
+	{ .move=MOVE_ACROBATICS, .level=1 },
+	{ .move=MOVE_WATER_PULSE, .level=12 },
+	{ .move=MOVE_TEARFUL_LOOK, .level=19 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_U_TURN, .level=30 },
+	{ .move=MOVE_LIQUIDATION, .level=38 },
+	{ .move=MOVE_SOAK, .level=46 },
+	{ .move=MOVE_RAIN_DANCE, .level=54 },
+	{ .move=MOVE_HYDRO_PUMP, .level=62 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_INTELEON[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_AIR_CUTTER,
+	MOVE_AIR_SLASH,
+	MOVE_AQUA_JET,
+	MOVE_AQUA_RING,
+	MOVE_BATON_PASS,
+	MOVE_BLIZZARD,
+	MOVE_BREAKING_SWIPE,
+	MOVE_CHILLING_WATER,
+	MOVE_DARK_PULSE,
+	MOVE_DOUBLE_TEAM,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FELL_STINGER,
+	MOVE_FLING,
+	MOVE_FLIP_TURN,
+	MOVE_FOCUS_ENERGY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HAZE,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_CANNON,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_SHARD,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LIQUIDATION,
+	MOVE_METRONOME,
+	MOVE_MIST,
+	MOVE_MUD_SHOT,
+	MOVE_MUDDY_WATER,
+	MOVE_PROTECT,
+	MOVE_PSYCH_UP,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCALD,
+	MOVE_SHADOW_BALL,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SNOWSCAPE,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_U_TURN,
+	MOVE_VACUUM_WAVE,
+	MOVE_WATER_PLEDGE,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WEATHER_BALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_INTELEON[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_SCOPE_LENS,
+		.ability=ABILITY_SNIPER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ICE_BEAM,
+			MOVE_SNIPE_SHOT,
+			MOVE_DARK_PULSE,
+			MOVE_FOCUS_ENERGY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TORRENT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HYDRO_PUMP,
+			MOVE_DARK_PULSE,
+			MOVE_ICE_BEAM,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_SCOPE_LENS,
+		.ability=ABILITY_SNIPER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ICE_BEAM,
+			MOVE_DARK_PULSE,
+			MOVE_SNIPE_SHOT,
+			MOVE_FOCUS_ENERGY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_SCOPE_LENS,
+		.ability=ABILITY_SNIPER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SNIPE_SHOT,
+			MOVE_ICE_BEAM,
+			MOVE_DARK_PULSE,
+			MOVE_AIR_SLASH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_SCOPE_LENS,
+		.ability=ABILITY_SNIPER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SNIPE_SHOT,
+			MOVE_AIR_SLASH,
+			MOVE_PROTECT,
+			MOVE_ICE_BEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TORRENT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HYDRO_PUMP,
+			MOVE_ICE_BEAM,
+			MOVE_DARK_PULSE,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_SCOPE_LENS,
+		.ability=ABILITY_SNIPER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ICE_BEAM,
+			MOVE_SNIPE_SHOT,
+			MOVE_U_TURN,
+			MOVE_DARK_PULSE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TORRENT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HYDRO_PUMP,
+			MOVE_SURF,
+			MOVE_ICE_BEAM,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TORRENT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HYDRO_PUMP,
+			MOVE_ICE_BEAM,
+			MOVE_U_TURN,
+			MOVE_SCALD,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SKWOVET
+#define MON_FLAGS_SPECIES_SKWOVET (APPEND_MON_FLAGS_SPECIES_SKWOVET)
+#else
+#define MON_FLAGS_SPECIES_SKWOVET (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SKWOVET[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_BITE, .level=5 },
+	{ .move=MOVE_STUFF_CHEEKS, .level=10 },
+	{ .move=MOVE_STOCKPILE, .level=15 },
+	{ .move=MOVE_SPIT_UP, .level=15 },
+	{ .move=MOVE_SWALLOW, .level=15 },
+	{ .move=MOVE_BODY_SLAM, .level=20 },
+	{ .move=MOVE_REST, .level=25 },
+	{ .move=MOVE_COUNTER, .level=30 },
+	{ .move=MOVE_BULLET_SEED, .level=35 },
+	{ .move=MOVE_SUPER_FANG, .level=40 },
+	{ .move=MOVE_BELCH, .level=45 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SKWOVET[] = 
+{
+	MOVE_AMNESIA,
+	MOVE_BELLY_DRUM,
+	MOVE_BODY_SLAM,
+	MOVE_BULLET_SEED,
+	MOVE_CRUNCH,
+	MOVE_CURSE,
+	MOVE_DEFENSE_CURL,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLING,
+	MOVE_GYRO_BALL,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_VOICE,
+	MOVE_LAST_RESORT,
+	MOVE_MUD_SHOT,
+	MOVE_MUD_SLAP,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROLLOUT,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPER_FANG,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_TRAILBLAZE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SKWOVET[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_GREEDENT
+#define MON_FLAGS_SPECIES_GREEDENT (APPEND_MON_FLAGS_SPECIES_GREEDENT | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_GREEDENT (0 | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_GREEDENT[] = 
+{
+	{ .move=MOVE_COVET, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_STUFF_CHEEKS, .level=1 },
+	{ .move=MOVE_STOCKPILE, .level=15 },
+	{ .move=MOVE_SPIT_UP, .level=15 },
+	{ .move=MOVE_SWALLOW, .level=15 },
+	{ .move=MOVE_BODY_SLAM, .level=20 },
+	{ .move=MOVE_REST, .level=27 },
+	{ .move=MOVE_COUNTER, .level=34 },
+	{ .move=MOVE_BULLET_SEED, .level=41 },
+	{ .move=MOVE_SUPER_FANG, .level=48 },
+	{ .move=MOVE_BELCH, .level=55 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_GREEDENT[] = 
+{
+	MOVE_AMNESIA,
+	MOVE_BELLY_DRUM,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_BULLET_SEED,
+	MOVE_CRUNCH,
+	MOVE_CURSE,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_FLING,
+	MOVE_GIGA_IMPACT,
+	MOVE_GYRO_BALL,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_ICE_FANG,
+	MOVE_KNOCK_OFF,
+	MOVE_MUD_SHOT,
+	MOVE_MUD_SLAP,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SUPER_FANG,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THUNDER_FANG,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_GREEDENT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_CHEEK_POUCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BRAVE,
+		.moves=
+		{
+			MOVE_BELLY_DRUM,
+			MOVE_FACADE,
+			MOVE_EARTHQUAKE,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_CHEEK_POUCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BODY_SLAM,
+			MOVE_EARTHQUAKE,
+			MOVE_SWORDS_DANCE,
+			MOVE_CRUNCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ROOKIDEE
+#define MON_FLAGS_SPECIES_ROOKIDEE (APPEND_MON_FLAGS_SPECIES_ROOKIDEE)
+#else
+#define MON_FLAGS_SPECIES_ROOKIDEE (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ROOKIDEE[] = 
+{
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_POWER_TRIP, .level=4 },
+	{ .move=MOVE_HONE_CLAWS, .level=8 },
+	{ .move=MOVE_FURY_ATTACK, .level=12 },
+	{ .move=MOVE_PLUCK, .level=16 },
+	{ .move=MOVE_TAUNT, .level=20 },
+	{ .move=MOVE_SCARY_FACE, .level=24 },
+	{ .move=MOVE_DRILL_PECK, .level=28 },
+	{ .move=MOVE_SWAGGER, .level=32 },
+	{ .move=MOVE_BRAVE_BIRD, .level=36 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ROOKIDEE[] = 
+{
+	MOVE_AERIAL_ACE,
+	MOVE_AGILITY,
+	MOVE_AIR_CUTTER,
+	MOVE_AIR_SLASH,
+	MOVE_BRAVE_BIRD,
+	MOVE_DEFOG,
+	MOVE_DUAL_WINGBEAT,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FLY,
+	MOVE_HIDDEN_POWER,
+	MOVE_NASTY_PLOT,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROCK_SMASH,
+	MOVE_ROOST,
+	MOVE_SAND_ATTACK,
+	MOVE_SCARY_FACE,
+	MOVE_SKY_ATTACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SPITE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ROOKIDEE[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CORVISQUIRE
+#define MON_FLAGS_SPECIES_CORVISQUIRE (APPEND_MON_FLAGS_SPECIES_CORVISQUIRE | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_CORVISQUIRE (0 | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CORVISQUIRE[] = 
+{
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_HONE_CLAWS, .level=1 },
+	{ .move=MOVE_POWER_TRIP, .level=1 },
+	{ .move=MOVE_FURY_ATTACK, .level=12 },
+	{ .move=MOVE_PLUCK, .level=16 },
+	{ .move=MOVE_TAUNT, .level=22 },
+	{ .move=MOVE_SCARY_FACE, .level=28 },
+	{ .move=MOVE_DRILL_PECK, .level=34 },
+	{ .move=MOVE_SWAGGER, .level=40 },
+	{ .move=MOVE_BRAVE_BIRD, .level=46 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CORVISQUIRE[] = 
+{
+	MOVE_AERIAL_ACE,
+	MOVE_AGILITY,
+	MOVE_AIR_CUTTER,
+	MOVE_AIR_SLASH,
+	MOVE_BRAVE_BIRD,
+	MOVE_DEFOG,
+	MOVE_DUAL_WINGBEAT,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FLY,
+	MOVE_HIDDEN_POWER,
+	MOVE_HURRICANE,
+	MOVE_NASTY_PLOT,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROOST,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SPITE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CORVISQUIRE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_UNNERVE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_ROOST,
+			MOVE_U_TURN,
+			MOVE_BRAVE_BIRD,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CORVIKNIGHT
+#define MON_FLAGS_SPECIES_CORVIKNIGHT (APPEND_MON_FLAGS_SPECIES_CORVIKNIGHT | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_CORVIKNIGHT (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CORVIKNIGHT[] = 
+{
+	{ .move=MOVE_STEEL_WING, .level=0 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_SCREECH, .level=1 },
+	{ .move=MOVE_METAL_SOUND, .level=1 },
+	{ .move=MOVE_IRON_DEFENSE, .level=1 },
+	{ .move=MOVE_HONE_CLAWS, .level=1 },
+	{ .move=MOVE_POWER_TRIP, .level=1 },
+	{ .move=MOVE_FURY_ATTACK, .level=12 },
+	{ .move=MOVE_PLUCK, .level=16 },
+	{ .move=MOVE_TAUNT, .level=22 },
+	{ .move=MOVE_SCARY_FACE, .level=28 },
+	{ .move=MOVE_DRILL_PECK, .level=34 },
+	{ .move=MOVE_SWAGGER, .level=42 },
+	{ .move=MOVE_BRAVE_BIRD, .level=50 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CORVIKNIGHT[] = 
+{
+	MOVE_AERIAL_ACE,
+	MOVE_AGILITY,
+	MOVE_AIR_CUTTER,
+	MOVE_AIR_SLASH,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRAVE_BIRD,
+	MOVE_BULK_UP,
+	MOVE_CURSE,
+	MOVE_DEFOG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DUAL_WINGBEAT,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FLASH_CANNON,
+	MOVE_FLY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HURRICANE,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_METAL_CLAW,
+	MOVE_METAL_SOUND,
+	MOVE_NASTY_PLOT,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROOST,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SPITE,
+	MOVE_STEEL_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CORVIKNIGHT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_U_TURN,
+			MOVE_DEFOG,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_DEFOG,
+			MOVE_BODY_PRESS,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_RELAXED,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_BRAVE_BIRD,
+			MOVE_U_TURN,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_BULK_UP,
+			MOVE_ROOST,
+			MOVE_BRAVE_BIRD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_DEFOG,
+			MOVE_U_TURN,
+			MOVE_BRAVE_BIRD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_BRAVE_BIRD,
+			MOVE_IRON_DEFENSE,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_MARANGA_BERRY,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BRAVE_BIRD,
+			MOVE_BULK_UP,
+			MOVE_ROOST,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LUM_BERRY,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BRAVE_BIRD,
+			MOVE_TAUNT,
+			MOVE_BULK_UP,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BRAVE_BIRD,
+			MOVE_BULK_UP,
+			MOVE_ROOST,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_MARANGA_BERRY,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_BRAVE_BIRD,
+			MOVE_BULK_UP,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_LUM_BERRY,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BRAVE_BIRD,
+			MOVE_IRON_HEAD,
+			MOVE_ROOST,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_MARANGA_BERRY,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_TAUNT,
+			MOVE_ROOST,
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_TAUNT,
+			MOVE_ROOST,
+			MOVE_SUBSTITUTE,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_MARANGA_BERRY,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_IRON_DEFENSE,
+			MOVE_TAUNT,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_BRAVE_BIRD,
+			MOVE_BODY_PRESS,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_MENTAL_HERB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_IRON_HEAD,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_BODY_PRESS,
+			MOVE_U_TURN,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_BRAVE_BIRD,
+			MOVE_ROOST,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_POWER_TRIP,
+			MOVE_AGILITY,
+			MOVE_BULK_UP,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_BODY_PRESS,
+			MOVE_BRAVE_BIRD,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_ROOST,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_BRAVE_BIRD,
+			MOVE_ROOST,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_BODY_PRESS,
+			MOVE_BRAVE_BIRD,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_U_TURN,
+			MOVE_DEFOG,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_IRON_HEAD,
+			MOVE_U_TURN,
+			MOVE_ROOST,
+			MOVE_DEFOG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_DEFOG,
+			MOVE_U_TURN,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_U_TURN,
+			MOVE_ROOST,
+			MOVE_IRON_DEFENSE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_BRAVE_BIRD,
+			MOVE_DEFOG,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_SUBSTITUTE,
+			MOVE_BRAVE_BIRD,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_MARANGA_BERRY,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_IRON_DEFENSE,
+			MOVE_ROOST,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_MARANGA_BERRY,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_IRON_DEFENSE,
+			MOVE_ROOST,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PROTECT,
+			MOVE_SUBSTITUTE,
+			MOVE_ROOST,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_EXPERT_BELT,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BRAVE_BIRD,
+			MOVE_IRON_HEAD,
+			MOVE_IRON_DEFENSE,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_TAUNT,
+			MOVE_BRAVE_BIRD,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MIRROR_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_DEFOG,
+			MOVE_BODY_PRESS,
+			MOVE_BRAVE_BIRD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_IRON_HEAD,
+			MOVE_BODY_PRESS,
+			MOVE_ROOST,
+			MOVE_DEFOG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BRAVE_BIRD,
+			MOVE_DEFOG,
+			MOVE_BODY_PRESS,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_IRON_HEAD,
+			MOVE_BODY_PRESS,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_BRAVE_BIRD,
+			MOVE_BODY_PRESS,
+			MOVE_ROOST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ROOST,
+			MOVE_BODY_PRESS,
+			MOVE_DEFOG,
+			MOVE_BRAVE_BIRD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_BODY_PRESS,
+			MOVE_IRON_HEAD,
+			MOVE_ROOST,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_BLIPBUG
+#define MON_FLAGS_SPECIES_BLIPBUG (APPEND_MON_FLAGS_SPECIES_BLIPBUG)
+#else
+#define MON_FLAGS_SPECIES_BLIPBUG (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_BLIPBUG[] = 
+{
+	{ .move=MOVE_STRUGGLE_BUG, .level=1 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_BLIPBUG[] = 
+{
+	MOVE_INFESTATION,
+	MOVE_RECOVER,
+	MOVE_STICKY_WEB,
+	MOVE_SUPERSONIC,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_BLIPBUG[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DOTTLER
+#define MON_FLAGS_SPECIES_DOTTLER (APPEND_MON_FLAGS_SPECIES_DOTTLER)
+#else
+#define MON_FLAGS_SPECIES_DOTTLER (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DOTTLER[] = 
+{
+	{ .move=MOVE_CONFUSION, .level=0 },
+	{ .move=MOVE_LIGHT_SCREEN, .level=0 },
+	{ .move=MOVE_REFLECT, .level=0 },
+	{ .move=MOVE_STRUGGLE_BUG, .level=1 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DOTTLER[] = 
+{
+	MOVE_ALLY_SWITCH,
+	MOVE_ATTRACT,
+	MOVE_BODY_PRESS,
+	MOVE_BUG_BUZZ,
+	MOVE_CALM_MIND,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FUTURE_SIGHT,
+	MOVE_GUARD_SWAP,
+	MOVE_HELPING_HAND,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_LEECH_LIFE,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGIC_ROOM,
+	MOVE_PAYBACK,
+	MOVE_POWER_SWAP,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SAFEGUARD,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SOLAR_BEAM,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_WONDER_ROOM,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DOTTLER[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ORBEETLE
+#define MON_FLAGS_SPECIES_ORBEETLE (APPEND_MON_FLAGS_SPECIES_ORBEETLE | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ORBEETLE (0 | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ORBEETLE[] = 
+{
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_LIGHT_SCREEN, .level=1 },
+	{ .move=MOVE_REFLECT, .level=1 },
+	{ .move=MOVE_STRUGGLE_BUG, .level=1 },
+	{ .move=MOVE_CONFUSE_RAY, .level=4 },
+	{ .move=MOVE_MAGIC_COAT, .level=8 },
+	{ .move=MOVE_AGILITY, .level=12 },
+	{ .move=MOVE_PSYBEAM, .level=16 },
+	{ .move=MOVE_HYPNOSIS, .level=20 },
+	{ .move=MOVE_ALLY_SWITCH, .level=24 },
+	{ .move=MOVE_BUG_BUZZ, .level=28 },
+	{ .move=MOVE_MIRROR_COAT, .level=32 },
+	{ .move=MOVE_PSYCHIC, .level=36 },
+	{ .move=MOVE_AFTER_YOU, .level=40 },
+	{ .move=MOVE_CALM_MIND, .level=44 },
+	{ .move=MOVE_PSYCHIC_TERRAIN, .level=48 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ORBEETLE[] = 
+{
+	MOVE_AGILITY,
+	MOVE_ALLY_SWITCH,
+	MOVE_ATTRACT,
+	MOVE_BATON_PASS,
+	MOVE_BODY_PRESS,
+	MOVE_BUG_BUZZ,
+	MOVE_CALM_MIND,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FUTURE_SIGHT,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GUARD_SWAP,
+	MOVE_HELPING_HAND,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_LEECH_LIFE,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGIC_ROOM,
+	MOVE_PAYBACK,
+	MOVE_POWER_SWAP,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYCHO_CUT,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SAFEGUARD,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SOLAR_BEAM,
+	MOVE_STICKY_WEB,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_U_TURN,
+	MOVE_WONDER_ROOM,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ORBEETLE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_FRISK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_AGILITY,
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_STORED_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FRISK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_STICKY_WEB,
+			MOVE_BUG_BUZZ,
+			MOVE_PSYCHIC,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_FRISK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_STICKY_WEB,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_FRISK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_STICKY_WEB,
+			MOVE_BUG_BUZZ,
+			MOVE_SHADOW_BALL,
+			MOVE_PSYSHOCK,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_NICKIT
+#define MON_FLAGS_SPECIES_NICKIT (APPEND_MON_FLAGS_SPECIES_NICKIT)
+#else
+#define MON_FLAGS_SPECIES_NICKIT (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_NICKIT[] = 
+{
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_BEAT_UP, .level=4 },
+	{ .move=MOVE_HONE_CLAWS, .level=8 },
+	{ .move=MOVE_SNARL, .level=12 },
+	{ .move=MOVE_ASSURANCE, .level=16 },
+	{ .move=MOVE_NASTY_PLOT, .level=20 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_NIGHT_SLASH, .level=28 },
+	{ .move=MOVE_TAIL_SLAP, .level=32 },
+	{ .move=MOVE_FOUL_PLAY, .level=36 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_NICKIT[] = 
+{
+	MOVE_AGILITY,
+	MOVE_ASSURANCE,
+	MOVE_ATTRACT,
+	MOVE_BATON_PASS,
+	MOVE_BEAT_UP,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FOUL_PLAY,
+	MOVE_HOWL,
+	MOVE_KNOCK_OFF,
+	MOVE_LASH_OUT,
+	MOVE_MUD_SHOT,
+	MOVE_NASTY_PLOT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_QUICK_GUARD,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SCREECH,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SNORE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAIL_SLAP,
+	MOVE_TAUNT,
+	MOVE_THIEF,
+	MOVE_TORMENT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_NICKIT[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_THIEVUL
+#define MON_FLAGS_SPECIES_THIEVUL (APPEND_MON_FLAGS_SPECIES_THIEVUL | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU)
+#else
+#define MON_FLAGS_SPECIES_THIEVUL (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_THIEVUL[] = 
+{
+	{ .move=MOVE_THIEF, .level=0 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_BEAT_UP, .level=1 },
+	{ .move=MOVE_HONE_CLAWS, .level=1 },
+	{ .move=MOVE_SNARL, .level=12 },
+	{ .move=MOVE_ASSURANCE, .level=16 },
+	{ .move=MOVE_NASTY_PLOT, .level=22 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=28 },
+	{ .move=MOVE_NIGHT_SLASH, .level=34 },
+	{ .move=MOVE_TAIL_SLAP, .level=40 },
+	{ .move=MOVE_FOUL_PLAY, .level=46 },
+	{ .move=MOVE_PARTING_SHOT, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_THIEVUL[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_ASSURANCE,
+	MOVE_ATTRACT,
+	MOVE_BATON_PASS,
+	MOVE_BEAT_UP,
+	MOVE_BURNING_JEALOUSY,
+	MOVE_CRUNCH,
+	MOVE_DARK_PULSE,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FIRE_FANG,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_LASH_OUT,
+	MOVE_MUD_SHOT,
+	MOVE_NASTY_PLOT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SCREECH,
+	MOVE_SHADOW_BALL,
+	MOVE_SHADOW_CLAW,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SNORE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAIL_SLAP,
+	MOVE_TAUNT,
+	MOVE_THIEF,
+	MOVE_THUNDER_FANG,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_THIEVUL[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_UNBURDEN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_DARK_PULSE,
+			MOVE_BURNING_JEALOUSY,
+			MOVE_GRASS_KNOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_STAKEOUT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DARK_PULSE,
+			MOVE_GRASS_KNOT,
+			MOVE_PSYCHIC,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_STAKEOUT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DARK_PULSE,
+			MOVE_GRASS_KNOT,
+			MOVE_PSYCHIC,
+			MOVE_BURNING_JEALOUSY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_STAKEOUT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DARK_PULSE,
+			MOVE_PSYCHIC,
+			MOVE_PARTING_SHOT,
+			MOVE_BURNING_JEALOUSY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_STAKEOUT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DARK_PULSE,
+			MOVE_PSYCHIC,
+			MOVE_BURNING_JEALOUSY,
+			MOVE_PARTING_SHOT,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_GOSSIFLEUR
+#define MON_FLAGS_SPECIES_GOSSIFLEUR (APPEND_MON_FLAGS_SPECIES_GOSSIFLEUR)
+#else
+#define MON_FLAGS_SPECIES_GOSSIFLEUR (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_GOSSIFLEUR[] = 
+{
+	{ .move=MOVE_SING, .level=1 },
+	{ .move=MOVE_LEAFAGE, .level=1 },
+	{ .move=MOVE_RAPID_SPIN, .level=4 },
+	{ .move=MOVE_SWEET_SCENT, .level=8 },
+	{ .move=MOVE_RAZOR_LEAF, .level=12 },
+	{ .move=MOVE_ROUND, .level=16 },
+	{ .move=MOVE_LEAF_TORNADO, .level=21 },
+	{ .move=MOVE_SYNTHESIS, .level=24 },
+	{ .move=MOVE_HYPER_VOICE, .level=28 },
+	{ .move=MOVE_AROMATHERAPY, .level=32 },
+	{ .move=MOVE_LEAF_STORM, .level=36 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_GOSSIFLEUR[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_BULLET_SEED,
+	MOVE_CHARM,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GROWTH,
+	MOVE_HELPING_HAND,
+	MOVE_HYPER_VOICE,
+	MOVE_LEAF_STORM,
+	MOVE_LEECH_SEED,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_POISON_POWDER,
+	MOVE_POLLEN_PUFF,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SLEEP_POWDER,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SOLAR_BEAM,
+	MOVE_STUN_SPORE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_WORRY_SEED,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_GOSSIFLEUR[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ELDEGOSS
+#define MON_FLAGS_SPECIES_ELDEGOSS (APPEND_MON_FLAGS_SPECIES_ELDEGOSS | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8PU)
+#else
+#define MON_FLAGS_SPECIES_ELDEGOSS (0 | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ELDEGOSS[] = 
+{
+	{ .move=MOVE_COTTON_SPORE, .level=0 },
+	{ .move=MOVE_SING, .level=1 },
+	{ .move=MOVE_RAPID_SPIN, .level=1 },
+	{ .move=MOVE_SWEET_SCENT, .level=1 },
+	{ .move=MOVE_LEAFAGE, .level=1 },
+	{ .move=MOVE_RAZOR_LEAF, .level=12 },
+	{ .move=MOVE_ROUND, .level=16 },
+	{ .move=MOVE_LEAF_TORNADO, .level=23 },
+	{ .move=MOVE_SYNTHESIS, .level=28 },
+	{ .move=MOVE_HYPER_VOICE, .level=34 },
+	{ .move=MOVE_AROMATHERAPY, .level=40 },
+	{ .move=MOVE_LEAF_STORM, .level=46 },
+	{ .move=MOVE_COTTON_GUARD, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ELDEGOSS[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_BULLET_SEED,
+	MOVE_CHARM,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HELPING_HAND,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_LEAF_STORM,
+	MOVE_LEECH_SEED,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_POLLEN_PUFF,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_POWDER,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SOLAR_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_WEATHER_BALL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ELDEGOSS[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_GIGA_DRAIN,
+			MOVE_RAPID_SPIN,
+			MOVE_AROMATHERAPY,
+			MOVE_LEECH_SEED,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_GIGA_DRAIN,
+			MOVE_AROMATHERAPY,
+			MOVE_SLEEP_POWDER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_GIGA_DRAIN,
+			MOVE_RAPID_SPIN,
+			MOVE_SLEEP_POWDER,
+			MOVE_LEECH_SEED,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_LEAF_STORM,
+			MOVE_RAPID_SPIN,
+			MOVE_SLEEP_POWDER,
+			MOVE_POLLEN_PUFF,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_LEECH_SEED,
+			MOVE_GIGA_DRAIN,
+			MOVE_AROMATHERAPY,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_WOOLOO
+#define MON_FLAGS_SPECIES_WOOLOO (APPEND_MON_FLAGS_SPECIES_WOOLOO)
+#else
+#define MON_FLAGS_SPECIES_WOOLOO (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_WOOLOO[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_DEFENSE_CURL, .level=4 },
+	{ .move=MOVE_COPYCAT, .level=8 },
+	{ .move=MOVE_GUARD_SPLIT, .level=12 },
+	{ .move=MOVE_DOUBLE_KICK, .level=16 },
+	{ .move=MOVE_HEADBUTT, .level=21 },
+	{ .move=MOVE_TAKE_DOWN, .level=25 },
+	{ .move=MOVE_GUARD_SWAP, .level=28 },
+	{ .move=MOVE_REVERSAL, .level=32 },
+	{ .move=MOVE_COTTON_GUARD, .level=36 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=40 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_WOOLOO[] = 
+{
+	MOVE_AGILITY,
+	MOVE_ATTRACT,
+	MOVE_COUNTER,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GUARD_SWAP,
+	MOVE_PAYBACK,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROUND,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_STOMP,
+	MOVE_SUBSTITUTE,
+	MOVE_SWAGGER,
+	MOVE_THUNDER_WAVE,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_WOOLOO[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DUBWOOL
+#define MON_FLAGS_SPECIES_DUBWOOL (APPEND_MON_FLAGS_SPECIES_DUBWOOL | MON_FLAGS_GEN8ZU)
+#else
+#define MON_FLAGS_SPECIES_DUBWOOL (0 | MON_FLAGS_GEN8ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DUBWOOL[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_DEFENSE_CURL, .level=1 },
+	{ .move=MOVE_COPYCAT, .level=1 },
+	{ .move=MOVE_GUARD_SPLIT, .level=12 },
+	{ .move=MOVE_DOUBLE_KICK, .level=16 },
+	{ .move=MOVE_HEADBUTT, .level=21 },
+	{ .move=MOVE_TAKE_DOWN, .level=27 },
+	{ .move=MOVE_GUARD_SWAP, .level=32 },
+	{ .move=MOVE_REVERSAL, .level=38 },
+	{ .move=MOVE_COTTON_GUARD, .level=44 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=50 },
+	{ .move=MOVE_LAST_RESORT, .level=56 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DUBWOOL[] = 
+{
+	MOVE_AGILITY,
+	MOVE_ATTRACT,
+	MOVE_BATON_PASS,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BOUNCE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GUARD_SWAP,
+	MOVE_HYPER_BEAM,
+	MOVE_MEGA_KICK,
+	MOVE_PAYBACK,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETALIATE,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROUND,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWORDS_DANCE,
+	MOVE_THUNDER_WAVE,
+	MOVE_WILD_CHARGE,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DUBWOOL[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_FLUFFY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_COTTON_GUARD,
+			MOVE_BODY_PRESS,
+			MOVE_REST,
+			MOVE_SLEEP_TALK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_FLUFFY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_COTTON_GUARD,
+			MOVE_REST,
+			MOVE_SLEEP_TALK,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CHEWTLE
+#define MON_FLAGS_SPECIES_CHEWTLE (APPEND_MON_FLAGS_SPECIES_CHEWTLE | MON_FLAGS_GEN9LC)
+#else
+#define MON_FLAGS_SPECIES_CHEWTLE (0 | MON_FLAGS_GEN9LC)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CHEWTLE[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=1 },
+	{ .move=MOVE_BITE, .level=7 },
+	{ .move=MOVE_PROTECT, .level=14 },
+	{ .move=MOVE_HEADBUTT, .level=21 },
+	{ .move=MOVE_COUNTER, .level=28 },
+	{ .move=MOVE_JAW_LOCK, .level=35 },
+	{ .move=MOVE_LIQUIDATION, .level=42 },
+	{ .move=MOVE_BODY_SLAM, .level=49 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CHEWTLE[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_CHILLING_WATER,
+	MOVE_CRUNCH,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_GASTRO_ACID,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_ICE_FANG,
+	MOVE_LIQUIDATION,
+	MOVE_MUD_SHOT,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SHELL_SMASH,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CHEWTLE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_LIQUIDATION,
+			MOVE_CRUNCH,
+			MOVE_ICE_FANG,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DREDNAW
+#define MON_FLAGS_SPECIES_DREDNAW (APPEND_MON_FLAGS_SPECIES_DREDNAW | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_DREDNAW (0 | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DREDNAW[] = 
+{
+	{ .move=MOVE_ROCK_TOMB, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=1 },
+	{ .move=MOVE_PROTECT, .level=1 },
+	{ .move=MOVE_CRUNCH, .level=1 },
+	{ .move=MOVE_ROCK_POLISH, .level=1 },
+	{ .move=MOVE_RAZOR_SHELL, .level=1 },
+	{ .move=MOVE_HEADBUTT, .level=21 },
+	{ .move=MOVE_COUNTER, .level=30 },
+	{ .move=MOVE_JAW_LOCK, .level=39 },
+	{ .move=MOVE_LIQUIDATION, .level=48 },
+	{ .move=MOVE_BODY_SLAM, .level=57 },
+	{ .move=MOVE_HEAD_SMASH, .level=66 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DREDNAW[] = 
+{
+	MOVE_BLIZZARD,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CHILLING_WATER,
+	MOVE_CRUNCH,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_ICE_SPINNER,
+	MOVE_IRON_DEFENSE,
+	MOVE_LIQUIDATION,
+	MOVE_MEGAHORN,
+	MOVE_METEOR_BEAM,
+	MOVE_MUD_SHOT,
+	MOVE_MUDDY_WATER,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SCARY_FACE,
+	MOVE_SHELL_SMASH,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SMART_STRIKE,
+	MOVE_STEALTH_ROCK,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPER_FANG,
+	MOVE_SURF,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THROAT_CHOP,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DREDNAW[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_STONE_EDGE,
+			MOVE_MEGAHORN,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_LIQUIDATION,
+			MOVE_STONE_EDGE,
+			MOVE_JAW_LOCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_WHITE_HERB,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_LIQUIDATION,
+			MOVE_STONE_EDGE,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_WHITE_HERB,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_LIQUIDATION,
+			MOVE_STONE_EDGE,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_AIR_BALLOON,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_STONE_EDGE,
+			MOVE_LIQUIDATION,
+			MOVE_EARTHQUAKE,
+			MOVE_SHELL_SMASH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_YAMPER
+#define MON_FLAGS_SPECIES_YAMPER (APPEND_MON_FLAGS_SPECIES_YAMPER)
+#else
+#define MON_FLAGS_SPECIES_YAMPER (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_YAMPER[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_NUZZLE, .level=5 },
+	{ .move=MOVE_BITE, .level=10 },
+	{ .move=MOVE_ROAR, .level=15 },
+	{ .move=MOVE_SPARK, .level=20 },
+	{ .move=MOVE_CHARM, .level=26 },
+	{ .move=MOVE_CRUNCH, .level=30 },
+	{ .move=MOVE_CHARGE, .level=35 },
+	{ .move=MOVE_WILD_CHARGE, .level=40 },
+	{ .move=MOVE_PLAY_ROUGH, .level=45 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_YAMPER[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_CHARM,
+	MOVE_CRUNCH,
+	MOVE_DIG,
+	MOVE_DISCHARGE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_FLAME_CHARGE,
+	MOVE_HELPING_HAND,
+	MOVE_HOWL,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_RISING_VOLTAGE,
+	MOVE_ROUND,
+	MOVE_SAND_ATTACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SNORE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_UPROAR,
+	MOVE_VOLT_SWITCH,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_YAMPER[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_BOLTUND
+#define MON_FLAGS_SPECIES_BOLTUND (APPEND_MON_FLAGS_SPECIES_BOLTUND | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU)
+#else
+#define MON_FLAGS_SPECIES_BOLTUND (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_BOLTUND[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_ELECTRIFY, .level=1 },
+	{ .move=MOVE_NUZZLE, .level=1 },
+	{ .move=MOVE_ROAR, .level=15 },
+	{ .move=MOVE_SPARK, .level=20 },
+	{ .move=MOVE_CHARM, .level=28 },
+	{ .move=MOVE_CRUNCH, .level=34 },
+	{ .move=MOVE_CHARGE, .level=41 },
+	{ .move=MOVE_WILD_CHARGE, .level=48 },
+	{ .move=MOVE_PLAY_ROUGH, .level=55 },
+	{ .move=MOVE_ELECTRIC_TERRAIN, .level=62 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_BOLTUND[] = 
+{
+	MOVE_AGILITY,
+	MOVE_ATTRACT,
+	MOVE_BULK_UP,
+	MOVE_CHARM,
+	MOVE_CRUNCH,
+	MOVE_DIG,
+	MOVE_EERIE_IMPULSE,
+	MOVE_ELECTRIC_TERRAIN,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_FOCUS_ENERGY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_RISING_VOLTAGE,
+	MOVE_ROUND,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SNORE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_UPROAR,
+	MOVE_VOLT_SWITCH,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_BOLTUND[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_THUNDER_FANG,
+			MOVE_FIRE_FANG,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_THUNDER_FANG,
+			MOVE_VOLT_SWITCH,
+			MOVE_FIRE_FANG,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_THUNDER_FANG,
+			MOVE_FIRE_FANG,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ROLYCOLY
+#define MON_FLAGS_SPECIES_ROLYCOLY (APPEND_MON_FLAGS_SPECIES_ROLYCOLY)
+#else
+#define MON_FLAGS_SPECIES_ROLYCOLY (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ROLYCOLY[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_SMOKESCREEN, .level=1 },
+	{ .move=MOVE_RAPID_SPIN, .level=5 },
+	{ .move=MOVE_SMACK_DOWN, .level=10 },
+	{ .move=MOVE_ROCK_POLISH, .level=15 },
+	{ .move=MOVE_ANCIENT_POWER, .level=20 },
+	{ .move=MOVE_INCINERATE, .level=25 },
+	{ .move=MOVE_STEALTH_ROCK, .level=30 },
+	{ .move=MOVE_HEAT_CRASH, .level=35 },
+	{ .move=MOVE_ROCK_BLAST, .level=40 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ROLYCOLY[] = 
+{
+	MOVE_BLOCK,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CURSE,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_EXPLOSION,
+	MOVE_FACADE,
+	MOVE_GYRO_BALL,
+	MOVE_HEAT_CRASH,
+	MOVE_HIDDEN_POWER,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_METEOR_BEAM,
+	MOVE_MUD_SLAP,
+	MOVE_POWER_GEM,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SPIKES,
+	MOVE_STEALTH_ROCK,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_TAKE_DOWN,
+	MOVE_TEMPER_FLARE,
+	MOVE_TERA_BLAST,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ROLYCOLY[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CARKOL
+#define MON_FLAGS_SPECIES_CARKOL (APPEND_MON_FLAGS_SPECIES_CARKOL)
+#else
+#define MON_FLAGS_SPECIES_CARKOL (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CARKOL[] = 
+{
+	{ .move=MOVE_FLAME_CHARGE, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_SMOKESCREEN, .level=1 },
+	{ .move=MOVE_RAPID_SPIN, .level=1 },
+	{ .move=MOVE_SMACK_DOWN, .level=1 },
+	{ .move=MOVE_ROCK_POLISH, .level=15 },
+	{ .move=MOVE_ANCIENT_POWER, .level=20 },
+	{ .move=MOVE_INCINERATE, .level=27 },
+	{ .move=MOVE_STEALTH_ROCK, .level=35 },
+	{ .move=MOVE_HEAT_CRASH, .level=41 },
+	{ .move=MOVE_ROCK_BLAST, .level=48 },
+	{ .move=MOVE_STONE_EDGE, .level=55 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CARKOL[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CURSE,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAME_CHARGE,
+	MOVE_FLAMETHROWER,
+	MOVE_FLARE_BLITZ,
+	MOVE_GYRO_BALL,
+	MOVE_HEAT_CRASH,
+	MOVE_HEAT_WAVE,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_METEOR_BEAM,
+	MOVE_MUD_SLAP,
+	MOVE_OVERHEAT,
+	MOVE_POWER_GEM,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SCALD,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SPIKES,
+	MOVE_STEALTH_ROCK,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TEMPER_FLARE,
+	MOVE_TERA_BLAST,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CARKOL[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_COALOSSAL
+#define MON_FLAGS_SPECIES_COALOSSAL (APPEND_MON_FLAGS_SPECIES_COALOSSAL | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_COALOSSAL (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_COALOSSAL[] = 
+{
+	{ .move=MOVE_TAR_SHOT, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_SMOKESCREEN, .level=1 },
+	{ .move=MOVE_RAPID_SPIN, .level=1 },
+	{ .move=MOVE_SMACK_DOWN, .level=1 },
+	{ .move=MOVE_FLAME_CHARGE, .level=1 },
+	{ .move=MOVE_ROCK_POLISH, .level=15 },
+	{ .move=MOVE_ANCIENT_POWER, .level=20 },
+	{ .move=MOVE_INCINERATE, .level=27 },
+	{ .move=MOVE_STEALTH_ROCK, .level=37 },
+	{ .move=MOVE_HEAT_CRASH, .level=45 },
+	{ .move=MOVE_ROCK_BLAST, .level=54 },
+	{ .move=MOVE_STONE_EDGE, .level=63 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_COALOSSAL[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CURSE,
+	MOVE_DIG,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_PUNCH,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAME_CHARGE,
+	MOVE_FLAMETHROWER,
+	MOVE_FLARE_BLITZ,
+	MOVE_GIGA_IMPACT,
+	MOVE_GYRO_BALL,
+	MOVE_HEAT_CRASH,
+	MOVE_HEAT_WAVE,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_METEOR_BEAM,
+	MOVE_OVERHEAT,
+	MOVE_POWER_GEM,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SCALD,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SOLAR_BEAM,
+	MOVE_SPIKES,
+	MOVE_STEALTH_ROCK,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TEMPER_FLARE,
+	MOVE_TERA_BLAST,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_COALOSSAL[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_ROCK_BLAST,
+			MOVE_FLAMETHROWER,
+			MOVE_RAPID_SPIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_STEALTH_ROCK,
+			MOVE_FLAMETHROWER,
+			MOVE_ROCK_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_SPIKES,
+			MOVE_RAPID_SPIN,
+			MOVE_ROCK_BLAST,
+			MOVE_FLAMETHROWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_STEALTH_ROCK,
+			MOVE_ROCK_BLAST,
+			MOVE_FLAMETHROWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_STEAM_ENGINE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_PROTECT,
+			MOVE_HEAT_WAVE,
+			MOVE_SOLAR_BEAM,
+			MOVE_METEOR_BEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_SPIKES,
+			MOVE_FIRE_BLAST,
+			MOVE_HEAVY_SLAM,
+			MOVE_RAPID_SPIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_BODY_PRESS,
+			MOVE_FLAMETHROWER,
+			MOVE_SCALD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_STEALTH_ROCK,
+			MOVE_FLAMETHROWER,
+			MOVE_POWER_GEM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_FLAMETHROWER,
+			MOVE_POWER_GEM,
+			MOVE_RAPID_SPIN,
+			MOVE_STEALTH_ROCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_STEALTH_ROCK,
+			MOVE_SPIKES,
+			MOVE_FLAMETHROWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLAME_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_FLAMETHROWER,
+			MOVE_BODY_PRESS,
+			MOVE_RAPID_SPIN,
+			MOVE_WILL_O_WISP,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_APPLIN
+#define MON_FLAGS_SPECIES_APPLIN (APPEND_MON_FLAGS_SPECIES_APPLIN)
+#else
+#define MON_FLAGS_SPECIES_APPLIN (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_APPLIN[] = 
+{
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_APPLIN[] = 
+{
+	MOVE_DEFENSE_CURL,
+	MOVE_HIDDEN_POWER,
+	MOVE_POUNCE,
+	MOVE_RECYCLE,
+	MOVE_ROLLOUT,
+	MOVE_SUCKER_PUNCH,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_APPLIN[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_FLAPPLE
+#define MON_FLAGS_SPECIES_FLAPPLE (APPEND_MON_FLAGS_SPECIES_FLAPPLE | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU)
+#else
+#define MON_FLAGS_SPECIES_FLAPPLE (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_FLAPPLE[] = 
+{
+	{ .move=MOVE_WING_ATTACK, .level=0 },
+	{ .move=MOVE_GROWTH, .level=1 },
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_TWISTER, .level=1 },
+	{ .move=MOVE_RECYCLE, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_ACID_SPRAY, .level=4 },
+	{ .move=MOVE_ACROBATICS, .level=8 },
+	{ .move=MOVE_LEECH_SEED, .level=12 },
+	{ .move=MOVE_PROTECT, .level=16 },
+	{ .move=MOVE_DRAGON_BREATH, .level=20 },
+	{ .move=MOVE_DRAGON_DANCE, .level=24 },
+	{ .move=MOVE_DRAGON_PULSE, .level=28 },
+	{ .move=MOVE_GRAV_APPLE, .level=32 },
+	{ .move=MOVE_IRON_DEFENSE, .level=36 },
+	{ .move=MOVE_FLY, .level=40 },
+	{ .move=MOVE_DRAGON_RUSH, .level=44 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_FLAPPLE[] = 
+{
+	MOVE_ACID_SPRAY,
+	MOVE_ACROBATICS,
+	MOVE_AERIAL_ACE,
+	MOVE_AIR_SLASH,
+	MOVE_BULLET_SEED,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_DANCE,
+	MOVE_DRAGON_PULSE,
+	MOVE_DUAL_WINGBEAT,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FLY,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_LEAF_STORM,
+	MOVE_MAGICAL_LEAF,
+	MOVE_OUTRAGE,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_FLAPPLE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRAV_APPLE,
+			MOVE_OUTRAGE,
+			MOVE_U_TURN,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_GRAV_APPLE,
+			MOVE_DRACO_METEOR,
+			MOVE_SUCKER_PUNCH,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_GRAV_APPLE,
+			MOVE_ACROBATICS,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GRAV_APPLE,
+			MOVE_OUTRAGE,
+			MOVE_U_TURN,
+			MOVE_DRAGON_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GRAV_APPLE,
+			MOVE_OUTRAGE,
+			MOVE_DRAGON_DANCE,
+			MOVE_U_TURN,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_APPLETUN
+#define MON_FLAGS_SPECIES_APPLETUN (APPEND_MON_FLAGS_SPECIES_APPLETUN | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_APPLETUN (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_APPLETUN[] = 
+{
+	{ .move=MOVE_HEADBUTT, .level=0 },
+	{ .move=MOVE_GROWTH, .level=1 },
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_SWEET_SCENT, .level=1 },
+	{ .move=MOVE_RECYCLE, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_CURSE, .level=4 },
+	{ .move=MOVE_STOMP, .level=8 },
+	{ .move=MOVE_LEECH_SEED, .level=12 },
+	{ .move=MOVE_PROTECT, .level=16 },
+	{ .move=MOVE_BULLET_SEED, .level=20 },
+	{ .move=MOVE_RECOVER, .level=24 },
+	{ .move=MOVE_APPLE_ACID, .level=28 },
+	{ .move=MOVE_BODY_SLAM, .level=32 },
+	{ .move=MOVE_IRON_DEFENSE, .level=36 },
+	{ .move=MOVE_DRAGON_PULSE, .level=40 },
+	{ .move=MOVE_ENERGY_BALL, .level=44 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_APPLETUN[] = 
+{
+	MOVE_AMNESIA,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_BULLET_SEED,
+	MOVE_CURSE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GYRO_BALL,
+	MOVE_HEAVY_SLAM,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LEAF_STORM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_OUTRAGE,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TRAILBLAZE,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_APPLETUN[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_APPLE_ACID,
+			MOVE_LEECH_SEED,
+			MOVE_RECOVER,
+			MOVE_DRACO_METEOR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_APPLE_ACID,
+			MOVE_DRAGON_PULSE,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_EJECT_PACK,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_DRACO_METEOR,
+			MOVE_APPLE_ACID,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_APPLE_ACID,
+			MOVE_RECOVER,
+			MOVE_DRACO_METEOR,
+			MOVE_LEECH_SEED,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_APPLE_ACID,
+			MOVE_RECOVER,
+			MOVE_LEECH_SEED,
+			MOVE_DRAGON_TAIL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_DRAGON_PULSE,
+			MOVE_GIGA_DRAIN,
+			MOVE_LEAF_STORM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_EJECT_PACK,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_APPLE_ACID,
+			MOVE_RECOVER,
+			MOVE_RECYCLE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_APPLE_ACID,
+			MOVE_LEECH_SEED,
+			MOVE_RECOVER,
+			MOVE_DRAGON_TAIL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_APPLE_ACID,
+			MOVE_RECOVER,
+			MOVE_LEECH_SEED,
+			MOVE_DRACO_METEOR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_APPLE_ACID,
+			MOVE_DRAGON_TAIL,
+			MOVE_LEECH_SEED,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_THICK_FAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_APPLE_ACID,
+			MOVE_RECOVER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SILICOBRA
+#define MON_FLAGS_SPECIES_SILICOBRA (APPEND_MON_FLAGS_SPECIES_SILICOBRA)
+#else
+#define MON_FLAGS_SPECIES_SILICOBRA (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SILICOBRA[] = 
+{
+	{ .move=MOVE_SAND_ATTACK, .level=1 },
+	{ .move=MOVE_WRAP, .level=1 },
+	{ .move=MOVE_MINIMIZE, .level=5 },
+	{ .move=MOVE_BRUTAL_SWING, .level=10 },
+	{ .move=MOVE_BULLDOZE, .level=15 },
+	{ .move=MOVE_HEADBUTT, .level=20 },
+	{ .move=MOVE_GLARE, .level=25 },
+	{ .move=MOVE_DIG, .level=30 },
+	{ .move=MOVE_SANDSTORM, .level=35 },
+	{ .move=MOVE_SLAM, .level=40 },
+	{ .move=MOVE_COIL, .level=45 },
+	{ .move=MOVE_SAND_TOMB, .level=50 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SILICOBRA[] = 
+{
+	MOVE_BELCH,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_DIG,
+	MOVE_DRAGON_RUSH,
+	MOVE_DRILL_RUN,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_HIDDEN_POWER,
+	MOVE_LAST_RESORT,
+	MOVE_MUD_SHOT,
+	MOVE_MUD_SLAP,
+	MOVE_POISON_TAIL,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SCALE_SHOT,
+	MOVE_SCARY_FACE,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_STEALTH_ROCK,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SILICOBRA[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SANDACONDA
+#define MON_FLAGS_SPECIES_SANDACONDA (APPEND_MON_FLAGS_SPECIES_SANDACONDA | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8PU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_SANDACONDA (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8PU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SANDACONDA[] = 
+{
+	{ .move=MOVE_SAND_ATTACK, .level=1 },
+	{ .move=MOVE_WRAP, .level=1 },
+	{ .move=MOVE_MINIMIZE, .level=1 },
+	{ .move=MOVE_BRUTAL_SWING, .level=1 },
+	{ .move=MOVE_BULLDOZE, .level=15 },
+	{ .move=MOVE_HEADBUTT, .level=20 },
+	{ .move=MOVE_GLARE, .level=25 },
+	{ .move=MOVE_DIG, .level=30 },
+	{ .move=MOVE_SANDSTORM, .level=35 },
+	{ .move=MOVE_SLAM, .level=42 },
+	{ .move=MOVE_COIL, .level=49 },
+	{ .move=MOVE_SAND_TOMB, .level=51 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SANDACONDA[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_DIG,
+	MOVE_DRILL_RUN,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HURRICANE,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_MUD_SHOT,
+	MOVE_MUD_SLAP,
+	MOVE_OUTRAGE,
+	MOVE_POISON_TAIL,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SCALE_SHOT,
+	MOVE_SCARY_FACE,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_STEALTH_ROCK,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_FANG,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SANDACONDA[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_EARTHQUAKE,
+			MOVE_STEALTH_ROCK,
+			MOVE_GLARE,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_EARTHQUAKE,
+			MOVE_GLARE,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_COIL,
+			MOVE_STONE_EDGE,
+			MOVE_EARTHQUAKE,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_EARTHQUAKE,
+			MOVE_REST,
+			MOVE_COIL,
+			MOVE_GLARE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_EARTHQUAKE,
+			MOVE_GLARE,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_COIL,
+			MOVE_EARTHQUAKE,
+			MOVE_STONE_EDGE,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_EARTHQUAKE,
+			MOVE_REST,
+			MOVE_STEALTH_ROCK,
+			MOVE_GLARE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_ROCKY_HELMET,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_EARTHQUAKE,
+			MOVE_ROCK_BLAST,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SHED_SKIN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_COIL,
+			MOVE_EARTHQUAKE,
+			MOVE_SCALE_SHOT,
+			MOVE_REST,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CRAMORANT
+#define MON_FLAGS_SPECIES_CRAMORANT (APPEND_MON_FLAGS_SPECIES_CRAMORANT | MON_FLAGS_GEN8PU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU)
+#else
+#define MON_FLAGS_SPECIES_CRAMORANT (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CRAMORANT[] = 
+{
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_STOCKPILE, .level=1 },
+	{ .move=MOVE_SPIT_UP, .level=1 },
+	{ .move=MOVE_SWALLOW, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=7 },
+	{ .move=MOVE_FURY_ATTACK, .level=14 },
+	{ .move=MOVE_PLUCK, .level=21 },
+	{ .move=MOVE_DIVE, .level=28 },
+	{ .move=MOVE_DRILL_PECK, .level=35 },
+	{ .move=MOVE_AMNESIA, .level=42 },
+	{ .move=MOVE_THRASH, .level=49 },
+	{ .move=MOVE_HYDRO_PUMP, .level=56 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CRAMORANT[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AERIAL_ACE,
+	MOVE_AGILITY,
+	MOVE_AIR_CUTTER,
+	MOVE_AIR_SLASH,
+	MOVE_AMNESIA,
+	MOVE_AQUA_CUTTER,
+	MOVE_AQUA_RING,
+	MOVE_BELCH,
+	MOVE_BLIZZARD,
+	MOVE_BRAVE_BIRD,
+	MOVE_CHILLING_WATER,
+	MOVE_DEFOG,
+	MOVE_DUAL_WINGBEAT,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FEATHER_DANCE,
+	MOVE_FLY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HURRICANE,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICY_WIND,
+	MOVE_LIQUIDATION,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROOST,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_UPROAR,
+	MOVE_WATER_PULSE,
+	MOVE_WEATHER_BALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CRAMORANT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_GULP_MISSILE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SURF,
+			MOVE_ROOST,
+			MOVE_DEFOG,
+			MOVE_HURRICANE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_GULP_MISSILE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_ROOST,
+			MOVE_SURF,
+			MOVE_HURRICANE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_GULP_MISSILE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_SURF,
+			MOVE_ROOST,
+			MOVE_DEFOG,
+			MOVE_HURRICANE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_GULP_MISSILE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SURF,
+			MOVE_ROOST,
+			MOVE_HURRICANE,
+			MOVE_DEFOG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_GULP_MISSILE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_DEFOG,
+			MOVE_ROOST,
+			MOVE_HURRICANE,
+			MOVE_SURF,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ARROKUDA
+#define MON_FLAGS_SPECIES_ARROKUDA (APPEND_MON_FLAGS_SPECIES_ARROKUDA)
+#else
+#define MON_FLAGS_SPECIES_ARROKUDA (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ARROKUDA[] = 
+{
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_AQUA_JET, .level=1 },
+	{ .move=MOVE_FURY_ATTACK, .level=6 },
+	{ .move=MOVE_BITE, .level=12 },
+	{ .move=MOVE_AGILITY, .level=18 },
+	{ .move=MOVE_DIVE, .level=24 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=30 },
+	{ .move=MOVE_CRUNCH, .level=36 },
+	{ .move=MOVE_LIQUIDATION, .level=42 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=48 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ARROKUDA[] = 
+{
+	MOVE_ACUPRESSURE,
+	MOVE_AGILITY,
+	MOVE_BRICK_BREAK,
+	MOVE_CHILLING_WATER,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRILL_RUN,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLIP_TURN,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_ICE_FANG,
+	MOVE_LIQUIDATION,
+	MOVE_NIGHT_SLASH,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCALE_SHOT,
+	MOVE_SLASH,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THRASH,
+	MOVE_THROAT_CHOP,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ARROKUDA[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_BARRASKEWDA
+#define MON_FLAGS_SPECIES_BARRASKEWDA (APPEND_MON_FLAGS_SPECIES_BARRASKEWDA | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_BARRASKEWDA (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_BARRASKEWDA[] = 
+{
+	{ .move=MOVE_FURY_ATTACK, .level=1 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_AQUA_JET, .level=1 },
+	{ .move=MOVE_THROAT_CHOP, .level=1 },
+	{ .move=MOVE_AGILITY, .level=18 },
+	{ .move=MOVE_DIVE, .level=24 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=32 },
+	{ .move=MOVE_CRUNCH, .level=40 },
+	{ .move=MOVE_LIQUIDATION, .level=48 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=56 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_BARRASKEWDA[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BLIZZARD,
+	MOVE_BRICK_BREAK,
+	MOVE_CHILLING_WATER,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRILL_RUN,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLIP_TURN,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_LIQUIDATION,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCALE_SHOT,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THROAT_CHOP,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_BARRASKEWDA[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_CLOSE_COMBAT,
+			MOVE_FLIP_TURN,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_FLIP_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_PROPELLER_TAIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_CLOSE_COMBAT,
+			MOVE_CRUNCH,
+			MOVE_POISON_JAB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WATERFALL,
+			MOVE_CLOSE_COMBAT,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_FLIP_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_LIQUIDATION,
+			MOVE_FLIP_TURN,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_FLIP_TURN,
+			MOVE_AQUA_JET,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_FLIP_TURN,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_CLOSE_COMBAT,
+			MOVE_FLIP_TURN,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FLIP_TURN,
+			MOVE_LIQUIDATION,
+			MOVE_CLOSE_COMBAT,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_LIQUIDATION,
+			MOVE_FLIP_TURN,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_FLIP_TURN,
+			MOVE_CLOSE_COMBAT,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SWIFT_SWIM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LIQUIDATION,
+			MOVE_CLOSE_COMBAT,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_FLIP_TURN,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_TOXEL
+#define MON_FLAGS_SPECIES_TOXEL (APPEND_MON_FLAGS_SPECIES_TOXEL)
+#else
+#define MON_FLAGS_SPECIES_TOXEL (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_TOXEL[] = 
+{
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_ACID, .level=1 },
+	{ .move=MOVE_FLAIL, .level=1 },
+	{ .move=MOVE_BELCH, .level=1 },
+	{ .move=MOVE_NUZZLE, .level=1 },
+	{ .move=MOVE_TEARFUL_LOOK, .level=1 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_TOXEL[] = 
+{
+	MOVE_CHARM,
+	MOVE_ENCORE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_HIDDEN_POWER,
+	MOVE_METAL_SOUND,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_TOXEL[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_TOXTRICITY
+#define MON_FLAGS_SPECIES_TOXTRICITY (APPEND_MON_FLAGS_SPECIES_TOXTRICITY | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_TOXTRICITY (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_TOXTRICITY[] = 
+{
+	{ .move=MOVE_SPARK, .level=0 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_ACID, .level=1 },
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_FLAIL, .level=1 },
+	{ .move=MOVE_ACID_SPRAY, .level=1 },
+	{ .move=MOVE_BELCH, .level=1 },
+	{ .move=MOVE_NOBLE_ROAR, .level=1 },
+	{ .move=MOVE_NUZZLE, .level=1 },
+	{ .move=MOVE_TEARFUL_LOOK, .level=1 },
+	{ .move=MOVE_CHARGE, .level=4 },
+	{ .move=MOVE_SHOCK_WAVE, .level=8 },
+	{ .move=MOVE_SCARY_FACE, .level=12 },
+	{ .move=MOVE_TAUNT, .level=16 },
+	{ .move=MOVE_SCREECH, .level=24 },
+	{ .move=MOVE_SWAGGER, .level=28 },
+	{ .move=MOVE_TOXIC, .level=32 },
+	{ .move=MOVE_DISCHARGE, .level=36 },
+	{ .move=MOVE_POISON_JAB, .level=40 },
+	{ .move=MOVE_OVERDRIVE, .level=44 },
+	{ .move=MOVE_BOOMBURST, .level=48 },
+	{ .move=MOVE_SHIFT_GEAR, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_TOXTRICITY[] = 
+{
+	MOVE_ACID_SPRAY,
+	MOVE_BRICK_BREAK,
+	MOVE_CHARGE,
+	MOVE_CHARGE_BEAM,
+	MOVE_CHARM,
+	MOVE_DRAIN_PUNCH,
+	MOVE_EERIE_IMPULSE,
+	MOVE_ELECTRIC_TERRAIN,
+	MOVE_ELECTRO_BALL,
+	MOVE_ELECTROWEB,
+	MOVE_ENCORE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_PUNCH,
+	MOVE_FLING,
+	MOVE_GIGA_IMPACT,
+	MOVE_GUNK_SHOT,
+	MOVE_HELPING_HAND,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_METAL_SOUND,
+	MOVE_METRONOME,
+	MOVE_POISON_JAB,
+	MOVE_POISON_TAIL,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SLUDGE_BOMB,
+	MOVE_SLUDGE_WAVE,
+	MOVE_SNARL,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_PUNCH,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_TOXIC,
+	MOVE_TOXIC_SPIKES,
+	MOVE_TRAILBLAZE,
+	MOVE_UPROAR,
+	MOVE_VENOSHOCK,
+	MOVE_VOLT_SWITCH,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_TOXTRICITY[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_WAVE,
+			MOVE_BOOMBURST,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_SILK_SCARF,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_OVERDRIVE,
+			MOVE_BOOMBURST,
+			MOVE_VOLT_SWITCH,
+			MOVE_SHIFT_GEAR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_VOLT_SWITCH,
+			MOVE_SLUDGE_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_VOLT_SWITCH,
+			MOVE_SNARL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MILD,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SHIFT_GEAR,
+			MOVE_TOXIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_BOMB,
+			MOVE_BOOMBURST,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_LONELY,
+		.moves=
+		{
+			MOVE_GUNK_SHOT,
+			MOVE_OVERDRIVE,
+			MOVE_ENCORE,
+			MOVE_SHIFT_GEAR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_OVERDRIVE,
+			MOVE_BOOMBURST,
+			MOVE_SLUDGE_WAVE,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_THROAT_SPRAY,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_WAVE,
+			MOVE_SLUDGE_BOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NORMAL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_BOMB,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NORMAL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_VOLT_SWITCH,
+			MOVE_TOXIC_SPIKES,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_THROAT_SPRAY,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NORMAL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHIFT_GEAR,
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_BOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_THROAT_SPRAY,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_BOMB,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NORMAL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SLUDGE_WAVE,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_THROAT_SPRAY,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NORMAL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHIFT_GEAR,
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SNARL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NORMAL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_BOOMBURST,
+			MOVE_OVERDRIVE,
+			MOVE_SNARL,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PUNK_ROCK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_TOXIC_SPIKES,
+			MOVE_SLUDGE_BOMB,
+			MOVE_BOOMBURST,
+			MOVE_VOLT_SWITCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SIZZLIPEDE
+#define MON_FLAGS_SPECIES_SIZZLIPEDE (APPEND_MON_FLAGS_SPECIES_SIZZLIPEDE)
+#else
+#define MON_FLAGS_SPECIES_SIZZLIPEDE (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SIZZLIPEDE[] = 
+{
+	{ .move=MOVE_EMBER, .level=1 },
+	{ .move=MOVE_SMOKESCREEN, .level=1 },
+	{ .move=MOVE_WRAP, .level=5 },
+	{ .move=MOVE_BITE, .level=10 },
+	{ .move=MOVE_FLAME_WHEEL, .level=15 },
+	{ .move=MOVE_BUG_BITE, .level=20 },
+	{ .move=MOVE_COIL, .level=25 },
+	{ .move=MOVE_SLAM, .level=30 },
+	{ .move=MOVE_FIRE_SPIN, .level=35 },
+	{ .move=MOVE_CRUNCH, .level=40 },
+	{ .move=MOVE_FIRE_LASH, .level=45 },
+	{ .move=MOVE_LUNGE, .level=50 },
+	{ .move=MOVE_BURN_UP, .level=55 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SIZZLIPEDE[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_BRUTAL_SWING,
+	MOVE_BUG_BUZZ,
+	MOVE_CRUNCH,
+	MOVE_DEFENSE_CURL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_SPIN,
+	MOVE_HEAT_CRASH,
+	MOVE_HEAT_WAVE,
+	MOVE_KNOCK_OFF,
+	MOVE_LEECH_LIFE,
+	MOVE_POWER_WHIP,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROLLOUT,
+	MOVE_ROUND,
+	MOVE_SCALD,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_STRUGGLE_BUG,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_VENOSHOCK,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SIZZLIPEDE[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CENTISKORCH
+#define MON_FLAGS_SPECIES_CENTISKORCH (APPEND_MON_FLAGS_SPECIES_CENTISKORCH | MON_FLAGS_GEN8PU)
+#else
+#define MON_FLAGS_SPECIES_CENTISKORCH (0 | MON_FLAGS_GEN8PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CENTISKORCH[] = 
+{
+	{ .move=MOVE_WRAP, .level=1 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_EMBER, .level=1 },
+	{ .move=MOVE_SMOKESCREEN, .level=1 },
+	{ .move=MOVE_INFERNO, .level=1 },
+	{ .move=MOVE_FLAME_WHEEL, .level=15 },
+	{ .move=MOVE_BUG_BITE, .level=20 },
+	{ .move=MOVE_COIL, .level=25 },
+	{ .move=MOVE_SLAM, .level=32 },
+	{ .move=MOVE_FIRE_SPIN, .level=39 },
+	{ .move=MOVE_CRUNCH, .level=46 },
+	{ .move=MOVE_FIRE_LASH, .level=53 },
+	{ .move=MOVE_LUNGE, .level=60 },
+	{ .move=MOVE_BURN_UP, .level=67 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CENTISKORCH[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_BRUTAL_SWING,
+	MOVE_BUG_BUZZ,
+	MOVE_CRUNCH,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_FANG,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAMETHROWER,
+	MOVE_FLARE_BLITZ,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEAT_CRASH,
+	MOVE_HEAT_WAVE,
+	MOVE_HYPER_BEAM,
+	MOVE_KNOCK_OFF,
+	MOVE_LEECH_LIFE,
+	MOVE_MYSTICAL_FIRE,
+	MOVE_OVERHEAT,
+	MOVE_POWER_WHIP,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROUND,
+	MOVE_SCALD,
+	MOVE_SCORCHING_SANDS,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SOLAR_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_THUNDER_FANG,
+	MOVE_VENOSHOCK,
+	MOVE_WILL_O_WISP,
+	MOVE_X_SCISSOR,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CENTISKORCH[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_FLASH_FIRE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FIRE_LASH,
+			MOVE_LEECH_LIFE,
+			MOVE_POWER_WHIP,
+			MOVE_KNOCK_OFF,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CLOBBOPUS
+#define MON_FLAGS_SPECIES_CLOBBOPUS (APPEND_MON_FLAGS_SPECIES_CLOBBOPUS)
+#else
+#define MON_FLAGS_SPECIES_CLOBBOPUS (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CLOBBOPUS[] = 
+{
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=1 },
+	{ .move=MOVE_FEINT, .level=5 },
+	{ .move=MOVE_BIND, .level=10 },
+	{ .move=MOVE_DETECT, .level=15 },
+	{ .move=MOVE_BRICK_BREAK, .level=20 },
+	{ .move=MOVE_BULK_UP, .level=25 },
+	{ .move=MOVE_SUBMISSION, .level=30 },
+	{ .move=MOVE_TAUNT, .level=35 },
+	{ .move=MOVE_REVERSAL, .level=40 },
+	{ .move=MOVE_SUPERPOWER, .level=45 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CLOBBOPUS[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BRINE,
+	MOVE_BULK_UP,
+	MOVE_CIRCLE_THROW,
+	MOVE_CLOSE_COMBAT,
+	MOVE_COACHING,
+	MOVE_DIVE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FOCUS_BLAST,
+	MOVE_ICE_PUNCH,
+	MOVE_LIQUIDATION,
+	MOVE_MEGA_PUNCH,
+	MOVE_MUD_SHOT,
+	MOVE_MUDDY_WATER,
+	MOVE_PAIN_SPLIT,
+	MOVE_PAYBACK,
+	MOVE_POWER_UP_PUNCH,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETALIATE,
+	MOVE_RETURN,
+	MOVE_REVENGE,
+	MOVE_REVERSAL,
+	MOVE_ROUND,
+	MOVE_SEISMIC_TOSS,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SOAK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUPERPOWER,
+	MOVE_TAUNT,
+	MOVE_WATERFALL,
+	MOVE_WORK_UP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CLOBBOPUS[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_GRAPPLOCT
+#define MON_FLAGS_SPECIES_GRAPPLOCT (APPEND_MON_FLAGS_SPECIES_GRAPPLOCT | MON_FLAGS_GEN8ZU)
+#else
+#define MON_FLAGS_SPECIES_GRAPPLOCT (0 | MON_FLAGS_GEN8ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_GRAPPLOCT[] = 
+{
+	{ .move=MOVE_OCTOLOCK, .level=0 },
+	{ .move=MOVE_BIND, .level=1 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_OCTAZOOKA, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=1 },
+	{ .move=MOVE_FEINT, .level=1 },
+	{ .move=MOVE_DETECT, .level=15 },
+	{ .move=MOVE_BRICK_BREAK, .level=20 },
+	{ .move=MOVE_BULK_UP, .level=25 },
+	{ .move=MOVE_SUBMISSION, .level=30 },
+	{ .move=MOVE_TAUNT, .level=35 },
+	{ .move=MOVE_REVERSAL, .level=40 },
+	{ .move=MOVE_SUPERPOWER, .level=45 },
+	{ .move=MOVE_TOPSY_TURVY, .level=50 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_GRAPPLOCT[] = 
+{
+	MOVE_ATTRACT,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BRINE,
+	MOVE_BRUTAL_SWING,
+	MOVE_BULK_UP,
+	MOVE_CLOSE_COMBAT,
+	MOVE_COACHING,
+	MOVE_DIG,
+	MOVE_DIVE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_PUNCH,
+	MOVE_LIQUIDATION,
+	MOVE_MEGA_PUNCH,
+	MOVE_MUD_SHOT,
+	MOVE_MUDDY_WATER,
+	MOVE_PAYBACK,
+	MOVE_POWER_UP_PUNCH,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETALIATE,
+	MOVE_RETURN,
+	MOVE_REVENGE,
+	MOVE_REVERSAL,
+	MOVE_ROUND,
+	MOVE_SCARY_FACE,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUPERPOWER,
+	MOVE_SURF,
+	MOVE_TAUNT,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_WORK_UP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_GRAPPLOCT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LIMBER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_OCTOLOCK,
+			MOVE_DRAIN_PUNCH,
+			MOVE_ICE_PUNCH,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_TECHNICIAN,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAIN_PUNCH,
+			MOVE_SUCKER_PUNCH,
+			MOVE_POWER_UP_PUNCH,
+			MOVE_BRUTAL_SWING,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SINISTEA
+#define MON_FLAGS_SPECIES_SINISTEA (APPEND_MON_FLAGS_SPECIES_SINISTEA)
+#else
+#define MON_FLAGS_SPECIES_SINISTEA (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SINISTEA[] = 
+{
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_AROMATIC_MIST, .level=6 },
+	{ .move=MOVE_MEGA_DRAIN, .level=12 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_SWEET_SCENT, .level=30 },
+	{ .move=MOVE_GIGA_DRAIN, .level=36 },
+	{ .move=MOVE_NASTY_PLOT, .level=42 },
+	{ .move=MOVE_SHADOW_BALL, .level=48 },
+	{ .move=MOVE_MEMENTO, .level=54 },
+	{ .move=MOVE_SHELL_SMASH, .level=60 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SINISTEA[] = 
+{
+	MOVE_ALLY_SWITCH,
+	MOVE_BATON_PASS,
+	MOVE_CALM_MIND,
+	MOVE_CONFUSE_RAY,
+	MOVE_CURSE,
+	MOVE_DARK_PULSE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_DRAIN,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_IMPRISON,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_NASTY_PLOT,
+	MOVE_NIGHT_SHADE,
+	MOVE_PHANTOM_FORCE,
+	MOVE_POLTERGEIST,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCHIC,
+	MOVE_PSYSHOCK,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SPITE,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_TERA_BLAST,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SINISTEA[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_POLTEAGEIST
+#define MON_FLAGS_SPECIES_POLTEAGEIST (APPEND_MON_FLAGS_SPECIES_POLTEAGEIST | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX)
+#else
+#define MON_FLAGS_SPECIES_POLTEAGEIST (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_POLTEAGEIST[] = 
+{
+	{ .move=MOVE_TEATIME, .level=0 },
+	{ .move=MOVE_MEGA_DRAIN, .level=1 },
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_AROMATIC_MIST, .level=1 },
+	{ .move=MOVE_STRENGTH_SAP, .level=1 },
+	{ .move=MOVE_PROTECT, .level=18 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_SWEET_SCENT, .level=30 },
+	{ .move=MOVE_GIGA_DRAIN, .level=36 },
+	{ .move=MOVE_NASTY_PLOT, .level=42 },
+	{ .move=MOVE_SHADOW_BALL, .level=48 },
+	{ .move=MOVE_MEMENTO, .level=54 },
+	{ .move=MOVE_SHELL_SMASH, .level=60 },
+	{ .move=MOVE_CURSE, .level=66 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_POLTEAGEIST[] = 
+{
+	MOVE_BATON_PASS,
+	MOVE_CALM_MIND,
+	MOVE_CONFUSE_RAY,
+	MOVE_CURSE,
+	MOVE_DARK_PULSE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_NASTY_PLOT,
+	MOVE_NIGHT_SHADE,
+	MOVE_PAIN_SPLIT,
+	MOVE_PHANTOM_FORCE,
+	MOVE_POLTERGEIST,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCHIC,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SPITE,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_TERA_BLAST,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_POLTEAGEIST[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_SHADOW_BALL,
+			MOVE_STORED_POWER,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_SHADOW_BALL,
+			MOVE_GIGA_DRAIN,
+			MOVE_STORED_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_WHITE_HERB,
+		.ability=ABILITY_CURSED_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_SHADOW_BALL,
+			MOVE_STRENGTH_SAP,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_WHITE_HERB,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_SHADOW_BALL,
+			MOVE_STORED_POWER,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_SHADOW_BALL,
+			MOVE_STORED_POWER,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_SHADOW_BALL,
+			MOVE_STORED_POWER,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHELL_SMASH,
+			MOVE_STORED_POWER,
+			MOVE_SHADOW_BALL,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_WEAK_ARMOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_STORED_POWER,
+			MOVE_TERA_BLAST,
+			MOVE_SHELL_SMASH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_HATENNA
+#define MON_FLAGS_SPECIES_HATENNA (APPEND_MON_FLAGS_SPECIES_HATENNA | MON_FLAGS_GEN9LC)
+#else
+#define MON_FLAGS_SPECIES_HATENNA (0 | MON_FLAGS_GEN9LC)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_HATENNA[] = 
+{
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_PLAY_NICE, .level=1 },
+	{ .move=MOVE_LIFE_DEW, .level=5 },
+	{ .move=MOVE_DISARMING_VOICE, .level=10 },
+	{ .move=MOVE_AROMATIC_MIST, .level=15 },
+	{ .move=MOVE_PSYBEAM, .level=20 },
+	{ .move=MOVE_HEAL_PULSE, .level=25 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=30 },
+	{ .move=MOVE_CALM_MIND, .level=35 },
+	{ .move=MOVE_PSYCHIC, .level=40 },
+	{ .move=MOVE_HEALING_WISH, .level=45 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_HATENNA[] = 
+{
+	MOVE_AFTER_YOU,
+	MOVE_BATON_PASS,
+	MOVE_CALM_MIND,
+	MOVE_CHARM,
+	MOVE_DARK_PULSE,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FUTURE_SIGHT,
+	MOVE_GIGA_DRAIN,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_IMPRISON,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MISTY_TERRAIN,
+	MOVE_MYSTICAL_FIRE,
+	MOVE_NUZZLE,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_QUASH,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_WAVE,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_HATENNA[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_PSYCHIC,
+			MOVE_HEALING_WISH,
+			MOVE_NUZZLE,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_HATTREM
+#define MON_FLAGS_SPECIES_HATTREM (APPEND_MON_FLAGS_SPECIES_HATTREM | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU)
+#else
+#define MON_FLAGS_SPECIES_HATTREM (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_HATTREM[] = 
+{
+	{ .move=MOVE_BRUTAL_SWING, .level=0 },
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_DISARMING_VOICE, .level=1 },
+	{ .move=MOVE_PLAY_NICE, .level=1 },
+	{ .move=MOVE_LIFE_DEW, .level=1 },
+	{ .move=MOVE_AROMATIC_MIST, .level=15 },
+	{ .move=MOVE_PSYBEAM, .level=20 },
+	{ .move=MOVE_HEAL_PULSE, .level=25 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=30 },
+	{ .move=MOVE_CALM_MIND, .level=37 },
+	{ .move=MOVE_PSYCHIC, .level=44 },
+	{ .move=MOVE_HEALING_WISH, .level=51 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_HATTREM[] = 
+{
+	MOVE_BATON_PASS,
+	MOVE_CALM_MIND,
+	MOVE_CHARM,
+	MOVE_DARK_PULSE,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FUTURE_SIGHT,
+	MOVE_GIGA_DRAIN,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_IMPRISON,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MISTY_TERRAIN,
+	MOVE_MYSTICAL_FIRE,
+	MOVE_NUZZLE,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_WAVE,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_HATTREM[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_PSYCHIC,
+			MOVE_GIGA_DRAIN,
+			MOVE_HEALING_WISH,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_PSYCHIC,
+			MOVE_GIGA_DRAIN,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_PSYCHIC,
+			MOVE_GIGA_DRAIN,
+			MOVE_REST,
+			MOVE_SLEEP_TALK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_PSYCHIC,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_GIGA_DRAIN,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_NUZZLE,
+			MOVE_PSYCHIC,
+			MOVE_REST,
+			MOVE_SLEEP_TALK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_NUZZLE,
+			MOVE_PSYCHIC,
+			MOVE_HEALING_WISH,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_HATTERENE
+#define MON_FLAGS_SPECIES_HATTERENE (APPEND_MON_FLAGS_SPECIES_HATTERENE | MON_FLAGS_GEN8OU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG)
+#else
+#define MON_FLAGS_SPECIES_HATTERENE (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_HATTERENE[] = 
+{
+	{ .move=MOVE_PSYCHO_CUT, .level=0 },
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_DISARMING_VOICE, .level=1 },
+	{ .move=MOVE_PLAY_NICE, .level=1 },
+	{ .move=MOVE_BRUTAL_SWING, .level=1 },
+	{ .move=MOVE_LIFE_DEW, .level=1 },
+	{ .move=MOVE_AROMATIC_MIST, .level=15 },
+	{ .move=MOVE_PSYBEAM, .level=20 },
+	{ .move=MOVE_HEAL_PULSE, .level=25 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=30 },
+	{ .move=MOVE_CALM_MIND, .level=37 },
+	{ .move=MOVE_PSYCHIC, .level=46 },
+	{ .move=MOVE_HEALING_WISH, .level=55 },
+	{ .move=MOVE_MAGIC_POWDER, .level=64 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_HATTERENE[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_CALM_MIND,
+	MOVE_CHARM,
+	MOVE_DARK_PULSE,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FUTURE_SIGHT,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRAVITY,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MISTY_EXPLOSION,
+	MOVE_MISTY_TERRAIN,
+	MOVE_MYSTICAL_FIRE,
+	MOVE_NUZZLE,
+	MOVE_PAIN_SPLIT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SHADOW_CLAW,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_WAVE,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_HATTERENE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_PSYSHOCK,
+			MOVE_DRAINING_KISS,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_TRICK_ROOM,
+			MOVE_MISTY_EXPLOSION,
+			MOVE_PSYSHOCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_DRAINING_KISS,
+			MOVE_PSYSHOCK,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+			MOVE_PSYSHOCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DRAINING_KISS,
+			MOVE_TRICK_ROOM,
+			MOVE_PSYCHIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK_ROOM,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_TRICK_ROOM,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_EXPANDING_FORCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK_ROOM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PSYCHIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK_ROOM,
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_RELAXED,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_PSYSHOCK,
+			MOVE_DRAINING_KISS,
+			MOVE_TRICK_ROOM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PSYCHIC,
+			MOVE_CALM_MIND,
+			MOVE_DRAINING_KISS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_CALM_MIND,
+			MOVE_DRAINING_KISS,
+			MOVE_PSYSHOCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_PSYSHOCK,
+			MOVE_DRAINING_KISS,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_CALM_MIND,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_PSYSHOCK,
+			MOVE_TRICK_ROOM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DAZZLING_GLEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_DRAINING_KISS,
+			MOVE_PSYSHOCK,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_EJECT_BUTTON,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_HEALING_WISH,
+			MOVE_PSYCHIC,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_NUZZLE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PSYSHOCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_EJECT_BUTTON,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_HEALING_WISH,
+			MOVE_PSYSHOCK,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_NUZZLE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_PSYSHOCK,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DRAINING_KISS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DRAINING_KISS,
+			MOVE_HEALING_WISH,
+			MOVE_PSYSHOCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_TRICK_ROOM,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_PSYCHIC,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_BIG_ROOT,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PSYCHIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_TRICK_ROOM,
+			MOVE_PSYCHIC,
+			MOVE_DAZZLING_GLEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_TRICK_ROOM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PSYCHIC,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_MAGIC_BOUNCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+			MOVE_PSYSHOCK,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_IMPIDIMP
+#define MON_FLAGS_SPECIES_IMPIDIMP (APPEND_MON_FLAGS_SPECIES_IMPIDIMP | MON_FLAGS_GEN8LC | MON_FLAGS_GEN9LC)
+#else
+#define MON_FLAGS_SPECIES_IMPIDIMP (0 | MON_FLAGS_GEN8LC | MON_FLAGS_GEN9LC)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_IMPIDIMP[] = 
+{
+	{ .move=MOVE_FAKE_OUT, .level=1 },
+	{ .move=MOVE_CONFIDE, .level=1 },
+	{ .move=MOVE_BITE, .level=4 },
+	{ .move=MOVE_FLATTER, .level=8 },
+	{ .move=MOVE_FAKE_TEARS, .level=12 },
+	{ .move=MOVE_ASSURANCE, .level=16 },
+	{ .move=MOVE_SWAGGER, .level=20 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_TORMENT, .level=28 },
+	{ .move=MOVE_DARK_PULSE, .level=33 },
+	{ .move=MOVE_NASTY_PLOT, .level=36 },
+	{ .move=MOVE_PLAY_ROUGH, .level=40 },
+	{ .move=MOVE_FOUL_PLAY, .level=44 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_IMPIDIMP[] = 
+{
+	MOVE_BURNING_JEALOUSY,
+	MOVE_CHILLING_WATER,
+	MOVE_DARK_PULSE,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DRAIN_PUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FLING,
+	MOVE_FOUL_PLAY,
+	MOVE_HIDDEN_POWER,
+	MOVE_LASH_OUT,
+	MOVE_LEECH_LIFE,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LOW_KICK,
+	MOVE_METRONOME,
+	MOVE_MISTY_TERRAIN,
+	MOVE_NASTY_PLOT,
+	MOVE_PARTING_SHOT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER_WAVE,
+	MOVE_TRAILBLAZE,
+	MOVE_TRICK,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_IMPIDIMP[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8LC),
+		.heldItem=ITEM_EXPERT_BELT,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_THUNDER_WAVE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_DARK_PULSE,
+			MOVE_BURNING_JEALOUSY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_PARTING_SHOT,
+			MOVE_DAZZLING_GLEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9LC),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_PARTING_SHOT,
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_DAZZLING_GLEAM,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_MORGREM
+#define MON_FLAGS_SPECIES_MORGREM (APPEND_MON_FLAGS_SPECIES_MORGREM | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_MORGREM (0 | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_MORGREM[] = 
+{
+	{ .move=MOVE_FALSE_SURRENDER, .level=0 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_FAKE_OUT, .level=1 },
+	{ .move=MOVE_FLATTER, .level=1 },
+	{ .move=MOVE_CONFIDE, .level=1 },
+	{ .move=MOVE_FAKE_TEARS, .level=12 },
+	{ .move=MOVE_ASSURANCE, .level=16 },
+	{ .move=MOVE_SWAGGER, .level=20 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_TORMENT, .level=28 },
+	{ .move=MOVE_DARK_PULSE, .level=35 },
+	{ .move=MOVE_NASTY_PLOT, .level=40 },
+	{ .move=MOVE_PLAY_ROUGH, .level=46 },
+	{ .move=MOVE_FOUL_PLAY, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_MORGREM[] = 
+{
+	MOVE_BURNING_JEALOUSY,
+	MOVE_CHILLING_WATER,
+	MOVE_DARK_PULSE,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DRAIN_PUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FLING,
+	MOVE_FOUL_PLAY,
+	MOVE_HIDDEN_POWER,
+	MOVE_IMPRISON,
+	MOVE_LASH_OUT,
+	MOVE_LEECH_LIFE,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LOW_KICK,
+	MOVE_METRONOME,
+	MOVE_MISTY_TERRAIN,
+	MOVE_NASTY_PLOT,
+	MOVE_PARTING_SHOT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SHADOW_CLAW,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER_WAVE,
+	MOVE_TRAILBLAZE,
+	MOVE_TRICK,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_MORGREM[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_PARTING_SHOT,
+			MOVE_REFLECT,
+			MOVE_TAUNT,
+			MOVE_LIGHT_SCREEN,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_GRIMMSNARL
+#define MON_FLAGS_SPECIES_GRIMMSNARL (APPEND_MON_FLAGS_SPECIES_GRIMMSNARL | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_GRIMMSNARL (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_GRIMMSNARL[] = 
+{
+	{ .move=MOVE_SPIRIT_BREAK, .level=0 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_FAKE_OUT, .level=1 },
+	{ .move=MOVE_FLATTER, .level=1 },
+	{ .move=MOVE_BULK_UP, .level=1 },
+	{ .move=MOVE_CONFIDE, .level=1 },
+	{ .move=MOVE_FALSE_SURRENDER, .level=1 },
+	{ .move=MOVE_FAKE_TEARS, .level=12 },
+	{ .move=MOVE_ASSURANCE, .level=16 },
+	{ .move=MOVE_SWAGGER, .level=20 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=24 },
+	{ .move=MOVE_TORMENT, .level=28 },
+	{ .move=MOVE_DARK_PULSE, .level=35 },
+	{ .move=MOVE_NASTY_PLOT, .level=40 },
+	{ .move=MOVE_PLAY_ROUGH, .level=48 },
+	{ .move=MOVE_FOUL_PLAY, .level=56 },
+	{ .move=MOVE_HAMMER_ARM, .level=64 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_GRIMMSNARL[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_BURNING_JEALOUSY,
+	MOVE_CHILLING_WATER,
+	MOVE_CRUNCH,
+	MOVE_DARK_PULSE,
+	MOVE_DARKEST_LARIAT,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DRAIN_PUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FIRE_PUNCH,
+	MOVE_FLING,
+	MOVE_FOCUS_BLAST,
+	MOVE_FOCUS_PUNCH,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_PUNCH,
+	MOVE_IMPRISON,
+	MOVE_LASH_OUT,
+	MOVE_LEECH_LIFE,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_METRONOME,
+	MOVE_MISTY_TERRAIN,
+	MOVE_NASTY_PLOT,
+	MOVE_PARTING_SHOT,
+	MOVE_PLAY_ROUGH,
+	MOVE_POWER_WHIP,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SHADOW_CLAW,
+	MOVE_SLEEP_TALK,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPERPOWER,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER_PUNCH,
+	MOVE_THUNDER_WAVE,
+	MOVE_TRAILBLAZE,
+	MOVE_TRICK,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_GRIMMSNARL[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+			MOVE_PLAY_ROUGH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_SPIRIT_BREAK,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_TRICK,
+			MOVE_DARKEST_LARIAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_FRISK,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_PLAY_ROUGH,
+			MOVE_SUPERPOWER,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_SPIRIT_BREAK,
+			MOVE_PLAY_ROUGH,
+			MOVE_REFLECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_TAUNT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_TAUNT,
+			MOVE_FOUL_PLAY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_HARDY,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_SPIRIT_BREAK,
+			MOVE_DARKEST_LARIAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_SPIRIT_BREAK,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_SPIRIT_BREAK,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_SPIRIT_BREAK,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SUCKER_PUNCH,
+			MOVE_PLAY_ROUGH,
+			MOVE_POWER_WHIP,
+			MOVE_TRICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_PLAY_ROUGH,
+			MOVE_SUCKER_PUNCH,
+			MOVE_BULK_UP,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_PLAY_ROUGH,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_REST,
+			MOVE_SLEEP_TALK,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_REST,
+			MOVE_SLEEP_TALK,
+			MOVE_DARKEST_LARIAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_SPIRIT_BREAK,
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_SPIRIT_BREAK,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+			MOVE_PLAY_ROUGH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_TAUNT,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_PARTING_SHOT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_SPIRIT_BREAK,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CRUNCH,
+			MOVE_PLAY_ROUGH,
+			MOVE_SUCKER_PUNCH,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_SPIRIT_BREAK,
+			MOVE_CRUNCH,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SUCKER_PUNCH,
+			MOVE_PARTING_SHOT,
+			MOVE_PLAY_ROUGH,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_SPIRIT_BREAK,
+			MOVE_SUCKER_PUNCH,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_TAUNT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_PARTING_SHOT,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_SPIRIT_BREAK,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_PARTING_SHOT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_PLAY_ROUGH,
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_PARTING_SHOT,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_TAUNT,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_PRANKSTER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_PARTING_SHOT,
+			MOVE_SPIRIT_BREAK,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_MILCERY
+#define MON_FLAGS_SPECIES_MILCERY (APPEND_MON_FLAGS_SPECIES_MILCERY)
+#else
+#define MON_FLAGS_SPECIES_MILCERY (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_MILCERY[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_AROMATIC_MIST, .level=1 },
+	{ .move=MOVE_SWEET_KISS, .level=5 },
+	{ .move=MOVE_SWEET_SCENT, .level=10 },
+	{ .move=MOVE_DRAINING_KISS, .level=15 },
+	{ .move=MOVE_CHARM, .level=20 },
+	{ .move=MOVE_ATTRACT, .level=25 },
+	{ .move=MOVE_ACID_ARMOR, .level=30 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=35 },
+	{ .move=MOVE_RECOVER, .level=40 },
+	{ .move=MOVE_MISTY_TERRAIN, .level=45 },
+	{ .move=MOVE_ENTRAINMENT, .level=50 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_MILCERY[] = 
+{
+	MOVE_BABY_DOLL_EYES,
+	MOVE_CHARM,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_LAST_RESORT,
+	MOVE_MISTY_TERRAIN,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SLEEP_TALK,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_MILCERY[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ALCREMIE
+#define MON_FLAGS_SPECIES_ALCREMIE (APPEND_MON_FLAGS_SPECIES_ALCREMIE | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_ALCREMIE (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ALCREMIE[] = 
+{
+	{ .move=MOVE_DECORATE, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_SWEET_KISS, .level=1 },
+	{ .move=MOVE_SWEET_SCENT, .level=1 },
+	{ .move=MOVE_AROMATIC_MIST, .level=1 },
+	{ .move=MOVE_DRAINING_KISS, .level=15 },
+	{ .move=MOVE_CHARM, .level=20 },
+	{ .move=MOVE_ATTRACT, .level=25 },
+	{ .move=MOVE_ACID_ARMOR, .level=30 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=35 },
+	{ .move=MOVE_RECOVER, .level=40 },
+	{ .move=MOVE_MISTY_TERRAIN, .level=45 },
+	{ .move=MOVE_ENTRAINMENT, .level=50 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ALCREMIE[] = 
+{
+	MOVE_AROMATHERAPY,
+	MOVE_BABY_DOLL_EYES,
+	MOVE_CALM_MIND,
+	MOVE_CHARM,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENCORE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FAKE_TEARS,
+	MOVE_FLING,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_LAST_RESORT,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MISTY_EXPLOSION,
+	MOVE_MISTY_TERRAIN,
+	MOVE_MYSTICAL_FIRE,
+	MOVE_PAIN_SPLIT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYSHOCK,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ALCREMIE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AROMA_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_CALM_MIND,
+			MOVE_AROMATHERAPY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AROMA_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_RECOVER,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AROMA_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_ACID_ARMOR,
+			MOVE_STORED_POWER,
+			MOVE_REST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_SWEET_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DAZZLING_GLEAM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PSYCHIC,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AROMA_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_RECOVER,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_SWEET_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_DECORATE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_GRASSY_SEED,
+		.ability=ABILITY_AROMA_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_ACID_ARMOR,
+			MOVE_DRAINING_KISS,
+			MOVE_STORED_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AROMA_VEIL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_ACID_ARMOR,
+			MOVE_RECOVER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_FALINKS
+#define MON_FLAGS_SPECIES_FALINKS (APPEND_MON_FLAGS_SPECIES_FALINKS | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU)
+#else
+#define MON_FLAGS_SPECIES_FALINKS (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_FALINKS[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_PROTECT, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=5 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=10 },
+	{ .move=MOVE_HEADBUTT, .level=15 },
+	{ .move=MOVE_BULK_UP, .level=20 },
+	{ .move=MOVE_ENDURE, .level=25 },
+	{ .move=MOVE_REVERSAL, .level=30 },
+	{ .move=MOVE_FIRST_IMPRESSION, .level=35 },
+	{ .move=MOVE_NO_RETREAT, .level=40 },
+	{ .move=MOVE_IRON_DEFENSE, .level=45 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=50 },
+	{ .move=MOVE_MEGAHORN, .level=55 },
+	{ .move=MOVE_COUNTER, .level=60 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_FALINKS[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_CLOSE_COMBAT,
+	MOVE_COACHING,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_KNOCK_OFF,
+	MOVE_LUNGE,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_PSYCH_UP,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SMART_STRIKE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THROAT_CHOP,
+	MOVE_TRAILBLAZE,
+	MOVE_UPROAR,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_FALINKS[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DEFIANT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_NO_RETREAT,
+			MOVE_THROAT_CHOP,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DEFIANT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_FIRST_IMPRESSION,
+			MOVE_THROAT_CHOP,
+			MOVE_ROCK_SLIDE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_DEFIANT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_NO_RETREAT,
+			MOVE_THROAT_CHOP,
+			MOVE_POISON_JAB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_DEFIANT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_NO_RETREAT,
+			MOVE_KNOCK_OFF,
+			MOVE_IRON_HEAD,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_PINCURCHIN
+#define MON_FLAGS_SPECIES_PINCURCHIN (APPEND_MON_FLAGS_SPECIES_PINCURCHIN | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_PINCURCHIN (0 | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_PINCURCHIN[] = 
+{
+	{ .move=MOVE_PECK, .level=1 },
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=5 },
+	{ .move=MOVE_CHARGE, .level=10 },
+	{ .move=MOVE_FURY_ATTACK, .level=15 },
+	{ .move=MOVE_SPARK, .level=20 },
+	{ .move=MOVE_BUBBLE_BEAM, .level=25 },
+	{ .move=MOVE_RECOVER, .level=30 },
+	{ .move=MOVE_CURSE, .level=35 },
+	{ .move=MOVE_ELECTRIC_TERRAIN, .level=40 },
+	{ .move=MOVE_POISON_JAB, .level=45 },
+	{ .move=MOVE_ZING_ZAP, .level=50 },
+	{ .move=MOVE_ACUPRESSURE, .level=55 },
+	{ .move=MOVE_DISCHARGE, .level=60 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_PINCURCHIN[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_CHARGE,
+	MOVE_CHARGE_BEAM,
+	MOVE_CHILLING_WATER,
+	MOVE_CURSE,
+	MOVE_ELECTRIC_TERRAIN,
+	MOVE_ELECTRO_BALL,
+	MOVE_ELECTROWEB,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_LIQUIDATION,
+	MOVE_MEMENTO,
+	MOVE_MUDDY_WATER,
+	MOVE_PAIN_SPLIT,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_RISING_VOLTAGE,
+	MOVE_SCALD,
+	MOVE_SLEEP_TALK,
+	MOVE_SPIKES,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUPERCELL_SLAM,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_TOXIC_SPIKES,
+	MOVE_VENOSHOCK,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_PINCURCHIN[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_SCALD,
+			MOVE_SPIKES,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_SPIKES,
+			MOVE_SCALD,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_TOXIC_SPIKES,
+			MOVE_SPIKES,
+			MOVE_SCALD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_ELECTRIC_TERRAIN,
+			MOVE_MEMENTO,
+			MOVE_SPIKES,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_SPIKES,
+			MOVE_RECOVER,
+			MOVE_SCALD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_ELECTRIC_SEED,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_QUIET,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_SUCKER_PUNCH,
+			MOVE_PROTECT,
+			MOVE_SCALD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_DISCHARGE,
+			MOVE_SCALD,
+			MOVE_SPIKES,
+			MOVE_MEMENTO,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_ELECTRIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_SPIKES,
+			MOVE_DISCHARGE,
+			MOVE_SCALD,
+			MOVE_MEMENTO,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LIGHTNING_ROD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_SPIKES,
+			MOVE_DISCHARGE,
+			MOVE_TOXIC_SPIKES,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SNOM
+#define MON_FLAGS_SPECIES_SNOM (APPEND_MON_FLAGS_SPECIES_SNOM)
+#else
+#define MON_FLAGS_SPECIES_SNOM (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SNOM[] = 
+{
+	{ .move=MOVE_POWDER_SNOW, .level=1 },
+	{ .move=MOVE_STRUGGLE_BUG, .level=1 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SNOM[] = 
+{
+	MOVE_BUG_BITE,
+	MOVE_BUG_BUZZ,
+	MOVE_FACADE,
+	MOVE_FAIRY_WIND,
+	MOVE_HIDDEN_POWER,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_LUNGE,
+	MOVE_MIRROR_COAT,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_STRUGGLE_BUG,
+	MOVE_SUBSTITUTE,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SNOM[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_FROSMOTH
+#define MON_FLAGS_SPECIES_FROSMOTH (APPEND_MON_FLAGS_SPECIES_FROSMOTH | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_FROSMOTH (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_FROSMOTH[] = 
+{
+	{ .move=MOVE_ICY_WIND, .level=0 },
+	{ .move=MOVE_POWDER_SNOW, .level=1 },
+	{ .move=MOVE_ATTRACT, .level=1 },
+	{ .move=MOVE_HELPING_HAND, .level=1 },
+	{ .move=MOVE_STRUGGLE_BUG, .level=1 },
+	{ .move=MOVE_STUN_SPORE, .level=4 },
+	{ .move=MOVE_INFESTATION, .level=8 },
+	{ .move=MOVE_MIST, .level=12 },
+	{ .move=MOVE_DEFOG, .level=16 },
+	{ .move=MOVE_FEATHER_DANCE, .level=21 },
+	{ .move=MOVE_AURORA_BEAM, .level=24 },
+	{ .move=MOVE_SNOWSCAPE, .level=28 },
+	{ .move=MOVE_BUG_BUZZ, .level=32 },
+	{ .move=MOVE_AURORA_VEIL, .level=36 },
+	{ .move=MOVE_BLIZZARD, .level=40 },
+	{ .move=MOVE_TAILWIND, .level=44 },
+	{ .move=MOVE_WIDE_GUARD, .level=48 },
+	{ .move=MOVE_QUIVER_DANCE, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_FROSMOTH[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AIR_SLASH,
+	MOVE_AVALANCHE,
+	MOVE_BLIZZARD,
+	MOVE_BUG_BITE,
+	MOVE_BUG_BUZZ,
+	MOVE_CALM_MIND,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FEATHER_DANCE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HURRICANE,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_SPINNER,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_IMPRISON,
+	MOVE_LEECH_LIFE,
+	MOVE_LIGHT_SCREEN,
+	MOVE_LUNGE,
+	MOVE_PLAY_ROUGH,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SKITTER_SMACK,
+	MOVE_SLEEP_TALK,
+	MOVE_SNOWSCAPE,
+	MOVE_STRUGGLE_BUG,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TRIPLE_AXEL,
+	MOVE_U_TURN,
+	MOVE_WEATHER_BALL,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_FROSMOTH[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_QUIVER_DANCE,
+			MOVE_SUBSTITUTE,
+			MOVE_ICE_BEAM,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_ICE_BEAM,
+			MOVE_QUIVER_DANCE,
+			MOVE_GIGA_DRAIN,
+			MOVE_BUG_BUZZ,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_QUIVER_DANCE,
+			MOVE_ICE_BEAM,
+			MOVE_GIGA_DRAIN,
+			MOVE_BUG_BUZZ,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ICE_BEAM,
+			MOVE_QUIVER_DANCE,
+			MOVE_TERA_BLAST,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_QUIVER_DANCE,
+			MOVE_ICE_BEAM,
+			MOVE_TERA_BLAST,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_QUIVER_DANCE,
+			MOVE_ICE_BEAM,
+			MOVE_TERA_BLAST,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_QUIVER_DANCE,
+			MOVE_GIGA_DRAIN,
+			MOVE_ICE_BEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ICE_BEAM,
+			MOVE_QUIVER_DANCE,
+			MOVE_GIGA_DRAIN,
+			MOVE_BUG_BUZZ,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_ICE_SCALES,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_QUIVER_DANCE,
+			MOVE_ICE_BEAM,
+			MOVE_GIGA_DRAIN,
+			MOVE_SUBSTITUTE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_STONJOURNER
+#define MON_FLAGS_SPECIES_STONJOURNER (APPEND_MON_FLAGS_SPECIES_STONJOURNER | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_STONJOURNER (0 | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_STONJOURNER[] = 
+{
+	{ .move=MOVE_ROCK_THROW, .level=1 },
+	{ .move=MOVE_BLOCK, .level=1 },
+	{ .move=MOVE_ROCK_POLISH, .level=6 },
+	{ .move=MOVE_ROCK_TOMB, .level=12 },
+	{ .move=MOVE_GRAVITY, .level=18 },
+	{ .move=MOVE_STOMP, .level=24 },
+	{ .move=MOVE_STEALTH_ROCK, .level=30 },
+	{ .move=MOVE_ROCK_SLIDE, .level=36 },
+	{ .move=MOVE_BODY_SLAM, .level=42 },
+	{ .move=MOVE_WIDE_GUARD, .level=48 },
+	{ .move=MOVE_HEAVY_SLAM, .level=54 },
+	{ .move=MOVE_STONE_EDGE, .level=60 },
+	{ .move=MOVE_MEGA_KICK, .level=66 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_STONJOURNER[] = 
+{
+	MOVE_ANCIENT_POWER,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CURSE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRAVITY,
+	MOVE_HARD_PRESS,
+	MOVE_HEAT_CRASH,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_METEOR_BEAM,
+	MOVE_POWER_GEM,
+	MOVE_PROTECT,
+	MOVE_PSYCH_UP,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SAND_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_STEALTH_ROCK,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SUPERPOWER,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_STONJOURNER[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_POWER_SPOT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_STONE_EDGE,
+			MOVE_HEAT_CRASH,
+			MOVE_EARTHQUAKE,
+			MOVE_SUPERPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_POWER_SPOT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_STONE_EDGE,
+			MOVE_BODY_PRESS,
+			MOVE_STEALTH_ROCK,
+			MOVE_EARTHQUAKE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_EISCUE
+#define MON_FLAGS_SPECIES_EISCUE (APPEND_MON_FLAGS_SPECIES_EISCUE | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_EISCUE (0 | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_EISCUE[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_POWDER_SNOW, .level=1 },
+	{ .move=MOVE_MIST, .level=6 },
+	{ .move=MOVE_WEATHER_BALL, .level=12 },
+	{ .move=MOVE_ICY_WIND, .level=18 },
+	{ .move=MOVE_HEADBUTT, .level=24 },
+	{ .move=MOVE_AMNESIA, .level=30 },
+	{ .move=MOVE_FREEZE_DRY, .level=36 },
+	{ .move=MOVE_SNOWSCAPE, .level=42 },
+	{ .move=MOVE_AURORA_VEIL, .level=48 },
+	{ .move=MOVE_SURF, .level=54 },
+	{ .move=MOVE_BLIZZARD, .level=60 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_EISCUE[] = 
+{
+	MOVE_AGILITY,
+	MOVE_AMNESIA,
+	MOVE_AQUA_RING,
+	MOVE_AVALANCHE,
+	MOVE_BELLY_DRUM,
+	MOVE_BLIZZARD,
+	MOVE_BODY_SLAM,
+	MOVE_CHILLING_WATER,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FEATHER_DANCE,
+	MOVE_FLIP_TURN,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEAD_SMASH,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_PUNCH,
+	MOVE_ICE_SPINNER,
+	MOVE_ICICLE_CRASH,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIQUIDATION,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SLEEP_TALK,
+	MOVE_SNOWSCAPE,
+	MOVE_SOAK,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_WATER_PULSE,
+	MOVE_WATERFALL,
+	MOVE_WEATHER_BALL,
+	MOVE_WHIRLPOOL,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_EISCUE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_SALAC_BERRY,
+		.ability=ABILITY_ICE_FACE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BELLY_DRUM,
+			MOVE_SUBSTITUTE,
+			MOVE_ICICLE_SPEAR,
+			MOVE_ZEN_HEADBUTT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_SALAC_BERRY,
+		.ability=ABILITY_ICE_FACE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BELLY_DRUM,
+			MOVE_LIQUIDATION,
+			MOVE_ICICLE_CRASH,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_SALAC_BERRY,
+		.ability=ABILITY_ICE_FACE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BELLY_DRUM,
+			MOVE_ICE_SPINNER,
+			MOVE_LIQUIDATION,
+			MOVE_FREEZE_DRY,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_INDEEDEE
+#define MON_FLAGS_SPECIES_INDEEDEE (APPEND_MON_FLAGS_SPECIES_INDEEDEE | MON_FLAGS_GEN8UU | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_INDEEDEE (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_INDEEDEE[] = 
+{
+	{ .move=MOVE_STORED_POWER, .level=1 },
+	{ .move=MOVE_PLAY_NICE, .level=1 },
+	{ .move=MOVE_ENCORE, .level=5 },
+	{ .move=MOVE_DISARMING_VOICE, .level=10 },
+	{ .move=MOVE_PSYBEAM, .level=15 },
+	{ .move=MOVE_HELPING_HAND, .level=20 },
+	{ .move=MOVE_AFTER_YOU, .level=25 },
+	{ .move=MOVE_HEALING_WISH, .level=30 },
+	{ .move=MOVE_PSYCHIC, .level=35 },
+	{ .move=MOVE_CALM_MIND, .level=40 },
+	{ .move=MOVE_POWER_SPLIT, .level=45 },
+	{ .move=MOVE_PSYCHIC_TERRAIN, .level=50 },
+	{ .move=MOVE_LAST_RESORT, .level=55 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_INDEEDEE[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_CALM_MIND,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENCORE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_EXPANDING_FORCE,
+	MOVE_EXTRASENSORY,
+	MOVE_FACADE,
+	MOVE_FAKE_OUT,
+	MOVE_GRAVITY,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_VOICE,
+	MOVE_IMPRISON,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MYSTICAL_FIRE,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_INDEEDEE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_HYPER_VOICE,
+			MOVE_TRICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_HYPER_VOICE,
+			MOVE_TRICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_HYPER_VOICE,
+			MOVE_DAZZLING_GLEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK_ROOM,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_HYPER_VOICE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_ENCORE,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_TERRAIN_EXTENDER,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_ENCORE,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DAZZLING_GLEAM,
+			MOVE_PSYCHIC,
+			MOVE_SHADOW_BALL,
+			MOVE_HEALING_WISH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_MORPEKO
+#define MON_FLAGS_SPECIES_MORPEKO (APPEND_MON_FLAGS_SPECIES_MORPEKO | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_MORPEKO (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_MORPEKO[] = 
+{
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_LEER, .level=5 },
+	{ .move=MOVE_POWER_TRIP, .level=10 },
+	{ .move=MOVE_QUICK_ATTACK, .level=15 },
+	{ .move=MOVE_FLATTER, .level=20 },
+	{ .move=MOVE_BITE, .level=25 },
+	{ .move=MOVE_SPARK, .level=30 },
+	{ .move=MOVE_TORMENT, .level=35 },
+	{ .move=MOVE_AGILITY, .level=40 },
+	{ .move=MOVE_BULLET_SEED, .level=45 },
+	{ .move=MOVE_CRUNCH, .level=50 },
+	{ .move=MOVE_AURA_WHEEL, .level=55 },
+	{ .move=MOVE_THRASH, .level=60 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_MORPEKO[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BRICK_BREAK,
+	MOVE_BULLET_SEED,
+	MOVE_CHARGE,
+	MOVE_CHARGE_BEAM,
+	MOVE_CRUNCH,
+	MOVE_DARK_PULSE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_EERIE_IMPULSE,
+	MOVE_ELECTRIC_TERRAIN,
+	MOVE_ELECTRO_BALL,
+	MOVE_ELECTROWEB,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FAKE_OUT,
+	MOVE_FAKE_TEARS,
+	MOVE_FIRE_FANG,
+	MOVE_FLING,
+	MOVE_FOUL_PLAY,
+	MOVE_HIDDEN_POWER,
+	MOVE_ICE_FANG,
+	MOVE_KNOCK_OFF,
+	MOVE_LASH_OUT,
+	MOVE_NASTY_PLOT,
+	MOVE_OUTRAGE,
+	MOVE_PARTING_SHOT,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_QUASH,
+	MOVE_RAPID_SPIN,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SPITE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPER_FANG,
+	MOVE_SWAGGER,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_PUNCH,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_TICKLE,
+	MOVE_UPROAR,
+	MOVE_VOLT_SWITCH,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_MORPEKO[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_PARTING_SHOT,
+			MOVE_RAPID_SPIN,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_CRUNCH,
+			MOVE_SEED_BOMB,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_RAPID_SPIN,
+			MOVE_PROTECT,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_RAPID_SPIN,
+			MOVE_KNOCK_OFF,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_KNOCK_OFF,
+			MOVE_RAPID_SPIN,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_KNOCK_OFF,
+			MOVE_RAPID_SPIN,
+			MOVE_PARTING_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_KNOCK_OFF,
+			MOVE_PARTING_SHOT,
+			MOVE_RAPID_SPIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_HUNGER_SWITCH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_AURA_WHEEL,
+			MOVE_KNOCK_OFF,
+			MOVE_RAPID_SPIN,
+			MOVE_PARTING_SHOT,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CUFANT
+#define MON_FLAGS_SPECIES_CUFANT (APPEND_MON_FLAGS_SPECIES_CUFANT)
+#else
+#define MON_FLAGS_SPECIES_CUFANT (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CUFANT[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_ROLLOUT, .level=5 },
+	{ .move=MOVE_ROCK_SMASH, .level=10 },
+	{ .move=MOVE_BULLDOZE, .level=15 },
+	{ .move=MOVE_STOMP, .level=20 },
+	{ .move=MOVE_IRON_DEFENSE, .level=25 },
+	{ .move=MOVE_DIG, .level=30 },
+	{ .move=MOVE_STRENGTH, .level=35 },
+	{ .move=MOVE_IRON_HEAD, .level=40 },
+	{ .move=MOVE_PLAY_ROUGH, .level=45 },
+	{ .move=MOVE_HIGH_HORSEPOWER, .level=50 },
+	{ .move=MOVE_SUPERPOWER, .level=55 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CUFANT[] = 
+{
+	MOVE_BELCH,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULLDOZE,
+	MOVE_CURSE,
+	MOVE_DEFENSE_CURL,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FISSURE,
+	MOVE_FLASH_CANNON,
+	MOVE_FLING,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_MUD_SHOT,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SLAM,
+	MOVE_SLEEP_TALK,
+	MOVE_STEALTH_ROCK,
+	MOVE_STEEL_BEAM,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWAGGER,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_WHIRLWIND,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CUFANT[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_COPPERAJAH
+#define MON_FLAGS_SPECIES_COPPERAJAH (APPEND_MON_FLAGS_SPECIES_COPPERAJAH | MON_FLAGS_GEN8NU | MON_FLAGS_GEN9NU)
+#else
+#define MON_FLAGS_SPECIES_COPPERAJAH (0 | MON_FLAGS_GEN8NU | MON_FLAGS_GEN9NU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_COPPERAJAH[] = 
+{
+	{ .move=MOVE_HEAVY_SLAM, .level=0 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_ROLLOUT, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=1 },
+	{ .move=MOVE_BULLDOZE, .level=15 },
+	{ .move=MOVE_STOMP, .level=20 },
+	{ .move=MOVE_IRON_DEFENSE, .level=25 },
+	{ .move=MOVE_DIG, .level=30 },
+	{ .move=MOVE_STRENGTH, .level=37 },
+	{ .move=MOVE_IRON_HEAD, .level=44 },
+	{ .move=MOVE_PLAY_ROUGH, .level=51 },
+	{ .move=MOVE_HIGH_HORSEPOWER, .level=58 },
+	{ .move=MOVE_SUPERPOWER, .level=65 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_COPPERAJAH[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULLDOZE,
+	MOVE_CURSE,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLASH_CANNON,
+	MOVE_FLING,
+	MOVE_GIGA_IMPACT,
+	MOVE_HARD_PRESS,
+	MOVE_HEAT_CRASH,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_KNOCK_OFF,
+	MOVE_MUD_SHOT,
+	MOVE_OUTRAGE,
+	MOVE_PLAY_ROUGH,
+	MOVE_POWER_WHIP,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SANDSTORM,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SNARL,
+	MOVE_STEALTH_ROCK,
+	MOVE_STEEL_BEAM,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPERCELL_SLAM,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_WHIRLWIND,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_COPPERAJAH[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_HEAVY_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_HEAVY_SLAM,
+			MOVE_POWER_WHIP,
+			MOVE_STONE_EDGE,
+			MOVE_SUPERPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_HEAVY_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_HEAVY_SLAM,
+			MOVE_POWER_WHIP,
+			MOVE_ROCK_SLIDE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_HEAVY_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_POWER_WHIP,
+			MOVE_HEAVY_SLAM,
+			MOVE_HEAT_CRASH,
+			MOVE_STEALTH_ROCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SHEER_FORCE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_IRON_HEAD,
+			MOVE_KNOCK_OFF,
+			MOVE_WHIRLWIND,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_HEAVY_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CAREFUL,
+		.moves=
+		{
+			MOVE_HEAVY_SLAM,
+			MOVE_KNOCK_OFF,
+			MOVE_STEALTH_ROCK,
+			MOVE_EARTHQUAKE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DRACOZOLT
+#define MON_FLAGS_SPECIES_DRACOZOLT (APPEND_MON_FLAGS_SPECIES_DRACOZOLT | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_DRACOZOLT (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DRACOZOLT[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_CHARGE, .level=7 },
+	{ .move=MOVE_AERIAL_ACE, .level=14 },
+	{ .move=MOVE_ANCIENT_POWER, .level=21 },
+	{ .move=MOVE_PLUCK, .level=28 },
+	{ .move=MOVE_DRAGON_TAIL, .level=35 },
+	{ .move=MOVE_STOMP, .level=42 },
+	{ .move=MOVE_SLAM, .level=49 },
+	{ .move=MOVE_DISCHARGE, .level=56 },
+	{ .move=MOVE_BOLT_BEAK, .level=63 },
+	{ .move=MOVE_DRAGON_PULSE, .level=70 },
+	{ .move=MOVE_DRAGON_RUSH, .level=77 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DRACOZOLT[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_BREAKING_SWIPE,
+	MOVE_BRUTAL_SWING,
+	MOVE_BULLDOZE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CLAW,
+	MOVE_DRAGON_PULSE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_FANG,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAMETHROWER,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_TAIL,
+	MOVE_LOW_KICK,
+	MOVE_MEGA_KICK,
+	MOVE_MEGA_PUNCH,
+	MOVE_METEOR_BEAM,
+	MOVE_OUTRAGE,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_RISING_VOLTAGE,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_ROUND,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAUNT,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_PUNCH,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DRACOZOLT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_LONELY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_DRACO_METEOR,
+			MOVE_SUBSTITUTE,
+			MOVE_FIRE_SPIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_DRACO_METEOR,
+			MOVE_EARTHQUAKE,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_EARTHQUAKE,
+			MOVE_FIRE_BLAST,
+			MOVE_DRACO_METEOR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_BOLT_BEAK,
+			MOVE_DRACO_METEOR,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_EARTHQUAKE,
+			MOVE_FIRE_BLAST,
+			MOVE_DRACO_METEOR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_DRACO_METEOR,
+			MOVE_SUBSTITUTE,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_OUTRAGE,
+			MOVE_FIRE_FANG,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_DRAGON_CLAW,
+			MOVE_AERIAL_ACE,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_OUTRAGE,
+			MOVE_FLAMETHROWER,
+			MOVE_EARTHQUAKE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_OUTRAGE,
+			MOVE_PROTECT,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_OUTRAGE,
+			MOVE_FLAMETHROWER,
+			MOVE_ENDURE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_DRAGON_CLAW,
+			MOVE_OUTRAGE,
+			MOVE_FIRE_FANG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_EARTHQUAKE,
+			MOVE_DRAGON_CLAW,
+			MOVE_FIRE_FANG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_HUSTLE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_EARTHQUAKE,
+			MOVE_OUTRAGE,
+			MOVE_FIRE_FANG,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ARCTOZOLT
+#define MON_FLAGS_SPECIES_ARCTOZOLT (APPEND_MON_FLAGS_SPECIES_ARCTOZOLT | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ARCTOZOLT (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ARCTOZOLT[] = 
+{
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_POWDER_SNOW, .level=1 },
+	{ .move=MOVE_CHARGE, .level=7 },
+	{ .move=MOVE_ECHOED_VOICE, .level=14 },
+	{ .move=MOVE_ANCIENT_POWER, .level=21 },
+	{ .move=MOVE_PLUCK, .level=28 },
+	{ .move=MOVE_AVALANCHE, .level=35 },
+	{ .move=MOVE_FREEZE_DRY, .level=42 },
+	{ .move=MOVE_SLAM, .level=49 },
+	{ .move=MOVE_DISCHARGE, .level=56 },
+	{ .move=MOVE_BOLT_BEAK, .level=63 },
+	{ .move=MOVE_ICICLE_CRASH, .level=70 },
+	{ .move=MOVE_BLIZZARD, .level=77 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ARCTOZOLT[] = 
+{
+	MOVE_AVALANCHE,
+	MOVE_BLIZZARD,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_ELECTRO_BALL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_IRON_TAIL,
+	MOVE_LOW_KICK,
+	MOVE_MEGA_KICK,
+	MOVE_MEGA_PUNCH,
+	MOVE_METEOR_BEAM,
+	MOVE_PAYBACK,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_RISING_VOLTAGE,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_ROUND,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SNOWSCAPE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_TAUNT,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_PUNCH,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ARCTOZOLT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_BLIZZARD,
+			MOVE_LOW_KICK,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_LOW_KICK,
+			MOVE_BLIZZARD,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_BLIZZARD,
+			MOVE_LOW_KICK,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_BLIZZARD,
+			MOVE_FREEZE_DRY,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAUGHTY,
+		.moves=
+		{
+			MOVE_BOLT_BEAK,
+			MOVE_ICICLE_CRASH,
+			MOVE_FREEZE_DRY,
+			MOVE_IRON_TAIL,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DRACOVISH
+#define MON_FLAGS_SPECIES_DRACOVISH (APPEND_MON_FLAGS_SPECIES_DRACOVISH | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8ANYTHINGGOES)
+#else
+#define MON_FLAGS_SPECIES_DRACOVISH (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8ANYTHINGGOES)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DRACOVISH[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_WATER_GUN, .level=1 },
+	{ .move=MOVE_PROTECT, .level=7 },
+	{ .move=MOVE_BRUTAL_SWING, .level=14 },
+	{ .move=MOVE_ANCIENT_POWER, .level=21 },
+	{ .move=MOVE_BITE, .level=28 },
+	{ .move=MOVE_DRAGON_BREATH, .level=35 },
+	{ .move=MOVE_STOMP, .level=42 },
+	{ .move=MOVE_SUPER_FANG, .level=49 },
+	{ .move=MOVE_CRUNCH, .level=56 },
+	{ .move=MOVE_FISHIOUS_REND, .level=63 },
+	{ .move=MOVE_DRAGON_PULSE, .level=70 },
+	{ .move=MOVE_DRAGON_RUSH, .level=77 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DRACOVISH[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_BRINE,
+	MOVE_BRUTAL_SWING,
+	MOVE_BULLDOZE,
+	MOVE_CRUNCH,
+	MOVE_DIVE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_PULSE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_IRON_HEAD,
+	MOVE_LEECH_LIFE,
+	MOVE_LIQUIDATION,
+	MOVE_LOW_KICK,
+	MOVE_MEGA_KICK,
+	MOVE_METEOR_BEAM,
+	MOVE_OUTRAGE,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_ROUND,
+	MOVE_SCALD,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DRACOVISH[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_CRUNCH,
+			MOVE_OUTRAGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_OUTRAGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SAND_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_DRAGON_RUSH,
+			MOVE_SLEEP_TALK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_ICE_FANG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_OUTRAGE,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_SLEEP_TALK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_OUTRAGE,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_CRUNCH,
+			MOVE_ROCK_SLIDE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_OUTRAGE,
+			MOVE_SUBSTITUTE,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_OUTRAGE,
+			MOVE_ENDURE,
+			MOVE_ROCK_TOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_OUTRAGE,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_ROCK_TOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_DRAGON_RUSH,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_STRONG_JAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_ICE_FANG,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ARCTOVISH
+#define MON_FLAGS_SPECIES_ARCTOVISH (APPEND_MON_FLAGS_SPECIES_ARCTOVISH | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8PU)
+#else
+#define MON_FLAGS_SPECIES_ARCTOVISH (0 | MON_FLAGS_GEN8RU | MON_FLAGS_GEN8PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ARCTOVISH[] = 
+{
+	{ .move=MOVE_WATER_GUN, .level=1 },
+	{ .move=MOVE_POWDER_SNOW, .level=1 },
+	{ .move=MOVE_PROTECT, .level=7 },
+	{ .move=MOVE_ICY_WIND, .level=14 },
+	{ .move=MOVE_ANCIENT_POWER, .level=21 },
+	{ .move=MOVE_BITE, .level=28 },
+	{ .move=MOVE_AURORA_VEIL, .level=35 },
+	{ .move=MOVE_FREEZE_DRY, .level=42 },
+	{ .move=MOVE_SUPER_FANG, .level=49 },
+	{ .move=MOVE_CRUNCH, .level=56 },
+	{ .move=MOVE_FISHIOUS_REND, .level=63 },
+	{ .move=MOVE_ICICLE_CRASH, .level=70 },
+	{ .move=MOVE_BLIZZARD, .level=77 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ARCTOVISH[] = 
+{
+	MOVE_AVALANCHE,
+	MOVE_BLIZZARD,
+	MOVE_BODY_SLAM,
+	MOVE_BRINE,
+	MOVE_CRUNCH,
+	MOVE_DIVE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIQUIDATION,
+	MOVE_METEOR_BEAM,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROCK_BLAST,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_ROUND,
+	MOVE_SLEEP_TALK,
+	MOVE_SNORE,
+	MOVE_SNOWSCAPE,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SURF,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ARCTOVISH[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_FREEZE_DRY,
+			MOVE_ICICLE_CRASH,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_SLUSH_RUSH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_ICICLE_CRASH,
+			MOVE_CRUNCH,
+			MOVE_STONE_EDGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_WATER_ABSORB,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_FISHIOUS_REND,
+			MOVE_ICICLE_CRASH,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DURALUDON
+#define MON_FLAGS_SPECIES_DURALUDON (APPEND_MON_FLAGS_SPECIES_DURALUDON | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NU)
+#else
+#define MON_FLAGS_SPECIES_DURALUDON (0 | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DURALUDON[] = 
+{
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_METAL_CLAW, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=6 },
+	{ .move=MOVE_HONE_CLAWS, .level=12 },
+	{ .move=MOVE_METAL_SOUND, .level=18 },
+	{ .move=MOVE_BREAKING_SWIPE, .level=24 },
+	{ .move=MOVE_DRAGON_TAIL, .level=30 },
+	{ .move=MOVE_IRON_DEFENSE, .level=36 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=42 },
+	{ .move=MOVE_DRAGON_CLAW, .level=48 },
+	{ .move=MOVE_FLASH_CANNON, .level=54 },
+	{ .move=MOVE_METAL_BURST, .level=60 },
+	{ .move=MOVE_HYPER_BEAM, .level=66 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DURALUDON[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BREAKING_SWIPE,
+	MOVE_BRICK_BREAK,
+	MOVE_DARK_PULSE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_CLAW,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLASH_CANNON,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_IMPACT,
+	MOVE_GYRO_BALL,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_METAL_CLAW,
+	MOVE_METAL_SOUND,
+	MOVE_MIRROR_COAT,
+	MOVE_NIGHT_SLASH,
+	MOVE_OUTRAGE,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROAR,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SCARY_FACE,
+	MOVE_SLASH,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_STEALTH_ROCK,
+	MOVE_STEEL_BEAM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DURALUDON[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_EXPERT_BELT,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_FLASH_CANNON,
+			MOVE_BODY_PRESS,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_EJECT_PACK,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_FLASH_CANNON,
+			MOVE_BODY_PRESS,
+			MOVE_STEALTH_ROCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_FLASH_CANNON,
+			MOVE_DRACO_METEOR,
+			MOVE_THUNDERBOLT,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_STALWART,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_FLASH_CANNON,
+			MOVE_DRACO_METEOR,
+			MOVE_THUNDERBOLT,
+			MOVE_DARK_PULSE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_FLASH_CANNON,
+			MOVE_BODY_PRESS,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_FLASH_CANNON,
+			MOVE_THUNDERBOLT,
+			MOVE_DRACO_METEOR,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_FLASH_CANNON,
+			MOVE_THUNDERBOLT,
+			MOVE_DRACO_METEOR,
+			MOVE_STEALTH_ROCK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_LIGHT_METAL,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_FLASH_CANNON,
+			MOVE_DRACO_METEOR,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DREEPY
+#define MON_FLAGS_SPECIES_DREEPY (APPEND_MON_FLAGS_SPECIES_DREEPY)
+#else
+#define MON_FLAGS_SPECIES_DREEPY (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DREEPY[] = 
+{
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_INFESTATION, .level=1 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DREEPY[] = 
+{
+	MOVE_BATON_PASS,
+	MOVE_CONFUSE_RAY,
+	MOVE_CURSE,
+	MOVE_DISABLE,
+	MOVE_DOUBLE_TEAM,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SWIFT,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_WAVE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DREEPY[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DRAKLOAK
+#define MON_FLAGS_SPECIES_DRAKLOAK (APPEND_MON_FLAGS_SPECIES_DRAKLOAK)
+#else
+#define MON_FLAGS_SPECIES_DRAKLOAK (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DRAKLOAK[] = 
+{
+	{ .move=MOVE_DRAGON_PULSE, .level=0 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_INFESTATION, .level=1 },
+	{ .move=MOVE_LOCK_ON, .level=6 },
+	{ .move=MOVE_ASSURANCE, .level=12 },
+	{ .move=MOVE_HEX, .level=18 },
+	{ .move=MOVE_AGILITY, .level=24 },
+	{ .move=MOVE_DOUBLE_HIT, .level=30 },
+	{ .move=MOVE_U_TURN, .level=36 },
+	{ .move=MOVE_DRAGON_DANCE, .level=42 },
+	{ .move=MOVE_PHANTOM_FORCE, .level=48 },
+	{ .move=MOVE_TAKE_DOWN, .level=54 },
+	{ .move=MOVE_DRAGON_RUSH, .level=61 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=66 },
+	{ .move=MOVE_LAST_RESORT, .level=72 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DRAKLOAK[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BREAKING_SWIPE,
+	MOVE_CURSE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_DANCE,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FLAMETHROWER,
+	MOVE_HELPING_HAND,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_LIGHT_SCREEN,
+	MOVE_NIGHT_SHADE,
+	MOVE_OUTRAGE,
+	MOVE_PHANTOM_FORCE,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THUNDER,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_U_TURN,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DRAKLOAK[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DRAGAPULT
+#define MON_FLAGS_SPECIES_DRAGAPULT (APPEND_MON_FLAGS_SPECIES_DRAGAPULT | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_DRAGAPULT (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DRAGAPULT[] = 
+{
+	{ .move=MOVE_DRAGON_DARTS, .level=0 },
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_DRAGON_BREATH, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_INFESTATION, .level=1 },
+	{ .move=MOVE_LOCK_ON, .level=6 },
+	{ .move=MOVE_ASSURANCE, .level=12 },
+	{ .move=MOVE_HEX, .level=18 },
+	{ .move=MOVE_AGILITY, .level=24 },
+	{ .move=MOVE_DOUBLE_HIT, .level=30 },
+	{ .move=MOVE_U_TURN, .level=36 },
+	{ .move=MOVE_DRAGON_DANCE, .level=42 },
+	{ .move=MOVE_PHANTOM_FORCE, .level=48 },
+	{ .move=MOVE_TAKE_DOWN, .level=54 },
+	{ .move=MOVE_DRAGON_RUSH, .level=63 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=70 },
+	{ .move=MOVE_LAST_RESORT, .level=78 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DRAGAPULT[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BODY_SLAM,
+	MOVE_BREAKING_SWIPE,
+	MOVE_CURSE,
+	MOVE_DISABLE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_CLAW,
+	MOVE_DRAGON_DANCE,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FLAMETHROWER,
+	MOVE_FLY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_NIGHT_SHADE,
+	MOVE_OUTRAGE,
+	MOVE_PHANTOM_FORCE,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_STEEL_WING,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_SURF,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THUNDER,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_U_TURN,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DRAGAPULT[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FLAMETHROWER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_LONELY,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_U_TURN,
+			MOVE_FLAMETHROWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FLAMETHROWER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SHADOW_BALL,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_U_TURN,
+			MOVE_DRAGON_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_THUNDERBOLT,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_CURSE,
+			MOVE_DRAGON_DARTS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_STEEL_WING,
+			MOVE_DRAGON_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_WILL_O_WISP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PROTECT,
+			MOVE_FLY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_PHANTOM_FORCE,
+			MOVE_OUTRAGE,
+			MOVE_DRAGON_DARTS,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+			MOVE_SUBSTITUTE,
+			MOVE_DISABLE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CURSE,
+			MOVE_DISABLE,
+			MOVE_SUBSTITUTE,
+			MOVE_PHANTOM_FORCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FIRE_BLAST,
+			MOVE_HYDRO_PUMP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_HASTY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_SHADOW_BALL,
+			MOVE_U_TURN,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_THUNDERBOLT,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FIRE_BLAST,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_DRACO_METEOR,
+			MOVE_FIRE_BLAST,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FIRE_BLAST,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_DRAGON_FANG,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_HEX,
+			MOVE_WILL_O_WISP,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FLAMETHROWER,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_HASTY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_HEX,
+			MOVE_WILL_O_WISP,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_TERA_BLAST,
+			MOVE_U_TURN,
+			MOVE_QUICK_ATTACK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_U_TURN,
+			MOVE_DRAGON_DARTS,
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_U_TURN,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_HYDRO_PUMP,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_U_TURN,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CLEAR_BODY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_OUTRAGE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_DRACO_METEOR,
+			MOVE_FIRE_BLAST,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_DRAGON_DANCE,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_DRAGON_DANCE,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SHADOW_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+			MOVE_DRAGON_DARTS,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SHADOW_BALL,
+			MOVE_FLAMETHROWER,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_U_TURN,
+			MOVE_PHANTOM_FORCE,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+			MOVE_DRAGON_DARTS,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_INFILTRATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DARTS,
+			MOVE_PHANTOM_FORCE,
+			MOVE_DRAGON_DANCE,
+			MOVE_SHADOW_BALL,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ZACIAN
+#define MON_FLAGS_SPECIES_ZACIAN (APPEND_MON_FLAGS_SPECIES_ZACIAN | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS)
+#else
+#define MON_FLAGS_SPECIES_ZACIAN (0 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ZACIAN[] = 
+{
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_METAL_CLAW, .level=1 },
+	{ .move=MOVE_HOWL, .level=1 },
+	{ .move=MOVE_QUICK_GUARD, .level=1 },
+	{ .move=MOVE_SACRED_SWORD, .level=1 },
+	{ .move=MOVE_SLASH, .level=11 },
+	{ .move=MOVE_SWORDS_DANCE, .level=22 },
+	{ .move=MOVE_IRON_HEAD, .level=33 },
+	{ .move=MOVE_NOBLE_ROAR, .level=44 },
+	{ .move=MOVE_CRUNCH, .level=55 },
+	{ .move=MOVE_MOONBLAST, .level=66 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=77 },
+	{ .move=MOVE_GIGA_IMPACT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ZACIAN[] = 
+{
+	MOVE_AGILITY,
+	MOVE_AIR_SLASH,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_FIRE_FANG,
+	MOVE_FLASH_CANNON,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_ICE_FANG,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_METAL_CLAW,
+	MOVE_MISTY_TERRAIN,
+	MOVE_PLAY_ROUGH,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BLADE,
+	MOVE_STEEL_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_FANG,
+	MOVE_TRAILBLAZE,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ZACIAN[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_INTREPID_SWORD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PLAY_ROUGH,
+			MOVE_CLOSE_COMBAT,
+			MOVE_CRUNCH,
+			MOVE_WILD_CHARGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_INTREPID_SWORD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_PLAY_ROUGH,
+			MOVE_WILD_CHARGE,
+			MOVE_CLOSE_COMBAT,
+			MOVE_PSYCHIC_FANGS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_INTREPID_SWORD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_PLAY_ROUGH,
+			MOVE_CRUNCH,
+			MOVE_WILD_CHARGE,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ZAMAZENTA
+#define MON_FLAGS_SPECIES_ZAMAZENTA (APPEND_MON_FLAGS_SPECIES_ZAMAZENTA | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ZAMAZENTA (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ZAMAZENTA[] = 
+{
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_METAL_CLAW, .level=1 },
+	{ .move=MOVE_HOWL, .level=1 },
+	{ .move=MOVE_WIDE_GUARD, .level=1 },
+	{ .move=MOVE_SLASH, .level=11 },
+	{ .move=MOVE_IRON_DEFENSE, .level=22 },
+	{ .move=MOVE_IRON_HEAD, .level=33 },
+	{ .move=MOVE_METAL_BURST, .level=44 },
+	{ .move=MOVE_CRUNCH, .level=55 },
+	{ .move=MOVE_MOONBLAST, .level=66 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=77 },
+	{ .move=MOVE_GIGA_IMPACT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ZAMAZENTA[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_CLOSE_COMBAT,
+	MOVE_COACHING,
+	MOVE_CRUNCH,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_FLASH_CANNON,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEAVY_SLAM,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_ICE_FANG,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_METAL_CLAW,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROAR,
+	MOVE_SANDSTORM,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_STEEL_BEAM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_FANG,
+	MOVE_TRAILBLAZE,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ZAMAZENTA[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_CRUNCH,
+			MOVE_PSYCHIC_FANGS,
+			MOVE_WILD_CHARGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_HEAVY_SLAM,
+			MOVE_CRUNCH,
+			MOVE_STONE_EDGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_CRUNCH,
+			MOVE_HEAVY_SLAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CRUNCH,
+			MOVE_BODY_PRESS,
+			MOVE_IRON_DEFENSE,
+			MOVE_STONE_EDGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_STONE_EDGE,
+			MOVE_ICE_FANG,
+			MOVE_HEAVY_SLAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_IRON_DEFENSE,
+			MOVE_SUBSTITUTE,
+			MOVE_HEAVY_SLAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CRUNCH,
+			MOVE_BODY_PRESS,
+			MOVE_IRON_DEFENSE,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_HEAVY_SLAM,
+			MOVE_ICE_FANG,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_SUBSTITUTE,
+			MOVE_HEAVY_SLAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DAUNTLESS_SHIELD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_IRON_DEFENSE,
+			MOVE_SUBSTITUTE,
+			MOVE_CRUNCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ETERNATUS
+#define MON_FLAGS_SPECIES_ETERNATUS (APPEND_MON_FLAGS_SPECIES_ETERNATUS | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG)
+#else
+#define MON_FLAGS_SPECIES_ETERNATUS (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ETERNATUS[] = 
+{
+	{ .move=MOVE_AGILITY, .level=1 },
+	{ .move=MOVE_CONFUSE_RAY, .level=1 },
+	{ .move=MOVE_POISON_TAIL, .level=1 },
+	{ .move=MOVE_DRAGON_TAIL, .level=1 },
+	{ .move=MOVE_TOXIC, .level=8 },
+	{ .move=MOVE_VENOSHOCK, .level=16 },
+	{ .move=MOVE_DRAGON_DANCE, .level=24 },
+	{ .move=MOVE_CROSS_POISON, .level=32 },
+	{ .move=MOVE_DRAGON_PULSE, .level=40 },
+	{ .move=MOVE_FLAMETHROWER, .level=48 },
+	{ .move=MOVE_DYNAMAX_CANNON, .level=56 },
+	{ .move=MOVE_COSMIC_POWER, .level=64 },
+	{ .move=MOVE_RECOVER, .level=72 },
+	{ .move=MOVE_HYPER_BEAM, .level=80 },
+	{ .move=MOVE_OUTRAGE, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ETERNATUS[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_SLAM,
+	MOVE_CONFUSE_RAY,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_DANCE,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_BLAST,
+	MOVE_FIRE_SPIN,
+	MOVE_FLAMETHROWER,
+	MOVE_FLASH_CANNON,
+	MOVE_FLY,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRAVITY,
+	MOVE_GUNK_SHOT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_METEOR_BEAM,
+	MOVE_OUTRAGE,
+	MOVE_POISON_JAB,
+	MOVE_POISON_TAIL,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SHADOW_BALL,
+	MOVE_SLEEP_TALK,
+	MOVE_SLUDGE_BOMB,
+	MOVE_SLUDGE_WAVE,
+	MOVE_SOLAR_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TOXIC,
+	MOVE_TOXIC_SPIKES,
+	MOVE_VENOSHOCK,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ETERNATUS[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_TOXIC,
+			MOVE_FLAMETHROWER,
+			MOVE_DYNAMAX_CANNON,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_POWER_HERB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SLUDGE_BOMB,
+			MOVE_FLAMETHROWER,
+			MOVE_METEOR_BEAM,
+			MOVE_DYNAMAX_CANNON,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_POWER_HERB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_PULSE,
+			MOVE_METEOR_BEAM,
+			MOVE_COSMIC_POWER,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_FLAMETHROWER,
+			MOVE_SLUDGE_BOMB,
+			MOVE_DYNAMAX_CANNON,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_TOXIC,
+			MOVE_FLAMETHROWER,
+			MOVE_DYNAMAX_CANNON,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_POWER_HERB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FLAMETHROWER,
+			MOVE_RECOVER,
+			MOVE_SLUDGE_BOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_BLACK_SLUDGE,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_RECOVER,
+			MOVE_FLAMETHROWER,
+			MOVE_TOXIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FLAMETHROWER,
+			MOVE_TOXIC,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FLAMETHROWER,
+			MOVE_SLUDGE_BOMB,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_BLACK_SLUDGE,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FLAMETHROWER,
+			MOVE_RECOVER,
+			MOVE_TOXIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_POWER_HERB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_AGILITY,
+			MOVE_METEOR_BEAM,
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FIRE_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_SLUDGE_BOMB,
+			MOVE_FLAMETHROWER,
+			MOVE_TOXIC_SPIKES,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_RECOVER,
+			MOVE_SLUDGE_BOMB,
+			MOVE_FLAMETHROWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_RECOVER,
+			MOVE_TOXIC,
+			MOVE_TOXIC_SPIKES,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FLAMETHROWER,
+			MOVE_RECOVER,
+			MOVE_TOXIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SLUDGE_BOMB,
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FIRE_BLAST,
+			MOVE_RECOVER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_RECOVER,
+			MOVE_FLAMETHROWER,
+			MOVE_SLUDGE_BOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_POWER_HERB,
+		.ability=ABILITY_PRESSURE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DYNAMAX_CANNON,
+			MOVE_FLAMETHROWER,
+			MOVE_RECOVER,
+			MOVE_TOXIC,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_KUBFU
+#define MON_FLAGS_SPECIES_KUBFU (APPEND_MON_FLAGS_SPECIES_KUBFU)
+#else
+#define MON_FLAGS_SPECIES_KUBFU (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_KUBFU[] = 
+{
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=1 },
+	{ .move=MOVE_ENDURE, .level=4 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=8 },
+	{ .move=MOVE_AERIAL_ACE, .level=12 },
+	{ .move=MOVE_SCARY_FACE, .level=16 },
+	{ .move=MOVE_HEADBUTT, .level=20 },
+	{ .move=MOVE_BRICK_BREAK, .level=24 },
+	{ .move=MOVE_DETECT, .level=28 },
+	{ .move=MOVE_BULK_UP, .level=32 },
+	{ .move=MOVE_IRON_HEAD, .level=36 },
+	{ .move=MOVE_DYNAMIC_PUNCH, .level=40 },
+	{ .move=MOVE_COUNTER, .level=44 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=48 },
+	{ .move=MOVE_FOCUS_PUNCH, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_KUBFU[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AERIAL_ACE,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_CLOSE_COMBAT,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_PUNCH,
+	MOVE_FLING,
+	MOVE_FOCUS_PUNCH,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_ICE_PUNCH,
+	MOVE_IRON_HEAD,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_METAL_CLAW,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_PUNCH,
+	MOVE_U_TURN,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KUBFU[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_URSHIFU
+#define MON_FLAGS_SPECIES_URSHIFU (APPEND_MON_FLAGS_SPECIES_URSHIFU | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9NATIONALDEXAG)
+#else
+#define MON_FLAGS_SPECIES_URSHIFU (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9NATIONALDEXAG)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_URSHIFU[] = 
+{
+	{ .move=MOVE_WICKED_BLOW, .level=0 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=1 },
+	{ .move=MOVE_ENDURE, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=1 },
+	{ .move=MOVE_SUCKER_PUNCH, .level=1 },
+	{ .move=MOVE_AERIAL_ACE, .level=12 },
+	{ .move=MOVE_SCARY_FACE, .level=16 },
+	{ .move=MOVE_HEADBUTT, .level=20 },
+	{ .move=MOVE_BRICK_BREAK, .level=24 },
+	{ .move=MOVE_DETECT, .level=28 },
+	{ .move=MOVE_BULK_UP, .level=32 },
+	{ .move=MOVE_IRON_HEAD, .level=36 },
+	{ .move=MOVE_DYNAMIC_PUNCH, .level=40 },
+	{ .move=MOVE_COUNTER, .level=44 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=48 },
+	{ .move=MOVE_FOCUS_PUNCH, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_URSHIFU[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AERIAL_ACE,
+	MOVE_AURA_SPHERE,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_CLOSE_COMBAT,
+	MOVE_COACHING,
+	MOVE_CRUNCH,
+	MOVE_DARK_PULSE,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_FIRE_PUNCH,
+	MOVE_FLING,
+	MOVE_FOCUS_BLAST,
+	MOVE_FOCUS_PUNCH,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_ICE_PUNCH,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LASH_OUT,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_METAL_CLAW,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROAR,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPERPOWER,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER_PUNCH,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_URSHIFU[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_LOW_KICK,
+			MOVE_U_TURN,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_BLACK_GLASSES,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_LOW_KICK,
+			MOVE_BULK_UP,
+			MOVE_SUCKER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_THUNDER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_COUNTER,
+			MOVE_SUCKER_PUNCH,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_DETECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_SUPERPOWER,
+			MOVE_SUCKER_PUNCH,
+			MOVE_STONE_EDGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOPLE_BERRY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_WICKED_BLOW,
+			MOVE_REVERSAL,
+			MOVE_ENDURE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_FLING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_FIRE_PUNCH,
+			MOVE_ICE_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_STONE_EDGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_ICE_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_BLACK_GLASSES,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_REVERSAL,
+			MOVE_BULK_UP,
+			MOVE_ENDURE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_WICKED_BLOW,
+			MOVE_SUCKER_PUNCH,
+			MOVE_COUNTER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOPLE_BERRY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_WICKED_BLOW,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_IRON_HEAD,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_WICKED_BLOW,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SUCKER_PUNCH,
+			MOVE_ICE_PUNCH,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ZARUDE
+#define MON_FLAGS_SPECIES_ZARUDE (APPEND_MON_FLAGS_SPECIES_ZARUDE | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ZARUDE (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ZARUDE[] = 
+{
+	{ .move=MOVE_SCRATCH, .level=1 },
+	{ .move=MOVE_BIND, .level=1 },
+	{ .move=MOVE_LEER, .level=6 },
+	{ .move=MOVE_VINE_WHIP, .level=12 },
+	{ .move=MOVE_GROWTH, .level=18 },
+	{ .move=MOVE_FURY_SWIPES, .level=24 },
+	{ .move=MOVE_SCARY_FACE, .level=30 },
+	{ .move=MOVE_GRASS_KNOT, .level=36 },
+	{ .move=MOVE_BITE, .level=42 },
+	{ .move=MOVE_U_TURN, .level=48 },
+	{ .move=MOVE_SWAGGER, .level=54 },
+	{ .move=MOVE_ENERGY_BALL, .level=60 },
+	{ .move=MOVE_SYNTHESIS, .level=66 },
+	{ .move=MOVE_HAMMER_ARM, .level=72 },
+	{ .move=MOVE_THRASH, .level=78 },
+	{ .move=MOVE_POWER_WHIP, .level=84 },
+	{ .move=MOVE_JUNGLE_HEALING, .level=90 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ZARUDE[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AERIAL_ACE,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_BULLET_SEED,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DARK_PULSE,
+	MOVE_DARKEST_LARIAT,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_ENCORE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FLING,
+	MOVE_FOCUS_PUNCH,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_KNOCK_OFF,
+	MOVE_LASH_OUT,
+	MOVE_LEAF_STORM,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_MAGICAL_LEAF,
+	MOVE_MUD_SHOT,
+	MOVE_NASTY_PLOT,
+	MOVE_PETAL_BLIZZARD,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROAR,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_SOLAR_BLADE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ZARUDE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_SYNTHESIS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_JUNGLE_HEALING,
+			MOVE_POWER_WHIP,
+			MOVE_DARKEST_LARIAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_POWER_WHIP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_U_TURN,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_POWER_WHIP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_U_TURN,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_U_TURN,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_DARKINIUM_Z,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_JUNGLE_HEALING,
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_BULK_UP,
+			MOVE_ENCORE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_BULK_UP,
+			MOVE_SNARL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_ROCK_TOMB,
+			MOVE_DRAIN_PUNCH,
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_CLOSE_COMBAT,
+			MOVE_ROCK_SLIDE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_POWER_WHIP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_ENCORE,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOPLE_BERRY,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_POWER_WHIP,
+			MOVE_TAUNT,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_POWER_WHIP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_CLOSE_COMBAT,
+			MOVE_POWER_WHIP,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_DRAIN_PUNCH,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_POWER_WHIP,
+			MOVE_DARKEST_LARIAT,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_U_TURN,
+			MOVE_CLOSE_COMBAT,
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_CLOSE_COMBAT,
+			MOVE_DARKEST_LARIAT,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DARKEST_LARIAT,
+			MOVE_POWER_WHIP,
+			MOVE_CLOSE_COMBAT,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_KNOCK_OFF,
+			MOVE_POWER_WHIP,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_KNOCK_OFF,
+			MOVE_POWER_WHIP,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_KNOCK_OFF,
+			MOVE_TRAILBLAZE,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_U_TURN,
+			MOVE_CRUNCH,
+			MOVE_POWER_WHIP,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_BLACK_GLASSES,
+		.ability=ABILITY_LEAF_GUARD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_CRUNCH,
+			MOVE_DRAIN_PUNCH,
+			MOVE_JUNGLE_HEALING,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_REGIELEKI
+#define MON_FLAGS_SPECIES_REGIELEKI (APPEND_MON_FLAGS_SPECIES_REGIELEKI | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_REGIELEKI (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_REGIELEKI[] = 
+{
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_RAPID_SPIN, .level=1 },
+	{ .move=MOVE_ELECTROWEB, .level=6 },
+	{ .move=MOVE_ANCIENT_POWER, .level=12 },
+	{ .move=MOVE_SHOCK_WAVE, .level=18 },
+	{ .move=MOVE_THUNDER_WAVE, .level=24 },
+	{ .move=MOVE_EXTREME_SPEED, .level=30 },
+	{ .move=MOVE_THUNDER_CAGE, .level=36 },
+	{ .move=MOVE_THUNDERBOLT, .level=42 },
+	{ .move=MOVE_MAGNET_RISE, .level=48 },
+	{ .move=MOVE_THRASH, .level=54 },
+	{ .move=MOVE_LOCK_ON, .level=60 },
+	{ .move=MOVE_ZAP_CANNON, .level=66 },
+	{ .move=MOVE_HYPER_BEAM, .level=72 },
+	{ .move=MOVE_EXPLOSION, .level=78 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_REGIELEKI[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AGILITY,
+	MOVE_ASSURANCE,
+	MOVE_BODY_SLAM,
+	MOVE_CHARGE,
+	MOVE_CHARGE_BEAM,
+	MOVE_EERIE_IMPULSE,
+	MOVE_ELECTRIC_TERRAIN,
+	MOVE_ELECTRO_BALL,
+	MOVE_ELECTROWEB,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_RISING_VOLTAGE,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPERCELL_SLAM,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_VOLT_SWITCH,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_REGIELEKI[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_WILD_CHARGE,
+			MOVE_ASSURANCE,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_RASH,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_THUNDERBOLT,
+			MOVE_RAPID_SPIN,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_THUNDERBOLT,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_ELECTRO_BALL,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_RAPID_SPIN,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_ANCIENT_POWER,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_THUNDERBOLT,
+			MOVE_RAPID_SPIN,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_VOLT_SWITCH,
+			MOVE_EXPLOSION,
+			MOVE_EXTREME_SPEED,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_VOLT_SWITCH,
+			MOVE_ELECTROWEB,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_ELECTROWEB,
+			MOVE_VOLT_SWITCH,
+			MOVE_THUNDERBOLT,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_LIGHT_SCREEN,
+			MOVE_REFLECT,
+			MOVE_VOLT_SWITCH,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_THUNDERBOLT,
+			MOVE_VOLT_SWITCH,
+			MOVE_HYPER_BEAM,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_THUNDERBOLT,
+			MOVE_REFLECT,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_THUNDER_CAGE,
+			MOVE_THUNDER,
+			MOVE_HYPER_BEAM,
+			MOVE_ELECTRO_BALL,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_THUNDER_CAGE,
+			MOVE_HYPER_BEAM,
+			MOVE_ELECTRO_BALL,
+			MOVE_THUNDER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_RAPID_SPIN,
+			MOVE_WILD_CHARGE,
+			MOVE_EXPLOSION,
+			MOVE_ASSURANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_THUNDERBOLT,
+			MOVE_THUNDER_CAGE,
+			MOVE_RAPID_SPIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_THUNDERBOLT,
+			MOVE_VOLT_SWITCH,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RISING_VOLTAGE,
+			MOVE_THUNDERBOLT,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_RISING_VOLTAGE,
+			MOVE_VOLT_SWITCH,
+			MOVE_ANCIENT_POWER,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LIGHT_CLAY,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DARK,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_REFLECT,
+			MOVE_LIGHT_SCREEN,
+			MOVE_EXPLOSION,
+			MOVE_RAPID_SPIN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_TERA_BLAST,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_THUNDER,
+			MOVE_HYPER_BEAM,
+			MOVE_THUNDER_CAGE,
+			MOVE_THUNDERBOLT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_THUNDERBOLT,
+			MOVE_RAPID_SPIN,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_THUNDERBOLT,
+			MOVE_EXPLOSION,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_THUNDERBOLT,
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_THUNDER_WAVE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RAPID_SPIN,
+			MOVE_THUNDERBOLT,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_MAGNET,
+		.ability=ABILITY_TRANSISTOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_VOLT_SWITCH,
+			MOVE_RISING_VOLTAGE,
+			MOVE_EXTREME_SPEED,
+			MOVE_THUNDERBOLT,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_REGIDRAGO
+#define MON_FLAGS_SPECIES_REGIDRAGO (APPEND_MON_FLAGS_SPECIES_REGIDRAGO | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9RU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_REGIDRAGO (0 | MON_FLAGS_GEN8UU | MON_FLAGS_GEN8RU | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9RU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_REGIDRAGO[] = 
+{
+	{ .move=MOVE_TWISTER, .level=1 },
+	{ .move=MOVE_BITE, .level=6 },
+	{ .move=MOVE_ANCIENT_POWER, .level=12 },
+	{ .move=MOVE_DRAGON_BREATH, .level=18 },
+	{ .move=MOVE_CRUNCH, .level=30 },
+	{ .move=MOVE_DRAGON_CLAW, .level=36 },
+	{ .move=MOVE_HAMMER_ARM, .level=42 },
+	{ .move=MOVE_DRAGON_DANCE, .level=48 },
+	{ .move=MOVE_THRASH, .level=54 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=60 },
+	{ .move=MOVE_DRAGON_ENERGY, .level=66 },
+	{ .move=MOVE_HYPER_BEAM, .level=72 },
+	{ .move=MOVE_EXPLOSION, .level=78 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_REGIDRAGO[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_BREAKING_SWIPE,
+	MOVE_CRUNCH,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_CLAW,
+	MOVE_DRAGON_DANCE,
+	MOVE_DRAGON_PULSE,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_GIGA_IMPACT,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_FANG,
+	MOVE_LIGHT_SCREEN,
+	MOVE_OUTRAGE,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SCALE_SHOT,
+	MOVE_SLEEP_TALK,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_FANG,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_REGIDRAGO[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_OUTRAGE,
+			MOVE_ANCIENT_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_OUTRAGE,
+			MOVE_THUNDER_FANG,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_OUTRAGE,
+			MOVE_SCALE_SHOT,
+			MOVE_HAMMER_ARM,
+			MOVE_THUNDER_FANG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8RU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_ANCIENT_POWER,
+			MOVE_DRAGON_PULSE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_HABAN_BERRY,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SCALE_SHOT,
+			MOVE_OUTRAGE,
+			MOVE_DRACO_METEOR,
+			MOVE_BREAKING_SWIPE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_OUTRAGE,
+			MOVE_DRAGON_ENERGY,
+			MOVE_SCALE_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_ENDURE,
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_SCALE_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_OUTRAGE,
+			MOVE_SCALE_SHOT,
+			MOVE_FIRE_FANG,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_SCALE_SHOT,
+			MOVE_DRACO_METEOR,
+			MOVE_ENDURE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_TERA_BLAST,
+			MOVE_DRAGON_ENERGY,
+			MOVE_EARTH_POWER,
+			MOVE_DRACO_METEOR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_EARTH_POWER,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_LOADED_DICE,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_DRAGON_DANCE,
+			MOVE_SCALE_SHOT,
+			MOVE_EARTHQUAKE,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_EARTH_POWER,
+			MOVE_TERA_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SCALE_SHOT,
+			MOVE_DRAGON_ENERGY,
+			MOVE_OUTRAGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_HABAN_BERRY,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_SCALE_SHOT,
+			MOVE_BREAKING_SWIPE,
+			MOVE_OUTRAGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_OUTRAGE,
+			MOVE_SCALE_SHOT,
+			MOVE_EARTHQUAKE,
+			MOVE_FIRE_FANG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_OUTRAGE,
+			MOVE_SCALE_SHOT,
+			MOVE_EARTHQUAKE,
+			MOVE_FIRE_FANG,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_EARTH_POWER,
+			MOVE_EARTHQUAKE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_EARTH_POWER,
+			MOVE_DRAGON_PULSE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_HASTY,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_DRAGON_ENERGY,
+			MOVE_OUTRAGE,
+			MOVE_EARTHQUAKE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_DRAGON_FANG,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_DRAGON,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_BREAKING_SWIPE,
+			MOVE_DRACO_METEOR,
+			MOVE_OUTRAGE,
+			MOVE_SCALE_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_OUTRAGE,
+			MOVE_EARTH_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_DRAGONS_MAW,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_DRAGON_ENERGY,
+			MOVE_DRACO_METEOR,
+			MOVE_DRAGON_PULSE,
+			MOVE_EARTH_POWER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_GLASTRIER
+#define MON_FLAGS_SPECIES_GLASTRIER (APPEND_MON_FLAGS_SPECIES_GLASTRIER | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_GLASTRIER (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NU | MON_FLAGS_GEN8PU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9NU | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9ZU | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_GLASTRIER[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_DOUBLE_KICK, .level=6 },
+	{ .move=MOVE_AVALANCHE, .level=12 },
+	{ .move=MOVE_STOMP, .level=18 },
+	{ .move=MOVE_TORMENT, .level=24 },
+	{ .move=MOVE_MIST, .level=30 },
+	{ .move=MOVE_ICICLE_CRASH, .level=36 },
+	{ .move=MOVE_TAKE_DOWN, .level=42 },
+	{ .move=MOVE_IRON_DEFENSE, .level=48 },
+	{ .move=MOVE_THRASH, .level=54 },
+	{ .move=MOVE_TAUNT, .level=60 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=66 },
+	{ .move=MOVE_SWORDS_DANCE, .level=72 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_GLASTRIER[] = 
+{
+	MOVE_AVALANCHE,
+	MOVE_BLIZZARD,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_CURSE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICICLE_SPEAR,
+	MOVE_ICY_WIND,
+	MOVE_IRON_DEFENSE,
+	MOVE_LASH_OUT,
+	MOVE_MUD_SHOT,
+	MOVE_OUTRAGE,
+	MOVE_PROTECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROAR,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SMART_STRIKE,
+	MOVE_SNARL,
+	MOVE_SNOWSCAPE,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THROAT_CHOP,
+	MOVE_TRAILBLAZE,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_GLASTRIER[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_CRASH,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_SUBSTITUTE,
+			MOVE_ICICLE_CRASH,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NU),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_CRASH,
+			MOVE_ICICLE_SPEAR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_CRASH,
+			MOVE_CLOSE_COMBAT,
+			MOVE_CRUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_ICICLE_CRASH,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_ICICLE_SPEAR,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_CLOSE_COMBAT,
+			MOVE_HEAVY_SLAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_ICICLE_SPEAR,
+			MOVE_AVALANCHE,
+			MOVE_HEAVY_SLAM,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CUSTAP_BERRY,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_ENDURE,
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_SPEAR,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_IMPISH,
+		.moves=
+		{
+			MOVE_ICICLE_SPEAR,
+			MOVE_AVALANCHE,
+			MOVE_HEAVY_SLAM,
+			MOVE_OUTRAGE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_SPEAR,
+			MOVE_CLOSE_COMBAT,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_CRASH,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_ICICLE_CRASH,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_SWORDS_DANCE,
+			MOVE_CLOSE_COMBAT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIGHTING,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_CRASH,
+			MOVE_CLOSE_COMBAT,
+			MOVE_STOMPING_TANTRUM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_ICICLE_CRASH,
+			MOVE_CLOSE_COMBAT,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_ICICLE_CRASH,
+			MOVE_CLOSE_COMBAT,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_HEAVY_SLAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_HEAVY_SLAM,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_AVALANCHE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_CHILLING_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_ICICLE_CRASH,
+			MOVE_STOMPING_TANTRUM,
+			MOVE_SWORDS_DANCE,
+			MOVE_SUBSTITUTE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_SPECTRIER
+#define MON_FLAGS_SPECIES_SPECTRIER (APPEND_MON_FLAGS_SPECIES_SPECTRIER | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_SPECTRIER (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_SPECTRIER[] = 
+{
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_DOUBLE_KICK, .level=6 },
+	{ .move=MOVE_HEX, .level=12 },
+	{ .move=MOVE_STOMP, .level=18 },
+	{ .move=MOVE_CONFUSE_RAY, .level=24 },
+	{ .move=MOVE_HAZE, .level=30 },
+	{ .move=MOVE_SHADOW_BALL, .level=36 },
+	{ .move=MOVE_TAKE_DOWN, .level=42 },
+	{ .move=MOVE_AGILITY, .level=48 },
+	{ .move=MOVE_THRASH, .level=54 },
+	{ .move=MOVE_DISABLE, .level=60 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=66 },
+	{ .move=MOVE_NASTY_PLOT, .level=72 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_SPECTRIER[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_CALM_MIND,
+	MOVE_CONFUSE_RAY,
+	MOVE_CRUNCH,
+	MOVE_CURSE,
+	MOVE_DARK_PULSE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_IMPACT,
+	MOVE_HAZE,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_LASH_OUT,
+	MOVE_MUD_SHOT,
+	MOVE_NASTY_PLOT,
+	MOVE_NIGHT_SHADE,
+	MOVE_PAIN_SPLIT,
+	MOVE_PHANTOM_FORCE,
+	MOVE_POLTERGEIST,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SHADOW_BALL,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_UPROAR,
+	MOVE_WILL_O_WISP,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_SPECTRIER[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HEX,
+			MOVE_WILL_O_WISP,
+			MOVE_SUBSTITUTE,
+			MOVE_NASTY_PLOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_MUD_SHOT,
+			MOVE_NASTY_PLOT,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_HYPER_BEAM,
+			MOVE_WILL_O_WISP,
+			MOVE_NASTY_PLOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_HYPER_BEAM,
+			MOVE_DARK_PULSE,
+			MOVE_WILL_O_WISP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_WILL_O_WISP,
+			MOVE_TAUNT,
+			MOVE_HEX,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_SHADOW_BALL,
+			MOVE_DISABLE,
+			MOVE_WILL_O_WISP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_HYPER_BEAM,
+			MOVE_MUD_SHOT,
+			MOVE_UPROAR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+			MOVE_MUD_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_WILL_O_WISP,
+			MOVE_HYPER_BEAM,
+			MOVE_HEX,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_WILL_O_WISP,
+			MOVE_CALM_MIND,
+			MOVE_HEX,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_CALM_MIND,
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_HEX,
+			MOVE_DARK_PULSE,
+			MOVE_MUD_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_SUBSTITUTE,
+			MOVE_SHADOW_BALL,
+			MOVE_DRAINING_KISS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_TERA_BLAST,
+			MOVE_WILL_O_WISP,
+			MOVE_DARK_PULSE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HYPER_BEAM,
+			MOVE_HEX,
+			MOVE_WILL_O_WISP,
+			MOVE_CALM_MIND,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_HYPER_BEAM,
+			MOVE_PSYCHIC,
+			MOVE_MUD_SHOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_SHADOW_BALL,
+			MOVE_DISABLE,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+			MOVE_CALM_MIND,
+			MOVE_HYPER_BEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_SUBSTITUTE,
+			MOVE_SHADOW_BALL,
+			MOVE_DRAINING_KISS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_SUBSTITUTE,
+			MOVE_WILL_O_WISP,
+			MOVE_HEX,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_GRIM_NEIGH,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_SHADOW_BALL,
+			MOVE_DRAINING_KISS,
+			MOVE_NASTY_PLOT,
+			MOVE_SUBSTITUTE,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CALYREX
+#define MON_FLAGS_SPECIES_CALYREX (APPEND_MON_FLAGS_SPECIES_CALYREX | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU)
+#else
+#define MON_FLAGS_SPECIES_CALYREX (0 | MON_FLAGS_GEN8ZU | MON_FLAGS_GEN9PU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CALYREX[] = 
+{
+	{ .move=MOVE_POUND, .level=1 },
+	{ .move=MOVE_MEGA_DRAIN, .level=1 },
+	{ .move=MOVE_GROWTH, .level=1 },
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_LIFE_DEW, .level=8 },
+	{ .move=MOVE_GIGA_DRAIN, .level=16 },
+	{ .move=MOVE_PSYSHOCK, .level=24 },
+	{ .move=MOVE_HELPING_HAND, .level=32 },
+	{ .move=MOVE_GRASSY_TERRAIN, .level=40 },
+	{ .move=MOVE_PSYCHIC_TERRAIN, .level=40 },
+	{ .move=MOVE_ENERGY_BALL, .level=48 },
+	{ .move=MOVE_PSYCHIC, .level=56 },
+	{ .move=MOVE_LEECH_SEED, .level=64 },
+	{ .move=MOVE_HEAL_PULSE, .level=72 },
+	{ .move=MOVE_SOLAR_BEAM, .level=80 },
+	{ .move=MOVE_FUTURE_SIGHT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CALYREX[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BATON_PASS,
+	MOVE_BODY_PRESS,
+	MOVE_BULLET_SEED,
+	MOVE_CALM_MIND,
+	MOVE_DRAINING_KISS,
+	MOVE_ENCORE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FUTURE_SIGHT,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GRAVITY,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_LEAF_STORM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MUD_SHOT,
+	MOVE_POLLEN_PUFF,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_SOLAR_BLADE,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CALYREX[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8ZU),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_UNNERVE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_AGILITY,
+			MOVE_CALM_MIND,
+			MOVE_GIGA_DRAIN,
+			MOVE_STORED_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_UNNERVE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_AGILITY,
+			MOVE_STORED_POWER,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ENAMORUS
+#define MON_FLAGS_SPECIES_ENAMORUS (APPEND_MON_FLAGS_SPECIES_ENAMORUS | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ENAMORUS (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ENAMORUS[] = 
+{
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_FAIRY_WIND, .level=1 },
+	{ .move=MOVE_TORMENT, .level=5 },
+	{ .move=MOVE_FLATTER, .level=10 },
+	{ .move=MOVE_TWISTER, .level=15 },
+	{ .move=MOVE_DRAINING_KISS, .level=20 },
+	{ .move=MOVE_IRON_DEFENSE, .level=25 },
+	{ .move=MOVE_IMPRISON, .level=30 },
+	{ .move=MOVE_MYSTICAL_FIRE, .level=35 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=40 },
+	{ .move=MOVE_EXTRASENSORY, .level=45 },
+	{ .move=MOVE_UPROAR, .level=50 },
+	{ .move=MOVE_SUPERPOWER, .level=55 },
+	{ .move=MOVE_HEALING_WISH, .level=60 },
+	{ .move=MOVE_MOONBLAST, .level=65 },
+	{ .move=MOVE_OUTRAGE, .level=70 },
+	{ .move=MOVE_SPRINGTIDE_STORM, .level=75 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ENAMORUS[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_SLAM,
+	MOVE_CALM_MIND,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAINING_KISS,
+	MOVE_EARTH_POWER,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLY,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_MISTY_EXPLOSION,
+	MOVE_MISTY_TERRAIN,
+	MOVE_OUTRAGE,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SLUDGE_BOMB,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_UPROAR,
+	MOVE_WEATHER_BALL,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ENAMORUS[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STELLAR,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_TERA_BLAST,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_CUTE_CHARM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_CUTE_CHARM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_CALM_MIND,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_FOCUS_BLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CUTE_CHARM,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_MYSTICAL_FIRE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_EARTH_POWER,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_SUPERPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_SUPERPOWER,
+			MOVE_EARTH_POWER,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_NAIVE,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_SUPERPOWER,
+			MOVE_EARTH_POWER,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SUPERPOWER,
+			MOVE_PLAY_ROUGH,
+			MOVE_ZEN_HEADBUTT,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_EARTH_POWER,
+			MOVE_MOONBLAST,
+			MOVE_SUPERPOWER,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_HASTY,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_SUPERPOWER,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_CONTRARY,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SUPERPOWER,
+			MOVE_PLAY_ROUGH,
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ENAMORUS_THERIAN
+#define MON_FLAGS_SPECIES_ENAMORUS_THERIAN (APPEND_MON_FLAGS_SPECIES_ENAMORUS_THERIAN | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9MONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ENAMORUS_THERIAN (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9RU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9MONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ENAMORUS_THERIAN[] = 
+{
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_FAIRY_WIND, .level=1 },
+	{ .move=MOVE_TORMENT, .level=5 },
+	{ .move=MOVE_FLATTER, .level=10 },
+	{ .move=MOVE_TWISTER, .level=15 },
+	{ .move=MOVE_DRAINING_KISS, .level=20 },
+	{ .move=MOVE_IRON_DEFENSE, .level=25 },
+	{ .move=MOVE_IMPRISON, .level=30 },
+	{ .move=MOVE_MYSTICAL_FIRE, .level=35 },
+	{ .move=MOVE_DAZZLING_GLEAM, .level=40 },
+	{ .move=MOVE_EXTRASENSORY, .level=45 },
+	{ .move=MOVE_UPROAR, .level=50 },
+	{ .move=MOVE_SUPERPOWER, .level=55 },
+	{ .move=MOVE_HEALING_WISH, .level=60 },
+	{ .move=MOVE_MOONBLAST, .level=65 },
+	{ .move=MOVE_OUTRAGE, .level=70 },
+	{ .move=MOVE_SPRINGTIDE_STORM, .level=75 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ENAMORUS_THERIAN[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_SLAM,
+	MOVE_CALM_MIND,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAINING_KISS,
+	MOVE_EARTH_POWER,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLY,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_MISTY_EXPLOSION,
+	MOVE_MISTY_TERRAIN,
+	MOVE_OUTRAGE,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SLUDGE_BOMB,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_TAILWIND,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_UPROAR,
+	MOVE_WEATHER_BALL,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ENAMORUS_THERIAN[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_OVERCOAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_IRON_DEFENSE,
+			MOVE_DRAINING_KISS,
+			MOVE_EARTH_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_OVERCOAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_OVERCOAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_EARTH_POWER,
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+			MOVE_MOONBLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_OVERCOAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GROUND,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_CALM_MIND,
+			MOVE_DRAINING_KISS,
+			MOVE_EARTH_POWER,
+			MOVE_MOONBLAST,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9RU),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_OVERCOAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_MOONBLAST,
+			MOVE_EARTH_POWER,
+			MOVE_MYSTICAL_FIRE,
+			MOVE_HEALING_WISH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_OVERCOAT,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_CALM,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_DRAINING_KISS,
+			MOVE_CALM_MIND,
+			MOVE_EARTH_POWER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_TOXTRICITY_LOW_KEY
+#define MON_FLAGS_SPECIES_TOXTRICITY_LOW_KEY (APPEND_MON_FLAGS_SPECIES_TOXTRICITY_LOW_KEY)
+#else
+#define MON_FLAGS_SPECIES_TOXTRICITY_LOW_KEY (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_TOXTRICITY_LOW_KEY[] = 
+{
+	{ .move=MOVE_SPARK, .level=0 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_GROWL, .level=1 },
+	{ .move=MOVE_ACID, .level=1 },
+	{ .move=MOVE_THUNDER_SHOCK, .level=1 },
+	{ .move=MOVE_FLAIL, .level=1 },
+	{ .move=MOVE_ACID_SPRAY, .level=1 },
+	{ .move=MOVE_BELCH, .level=1 },
+	{ .move=MOVE_NOBLE_ROAR, .level=1 },
+	{ .move=MOVE_NUZZLE, .level=1 },
+	{ .move=MOVE_TEARFUL_LOOK, .level=1 },
+	{ .move=MOVE_CHARGE, .level=4 },
+	{ .move=MOVE_SHOCK_WAVE, .level=8 },
+	{ .move=MOVE_SCARY_FACE, .level=12 },
+	{ .move=MOVE_TAUNT, .level=16 },
+	{ .move=MOVE_SCREECH, .level=24 },
+	{ .move=MOVE_SWAGGER, .level=28 },
+	{ .move=MOVE_TOXIC, .level=32 },
+	{ .move=MOVE_DISCHARGE, .level=36 },
+	{ .move=MOVE_POISON_JAB, .level=40 },
+	{ .move=MOVE_OVERDRIVE, .level=44 },
+	{ .move=MOVE_BOOMBURST, .level=48 },
+	{ .move=MOVE_MAGNETIC_FLUX, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_TOXTRICITY_LOW_KEY[] = 
+{
+	MOVE_ACID_SPRAY,
+	MOVE_BRICK_BREAK,
+	MOVE_CHARGE,
+	MOVE_CHARGE_BEAM,
+	MOVE_CHARM,
+	MOVE_DRAIN_PUNCH,
+	MOVE_EERIE_IMPULSE,
+	MOVE_ELECTRIC_TERRAIN,
+	MOVE_ELECTRO_BALL,
+	MOVE_ELECTROWEB,
+	MOVE_ENCORE,
+	MOVE_ENDEAVOR,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_PUNCH,
+	MOVE_FLING,
+	MOVE_GIGA_IMPACT,
+	MOVE_GUNK_SHOT,
+	MOVE_HELPING_HAND,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_METAL_SOUND,
+	MOVE_METRONOME,
+	MOVE_POISON_JAB,
+	MOVE_POISON_TAIL,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SLUDGE_BOMB,
+	MOVE_SLUDGE_WAVE,
+	MOVE_SNARL,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THIEF,
+	MOVE_THROAT_CHOP,
+	MOVE_THUNDER,
+	MOVE_THUNDER_FANG,
+	MOVE_THUNDER_PUNCH,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_TOXIC,
+	MOVE_TOXIC_SPIKES,
+	MOVE_TRAILBLAZE,
+	MOVE_UPROAR,
+	MOVE_VENOSHOCK,
+	MOVE_VOLT_SWITCH,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_TOXTRICITY_LOW_KEY[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_INDEEDEE_FEMALE
+#define MON_FLAGS_SPECIES_INDEEDEE_FEMALE (APPEND_MON_FLAGS_SPECIES_INDEEDEE_FEMALE | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9DOUBLESOU)
+#else
+#define MON_FLAGS_SPECIES_INDEEDEE_FEMALE (0 | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN9PU | MON_FLAGS_GEN9DOUBLESOU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_INDEEDEE_FEMALE[] = 
+{
+	{ .move=MOVE_STORED_POWER, .level=1 },
+	{ .move=MOVE_PLAY_NICE, .level=1 },
+	{ .move=MOVE_BATON_PASS, .level=5 },
+	{ .move=MOVE_DISARMING_VOICE, .level=10 },
+	{ .move=MOVE_PSYBEAM, .level=15 },
+	{ .move=MOVE_HELPING_HAND, .level=20 },
+	{ .move=MOVE_FOLLOW_ME, .level=25 },
+	{ .move=MOVE_HEALING_WISH, .level=30 },
+	{ .move=MOVE_PSYCHIC, .level=35 },
+	{ .move=MOVE_CALM_MIND, .level=40 },
+	{ .move=MOVE_GUARD_SPLIT, .level=45 },
+	{ .move=MOVE_PSYCHIC_TERRAIN, .level=50 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_INDEEDEE_FEMALE[] = 
+{
+	MOVE_BATON_PASS,
+	MOVE_BODY_SLAM,
+	MOVE_CALM_MIND,
+	MOVE_CHARM,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DISARMING_VOICE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_EXPANDING_FORCE,
+	MOVE_FACADE,
+	MOVE_FAKE_OUT,
+	MOVE_GRAVITY,
+	MOVE_HEAL_PULSE,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_VOICE,
+	MOVE_IMPRISON,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCH_UP,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_INDEEDEE_FEMALE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_EJECT_BUTTON,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_EXPANDING_FORCE,
+			MOVE_FOLLOW_ME,
+			MOVE_HELPING_HAND,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_EJECT_BUTTON,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_FOLLOW_ME,
+			MOVE_EXPANDING_FORCE,
+			MOVE_HELPING_HAND,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_FOLLOW_ME,
+			MOVE_EXPANDING_FORCE,
+			MOVE_HELPING_HAND,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9PU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_HEALING_WISH,
+			MOVE_PSYCHIC,
+			MOVE_DAZZLING_GLEAM,
+			MOVE_TRICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_SAFETY_GOGGLES,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_PSYCHIC,
+			MOVE_FOLLOW_ME,
+			MOVE_HELPING_HAND,
+			MOVE_TRICK_ROOM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_PSYCHIC_SEED,
+		.ability=ABILITY_PSYCHIC_SURGE,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_SASSY,
+		.moves=
+		{
+			MOVE_FOLLOW_ME,
+			MOVE_TRICK_ROOM,
+			MOVE_HELPING_HAND,
+			MOVE_PSYCHIC,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ZACIAN_CROWNED_SWORD
+#define MON_FLAGS_SPECIES_ZACIAN_CROWNED_SWORD (APPEND_MON_FLAGS_SPECIES_ZACIAN_CROWNED_SWORD)
+#else
+#define MON_FLAGS_SPECIES_ZACIAN_CROWNED_SWORD (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ZACIAN_CROWNED_SWORD[] = 
+{
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_METAL_CLAW, .level=1 },
+	{ .move=MOVE_HOWL, .level=1 },
+	{ .move=MOVE_QUICK_GUARD, .level=1 },
+	{ .move=MOVE_SACRED_SWORD, .level=1 },
+	{ .move=MOVE_SLASH, .level=11 },
+	{ .move=MOVE_SWORDS_DANCE, .level=22 },
+	{ .move=MOVE_IRON_HEAD, .level=33 },
+	{ .move=MOVE_NOBLE_ROAR, .level=44 },
+	{ .move=MOVE_CRUNCH, .level=55 },
+	{ .move=MOVE_MOONBLAST, .level=66 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=77 },
+	{ .move=MOVE_GIGA_IMPACT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ZACIAN_CROWNED_SWORD[] = 
+{
+	MOVE_AGILITY,
+	MOVE_AIR_SLASH,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_FIRE_FANG,
+	MOVE_FLASH_CANNON,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_ICE_FANG,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_METAL_CLAW,
+	MOVE_MISTY_TERRAIN,
+	MOVE_PLAY_ROUGH,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BLADE,
+	MOVE_STEEL_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_FANG,
+	MOVE_TRAILBLAZE,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ZACIAN_CROWNED_SWORD[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ZAMAZENTA_CROWNED_SHIELD
+#define MON_FLAGS_SPECIES_ZAMAZENTA_CROWNED_SHIELD (APPEND_MON_FLAGS_SPECIES_ZAMAZENTA_CROWNED_SHIELD)
+#else
+#define MON_FLAGS_SPECIES_ZAMAZENTA_CROWNED_SHIELD (0)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ZAMAZENTA_CROWNED_SHIELD[] = 
+{
+	{ .move=MOVE_BITE, .level=1 },
+	{ .move=MOVE_QUICK_ATTACK, .level=1 },
+	{ .move=MOVE_METAL_CLAW, .level=1 },
+	{ .move=MOVE_HOWL, .level=1 },
+	{ .move=MOVE_WIDE_GUARD, .level=1 },
+	{ .move=MOVE_SLASH, .level=11 },
+	{ .move=MOVE_IRON_DEFENSE, .level=22 },
+	{ .move=MOVE_IRON_HEAD, .level=33 },
+	{ .move=MOVE_METAL_BURST, .level=44 },
+	{ .move=MOVE_CRUNCH, .level=55 },
+	{ .move=MOVE_MOONBLAST, .level=66 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=77 },
+	{ .move=MOVE_GIGA_IMPACT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ZAMAZENTA_CROWNED_SHIELD[] = 
+{
+	MOVE_AGILITY,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DAZZLING_GLEAM,
+	MOVE_DIG,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FIRE_FANG,
+	MOVE_FLASH_CANNON,
+	MOVE_FOCUS_BLAST,
+	MOVE_GIGA_IMPACT,
+	MOVE_HEAVY_SLAM,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_HYPER_VOICE,
+	MOVE_ICE_FANG,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_METAL_CLAW,
+	MOVE_PLAY_ROUGH,
+	MOVE_PROTECT,
+	MOVE_PSYCHIC_FANGS,
+	MOVE_RAIN_DANCE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROAR,
+	MOVE_SANDSTORM,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_STEEL_BEAM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_FANG,
+	MOVE_TRAILBLAZE,
+	MOVE_WILD_CHARGE,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ZAMAZENTA_CROWNED_SHIELD[] = 
+{
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_URSHIFU_RAPID_STRIKE_STYLE
+#define MON_FLAGS_SPECIES_URSHIFU_RAPID_STRIKE_STYLE (APPEND_MON_FLAGS_SPECIES_URSHIFU_RAPID_STRIKE_STYLE | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES)
+#else
+#define MON_FLAGS_SPECIES_URSHIFU_RAPID_STRIKE_STYLE (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8VGC2020 | MON_FLAGS_GEN81V1 | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9ANYTHINGGOES)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_URSHIFU_RAPID_STRIKE_STYLE[] = 
+{
+	{ .move=MOVE_SURGING_STRIKES, .level=0 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=1 },
+	{ .move=MOVE_ENDURE, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=1 },
+	{ .move=MOVE_AQUA_JET, .level=1 },
+	{ .move=MOVE_AERIAL_ACE, .level=12 },
+	{ .move=MOVE_SCARY_FACE, .level=16 },
+	{ .move=MOVE_HEADBUTT, .level=20 },
+	{ .move=MOVE_BRICK_BREAK, .level=24 },
+	{ .move=MOVE_DETECT, .level=28 },
+	{ .move=MOVE_BULK_UP, .level=32 },
+	{ .move=MOVE_IRON_HEAD, .level=36 },
+	{ .move=MOVE_DYNAMIC_PUNCH, .level=40 },
+	{ .move=MOVE_COUNTER, .level=44 },
+	{ .move=MOVE_CLOSE_COMBAT, .level=48 },
+	{ .move=MOVE_FOCUS_PUNCH, .level=52 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_URSHIFU_RAPID_STRIKE_STYLE[] = 
+{
+	MOVE_ACROBATICS,
+	MOVE_AERIAL_ACE,
+	MOVE_AURA_SPHERE,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BRICK_BREAK,
+	MOVE_BULK_UP,
+	MOVE_CHILLING_WATER,
+	MOVE_CLOSE_COMBAT,
+	MOVE_COACHING,
+	MOVE_DIG,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRAIN_PUNCH,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FALSE_SWIPE,
+	MOVE_FIRE_PUNCH,
+	MOVE_FLING,
+	MOVE_FOCUS_BLAST,
+	MOVE_FOCUS_PUNCH,
+	MOVE_GIGA_IMPACT,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_ICE_PUNCH,
+	MOVE_ICE_SPINNER,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIQUIDATION,
+	MOVE_LOW_KICK,
+	MOVE_LOW_SWEEP,
+	MOVE_POISON_JAB,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_REVERSAL,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SCARY_FACE,
+	MOVE_SLEEP_TALK,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SUPERPOWER,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER_PUNCH,
+	MOVE_TRAILBLAZE,
+	MOVE_U_TURN,
+	MOVE_WATERFALL,
+	MOVE_WHIRLPOOL,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_URSHIFU_RAPID_STRIKE_STYLE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8MONOTYPE | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_PROTECTIVE_PADS,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_ICE_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8OU | MON_FLAGS_GEN8NATIONALDEX | MON_FLAGS_GEN8NATIONALDEX),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8DOUBLESOU | MON_FLAGS_GEN8NATIONALDEXMONOTYPE | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_COUNTER,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_THUNDER_PUNCH,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SURGING_STRIKES,
+			MOVE_THUNDER_PUNCH,
+			MOVE_AERIAL_ACE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8VGC2020),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_DETECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_SITRUS_BERRY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_IRON_DEFENSE,
+			MOVE_BODY_PRESS,
+			MOVE_SURGING_STRIKES,
+			MOVE_TAUNT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SURGING_STRIKES,
+			MOVE_AQUA_JET,
+			MOVE_BULK_UP,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SURGING_STRIKES,
+			MOVE_ICE_PUNCH,
+			MOVE_THUNDER_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LOW_SWEEP,
+			MOVE_SURGING_STRIKES,
+			MOVE_SUPERPOWER,
+			MOVE_ICE_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_WACAN_BERRY,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_LOW_SWEEP,
+			MOVE_SURGING_STRIKES,
+			MOVE_SUPERPOWER,
+			MOVE_ICE_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN81V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_ICE_PUNCH,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8MONOTYPE),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SURGING_STRIKES,
+			MOVE_AQUA_JET,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_PSYCHIUM_Z,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_BULK_UP,
+			MOVE_ZEN_HEADBUTT,
+			MOVE_CLOSE_COMBAT,
+			MOVE_SURGING_STRIKES,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_POISON_JAB,
+			MOVE_U_TURN,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_PROTECTIVE_PADS,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_TRAILBLAZE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_WATER,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_U_TURN,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_ICE_SPINNER,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+			MOVE_DRAIN_PUNCH,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_PUNCHING_GLOVE,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SWORDS_DANCE,
+			MOVE_SURGING_STRIKES,
+			MOVE_CLOSE_COMBAT,
+			MOVE_AQUA_JET,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_UNSEEN_FIST,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_CLOSE_COMBAT,
+			MOVE_SURGING_STRIKES,
+			MOVE_U_TURN,
+			MOVE_ICE_SPINNER,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CALYREX_ICE_RIDER
+#define MON_FLAGS_SPECIES_CALYREX_ICE_RIDER (APPEND_MON_FLAGS_SPECIES_CALYREX_ICE_RIDER | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9NATIONALDEXAG)
+#else
+#define MON_FLAGS_SPECIES_CALYREX_ICE_RIDER (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9UBERS | MON_FLAGS_GEN9NATIONALDEXAG)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CALYREX_ICE_RIDER[] = 
+{
+	{ .move=MOVE_POUND, .level=1 },
+	{ .move=MOVE_SWORDS_DANCE, .level=1 },
+	{ .move=MOVE_STOMP, .level=1 },
+	{ .move=MOVE_DOUBLE_KICK, .level=1 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAKE_DOWN, .level=1 },
+	{ .move=MOVE_THRASH, .level=1 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_MIST, .level=1 },
+	{ .move=MOVE_MEGA_DRAIN, .level=1 },
+	{ .move=MOVE_GROWTH, .level=1 },
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_TORMENT, .level=1 },
+	{ .move=MOVE_TAUNT, .level=1 },
+	{ .move=MOVE_IRON_DEFENSE, .level=1 },
+	{ .move=MOVE_AVALANCHE, .level=1 },
+	{ .move=MOVE_ICICLE_CRASH, .level=1 },
+	{ .move=MOVE_GLACIAL_LANCE, .level=1 },
+	{ .move=MOVE_LIFE_DEW, .level=8 },
+	{ .move=MOVE_GIGA_DRAIN, .level=16 },
+	{ .move=MOVE_PSYSHOCK, .level=24 },
+	{ .move=MOVE_HELPING_HAND, .level=32 },
+	{ .move=MOVE_AROMATHERAPY, .level=40 },
+	{ .move=MOVE_GRASSY_TERRAIN, .level=40 },
+	{ .move=MOVE_ENERGY_BALL, .level=48 },
+	{ .move=MOVE_PSYCHIC, .level=56 },
+	{ .move=MOVE_LEECH_SEED, .level=64 },
+	{ .move=MOVE_HEAL_PULSE, .level=72 },
+	{ .move=MOVE_SOLAR_BEAM, .level=80 },
+	{ .move=MOVE_FUTURE_SIGHT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CALYREX_ICE_RIDER[] = 
+{
+	MOVE_AGILITY,
+	MOVE_AVALANCHE,
+	MOVE_BATON_PASS,
+	MOVE_BLIZZARD,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_BULLET_SEED,
+	MOVE_CALM_MIND,
+	MOVE_CLOSE_COMBAT,
+	MOVE_CRUNCH,
+	MOVE_DRAINING_KISS,
+	MOVE_ENCORE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HEAVY_SLAM,
+	MOVE_HELPING_HAND,
+	MOVE_HIDDEN_POWER,
+	MOVE_HIGH_HORSEPOWER,
+	MOVE_HYPER_BEAM,
+	MOVE_ICE_BEAM,
+	MOVE_ICY_WIND,
+	MOVE_IMPRISON,
+	MOVE_IRON_DEFENSE,
+	MOVE_LEAF_STORM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MUD_SHOT,
+	MOVE_OUTRAGE,
+	MOVE_POLLEN_PUFF,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SMART_STRIKE,
+	MOVE_SNARL,
+	MOVE_SNOWSCAPE,
+	MOVE_SOLAR_BEAM,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_TRAILBLAZE,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CALYREX_ICE_RIDER[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_GLACIAL_LANCE,
+			MOVE_SWORDS_DANCE,
+			MOVE_LEECH_SEED,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_CHOICE_BAND,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GLACIAL_LANCE,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_TRICK,
+			MOVE_AROMATHERAPY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_GLACIAL_LANCE,
+			MOVE_TRICK_ROOM,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BRAVE,
+		.moves=
+		{
+			MOVE_GLACIAL_LANCE,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_TRICK_ROOM,
+			MOVE_SEED_BOMB,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_LEECH_SEED,
+			MOVE_SWORDS_DANCE,
+			MOVE_GLACIAL_LANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FIRE,
+		.nature=NATURE_ADAMANT,
+		.moves=
+		{
+			MOVE_TRICK_ROOM,
+			MOVE_GLACIAL_LANCE,
+			MOVE_SWORDS_DANCE,
+			MOVE_HIGH_HORSEPOWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UBERS),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BRAVE,
+		.moves=
+		{
+			MOVE_GLACIAL_LANCE,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_TRICK_ROOM,
+			MOVE_SWORDS_DANCE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_WEAKNESS_POLICY,
+		.ability=ABILITY_AS_ONE_ICE_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_JOLLY,
+		.moves=
+		{
+			MOVE_GLACIAL_LANCE,
+			MOVE_CLOSE_COMBAT,
+			MOVE_HIGH_HORSEPOWER,
+			MOVE_TRICK_ROOM,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_CALYREX_SHADOW_RIDER
+#define MON_FLAGS_SPECIES_CALYREX_SHADOW_RIDER (APPEND_MON_FLAGS_SPECIES_CALYREX_SHADOW_RIDER | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN9ANYTHINGGOES)
+#else
+#define MON_FLAGS_SPECIES_CALYREX_SHADOW_RIDER (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8ANYTHINGGOES | MON_FLAGS_GEN9NATIONALDEXAG | MON_FLAGS_GEN8BATTLESTADIUMSINGLES | MON_FLAGS_GEN9ANYTHINGGOES)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_CALYREX_SHADOW_RIDER[] = 
+{
+	{ .move=MOVE_POUND, .level=1 },
+	{ .move=MOVE_STOMP, .level=1 },
+	{ .move=MOVE_DOUBLE_KICK, .level=1 },
+	{ .move=MOVE_TACKLE, .level=1 },
+	{ .move=MOVE_TAKE_DOWN, .level=1 },
+	{ .move=MOVE_THRASH, .level=1 },
+	{ .move=MOVE_DOUBLE_EDGE, .level=1 },
+	{ .move=MOVE_TAIL_WHIP, .level=1 },
+	{ .move=MOVE_DISABLE, .level=1 },
+	{ .move=MOVE_MEGA_DRAIN, .level=1 },
+	{ .move=MOVE_GROWTH, .level=1 },
+	{ .move=MOVE_CONFUSION, .level=1 },
+	{ .move=MOVE_AGILITY, .level=1 },
+	{ .move=MOVE_CONFUSE_RAY, .level=1 },
+	{ .move=MOVE_HAZE, .level=1 },
+	{ .move=MOVE_SHADOW_BALL, .level=1 },
+	{ .move=MOVE_NASTY_PLOT, .level=1 },
+	{ .move=MOVE_HEX, .level=1 },
+	{ .move=MOVE_ASTRAL_BARRAGE, .level=1 },
+	{ .move=MOVE_LIFE_DEW, .level=8 },
+	{ .move=MOVE_GIGA_DRAIN, .level=16 },
+	{ .move=MOVE_PSYSHOCK, .level=24 },
+	{ .move=MOVE_HELPING_HAND, .level=32 },
+	{ .move=MOVE_GRASSY_TERRAIN, .level=40 },
+	{ .move=MOVE_PSYCHIC_TERRAIN, .level=40 },
+	{ .move=MOVE_ENERGY_BALL, .level=48 },
+	{ .move=MOVE_PSYCHIC, .level=56 },
+	{ .move=MOVE_LEECH_SEED, .level=64 },
+	{ .move=MOVE_HEAL_PULSE, .level=72 },
+	{ .move=MOVE_SOLAR_BEAM, .level=80 },
+	{ .move=MOVE_FUTURE_SIGHT, .level=88 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_CALYREX_SHADOW_RIDER[] = 
+{
+	MOVE_AGILITY,
+	MOVE_AROMATHERAPY,
+	MOVE_BATON_PASS,
+	MOVE_BODY_SLAM,
+	MOVE_BULLDOZE,
+	MOVE_BULLET_SEED,
+	MOVE_CALM_MIND,
+	MOVE_CONFUSE_RAY,
+	MOVE_CRUNCH,
+	MOVE_DARK_PULSE,
+	MOVE_DRAINING_KISS,
+	MOVE_ENCORE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_HELPING_HAND,
+	MOVE_HEX,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IMPRISON,
+	MOVE_LEAF_STORM,
+	MOVE_LIGHT_SCREEN,
+	MOVE_MAGICAL_LEAF,
+	MOVE_METRONOME,
+	MOVE_MUD_SHOT,
+	MOVE_NASTY_PLOT,
+	MOVE_NIGHT_SHADE,
+	MOVE_PHANTOM_FORCE,
+	MOVE_POLLEN_PUFF,
+	MOVE_PROTECT,
+	MOVE_PSYBEAM,
+	MOVE_PSYCHIC,
+	MOVE_PSYCHIC_TERRAIN,
+	MOVE_PSYSHOCK,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_SCARY_FACE,
+	MOVE_SEED_BOMB,
+	MOVE_SHADOW_BALL,
+	MOVE_SKILL_SWAP,
+	MOVE_SLEEP_TALK,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_STOMPING_TANTRUM,
+	MOVE_STORED_POWER,
+	MOVE_SUBSTITUTE,
+	MOVE_SUNNY_DAY,
+	MOVE_SWIFT,
+	MOVE_TAKE_DOWN,
+	MOVE_TAUNT,
+	MOVE_TERA_BLAST,
+	MOVE_TRICK,
+	MOVE_TRICK_ROOM,
+	MOVE_WILL_O_WISP,
+	MOVE_ZEN_HEADBUTT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_CALYREX_SHADOW_RIDER[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_SPECS,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_PSYSHOCK,
+			MOVE_TRICK,
+			MOVE_AROMATHERAPY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_NASTY_PLOT,
+			MOVE_SUBSTITUTE,
+			MOVE_LEECH_SEED,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_PSYSHOCK,
+			MOVE_NASTY_PLOT,
+			MOVE_DRAINING_KISS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS),
+		.heldItem=ITEM_MENTAL_HERB,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_DISABLE,
+			MOVE_SUBSTITUTE,
+			MOVE_NASTY_PLOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8UBERS | MON_FLAGS_GEN9NATIONALDEXAG),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_PSYSHOCK,
+			MOVE_DRAINING_KISS,
+			MOVE_NASTY_PLOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_PSYSHOCK,
+			MOVE_TRICK,
+			MOVE_DRAINING_KISS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LIFE_ORB,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_DRAINING_KISS,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_PSYSHOCK,
+			MOVE_TRICK,
+			MOVE_AROMATHERAPY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_SUBSTITUTE,
+			MOVE_LEECH_SEED,
+			MOVE_NASTY_PLOT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_DRAINING_KISS,
+			MOVE_PSYSHOCK,
+			MOVE_PSYCHIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_CHOICE_SCARF,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GHOST,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_GRASS_KNOT,
+			MOVE_PSYCHIC,
+			MOVE_TRICK,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STELLAR,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_GRASS_KNOT,
+			MOVE_PSYCHIC,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ANYTHINGGOES),
+		.heldItem=ITEM_FOCUS_SASH,
+		.ability=ABILITY_AS_ONE_SHADOW_RIDER,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_TIMID,
+		.moves=
+		{
+			MOVE_ASTRAL_BARRAGE,
+			MOVE_PSYCHIC,
+			MOVE_NASTY_PLOT,
+			MOVE_DRAINING_KISS,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_DIPPLIN
+#define MON_FLAGS_SPECIES_DIPPLIN (APPEND_MON_FLAGS_SPECIES_DIPPLIN | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9ZU)
+#else
+#define MON_FLAGS_SPECIES_DIPPLIN (0 | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9ZU)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_DIPPLIN[] = 
+{
+	{ .move=MOVE_DOUBLE_HIT, .level=0 },
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_SWEET_SCENT, .level=1 },
+	{ .move=MOVE_RECYCLE, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_DRAGON_TAIL, .level=4 },
+	{ .move=MOVE_GROWTH, .level=8 },
+	{ .move=MOVE_DRAGON_BREATH, .level=12 },
+	{ .move=MOVE_PROTECT, .level=16 },
+	{ .move=MOVE_BULLET_SEED, .level=20 },
+	{ .move=MOVE_SYRUP_BOMB, .level=28 },
+	{ .move=MOVE_DRAGON_PULSE, .level=32 },
+	{ .move=MOVE_RECOVER, .level=36 },
+	{ .move=MOVE_ENERGY_BALL, .level=40 },
+	{ .move=MOVE_SUBSTITUTE, .level=44 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_DIPPLIN[] = 
+{
+	MOVE_BODY_SLAM,
+	MOVE_BUG_BITE,
+	MOVE_BULLET_SEED,
+	MOVE_DEFENSE_CURL,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GYRO_BALL,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_INFESTATION,
+	MOVE_LEAF_STORM,
+	MOVE_OUTRAGE,
+	MOVE_POLLEN_PUFF,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_RECYCLE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROLLOUT,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIPPLIN[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_STICKY_HOLD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_RELAXED,
+		.moves=
+		{
+			MOVE_RECOVER,
+			MOVE_GIGA_DRAIN,
+			MOVE_DRAGON_TAIL,
+			MOVE_DRACO_METEOR,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9ZU),
+		.heldItem=ITEM_EVIOLITE,
+		.ability=ABILITY_STICKY_HOLD,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_RELAXED,
+		.moves=
+		{
+			MOVE_GROWTH,
+			MOVE_RECOVER,
+			MOVE_DRAGON_TAIL,
+			MOVE_GIGA_DRAIN,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_ARCHALUDON
+#define MON_FLAGS_SPECIES_ARCHALUDON (APPEND_MON_FLAGS_SPECIES_ARCHALUDON | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_ARCHALUDON (0 | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN9DOUBLESOU | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_ARCHALUDON[] = 
+{
+	{ .move=MOVE_ELECTRO_SHOT, .level=0 },
+	{ .move=MOVE_LEER, .level=1 },
+	{ .move=MOVE_METAL_CLAW, .level=1 },
+	{ .move=MOVE_ROCK_SMASH, .level=6 },
+	{ .move=MOVE_HONE_CLAWS, .level=12 },
+	{ .move=MOVE_METAL_SOUND, .level=18 },
+	{ .move=MOVE_BREAKING_SWIPE, .level=24 },
+	{ .move=MOVE_DRAGON_TAIL, .level=30 },
+	{ .move=MOVE_IRON_DEFENSE, .level=36 },
+	{ .move=MOVE_FOCUS_ENERGY, .level=42 },
+	{ .move=MOVE_DRAGON_CLAW, .level=48 },
+	{ .move=MOVE_FLASH_CANNON, .level=54 },
+	{ .move=MOVE_METAL_BURST, .level=60 },
+	{ .move=MOVE_HYPER_BEAM, .level=66 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_ARCHALUDON[] = 
+{
+	MOVE_AURA_SPHERE,
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BREAKING_SWIPE,
+	MOVE_BRICK_BREAK,
+	MOVE_DARK_PULSE,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_CLAW,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_FACADE,
+	MOVE_FLASH_CANNON,
+	MOVE_FOUL_PLAY,
+	MOVE_GIGA_IMPACT,
+	MOVE_GYRO_BALL,
+	MOVE_HARD_PRESS,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYPER_BEAM,
+	MOVE_IRON_DEFENSE,
+	MOVE_IRON_HEAD,
+	MOVE_LIGHT_SCREEN,
+	MOVE_METAL_CLAW,
+	MOVE_METAL_SOUND,
+	MOVE_METEOR_BEAM,
+	MOVE_MIRROR_COAT,
+	MOVE_NIGHT_SLASH,
+	MOVE_OUTRAGE,
+	MOVE_PROTECT,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROAR,
+	MOVE_ROCK_SLIDE,
+	MOVE_ROCK_TOMB,
+	MOVE_SCARY_FACE,
+	MOVE_SLASH,
+	MOVE_SLEEP_TALK,
+	MOVE_SMACK_DOWN,
+	MOVE_SNARL,
+	MOVE_SOLAR_BEAM,
+	MOVE_STEALTH_ROCK,
+	MOVE_STEEL_BEAM,
+	MOVE_STONE_EDGE,
+	MOVE_SUBSTITUTE,
+	MOVE_SWORDS_DANCE,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_THUNDER,
+	MOVE_THUNDER_WAVE,
+	MOVE_THUNDERBOLT,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_ARCHALUDON[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_STAMINA,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_FLASH_CANNON,
+			MOVE_ELECTRO_SHOT,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9DOUBLESOU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_STAMINA,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FLYING,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_FLASH_CANNON,
+			MOVE_DRACO_METEOR,
+			MOVE_ELECTRO_SHOT,
+			MOVE_BODY_PRESS,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_STAMINA,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_STEALTH_ROCK,
+			MOVE_BODY_PRESS,
+			MOVE_FLASH_CANNON,
+			MOVE_FOUL_PLAY,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_STAMINA,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_BODY_PRESS,
+			MOVE_FLASH_CANNON,
+			MOVE_STEALTH_ROCK,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_LEFTOVERS,
+		.ability=ABILITY_STAMINA,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_FLASH_CANNON,
+			MOVE_BODY_PRESS,
+			MOVE_STEALTH_ROCK,
+			MOVE_ROAR,
+		},
+	},
+};
+
+#ifdef APPEND_MON_FLAGS_SPECIES_HYDRAPPLE
+#define MON_FLAGS_SPECIES_HYDRAPPLE (APPEND_MON_FLAGS_SPECIES_HYDRAPPLE | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#else
+#define MON_FLAGS_SPECIES_HYDRAPPLE (0 | MON_FLAGS_GEN9OU | MON_FLAGS_GEN9UU | MON_FLAGS_GEN9NATIONALDEX | MON_FLAGS_GEN91V1 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9NATIONALDEXMONOTYPE)
+#endif
+
+static struct LevelUpMove const sLevelUpMoves_SPECIES_HYDRAPPLE[] = 
+{
+	{ .move=MOVE_FICKLE_BEAM, .level=0 },
+	{ .move=MOVE_WITHDRAW, .level=1 },
+	{ .move=MOVE_SWEET_SCENT, .level=1 },
+	{ .move=MOVE_RECYCLE, .level=1 },
+	{ .move=MOVE_ASTONISH, .level=1 },
+	{ .move=MOVE_DRAGON_TAIL, .level=4 },
+	{ .move=MOVE_GROWTH, .level=8 },
+	{ .move=MOVE_DRAGON_BREATH, .level=12 },
+	{ .move=MOVE_PROTECT, .level=16 },
+	{ .move=MOVE_BULLET_SEED, .level=20 },
+	{ .move=MOVE_SYRUP_BOMB, .level=28 },
+	{ .move=MOVE_DRAGON_PULSE, .level=32 },
+	{ .move=MOVE_RECOVER, .level=36 },
+	{ .move=MOVE_ENERGY_BALL, .level=40 },
+	{ .move=MOVE_SUBSTITUTE, .level=44 },
+	{ .move=MOVE_POWER_WHIP, .level=54 },
+	{ .move=MOVE_NONE, .level=0 },
+};
+
+static u16 const sTutorMoves_SPECIES_HYDRAPPLE[] = 
+{
+	MOVE_BODY_PRESS,
+	MOVE_BODY_SLAM,
+	MOVE_BREAKING_SWIPE,
+	MOVE_BUG_BITE,
+	MOVE_BULLET_SEED,
+	MOVE_CURSE,
+	MOVE_DEFENSE_CURL,
+	MOVE_DOUBLE_EDGE,
+	MOVE_DOUBLE_HIT,
+	MOVE_DRACO_METEOR,
+	MOVE_DRAGON_CHEER,
+	MOVE_DRAGON_PULSE,
+	MOVE_DRAGON_TAIL,
+	MOVE_EARTH_POWER,
+	MOVE_EARTHQUAKE,
+	MOVE_ENDURE,
+	MOVE_ENERGY_BALL,
+	MOVE_FACADE,
+	MOVE_GIGA_DRAIN,
+	MOVE_GIGA_IMPACT,
+	MOVE_GRASS_KNOT,
+	MOVE_GRASSY_GLIDE,
+	MOVE_GRASSY_TERRAIN,
+	MOVE_GYRO_BALL,
+	MOVE_HEAVY_SLAM,
+	MOVE_HIDDEN_POWER,
+	MOVE_HYDRO_PUMP,
+	MOVE_HYPER_BEAM,
+	MOVE_INFESTATION,
+	MOVE_LEAF_STORM,
+	MOVE_MAGICAL_LEAF,
+	MOVE_NASTY_PLOT,
+	MOVE_OUTRAGE,
+	MOVE_POLLEN_PUFF,
+	MOVE_POUNCE,
+	MOVE_PROTECT,
+	MOVE_RAIN_DANCE,
+	MOVE_RECYCLE,
+	MOVE_REFLECT,
+	MOVE_REST,
+	MOVE_RETURN,
+	MOVE_ROLLOUT,
+	MOVE_SEED_BOMB,
+	MOVE_SLEEP_TALK,
+	MOVE_SOLAR_BEAM,
+	MOVE_SUBSTITUTE,
+	MOVE_SUCKER_PUNCH,
+	MOVE_SUNNY_DAY,
+	MOVE_TAKE_DOWN,
+	MOVE_TERA_BLAST,
+	MOVE_UPROAR,
+	MOVE_YAWN,
+	MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_HYDRAPPLE[] = 
+{
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_ASSAULT_VEST,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_GIGA_DRAIN,
+			MOVE_EARTH_POWER,
+			MOVE_FICKLE_BEAM,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9OU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_FAIRY,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_FICKLE_BEAM,
+			MOVE_GIGA_DRAIN,
+			MOVE_EARTH_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9UU),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_STEEL,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_GIGA_DRAIN,
+			MOVE_DRACO_METEOR,
+			MOVE_EARTH_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEX),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_POISON,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_GIGA_DRAIN,
+			MOVE_FICKLE_BEAM,
+			MOVE_EARTH_POWER,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN91V1),
+		.heldItem=ITEM_YACHE_BERRY,
+		.ability=ABILITY_SUPERSWEET_SYRUP,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_GRASS,
+		.nature=NATURE_MODEST,
+		.moves=
+		{
+			MOVE_DRACO_METEOR,
+			MOVE_LEAF_STORM,
+			MOVE_SYRUP_BOMB,
+			MOVE_PROTECT,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9MONOTYPE | MON_FLAGS_GEN9MONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_NASTY_PLOT,
+			MOVE_GIGA_DRAIN,
+			MOVE_FICKLE_BEAM,
+			MOVE_SUBSTITUTE,
+		},
+	},
+	{
+		.flags= (0 | MON_FLAGS_GEN9NATIONALDEXMONOTYPE),
+		.heldItem=ITEM_HEAVY_DUTY_BOOTS,
+		.ability=ABILITY_REGENERATOR,
+		.hiddenPowerType=TYPE_NONE,
+		.teraType=TYPE_NONE,
+		.nature=NATURE_BOLD,
+		.moves=
+		{
+			MOVE_SUBSTITUTE,
+			MOVE_NASTY_PLOT,
+			MOVE_FICKLE_BEAM,
+			MOVE_EARTH_POWER,
+		},
+	},
+};
+
+#else // Entries in gRoguePokemonProfiles
+
+	[SPECIES_GROOKEY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GROOKEY,
+		.tutorMoves = sTutorMoves_SPECIES_GROOKEY,
+		.competitiveSets = sCompetitiveSets_SPECIES_GROOKEY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GROOKEY),
+		.monFlags = MON_FLAGS_SPECIES_GROOKEY,
+	},
+	[SPECIES_THWACKEY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_THWACKEY,
+		.tutorMoves = sTutorMoves_SPECIES_THWACKEY,
+		.competitiveSets = sCompetitiveSets_SPECIES_THWACKEY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_THWACKEY),
+		.monFlags = MON_FLAGS_SPECIES_THWACKEY,
+	},
+	[SPECIES_RILLABOOM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_RILLABOOM,
+		.tutorMoves = sTutorMoves_SPECIES_RILLABOOM,
+		.competitiveSets = sCompetitiveSets_SPECIES_RILLABOOM,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_RILLABOOM),
+		.monFlags = MON_FLAGS_SPECIES_RILLABOOM,
+	},
+	[SPECIES_SCORBUNNY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SCORBUNNY,
+		.tutorMoves = sTutorMoves_SPECIES_SCORBUNNY,
+		.competitiveSets = sCompetitiveSets_SPECIES_SCORBUNNY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SCORBUNNY),
+		.monFlags = MON_FLAGS_SPECIES_SCORBUNNY,
+	},
+	[SPECIES_RABOOT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_RABOOT,
+		.tutorMoves = sTutorMoves_SPECIES_RABOOT,
+		.competitiveSets = sCompetitiveSets_SPECIES_RABOOT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_RABOOT),
+		.monFlags = MON_FLAGS_SPECIES_RABOOT,
+	},
+	[SPECIES_CINDERACE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CINDERACE,
+		.tutorMoves = sTutorMoves_SPECIES_CINDERACE,
+		.competitiveSets = sCompetitiveSets_SPECIES_CINDERACE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CINDERACE),
+		.monFlags = MON_FLAGS_SPECIES_CINDERACE,
+	},
+	[SPECIES_SOBBLE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SOBBLE,
+		.tutorMoves = sTutorMoves_SPECIES_SOBBLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_SOBBLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SOBBLE),
+		.monFlags = MON_FLAGS_SPECIES_SOBBLE,
+	},
+	[SPECIES_DRIZZILE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DRIZZILE,
+		.tutorMoves = sTutorMoves_SPECIES_DRIZZILE,
+		.competitiveSets = sCompetitiveSets_SPECIES_DRIZZILE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DRIZZILE),
+		.monFlags = MON_FLAGS_SPECIES_DRIZZILE,
+	},
+	[SPECIES_INTELEON] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_INTELEON,
+		.tutorMoves = sTutorMoves_SPECIES_INTELEON,
+		.competitiveSets = sCompetitiveSets_SPECIES_INTELEON,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_INTELEON),
+		.monFlags = MON_FLAGS_SPECIES_INTELEON,
+	},
+	[SPECIES_SKWOVET] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SKWOVET,
+		.tutorMoves = sTutorMoves_SPECIES_SKWOVET,
+		.competitiveSets = sCompetitiveSets_SPECIES_SKWOVET,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SKWOVET),
+		.monFlags = MON_FLAGS_SPECIES_SKWOVET,
+	},
+	[SPECIES_GREEDENT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GREEDENT,
+		.tutorMoves = sTutorMoves_SPECIES_GREEDENT,
+		.competitiveSets = sCompetitiveSets_SPECIES_GREEDENT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GREEDENT),
+		.monFlags = MON_FLAGS_SPECIES_GREEDENT,
+	},
+	[SPECIES_ROOKIDEE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ROOKIDEE,
+		.tutorMoves = sTutorMoves_SPECIES_ROOKIDEE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ROOKIDEE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ROOKIDEE),
+		.monFlags = MON_FLAGS_SPECIES_ROOKIDEE,
+	},
+	[SPECIES_CORVISQUIRE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CORVISQUIRE,
+		.tutorMoves = sTutorMoves_SPECIES_CORVISQUIRE,
+		.competitiveSets = sCompetitiveSets_SPECIES_CORVISQUIRE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CORVISQUIRE),
+		.monFlags = MON_FLAGS_SPECIES_CORVISQUIRE,
+	},
+	[SPECIES_CORVIKNIGHT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CORVIKNIGHT,
+		.tutorMoves = sTutorMoves_SPECIES_CORVIKNIGHT,
+		.competitiveSets = sCompetitiveSets_SPECIES_CORVIKNIGHT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CORVIKNIGHT),
+		.monFlags = MON_FLAGS_SPECIES_CORVIKNIGHT,
+	},
+	[SPECIES_BLIPBUG] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_BLIPBUG,
+		.tutorMoves = sTutorMoves_SPECIES_BLIPBUG,
+		.competitiveSets = sCompetitiveSets_SPECIES_BLIPBUG,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_BLIPBUG),
+		.monFlags = MON_FLAGS_SPECIES_BLIPBUG,
+	},
+	[SPECIES_DOTTLER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DOTTLER,
+		.tutorMoves = sTutorMoves_SPECIES_DOTTLER,
+		.competitiveSets = sCompetitiveSets_SPECIES_DOTTLER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DOTTLER),
+		.monFlags = MON_FLAGS_SPECIES_DOTTLER,
+	},
+	[SPECIES_ORBEETLE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ORBEETLE,
+		.tutorMoves = sTutorMoves_SPECIES_ORBEETLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ORBEETLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ORBEETLE),
+		.monFlags = MON_FLAGS_SPECIES_ORBEETLE,
+	},
+	[SPECIES_NICKIT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_NICKIT,
+		.tutorMoves = sTutorMoves_SPECIES_NICKIT,
+		.competitiveSets = sCompetitiveSets_SPECIES_NICKIT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_NICKIT),
+		.monFlags = MON_FLAGS_SPECIES_NICKIT,
+	},
+	[SPECIES_THIEVUL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_THIEVUL,
+		.tutorMoves = sTutorMoves_SPECIES_THIEVUL,
+		.competitiveSets = sCompetitiveSets_SPECIES_THIEVUL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_THIEVUL),
+		.monFlags = MON_FLAGS_SPECIES_THIEVUL,
+	},
+	[SPECIES_GOSSIFLEUR] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GOSSIFLEUR,
+		.tutorMoves = sTutorMoves_SPECIES_GOSSIFLEUR,
+		.competitiveSets = sCompetitiveSets_SPECIES_GOSSIFLEUR,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GOSSIFLEUR),
+		.monFlags = MON_FLAGS_SPECIES_GOSSIFLEUR,
+	},
+	[SPECIES_ELDEGOSS] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ELDEGOSS,
+		.tutorMoves = sTutorMoves_SPECIES_ELDEGOSS,
+		.competitiveSets = sCompetitiveSets_SPECIES_ELDEGOSS,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ELDEGOSS),
+		.monFlags = MON_FLAGS_SPECIES_ELDEGOSS,
+	},
+	[SPECIES_WOOLOO] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_WOOLOO,
+		.tutorMoves = sTutorMoves_SPECIES_WOOLOO,
+		.competitiveSets = sCompetitiveSets_SPECIES_WOOLOO,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_WOOLOO),
+		.monFlags = MON_FLAGS_SPECIES_WOOLOO,
+	},
+	[SPECIES_DUBWOOL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DUBWOOL,
+		.tutorMoves = sTutorMoves_SPECIES_DUBWOOL,
+		.competitiveSets = sCompetitiveSets_SPECIES_DUBWOOL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DUBWOOL),
+		.monFlags = MON_FLAGS_SPECIES_DUBWOOL,
+	},
+	[SPECIES_CHEWTLE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CHEWTLE,
+		.tutorMoves = sTutorMoves_SPECIES_CHEWTLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_CHEWTLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CHEWTLE),
+		.monFlags = MON_FLAGS_SPECIES_CHEWTLE,
+	},
+	[SPECIES_DREDNAW] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DREDNAW,
+		.tutorMoves = sTutorMoves_SPECIES_DREDNAW,
+		.competitiveSets = sCompetitiveSets_SPECIES_DREDNAW,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DREDNAW),
+		.monFlags = MON_FLAGS_SPECIES_DREDNAW,
+	},
+	[SPECIES_YAMPER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_YAMPER,
+		.tutorMoves = sTutorMoves_SPECIES_YAMPER,
+		.competitiveSets = sCompetitiveSets_SPECIES_YAMPER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_YAMPER),
+		.monFlags = MON_FLAGS_SPECIES_YAMPER,
+	},
+	[SPECIES_BOLTUND] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_BOLTUND,
+		.tutorMoves = sTutorMoves_SPECIES_BOLTUND,
+		.competitiveSets = sCompetitiveSets_SPECIES_BOLTUND,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_BOLTUND),
+		.monFlags = MON_FLAGS_SPECIES_BOLTUND,
+	},
+	[SPECIES_ROLYCOLY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ROLYCOLY,
+		.tutorMoves = sTutorMoves_SPECIES_ROLYCOLY,
+		.competitiveSets = sCompetitiveSets_SPECIES_ROLYCOLY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ROLYCOLY),
+		.monFlags = MON_FLAGS_SPECIES_ROLYCOLY,
+	},
+	[SPECIES_CARKOL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CARKOL,
+		.tutorMoves = sTutorMoves_SPECIES_CARKOL,
+		.competitiveSets = sCompetitiveSets_SPECIES_CARKOL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CARKOL),
+		.monFlags = MON_FLAGS_SPECIES_CARKOL,
+	},
+	[SPECIES_COALOSSAL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_COALOSSAL,
+		.tutorMoves = sTutorMoves_SPECIES_COALOSSAL,
+		.competitiveSets = sCompetitiveSets_SPECIES_COALOSSAL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_COALOSSAL),
+		.monFlags = MON_FLAGS_SPECIES_COALOSSAL,
+	},
+	[SPECIES_APPLIN] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_APPLIN,
+		.tutorMoves = sTutorMoves_SPECIES_APPLIN,
+		.competitiveSets = sCompetitiveSets_SPECIES_APPLIN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_APPLIN),
+		.monFlags = MON_FLAGS_SPECIES_APPLIN,
+	},
+	[SPECIES_FLAPPLE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_FLAPPLE,
+		.tutorMoves = sTutorMoves_SPECIES_FLAPPLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_FLAPPLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_FLAPPLE),
+		.monFlags = MON_FLAGS_SPECIES_FLAPPLE,
+	},
+	[SPECIES_APPLETUN] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_APPLETUN,
+		.tutorMoves = sTutorMoves_SPECIES_APPLETUN,
+		.competitiveSets = sCompetitiveSets_SPECIES_APPLETUN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_APPLETUN),
+		.monFlags = MON_FLAGS_SPECIES_APPLETUN,
+	},
+	[SPECIES_SILICOBRA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SILICOBRA,
+		.tutorMoves = sTutorMoves_SPECIES_SILICOBRA,
+		.competitiveSets = sCompetitiveSets_SPECIES_SILICOBRA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SILICOBRA),
+		.monFlags = MON_FLAGS_SPECIES_SILICOBRA,
+	},
+	[SPECIES_SANDACONDA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SANDACONDA,
+		.tutorMoves = sTutorMoves_SPECIES_SANDACONDA,
+		.competitiveSets = sCompetitiveSets_SPECIES_SANDACONDA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SANDACONDA),
+		.monFlags = MON_FLAGS_SPECIES_SANDACONDA,
+	},
+	[SPECIES_CRAMORANT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CRAMORANT,
+		.tutorMoves = sTutorMoves_SPECIES_CRAMORANT,
+		.competitiveSets = sCompetitiveSets_SPECIES_CRAMORANT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CRAMORANT),
+		.monFlags = MON_FLAGS_SPECIES_CRAMORANT,
+	},
+	[SPECIES_ARROKUDA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ARROKUDA,
+		.tutorMoves = sTutorMoves_SPECIES_ARROKUDA,
+		.competitiveSets = sCompetitiveSets_SPECIES_ARROKUDA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ARROKUDA),
+		.monFlags = MON_FLAGS_SPECIES_ARROKUDA,
+	},
+	[SPECIES_BARRASKEWDA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_BARRASKEWDA,
+		.tutorMoves = sTutorMoves_SPECIES_BARRASKEWDA,
+		.competitiveSets = sCompetitiveSets_SPECIES_BARRASKEWDA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_BARRASKEWDA),
+		.monFlags = MON_FLAGS_SPECIES_BARRASKEWDA,
+	},
+	[SPECIES_TOXEL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_TOXEL,
+		.tutorMoves = sTutorMoves_SPECIES_TOXEL,
+		.competitiveSets = sCompetitiveSets_SPECIES_TOXEL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_TOXEL),
+		.monFlags = MON_FLAGS_SPECIES_TOXEL,
+	},
+	[SPECIES_TOXTRICITY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_TOXTRICITY,
+		.tutorMoves = sTutorMoves_SPECIES_TOXTRICITY,
+		.competitiveSets = sCompetitiveSets_SPECIES_TOXTRICITY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_TOXTRICITY),
+		.monFlags = MON_FLAGS_SPECIES_TOXTRICITY,
+	},
+	[SPECIES_SIZZLIPEDE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SIZZLIPEDE,
+		.tutorMoves = sTutorMoves_SPECIES_SIZZLIPEDE,
+		.competitiveSets = sCompetitiveSets_SPECIES_SIZZLIPEDE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SIZZLIPEDE),
+		.monFlags = MON_FLAGS_SPECIES_SIZZLIPEDE,
+	},
+	[SPECIES_CENTISKORCH] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CENTISKORCH,
+		.tutorMoves = sTutorMoves_SPECIES_CENTISKORCH,
+		.competitiveSets = sCompetitiveSets_SPECIES_CENTISKORCH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CENTISKORCH),
+		.monFlags = MON_FLAGS_SPECIES_CENTISKORCH,
+	},
+	[SPECIES_CLOBBOPUS] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CLOBBOPUS,
+		.tutorMoves = sTutorMoves_SPECIES_CLOBBOPUS,
+		.competitiveSets = sCompetitiveSets_SPECIES_CLOBBOPUS,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CLOBBOPUS),
+		.monFlags = MON_FLAGS_SPECIES_CLOBBOPUS,
+	},
+	[SPECIES_GRAPPLOCT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GRAPPLOCT,
+		.tutorMoves = sTutorMoves_SPECIES_GRAPPLOCT,
+		.competitiveSets = sCompetitiveSets_SPECIES_GRAPPLOCT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GRAPPLOCT),
+		.monFlags = MON_FLAGS_SPECIES_GRAPPLOCT,
+	},
+	[SPECIES_SINISTEA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SINISTEA,
+		.tutorMoves = sTutorMoves_SPECIES_SINISTEA,
+		.competitiveSets = sCompetitiveSets_SPECIES_SINISTEA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SINISTEA),
+		.monFlags = MON_FLAGS_SPECIES_SINISTEA,
+	},
+	[SPECIES_POLTEAGEIST] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_POLTEAGEIST,
+		.tutorMoves = sTutorMoves_SPECIES_POLTEAGEIST,
+		.competitiveSets = sCompetitiveSets_SPECIES_POLTEAGEIST,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_POLTEAGEIST),
+		.monFlags = MON_FLAGS_SPECIES_POLTEAGEIST,
+	},
+	[SPECIES_HATENNA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_HATENNA,
+		.tutorMoves = sTutorMoves_SPECIES_HATENNA,
+		.competitiveSets = sCompetitiveSets_SPECIES_HATENNA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_HATENNA),
+		.monFlags = MON_FLAGS_SPECIES_HATENNA,
+	},
+	[SPECIES_HATTREM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_HATTREM,
+		.tutorMoves = sTutorMoves_SPECIES_HATTREM,
+		.competitiveSets = sCompetitiveSets_SPECIES_HATTREM,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_HATTREM),
+		.monFlags = MON_FLAGS_SPECIES_HATTREM,
+	},
+	[SPECIES_HATTERENE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_HATTERENE,
+		.tutorMoves = sTutorMoves_SPECIES_HATTERENE,
+		.competitiveSets = sCompetitiveSets_SPECIES_HATTERENE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_HATTERENE),
+		.monFlags = MON_FLAGS_SPECIES_HATTERENE,
+	},
+	[SPECIES_IMPIDIMP] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_IMPIDIMP,
+		.tutorMoves = sTutorMoves_SPECIES_IMPIDIMP,
+		.competitiveSets = sCompetitiveSets_SPECIES_IMPIDIMP,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_IMPIDIMP),
+		.monFlags = MON_FLAGS_SPECIES_IMPIDIMP,
+	},
+	[SPECIES_MORGREM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_MORGREM,
+		.tutorMoves = sTutorMoves_SPECIES_MORGREM,
+		.competitiveSets = sCompetitiveSets_SPECIES_MORGREM,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_MORGREM),
+		.monFlags = MON_FLAGS_SPECIES_MORGREM,
+	},
+	[SPECIES_GRIMMSNARL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GRIMMSNARL,
+		.tutorMoves = sTutorMoves_SPECIES_GRIMMSNARL,
+		.competitiveSets = sCompetitiveSets_SPECIES_GRIMMSNARL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GRIMMSNARL),
+		.monFlags = MON_FLAGS_SPECIES_GRIMMSNARL,
+	},
+	[SPECIES_MILCERY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_MILCERY,
+		.tutorMoves = sTutorMoves_SPECIES_MILCERY,
+		.competitiveSets = sCompetitiveSets_SPECIES_MILCERY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_MILCERY),
+		.monFlags = MON_FLAGS_SPECIES_MILCERY,
+	},
+	[SPECIES_ALCREMIE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_FALINKS] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_FALINKS,
+		.tutorMoves = sTutorMoves_SPECIES_FALINKS,
+		.competitiveSets = sCompetitiveSets_SPECIES_FALINKS,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_FALINKS),
+		.monFlags = MON_FLAGS_SPECIES_FALINKS,
+	},
+	[SPECIES_PINCURCHIN] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_PINCURCHIN,
+		.tutorMoves = sTutorMoves_SPECIES_PINCURCHIN,
+		.competitiveSets = sCompetitiveSets_SPECIES_PINCURCHIN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_PINCURCHIN),
+		.monFlags = MON_FLAGS_SPECIES_PINCURCHIN,
+	},
+	[SPECIES_SNOM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SNOM,
+		.tutorMoves = sTutorMoves_SPECIES_SNOM,
+		.competitiveSets = sCompetitiveSets_SPECIES_SNOM,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SNOM),
+		.monFlags = MON_FLAGS_SPECIES_SNOM,
+	},
+	[SPECIES_FROSMOTH] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_FROSMOTH,
+		.tutorMoves = sTutorMoves_SPECIES_FROSMOTH,
+		.competitiveSets = sCompetitiveSets_SPECIES_FROSMOTH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_FROSMOTH),
+		.monFlags = MON_FLAGS_SPECIES_FROSMOTH,
+	},
+	[SPECIES_STONJOURNER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_STONJOURNER,
+		.tutorMoves = sTutorMoves_SPECIES_STONJOURNER,
+		.competitiveSets = sCompetitiveSets_SPECIES_STONJOURNER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_STONJOURNER),
+		.monFlags = MON_FLAGS_SPECIES_STONJOURNER,
+	},
+	[SPECIES_EISCUE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_EISCUE,
+		.tutorMoves = sTutorMoves_SPECIES_EISCUE,
+		.competitiveSets = sCompetitiveSets_SPECIES_EISCUE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_EISCUE),
+		.monFlags = MON_FLAGS_SPECIES_EISCUE,
+	},
+	[SPECIES_INDEEDEE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_INDEEDEE,
+		.tutorMoves = sTutorMoves_SPECIES_INDEEDEE,
+		.competitiveSets = sCompetitiveSets_SPECIES_INDEEDEE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_INDEEDEE),
+		.monFlags = MON_FLAGS_SPECIES_INDEEDEE,
+	},
+	[SPECIES_MORPEKO] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_MORPEKO,
+		.tutorMoves = sTutorMoves_SPECIES_MORPEKO,
+		.competitiveSets = sCompetitiveSets_SPECIES_MORPEKO,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_MORPEKO),
+		.monFlags = MON_FLAGS_SPECIES_MORPEKO,
+	},
+	[SPECIES_CUFANT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CUFANT,
+		.tutorMoves = sTutorMoves_SPECIES_CUFANT,
+		.competitiveSets = sCompetitiveSets_SPECIES_CUFANT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CUFANT),
+		.monFlags = MON_FLAGS_SPECIES_CUFANT,
+	},
+	[SPECIES_COPPERAJAH] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_COPPERAJAH,
+		.tutorMoves = sTutorMoves_SPECIES_COPPERAJAH,
+		.competitiveSets = sCompetitiveSets_SPECIES_COPPERAJAH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_COPPERAJAH),
+		.monFlags = MON_FLAGS_SPECIES_COPPERAJAH,
+	},
+	[SPECIES_DRACOZOLT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DRACOZOLT,
+		.tutorMoves = sTutorMoves_SPECIES_DRACOZOLT,
+		.competitiveSets = sCompetitiveSets_SPECIES_DRACOZOLT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DRACOZOLT),
+		.monFlags = MON_FLAGS_SPECIES_DRACOZOLT,
+	},
+	[SPECIES_ARCTOZOLT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ARCTOZOLT,
+		.tutorMoves = sTutorMoves_SPECIES_ARCTOZOLT,
+		.competitiveSets = sCompetitiveSets_SPECIES_ARCTOZOLT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ARCTOZOLT),
+		.monFlags = MON_FLAGS_SPECIES_ARCTOZOLT,
+	},
+	[SPECIES_DRACOVISH] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DRACOVISH,
+		.tutorMoves = sTutorMoves_SPECIES_DRACOVISH,
+		.competitiveSets = sCompetitiveSets_SPECIES_DRACOVISH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DRACOVISH),
+		.monFlags = MON_FLAGS_SPECIES_DRACOVISH,
+	},
+	[SPECIES_ARCTOVISH] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ARCTOVISH,
+		.tutorMoves = sTutorMoves_SPECIES_ARCTOVISH,
+		.competitiveSets = sCompetitiveSets_SPECIES_ARCTOVISH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ARCTOVISH),
+		.monFlags = MON_FLAGS_SPECIES_ARCTOVISH,
+	},
+	[SPECIES_DURALUDON] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DURALUDON,
+		.tutorMoves = sTutorMoves_SPECIES_DURALUDON,
+		.competitiveSets = sCompetitiveSets_SPECIES_DURALUDON,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DURALUDON),
+		.monFlags = MON_FLAGS_SPECIES_DURALUDON,
+	},
+	[SPECIES_DREEPY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DREEPY,
+		.tutorMoves = sTutorMoves_SPECIES_DREEPY,
+		.competitiveSets = sCompetitiveSets_SPECIES_DREEPY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DREEPY),
+		.monFlags = MON_FLAGS_SPECIES_DREEPY,
+	},
+	[SPECIES_DRAKLOAK] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DRAKLOAK,
+		.tutorMoves = sTutorMoves_SPECIES_DRAKLOAK,
+		.competitiveSets = sCompetitiveSets_SPECIES_DRAKLOAK,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DRAKLOAK),
+		.monFlags = MON_FLAGS_SPECIES_DRAKLOAK,
+	},
+	[SPECIES_DRAGAPULT] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DRAGAPULT,
+		.tutorMoves = sTutorMoves_SPECIES_DRAGAPULT,
+		.competitiveSets = sCompetitiveSets_SPECIES_DRAGAPULT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DRAGAPULT),
+		.monFlags = MON_FLAGS_SPECIES_DRAGAPULT,
+	},
+	[SPECIES_ZACIAN] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ZACIAN,
+		.tutorMoves = sTutorMoves_SPECIES_ZACIAN,
+		.competitiveSets = sCompetitiveSets_SPECIES_ZACIAN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ZACIAN),
+		.monFlags = MON_FLAGS_SPECIES_ZACIAN,
+	},
+	[SPECIES_ZAMAZENTA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ZAMAZENTA,
+		.tutorMoves = sTutorMoves_SPECIES_ZAMAZENTA,
+		.competitiveSets = sCompetitiveSets_SPECIES_ZAMAZENTA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ZAMAZENTA),
+		.monFlags = MON_FLAGS_SPECIES_ZAMAZENTA,
+	},
+	[SPECIES_ETERNATUS] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ETERNATUS,
+		.tutorMoves = sTutorMoves_SPECIES_ETERNATUS,
+		.competitiveSets = sCompetitiveSets_SPECIES_ETERNATUS,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ETERNATUS),
+		.monFlags = MON_FLAGS_SPECIES_ETERNATUS,
+	},
+	[SPECIES_KUBFU] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_KUBFU,
+		.tutorMoves = sTutorMoves_SPECIES_KUBFU,
+		.competitiveSets = sCompetitiveSets_SPECIES_KUBFU,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_KUBFU),
+		.monFlags = MON_FLAGS_SPECIES_KUBFU,
+	},
+	[SPECIES_URSHIFU] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_URSHIFU,
+		.tutorMoves = sTutorMoves_SPECIES_URSHIFU,
+		.competitiveSets = sCompetitiveSets_SPECIES_URSHIFU,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_URSHIFU),
+		.monFlags = MON_FLAGS_SPECIES_URSHIFU,
+	},
+	[SPECIES_ZARUDE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ZARUDE,
+		.tutorMoves = sTutorMoves_SPECIES_ZARUDE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ZARUDE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ZARUDE),
+		.monFlags = MON_FLAGS_SPECIES_ZARUDE,
+	},
+	[SPECIES_REGIELEKI] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_REGIELEKI,
+		.tutorMoves = sTutorMoves_SPECIES_REGIELEKI,
+		.competitiveSets = sCompetitiveSets_SPECIES_REGIELEKI,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_REGIELEKI),
+		.monFlags = MON_FLAGS_SPECIES_REGIELEKI,
+	},
+	[SPECIES_REGIDRAGO] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_REGIDRAGO,
+		.tutorMoves = sTutorMoves_SPECIES_REGIDRAGO,
+		.competitiveSets = sCompetitiveSets_SPECIES_REGIDRAGO,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_REGIDRAGO),
+		.monFlags = MON_FLAGS_SPECIES_REGIDRAGO,
+	},
+	[SPECIES_GLASTRIER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GLASTRIER,
+		.tutorMoves = sTutorMoves_SPECIES_GLASTRIER,
+		.competitiveSets = sCompetitiveSets_SPECIES_GLASTRIER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GLASTRIER),
+		.monFlags = MON_FLAGS_SPECIES_GLASTRIER,
+	},
+	[SPECIES_SPECTRIER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SPECTRIER,
+		.tutorMoves = sTutorMoves_SPECIES_SPECTRIER,
+		.competitiveSets = sCompetitiveSets_SPECIES_SPECTRIER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SPECTRIER),
+		.monFlags = MON_FLAGS_SPECIES_SPECTRIER,
+	},
+	[SPECIES_CALYREX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CALYREX,
+		.tutorMoves = sTutorMoves_SPECIES_CALYREX,
+		.competitiveSets = sCompetitiveSets_SPECIES_CALYREX,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CALYREX),
+		.monFlags = MON_FLAGS_SPECIES_CALYREX,
+	},
+	[SPECIES_ENAMORUS] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ENAMORUS,
+		.tutorMoves = sTutorMoves_SPECIES_ENAMORUS,
+		.competitiveSets = sCompetitiveSets_SPECIES_ENAMORUS,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ENAMORUS),
+		.monFlags = MON_FLAGS_SPECIES_ENAMORUS,
+	},
+	[SPECIES_ENAMORUS_THERIAN] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ENAMORUS_THERIAN,
+		.tutorMoves = sTutorMoves_SPECIES_ENAMORUS_THERIAN,
+		.competitiveSets = sCompetitiveSets_SPECIES_ENAMORUS_THERIAN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ENAMORUS_THERIAN),
+		.monFlags = MON_FLAGS_SPECIES_ENAMORUS_THERIAN,
+	},
+	[SPECIES_TOXTRICITY_LOW_KEY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_TOXTRICITY_LOW_KEY,
+		.tutorMoves = sTutorMoves_SPECIES_TOXTRICITY_LOW_KEY,
+		.competitiveSets = sCompetitiveSets_SPECIES_TOXTRICITY_LOW_KEY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_TOXTRICITY_LOW_KEY),
+		.monFlags = MON_FLAGS_SPECIES_TOXTRICITY_LOW_KEY,
+	},
+	[SPECIES_INDEEDEE_FEMALE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_INDEEDEE_FEMALE,
+		.tutorMoves = sTutorMoves_SPECIES_INDEEDEE_FEMALE,
+		.competitiveSets = sCompetitiveSets_SPECIES_INDEEDEE_FEMALE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_INDEEDEE_FEMALE),
+		.monFlags = MON_FLAGS_SPECIES_INDEEDEE_FEMALE,
+	},
+	[SPECIES_ZACIAN_CROWNED_SWORD] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ZACIAN_CROWNED_SWORD,
+		.tutorMoves = sTutorMoves_SPECIES_ZACIAN_CROWNED_SWORD,
+		.competitiveSets = sCompetitiveSets_SPECIES_ZACIAN_CROWNED_SWORD,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ZACIAN_CROWNED_SWORD),
+		.monFlags = MON_FLAGS_SPECIES_ZACIAN_CROWNED_SWORD,
+	},
+	[SPECIES_ZAMAZENTA_CROWNED_SHIELD] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ZAMAZENTA_CROWNED_SHIELD,
+		.tutorMoves = sTutorMoves_SPECIES_ZAMAZENTA_CROWNED_SHIELD,
+		.competitiveSets = sCompetitiveSets_SPECIES_ZAMAZENTA_CROWNED_SHIELD,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ZAMAZENTA_CROWNED_SHIELD),
+		.monFlags = MON_FLAGS_SPECIES_ZAMAZENTA_CROWNED_SHIELD,
+	},
+	[SPECIES_URSHIFU_RAPID_STRIKE_STYLE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+		.tutorMoves = sTutorMoves_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_URSHIFU_RAPID_STRIKE_STYLE),
+		.monFlags = MON_FLAGS_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+	},
+	[SPECIES_CALYREX_ICE_RIDER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CALYREX_ICE_RIDER,
+		.tutorMoves = sTutorMoves_SPECIES_CALYREX_ICE_RIDER,
+		.competitiveSets = sCompetitiveSets_SPECIES_CALYREX_ICE_RIDER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CALYREX_ICE_RIDER),
+		.monFlags = MON_FLAGS_SPECIES_CALYREX_ICE_RIDER,
+	},
+	[SPECIES_CALYREX_SHADOW_RIDER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CALYREX_SHADOW_RIDER,
+		.tutorMoves = sTutorMoves_SPECIES_CALYREX_SHADOW_RIDER,
+		.competitiveSets = sCompetitiveSets_SPECIES_CALYREX_SHADOW_RIDER,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CALYREX_SHADOW_RIDER),
+		.monFlags = MON_FLAGS_SPECIES_CALYREX_SHADOW_RIDER,
+	},
+	[SPECIES_DIPPLIN] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DIPPLIN,
+		.tutorMoves = sTutorMoves_SPECIES_DIPPLIN,
+		.competitiveSets = sCompetitiveSets_SPECIES_DIPPLIN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DIPPLIN),
+		.monFlags = MON_FLAGS_SPECIES_DIPPLIN,
+	},
+	[SPECIES_ARCHALUDON] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ARCHALUDON,
+		.tutorMoves = sTutorMoves_SPECIES_ARCHALUDON,
+		.competitiveSets = sCompetitiveSets_SPECIES_ARCHALUDON,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ARCHALUDON),
+		.monFlags = MON_FLAGS_SPECIES_ARCHALUDON,
+	},
+	[SPECIES_HYDRAPPLE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_HYDRAPPLE,
+		.tutorMoves = sTutorMoves_SPECIES_HYDRAPPLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_HYDRAPPLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_HYDRAPPLE),
+		.monFlags = MON_FLAGS_SPECIES_HYDRAPPLE,
+	},
+	[SPECIES_CRAMORANT_GULPING] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CRAMORANT,
+		.tutorMoves = sTutorMoves_SPECIES_CRAMORANT,
+		.competitiveSets = sCompetitiveSets_SPECIES_CRAMORANT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CRAMORANT),
+		.monFlags = MON_FLAGS_SPECIES_CRAMORANT,
+	},
+	[SPECIES_CRAMORANT_GORGING] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CRAMORANT,
+		.tutorMoves = sTutorMoves_SPECIES_CRAMORANT,
+		.competitiveSets = sCompetitiveSets_SPECIES_CRAMORANT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CRAMORANT),
+		.monFlags = MON_FLAGS_SPECIES_CRAMORANT,
+	},
+	[SPECIES_SINISTEA_ANTIQUE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SINISTEA,
+		.tutorMoves = sTutorMoves_SPECIES_SINISTEA,
+		.competitiveSets = sCompetitiveSets_SPECIES_SINISTEA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SINISTEA),
+		.monFlags = MON_FLAGS_SPECIES_SINISTEA,
+	},
+	[SPECIES_POLTEAGEIST_ANTIQUE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_POLTEAGEIST,
+		.tutorMoves = sTutorMoves_SPECIES_POLTEAGEIST,
+		.competitiveSets = sCompetitiveSets_SPECIES_POLTEAGEIST,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_POLTEAGEIST),
+		.monFlags = MON_FLAGS_SPECIES_POLTEAGEIST,
+	},
+	[SPECIES_ALCREMIE_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_EISCUE_NOICE_FACE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_EISCUE,
+		.tutorMoves = sTutorMoves_SPECIES_EISCUE,
+		.competitiveSets = sCompetitiveSets_SPECIES_EISCUE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_EISCUE),
+		.monFlags = MON_FLAGS_SPECIES_EISCUE,
+	},
+	[SPECIES_MORPEKO_HANGRY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_MORPEKO,
+		.tutorMoves = sTutorMoves_SPECIES_MORPEKO,
+		.competitiveSets = sCompetitiveSets_SPECIES_MORPEKO,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_MORPEKO),
+		.monFlags = MON_FLAGS_SPECIES_MORPEKO,
+	},
+	[SPECIES_ETERNATUS_ETERNAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ETERNATUS,
+		.tutorMoves = sTutorMoves_SPECIES_ETERNATUS,
+		.competitiveSets = sCompetitiveSets_SPECIES_ETERNATUS,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ETERNATUS),
+		.monFlags = MON_FLAGS_SPECIES_ETERNATUS,
+	},
+	[SPECIES_ZARUDE_DADA] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ZARUDE,
+		.tutorMoves = sTutorMoves_SPECIES_ZARUDE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ZARUDE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ZARUDE),
+		.monFlags = MON_FLAGS_SPECIES_ZARUDE,
+	},
+	[SPECIES_ALCREMIE_BERRY] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_BERRY_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_LOVE_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_STAR_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_CLOVER_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_FLOWER_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_RUBY_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_MATCHA_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_MINT_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_LEMON_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_SALTED_CREAM] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_RUBY_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_CARAMEL_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_ALCREMIE_RIBBON_RAINBOW_SWIRL] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_RILLABOOM_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_RILLABOOM,
+		.tutorMoves = sTutorMoves_SPECIES_RILLABOOM,
+		.competitiveSets = sCompetitiveSets_SPECIES_RILLABOOM,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_RILLABOOM),
+		.monFlags = MON_FLAGS_SPECIES_RILLABOOM,
+	},
+	[SPECIES_CINDERACE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CINDERACE,
+		.tutorMoves = sTutorMoves_SPECIES_CINDERACE,
+		.competitiveSets = sCompetitiveSets_SPECIES_CINDERACE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CINDERACE),
+		.monFlags = MON_FLAGS_SPECIES_CINDERACE,
+	},
+	[SPECIES_INTELEON_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_INTELEON,
+		.tutorMoves = sTutorMoves_SPECIES_INTELEON,
+		.competitiveSets = sCompetitiveSets_SPECIES_INTELEON,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_INTELEON),
+		.monFlags = MON_FLAGS_SPECIES_INTELEON,
+	},
+	[SPECIES_CORVIKNIGHT_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CORVIKNIGHT,
+		.tutorMoves = sTutorMoves_SPECIES_CORVIKNIGHT,
+		.competitiveSets = sCompetitiveSets_SPECIES_CORVIKNIGHT,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CORVIKNIGHT),
+		.monFlags = MON_FLAGS_SPECIES_CORVIKNIGHT,
+	},
+	[SPECIES_ORBEETLE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ORBEETLE,
+		.tutorMoves = sTutorMoves_SPECIES_ORBEETLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ORBEETLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ORBEETLE),
+		.monFlags = MON_FLAGS_SPECIES_ORBEETLE,
+	},
+	[SPECIES_DREDNAW_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DREDNAW,
+		.tutorMoves = sTutorMoves_SPECIES_DREDNAW,
+		.competitiveSets = sCompetitiveSets_SPECIES_DREDNAW,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DREDNAW),
+		.monFlags = MON_FLAGS_SPECIES_DREDNAW,
+	},
+	[SPECIES_COALOSSAL_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_COALOSSAL,
+		.tutorMoves = sTutorMoves_SPECIES_COALOSSAL,
+		.competitiveSets = sCompetitiveSets_SPECIES_COALOSSAL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_COALOSSAL),
+		.monFlags = MON_FLAGS_SPECIES_COALOSSAL,
+	},
+	[SPECIES_FLAPPLE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_FLAPPLE,
+		.tutorMoves = sTutorMoves_SPECIES_FLAPPLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_FLAPPLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_FLAPPLE),
+		.monFlags = MON_FLAGS_SPECIES_FLAPPLE,
+	},
+	[SPECIES_APPLETUN_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_APPLETUN,
+		.tutorMoves = sTutorMoves_SPECIES_APPLETUN,
+		.competitiveSets = sCompetitiveSets_SPECIES_APPLETUN,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_APPLETUN),
+		.monFlags = MON_FLAGS_SPECIES_APPLETUN,
+	},
+	[SPECIES_SANDACONDA_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_SANDACONDA,
+		.tutorMoves = sTutorMoves_SPECIES_SANDACONDA,
+		.competitiveSets = sCompetitiveSets_SPECIES_SANDACONDA,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_SANDACONDA),
+		.monFlags = MON_FLAGS_SPECIES_SANDACONDA,
+	},
+	[SPECIES_TOXTRICITY_AMPED_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_TOXTRICITY,
+		.tutorMoves = sTutorMoves_SPECIES_TOXTRICITY,
+		.competitiveSets = sCompetitiveSets_SPECIES_TOXTRICITY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_TOXTRICITY),
+		.monFlags = MON_FLAGS_SPECIES_TOXTRICITY,
+	},
+	[SPECIES_TOXTRICITY_LOW_KEY_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_TOXTRICITY_LOW_KEY,
+		.tutorMoves = sTutorMoves_SPECIES_TOXTRICITY_LOW_KEY,
+		.competitiveSets = sCompetitiveSets_SPECIES_TOXTRICITY_LOW_KEY,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_TOXTRICITY_LOW_KEY),
+		.monFlags = MON_FLAGS_SPECIES_TOXTRICITY_LOW_KEY,
+	},
+	[SPECIES_CENTISKORCH_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_CENTISKORCH,
+		.tutorMoves = sTutorMoves_SPECIES_CENTISKORCH,
+		.competitiveSets = sCompetitiveSets_SPECIES_CENTISKORCH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_CENTISKORCH),
+		.monFlags = MON_FLAGS_SPECIES_CENTISKORCH,
+	},
+	[SPECIES_HATTERENE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_HATTERENE,
+		.tutorMoves = sTutorMoves_SPECIES_HATTERENE,
+		.competitiveSets = sCompetitiveSets_SPECIES_HATTERENE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_HATTERENE),
+		.monFlags = MON_FLAGS_SPECIES_HATTERENE,
+	},
+	[SPECIES_GRIMMSNARL_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_GRIMMSNARL,
+		.tutorMoves = sTutorMoves_SPECIES_GRIMMSNARL,
+		.competitiveSets = sCompetitiveSets_SPECIES_GRIMMSNARL,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GRIMMSNARL),
+		.monFlags = MON_FLAGS_SPECIES_GRIMMSNARL,
+	},
+	[SPECIES_ALCREMIE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_ALCREMIE,
+		.tutorMoves = sTutorMoves_SPECIES_ALCREMIE,
+		.competitiveSets = sCompetitiveSets_SPECIES_ALCREMIE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_ALCREMIE),
+		.monFlags = MON_FLAGS_SPECIES_ALCREMIE,
+	},
+	[SPECIES_COPPERAJAH_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_COPPERAJAH,
+		.tutorMoves = sTutorMoves_SPECIES_COPPERAJAH,
+		.competitiveSets = sCompetitiveSets_SPECIES_COPPERAJAH,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_COPPERAJAH),
+		.monFlags = MON_FLAGS_SPECIES_COPPERAJAH,
+	},
+	[SPECIES_DURALUDON_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_DURALUDON,
+		.tutorMoves = sTutorMoves_SPECIES_DURALUDON,
+		.competitiveSets = sCompetitiveSets_SPECIES_DURALUDON,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_DURALUDON),
+		.monFlags = MON_FLAGS_SPECIES_DURALUDON,
+	},
+	[SPECIES_URSHIFU_SINGLE_STRIKE_STYLE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_URSHIFU,
+		.tutorMoves = sTutorMoves_SPECIES_URSHIFU,
+		.competitiveSets = sCompetitiveSets_SPECIES_URSHIFU,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_URSHIFU),
+		.monFlags = MON_FLAGS_SPECIES_URSHIFU,
+	},
+	[SPECIES_URSHIFU_RAPID_STRIKE_STYLE_GIGANTAMAX] = 
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+		.tutorMoves = sTutorMoves_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+		.competitiveSets = sCompetitiveSets_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_URSHIFU_RAPID_STRIKE_STYLE),
+		.monFlags = MON_FLAGS_SPECIES_URSHIFU_RAPID_STRIKE_STYLE,
+	},
+
+#endif

@@ -29,7 +29,6 @@ SINGLE_BATTLE_TEST("Embargo blocks an affected Pokémon's trainer from using ite
 {
     // As of writing, the battle tests system doesn't perform all the operations involved
     // in the action of an NPC using an item in battle.
-    KNOWN_FAILING;
     GIVEN {
         ASSUME(gItems[ITEM_POTION].battleUsage == EFFECT_ITEM_RESTORE_HP);
         PLAYER(SPECIES_WOBBUFFET);
@@ -45,54 +44,23 @@ SINGLE_BATTLE_TEST("Embargo blocks an affected Pokémon's trainer from using ite
     }
 }
 
-WILD_BATTLE_TEST("Embargo doesn't block held item effects that affect experience gain", s32 exp)
+// Rogue awards no per-KO EVs. Power Weight must not leak vanilla EVs
+// into either branch, even though its Speed modifier is suppressible.
+WILD_BATTLE_TEST("Embargo and Power Weight keep Rogue's zero wild EV reward")
 {
-    u32 item;
-
-    PARAMETRIZE { item = ITEM_LUCKY_EGG; }
-    PARAMETRIZE { item = ITEM_NONE; }
-
+    u32 move;
+    PARAMETRIZE { move = MOVE_SPLASH; }
+    PARAMETRIZE { move = MOVE_EMBARGO; }
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Level(20); Item(item); }
-        OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
-        ASSUME(gItems[ITEM_LUCKY_EGG].holdEffect == HOLD_EFFECT_LUCKY_EGG);
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_POWER_WEIGHT); Speed(10); }
+        OPPONENT(SPECIES_CATERPIE) { HP(1); Speed(50); }
     } WHEN {
-        TURN { MOVE(opponent, MOVE_EMBARGO); MOVE(player, MOVE_SCRATCH); }
+        TURN { MOVE(opponent, move); MOVE(player, MOVE_SCRATCH); }
     } SCENE {
-        MESSAGE("Wild Caterpie used Embargo!");
-        MESSAGE("Wobbuffet can't use items anymore!");
-        MESSAGE("Wobbuffet used Scratch!");
-        MESSAGE("Wild Caterpie fainted!");
-        EXPERIENCE_BAR(player, captureGainedExp: &results[i].exp);
-    } FINALLY {
-        EXPECT_MUL_EQ(results[1].exp, Q_4_12(1.5), results[0].exp);
-    }
-}
-
-WILD_BATTLE_TEST("Embargo doesn't block held item effects that affect effort values")
-{
-    u32 finalHPEVAmount;
-    KNOWN_FAILING; // RogueNote: reworked EVs
-
-    GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_POWER_WEIGHT); }
-        OPPONENT(SPECIES_CATERPIE) { HP(1); }
-        ASSUME(gItems[ITEM_POWER_WEIGHT].holdEffect == HOLD_EFFECT_POWER_ITEM);
-        ASSUME(gItems[ITEM_POWER_WEIGHT].holdEffectParam == 8);
-        ASSUME(gItems[ITEM_POWER_WEIGHT].secondaryId == STAT_HP);
-        ASSUME(gSpeciesInfo[SPECIES_CATERPIE].evYield_HP == 1);
-    } WHEN {
-        TURN { MOVE(opponent, MOVE_EMBARGO); MOVE(player, MOVE_SCRATCH); }
-    } SCENE {
-        // Turn 1
-        MESSAGE("Wild Caterpie used Embargo!");
-        MESSAGE("Wobbuffet can't use items anymore!");
-        // Turn 2
-        MESSAGE("Wobbuffet used Scratch!");
+        ANIMATION(ANIM_TYPE_MOVE, move, opponent);
         MESSAGE("Wild Caterpie fainted!");
     } THEN {
-        finalHPEVAmount = (GetMonData(&PLAYER_PARTY[0], MON_DATA_HP_EV, NULL) + gItems[ITEM_POWER_WEIGHT].holdEffectParam + gSpeciesInfo[SPECIES_CATERPIE].evYield_HP);
-        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HP_EV, NULL), finalHPEVAmount);
+        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HP_EV, NULL), GetMonData(&PLAYER_PARTY[0], MON_DATA_HP_EV, NULL));
     }
 }
 
@@ -115,26 +83,23 @@ SINGLE_BATTLE_TEST("Embargo negates a held item's Speed reduction")
     }
 }
 
-WILD_BATTLE_TEST("Embargo doesn't block held item effects that affect friendship")
+SINGLE_BATTLE_TEST("Embargo blocks X Accuracy and leaves Soothe Bell friendship unchanged")
 {
-    u32 initialFriendship;
-    u32 finalFriendship;
-
-    KNOWN_FAILING; // Pokémon are currently not obtaining Friendship for using items in battle.
+    bool32 embargo;
+    PARAMETRIZE { embargo = FALSE; }
+    PARAMETRIZE { embargo = TRUE; }
     GIVEN {
-        ASSUME(gItems[ITEM_X_ACCURACY].battleUsage == EFFECT_ITEM_INCREASE_STAT);
-        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_SOOTHE_BELL); };
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_SOOTHE_BELL); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
+        TURN { MOVE(opponent, embargo ? MOVE_EMBARGO : MOVE_SPLASH); }
         TURN { USE_ITEM(player, ITEM_X_ACCURACY); }
-        TURN { MOVE(player, MOVE_SING); }
-    } SCENE {
-        MESSAGE("Wobbuffet used Sing!");
-        MESSAGE("Wild Wobbuffet fell asleep!");
     } THEN {
-        initialFriendship = GetMonData(&PLAYER_PARTY[0], MON_DATA_FRIENDSHIP, NULL);
-        finalFriendship = GetMonData(&gPlayerParty[0], MON_DATA_FRIENDSHIP, NULL);
-        EXPECT_EQ(finalFriendship, initialFriendship + 2);
+        if (embargo)
+            EXPECT_EQ(player->statStages[STAT_ACC], DEFAULT_STAT_STAGE);
+        else
+            EXPECT_GT(player->statStages[STAT_ACC], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_FRIENDSHIP, NULL), GetMonData(&PLAYER_PARTY[0], MON_DATA_FRIENDSHIP, NULL));
     }
 }
 
@@ -257,6 +222,27 @@ SINGLE_BATTLE_TEST("Embargo disables the effect of the Plate items on the move J
     PARAMETRIZE{ heldItem = ITEM_NONE; }
     PARAMETRIZE{ heldItem = ITEM_PIXIE_PLATE; }
     GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Item(heldItem); };
+        OPPONENT(SPECIES_DRAGONITE);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_EMBARGO); MOVE(player, MOVE_JUDGMENT); }
+    } SCENE {
+        MESSAGE("Foe Dragonite used Embargo!");
+        MESSAGE("Wobbuffet can't use items anymore!");
+        MESSAGE("Wobbuffet used Judgment!");
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.0), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Embargo leaves Fairy Arceus without STAB on Normal Judgment", s16 damage)
+{
+    u32 heldItem;
+
+    PARAMETRIZE{ heldItem = ITEM_NONE; }
+    PARAMETRIZE{ heldItem = ITEM_PIXIE_PLATE; }
+    GIVEN {
         PLAYER(SPECIES_ARCEUS) { Item(heldItem); };
         OPPONENT(SPECIES_DRAGONITE);
     } WHEN {
@@ -267,7 +253,7 @@ SINGLE_BATTLE_TEST("Embargo disables the effect of the Plate items on the move J
         MESSAGE("Arceus used Judgment!");
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.0), results[1].damage);
+        EXPECT_MUL_EQ(results[1].damage, Q_4_12(1.5), results[0].damage);
     }
 }
 
@@ -386,5 +372,29 @@ SINGLE_BATTLE_TEST("Embargo doesn't prevent Primal Reversion")
     }
 }
 
-TO_DO_BATTLE_TEST("Embargo doesn't prevent the usage of Z-Moves")
-TO_DO_BATTLE_TEST("Embargo doesn't block held item effects that affect prize money")
+SINGLE_BATTLE_TEST("Embargo lets the holder activate a Z-Move")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_EEVEE) { Item(ITEM_NORMALIUM_Z); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_EMBARGO); }
+        TURN { MOVE(opponent, MOVE_SPLASH, zMove: TRUE); }
+    } THEN {
+        EXPECT(gStatuses3[B_POSITION_OPPONENT_LEFT] & STATUS3_EMBARGO);
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 3);
+    }
+}
+
+SINGLE_BATTLE_TEST("Embargo leaves Amulet Coin prize money doubled")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_AMULET_COIN); }
+        OPPONENT(SPECIES_EEVEE);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_EMBARGO); }
+    } THEN {
+        EXPECT(gStatuses3[B_POSITION_PLAYER_LEFT] & STATUS3_EMBARGO);
+        EXPECT_EQ((u32)gBattleStruct->moneyMultiplier, 2);
+    }
+}

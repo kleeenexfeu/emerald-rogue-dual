@@ -4,8 +4,6 @@
 #include "time_events.h"
 #include "field_specials.h"
 #include "lottery_corner.h"
-#include "dewford_trend.h"
-#include "tv.h"
 #include "field_weather.h"
 #include "berry.h"
 #include "main.h"
@@ -21,7 +19,7 @@ void InitTimeBasedEvents(void)
 {
     FlagSet(FLAG_SYS_CLOCK_SET);
     RtcCalcLocalTime();
-    gSaveBlock2Ptr->lastBerryTreeUpdate = gLocalTime;
+    gSaveBlockPlayerPtr->lastBerryTreeUpdate = gLocalTime;
     VarSet(VAR_DAYS, gLocalTime.days);
 }
 
@@ -44,8 +42,6 @@ static void UpdatePerDay(struct Time *localTime)
     {
         daysSince = localTime->days - *days;
         ClearDailyFlags();
-        UpdateDewfordTrendPerDay(daysSince);
-        UpdateTVShowsPerDay(daysSince);
         UpdateWeatherPerDay(daysSince);
         UpdateMirageRnd(daysSince);
         UpdateBirchState(daysSince);
@@ -60,7 +56,7 @@ static void UpdatePerMinute(struct Time *localTime)
     struct Time difference;
     int minutes;
 
-    CalcTimeDifference(&difference, &gSaveBlock2Ptr->lastBerryTreeUpdate, localTime);
+    CalcTimeDifference(&difference, &gSaveBlockPlayerPtr->lastBerryTreeUpdate, localTime);
     minutes = 24 * 60 * difference.days + 60 * difference.hours + difference.minutes;
     if (minutes != 0)
     {
@@ -68,7 +64,7 @@ static void UpdatePerMinute(struct Time *localTime)
         {
             // RogueNote: Don't update berries based on clock
             //BerryTreeTimeUpdate(minutes);
-            //gSaveBlock2Ptr->lastBerryTreeUpdate = *localTime;
+            //gSaveBlockPlayerPtr->lastBerryTreeUpdate = *localTime;
             FormChangeTimeUpdate();
         }
     }

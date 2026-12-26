@@ -116,32 +116,32 @@ Debug_EventScript_Script_8::
     end
 
 Debug_CheckSaveBlock::
-    callnative CheckSaveBlock1Size
-    msgbox Debug_SaveBlock1Size, MSGBOX_DEFAULT
-    callnative CheckSaveBlock2Size
-    msgbox Debug_SaveBlock2Size, MSGBOX_DEFAULT
-    callnative CheckPokemonStorageSize
-    msgbox Debug_PokemonStorageSize, MSGBOX_DEFAULT
-    callnative CheckRogueSaveSize
-    msgbox Debug_RogueSaveSize, MSGBOX_DEFAULT
+    callnative CheckSaveBlockPlayerSize
+    msgbox Debug_SaveBlockPlayerSize, MSGBOX_DEFAULT
+    callnative CheckSaveBlockWorldSize
+    msgbox Debug_SaveBlockWorldSize, MSGBOX_DEFAULT
+    callnative CheckSaveBlockPcSize
+    msgbox Debug_SaveBlockPcSize, MSGBOX_DEFAULT
+    callnative CheckSaveBlockRogueSize
+    msgbox Debug_SaveBlockRogueSize, MSGBOX_DEFAULT
     release
     end
 
-Debug_SaveBlock1Size::
-    .string "SaveBlock1 size: {STR_VAR_1}b/{STR_VAR_2}b.\n"
-    .string "Free space: {STR_VAR_3}b.$"
+Debug_SaveBlockPlayerSize::
+    .string "Player save: {STR_VAR_1}/{STR_VAR_2} B.\n"
+    .string "Free space: {STR_VAR_3} B.$"
 
-Debug_SaveBlock2Size::
-    .string "SaveBlock2 size: {STR_VAR_1}b/{STR_VAR_2}b.\n"
-    .string "Free space: {STR_VAR_3}b.$"
+Debug_SaveBlockWorldSize::
+    .string "World save: {STR_VAR_1}/{STR_VAR_2} B.\n"
+    .string "Free space: {STR_VAR_3} B.$"
 
-Debug_PokemonStorageSize::
-    .string "{PKMN}Storage size: {STR_VAR_1}b/{STR_VAR_2}b.\n"
-    .string "Free space: {STR_VAR_3}b.$"
+Debug_SaveBlockPcSize::
+    .string "PC save: {STR_VAR_1}/{STR_VAR_2} B.\n"
+    .string "Free space: {STR_VAR_3} B.$"
 
-Debug_RogueSaveSize::
-    .string "RogueSaveBlock size: {STR_VAR_1}b/{STR_VAR_2}b.\n"
-    .string "Free space: {STR_VAR_3}b.$"
+Debug_SaveBlockRogueSize::
+    .string "Rogue save: {STR_VAR_1}/{STR_VAR_2} B.\n"
+    .string "Free space: {STR_VAR_3} B.$"
 
 Debug_CheckROMSpace::
     callnative CheckROMSize

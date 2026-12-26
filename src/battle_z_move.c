@@ -178,10 +178,7 @@ bool32 IsViableZMove(u8 battler, u16 move)
     if ((GetBattlerPosition(battler) == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(battler) == B_POSITION_PLAYER_RIGHT)) && !CheckBagHasItem(ITEM_Z_POWER_RING, 1))
         return FALSE;
 
-    if (item == ITEM_ENIGMA_BERRY_E_READER)
-        return FALSE;   // HoldEffect = gEnigmaBerries[battler].holdEffect;
-    else
-        holdEffect = ItemId_GetHoldEffect(item);
+    holdEffect = ItemId_GetHoldEffect(item);
 
     if (holdEffect == HOLD_EFFECT_Z_CRYSTAL)
     {
@@ -234,13 +231,9 @@ bool32 TryChangeZIndicator(u8 battler, u8 moveIndex)
     return viableZMove;
 }
 
-#define SINGLES_Z_TRIGGER_POS_X_OPTIMAL     (29)
-#define SINGLES_Z_TRIGGER_POS_X_PRIORITY    (29)
 #define SINGLES_Z_TRIGGER_POS_X_SLIDE       (15)
 #define SINGLES_Z_TRIGGER_POS_Y_DIFF        (-10)
 
-#define DOUBLES_Z_TRIGGER_POS_X_OPTIMAL     SINGLES_Z_TRIGGER_POS_X_OPTIMAL
-#define DOUBLES_Z_TRIGGER_POS_X_PRIORITY    SINGLES_Z_TRIGGER_POS_X_PRIORITY
 #define DOUBLES_Z_TRIGGER_POS_X_SLIDE       SINGLES_Z_TRIGGER_POS_X_SLIDE
 #define DOUBLES_Z_TRIGGER_POS_Y_DIFF        (-4)
 
@@ -269,59 +262,19 @@ void CreateZMoveTriggerSprite(u8 battler, bool8 viable)
     if (gBattleStruct->zmove.triggerSpriteId == 0xFF)
         gBattleStruct->zmove.triggerSpriteId = CreateSprite(&sSpriteTemplate_ZMoveTrigger, x, y, 0);
 
+    if (gBattleStruct->zmove.triggerSpriteId >= MAX_SPRITES)
+    {
+        DestroyZMoveTriggerSprite();
+        return;
+    }
     gSprites[gBattleStruct->zmove.triggerSpriteId].tBattler = battler;
     gSprites[gBattleStruct->zmove.triggerSpriteId].tHide = (viable == TRUE) ? FALSE : TRUE;
 }
 
 static void SpriteCB_ZMoveTrigger(struct Sprite *sprite)
 {
-    s32 xSlide, xPriority, xOptimal;
-    s32 yDiff;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
-    {
-        xSlide = DOUBLES_Z_TRIGGER_POS_X_SLIDE;
-        xPriority = DOUBLES_Z_TRIGGER_POS_X_PRIORITY;
-        xOptimal = DOUBLES_Z_TRIGGER_POS_X_OPTIMAL;
-        yDiff = DOUBLES_Z_TRIGGER_POS_Y_DIFF;
-    }
-    else
-    {
-        xSlide = SINGLES_Z_TRIGGER_POS_X_SLIDE;
-        xPriority = SINGLES_Z_TRIGGER_POS_X_PRIORITY;
-        xOptimal = SINGLES_Z_TRIGGER_POS_X_OPTIMAL;
-        yDiff = SINGLES_Z_TRIGGER_POS_Y_DIFF;
-    }
-
-    if (sprite->tHide)
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            sprite->x++;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-        if (sprite->x == gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            DestroyZMoveTriggerSprite();
-    }
-    else
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xOptimal)
-        {
-            sprite->x--;
-            sprite->oam.priority = 2;
-        }
-        else
-        {
-            sprite->oam.priority = 1;
-        }
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-    }
+    if (UpdateBattleTriggerSlide(sprite, TRUE))
+        DestroyZMoveTriggerSprite();
 }
 
 bool32 IsZMoveTriggerSpriteActive(void)
@@ -354,7 +307,7 @@ void DestroyZMoveTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_ZMOVE_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_ZMOVE_TRIGGER_TILE);
-    if (gBattleStruct->zmove.triggerSpriteId != 0xFF)
+    if (gBattleStruct->zmove.triggerSpriteId < MAX_SPRITES)
         DestroySprite(&gSprites[gBattleStruct->zmove.triggerSpriteId]);
 
     gBattleStruct->zmove.triggerSpriteId = 0xFF;

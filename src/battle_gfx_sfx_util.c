@@ -958,7 +958,13 @@ void HandleSpeciesGfxDataChange(u8 battlerAtk, u8 battlerDef, bool32 megaEvo, bo
     dst = (void *)(OBJ_VRAM0 + gSprites[gBattlerSpriteIds[battlerAtk]].oam.tileNum * 32);
     DmaCopy32(3, src, dst, MON_PIC_SIZE);
     paletteOffset = OBJ_PLTT_ID(battlerAtk);
-    lzPaletteData = GetMonSpritePalFromSpecies(targetSpecies, gender, isShiny);
+    if (IsContest())
+        lzPaletteData = GetMonSpritePalFromSpecies(targetSpecies, gender, isShiny);
+    else
+    {
+        struct Pokemon *party = GetBattlerSide(battlerDef) == B_SIDE_PLAYER ? gPlayerParty : gEnemyParty;
+        lzPaletteData = GetIndividualMonPalette(&party[gBattlerPartyIndexes[battlerDef]].box, targetSpecies, gender, isShiny);
+    }
     LZDecompressWram(lzPaletteData, gDecompressionBuffer);
     LoadPalette(gDecompressionBuffer, paletteOffset, PLTT_SIZE_4BPP);
 
@@ -1065,7 +1071,7 @@ void HandleLowHpMusicChange(struct Pokemon *mon, u8 battler)
                 if (!gBattleSpritesDataPtr->battlerData[BATTLE_PARTNER(battler)].lowHpSong)
                 {
                     // Stop health beeping after a few beeps
-                    if(gSaveBlock2Ptr->optionsLowHealthBeep == OPTIONS_HEALTH_BEEP_3_BEEPS)
+                    if(gSaveBlockPlayerPtr->optionsLowHealthBeep == OPTIONS_HEALTH_BEEP_3_BEEPS)
                     {
                         u8 taskId = FindTaskIdByFunc(Task_StopLowHpSongAfterLoops);
                         if(taskId != TASK_NONE)
@@ -1081,7 +1087,7 @@ void HandleLowHpMusicChange(struct Pokemon *mon, u8 battler)
 
                         PlaySE(SE_LOW_HEALTH);
                     }
-                    else if(gSaveBlock2Ptr->optionsLowHealthBeep == OPTIONS_HEALTH_BEEP_OFF)
+                    else if(gSaveBlockPlayerPtr->optionsLowHealthBeep == OPTIONS_HEALTH_BEEP_OFF)
                     {
                         // do nothing
                     }

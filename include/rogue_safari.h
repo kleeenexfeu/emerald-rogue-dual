@@ -7,6 +7,8 @@ void RogueSafari_PushLowPriorityMon(struct Pokemon* mon);
 
 void RogueSafari_ResetSpawns();
 
+// Navigation and previews use raw save slots. A missing neighbour returns -1.
+s16 RogueSafari_NextOccupiedSlot(u8 index, s8 direction);
 void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index);
 void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPokemon* toMon);
 void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariMon* toMon);

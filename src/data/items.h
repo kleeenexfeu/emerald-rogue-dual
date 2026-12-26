@@ -2386,139 +2386,7 @@ const struct Item gItems[] =
         .flingPower = 30,
     },
 
-// Mail
-
-    [ITEM_ORANGE_MAIL] =
-    {
-        .name = _("Orange Mail"),
-        .price = 50,
-        .description = sOrangeMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_ORANGE_MAIL),
-    },
-
-    [ITEM_HARBOR_MAIL] =
-    {
-        .name = _("Harbor Mail"),
-        .price = 50,
-        .description = sHarborMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_HARBOR_MAIL),
-    },
-
-    [ITEM_GLITTER_MAIL] =
-    {
-        .name = _("Glitter Mail"),
-        .price = 50,
-        .description = sGlitterMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_GLITTER_MAIL),
-    },
-
-    [ITEM_MECH_MAIL] =
-    {
-        .name = _("Mech Mail"),
-        .price = 50,
-        .description = sMechMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_MECH_MAIL),
-    },
-
-    [ITEM_WOOD_MAIL] =
-    {
-        .name = _("Wood Mail"),
-        .price = 50,
-        .description = sWoodMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_WOOD_MAIL),
-    },
-
-    [ITEM_WAVE_MAIL] =
-    {
-        .name = _("Wave Mail"),
-        .price = 50,
-        .description = sWaveMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_WAVE_MAIL),
-    },
-
-    [ITEM_BEAD_MAIL] =
-    {
-        .name = _("Bead Mail"),
-        .price = 50,
-        .description = sBeadMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_BEAD_MAIL),
-    },
-
-    [ITEM_SHADOW_MAIL] =
-    {
-        .name = _("Shadow Mail"),
-        .price = 50,
-        .description = sShadowMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_SHADOW_MAIL),
-    },
-
-    [ITEM_TROPIC_MAIL] =
-    {
-        .name = _("Tropic Mail"),
-        .price = 50,
-        .description = sTropicMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_TROPIC_MAIL),
-    },
-
-    [ITEM_DREAM_MAIL] =
-    {
-        .name = _("Dream Mail"),
-        .price = 50,
-        .description = sDreamMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_DREAM_MAIL),
-    },
-
-    [ITEM_FAB_MAIL] =
-    {
-        .name = _("Fab Mail"),
-        .price = 50,
-        .description = sFabMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_FAB_MAIL),
-    },
-
-    [ITEM_RETRO_MAIL] =
-    {
-        .name = _("Retro Mail"),
-        .price = 50,
-        .description = sRetroMailDesc,
-        .pocket = POCKET_ITEMS,
-        .type = ITEM_USE_MAIL,
-        .fieldUseFunc = ItemUseOutOfBattle_Mail,
-        .secondaryId = ITEM_TO_MAIL(ITEM_RETRO_MAIL),
-    },
+// The old mail IDs are reserved to keep later item IDs stable.
 
 // Evolution Items
 
@@ -7176,18 +7044,6 @@ const struct Item gItems[] =
         .flingPower = 10,
     },
 
-    [ITEM_ENIGMA_BERRY_E_READER] =
-    {
-        .name = _("Enigma Berry"),
-        .price = 20,
-        .description = sEnigmaBerryEReaderDesc,
-        .pocket = POCKET_BERRIES,
-        .type = ITEM_USE_BAG_MENU, // Type handled by ItemUseOutOfBattle_EnigmaBerry
-        .fieldUseFunc = ItemUseOutOfBattle_EnigmaBerry,
-        .battleUsage = EFFECT_ITEM_ENIGMA_BERRY_EREADER,
-        .flingPower = 10,
-    },
-
 // TMs/HMs. They don't have a set flingPower, as that's handled by GetFlingPowerFromItemId.
 
     [ITEM_TM_FOCUS_PUNCH] =
@@ -8568,17 +8424,6 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_FormChange,
     },
 
-    [ITEM_DNA_SPLICERS] =
-    {
-        .name = _("DNA Splicers"),
-        .price = 0,
-        .importance = 1,
-        .description = sDNASplicersDesc,
-        .pocket = POCKET_KEY_ITEMS,
-        .type = ITEM_USE_PARTY_MENU,
-        .fieldUseFunc = ItemUseOutOfBattle_Fusion,
-    },
-
     [ITEM_ZYGARDE_CUBE] =
     {
         .name = _("Zygarde Cube"),
@@ -8599,39 +8444,6 @@ const struct Item gItems[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_PARTY_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_FormChange,
-    },
-
-    [ITEM_N_SOLARIZER] =
-    {
-        .name = _("N-Solarizer"),
-        .price = 0,
-        .importance = 1,
-        .description = sNSolarizerDesc,
-        .pocket = POCKET_KEY_ITEMS,
-        .type = ITEM_USE_PARTY_MENU,
-        .fieldUseFunc = ItemUseOutOfBattle_Fusion,
-    },
-
-    [ITEM_N_LUNARIZER] =
-    {
-        .name = _("N-Lunarizer"),
-        .price = 0,
-        .importance = 1,
-        .description = sNLunarizerDesc,
-        .pocket = POCKET_KEY_ITEMS,
-        .type = ITEM_USE_PARTY_MENU,
-        .fieldUseFunc = ItemUseOutOfBattle_Fusion,
-    },
-
-    [ITEM_REINS_OF_UNITY] =
-    {
-        .name = _("ReinsOfUnity"),
-        .price = 0,
-        .importance = 1,
-        .description = sReinsOfUnityDesc,
-        .pocket = POCKET_KEY_ITEMS,
-        .type = ITEM_USE_PARTY_MENU,
-        .fieldUseFunc = ItemUseOutOfBattle_Fusion,
     },
 
 // Battle Mechanic Key Items
@@ -8853,17 +8665,6 @@ const struct Item gItems[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse, // Todo
-    },
-
-    [ITEM_POKEBLOCK_CASE] =
-    {
-        .name = _("{POKEBLOCK} Case"),
-        .price = 0,
-        .description = sPokeblockCaseDesc,
-        .importance = 1,
-        .pocket = POCKET_KEY_ITEMS,
-        .type = ITEM_USE_PBLOCK_CASE,
-        .fieldUseFunc = ItemUseOutOfBattle_PokeblockCase,
     },
 
     [ITEM_SOOT_SACK] =

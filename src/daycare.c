@@ -3,7 +3,6 @@
 #include "battle.h"
 #include "daycare.h"
 #include "string_util.h"
-#include "mail.h"
 #include "pokemon_storage_system.h"
 #include "event_data.h"
 #include "random.h"
@@ -30,7 +29,6 @@
 
 #define IS_DITTO(species) (gSpeciesInfo[species].eggGroups[0] == EGG_GROUP_DITTO || gSpeciesInfo[species].eggGroups[1] == EGG_GROUP_DITTO)
 
-static void ClearDaycareMonMail(struct DaycareMail *mail);
 static void SetInitialEggData(struct Pokemon *mon, u16 species, struct DayCare *daycare);
 static void DaycarePrintMonInfo(u8 windowId, u32 daycareSlotId, u8 y);
 
@@ -123,30 +121,6 @@ u8 CountPokemonInDaycare(struct DayCare *daycare)
     return count;
 }
 
-void InitDaycareMailRecordMixing(struct DayCare *daycare, struct RecordMixingDaycareMail *mixMail)
-{
-    u8 i;
-    u8 numDaycareMons = 0;
-
-    for (i = 0; i < DAYCARE_MON_COUNT; i++)
-    {
-        if (GetBoxMonData(&daycare->mons[i].mon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)
-        {
-            numDaycareMons++;
-            if (GetBoxMonData(&daycare->mons[i].mon, MON_DATA_HELD_ITEM, NULL) == ITEM_NONE)
-                mixMail->cantHoldItem[i] = FALSE;
-            else
-                mixMail->cantHoldItem[i] = TRUE;
-        }
-        else
-        {
-            // Daycare slot empty
-            mixMail->cantHoldItem[i] = TRUE;
-        }
-    }
-
-    mixMail->numDaycareMons = numDaycareMons;
-}
 
 s8 Daycare_FindEmptySpot(struct DayCare *daycare)
 {
@@ -177,10 +151,10 @@ static void TransferEggMoves(void)
 //
     //for (i = 0; i < DAYCARE_MON_COUNT; i++)
     //{
-    //    if (!GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[i].mon, MON_DATA_SANITY_HAS_SPECIES))
+    //    if (!GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[i].mon, MON_DATA_SANITY_HAS_SPECIES))
     //        continue;
 //
-    //    BoxMonToMon(&gSaveBlock1Ptr->daycare.mons[i].mon, &mon);
+    //    BoxMonToMon(&gSaveBlockWorldPtr->daycare.mons[i].mon, &mon);
     //    ClearHatchedEggMoves();
     //    numEggMoves = GetEggMoves(&mon, sHatchedEggEggMoves);
     //    for (j = 0; j < numEggMoves; j++)
@@ -188,23 +162,23 @@ static void TransferEggMoves(void)
     //        // Go through other Daycare mons
     //        for (k = 0; k < DAYCARE_MON_COUNT; k++)
     //        {
-    //            if (k == i || !GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[k].mon, MON_DATA_SANITY_HAS_SPECIES))
+    //            if (k == i || !GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[k].mon, MON_DATA_SANITY_HAS_SPECIES))
     //                continue;
 //
     //            // Check if you can inherit from them
-    //            if (GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[k].mon, MON_DATA_SPECIES) != GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[i].mon, MON_DATA_SPECIES)
+    //            if (GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[k].mon, MON_DATA_SPECIES) != GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[i].mon, MON_DATA_SPECIES)
     //        #if P_EGG_MOVE_TRANSFER >= GEN_9
-    //                && GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[i].mon, MON_DATA_HELD_ITEM) != ITEM_MIRROR_HERB
+    //                && GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[i].mon, MON_DATA_HELD_ITEM) != ITEM_MIRROR_HERB
     //        #endif
     //            )
     //                continue;
 //
     //            for (l = 0; l < MAX_MON_MOVES; l++)
     //            {
-    //                if (GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[k].mon, MON_DATA_MOVE1 + l) != sHatchedEggEggMoves[j])
+    //                if (GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[k].mon, MON_DATA_MOVE1 + l) != sHatchedEggEggMoves[j])
     //                    continue;
 //
-    //                if (GiveMoveToBoxMon(&gSaveBlock1Ptr->daycare.mons[i].mon, sHatchedEggEggMoves[j]) == MON_HAS_MAX_MOVES)
+    //                if (GiveMoveToBoxMon(&gSaveBlockWorldPtr->daycare.mons[i].mon, sHatchedEggEggMoves[j]) == MON_HAS_MAX_MOVES)
     //                    break;
     //            }
     //        }
@@ -234,7 +208,7 @@ static void StorePokemonInEmptyDaycareSlot(struct Pokemon *mon, struct DayCare *
 void StoreSelectedPokemonInDaycare(void)
 {
     u8 monId = GetCursorSelectionMonId();
-    StorePokemonInEmptyDaycareSlot(&gPlayerParty[monId], &gSaveBlock1Ptr->daycare);
+    StorePokemonInEmptyDaycareSlot(&gPlayerParty[monId], &gSaveBlockWorldPtr->daycare);
 }
 
 // Shifts the second daycare pokemon slot into the first slot.
@@ -247,10 +221,8 @@ static void ShiftDaycareSlots(struct DayCare *daycare)
         daycare->mons[0].mon = daycare->mons[1].mon;
         ZeroBoxMonData(&daycare->mons[1].mon);
 
-        daycare->mons[0].mail = daycare->mons[1].mail;
         daycare->mons[0].steps = daycare->mons[1].steps;
         daycare->mons[1].steps = 0;
-        ClearDaycareMonMail(&daycare->mons[1].mail);
     }
 }
 
@@ -311,11 +283,6 @@ static u16 TakeSelectedPokemonFromDaycare(struct DaycareMon *daycareMon)
     }
 
     gPlayerParty[PARTY_SIZE - 1] = pokemon;
-    if (daycareMon->mail.message.itemId)
-    {
-        GiveMailToMon(&gPlayerParty[PARTY_SIZE - 1], &daycareMon->mail.message);
-        ClearDaycareMonMail(&daycareMon->mail);
-    }
 
     ZeroBoxMonData(&daycareMon->mon);
     daycareMon->steps = 0;
@@ -333,7 +300,7 @@ static u16 TakeSelectedPokemonMonFromDaycareShiftSlots(struct DayCare *daycare, 
 
 u16 TakePokemonFromDaycare(void)
 {
-    return TakeSelectedPokemonMonFromDaycareShiftSlots(&gSaveBlock1Ptr->daycare, gSpecialVar_0x8004);
+    return TakeSelectedPokemonMonFromDaycareShiftSlots(&gSaveBlockWorldPtr->daycare, gSpecialVar_0x8004);
 }
 
 static u8 GetLevelAfterDaycareSteps(struct BoxPokemon *mon, u32 steps)
@@ -381,40 +348,28 @@ static u16 GetDaycareCostForMon(struct DayCare *daycare, u8 slotId)
 
 void GetDaycareCost(void)
 {
-    gSpecialVar_0x8005 = GetDaycareCostForMon(&gSaveBlock1Ptr->daycare, gSpecialVar_0x8004);
+    gSpecialVar_0x8005 = GetDaycareCostForMon(&gSaveBlockWorldPtr->daycare, gSpecialVar_0x8004);
 }
 
 static void UNUSED Debug_AddDaycareSteps(u16 numSteps)
 {
-    gSaveBlock1Ptr->daycare.mons[0].steps += numSteps;
-    gSaveBlock1Ptr->daycare.mons[1].steps += numSteps;
+    gSaveBlockWorldPtr->daycare.mons[0].steps += numSteps;
+    gSaveBlockWorldPtr->daycare.mons[1].steps += numSteps;
 }
 
 u8 GetNumLevelsGainedFromDaycare(void)
 {
-    if (GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[gSpecialVar_0x8004].mon, MON_DATA_SPECIES, NULL) != 0)
-        return GetNumLevelsGainedForDaycareMon(&gSaveBlock1Ptr->daycare.mons[gSpecialVar_0x8004]);
+    if (GetBoxMonData(&gSaveBlockWorldPtr->daycare.mons[gSpecialVar_0x8004].mon, MON_DATA_SPECIES, NULL) != 0)
+        return GetNumLevelsGainedForDaycareMon(&gSaveBlockWorldPtr->daycare.mons[gSpecialVar_0x8004]);
 
     return 0;
 }
 
-static void ClearDaycareMonMail(struct DaycareMail *mail)
-{
-    s32 i;
-
-    for (i = 0; i < PLAYER_NAME_LENGTH + 1; i++)
-        mail->otName[i] = 0;
-    for (i = 0; i < POKEMON_NAME_LENGTH + 1; i++)
-        mail->monName[i] = 0;
-
-    ClearMail(&mail->message);
-}
 
 static void ClearDaycareMon(struct DaycareMon *daycareMon)
 {
     ZeroBoxMonData(&daycareMon->mon);
     daycareMon->steps = 0;
-    ClearDaycareMonMail(&daycareMon->mail);
 }
 
 static void UNUSED ClearAllDaycareData(struct DayCare *daycare)
@@ -537,12 +492,12 @@ static void _TriggerPendingDaycareMaleEgg(struct DayCare *daycare)
 
 void TriggerPendingDaycareEgg(void)
 {
-    _TriggerPendingDaycareEgg(&gSaveBlock1Ptr->daycare);
+    _TriggerPendingDaycareEgg(&gSaveBlockWorldPtr->daycare);
 }
 
 static void UNUSED TriggerPendingDaycareMaleEgg(void)
 {
-    _TriggerPendingDaycareMaleEgg(&gSaveBlock1Ptr->daycare);
+    _TriggerPendingDaycareMaleEgg(&gSaveBlockWorldPtr->daycare);
 }
 
 // Removes the selected index from the given IV list and shifts the remaining
@@ -770,31 +725,6 @@ u8 GetEggMovesSpecies(u16 species, u16 *eggMoves)
     return 0;
 }
 
-bool8 SpeciesCanLearnEggMove(u16 species, u16 move) //Move search PokedexPlus HGSS_Ui
-{
-    //u16 eggMoveIdx;
-    //u16 i;
-    //eggMoveIdx = 0;
-    //for (i = 0; i < ARRAY_COUNT(gEggMoves) - 1; i++)
-    //{
-    //    if (gEggMoves[i] == species + EGG_MOVES_SPECIES_OFFSET)
-    //    {
-    //        eggMoveIdx = i + 1;
-    //        break;
-    //    }
-    //}
-//
-    //for (i = 0; i < EGG_MOVES_ARRAY_COUNT; i++)
-    //{
-    //    if (gEggMoves[eggMoveIdx + i] > EGG_MOVES_SPECIES_OFFSET)
-    //        return FALSE;
-//
-    //    if (move == gEggMoves[eggMoveIdx + i])
-    //        return TRUE;
-    //}
-    return FALSE;
-}
-
 static void BuildEggMoveset(struct Pokemon *egg, struct BoxPokemon *father, struct BoxPokemon *mother)
 {
     //u16 numSharedParentMoves;
@@ -891,7 +821,7 @@ static void RemoveEggFromDayCare(struct DayCare *daycare)
 
 void RejectEggFromDayCare(void)
 {
-    RemoveEggFromDayCare(&gSaveBlock1Ptr->daycare);
+    RemoveEggFromDayCare(&gSaveBlockWorldPtr->daycare);
 }
 
 
@@ -1090,7 +1020,7 @@ static void SetInitialEggData(struct Pokemon *mon, u16 species, struct DayCare *
 
 void GiveEggFromDaycare(void)
 {
-    _GiveEggFromDaycare(&gSaveBlock1Ptr->daycare);
+    _GiveEggFromDaycare(&gSaveBlockWorldPtr->daycare);
 }
 
 static bool8 TryProduceOrHatchEgg(struct DayCare *daycare)
@@ -1132,7 +1062,7 @@ static bool8 TryProduceOrHatchEgg(struct DayCare *daycare)
 
 bool8 ShouldEggHatch(void)
 {
-    return TryProduceOrHatchEgg(&gSaveBlock1Ptr->daycare);
+    return TryProduceOrHatchEgg(&gSaveBlockWorldPtr->daycare);
 }
 
 static bool8 IsEggPending(struct DayCare *daycare)
@@ -1167,18 +1097,18 @@ u16 GetSelectedMonNicknameAndSpecies(void)
 
 void GetDaycareMonNicknames(void)
 {
-    _GetDaycareMonNicknames(&gSaveBlock1Ptr->daycare);
+    _GetDaycareMonNicknames(&gSaveBlockWorldPtr->daycare);
 }
 
 u8 GetDaycareState(void)
 {
     u8 numMons;
-    if (IsEggPending(&gSaveBlock1Ptr->daycare))
+    if (IsEggPending(&gSaveBlockWorldPtr->daycare))
     {
         return DAYCARE_EGG_WAITING;
     }
 
-    numMons = CountPokemonInDaycare(&gSaveBlock1Ptr->daycare);
+    numMons = CountPokemonInDaycare(&gSaveBlockWorldPtr->daycare);
     if (numMons != 0)
     {
         return numMons + 1; // DAYCARE_ONE_MON or DAYCARE_TWO_MONS
@@ -1189,7 +1119,7 @@ u8 GetDaycareState(void)
 
 static u8 UNUSED GetDaycarePokemonCount(void)
 {
-    u8 ret = CountPokemonInDaycare(&gSaveBlock1Ptr->daycare);
+    u8 ret = CountPokemonInDaycare(&gSaveBlockWorldPtr->daycare);
     if (ret)
         return ret;
 
@@ -1275,7 +1205,7 @@ u8 GetDaycareCompatibilityScore(struct DayCare *daycare)
 
 static u8 GetDaycareCompatibilityScoreFromSave(void)
 {
-    return GetDaycareCompatibilityScore(&gSaveBlock1Ptr->daycare);
+    return GetDaycareCompatibilityScore(&gSaveBlockWorldPtr->daycare);
 }
 
 void SetDaycareCompatibilityString(void)
@@ -1425,8 +1355,8 @@ static void DaycarePrintMonInfo(u8 windowId, u32 daycareSlotId, u8 y)
 {
     if (daycareSlotId < (unsigned) DAYCARE_MON_COUNT)
     {
-        DaycarePrintMonNickname(&gSaveBlock1Ptr->daycare, windowId, daycareSlotId, y);
-        DaycarePrintMonLvl(&gSaveBlock1Ptr->daycare, windowId, daycareSlotId, y);
+        DaycarePrintMonNickname(&gSaveBlockWorldPtr->daycare, windowId, daycareSlotId, y);
+        DaycarePrintMonLvl(&gSaveBlockWorldPtr->daycare, windowId, daycareSlotId, y);
     }
 }
 

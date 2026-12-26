@@ -117,9 +117,12 @@ top:
             return;
         }
 
-        MoveSaveBlocks_ResetHeap();
-        ClearSav1();
-        ClearSav2();
+        // The test ROM skips the new game and continue screens. Bind all
+        // save pointers before the bag, flags or PC can be used by a test.
+        InitSavePointers();
+        ResetHeapAndRefreshSavePointers();
+        ClearSaveBlockWorld();
+        ClearSaveBlockPlayer();
 
         gIntrTable[7] = Intr_Timer2;
 

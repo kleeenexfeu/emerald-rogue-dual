@@ -1126,7 +1126,7 @@ static void WyrmfireSwap(bool32 restore)
     // Mega X has its own vertical alignment, so update Y along with the tiles.
     LZ77UnCompWram(back ? gSpeciesInfo[species].backPic : gSpeciesInfo[species].frontPic, gDecompressionBuffer);
     CpuCopy32(gDecompressionBuffer, tiles, MON_PIC_SIZE);
-    LoadCompressedPalette(GetMonSpritePalFromSpecies(species, GetBattlerGender(battler),
+    LoadCompressedPalette(GetIndividualMonPalette(&party[gBattlerPartyIndexes[battler]].box, species, GetBattlerGender(battler),
                           IsMonShiny(&party[gBattlerPartyIndexes[battler]])), pal, PLTT_SIZE_4BPP);
     sprite->y = GetBattlerSpriteFinal_Y(battler, species, FALSE);
 }

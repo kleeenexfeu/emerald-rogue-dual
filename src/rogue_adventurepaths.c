@@ -1283,18 +1283,20 @@ void RogueAdv_ApplyAdventureMetatiles()
     // Detect trees, as we will likely need to remove them later
     treeCount = 0;
 
-    for(y = 0; y < gMapHeader.mapLayout->height; ++y)
-    for(x = 0; x < gMapHeader.mapLayout->width; ++x)
+    for (y = 0; y < gMapHeader.mapLayout->height; ++y)
     {
-        metatile = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
-
-        if(metatile == sTreeDecorationMetatiles[0].metatile)
+        for (x = 0; x < gMapHeader.mapLayout->width; ++x)
         {
+            metatile = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+            if (metatile != sTreeDecorationMetatiles[0].metatile)
+                continue;
+
+            // Check before writing, including in builds without debug assertions.
+            if (treeCount >= ARRAY_COUNT(treesCoords))
+                continue;
             treesCoords[treeCount].x = x;
             treesCoords[treeCount].y = y;
             ++treeCount;
-
-            AGB_ASSERT(treeCount < ARRAY_COUNT(treesCoords));
         }
     }
 
@@ -1929,9 +1931,9 @@ static u8 GetRoomIndexFromLastInteracted()
     u16 lastTalkedId = VarGet(VAR_LAST_TALKED);
 
     // We have to lookup into the template as this var gets zeroed when it's not being used in a valid way
-    return gSaveBlock1Ptr->objectEventTemplates[lastTalkedId].trainerRange_berryTreeId;
+    return gSaveBlockWorldPtr->objectEventTemplates[lastTalkedId].trainerRange_berryTreeId;
 
-    //u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+    //u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
     //u8 roomIdx = gObjectEvents[objEventId].trainerRange_berryTreeId;
     //return roomIdx;
 }

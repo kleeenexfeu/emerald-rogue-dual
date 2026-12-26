@@ -135,13 +135,6 @@ struct FrontierPassGfx
     u8 tilemapBuff3[BG_SCREEN_SIZE / 2];
 };
 
-struct FrontierPassSaved
-{
-    void (*callback)(void);
-    s16 cursorX;
-    s16 cursorY;
-};
-
 struct FrontierMapData
 {
     void (*callback)(void);
@@ -158,7 +151,6 @@ struct FrontierMapData
 static EWRAM_DATA struct FrontierPassData *sPassData = NULL;
 static EWRAM_DATA struct FrontierPassGfx *sPassGfx = NULL;
 static EWRAM_DATA struct FrontierMapData *sMapData = NULL;
-static EWRAM_DATA struct FrontierPassSaved sSavedPassData = {0};
 
 static u32 AllocateFrontierPassData(void (*callback)(void));
 static void ShowFrontierMap(void (*callback)(void));
@@ -632,8 +624,8 @@ static u32 AllocateFrontierPassData(void (*callback)(void))
         sPassData->cursorY = 48;
     }
 
-    sPassData->battlePoints = gSaveBlock2Ptr->frontier.battlePoints;
-    sPassData->hasBattleRecord = CanCopyRecordedBattleSaveData();
+    sPassData->battlePoints = gSaveBlockPlayerPtr->frontier.battlePoints;
+    sPassData->hasBattleRecord = FALSE; // No replay sector in Rogue.
     sPassData->areaToShow = CURSOR_AREA_NOTHING;
     sPassData->trainerStars = CountPlayerTrainerStars();
     for (i = 0; i < NUM_FRONTIER_FACILITIES; i++)
@@ -911,28 +903,6 @@ void CB2_ReshowFrontierPass(void)
     SetMainCallback2(CB2_FrontierPass);
 }
 
-static void CB2_ReturnFromRecord(void)
-{
-    AllocateFrontierPassData(sSavedPassData.callback);
-    sPassData->cursorX = sSavedPassData.cursorX;
-    sPassData->cursorY = sSavedPassData.cursorY;
-    memset(&sSavedPassData, 0, sizeof(sSavedPassData));
-    switch (InBattlePyramid())
-    {
-    case 1:
-        PlayBGM(MUS_B_PYRAMID);
-        break;
-    case 2:
-        PlayBGM(MUS_B_PYRAMID_TOP);
-        break;
-    default:
-        Overworld_PlaySpecialMapMusic();
-        break;
-    }
-
-    SetMainCallback2(CB2_ReshowFrontierPass);
-}
-
 static void CB2_ShowFrontierPassFeature(void)
 {
     if (!HideFrontierPass())
@@ -944,11 +914,7 @@ static void CB2_ShowFrontierPassFeature(void)
         ShowFrontierMap(CB2_ReshowFrontierPass);
         break;
     case CURSOR_AREA_RECORD:
-        sSavedPassData.callback = sPassData->callback;
-        sSavedPassData.cursorX = sPassData->cursorX;
-        sSavedPassData.cursorY = sPassData->cursorY;
-        FreeFrontierPassData();
-        PlayRecordedBattle(CB2_ReturnFromRecord);
+        SetMainCallback2(CB2_ReshowFrontierPass);
         break;
     case CURSOR_AREA_CARD:
         ShowPlayerTrainerCard(CB2_ReshowFrontierPass);

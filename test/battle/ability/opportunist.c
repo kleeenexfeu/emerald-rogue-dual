@@ -119,6 +119,43 @@ SINGLE_BATTLE_TEST("Opportunist does not accumulate opposing mon's stat changes"
     }
 }
 
-TO_DO_BATTLE_TEST("Opportunist doesn't copy ally stat increases");
-TO_DO_BATTLE_TEST("Opportunist doesn't copy foe stat increases gained via Opportunist");
-TO_DO_BATTLE_TEST("Opportunist copies foe stat increased gained via Swagger and Flatter");
+
+DOUBLE_BATTLE_TEST("Opportunist ignores an ally and cannot copy a copy back from the foe")
+{
+    GIVEN {
+        PLAYER(SPECIES_MAGIKARP);
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_FEEBAS);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_SWORDS_DANCE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SWORDS_DANCE, playerLeft);
+        NOT ABILITY_POPUP(playerRight, ABILITY_OPPORTUNIST);
+        ABILITY_POPUP(opponentLeft, ABILITY_OPPORTUNIST);
+        NOT ABILITY_POPUP(playerRight, ABILITY_OPPORTUNIST);
+    } THEN {
+        EXPECT_EQ(playerLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(opponentLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(opponentRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Opportunist copies Swagger and Flatter even when it supplied the boost")
+{
+    u32 move, stat, stages;
+    PARAMETRIZE { move = MOVE_SWAGGER; stat = STAT_ATK; stages = 2; }
+    PARAMETRIZE { move = MOVE_FLATTER; stat = STAT_SPATK; stages = 1; }
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, move); }
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+    } THEN {
+        EXPECT_EQ(player->statStages[stat], DEFAULT_STAT_STAGE + stages);
+        EXPECT_EQ(opponent->statStages[stat], DEFAULT_STAT_STAGE + stages);
+    }
+}

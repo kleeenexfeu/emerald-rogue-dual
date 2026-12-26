@@ -119,17 +119,16 @@ SINGLE_BATTLE_TEST("Quark Drive ability pop up activates only once during the du
 
 SINGLE_BATTLE_TEST("Quark Drive activates on switch-in")
 {
-    KNOWN_FAILING; // Fails because of wrong species
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
-        PLAYER(SPECIES_BELLSPROUT) { Ability(ABILITY_QUARK_DRIVE); }
-        OPPONENT(SPECIES_TAPU_KOKO) { Ability(ABILITY_ELECTRIC_SURGE); };
+        PLAYER(SPECIES_IRON_HANDS) { Ability(ABILITY_QUARK_DRIVE); }
+        OPPONENT(SPECIES_TAPU_KOKO) { Ability(ABILITY_ELECTRIC_SURGE); }
     } WHEN {
         TURN { SWITCH(player, 1); }
     } SCENE {
         ABILITY_POPUP(opponent, ABILITY_ELECTRIC_SURGE);
         ABILITY_POPUP(player, ABILITY_QUARK_DRIVE);
-        MESSAGE("The Electric Terrain activated Bellsprout's Quark Drive!");
-        MESSAGE("Bellsprout's Attack was heightened!");
+        MESSAGE("The Electric Terrain activated Iron Hands's Quark Drive!");
+        MESSAGE("Iron Hands's Attack was heightened!");
     }
 }

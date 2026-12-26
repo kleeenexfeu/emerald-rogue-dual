@@ -76,9 +76,7 @@ struct TrainerCardData
     u8 textLinkBattleWins[70];
     u8 textLinkBattleLosses[140];
     u8 textNumTrades[140];
-    u8 textBerryCrushPts[140];
     u8 textUnionRoomStats[70];
-    u8 textNumLinkPokeblocks[70];
     u8 textNumLinkContests[70];
     u8 textBattleFacilityStat[70];
     u16 monIconPal[16 * PARTY_SIZE];
@@ -147,8 +145,6 @@ static void PrintNameOnCardBack(void);
 static void PrintHofDebutTimeOnCard(void);
 static void PrintLinkBattleResultsOnCard(void);
 static void PrintTradesStringOnCard(void);
-static void PrintBerryCrushStringOnCard(void);
-static void PrintPokeblockStringOnCard(void);
 static void PrintUnionStringOnCard(void);
 static void PrintContestStringOnCard(void);
 static void PrintPokemonIconsOnCard(void);
@@ -159,9 +155,7 @@ static void BufferNameForCardBack(void);
 static void BufferHofDebutTime(void);
 static void BufferLinkBattleResults(void);
 static void BufferNumTrades(void);
-static void BufferBerryCrushPoints(void);
 static void BufferUnionRoomStats(void);
-static void BufferLinkPokeblocksNum(void);
 static void BufferLinkContestNum(void);
 static void BufferBattleFacilityStats(void);
 static void PrintStatOnBackOfCard(u8 top, const u8 *str1, u8 *str2, const u8 *color);
@@ -742,9 +736,9 @@ static void SetPlayerCardData(struct TrainerCard *trainerCard)
         //case STYLE_EMR_MAY:
 
 
-    trainerCard->gender = gSaveBlock2Ptr->playerGender;
-    trainerCard->playTimeHours = gSaveBlock2Ptr->playTimeHours;
-    trainerCard->playTimeMinutes = gSaveBlock2Ptr->playTimeMinutes;
+    trainerCard->gender = gSaveBlockPlayerPtr->playerGender;
+    trainerCard->playTimeHours = gSaveBlockPlayerPtr->playTimeHours;
+    trainerCard->playTimeMinutes = gSaveBlockPlayerPtr->playTimeMinutes;
 
     playTime = GetGameStat(GAME_STAT_FIRST_HOF_PLAY_TIME);
     if (!GetGameStat(GAME_STAT_ENTERED_HOF))
@@ -763,22 +757,22 @@ static void SetPlayerCardData(struct TrainerCard *trainerCard)
     trainerCard->hasPokedex = FlagGet(FLAG_SYS_POKEDEX_GET);
     trainerCard->caughtMonsCount = GetCaughtMonsCount();
 
-    trainerCard->trainerId = (gSaveBlock2Ptr->playerTrainerId[1] << 8) | gSaveBlock2Ptr->playerTrainerId[0];
+    trainerCard->trainerId = (gSaveBlockPlayerPtr->playerTrainerId[1] << 8) | gSaveBlockPlayerPtr->playerTrainerId[0];
 
     trainerCard->linkBattleWins = GetCappedGameStat(GAME_STAT_LINK_BATTLE_WINS, 9999);
     trainerCard->linkBattleLosses = GetCappedGameStat(GAME_STAT_LINK_BATTLE_LOSSES, 9999);
 
     trainerCard->pokemonTrades = GetCappedGameStat(GAME_STAT_POKEMON_TRADES, 0xFFFF);
 
-    trainerCard->money = GetMoney(&gSaveBlock1Ptr->money);
+    trainerCard->money = GetMoney(&gSaveBlockWorldPtr->money);
 
     for (i = 0; i < PARTY_SIZE; i++)
-        sData->trainerCard.monSpecies[i] = gSaveBlock1Ptr->trainerCardSpecies[i];
+        sData->trainerCard.monSpecies[i] = gSaveBlockWorldPtr->trainerCardSpecies[i];
 
     for (i = 0; i < TRAINER_CARD_PROFILE_LENGTH; i++)
-        trainerCard->easyChatProfile[i] = gSaveBlock1Ptr->easyChatProfile[i];
+        trainerCard->easyChatProfile[i] = gSaveBlockWorldPtr->easyChatProfile[i];
 
-    StringCopy(trainerCard->playerName, gSaveBlock2Ptr->playerName);
+    StringCopy(trainerCard->playerName, gSaveBlockPlayerPtr->playerName);
 
     trainerCard->stars = CountPlayerTrainerStars(); // TODO - Doesn't work for multiplayer
     //switch (cardType)
@@ -790,7 +784,6 @@ static void SetPlayerCardData(struct TrainerCard *trainerCard)
     //// Seems like GF got CARD_TYPE_FRLG and CARD_TYPE_RS wrong.
     //case CARD_TYPE_FRLG:
     //    trainerCard->contestsWithFriends = GetCappedGameStat(GAME_STAT_WON_LINK_CONTEST, 999);
-    //    trainerCard->pokeblocksWithFriends = GetCappedGameStat(GAME_STAT_POKEBLOCKS_WITH_FRIENDS, 0xFFFF);
     //    if (CountPlayerMuseumPaintings() >= CONTEST_CATEGORIES_COUNT)
     //        trainerCard->hasAllPaintings = TRUE;
     //    trainerCard->stars = GetRubyTrainerStars(trainerCard);
@@ -799,7 +792,6 @@ static void SetPlayerCardData(struct TrainerCard *trainerCard)
     //    trainerCard->battleTowerWins = 0;
     //    trainerCard->battleTowerStraightWins = 0;
     //    trainerCard->contestsWithFriends = 0;
-    //    trainerCard->pokeblocksWithFriends = 0;
     //    trainerCard->hasAllPaintings = 0;
     //    trainerCard->stars = 0;
     //    break;
@@ -812,7 +804,7 @@ static void TrainerCard_GenerateCardForPlayer(struct TrainerCard *trainerCard)
     trainerCard->version = GAME_VERSION;
     SetPlayerCardData(trainerCard);
     trainerCard->hasAllFrontierSymbols = HasAllFrontierSymbols();
-    trainerCard->frontierBP = gSaveBlock2Ptr->frontier.cardBattlePoints;
+    trainerCard->frontierBP = gSaveBlockPlayerPtr->frontier.cardBattlePoints;
     if (trainerCard->hasAllFrontierSymbols)
         trainerCard->stars++;
 
@@ -828,7 +820,7 @@ void TrainerCard_GenerateCardForLinkPlayer(struct TrainerCard *trainerCard)
     trainerCard->version = GAME_VERSION;
     SetPlayerCardData(trainerCard);
     trainerCard->linkHasAllFrontierSymbols = HasAllFrontierSymbols();
-    *((u16 *)&trainerCard->linkPoints.frontier) = gSaveBlock2Ptr->frontier.cardBattlePoints;
+    *((u16 *)&trainerCard->linkPoints.frontier) = gSaveBlockPlayerPtr->frontier.cardBattlePoints;
     if (trainerCard->linkHasAllFrontierSymbols)
         trainerCard->stars++;
 
@@ -1013,18 +1005,14 @@ static bool8 PrintAllOnCardBack(void)
         PrintTradesStringOnCard();
         break;
     case 4:
-        PrintBerryCrushStringOnCard();
-        PrintPokeblockStringOnCard();
-        break;
-    case 5:
         PrintUnionStringOnCard();
         PrintContestStringOnCard();
         break;
-    case 6:
+    case 5:
         PrintPokemonIconsOnCard();
         PrintBattleFacilityStringOnCard();
         break;
-    case 7:
+    case 6:
         PrintStickersOnCard();
         break;
     default:
@@ -1041,9 +1029,7 @@ static void BufferTextsVarsForCardPage2(void)
     BufferHofDebutTime();
     BufferLinkBattleResults();
     BufferNumTrades();
-    BufferBerryCrushPoints();
     BufferUnionRoomStats();
-    BufferLinkPokeblocksNum();
     BufferLinkContestNum();
     BufferBattleFacilityStats();
 }
@@ -1160,8 +1146,8 @@ static void PrintTimeOnCard(void)
     }
     else
     {
-        hours = gSaveBlock2Ptr->playTimeHours;
-        minutes = gSaveBlock2Ptr->playTimeMinutes;
+        hours = gSaveBlockPlayerPtr->playTimeHours;
+        minutes = gSaveBlockPlayerPtr->playTimeMinutes;
     }
 
     if (hours > 999)
@@ -1297,18 +1283,6 @@ static void PrintTradesStringOnCard(void)
         PrintStatOnBackOfCard(2, gText_PokemonTrades, sData->textNumTrades, sTrainerCardStatColors);
 }
 
-static void BufferBerryCrushPoints(void)
-{
-    if (sData->cardType == CARD_TYPE_FRLG && sData->trainerCard.linkPoints.berryCrush)
-        ConvertIntToDecimalStringN(sData->textBerryCrushPts, sData->trainerCard.linkPoints.berryCrush, STR_CONV_MODE_RIGHT_ALIGN, 5);
-}
-
-static void PrintBerryCrushStringOnCard(void)
-{
-    if (sData->cardType == CARD_TYPE_FRLG && sData->trainerCard.linkPoints.berryCrush)
-        PrintStatOnBackOfCard(4, gText_BerryCrush, sData->textBerryCrushPts, sTrainerCardStatColors);
-}
-
 static void BufferUnionRoomStats(void)
 {
     if (sData->cardType == CARD_TYPE_FRLG && sData->trainerCard.unionRoomNum)
@@ -1319,21 +1293,6 @@ static void PrintUnionStringOnCard(void)
 {
     if (sData->cardType == CARD_TYPE_FRLG && sData->trainerCard.unionRoomNum)
         PrintStatOnBackOfCard(3, gText_UnionTradesAndBattles, sData->textUnionRoomStats, sTrainerCardStatColors);
-}
-
-static void BufferLinkPokeblocksNum(void)
-{
-    if (sData->cardType != CARD_TYPE_FRLG && sData->trainerCard.pokeblocksWithFriends)
-    {
-        ConvertIntToDecimalStringN(gStringVar1, sData->trainerCard.pokeblocksWithFriends, STR_CONV_MODE_RIGHT_ALIGN, 5);
-        StringExpandPlaceholders(sData->textNumLinkPokeblocks, gText_NumPokeblocks);
-    }
-}
-
-static void PrintPokeblockStringOnCard(void)
-{
-    if (sData->cardType != CARD_TYPE_FRLG && sData->trainerCard.pokeblocksWithFriends)
-        PrintStatOnBackOfCard(3, gText_PokeblocksWithFriends, sData->textNumLinkPokeblocks, sTrainerCardStatColors);
 }
 
 static void BufferLinkContestNum(void)
@@ -1580,11 +1539,6 @@ static void DrawCardBackStats(void)
             FillBgTilemapBufferRect(3, 141, 27, 9, 1, 1, 1);
             FillBgTilemapBufferRect(3, 157, 27, 10, 1, 1, 1);
         }
-        if (sData->trainerCard.linkPoints.berryCrush)
-        {
-            FillBgTilemapBufferRect(3, 141, 21, 13, 1, 1, 1);
-            FillBgTilemapBufferRect(3, 157, 21, 14, 1, 1, 1);
-        }
         if (sData->trainerCard.unionRoomNum)
         {
             FillBgTilemapBufferRect(3, 141, 27, 11, 1, 1, 1);
@@ -1636,7 +1590,7 @@ void UpdateTrainerCardMonIconsFromParty()
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        gSaveBlock1Ptr->trainerCardSpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        gSaveBlockWorldPtr->trainerCardSpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
     }
 }
 
@@ -1888,7 +1842,7 @@ static void InitTrainerCardData(void)
     u8 i;
 
     sData->mainState = 0;
-    sData->timeColonBlinkTimer = gSaveBlock2Ptr->playTimeVBlanks;
+    sData->timeColonBlinkTimer = gSaveBlockPlayerPtr->playTimeVBlanks;
     sData->timeColonInvisible = FALSE;
     sData->onBack = FALSE;
     sData->flipBlendY = 0;

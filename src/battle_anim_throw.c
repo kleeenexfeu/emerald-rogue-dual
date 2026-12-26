@@ -90,9 +90,9 @@ static void Task_ShinyStars(u8);
 static void SpriteCB_ShinyStars_Encircle(struct Sprite *);
 static void SpriteCB_ShinyStars_Diagonal(struct Sprite *);
 static void Task_ShinyStars_Wait(u8);
-static void SpriteCB_PokeBlock_LiftArm(struct Sprite *);
-static void SpriteCB_PokeBlock_Arc(struct Sprite *);
-static void SpriteCB_ThrowPokeBlock_Free(struct Sprite *);
+static void SpriteCB_SafariRock_LiftArm(struct Sprite *);
+static void SpriteCB_SafariRock_Arc(struct Sprite *);
+static void SpriteCB_ThrowSafariRock_Free(struct Sprite *);
 static void PokeBallOpenParticleAnimation(u8);
 static void GreatBallOpenParticleAnimation(u8);
 static void SafariBallOpenParticleAnimation(u8);
@@ -103,7 +103,7 @@ static void RepeatBallOpenParticleAnimation(u8);
 static void TimerBallOpenParticleAnimation(u8);
 static void PremierBallOpenParticleAnimation(u8);
 static void CB_CriticalCaptureThrownBallMovement(struct Sprite *sprite);
-static void SpriteCB_PokeBlock_Throw(struct Sprite *);
+static void SpriteCB_SafariRock_Throw(struct Sprite *);
 
 struct CaptureStar
 {
@@ -629,17 +629,6 @@ const u16 gBallOpenFadeColors[] =
     [BALL_ROGUE] = RGB(8, 8, 31),
 };
 
-const struct SpriteTemplate gPokeblockSpriteTemplate =
-{
-    .tileTag = ANIM_TAG_POKEBLOCK,
-    .paletteTag = ANIM_TAG_POKEBLOCK,
-    .oam = &gOamData_AffineOff_ObjNormal_16x16,
-    .anims = gDummySpriteAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_PokeBlock_Throw,
-};
-
 static const union AnimCmd sAnim_SafariRock[] =
 {
     ANIMCMD_FRAME(64, 1),
@@ -659,7 +648,7 @@ static const struct SpriteTemplate sSafariRockSpriteTemplate =
     .anims = sAnims_SafariRock,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_PokeBlock_Throw,
+    .callback = SpriteCB_SafariRock_Throw,
 };
 
 extern const struct SpriteTemplate gWishStarSpriteTemplate;
@@ -2676,29 +2665,12 @@ static void SpriteCB_ShinyStars_Diagonal(struct Sprite *sprite)
 #undef sPhase
 #undef sTimer
 
-void AnimTask_LoadPokeblockGfx(u8 taskId)
-{
-    u8 UNUSED paletteIndex;
-
-    LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[ANIM_TAG_POKEBLOCK - ANIM_SPRITES_START]);
-    LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[ANIM_TAG_POKEBLOCK - ANIM_SPRITES_START]);
-    paletteIndex = IndexOfSpritePaletteTag(ANIM_TAG_POKEBLOCK);
-    DestroyAnimVisualTask(taskId);
-}
-
-void AnimTask_FreePokeblockGfx(u8 taskId)
-{
-    FreeSpriteTilesByTag(ANIM_TAG_POKEBLOCK);
-    FreeSpritePaletteByTag(ANIM_TAG_POKEBLOCK);
-    DestroyAnimVisualTask(taskId);
-}
-
 #define sDuration data[0]
 #define sTargetX data[2]
 #define sTargetY data[4]
 #define sAmplitude data[5]
 
-static void SpriteCB_PokeBlock_Throw(struct Sprite *sprite)
+static void SpriteCB_SafariRock_Throw(struct Sprite *sprite)
 {
     InitSpritePosToAnimAttacker(sprite, FALSE);
     sprite->sDuration = 30;
@@ -2707,7 +2679,7 @@ static void SpriteCB_PokeBlock_Throw(struct Sprite *sprite)
     sprite->sAmplitude = -32;
     InitAnimArcTranslation(sprite);
     gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].callback = SpriteCB_TrainerThrowObject;
-    sprite->callback = SpriteCB_PokeBlock_LiftArm;
+    sprite->callback = SpriteCB_SafariRock_LiftArm;
 }
 
 #undef sDuration
@@ -2715,24 +2687,24 @@ static void SpriteCB_PokeBlock_Throw(struct Sprite *sprite)
 #undef sTargetY
 #undef sAmplitude
 
-static void SpriteCB_PokeBlock_LiftArm(struct Sprite *sprite)
+static void SpriteCB_SafariRock_LiftArm(struct Sprite *sprite)
 {
     if (gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].animCmdIndex == 1)
-        sprite->callback = SpriteCB_PokeBlock_Arc;
+        sprite->callback = SpriteCB_SafariRock_Arc;
 }
 
-static void SpriteCB_PokeBlock_Arc(struct Sprite *sprite)
+static void SpriteCB_SafariRock_Arc(struct Sprite *sprite)
 {
     if (TranslateAnimHorizontalArc(sprite))
     {
         sprite->data[0] = 0;
         sprite->invisible = TRUE;
-        sprite->callback = SpriteCB_ThrowPokeBlock_Free;
+        sprite->callback = SpriteCB_ThrowSafariRock_Free;
     }
 }
 
 // Destroy after end of player animation
-static void SpriteCB_ThrowPokeBlock_Free(struct Sprite *sprite)
+static void SpriteCB_ThrowSafariRock_Free(struct Sprite *sprite)
 {
     if (gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].animEnded)
     {

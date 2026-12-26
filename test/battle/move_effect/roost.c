@@ -65,7 +65,6 @@ SINGLE_BATTLE_TEST("Roost recovers 50% of the user's Max HP")
 {
     u16 hp;
 
-    KNOWN_FAILING; // All healing is currently rounded down
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { HP(1); MaxHP(99); }
         OPPONENT(SPECIES_WOBBUFFET);
@@ -75,10 +74,7 @@ SINGLE_BATTLE_TEST("Roost recovers 50% of the user's Max HP")
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ROOST, player);
         HP_BAR(player, captureHP: &hp);
     } THEN {
-        //if (B_UPDATED_MOVE_DATA >= GEN_5)
-            EXPECT(hp == 51); // Rounds up
-        //else
-        //    EXPECT(hp == 50); // Rounds down
+        EXPECT_EQ(hp, B_UPDATED_MOVE_DATA >= GEN_5 ? 51 : 50);
     }
 }
 
@@ -441,4 +437,18 @@ SINGLE_BATTLE_TEST("Roost does not suppress the ungrounded effect of Telekinesis
 // Tested in ORAS
 // Transform does not copy the Roost "status" either.
 // Probably better as a Transform test.
-TO_DO_BATTLE_TEST("Roost's suppression does not prevent others who are Transforming into the user from copying its Flying-type");
+
+SINGLE_BATTLE_TEST("Transform during Roost copies Flying without copying the suppression")
+{
+    GIVEN {
+        PLAYER(SPECIES_PIDGEY) { HP(1); Speed(90); }
+        OPPONENT(SPECIES_DITTO) { Speed(50); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_ROOST); MOVE(opponent, MOVE_TRANSFORM); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ROOST, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TRANSFORM, opponent);
+    } THEN {
+        EXPECT_EQ(opponent->type2, TYPE_FLYING);
+    }
+}

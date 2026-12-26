@@ -88,7 +88,6 @@
 #define MULTI_WIRELESS_NO_BERRY            77
 #define MULTI_WIRELESS_NO_RECORD           78
 #define MULTI_WIRELESS_ALL_SERVICES        79
-#define MULTI_WIRELESS_MINIGAME            80
 #define MULTI_LINK_LEADER                  81
 #define MULTI_LINK_HOST_JOIN               82
 #define MULTI_FRONTIER_ITEM_CHOOSE         83

@@ -281,10 +281,10 @@ void ResetTrainerHillResults(void)
 {
     s32 i;
 
-    gSaveBlock2Ptr->frontier.savedGame = 0;
-    gSaveBlock2Ptr->frontier.unk_EF9 = 0;
+    gSaveBlockPlayerPtr->frontier.savedGame = 0;
+    gSaveBlockPlayerPtr->frontier.unk_EF9 = 0;
     for (i = 0; i < NUM_TRAINER_HILL_MODES; i++)
-        SetTimerValue(&gSaveBlock1Ptr->trainerHillTimes[i], HILL_MAX_TIME);
+        SetTimerValue(&gSaveBlockWorldPtr->trainerHillTimes[i], HILL_MAX_TIME);
 }
 
 static u8 GetFloorId(void)
@@ -478,7 +478,7 @@ void PrintOnTrainerHillRecordsWindow(void)
     {
         AddTextPrinterParameterized3(0, FONT_NORMAL, 0, y, sRecordWinColors, TEXT_SKIP_DRAW, sModeStrings[i]);
         y += 15;
-        total = GetTimerValue(&gSaveBlock1Ptr->trainerHillTimes[i]);
+        total = GetTimerValue(&gSaveBlockWorldPtr->trainerHillTimes[i]);
         minutes = total / (60 * 60);
         total %= (60 * 60);
         ConvertIntToDecimalStringN(gStringVar1, minutes, STR_CONV_MODE_RIGHT_ALIGN, 2);
@@ -513,15 +513,15 @@ static void SetTimerValue(u32 *dst, u32 val)
 void LoadTrainerHillObjectEventTemplates(void)
 {
     u8 i, floorId;
-    struct ObjectEventTemplate *eventTemplates = gSaveBlock1Ptr->objectEventTemplates;
+    struct ObjectEventTemplate *eventTemplates = gSaveBlockWorldPtr->objectEventTemplates;
 
     if (!LoadTrainerHillFloorObjectEventScripts())
         return;
 
     SetUpDataStruct();
     for (i = 0; i < HILL_TRAINERS_PER_FLOOR; i++)
-        gSaveBlock2Ptr->frontier.trainerIds[i] = 0xFFFF;
-    CpuFill32(0, gSaveBlock1Ptr->objectEventTemplates, sizeof(gSaveBlock1Ptr->objectEventTemplates));
+        gSaveBlockPlayerPtr->frontier.trainerIds[i] = 0xFFFF;
+    CpuFill32(0, gSaveBlockWorldPtr->objectEventTemplates, sizeof(gSaveBlockWorldPtr->objectEventTemplates));
 
     floorId = GetFloorId();
     for (i = 0; i < HILL_TRAINERS_PER_FLOOR; i++)
@@ -537,7 +537,7 @@ void LoadTrainerHillObjectEventTemplates(void)
         eventTemplates[i].movementType = ((sHillData->floors[floorId].map.trainerDirections >> bits) & 0xF) + MOVEMENT_TYPE_FACE_UP;
         eventTemplates[i].trainerRange_berryTreeId = (sHillData->floors[floorId].map.trainerRanges >> bits) & 0xF;
         eventTemplates[i].script = NULL;
-        gSaveBlock2Ptr->frontier.trainerIds[i] = i + 1;
+        gSaveBlockPlayerPtr->frontier.trainerIds[i] = i + 1;
     }
 
     FreeDataStruct();
@@ -638,7 +638,7 @@ const struct WarpEvent* SetWarpDestinationTrainerHillFinalFloor(u8 warpEventId)
 
 u16 LocalIdToHillTrainerId(u8 localId)
 {
-    return gSaveBlock2Ptr->frontier.trainerIds[localId - 1];
+    return gSaveBlockPlayerPtr->frontier.trainerIds[localId - 1];
 }
 
 bool8 GetHillTrainerFlag(u8 objectEventId)
@@ -646,7 +646,7 @@ bool8 GetHillTrainerFlag(u8 objectEventId)
     u32 trainerIndexStart = GetFloorId() * HILL_TRAINERS_PER_FLOOR;
     u8 bitId = gObjectEvents[objectEventId].localId - 1 + trainerIndexStart;
 
-    return gSaveBlock2Ptr->frontier.trainerFlags & gBitTable[bitId];
+    return gSaveBlockPlayerPtr->frontier.trainerFlags & gBitTable[bitId];
 }
 
 void SetHillTrainerFlag(void)
@@ -656,9 +656,9 @@ void SetHillTrainerFlag(void)
 
     for (i = 0; i < HILL_TRAINERS_PER_FLOOR; i++)
     {
-        if (gSaveBlock2Ptr->frontier.trainerIds[i] == gTrainerBattleOpponent_A)
+        if (gSaveBlockPlayerPtr->frontier.trainerIds[i] == gTrainerBattleOpponent_A)
         {
-            gSaveBlock2Ptr->frontier.trainerFlags |= gBitTable[trainerIndexStart + i];
+            gSaveBlockPlayerPtr->frontier.trainerFlags |= gBitTable[trainerIndexStart + i];
             break;
         }
     }
@@ -667,9 +667,9 @@ void SetHillTrainerFlag(void)
     {
         for (i = 0; i < HILL_TRAINERS_PER_FLOOR; i++)
         {
-            if (gSaveBlock2Ptr->frontier.trainerIds[i] == gTrainerBattleOpponent_B)
+            if (gSaveBlockPlayerPtr->frontier.trainerIds[i] == gTrainerBattleOpponent_B)
             {
-                gSaveBlock2Ptr->frontier.trainerFlags |= gBitTable[trainerIndexStart + i];
+                gSaveBlockPlayerPtr->frontier.trainerFlags |= gBitTable[trainerIndexStart + i];
                 break;
             }
         }
@@ -774,7 +774,7 @@ u8 GetNumFloorsInTrainerHillChallenge(void)
 
 static void SetAllTrainerFlags(void)
 {
-    gSaveBlock2Ptr->frontier.trainerFlags = 0xFF;
+    gSaveBlockPlayerPtr->frontier.trainerFlags = 0xFF;
 }
 
 // Palette never loaded, OnTrainerHillEReaderChallengeFloor always FALSE
@@ -786,17 +786,17 @@ void TryLoadTrainerHillEReaderPalette(void)
 
 static void GetGameSaved(void)
 {
-    gSpecialVar_Result = gSaveBlock2Ptr->frontier.savedGame;
+    gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.savedGame;
 }
 
 static void SetGameSaved(void)
 {
-    gSaveBlock2Ptr->frontier.savedGame = TRUE;
+    gSaveBlockPlayerPtr->frontier.savedGame = TRUE;
 }
 
 static void ClearGameSaved(void)
 {
-    gSaveBlock2Ptr->frontier.savedGame = FALSE;
+    gSaveBlockPlayerPtr->frontier.savedGame = FALSE;
 }
 
 // Always FALSE

@@ -39,36 +39,6 @@ SafariZone_EventScript_OutOfBalls::
 	releaseall
 	goto SafariZone_EventScript_Exit
 
-EventScript_PokeBlockFeeder::
-	lockall
-	special GetPokeblockFeederInFront
-	goto_if_ne VAR_RESULT, 0xFFFF, SafariZone_EventScript_PokeblockPresent
-	msgbox SafariZone_Text_PlacePokeblockOnFeeder, MSGBOX_YESNO
-	goto_if_eq VAR_RESULT, YES, SafariZone_EventScript_ChoosePokeblock
-	releaseall
-	end
-
-SafariZone_EventScript_ChoosePokeblock::
-	fadescreen FADE_TO_BLACK
-	special OpenPokeblockCaseOnFeeder
-	waitstate
-	goto_if_ne VAR_RESULT, 0xFFFF, SafariZone_EventScript_PokeblockPlaced
-	end
-
-SafariZone_EventScript_PokeblockPlaced::
-	message SafariZone_Text_PokeblockWasPlaced
-	waitmessage
-	waitbuttonpress
-	releaseall
-	end
-
-SafariZone_EventScript_PokeblockPresent::
-	message SafariZone_Text_PokeblockStillHere
-	waitmessage
-	waitbuttonpress
-	releaseall
-	end
-
 SafariZone_Text_WouldYouLikeToExit:
 	.string "Would you like to exit the SAFARI\n"
 	.string "ZONE right now?$"
@@ -80,18 +50,6 @@ SafariZone_Text_TimesUp:
 SafariZone_Text_OutOfBalls:
 	.string "You've run out of SAFARI BALLS.\n"
 	.string "Your SAFARI Game is over.$"
-
-SafariZone_Text_PlacePokeblockOnFeeder:
-	.string "Would you like to place a {POKEBLOCK}\n"
-	.string "on the {POKEBLOCK} FEEDER?$"
-
-SafariZone_Text_PokeblockStillHere:
-	.string "The {STR_VAR_1} you left\n"
-	.string "before is still here.$"
-
-SafariZone_Text_PokeblockWasPlaced:
-	.string "The {STR_VAR_1} was placed\n"
-	.string "on the {POKEBLOCK} FEEDER.$"
 
 Route121_SafariZoneEntrance_Text_WelcomeToSafariZone:
 	.string "Welcome to the SAFARI ZONE!\p"
@@ -152,15 +110,6 @@ Route121_SafariZoneEntrance_Text_PleaseEnjoyYourself:
 Route121_SafariZoneEntrance_Text_PCIsFull:
 	.string "Excuse me!\n"
 	.string "Your PC BOX is full.$"
-
-Route121_SafariZoneEntrance_Text_YouNeedPokeblockCase:
-	.string "Excuse me!\n"
-	.string "You seem to be without a {POKEBLOCK} CASE.\p"
-	.string "Your SAFARI Game will be much more\n"
-	.string "fruitful if you use {POKEBLOCK}S.\p"
-	.string "Please come back with a {POKEBLOCK} CASE.\p"
-	.string "You may obtain a {POKEBLOCK} CASE from\n"
-	.string "the LILYCOVE CONTEST HALL.$"
 
 SafariZone_South_Text_StillHaveTimeExit:
 	.string "You still have time left. Would you like\n"

@@ -131,7 +131,6 @@ SINGLE_BATTLE_TEST("Parental Bond-converted moves only hit once on Lightning Rod
     }
 }
 
-TO_DO_BATTLE_TEST("Parental Bond tests");
 
 // Temporary TODO: Convert Bulbapedia description into tests.
 /*
@@ -158,3 +157,21 @@ The second strike now deals 25% of its usual damage (unless it is a set-damage m
 Parental Bond does not affect Z-Moves or Max Moves.
 */
 // TONS OF TESTS NEEDED. FOR NOW, THIS SINGLE TEST IS MADE TO MAKE SURE AN ISSUE WAS FIXED.
+
+SINGLE_BATTLE_TEST("An active Parental Bond innate adds one child hit to a single strike")
+{
+    bool32 active;
+    PARAMETRIZE { active = FALSE; }
+    PARAMETRIZE { active = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { if (active) Innate(ABILITY_PARENTAL_BOND); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        HP_BAR(opponent);
+        if (active)
+            HP_BAR(opponent);
+        NOT HP_BAR(opponent);
+    }
+}

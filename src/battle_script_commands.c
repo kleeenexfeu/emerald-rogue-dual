@@ -29,7 +29,6 @@
 #include "string_util.h"
 #include "pokemon_icon.h"
 #include "m4a.h"
-#include "mail.h"
 #include "event_data.h"
 #include "pokemon_storage_system.h"
 #include "task.h"
@@ -1072,43 +1071,39 @@ static const u16 sNaturePowerMoves[BATTLE_TERRAIN_COUNT] =
     [BATTLE_TERRAIN_ULTRA_SPACE]      = MOVE_PSYSHOCK,
 };
 
-#define _ 0
-
 static const struct PickupItem sPickupTable[] =
 {//   Item                      1+  11+  21+  31+  41+  51+  61+  71+  81+  91+   Levels
-    { ITEM_POTION,          {  35,   _,   _,   _,   _,   _,   _,   _,   _,   _, } },
-    { ITEM_TINY_MUSHROOM,   {  25,  10,   _,   _,   _,   _,   _,   _,   _,   _, } },
-    { ITEM_REPEL,           {   8,  30,   _,   _,   _,   _,   _,   _,   _,   _, } },
-    { ITEM_SUPER_POTION,    {   8,  10,  30,   _,   _,   _,   _,   _,   _,   _, } },
-    { ITEM_POKE_DOLL,       {   8,  10,   9,  30,   _,   _,   _,   _,   _,   _, } },
-    { ITEM_BIG_MUSHROOM,    {   3,  10,   9,   _,   _,   _,   _,   _,   _,   _, } },
-    { ITEM_SUPER_REPEL,     {   3,  10,   9,   9,  30,   _,   _,   _,   _,   _, } },
-    { ITEM_FULL_HEAL,       {   3,   3,   9,   8,   9,  30,   _,   _,   _,   _, } },
-    //{ ITEM_REVIVE,          {   3,   3,   3,   8,   8,   9,  30,   _,   _,   _, } },
-    { ITEM_HYPER_POTION,    {   3,   3,   3,   4,   8,   9,   8,  30,   _,   _, } },
-    { ITEM_ETHER,           {   1,   1,   3,   4,   4,   _,   _,   _,   _,   _, } },
-    { ITEM_MAX_REPEL,       {   _,   3,   3,   4,   4,   9,   8,   8,  30,   _, } },
-    { ITEM_MOON_STONE,      {   _,   3,   3,   4,   4,   4,   4,   5,   9,  10, } },
-    { ITEM_SUN_STONE,       {   _,   3,   3,   4,   4,   4,   4,   5,   9,  10, } },
-    //{ ITEM_RARE_CANDY,      {   _,   1,   1,   1,   1,   4,   4,   5,   4,   5, } },
-    { ITEM_NUGGET,          {   _,   _,   3,   4,   4,   4,   4,   5,   4,   5, } },
-    { ITEM_MAX_POTION,      {   _,   _,   3,   4,   4,   4,   8,   8,   9,  30, } },
-    { ITEM_MAX_ETHER,       {   _,   _,   1,   1,   4,   4,   4,   _,   _,   _, } },
-    { ITEM_PP_UP,           {   _,   _,   1,   1,   1,   4,   4,   5,   4,   5, } },
-    { ITEM_BIG_NUGGET,      {   _,   _,   1,   1,   1,   1,   4,   5,   4,   5, } },
-    { ITEM_DESTINY_KNOT,    {   _,   _,   1,   1,   1,   1,   1,   1,   1,   1, } },
-    { ITEM_LEFTOVERS,       {   _,   _,   1,   1,   1,   1,   1,   1,   1,   1, } },
-    { ITEM_MENTAL_HERB,     {   _,   _,   1,   1,   1,   1,   1,   1,   1,   1, } },
-    { ITEM_POWER_HERB,      {   _,   _,   1,   1,   1,   1,   1,   1,   1,   1, } },
-    { ITEM_WHITE_HERB,      {   _,   _,   1,   1,   1,   1,   1,   1,   1,   1, } },
-    { ITEM_BALM_MUSHROOM,   {   _,   _,   1,   4,   4,   4,   4,   5,   4,   5, } },
-    //{ ITEM_MAX_REVIVE,      {   _,   _,   _,   4,   4,   4,   4,   7,   9,   9, } },
-    { ITEM_ELIXIR,          {   _,   _,   _,   _,   1,   1,   4,   5,   4,   5, } },
-    { ITEM_MAX_ELIXIR,      {   _,   _,   _,   _,   _,   _,   1,   1,   4,   5, } },
-    //{ ITEM_BOTTLE_CAP,      {   _,   _,   _,   _,   _,   _,   _,   1,   1,   1, } },
+    { ITEM_POTION,          {  35,   0,   0,   0,   0,   0,   0,   0,   0,   0, } },
+    { ITEM_TINY_MUSHROOM,   {  25,  10,   0,   0,   0,   0,   0,   0,   0,   0, } },
+    { ITEM_REPEL,           {   8,  30,   0,   0,   0,   0,   0,   0,   0,   0, } },
+    { ITEM_SUPER_POTION,    {   8,  10,  30,   0,   0,   0,   0,   0,   0,   0, } },
+    { ITEM_POKE_DOLL,       {   8,  10,   9,  30,   0,   0,   0,   0,   0,   0, } },
+    { ITEM_BIG_MUSHROOM,    {   3,  10,   9,   0,   0,   0,   0,   0,   0,   0, } },
+    { ITEM_SUPER_REPEL,     {   3,  10,   9,   9,  30,   0,   0,   0,   0,   0, } },
+    { ITEM_FULL_HEAL,       {   3,   3,   9,   8,   9,  30,   0,   0,   0,   0, } },
+    //{ ITEM_REVIVE,          {   3,   3,   3,   8,   8,   9,  30,   0,   0,   0, } },
+    { ITEM_HYPER_POTION,    {   3,   3,   3,   4,   8,   9,   8,  30,   0,   0, } },
+    { ITEM_ETHER,           {   1,   1,   3,   4,   4,   0,   0,   0,   0,   0, } },
+    { ITEM_MAX_REPEL,       {   0,   3,   3,   4,   4,   9,   8,   8,  30,   0, } },
+    { ITEM_MOON_STONE,      {   0,   3,   3,   4,   4,   4,   4,   5,   9,  10, } },
+    { ITEM_SUN_STONE,       {   0,   3,   3,   4,   4,   4,   4,   5,   9,  10, } },
+    //{ ITEM_RARE_CANDY,      {   0,   1,   1,   1,   1,   4,   4,   5,   4,   5, } },
+    { ITEM_NUGGET,          {   0,   0,   3,   4,   4,   4,   4,   5,   4,   5, } },
+    { ITEM_MAX_POTION,      {   0,   0,   3,   4,   4,   4,   8,   8,   9,  30, } },
+    { ITEM_MAX_ETHER,       {   0,   0,   1,   1,   4,   4,   4,   0,   0,   0, } },
+    { ITEM_PP_UP,           {   0,   0,   1,   1,   1,   4,   4,   5,   4,   5, } },
+    { ITEM_BIG_NUGGET,      {   0,   0,   1,   1,   1,   1,   4,   5,   4,   5, } },
+    { ITEM_DESTINY_KNOT,    {   0,   0,   1,   1,   1,   1,   1,   1,   1,   1, } },
+    { ITEM_LEFTOVERS,       {   0,   0,   1,   1,   1,   1,   1,   1,   1,   1, } },
+    { ITEM_MENTAL_HERB,     {   0,   0,   1,   1,   1,   1,   1,   1,   1,   1, } },
+    { ITEM_POWER_HERB,      {   0,   0,   1,   1,   1,   1,   1,   1,   1,   1, } },
+    { ITEM_WHITE_HERB,      {   0,   0,   1,   1,   1,   1,   1,   1,   1,   1, } },
+    { ITEM_BALM_MUSHROOM,   {   0,   0,   1,   4,   4,   4,   4,   5,   4,   5, } },
+    //{ ITEM_MAX_REVIVE,      {   0,   0,   0,   4,   4,   4,   4,   7,   9,   9, } },
+    { ITEM_ELIXIR,          {   0,   0,   0,   0,   1,   1,   4,   5,   4,   5, } },
+    { ITEM_MAX_ELIXIR,      {   0,   0,   0,   0,   0,   0,   1,   1,   4,   5, } },
+    //{ ITEM_BOTTLE_CAP,      {   0,   0,   0,   0,   0,   0,   0,   1,   1,   1, } },
 };
-
-#undef _
 
 static const u8 sTerrainToType[BATTLE_TERRAIN_COUNT] =
 {
@@ -1704,7 +1699,11 @@ static void Cmd_attackcanceler(void)
     {
         if (IsMoveMakingContact(gCurrentMove, gBattlerAttacker))
             gProtectStructs[gBattlerAttacker].touchedProtectLike = TRUE;
-        CancelMultiTurnMoves(gBattlerAttacker);
+        // Protect on the final rampage turn must still allow fatigue.
+        // Earlier failures end the lock without confusing the attacker.
+        if (B_RAMPAGE_CANCELLING < GEN_5 || gBattleMoves[gCurrentMove].effect != EFFECT_RAMPAGE
+            || (gBattleMons[gBattlerAttacker].status2 & STATUS2_LOCK_CONFUSE) != STATUS2_LOCK_CONFUSE_TURN(1))
+            CancelMultiTurnMoves(gBattlerAttacker);
         gMoveResultFlags |= MOVE_RESULT_MISSED;
         gLastLandedMoves[gBattlerTarget] = 0;
         gLastHitByType[gBattlerTarget] = 0;
@@ -3734,7 +3733,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 if (mirrorArmorReflected && !affectsUser)
                     flags |= STAT_CHANGE_ALLOW_PTR;
 
-                if (ChangeStatBuffs(SET_STAT_BUFF_VALUE(1) | STAT_BUFF_NEGATIVE,
+                if (ChangeStatBuffs((s8)(SET_STAT_BUFF_VALUE(1) | STAT_BUFF_NEGATIVE),
                                     gBattleScripting.moveEffect - MOVE_EFFECT_ATK_MINUS_1 + 1,
                                     flags | STAT_CHANGE_UPDATE_MOVE_EFFECT, gBattlescriptCurrInstr + 1))
                 {
@@ -3781,7 +3780,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 flags = affectsUser;
                 if (mirrorArmorReflected && !affectsUser)
                     flags |= STAT_CHANGE_ALLOW_PTR;
-                if (ChangeStatBuffs(SET_STAT_BUFF_VALUE(2) | STAT_BUFF_NEGATIVE,
+                if (ChangeStatBuffs((s8)(SET_STAT_BUFF_VALUE(2) | STAT_BUFF_NEGATIVE),
                                     gBattleScripting.moveEffect - MOVE_EFFECT_ATK_MINUS_2 + 1,
                                     flags | STAT_CHANGE_UPDATE_MOVE_EFFECT, gBattlescriptCurrInstr + 1))
                 {
@@ -3808,7 +3807,10 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 break;
             case MOVE_EFFECT_STEAL_ITEM:
                 {
-                    if (!CanStealItem(gBattlerAttacker, gBattlerTarget, gBattleMons[gBattlerTarget].item))
+                    // A damaging hit pops the balloon in the target item
+                    // phase. Do not steal it before that phase runs.
+                    if (GetBattlerHoldEffect(gBattlerTarget, TRUE) == HOLD_EFFECT_AIR_BALLOON
+                        || !CanStealItem(gBattlerAttacker, gBattlerTarget, gBattleMons[gBattlerTarget].item))
                     {
                         gBattlescriptCurrInstr++;
                         break;
@@ -3820,8 +3822,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
                             (BATTLE_TYPE_EREADER_TRAINER
                             | BATTLE_TYPE_FRONTIER
                             | BATTLE_TYPE_LINK
-                            | BATTLE_TYPE_RECORDED_LINK
-                            | BATTLE_TYPE_SECRET_BASE)))
+                            | BATTLE_TYPE_RECORDED_LINK)))
                     {
                         gBattlescriptCurrInstr++;
                     }
@@ -3829,8 +3830,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
                             (BATTLE_TYPE_EREADER_TRAINER
                             | BATTLE_TYPE_FRONTIER
                             | BATTLE_TYPE_LINK
-                            | BATTLE_TYPE_RECORDED_LINK
-                            | BATTLE_TYPE_SECRET_BASE))
+                            | BATTLE_TYPE_RECORDED_LINK))
                         && (gWishFutureKnock.knockedOffMons[side] & gBitTable[gBattlerPartyIndexes[gBattlerAttacker]]))
                     {
                         gBattlescriptCurrInstr++;
@@ -3845,7 +3845,6 @@ void SetMoveEffect(bool32 primary, u32 certain)
                         RecordAbilityBattle(gBattlerTarget, gLastUsedAbility);
                     }
                     else if (gBattleMons[gBattlerAttacker].item != ITEM_NONE
-                        || gBattleMons[gBattlerTarget].item == ITEM_ENIGMA_BERRY_E_READER
                         || gBattleMons[gBattlerTarget].item == ITEM_NONE)
                     {
                         gBattlescriptCurrInstr++;
@@ -4004,6 +4003,16 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 }
                 break;
             case MOVE_EFFECT_BUG_BITE:
+                // A surviving Jaboca holder retaliates before Bug Bite or
+                // Pluck can eat the berry. Magic Guard prevents retaliation.
+                if (GetBattlerHoldEffect(gEffectBattler, TRUE) == HOLD_EFFECT_JABOCA_BERRY
+                    && IsBattlerAlive(gEffectBattler) && TARGET_TURN_DAMAGED
+                    && IS_MOVE_PHYSICAL(gCurrentMove)
+                    && !BattlerHasTrait(gBattlerAttacker, ABILITY_MAGIC_GUARD))
+                {
+                    gBattlescriptCurrInstr++;
+                    break;
+                }
                 if (ItemId_GetPocket(gBattleMons[gEffectBattler].item) == POCKET_BERRIES
                     && !HasTraitWithAbility(gEffectBattler, battlerAbility, ABILITY_STICKY_HOLD))
                 {
@@ -4515,10 +4524,7 @@ static u32 GetMonHoldEffect(struct Pokemon *mon)
     u32 holdEffect;
     u32 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
-    if (item == ITEM_ENIGMA_BERRY_E_READER)
-        holdEffect = gSaveBlock1Ptr->enigmaBerry.holdEffect;
-    else
-        holdEffect = ItemId_GetHoldEffect(item);
+    holdEffect = ItemId_GetHoldEffect(item);
 
     return holdEffect;
 }
@@ -6555,7 +6561,14 @@ static void Cmd_moveend(void)
             }
             gBattleScripting.moveendState++;
             break;
-        case MOVEEND_DANCER: // Special case because it's so annoying
+        case MOVEEND_DANCER:
+            // Re-enter this step after each Herb's animation. Pickpocket has
+            // already resolved, and a Dancer copy starts its own move end.
+            if (ItemBattleEffects(ITEMEFFECT_WHITE_HERB, 0, FALSE))
+            {
+                effect = TRUE;
+                break;
+            }
             if (gBattleMoves[gCurrentMove].danceMove)
             {
                 u8 battler, nextDancer = 0;
@@ -7907,7 +7920,7 @@ static void Cmd_getmoneyreward(void)
         money = GetTrainerMoneyToGive(gTrainerBattleOpponent_A);
         if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
             money += GetTrainerMoneyToGive(gTrainerBattleOpponent_B);
-        AddMoney(&gSaveBlock1Ptr->money, money);
+        AddMoney(&gSaveBlockWorldPtr->money, money);
     }
     else
     {
@@ -7927,7 +7940,7 @@ static void Cmd_getmoneyreward(void)
                 ++count;
         }
         money = sWhiteOutBadgeMoney[count] * sPartyLevel;
-        RemoveMoney(&gSaveBlock1Ptr->money, money);
+        RemoveMoney(&gSaveBlockWorldPtr->money, money);
     }
 
     PREPARE_WORD_NUMBER_BUFFER(gBattleTextBuff1, 5, money);
@@ -8257,7 +8270,12 @@ static void Cmd_removeitem(void)
     // Corroded items cannot be restored either.
     if (GetBattlerHoldEffect(battler, TRUE) != HOLD_EFFECT_AIR_BALLOON
         && gBattleMoves[gCurrentMove].effect != EFFECT_CORROSIVE_GAS)
-        gBattleStruct->usedHeldItems[gBattlerPartyIndexes[battler]][GetBattlerSide(battler)] = itemId; // Remember if switched out
+    {
+        u32 slot = gBattlerPartyIndexes[battler];
+        u32 side = GetBattlerSide(battler);
+        gBattleStruct->usedHeldItems[slot][side] = itemId;
+        gBattleStruct->pickupOrder[slot][side] = ++gBattleStruct->pickupSequence;
+    }
 
     gBattleMons[battler].item = ITEM_NONE;
     CheckSetUnburden(battler);
@@ -9009,7 +9027,9 @@ static void CourtChangeSwapSideStatuses(void)
     UPDATE_COURTCHANGED_BATTLER(auroraVeilBattlerId);
     UPDATE_COURTCHANGED_BATTLER(tailwindBattlerId);
     UPDATE_COURTCHANGED_BATTLER(luckyChantBattlerId);
-    UPDATE_COURTCHANGED_BATTLER(stickyWebBattlerId);
+    // This ID identifies the actual setter for Mirror Armor, not the side
+    // whose screen expired. Preserve its battler position across the swap.
+    SWAP(sideTimerPlayer->stickyWebBattlerId, sideTimerOpp->stickyWebBattlerId, temp);
 
     // Track which side originally set the Sticky Web
     SWAP(sideTimerPlayer->stickyWebBattlerSide, sideTimerOpp->stickyWebBattlerSide, temp);
@@ -11441,10 +11461,11 @@ static void Cmd_tryhealhalfhealth(void)
     if (cmd->battler == BS_ATTACKER)
         gBattlerTarget = gBattlerAttacker;
 
-    gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerTarget) / 2;
-    if (gBattleMoveDamage == 0)
-        gBattleMoveDamage = 1;
-    gBattleMoveDamage *= -1;
+    // Roost rounds half of an odd maximum up from Gen 5 onwards.
+    gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerTarget);
+    if (B_UPDATED_MOVE_DATA >= GEN_5 && gCurrentMove == MOVE_ROOST)
+        gBattleMoveDamage++;
+    gBattleMoveDamage = -max(1, gBattleMoveDamage / 2);
 
     if (gBattleMons[gBattlerTarget].hp == gBattleMons[gBattlerTarget].maxHP)
         gBattlescriptCurrInstr = failInstr;
@@ -12592,7 +12613,7 @@ static void Cmd_givepaydaymoney(void)
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK)) && gPaydayMoney != 0)
     {
         u32 bonusMoney = gPaydayMoney * gBattleStruct->moneyMultiplier;
-        AddMoney(&gSaveBlock1Ptr->money, bonusMoney);
+        AddMoney(&gSaveBlockWorldPtr->money, bonusMoney);
 
         PREPARE_HWORD_NUMBER_BUFFER(gBattleTextBuff1, 5, bonusMoney)
 
@@ -13617,9 +13638,7 @@ static void Cmd_healpartystatus(void)
 
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            u32 otId = GetMonData(&party[i], MON_DATA_OT_ID, NULL);
             u16 species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL);
-            u8 abilityNum = GetMonData(&party[i], MON_DATA_ABILITY_NUM, NULL);
 
             if (species != SPECIES_NONE && species != SPECIES_EGG)
             {
@@ -13632,7 +13651,7 @@ static void Cmd_healpartystatus(void)
                          && !(gAbsentBattlerFlags & gBitTable[battler]))
                     ability = GetBattlerAbility(battler);
                 else
-                    ability = GetAbilityBySpecies(species, abilityNum, otId);
+                    ability = GetMonAbility(&party[i]);
 
                 if (ability != ABILITY_SOUNDPROOF)
                     toHeal |= (1 << i);
@@ -14517,7 +14536,6 @@ static void Cmd_tryswapitems(void)
             && !(gBattleTypeFlags & (BATTLE_TYPE_LINK
                                   | BATTLE_TYPE_EREADER_TRAINER
                                   | BATTLE_TYPE_FRONTIER
-                                  | BATTLE_TYPE_SECRET_BASE
                                   | BATTLE_TYPE_RECORDED_LINK
                                   | (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE ? BATTLE_TYPE_TRAINER : 0)
                                   ))))
@@ -14533,7 +14551,6 @@ static void Cmd_tryswapitems(void)
         if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK
                              | BATTLE_TYPE_EREADER_TRAINER
                              | BATTLE_TYPE_FRONTIER
-                             | BATTLE_TYPE_SECRET_BASE
                              | BATTLE_TYPE_RECORDED_LINK))
             && (gWishFutureKnock.knockedOffMons[sideAttacker] & gBitTable[gBattlerPartyIndexes[gBattlerAttacker]]
                 || gWishFutureKnock.knockedOffMons[sideTarget] & gBitTable[gBattlerPartyIndexes[gBattlerTarget]]))
@@ -15184,7 +15201,7 @@ static void Cmd_pickup(void)
             if (lvlDivBy10 > 9)
                 lvlDivBy10 = 9;
 
-            ability = gSpeciesInfo[species].abilities[GetMonData(&gPlayerParty[i], MON_DATA_ABILITY_NUM, NULL)];
+            ability = GetMonAbility(&gPlayerParty[i]);
 
             if (ability == ABILITY_PICKUP
                 && species != SPECIES_NONE
@@ -15311,13 +15328,19 @@ bool32 DoesSubstituteBlockMove(u32 battlerAtk, u32 battlerDef, u32 move)
 
 bool32 DoesDisguiseBlockMove(u32 battler, u32 move)
 {
-    if (!(gBattleMons[battler].species == SPECIES_MIMIKYU_DISGUISED)
-        || gBattleMons[battler].status2 & STATUS2_TRANSFORMED
-        || (!gProtectStructs[battler].confusionSelfDmg && (IS_MOVE_STATUS(move) || gHitMarker & HITMARKER_PASSIVE_DAMAGE))
+    // The animation and HP write both come through here. Drain Punch keeps
+    // its damaging move ID while updating the user, even for Liquid Ooze.
+    // Respect the script marker for that second update and never block heals.
+    if (gBattleMons[battler].species != SPECIES_MIMIKYU_DISGUISED
+        || (gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+        || (gHitMarker & HITMARKER_IGNORE_DISGUISE)
+        || gBattleMoveDamage <= 0
         || !BattlerHasTrait(battler, ABILITY_DISGUISE))
         return FALSE;
-    else
-        return TRUE;
+
+    // This engine treats confusion self-hits as direct hits.
+    return gProtectStructs[battler].confusionSelfDmg
+        || (!IS_MOVE_STATUS(move) && !(gHitMarker & HITMARKER_PASSIVE_DAMAGE));
 }
 
 static void Cmd_jumpifsubstituteblocks(void)
@@ -15760,7 +15783,11 @@ static void Cmd_handleballthrow(void)
         if (gBattleResults.catchAttempts[gLastUsedItem - FIRST_BALL] < 255)
             gBattleResults.catchAttempts[gLastUsedItem - FIRST_BALL]++;
 
-        if (1) // mon caught
+        // The option only overrides the roll after all capture restrictions.
+        gBattleSpritesDataPtr->animationData->isCriticalCapture = FALSE;
+        gBattleSpritesDataPtr->animationData->criticalCaptureSuccess = FALSE;
+        if (gSaveBlockPlayerPtr->optionsAlwaysCatch || Rogue_UseSafariBattle()
+            || odds >= 255 || ballMultiplier == 12345 || gLastUsedItem == ITEM_MASTER_BALL)
         {
             BtlController_EmitBallThrowAnim(gBattlerAttacker, BUFFER_A, Rogue_UseSafariBattle() ? BALL_1_SHAKE : BALL_3_SHAKES_SUCCESS);
             MarkBattlerForControllerExec(gBattlerAttacker);
@@ -15786,9 +15813,6 @@ static void Cmd_handleballthrow(void)
             u8 shakes;
             u8 maxShakes;
 
-            gBattleSpritesDataPtr->animationData->isCriticalCapture = FALSE;
-            gBattleSpritesDataPtr->animationData->criticalCaptureSuccess = FALSE;
-
             if (CriticalCapture(odds))
             {
                 maxShakes = BALL_1_SHAKE;  // critical capture doesn't guarantee capture
@@ -15799,11 +15823,9 @@ static void Cmd_handleballthrow(void)
                 maxShakes = BALL_3_SHAKES_SUCCESS;
             }
 
-            if (gLastUsedItem == ITEM_MASTER_BALL)
-            {
-                shakes = maxShakes;
-            }
-            else
+            // Very low multipliers can round down to zero.
+            shakes = 0;
+            if (odds != 0)
             {
                 odds = Sqrt(Sqrt(16711680 / odds));
                 odds = 1048560 / odds;
@@ -16781,7 +16803,9 @@ void BS_ItemRestoreHP(void)
     u16 maxHP = GetMonData(&party[gBattleStruct->itemPartyIndex[gBattlerAttacker]], MON_DATA_MAX_HP, NULL);
     gBattleCommunication[MULTIUSE_STATE] = 0;
 
-    if (hp == maxHP)
+    // A Revive requires a fainted recipient. Ordinary healing must never
+    // act as a Revive if a queued target changed before item execution.
+    if (hp == maxHP || ((hp == 0) != (ItemId_GetBattleUsage(gLastUsedItem) == EFFECT_ITEM_REVIVE)))
     {
         gBattlescriptCurrInstr = cmd->alreadyMaxHpInstr;
     }
@@ -17506,6 +17530,15 @@ void BS_TryTriggerStatusForm(void)
 // Preserve the spread animation counters and unrelated flags such as Endure.
 // Kleen | Break the target's protection and the team's screens on a successful hit.
 // Clearing the side effects here also benefits allies attacking later in the turn.
+// Intimidate has no move-end pass when it triggers on a switch. Wait
+// until both targets and their Defiant/Competitive reactions have finished.
+void BS_TryWhiteHerbs(void)
+{
+    NATIVE_ARGS();
+    if (!ItemBattleEffects(ITEMEFFECT_WHITE_HERB, 0, FALSE))
+        gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 void BS_AbsoluteZeroBreak(void)
 {
     NATIVE_ARGS();

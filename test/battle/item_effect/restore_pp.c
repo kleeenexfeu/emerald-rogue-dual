@@ -65,4 +65,15 @@ SINGLE_BATTLE_TEST("Max Elixir restores the PP of all of a battler's moves fully
     }
 }
 
-TO_DO_BATTLE_TEST("Ether won't work if the selected move has all its PP")
+SINGLE_BATTLE_TEST("Ether on a full move cannot overflow or heal a different move")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { MovesWithPP({MOVE_TACKLE, 35}, {MOVE_CONFUSION, 0}); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { USE_ITEM(player, ITEM_ETHER, partyIndex: 0, move: MOVE_TACKLE); }
+    } THEN {
+        EXPECT_EQ(player->pp[0], gBattleMoves[MOVE_TACKLE].pp);
+        EXPECT_EQ(player->pp[1], 0);
+    }
+}

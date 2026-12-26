@@ -8,10 +8,10 @@ struct PulseBlendSettings
     u8 numColors;
     u8 delay;
     u8 numFadeCycles;
-    s8 maxBlendCoeff:4;
+    u8 maxBlendCoeff:4; // Palette blending accepts 0 through 15.
     s8 fadeType:2;
     s8 restorePaletteOnUnload:1;
-    s8 unk7_7:1;
+    u8 unk7_7:1;
 };
 
 struct PulseBlendPalette
@@ -20,7 +20,7 @@ struct PulseBlendPalette
     u8 blendCoeff:4;
     u8 fadeDirection:1;
     s8 unk1_5:1;
-    s8 available:1;
+    u8 available:1;
     u32 inUse:1;
     u8 delayCounter;
     u8 fadeCycleCounter;

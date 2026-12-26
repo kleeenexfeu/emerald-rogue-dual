@@ -23,6 +23,8 @@ void TestRunner_Battle_HandleTurnTimeout(void);
 
 void TestRunner_Battle_CheckBattleRecordActionType(u32 battlerId, u32 recordIndex, u32 actionType);
 
+struct Pokemon;
+u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat);
 u32 TestRunner_Battle_GetForcedAbility(u32 side, u32 partyIndex);
 
 void TestRunner_HandleAssertion(const char *fmt, ...);

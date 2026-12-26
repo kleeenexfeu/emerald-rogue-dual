@@ -692,6 +692,36 @@ bool32 MovesWithSplitUnusable(u32 attacker, u32 target, u32 split)
 }
 
 // To save computation time this function has 2 variants. One saves, sets and restores battlers, while the other doesn't.
+// A prediction runs outside the live turn order. Apply the same breakable
+// ability list locally, then restore both slots before scoring the next move.
+struct PredictedTraits
+{
+    u16 primary, innate, estimate;
+};
+
+static struct PredictedTraits PredictTargetTraits(u32 attacker, u32 target, u32 move)
+{
+    struct BattlePokemon *mon = &gBattleMons[target];
+    struct PredictedTraits saved = {mon->ability, mon->innate, AI_DATA->abilities[target]};
+    if (attacker != target && DoesBattlerIgnoreAbilityChecks(attacker, AI_DATA->abilities[attacker], move))
+    {
+        if (IsMoldBreakerAffected(saved.primary))
+            mon->ability = ABILITY_NONE;
+        if (IsMoldBreakerAffected(saved.innate))
+            mon->innate = ABILITY_NONE;
+        if (IsMoldBreakerAffected(saved.estimate))
+            AI_DATA->abilities[target] = ABILITY_NONE;
+    }
+    return saved;
+}
+
+static void RestoreTargetTraits(u32 target, struct PredictedTraits saved)
+{
+    gBattleMons[target].ability = saved.primary;
+    gBattleMons[target].innate = saved.innate;
+    AI_DATA->abilities[target] = saved.estimate;
+}
+
 s32 AI_CalcDamageSaveBattlers(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectiveness, bool32 considerZPower)
 {
     SaveBattlerData(battlerAtk);
@@ -716,8 +746,11 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     bool32 toggledTera = FALSE;
     struct AiLogicData *aiData = AI_DATA;
 
+    struct PredictedTraits savedTraits;
+    u32 savedType = gBattleStruct->dynamicMoveType;
     SetBattlerData(battlerAtk);
     SetBattlerData(battlerDef);
+    savedTraits = PredictTargetTraits(battlerAtk, battlerDef, move);
 
     // Temporarily enable Z-Moves for damage calcs
     if (considerZPower && IsViableZMove(battlerAtk, move))
@@ -850,6 +883,8 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
         dmg = 0;
     }
 
+    RestoreTargetTraits(battlerDef, savedTraits);
+    gBattleStruct->dynamicMoveType = savedType;
     RestoreBattlerData(battlerAtk);
     RestoreBattlerData(battlerDef);
 
@@ -1095,14 +1130,19 @@ uq4_12_t AI_GetTypeEffectiveness(u32 move, u32 battlerAtk, u32 battlerDef)
     SaveBattlerData(battlerAtk);
     SaveBattlerData(battlerDef);
 
+    struct PredictedTraits savedTraits;
+    u32 savedType = gBattleStruct->dynamicMoveType;
     SetBattlerData(battlerAtk);
     SetBattlerData(battlerDef);
+    savedTraits = PredictTargetTraits(battlerAtk, battlerDef, move);
 
     gBattleStruct->dynamicMoveType = 0;
     SetTypeBeforeUsingMove(move, battlerAtk);
     GET_MOVE_TYPE(move, moveType);
     typeEffectiveness = CalcTypeEffectivenessMultiplier(move, moveType, battlerAtk, battlerDef, AI_DATA->abilities[battlerDef], FALSE);
 
+    RestoreTargetTraits(battlerDef, savedTraits);
+    gBattleStruct->dynamicMoveType = savedType;
     RestoreBattlerData(battlerAtk);
     RestoreBattlerData(battlerDef);
 
@@ -1155,9 +1195,10 @@ u32 AI_WhoStrikesFirst(u32 battlerAI, u32 battler2, u32 moveConsidered)
     prioAI = GetMovePriority(battlerAI, moveConsidered);
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
+        if (battler2Moves[i] == MOVE_NONE || battler2Moves[i] == MOVE_UNAVAILABLE)
+            continue;
         prioBattler2 = GetMovePriority(battler2, battler2Moves[i]);
-        if (battler2Moves[i] == MOVE_NONE || battler2Moves[i] == MOVE_UNAVAILABLE
-            || (prioBattler2 > prioAI && !CanIndexMoveFaintTarget(battler2, battlerAI, i , 2)))
+        if (prioBattler2 > prioAI && !CanIndexMoveFaintTarget(battler2, battlerAI, i, 2))
             continue;
 
         if (prioAI > prioBattler2)
@@ -1380,12 +1421,13 @@ bool32 AI_IsBattlerGrounded(u32 battlerId)
         return TRUE;
 }
 
-bool32 DoesBattlerIgnoreAbilityChecks(u32 atkAbility, u32 move)
+bool32 DoesBattlerIgnoreAbilityChecks(u32 battlerAtk, u32 atkAbility, u32 move)
 {
     if (AI_THINKING_STRUCT->aiFlags & AI_FLAG_NEGATE_UNAWARE)
         return FALSE;   // AI handicap flag: doesn't understand ability suppression concept
 
-    if (IsMoldBreakerTypeAbility(atkAbility) || gBattleMoves[move].ignoresTargetAbility)
+    if (IsMoldBreakerTypeAbility(atkAbility) || IsMoldBreakerTypeAbility(GetBattlerInnate(battlerAtk))
+        || gBattleMoves[move].ignoresTargetAbility)
         return TRUE;
 
     return FALSE;
@@ -1479,15 +1521,15 @@ bool32 IsHazardMoveEffect(u32 moveEffect)
     }
 }
 
-bool32 IsMoveRedirectionPrevented(u32 move, u32 atkAbility)
+bool32 IsMoveRedirectionPrevented(u32 battlerAtk, u32 move, u32 atkAbility)
 {
     if (AI_THINKING_STRUCT->aiFlags & AI_FLAG_NEGATE_UNAWARE)
         return FALSE;
 
-    if (move == MOVE_SKY_DROP
-      || move == MOVE_SNIPE_SHOT
-      || atkAbility == ABILITY_PROPELLER_TAIL
-      || atkAbility == ABILITY_STALWART)
+    if (move == MOVE_SKY_DROP || move == MOVE_SNIPE_SHOT
+      || (AI_GetBattlerMoveTargetType(battlerAtk, move) & (MOVE_TARGET_BOTH | MOVE_TARGET_FOES_AND_ALLY))
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_PROPELLER_TAIL)
+      || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_STALWART))
         return TRUE;
     return FALSE;
 }
@@ -1515,13 +1557,16 @@ bool32 IsSemiInvulnerable(u32 battlerDef, u32 move)
 bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
 {
     u32 weather;
+    if (move == MOVE_ABSOLUTE_ZERO)
+        return TRUE;
     if (IsSemiInvulnerable(battlerDef, move))
         return FALSE;
 
-    //TODO - anticipate protect move?
+    if (gBattleMoves[move].accuracy == 0)
+        return TRUE;
 
     // always hits
-    if (gStatuses3[battlerDef] & STATUS3_ALWAYS_HITS || gDisableStructs[battlerDef].battlerWithSureHit == battlerAtk)
+    if ((gStatuses3[battlerDef] & STATUS3_ALWAYS_HITS) && gDisableStructs[battlerDef].battlerWithSureHit == battlerAtk)
         return TRUE;
 
     if (HasTraitWithAbility(battlerDef, AI_DATA->abilities[battlerDef], ABILITY_NO_GUARD) || HasTraitWithAbility(battlerAtk, AI_DATA->abilities[battlerAtk], ABILITY_NO_GUARD))
@@ -1546,12 +1591,13 @@ bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
       && (gBattleMoves[move].effect == EFFECT_THUNDER || gBattleMoves[move].effect == EFFECT_HURRICANE))
         return FALSE;
 
-    // increased accuracy but don't always hit
-    if ((((weather & B_WEATHER_RAIN) && (gBattleMoves[move].effect == EFFECT_THUNDER || gBattleMoves[move].effect == EFFECT_HURRICANE))
+    // Weather, Vital Throw and the Minimize bonus can skip the roll.
+    if ((((weather & B_WEATHER_RAIN) && AI_DATA->holdEffects[battlerDef] != HOLD_EFFECT_UTILITY_UMBRELLA
+            && (gBattleMoves[move].effect == EFFECT_THUNDER || gBattleMoves[move].effect == EFFECT_HURRICANE
+                || move == MOVE_BLEAKWIND_STORM || move == MOVE_WILDBOLT_STORM || move == MOVE_SANDSEAR_STORM))
             || (((weather & (B_WEATHER_HAIL | B_WEATHER_SNOW)) && move == MOVE_BLIZZARD)))
         || (gBattleMoves[move].effect == EFFECT_VITAL_THROW)
-        || (B_MINIMIZE_DMG_ACC >= GEN_6 && (gStatuses3[battlerDef] & STATUS3_MINIMIZED) && gBattleMoves[move].minimizeDoubleDamage)
-        || (gBattleMoves[move].accuracy == 0))
+        || (B_MINIMIZE_DMG_ACC >= GEN_6 && (gStatuses3[battlerDef] & STATUS3_MINIMIZED) && gBattleMoves[move].minimizeDoubleDamage))
     {
         return TRUE;
     }
@@ -1570,7 +1616,7 @@ bool32 ShouldTryOHKO(u32 battlerAtk, u32 battlerDef, u32 atkAbility, u32 defAbil
     else if (holdEffect == HOLD_EFFECT_FOCUS_SASH && AtMaxHp(battlerDef))
         return FALSE;
 
-    if (!DoesBattlerIgnoreAbilityChecks(atkAbility, move) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_STURDY))
+    if (!DoesBattlerIgnoreAbilityChecks(battlerAtk, atkAbility, move) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_STURDY))
         return FALSE;
 
     if ((((gStatuses3[battlerDef] & STATUS3_ALWAYS_HITS)
@@ -2560,11 +2606,10 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
     struct Pokemon *mon = GetPartyBattlerPartyData(currBattler, switchBattler);
     u32 ability = GetMonAbility(mon);   // we know our own party data
     u32 holdEffect;
-    u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u32 flags = gSideStatuses[GetBattlerSide(currBattler)] & (SIDE_STATUS_SPIKES | SIDE_STATUS_STEALTH_ROCK | SIDE_STATUS_STICKY_WEB | SIDE_STATUS_TOXIC_SPIKES);
     s32 hazardDamage = 0;
-    u32 type1 = gSpeciesInfo[species].types[0];
-    u32 type2 = gSpeciesInfo[species].types[1];
+    u32 type1 = GetMonData(mon, MON_DATA_TYPE1, NULL);
+    u32 type2 = GetMonData(mon, MON_DATA_TYPE2, NULL);
     u32 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
 
     if (flags == 0)
@@ -2783,7 +2828,6 @@ bool32 CanKnockOffItem(u32 battler, u32 item)
       | BATTLE_TYPE_FRONTIER
       | BATTLE_TYPE_LINK
       | BATTLE_TYPE_RECORDED_LINK
-      | BATTLE_TYPE_SECRET_BASE
       | (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE ? BATTLE_TYPE_TRAINER : 0)
       )) && GetBattlerSide(battler) == B_SIDE_PLAYER)
         return FALSE;
@@ -3415,11 +3459,27 @@ s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, struct Battl
     s32 dmg;
     u8 effectiveness;
     struct BattlePokemon *savedBattleMons = AllocSaveBattleMons();
-    if(isPartyMonAttacker)
-        gBattleMons[battlerAtk] = switchinCandidate;
-    else
-        gBattleMons[battlerDef] = switchinCandidate;
+    u32 slot = isPartyMonAttacker ? battlerAtk : battlerDef;
+    u32 ability = AI_DATA->abilities[slot], effect = AI_DATA->holdEffects[slot];
+    u32 param = AI_DATA->holdEffectParams[slot];
+    bool32 dynamax = AI_DATA->shouldDynamax[slot], tera = AI_DATA->shouldTerastal[slot];
+
+    // Damage reads both gBattleMons and cached AI data. Replace and restore
+    // both so one candidate cannot change the next candidate's score.
+    gBattleMons[slot] = switchinCandidate;
+    AI_DATA->abilities[slot] = switchinCandidate.ability;
+    AI_DATA->holdEffects[slot] = GetBattlerHoldEffect(slot, TRUE);
+    AI_DATA->holdEffectParams[slot] = GetBattlerHoldEffectParam(slot);
+    AI_DATA->shouldDynamax[slot] = FALSE;
+    AI_DATA->shouldTerastal[slot] = FALSE;
+    SaveBattlerData(battlerAtk);
+    SaveBattlerData(battlerDef);
     dmg = AI_CalcDamage(move, battlerAtk, battlerDef, &effectiveness, FALSE, AI_GetWeather(AI_DATA));
+    AI_DATA->abilities[slot] = ability;
+    AI_DATA->holdEffects[slot] = effect;
+    AI_DATA->holdEffectParams[slot] = param;
+    AI_DATA->shouldDynamax[slot] = dynamax;
+    AI_DATA->shouldTerastal[slot] = tera;
     FreeRestoreBattleMons(savedBattleMons);
     return dmg;
 }

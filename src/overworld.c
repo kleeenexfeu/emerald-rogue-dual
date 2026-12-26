@@ -47,7 +47,6 @@
 #include "save_location.h"
 #include "script.h"
 #include "script_pokemon_util.h"
-#include "secret_base.h"
 #include "sound.h"
 #include "start_menu.h"
 #include "task.h"
@@ -55,7 +54,6 @@
 #include "time_events.h"
 #include "trainer_hill.h"
 #include "trainer_pokemon_sprites.h"
-#include "tv.h"
 #include "scanline_effect.h"
 #include "wild_encounter.h"
 #include "vs_seeker.h"
@@ -160,7 +158,6 @@ static void RunTerminateLinkScript(void);
 static u32 GetLinkSendQueueLength(void);
 static void ZeroLinkPlayerObjectEvent(struct LinkPlayerObjectEvent *);
 static const u8 *TryInteractWithPlayer(struct CableClubPlayer *);
-static u16 GetDirectionForEventScript(const u8 *);
 static void InitLinkPlayerQueueScript(void);
 static void InitLinkRoomStartMenuScript(void);
 static void RunInteractLocalPlayerScript(const u8 *);
@@ -375,7 +372,7 @@ void DoWhiteOut(void)
 {
     RunScriptImmediately(EventScript_WhiteOut);
     if (B_WHITEOUT_MONEY == GEN_3)
-        SetMoney(&gSaveBlock1Ptr->money, GetMoney(&gSaveBlock1Ptr->money) / 2);
+        SetMoney(&gSaveBlockWorldPtr->money, GetMoney(&gSaveBlockWorldPtr->money) / 2);
     HealPlayerParty();
     Overworld_ResetStateAfterWhiteOut();
 
@@ -511,13 +508,13 @@ u32 GetGameStat(u8 index)
     if (index >= NUM_USED_GAME_STATS)
         return 0;
 
-    return gSaveBlock1Ptr->gameStats[index] ^ gSaveBlock2Ptr->encryptionKey;
+    return gSaveBlockWorldPtr->gameStats[index] ^ gSaveBlockPlayerPtr->encryptionKey;
 }
 
 void SetGameStat(u8 index, u32 value)
 {
     if (index < NUM_USED_GAME_STATS)
-        gSaveBlock1Ptr->gameStats[index] = value ^ gSaveBlock2Ptr->encryptionKey;
+        gSaveBlockWorldPtr->gameStats[index] = value ^ gSaveBlockPlayerPtr->encryptionKey;
 }
 
 void ApplyNewEncryptionKeyToGameStats(u32 newKey)
@@ -525,7 +522,7 @@ void ApplyNewEncryptionKeyToGameStats(u32 newKey)
     u8 i;
 
     for (i = 0; i < NUM_GAME_STATS; i++)
-        ApplyNewEncryptionKeyToWord(&gSaveBlock1Ptr->gameStats[i], newKey);
+        ApplyNewEncryptionKeyToWord(&gSaveBlockWorldPtr->gameStats[i], newKey);
 }
 
 void LoadObjEventTemplatesFromHeader(void)
@@ -533,22 +530,22 @@ void LoadObjEventTemplatesFromHeader(void)
     u8 objectCount = gMapHeader.events->objectEventCount;
 
     // Clear map object templates
-    CpuFill32(0, gSaveBlock1Ptr->objectEventTemplates, sizeof(gSaveBlock1Ptr->objectEventTemplates));
+    CpuFill32(0, gSaveBlockWorldPtr->objectEventTemplates, sizeof(gSaveBlockWorldPtr->objectEventTemplates));
 
     // Copy map header events to save block
     CpuCopy32(gMapHeader.events->objectEvents,
-              gSaveBlock1Ptr->objectEventTemplates,
+              gSaveBlockWorldPtr->objectEventTemplates,
               gMapHeader.events->objectEventCount * sizeof(struct ObjectEventTemplate));
     
-    Rogue_ModifyObjectEvents(&gMapHeader, FALSE, gSaveBlock1Ptr->objectEventTemplates, &objectCount, ARRAY_COUNT(gSaveBlock1Ptr->objectEventTemplates));
-    gSaveBlock1Ptr->objectEventTemplatesCount = objectCount;
+    Rogue_ModifyObjectEvents(&gMapHeader, FALSE, gSaveBlockWorldPtr->objectEventTemplates, &objectCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));
+    gSaveBlockWorldPtr->objectEventTemplatesCount = objectCount;
 }
 
 void LoadSaveblockObjEventScripts(void)
 {
     const struct ObjectEventTemplate *mapHeaderObjTemplates = gMapHeader.events->objectEvents;
-    struct ObjectEventTemplate *savObjTemplates = gSaveBlock1Ptr->objectEventTemplates;
-    u8 objectCount = gSaveBlock1Ptr->objectEventTemplatesCount;
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlockWorldPtr->objectEventTemplates;
+    u8 objectCount = gSaveBlockWorldPtr->objectEventTemplatesCount;
     s32 i, j, k;
 
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
@@ -566,14 +563,14 @@ void LoadSaveblockObjEventScripts(void)
         }
     }
 
-    Rogue_ModifyObjectEvents(&gMapHeader, TRUE, savObjTemplates, &objectCount, ARRAY_COUNT(gSaveBlock1Ptr->objectEventTemplates));
-    gSaveBlock1Ptr->objectEventTemplatesCount = objectCount;
+    Rogue_ModifyObjectEvents(&gMapHeader, TRUE, savObjTemplates, &objectCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));
+    gSaveBlockWorldPtr->objectEventTemplatesCount = objectCount;
 }
 
 void SetObjEventTemplateCoords(u8 localId, s16 x, s16 y)
 {
     s32 i;
-    struct ObjectEventTemplate *savObjTemplates = gSaveBlock1Ptr->objectEventTemplates;
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlockWorldPtr->objectEventTemplates;
 
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
@@ -591,7 +588,7 @@ void SetObjEventTemplateMovementType(u8 localId, u8 movementType)
 {
     s32 i;
 
-    struct ObjectEventTemplate *savObjTemplates = gSaveBlock1Ptr->objectEventTemplates;
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlockWorldPtr->objectEventTemplates;
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
         struct ObjectEventTemplate *objectEventTemplate = &savObjTemplates[i];
@@ -619,8 +616,8 @@ const struct MapLayout *GetMapLayout(u16 mapLayoutId)
 
 void ApplyCurrentWarp(void)
 {
-    gLastUsedWarp = gSaveBlock1Ptr->location;
-    gSaveBlock1Ptr->location = sWarpDestination;
+    gLastUsedWarp = gSaveBlockWorldPtr->location;
+    gSaveBlockWorldPtr->location = sWarpDestination;
     sFixedDiveWarp = sDummyWarpData;
     sFixedHoleWarp = sDummyWarpData;
 }
@@ -671,8 +668,8 @@ struct MapHeader const *const GetDestinationWarpMapHeader(void)
 static void LoadCurrentMapData(void)
 {
     sLastMapSectionId = gMapHeader.regionMapSectionId;
-    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
-    gSaveBlock1Ptr->mapLayoutId = gMapHeader.mapLayoutId;
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
+    gSaveBlockWorldPtr->mapLayoutId = gMapHeader.mapLayoutId;
     gMapHeader.mapLayout = GetMapLayout(gMapHeader.mapLayoutId);
 
     Rogue_ModifyMapHeader(&gMapHeader);
@@ -680,7 +677,7 @@ static void LoadCurrentMapData(void)
 
 static void LoadSaveblockMapHeader(void)
 {
-    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
     gMapHeader.mapLayout = GetMapLayout(gMapHeader.mapLayoutId);
 
     Rogue_ModifyMapHeader(&gMapHeader);
@@ -688,24 +685,24 @@ static void LoadSaveblockMapHeader(void)
 
 static void SetPlayerCoordsFromWarp(void)
 {
-    if (gSaveBlock1Ptr->location.warpId >= 0 && gSaveBlock1Ptr->location.warpId < gMapHeader.events->warpCount)
+    if (gSaveBlockWorldPtr->location.warpId >= 0 && gSaveBlockWorldPtr->location.warpId < gMapHeader.events->warpCount)
     {
         // warpId is a valid warp for this map, use the coords of that warp.
-        gSaveBlock1Ptr->pos.x = gMapHeader.events->warps[gSaveBlock1Ptr->location.warpId].x;
-        gSaveBlock1Ptr->pos.y = gMapHeader.events->warps[gSaveBlock1Ptr->location.warpId].y;
+        gSaveBlockWorldPtr->pos.x = gMapHeader.events->warps[gSaveBlockWorldPtr->location.warpId].x;
+        gSaveBlockWorldPtr->pos.y = gMapHeader.events->warps[gSaveBlockWorldPtr->location.warpId].y;
     }
-    else if (gSaveBlock1Ptr->location.x >= 0 && gSaveBlock1Ptr->location.y >= 0)
+    else if (gSaveBlockWorldPtr->location.x >= 0 && gSaveBlockWorldPtr->location.y >= 0)
     {
         // Invalid warpId given. The given coords are valid, use those instead.
         // WARP_ID_NONE is used to reach this intentionally.
-        gSaveBlock1Ptr->pos.x = gSaveBlock1Ptr->location.x;
-        gSaveBlock1Ptr->pos.y = gSaveBlock1Ptr->location.y;
+        gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->location.x;
+        gSaveBlockWorldPtr->pos.y = gSaveBlockWorldPtr->location.y;
     }
     else
     {
         // Invalid warpId and coords given. Put player in center of map.
-        gSaveBlock1Ptr->pos.x = gMapHeader.mapLayout->width / 2;
-        gSaveBlock1Ptr->pos.y = gMapHeader.mapLayout->height / 2;
+        gSaveBlockWorldPtr->pos.x = gMapHeader.mapLayout->width / 2;
+        gSaveBlockWorldPtr->pos.y = gMapHeader.mapLayout->height / 2;
     }
 }
 
@@ -731,17 +728,17 @@ void SetWarpDestinationToMapWarp(s8 mapGroup, s8 mapNum, s8 warpId)
 
 void SetDynamicWarp(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId)
 {
-    SetWarpData(&gSaveBlock1Ptr->dynamicWarp, mapGroup, mapNum, warpId, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y);
+    SetWarpData(&gSaveBlockWorldPtr->dynamicWarp, mapGroup, mapNum, warpId, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y);
 }
 
 void SetDynamicWarpWithCoords(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gSaveBlock1Ptr->dynamicWarp, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&gSaveBlockWorldPtr->dynamicWarp, mapGroup, mapNum, warpId, x, y);
 }
 
 void SetWarpDestinationToDynamicWarp(u8 unusedWarpId)
 {
-    sWarpDestination = gSaveBlock1Ptr->dynamicWarp;
+    sWarpDestination = gSaveBlockWorldPtr->dynamicWarp;
 }
 
 void SetWarpDestinationToHealLocation(u8 healLocationId)
@@ -753,7 +750,7 @@ void SetWarpDestinationToHealLocation(u8 healLocationId)
 
 void SetWarpDestinationToLastHealLocation(void)
 {
-    sWarpDestination = gSaveBlock1Ptr->lastHealLocation;
+    sWarpDestination = gSaveBlockWorldPtr->lastHealLocation;
 }
 
 void SetLastHealLocationWarp(u8 healLocationId)
@@ -766,12 +763,12 @@ void SetLastHealLocationWarp(u8 healLocationId)
     //
     //    // RogueNote: We want to apply an additional offset based on the player start location
     //    if (healLocation)
-    //        SetWarpData(&gSaveBlock1Ptr->lastHealLocation, healLocation->group, healLocation->map, WARP_ID_NONE, playerX - MAP_OFFSET, playerY - MAP_OFFSET);
+    //        SetWarpData(&gSaveBlockWorldPtr->lastHealLocation, healLocation->group, healLocation->map, WARP_ID_NONE, playerX - MAP_OFFSET, playerY - MAP_OFFSET);
     //}
     //else
     {
         if (healLocation)
-            SetWarpData(&gSaveBlock1Ptr->lastHealLocation, healLocation->group, healLocation->map, WARP_ID_NONE, healLocation->x, healLocation->y);
+            SetWarpData(&gSaveBlockWorldPtr->lastHealLocation, healLocation->group, healLocation->map, WARP_ID_NONE, healLocation->x, healLocation->y);
     }
 }
 
@@ -780,12 +777,12 @@ void UpdateEscapeWarp(s16 x, s16 y)
     //u8 currMapType = GetCurrentMapType();
     //u8 destMapType = GetMapTypeByGroupAndId(sWarpDestination.mapGroup, sWarpDestination.mapNum);
     //if (IsMapTypeOutdoors(currMapType) && IsMapTypeOutdoors(destMapType) != TRUE)
-    //    SetEscapeWarp(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, x - MAP_OFFSET, y - MAP_OFFSET + 1);
+    //    SetEscapeWarp(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum, WARP_ID_NONE, x - MAP_OFFSET, y - MAP_OFFSET + 1);
 }
 
 void SetEscapeWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gSaveBlock1Ptr->escapeWarp, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&gSaveBlockWorldPtr->escapeWarp, mapGroup, mapNum, warpId, x, y);
 }
 
 void SetWarpDestinationToEscapeWarp(void)
@@ -793,7 +790,7 @@ void SetWarpDestinationToEscapeWarp(void)
     // RogueNote: We're just going to jump to the next warp location
     Rogue_OnSetWarpData(&sWarpDestination);
 
-    //sWarpDestination = gSaveBlock1Ptr->escapeWarp;
+    //sWarpDestination = gSaveBlockWorldPtr->escapeWarp;
 }
 
 void SetFixedDiveWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
@@ -821,12 +818,12 @@ void SetWarpDestinationToFixedHoleWarp(s16 x, s16 y)
 
 static void SetWarpDestinationToContinueGameWarp(void)
 {
-    sWarpDestination = gSaveBlock1Ptr->continueGameWarp;
+    sWarpDestination = gSaveBlockWorldPtr->continueGameWarp;
 }
 
 void SetContinueGameWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gSaveBlock1Ptr->continueGameWarp, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&gSaveBlockWorldPtr->continueGameWarp, mapGroup, mapNum, warpId, x, y);
 }
 
 void SetContinueGameWarpToHealLocation(u8 healLocationId)
@@ -834,19 +831,19 @@ void SetContinueGameWarpToHealLocation(u8 healLocationId)
     //if(healLocationId == HEAL_LOCATION_ROGUE_HUB)
     //{
     //    // RogueNote: Just copy the heal location
-    //    SetWarpData(&gSaveBlock1Ptr->continueGameWarp, gSaveBlock1Ptr->lastHealLocation.mapGroup, gSaveBlock1Ptr->lastHealLocation.mapNum, gSaveBlock1Ptr->lastHealLocation.warpId, gSaveBlock1Ptr->lastHealLocation.x, gSaveBlock1Ptr->lastHealLocation.y);
+    //    SetWarpData(&gSaveBlockWorldPtr->continueGameWarp, gSaveBlockWorldPtr->lastHealLocation.mapGroup, gSaveBlockWorldPtr->lastHealLocation.mapNum, gSaveBlockWorldPtr->lastHealLocation.warpId, gSaveBlockWorldPtr->lastHealLocation.x, gSaveBlockWorldPtr->lastHealLocation.y);
     //}
     //else
     {
         const struct HealLocation *healLocation = GetHealLocation(healLocationId);
         if (healLocation)
-            SetWarpData(&gSaveBlock1Ptr->continueGameWarp, healLocation->group, healLocation->map, WARP_ID_NONE, healLocation->x, healLocation->y);
+            SetWarpData(&gSaveBlockWorldPtr->continueGameWarp, healLocation->group, healLocation->map, WARP_ID_NONE, healLocation->x, healLocation->y);
     }
 }
 
 void SetContinueGameWarpToDynamicWarp(int unused)
 {
-    gSaveBlock1Ptr->continueGameWarp = gSaveBlock1Ptr->dynamicWarp;
+    gSaveBlockWorldPtr->continueGameWarp = gSaveBlockWorldPtr->dynamicWarp;
 }
 
 const struct MapConnection *GetMapConnection(u8 dir)
@@ -917,8 +914,8 @@ void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum)
     RestartWildEncounterImmunitySteps();
     TryUpdateRandomTrainerRematches(mapGroup, mapNum);
 
-if (I_VS_SEEKER_CHARGING != 0)
-    MapResetTrainerRematches(mapGroup, mapNum);
+    if (I_VS_SEEKER_CHARGING != 0)
+        MapResetTrainerRematches(mapGroup, mapNum);
 
     DoTimeBasedEvents();
     SetSavedWeatherFromCurrMapHeader();
@@ -962,15 +959,14 @@ static void LoadMapFromWarp(bool32 a1)
     isOutdoors = IsMapTypeOutdoors(gMapHeader.mapType);
     isIndoors = IsMapTypeIndoors(gMapHeader.mapType);
 
-    CheckLeftFriendsSecretBase();
     TrySetMapSaveWarpStatus();
     ClearTempFieldEventData();
     ResetCyclingRoadChallengeData();
     RestartWildEncounterImmunitySteps();
-    TryUpdateRandomTrainerRematches(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+    TryUpdateRandomTrainerRematches(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
 
 if (I_VS_SEEKER_CHARGING != 0)
-     MapResetTrainerRematches(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+     MapResetTrainerRematches(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
 
     if (a1 != TRUE)
         DoTimeBasedEvents();
@@ -990,8 +986,6 @@ if (I_VS_SEEKER_CHARGING != 0)
 
     if (a1 != TRUE && isIndoors)
     {
-        UpdateTVScreensOnMap(gBackupMapLayout.width, gBackupMapLayout.height);
-        InitSecretBaseAppearance(TRUE);
     }
 }
 
@@ -1088,7 +1082,7 @@ static u8 GetAdjustedInitialDirection(struct InitialPlayerAvatarState *playerStr
 
 static u16 GetCenterScreenMetatileBehavior(void)
 {
-    return MapGridGetMetatileBehaviorAt(gSaveBlock1Ptr->pos.x + MAP_OFFSET, gSaveBlock1Ptr->pos.y + MAP_OFFSET);
+    return MapGridGetMetatileBehaviorAt(gSaveBlockWorldPtr->pos.x + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + MAP_OFFSET);
 }
 
 bool32 Overworld_IsBikingAllowed(void)
@@ -1106,28 +1100,28 @@ bool32 Overworld_IsBikingAllowed(void)
 void SetDefaultFlashLevel(void)
 {
     if (!gMapHeader.cave)
-        gSaveBlock1Ptr->flashLevel = 0;
+        gSaveBlockWorldPtr->flashLevel = 0;
     else if (FlagGet(FLAG_SYS_USE_FLASH))
-        gSaveBlock1Ptr->flashLevel = 1;
+        gSaveBlockWorldPtr->flashLevel = 1;
     else
-        gSaveBlock1Ptr->flashLevel = gMaxFlashLevel - 1;
+        gSaveBlockWorldPtr->flashLevel = gMaxFlashLevel - 1;
 }
 
 void SetFlashLevel(s32 flashLevel)
 {
     if (flashLevel < 0 || flashLevel > gMaxFlashLevel)
         flashLevel = 0;
-    gSaveBlock1Ptr->flashLevel = flashLevel;
+    gSaveBlockWorldPtr->flashLevel = flashLevel;
 }
 
 u8 GetFlashLevel(void)
 {
-    return gSaveBlock1Ptr->flashLevel;
+    return gSaveBlockWorldPtr->flashLevel;
 }
 
 void SetCurrentMapLayout(u16 mapLayoutId)
 {
-    gSaveBlock1Ptr->mapLayoutId = mapLayoutId;
+    gSaveBlockWorldPtr->mapLayoutId = mapLayoutId;
     gMapHeader.mapLayout = GetMapLayout(mapLayoutId);
 }
 
@@ -1180,14 +1174,14 @@ u16 GetCurrLocationDefaultMusic(void)
 {
     u16 music;
 
-    music = GetLocationMusic(&gSaveBlock1Ptr->location);
+    music = GetLocationMusic(&gSaveBlockWorldPtr->location);
     if (music != MUS_ROUTE118)
     {
         return music;
     }
     else
     {
-        if (gSaveBlock1Ptr->pos.x < 24)
+        if (gSaveBlockWorldPtr->pos.x < 24)
             return MUS_ROUTE110;
         else
             return MUS_ROUTE119;
@@ -1218,15 +1212,15 @@ void Overworld_PlaySpecialMapMusic(void)
 
     if (music != MUS_ABNORMAL_WEATHER && music != MUS_NONE)
     {
-        if (gSaveBlock1Ptr->savedMusic)
-            music = gSaveBlock1Ptr->savedMusic;
+        if (gSaveBlockWorldPtr->savedMusic)
+            music = gSaveBlockWorldPtr->savedMusic;
         else if (GetCurrentMapType() == MAP_TYPE_UNDERWATER)
             music = MUS_UNDERWATER;
         else if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING))
             music = MUS_SURF;
     }
 
-    if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROGUE_INTRO))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTRO))
     {
         // Use whatever the music we previously had on is
         // (We call a bunch of special screens and want the same music throughout)
@@ -1239,12 +1233,12 @@ void Overworld_PlaySpecialMapMusic(void)
 
 void Overworld_SetSavedMusic(u16 songNum)
 {
-    gSaveBlock1Ptr->savedMusic = songNum;
+    gSaveBlockWorldPtr->savedMusic = songNum;
 }
 
 void Overworld_ClearSavedMusic(void)
 {
-    gSaveBlock1Ptr->savedMusic = MUS_DUMMY;
+    gSaveBlockWorldPtr->savedMusic = MUS_DUMMY;
 }
 
 static void TransitionMapMusic(void)
@@ -1395,8 +1389,8 @@ void UpdateAmbientCry(s16 *state, u16 *delayCounter)
 
 static void ChooseAmbientCrySpecies(void)
 {
-    //if ((gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROUTE130)
-    // && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROUTE130))
+    //if ((gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROUTE130)
+    // && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROUTE130))
     // && !IsMirageIslandPresent())
     //{
     //    // Only play water pokemon cries on this route
@@ -1422,7 +1416,7 @@ u8 GetMapTypeByWarpData(struct WarpData *warp)
 
 u8 GetCurrentMapType(void)
 {
-    return GetMapTypeByWarpData(&gSaveBlock1Ptr->location);
+    return GetMapTypeByWarpData(&gSaveBlockWorldPtr->location);
 }
 
 u8 GetLastUsedWarpMapType(void)
@@ -1464,17 +1458,17 @@ bool8 IsMapTypeIndoors(u8 mapType)
 
 u8 GetSavedWarpRegionMapSectionId(void)
 {
-    return Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->dynamicWarp.mapGroup, gSaveBlock1Ptr->dynamicWarp.mapNum)->regionMapSectionId;
+    return Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->dynamicWarp.mapGroup, gSaveBlockWorldPtr->dynamicWarp.mapNum)->regionMapSectionId;
 }
 
 u8 GetCurrentRegionMapSectionId(void)
 {
-    return Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum)->regionMapSectionId;
+    return Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum)->regionMapSectionId;
 }
 
 u8 GetCurrentMapBattleScene(void)
 {
-    return Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum)->battleType;
+    return Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum)->battleType;
 }
 
 static void InitOverworldBgs(void)
@@ -1815,7 +1809,7 @@ void CB2_ReturnToFieldFadeFromBlack(void)
 
 static void FieldCB_FadeTryShowMapPopup(void)
 {
-    if (gMapHeader.showMapName == TRUE && SecretBaseMapPopupEnabled() == TRUE)
+    if (gMapHeader.showMapName == TRUE)
         ShowMapNamePopup();
     FieldCB_WarpExitFadeFromBlack();
 }
@@ -1857,12 +1851,10 @@ void CB2_ContinueSavedGame(void)
         ClearContinueGameWarpStatus();
         SetWarpDestinationToContinueGameWarp();
         WarpIntoMap();
-        TryPutTodaysRivalTrainerOnAir();
         SetMainCallback2(CB2_LoadMap);
     }
     else
     {
-        TryPutTodaysRivalTrainerOnAir();
         gFieldCallback = FieldCB_FadeTryShowMapPopup;
         SetMainCallback1(CB1_Overworld);
         CB2_ReturnToField();
@@ -2059,7 +2051,7 @@ static bool32 LoadMapInStepsLocal(u8 *state, bool32 a2)
         (*state)++;
         break;
     case 11:
-        if (gMapHeader.showMapName == TRUE && SecretBaseMapPopupEnabled() == TRUE)
+        if (gMapHeader.showMapName == TRUE)
             ShowMapNamePopup();
         (*state)++;
         break;
@@ -2188,7 +2180,7 @@ static void DoMapLoadLoop(u8 *state)
 static void ResetMirageTowerAndSaveBlockPtrs(void)
 {
     ClearMirageTowerPulseBlend();
-    MoveSaveBlocks_ResetHeap();
+    ResetHeapAndRefreshSavePointers();
 }
 
 static void ResetScreenForMapLoad(void)
@@ -2290,7 +2282,7 @@ static void InitObjectEventsLocal(void)
     ResetObjectEvents();
     GetCameraFocusCoords(&x, &y);
     player = GetInitialPlayerAvatarState();
-    InitPlayerAvatar(x, y, player->direction, gSaveBlock2Ptr->playerGender);
+    InitPlayerAvatar(x, y, player->direction, gSaveBlockPlayerPtr->playerGender);
     SetPlayerAvatarTransitionFlags(player->transitionFlags);
     ResetInitialPlayerAvatarState();
     TrySpawnObjectEvents(0, 0);
@@ -2450,7 +2442,7 @@ static void HandleLinkPlayerKeyInput(u32 playerId, u16 key, struct CableClubPlay
         script = TryGetTileEventScript(trainer);
         if (script)
         {
-            *forceFacing = GetDirectionForEventScript(script);
+            *forceFacing = FACING_NONE;
             sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
             if (trainer->isLocalPlayer)
             {
@@ -2894,22 +2886,6 @@ static const u8 *TryInteractWithPlayer(struct CableClubPlayer *player)
     }
 
     return GetInteractedLinkPlayerScript(&otherPlayerPos, player->metatileBehavior, player->facing);
-}
-
-// This returns which direction to force the player to look when one of
-// these event scripts runs.
-static u16 GetDirectionForEventScript(const u8 *script)
-{
-    if (script == EventScript_RecordCenter_Spot0)
-        return FACING_FORCED_RIGHT;
-    else if (script == EventScript_RecordCenter_Spot1)
-        return FACING_FORCED_LEFT;
-    else if (script == EventScript_RecordCenter_Spot2)
-        return FACING_FORCED_RIGHT;
-    else if (script == EventScript_RecordCenter_Spot3)
-        return FACING_FORCED_LEFT;
-    else
-        return FACING_NONE;
 }
 
 static void InitLinkPlayerQueueScript(void)

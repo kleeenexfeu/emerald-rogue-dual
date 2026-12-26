@@ -11,7 +11,6 @@
 #include "link.h"
 #include "string_util.h"
 #include "sound.h"
-#include "mail.h"
 #include "overworld.h"
 #include "decompress.h"
 #include "constants/songs.h"
@@ -251,7 +250,7 @@ bool8 AdjustQuantityAccordingToDPadInput(s16 *quantity, u16 max)
 
 u8 GetLRKeysPressed(void)
 {
-    if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
     {
         if (JOY_NEW(L_BUTTON))
             return MENU_L_PRESSED;
@@ -264,7 +263,7 @@ u8 GetLRKeysPressed(void)
 
 u8 GetLRKeysPressedAndHeld(void)
 {
-    if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
     {
         if (JOY_REPEAT(L_BUTTON))
             return MENU_L_PRESSED;
@@ -280,13 +279,6 @@ bool8 IsHoldingItemAllowed(u16 itemId)
     return TRUE;
 }
 
-bool8 IsWritingMailAllowed(u16 itemId)
-{
-    if ((IsOverworldLinkActive() == TRUE || InUnionRoom() == TRUE) && ItemIsMail(itemId) == TRUE)
-        return FALSE;
-    else
-        return TRUE;
-}
 
 bool8 MenuHelpers_IsLinkActive(void)
 {

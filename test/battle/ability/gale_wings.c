@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "battle_main.h"
 
 SINGLE_BATTLE_TEST("Gale Wings only grants priority at full HP")
 {
@@ -50,4 +51,19 @@ SINGLE_BATTLE_TEST("Gale Wings only grants priority to Flying-type moves")
     }
 }
 
-TO_DO_BATTLE_TEST("Gale Wings doesn't increase priority of Flying-type Hidden Power, Natural Gift, Judgment or Tera Blast");
+SINGLE_BATTLE_TEST("Gale Wings uses the original type before dynamic Flying conversion")
+{
+    GIVEN {
+        PLAYER(SPECIES_TALONFLAME) { Ability(ABILITY_GALE_WINGS); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {}
+    } THEN {
+        gBattleStruct->dynamicMoveType = TYPE_FLYING | F_DYNAMIC_TYPE_SET;
+        EXPECT_EQ(GetMovePriority(B_POSITION_PLAYER_LEFT, MOVE_AERIAL_ACE), 1);
+        EXPECT_EQ(GetMovePriority(B_POSITION_PLAYER_LEFT, MOVE_HIDDEN_POWER), 0);
+        EXPECT_EQ(GetMovePriority(B_POSITION_PLAYER_LEFT, MOVE_NATURAL_GIFT), 0);
+        EXPECT_EQ(GetMovePriority(B_POSITION_PLAYER_LEFT, MOVE_JUDGMENT), 0);
+        EXPECT_EQ(GetMovePriority(B_POSITION_PLAYER_LEFT, MOVE_TERA_BLAST), 0);
+    }
+}

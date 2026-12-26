@@ -5,9 +5,9 @@
 #include "berry.h"
 #include "load_save.h"
 #include "item.h"
-#include "malloc.h"
 #include "money.h"
 #include "play_time.h"
+#include "pokemon_storage_system.h"
 #include "random.h"
 
 #include "rogue_adventurepaths.h"
@@ -19,324 +19,94 @@
 #include "rogue_ridemon.h"
 #include "rogue_save.h"
 
-#define ROGUE_SAVE_BLOCK_CAPACITY   ((SECTOR_DATA_SIZE)*(SECTOR_ID_PKMN_STORAGE_END - SECTOR_ID_PKMN_STORAGE_START +1) \
-                                    - sizeof(struct __UseablePokemonStorage))
+// This is an in-place, versioned image. sizeof includes compiler padding,
+// every nested array and the complete hub map (including statueLevel).
+// There is no separate list of fields to update and no serialization buffer.
+STATIC_ASSERT(offsetof(struct SaveBlockRogue, header) == 0, RogueHeaderFirst);
+STATIC_ASSERT(sizeof(struct SaveBlockRogueHeader) <= SECTOR_DATA_SIZE, RogueHeaderFitsOneSector);
+STATIC_ASSERT(sizeof(struct SaveBlockRogue) + 1024 <= SAVE_ROGUE_BYTES, SaveBlockRogueGrowthMargin);
 
-                                    // maybe this is better ??
-// #define ROGUE_SAVE_BLOCK_CAPACITY   (sizeof(struct PokemonStorage) - sizeof(struct __UseablePokemonStorage))
-
-
-enum
+// Sizes catch accidental growth even if the developer forgets the version bump.
+// Same-size semantic changes still require a new version and sector signature.
+static const struct SaveBlockRogueHeader sExpectedHeader =
 {
-    ROGUE_SAVE_FORMAT_UNKNOWN,
-    ROGUE_SAVE_FORMAT_READ,
-    ROGUE_SAVE_FORMAT_WRITE,
+    .magic = 0x39474F52, // ROG9
+    .version = ROGUE_SAVE_VERSION,
+    .imageSize = sizeof(struct SaveBlockRogue),
+    .progressSize = sizeof(struct RogueProgress),
+    .restoreSize = sizeof(struct HubReturnSave),
+    .runSize = sizeof(struct RogueRunData),
+    .pcSize = sizeof(struct SaveBlockPc),
+    .worldSize = sizeof(struct SaveBlockWorld),
+    .playerSize = sizeof(struct SaveBlockPlayer),
 };
 
-struct SaveBlockStream
+// The colour offsets changed in v9 and daycare alignment is explicit. Reject
+// an old slot before copying any part of it into live game state.
+bool8 SaveBlockRogue_IsSectorValid(u16 id, const u8 *data)
 {
-    void* data;
-    size_t offset;
-    size_t size;
-    u32 encryptionKey;
-    bool8 isWriteMode;
-};
-
-// Restore states when the player returns to the hub
-struct RogueRunRestoreBlock
-{
-    struct Pokemon playerParty[PARTY_SIZE];
-    struct ItemSlot bagItems[BAG_ITEM_CAPACITY];
-    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];
-    struct RogueDifficultyConfig difficultyConfig;
-    u32 money;
-    u32 playTime;
-};
-
-// For the following assertion, we're trying to account for serialization.
-// I don't like that it was done this way, it's hard to keep visibility on what's available as save space.
-// TODO : Just have RogueSaveBlock, RogueRunData, and potentially others directly raw saved. We don't really care
-// about save compatibility, we'll break it anyway.
-// Problem is if I myself release several patches. Then it might be better to keep serialization.
-// The solution would be to update the assert automatically to not miss a field or something.
-STATIC_ASSERT(
-    (sizeof(((struct RogueSaveBlock *)0)->saveVersion)
-    + sizeof(((struct RogueSaveBlock *)0)->questStates)
-    + sizeof(((struct RogueSaveBlock *)0)->campaignData)
-
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.areaBuiltFlags)
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.areaCoords)
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.upgradeFlags)
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.homeDecorations)
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.homeStyles)
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.homeWanderingMonSpecies)
-    + sizeof(((struct RogueSaveBlock *)0)->hubMap.weatherState)
-    + sizeof(((struct RogueSaveBlock *)0)->timeOfDayMinutes)
-    + sizeof(((struct RogueSaveBlock *)0)->seasonCounter)
-    + sizeof(((struct RogueSaveBlock *)0)->safariMons)
-    + sizeof(((struct RogueSaveBlock *)0)->daycarePokemon)
-    + sizeof(((struct RogueSaveBlock *)0)->difficultyConfig.toggleBits)
-    + sizeof(((struct RogueSaveBlock *)0)->difficultyConfig.rangeValues)
-    + sizeof(((struct RogueSaveBlock *)0)->dynamicUniquePokemon)
-    + sizeof(((struct RogueSaveBlock *)0)->safariMonCustomIds)
-    + sizeof(((struct RogueSaveBlock *)0)->monMasteryFlags)
-    + 1 /*isDebug*/
-    + sizeof(struct RogueDebugConfig)
-    + sizeof(struct RogueDebugConfig) /*twice, just in case*/
-    + sizeof(struct RogueRideMonState)
-    + sizeof(((struct RogueSaveBlock *)0)->adventureReplay)
-    + sizeof(gRngRogueValue)
-    + sizeof(struct RogueRunRestoreBlock)
-    + sizeof(struct RogueRunData)
-    + sizeof(struct RogueAdvPath) 
-    + sizeof(struct BoxPokemon) * 30 /*safety net. Idk where it is done, but there's about
-    the size of a boxe that is needed in here to check the right value. Maybe because serialization 
-    or alignment somewhere else? Idk*/) < ROGUE_SAVE_BLOCK_CAPACITY, RogueSaveBlockSize);
-
-static EWRAM_DATA struct RogueRunRestoreBlock sRunRestoreBlock = {0};
-
-// Kleen | The offset counts bytes already used. Check the end of the next copy against the
-// reserved space. The strict comparison also rejects a copy ending exactly on the boundary.
-static bool8 UNUSED_RELEASE IsSerializeRangeValid(struct SaveBlockStream* block, size_t size)
-{
-    void* startAddr = block->data + block->offset;
-    void* endAddr = startAddr + size;
-    return (size_t)endAddr < (size_t)(block->data + block->size);
+    return id != SAVE_ROGUE_FIRST
+        || memcmp(data, &sExpectedHeader, sizeof(sExpectedHeader)) == 0;
 }
 
-// Kleen | Saving and loading walk the same byte stream in opposite copy directions. Both
-// advance by the same number of bytes, so each field must appear in the same order.
-static void SerializeData(struct SaveBlockStream* block, void* ptr, size_t size)
+void SaveBlockRogue_UpdatePointers(void)
 {
-    void* addr = block->data + block->offset;
-    AGB_ASSERT(IsSerializeRangeValid(block, size));
-
-    if(block->isWriteMode)
-        memcpy(addr, ptr, size);
-    else
-        memcpy(ptr, addr, size);
-
-    block->offset += size;
+    gRogueProgressPtr = &gSaveBlockRogue.progress;
 }
 
-// Kleen | Store the element count before the records. When an older save contains too many
-// entries, skip the excess bytes so the next field still starts at the right address.
-static void SerializeArray(struct SaveBlockStream* block, void* ptr, size_t elementSize, size_t arraySize)
+void SaveBlockRogue_ClearData(void)
 {
-    u16 serializedSize = arraySize;
-    SerializeData(block, &serializedSize, sizeof(serializedSize));
-
-    if(serializedSize <= arraySize)
-    {
-        SerializeData(block, ptr, elementSize * serializedSize);
-    }
-    else
-    {
-        // Fire this as a warning but tbh it's probably fine
-        // This happens if we reduce an array
-        AGB_ASSERT(FALSE);
-
-        // We have more data in the save than we now have capacity for
-        SerializeData(block, ptr, elementSize * arraySize); // grab as much as we can
-        block->offset += elementSize * (serializedSize - arraySize); // skip over the rest of the data
-    }
+    struct SaveBlockRogue *image = &gSaveBlockRogue;
+    memset(image, 0, sizeof(*image));
+    image->header = sExpectedHeader;
+    SaveBlockRogue_UpdatePointers();
 }
 
-// Kleen | The Rogue data begins immediately after the last PC box. Increasing the box count
-// shifts this address and changes how much room remains for Safari and other data.
-void RogueSave_UpdatePointers()
+void SaveBlockRogue_FormatForWriting(void)
 {
-    void* ptr = &gPokemonStoragePtr->boxes[TOTAL_BOXES_COUNT][0];
-    gRogueSaveBlock = (struct RogueSaveBlock*)ptr;
-}
+    struct SaveBlockRogue *image = &gSaveBlockRogue;
 
-void RogueSave_ClearData()
-{
-    memset(gRogueSaveBlock, 0, sizeof(struct RogueSaveBlock));
-}
-
-// Kleen | Follow the calls in order to read the save layout. The Safari records and their
-// custom ID list take separate space even though the game shows one Pokemon.
-static u16 SerializeRogueBlockInternal(struct SaveBlockStream* stream, struct RogueSaveBlock* saveBlock)
-{
-    u8 rogueVersion;
-    u16 secretId;
-
-    // Serialize header
-    //
-    SerializeData(stream, &saveBlock->saveVersion, sizeof(saveBlock->saveVersion));
-
-    // Block read/write mode
-    SerializeData(stream, &saveBlock->currentBlockFormat, sizeof(saveBlock->currentBlockFormat));
-
-    // Secret ID to ensure this is a valid NEW Rogue save
-    secretId = 27615;
-    SerializeData(stream, &secretId, sizeof(secretId));
-
-    if(secretId != 27615)
-    {
-        DebugPrintf("Couldn't load save as missing secret ID (expected 27615, found %d)", secretId);
-        return SAVE_VER_ID_UNKNOWN;
-    }
-
-    // Serialize data
-    //
-
-    rogueVersion = ROGUE_VERSION;
-    SerializeData(stream, &rogueVersion, sizeof(rogueVersion)); // todo - should flag if version doesn't match (make sure to handle blank/new saves)
-
-    // Quests
-    SerializeArray(stream, saveBlock->questStates, sizeof(saveBlock->questStates[0]), ARRAY_COUNT(saveBlock->questStates));
-
-    // Campaigns
-    SerializeArray(stream, saveBlock->campaignData, sizeof(saveBlock->campaignData[0]), ARRAY_COUNT(saveBlock->campaignData));
-    
-    // Hub progression
-    SerializeArray(stream, saveBlock->hubMap.areaBuiltFlags, sizeof(saveBlock->hubMap.areaBuiltFlags[0]), ARRAY_COUNT(saveBlock->hubMap.areaBuiltFlags));
-    SerializeArray(stream, saveBlock->hubMap.areaCoords, sizeof(saveBlock->hubMap.areaCoords[0]), ARRAY_COUNT(saveBlock->hubMap.areaCoords));
-    SerializeArray(stream, saveBlock->hubMap.upgradeFlags, sizeof(saveBlock->hubMap.upgradeFlags[0]), ARRAY_COUNT(saveBlock->hubMap.upgradeFlags));
-    SerializeArray(stream, saveBlock->hubMap.homeDecorations, sizeof(saveBlock->hubMap.homeDecorations[0]), ARRAY_COUNT(saveBlock->hubMap.homeDecorations));
-    SerializeArray(stream, saveBlock->hubMap.homeStyles, sizeof(saveBlock->hubMap.homeStyles[0]), ARRAY_COUNT(saveBlock->hubMap.homeStyles));
-    SerializeArray(stream, saveBlock->hubMap.homeWanderingMonSpecies, sizeof(saveBlock->hubMap.homeWanderingMonSpecies[0]), ARRAY_COUNT(saveBlock->hubMap.homeWanderingMonSpecies));
-    SerializeData(stream, &saveBlock->hubMap.weatherState, sizeof(saveBlock->hubMap.weatherState));
-
-    // Time/Seasons
-    SerializeData(stream, &saveBlock->timeOfDayMinutes, sizeof(saveBlock->timeOfDayMinutes));
-    SerializeData(stream, &saveBlock->seasonCounter, sizeof(saveBlock->seasonCounter));
-
-    // Safari
-    SerializeArray(stream, saveBlock->safariMons, sizeof(saveBlock->safariMons[0]), ARRAY_COUNT(saveBlock->safariMons));
-
-    // Daycare
-    SerializeArray(stream, saveBlock->daycarePokemon, sizeof(saveBlock->daycarePokemon[0]), ARRAY_COUNT(saveBlock->daycarePokemon));
-
-    // Difficulty/Adventure Settings
-    SerializeArray(stream, saveBlock->difficultyConfig.toggleBits, sizeof(saveBlock->difficultyConfig.toggleBits[0]), ARRAY_COUNT(saveBlock->difficultyConfig.toggleBits));
-    SerializeArray(stream, saveBlock->difficultyConfig.rangeValues, sizeof(saveBlock->difficultyConfig.rangeValues[0]), ARRAY_COUNT(saveBlock->difficultyConfig.rangeValues));
-
-    // Dynamic Unique Mons
-    SerializeArray(stream, saveBlock->dynamicUniquePokemon, sizeof(saveBlock->dynamicUniquePokemon[0]), ARRAY_COUNT(saveBlock->dynamicUniquePokemon));
-    SerializeArray(stream, saveBlock->safariMonCustomIds, sizeof(saveBlock->safariMonCustomIds[0]), ARRAY_COUNT(saveBlock->safariMonCustomIds));
-
-    // Mon Mastery
-    SerializeArray(stream, saveBlock->monMasteryFlags, sizeof(saveBlock->monMasteryFlags[0]), ARRAY_COUNT(saveBlock->monMasteryFlags));
-
-    // Serialize debug data
-    {
-        bool8 isDebug = FALSE;
+    // The progress and hubReturn members are already current. Saving never
+    // switches the representation of live data, even if a flash write fails.
+    image->header = sExpectedHeader;
+    image->run = gRogueRun;
+    image->rng = gRngRogueValue;
+    image->ride = *Rogue_GetPlayerRideMonStatePtr();
+    image->roomParams = gRogueAdvPath.currentRoomParams;
+    image->roomType = gRogueAdvPath.currentRoomType;
 #ifdef ROGUE_DEBUG
-        isDebug = TRUE;
-#endif
-        SerializeData(stream, &isDebug, sizeof(isDebug));
-
-        if(isDebug)
-        {
-#ifdef ROGUE_DEBUG
-            SerializeArray(stream, gRogueDebug.toggleBits, sizeof(gRogueDebug.toggleBits[0]), ARRAY_COUNT(gRogueDebug.toggleBits));
-            SerializeArray(stream, gRogueDebug.rangeValues, sizeof(gRogueDebug.rangeValues[0]), ARRAY_COUNT(gRogueDebug.rangeValues));
+    image->hasDebug = TRUE;
+    image->debug = gRogueDebug;
 #else
-            struct RogueDebugConfig throwaway;
-
-            SerializeArray(stream, throwaway.toggleBits, sizeof(throwaway.toggleBits[0]), ARRAY_COUNT(throwaway.toggleBits));
-            SerializeArray(stream, throwaway.rangeValues, sizeof(throwaway.rangeValues[0]), ARRAY_COUNT(throwaway.rangeValues));
+    image->hasDebug = FALSE;
+    memset(&image->debug, 0, sizeof(image->debug));
 #endif
-        }
-    }
-
-    {
-        struct RogueRideMonState* rideState = Rogue_GetPlayerRideMonStatePtr();
-        SerializeData(stream, rideState, sizeof(struct RogueRideMonState));
-    }
-
-    // Data below here should be wiped each patch
-    //
-
-    // Adventure Replay
-    SerializeArray(stream, saveBlock->adventureReplay, sizeof(saveBlock->adventureReplay[0]), ARRAY_COUNT(saveBlock->adventureReplay));
-
-    // Run Data
-    // Don't need to worry about versioning these, as it's not valid to patch midway through a run
-    SerializeData(stream, &gRngRogueValue, sizeof(gRngRogueValue));
-
-    // For development it's easier to keep the restore block first, as it's not as likely to change as the run data
-    SerializeData(stream, &sRunRestoreBlock, sizeof(sRunRestoreBlock));
-    SerializeData(stream, &gRogueRun, sizeof(gRogueRun));
-
-    SerializeData(stream, &gRogueAdvPath.currentRoomParams, sizeof(gRogueAdvPath.currentRoomParams));
-    SerializeData(stream, &gRogueAdvPath.currentRoomType, sizeof(gRogueAdvPath.currentRoomType));
-
-    return saveBlock->saveVersion;
 }
 
-// Kleen | The stream size is the byte budget for the serialized data. Array length prefixes
-// also use that budget, so adding up the raw records alone underestimates the space needed.
-static u16 SerializeRogueBlock(bool8 inWriteMode)
+bool8 SaveBlockRogue_FormatForReading(void)
 {
-    u16 saveVersion;
-    struct RogueSaveBlock blockCopy;
-    struct SaveBlockStream stream;
+    const struct SaveBlockRogue *image = &gSaveBlockRogue;
+    if (!SaveBlockRogue_IsSectorValid(SAVE_ROGUE_FIRST, (const u8 *)&image->header))
+        return FALSE;
 
-    //blockCopy = Alloc(sizeof(struct RogueSaveBlock));
-    //AGB_ASSERT(blockCopy != NULL);
+    InitExtraBoxLabels();
 
-    if(inWriteMode)
-    {
-        // Write directly from the copy into the save ptr
-        memcpy(&blockCopy, gRogueSaveBlock, sizeof(struct RogueSaveBlock));
-
-        stream.data = gRogueSaveBlock;
-        stream.size = ROGUE_SAVE_BLOCK_CAPACITY;
-        stream.encryptionKey = 0;
-        stream.offset = 0;
-        stream.isWriteMode = TRUE; // write to above
-
-        saveVersion = SerializeRogueBlockInternal(&stream, &blockCopy);
-        DebugPrintf("RogueBlock WRITE (offset: %d, free: %d, size: %d)", stream.offset, (stream.size - stream.offset), stream.size);
-    }
+    SaveBlockRogue_UpdatePointers();
+    gRogueRun = image->run;
+    gRngRogueValue = image->rng;
+    *Rogue_GetPlayerRideMonStatePtr() = image->ride;
+    gRogueAdvPath.currentRoomParams = image->roomParams;
+    gRogueAdvPath.currentRoomType = image->roomType;
+#ifdef ROGUE_DEBUG
+    if (image->hasDebug)
+        gRogueDebug = image->debug;
     else
-    {
-        // Write directly into the copy into from save ptr
-        // then stomp back ontop of the save ptr to be safely used elsewhere
-        memset(&blockCopy, 0, sizeof(struct RogueSaveBlock));
-
-        stream.data = gRogueSaveBlock;
-        stream.size = ROGUE_SAVE_BLOCK_CAPACITY;
-        stream.encryptionKey = 0;
-        stream.offset = 0;
-        stream.isWriteMode = FALSE; // read from above
-
-        saveVersion = SerializeRogueBlockInternal(&stream, &blockCopy);
-        DebugPrintf("RogueBlock READ (offset: %d, free: %d, size: %d)", stream.offset, (stream.size - stream.offset), stream.size);
-
-        memcpy(gRogueSaveBlock, &blockCopy, sizeof(struct RogueSaveBlock));
-    }
-
-    //Free(blockCopy);
-    return saveVersion;
+        memset(&gRogueDebug, 0, sizeof(gRogueDebug));
+#endif
+    return TRUE;
 }
 
-void RogueSave_FormatForWriting()
-{
-    if(gRogueSaveBlock->currentBlockFormat != ROGUE_SAVE_FORMAT_WRITE)
-    {
-        gRogueSaveBlock->saveVersion = ROGUE_SAVE_VERSION;
-        gRogueSaveBlock->currentBlockFormat = ROGUE_SAVE_FORMAT_WRITE;
-
-        SerializeRogueBlock(TRUE);
-    }
-}
-
-void RogueSave_FormatForReading()
-{
-    if(gRogueSaveBlock->currentBlockFormat != ROGUE_SAVE_FORMAT_READ)
-    {
-        SerializeRogueBlock(FALSE);
-
-        gRogueSaveBlock->currentBlockFormat = ROGUE_SAVE_FORMAT_READ;
-    }
-}
-
-u16 RogueSave_GetVersionIdFor(u16 saveVersion)
+u16 SaveBlockRogue_GetVersionIdFor(u16 saveVersion)
 {
     switch (saveVersion)
     {
@@ -350,7 +120,18 @@ u16 RogueSave_GetVersionIdFor(u16 saveVersion)
         return SAVE_VER_ID_2_0;
 
     case 3:
+    case 4:
         return SAVE_VER_ID_2_0_1;
+    case 5:
+        return SAVE_VER_ID_UNIQUE64_V5;
+    case 6:
+        return SAVE_VER_ID_FOUR_BLOCKS_V6;
+    case 7:
+        return SAVE_VER_ID_KLEEN_V7;
+    case 8:
+        return SAVE_VER_ID_KLEEN_V8;
+    case ROGUE_SAVE_VERSION:
+        return SAVE_VER_ID_KLEEN_V9;
     
     default:
         AGB_ASSERT(FALSE);
@@ -358,30 +139,25 @@ u16 RogueSave_GetVersionIdFor(u16 saveVersion)
     }
 }
 
-u16 RogueSave_GetVersionId()
+u16 SaveBlockRogue_GetVersionId()
 {
-    return RogueSave_GetVersionIdFor(gRogueSaveBlock->saveVersion);
+    return SaveBlockRogue_GetVersionIdFor(gSaveBlockRogue.header.version);
 }
 
-void RogueSave_OnSaveLoaded()
+void SaveBlockRogue_OnSaveLoaded()
 {
     RAND_TYPE startSeed = gRngRogueValue;
 
     Rogue_NotifySaveLoaded();
 
-    if(gRogueSaveBlock->saveVersion != ROGUE_SAVE_VERSION)
-    {
-        Rogue_NotifySaveVersionUpdated(gRogueSaveBlock->saveVersion, ROGUE_SAVE_VERSION);
-    }
-
     if(Rogue_IsRunActive() && Rogue_GetCurrentDifficulty() < ROGUE_MAX_BOSS_COUNT)
     {
-        // We need to regenerate here, as we need to know which
+        // Rebuild the generated path from the saved seed and current room.
         RogueAdv_GenerateAdventurePathsIfRequired();
 
         gRogueAdvPath.isOverviewActive = FALSE;
 
-        if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_ADVENTURE_PATHS) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROGUE_ADVENTURE_PATHS))
+        if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_ADVENTURE_PATHS) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_ADVENTURE_PATHS))
         {
             gRogueAdvPath.isOverviewActive = TRUE;
         }
@@ -392,7 +168,7 @@ void RogueSave_OnSaveLoaded()
     // We cache these values for faster lookup
     RecalcCharmCurseValues();
     
-    // Fixes bugs with follow mon permnamently stealing a random NPC from a map
+    // Fixes bugs with follow mon permanently stealing a random NPC from a map
     ResetFollowParterMonObjectEvent();
 
     // Remove any net objects which we shouldn't have saved anyway
@@ -402,68 +178,44 @@ void RogueSave_OnSaveLoaded()
     gRngRogueValue = startSeed;
 }
 
-static void AppendItemsFromPocket(u8 pocket, struct ItemSlot* dst, u16* index)
-{
-    u16 i;
-    u16 writeIdx;
-    u16 itemId;
-    u16 count = gBagPockets[pocket].capacity;
-
-    // Use getters to avoid encryption
-    for (i = 0; i < count; i++)
-    {
-        writeIdx = *index;
-        itemId = gBagPockets[pocket].itemSlots[i].itemId;
-
-        if(itemId != ITEM_NONE)
-        {
-            dst[writeIdx].itemId = itemId;
-            dst[writeIdx].quantity = GetBagItemQuantity(&gBagPockets[pocket].itemSlots[i].quantity);
-
-            *index = writeIdx + 1;
-        }
-    }
-}
-
-void RogueSave_SaveHubStates()
+void SaveBlockRogue_SaveHubStates()
 {
     u8 i;
     u16 bagItemIdx;
-    u16 pocketId;
+    struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
 
-    sRunRestoreBlock.money = GetMoney(&gSaveBlock1Ptr->money);
-    sRunRestoreBlock.playTime = 
-        (u32)gSaveBlock2Ptr->playTimeSeconds +
-        (u32)gSaveBlock2Ptr->playTimeMinutes * 60 +
-        (u32)gSaveBlock2Ptr->playTimeHours * 60 * 60;
+    hub->money = GetMoney(&gSaveBlockWorldPtr->money);
+    hub->playTime = 
+        (u32)gSaveBlockPlayerPtr->playTimeSeconds +
+        (u32)gSaveBlockPlayerPtr->playTimeMinutes * 60 +
+        (u32)gSaveBlockPlayerPtr->playTimeHours * 60 * 60;
 
-    for(i = 0; i < gPlayerPartyCount; ++i)
+    AGB_ASSERT(gPlayerPartyCount <= PARTY_SIZE);
+    for (i = 0; i < gPlayerPartyCount && i < PARTY_SIZE; ++i)
     {
-        CopyMon(&sRunRestoreBlock.playerParty[i], &gPlayerParty[i], sizeof(gPlayerParty[i]));
+        CopyMon(&hub->playerParty[i], &gPlayerParty[i], sizeof(gPlayerParty[i]));
     }
     for(; i < PARTY_SIZE; ++i)
     {
-        ZeroMonData(&sRunRestoreBlock.playerParty[i]);
+        ZeroMonData(&hub->playerParty[i]);
     }
 
     for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
     {
-        CopyMon(&sRunRestoreBlock.daycarePokemon[i], &gRogueSaveBlock->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));
+        CopyMon(&hub->daycarePokemon[i], &gRogueProgressPtr->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));
     }
 
-    // Remember the default difficulty settings, just incase the adventure overwrote anything
-    memcpy(&sRunRestoreBlock.difficultyConfig, &gRogueSaveBlock->difficultyConfig, sizeof(sRunRestoreBlock.difficultyConfig));
+    // Remember the default difficulty settings, in case the adventure overwrote anything
+    memcpy(&hub->difficultyConfig, &gRogueProgressPtr->difficultyConfig, sizeof(hub->difficultyConfig));
 
-    // Put all items into a single big list
-    bagItemIdx = 0;
-
-    for(pocketId = 0; pocketId < POCKETS_COUNT; ++pocketId)
-        AppendItemsFromPocket(pocketId, &sRunRestoreBlock.bagItems[0], &bagItemIdx);
-
-    for(; bagItemIdx < BAG_ITEM_CAPACITY; ++bagItemIdx)
+    // The bag is a single fixed-size array. Walking cached pocket lengths can
+    // miss items after a resort. Save every slot with a decrypted quantity so
+    // rotating the security key during the run cannot change the hub inventory.
+    for (bagItemIdx = 0; bagItemIdx < BAG_ITEM_CAPACITY; ++bagItemIdx)
     {
-        sRunRestoreBlock.bagItems[bagItemIdx].itemId = ITEM_NONE;
-        sRunRestoreBlock.bagItems[bagItemIdx].quantity = 0;
+        struct ItemSlot *src = &gSaveBlockWorldPtr->bagPockets[bagItemIdx];
+        hub->bagItems[bagItemIdx].itemId = src->itemId;
+        hub->bagItems[bagItemIdx].quantity = src->itemId == ITEM_NONE ? 0 : GetBagItemQuantity(&src->quantity);
     }
 }
 
@@ -481,10 +233,7 @@ static void PreserveRunMonInnate(struct Pokemon *original, struct Pokemon *curre
     if(GetMonData(current, MON_DATA_SPECIES, NULL) == GetMonData(original, MON_DATA_SPECIES, NULL))
     {
         // For the same species, preserve the exact saved ID (including custom innates).
-        original->box.innate0 = current->box.innate0;
-        original->box.innate1 = current->box.innate1;
-        original->box.innate2 = current->box.innate2;
-        original->box.innate3 = current->box.innate3;
+        original->box.traits.innate = current->box.traits.innate;
         original->box.innateActive = TRUE;
     }
     else
@@ -497,11 +246,10 @@ static void PreserveRunMonInnate(struct Pokemon *original, struct Pokemon *curre
 
 // Commit the unlock when the player uses an Innate Patch in an adventure.
 // A later faint, release, or trade cannot erase it from the hub snapshot.
-// Kleen | Match by personality and original trainer when the patch is used. Updating the
-// hub copy immediately preserves the unlock even if the Pokemon leaves the party before the
-// run ends.
-void RogueSave_RecordRunInnateUnlock(struct Pokemon *current)
+// Match by personality and original trainer to follow party reordering.
+void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *current)
 {
+    struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
     u8 i;
 
     if(!Rogue_IsRunActive() || !GetMonData(current, MON_DATA_INNATE_ACTIVE, NULL)
@@ -510,7 +258,7 @@ void RogueSave_RecordRunInnateUnlock(struct Pokemon *current)
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        struct Pokemon *original = &sRunRestoreBlock.playerParty[i];
+        struct Pokemon *original = &hub->playerParty[i];
 
         if(GetMonData(original, MON_DATA_SPECIES, NULL) != SPECIES_NONE
             && GetMonData(original, MON_DATA_PERSONALITY, NULL) == GetMonData(current, MON_DATA_PERSONALITY, NULL)
@@ -530,6 +278,7 @@ void RogueSave_RecordRunInnateUnlock(struct Pokemon *current)
 // original hub Pokemon.
 static void PreserveRunPartyTraining(void)
 {
+    struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
     static const u8 ivFields[] = {
         MON_DATA_HP_IV, MON_DATA_ATK_IV, MON_DATA_DEF_IV,
         MON_DATA_SPEED_IV, MON_DATA_SPATK_IV, MON_DATA_SPDEF_IV,
@@ -539,7 +288,7 @@ static void PreserveRunPartyTraining(void)
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        struct Pokemon *original = &sRunRestoreBlock.playerParty[i];
+        struct Pokemon *original = &hub->playerParty[i];
         if(GetMonData(original, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
             continue;
 
@@ -583,32 +332,33 @@ static void PreserveRunPartyTraining(void)
     }
 }
 
-void RogueSave_LoadHubStates()
+void SaveBlockRogue_LoadHubStates()
 {
+    struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
     u8 i;
     u16 bagItemIdx;
     u32 totalTime;
 
-    SetMoney(&gSaveBlock1Ptr->money, sRunRestoreBlock.money);
+    SetMoney(&gSaveBlockWorldPtr->money, hub->money);
 
     // Add previous run time to total time
     //
     totalTime = 
-        (u32)gSaveBlock2Ptr->playTimeSeconds +
-        (u32)gSaveBlock2Ptr->playTimeMinutes * 60 +
-        (u32)gSaveBlock2Ptr->playTimeHours * 60 * 60;
+        (u32)gSaveBlockPlayerPtr->playTimeSeconds +
+        (u32)gSaveBlockPlayerPtr->playTimeMinutes * 60 +
+        (u32)gSaveBlockPlayerPtr->playTimeHours * 60 * 60;
 
-    totalTime += sRunRestoreBlock.playTime;
+    totalTime += hub->playTime;
 
-    gSaveBlock2Ptr->playTimeSeconds = totalTime % 60;
+    gSaveBlockPlayerPtr->playTimeSeconds = totalTime % 60;
     totalTime /= 60;
 
-    gSaveBlock2Ptr->playTimeMinutes = totalTime % 60;
+    gSaveBlockPlayerPtr->playTimeMinutes = totalTime % 60;
     totalTime /= 60;
 
-    gSaveBlock2Ptr->playTimeHours = totalTime;
+    gSaveBlockPlayerPtr->playTimeHours = totalTime;
 
-    if(gSaveBlock2Ptr->playTimeHours > 999)
+    if(gSaveBlockPlayerPtr->playTimeHours > 999)
     {
         PlayTimeCounter_SetToMax();
     }
@@ -618,7 +368,7 @@ void RogueSave_LoadHubStates()
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        CopyMon(&gPlayerParty[i], &sRunRestoreBlock.playerParty[i], sizeof(gPlayerParty[i]));
+        CopyMon(&gPlayerParty[i], &hub->playerParty[i], sizeof(gPlayerParty[i]));
     }
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -630,42 +380,38 @@ void RogueSave_LoadHubStates()
 
     for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
     {
-        CopyMon(&gRogueSaveBlock->daycarePokemon[i], &sRunRestoreBlock.daycarePokemon[i], sizeof(struct RogueDaycarePokemon));
+        CopyMon(&gRogueProgressPtr->daycarePokemon[i], &hub->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));
     }
 
-    // Restore the default difficulty settings, just incase the adventure overwrote anything
-    memcpy(&gRogueSaveBlock->difficultyConfig, &sRunRestoreBlock.difficultyConfig, sizeof(sRunRestoreBlock.difficultyConfig));
+    // Restore the default difficulty settings, in case the adventure overwrote anything
+    memcpy(&gRogueProgressPtr->difficultyConfig, &hub->difficultyConfig, sizeof(hub->difficultyConfig));
 
-    // Restore the bag by just clearing and adding everything back to it
-    ClearBag();
-
-    for(bagItemIdx = 0; bagItemIdx < BAG_ITEM_CAPACITY; ++bagItemIdx)
+    // Restore the exact stacks, including a full bag, under the current key.
+    // Re-adding via AddBagItem can merge stacks or apply run capacity limits.
+    for (bagItemIdx = 0; bagItemIdx < BAG_ITEM_CAPACITY; ++bagItemIdx)
     {
-        const u16 itemId = sRunRestoreBlock.bagItems[bagItemIdx].itemId;
-        const u16 quantity = sRunRestoreBlock.bagItems[bagItemIdx].quantity;
-
-        if(itemId != ITEM_NONE && quantity != 0)
-        {
-            AddBagItem(itemId, quantity);
-        }
+        struct ItemSlot *dst = &gSaveBlockWorldPtr->bagPockets[bagItemIdx];
+        dst->itemId = hub->bagItems[bagItemIdx].itemId;
+        SetBagItemQuantity(&dst->quantity, hub->bagItems[bagItemIdx].quantity);
     }
+    UpdateBagItemsPointers();
 }
 
-u16 RogueSave_GetHubBagItemIdAt(u16 index)
+u16 SaveBlockRogue_GetHubBagItemIdAt(u16 index)
 {
-    if(index < ARRAY_COUNT(sRunRestoreBlock.bagItems))
+    if(index < ARRAY_COUNT(gSaveBlockRogue.hubReturn.bagItems))
     {
-        return sRunRestoreBlock.bagItems[index].itemId;
+        return gSaveBlockRogue.hubReturn.bagItems[index].itemId;
     }
 
     return ITEM_NONE;
 }
 
-u16 RogueSave_GetHubBagItemQuantityAt(u16 index)
+u16 SaveBlockRogue_GetHubBagItemQuantityAt(u16 index)
 {
-    if(index < ARRAY_COUNT(sRunRestoreBlock.bagItems))
+    if(index < ARRAY_COUNT(gSaveBlockRogue.hubReturn.bagItems))
     {
-        return sRunRestoreBlock.bagItems[index].quantity;
+        return gSaveBlockRogue.hubReturn.bagItems[index].quantity;
     }
 
     return 0;

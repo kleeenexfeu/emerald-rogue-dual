@@ -1,7 +1,6 @@
 #include "global.h"
 #include "malloc.h"
 #include "battle.h"
-#include "berry_crush.h"
 #include "bg.h"
 #include "cable_club.h"
 #include "data.h"
@@ -23,12 +22,9 @@
 #include "load_save.h"
 #include "menu.h"
 #include "menu_helpers.h"
-#include "mystery_gift.h"
-#include "mystery_gift_menu.h"
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
-#include "pokemon_jump.h"
 #include "random.h"
 #include "save_location.h"
 #include "script.h"
@@ -216,14 +212,10 @@ static u16 ReadAsU16(const u8 *);
 static void Task_TryBecomeLinkLeader(u8);
 static void Task_TryJoinLinkGroup(u8);
 static void Task_ListenToWireless(u8);
-static void Task_SendMysteryGift(u8);
-static void Task_CardOrNewsWithFriend(u8);
-static void Task_CardOrNewsOverWireless(u8);
 static void Task_RunUnionRoom(u8);
 static void ClearIncomingPlayerList(struct RfuIncomingPlayerList *, u8);
 static void ClearRfuPlayerList(struct RfuPlayer *, u8);
 static u8 CreateTask_ListenForCompatiblePartners(struct RfuIncomingPlayerList *, u32);
-static u8 CreateTask_ListenForWonderDistributor(struct RfuIncomingPlayerList *, u32 );
 static bool8 PrintOnTextbox(u8 *, const u8 *);
 static bool8 Leader_SetStateIfMemberListChanged(struct WirelessLink_Leader *, u32, u32);
 static u8 LeaderPrunePlayerList(struct RfuPlayerList *);
@@ -244,7 +236,7 @@ static bool32 ArePlayerDataDifferent(struct RfuPlayerData *, struct RfuPlayerDat
 static u32 GetPartyPositionOfRegisteredMon(struct UnionRoomTrade *, u8);
 static void ResetUnionRoomTrade(struct UnionRoomTrade *);
 static void CreateTask_StartActivity(void);
-static bool32 HasWonderCardOrNewsByLinkGroup(struct RfuGameData *, s16);
+
 static u8 CreateTask_SearchForChildOrParent(struct RfuIncomingPlayerList *, struct RfuIncomingPlayerList *, u32);
 static bool32 RegisterTradeMonAndGetIsEgg(u32, struct UnionRoomTrade *);
 static void RegisterTradeMon(u32, struct UnionRoomTrade *);
@@ -311,9 +303,9 @@ static void PrintPlayerNameAndIdOnWindow(u8 windowId)
     u8 text[30];
     u8 *txtPtr;
 
-    PrintUnionRoomText(windowId, FONT_NORMAL, gSaveBlock2Ptr->playerName, 0, 1, UR_COLOR_DEFAULT);
+    PrintUnionRoomText(windowId, FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 0, 1, UR_COLOR_DEFAULT);
     txtPtr = StringCopy(text, sText_ID);
-    ConvertIntToDecimalStringN(txtPtr, ReadAsU16(gSaveBlock2Ptr->playerTrainerId), STR_CONV_MODE_LEADING_ZEROS, 5);
+    ConvertIntToDecimalStringN(txtPtr, ReadAsU16(gSaveBlockPlayerPtr->playerTrainerId), STR_CONV_MODE_LEADING_ZEROS, 5);
     PrintUnionRoomText(windowId, FONT_NORMAL, text, 0, 17, UR_COLOR_DEFAULT);
 }
 
@@ -325,7 +317,6 @@ static void GetAwaitingCommunicationText(u8 *dst, u8 activity)
     case ACTIVITY_BATTLE_DOUBLE:
     case ACTIVITY_BATTLE_MULTI:
     case ACTIVITY_TRADE:
-    case ACTIVITY_POKEMON_JUMP:
     case ACTIVITY_BERRY_CRUSH:
     case ACTIVITY_BATTLE_TOWER:
     case ACTIVITY_BATTLE_TOWER_OPEN:
@@ -353,7 +344,6 @@ static bool32 IsActivityWithVariableGroupSize(u32 activity)
 {
     switch (activity)
     {
-    case ACTIVITY_POKEMON_JUMP:
     case ACTIVITY_BERRY_CRUSH:
     case ACTIVITY_RECORD_CORNER:
     case ACTIVITY_BERRY_BLENDER:
@@ -390,7 +380,7 @@ static void Task_TryBecomeLinkLeader(u8 taskId)
     switch (data->state)
     {
     case LL_STATE_INIT:
-        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlock2Ptr->frontier.lvlMode == FRONTIER_LVL_OPEN)
+        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_OPEN)
             gSpecialVar_0x8004++;
         gPlayerCurrActivity = sLinkGroupToActivityAndCapacity[gSpecialVar_0x8004];
         sPlayerActivityGroupSize = sLinkGroupToActivityAndCapacity[gSpecialVar_0x8004] >> 8;
@@ -748,7 +738,6 @@ static void Leader_GetAcceptNewMemberPrompt(u8 *dst, u8 activity)
         StringExpandPlaceholders(dst, sText_PlayerContactedYouShareX);
         break;
     case ACTIVITY_BATTLE_MULTI:
-    case ACTIVITY_POKEMON_JUMP:
     case ACTIVITY_BERRY_CRUSH:
     case ACTIVITY_RECORD_CORNER:
     case ACTIVITY_BERRY_BLENDER:
@@ -791,7 +780,6 @@ static void GetYouAskedToJoinGroupPleaseWaitMessage(u8 *dst, u8 activity)
         StringExpandPlaceholders(dst, sText_AwaitingPlayersResponse);
         break;
     case ACTIVITY_BATTLE_MULTI:
-    case ACTIVITY_POKEMON_JUMP:
     case ACTIVITY_BERRY_CRUSH:
     case ACTIVITY_RECORD_CORNER:
     case ACTIVITY_BERRY_BLENDER:
@@ -819,7 +807,6 @@ static void GetGroupLeaderSentAnOKMessage(u8 *dst, u8 activity)
         StringExpandPlaceholders(dst, sText_PlayerSentBackOK);
         break;
     case ACTIVITY_BATTLE_MULTI:
-    case ACTIVITY_POKEMON_JUMP:
     case ACTIVITY_BERRY_CRUSH:
     case ACTIVITY_RECORD_CORNER:
     case ACTIVITY_BERRY_BLENDER:
@@ -982,7 +969,7 @@ static void Task_TryJoinLinkGroup(u8 taskId)
     switch (data->state)
     {
     case LG_STATE_INIT:
-        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlock2Ptr->frontier.lvlMode == FRONTIER_LVL_OPEN)
+        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_OPEN)
             gSpecialVar_0x8004++;
         gPlayerCurrActivity = sLinkGroupToURoomActivity[gSpecialVar_0x8004];
         SetHostRfuGameData(gPlayerCurrActivity, 0, FALSE);
@@ -1091,7 +1078,6 @@ static void Task_TryJoinLinkGroup(u8 taskId)
             case ACTIVITY_BATTLE_MULTI:
             case ACTIVITY_TRADE:
             case ACTIVITY_CHAT:
-            case ACTIVITY_POKEMON_JUMP:
             case ACTIVITY_BERRY_CRUSH:
             case ACTIVITY_SPIN_TRADE:
             case ACTIVITY_BATTLE_TOWER:
@@ -1261,7 +1247,7 @@ static u32 IsTryingToTradeAcrossVersionTooSoon(struct WirelessLink_Group *data, 
 
     if (gPlayerCurrActivity == ACTIVITY_TRADE && partner->rfu.data.compatibility.version != VERSION_EMERALD)
     {
-        if (!(gSaveBlock2Ptr->specialSaveWarpFlags & CHAMPION_SAVEWARP))
+        if (!(gSaveBlockPlayerPtr->specialSaveWarpFlags & CHAMPION_SAVEWARP))
             return UR_TRADE_PLAYER_NOT_READY;
         else if (partner->rfu.data.compatibility.canLinkNationally)
             return UR_TRADE_READY;
@@ -1486,14 +1472,13 @@ static void Task_StartUnionRoomTrade(u8 taskId)
         }
         break;
     case 2:
-        memcpy(gBlockSendBuffer, gSaveBlock1Ptr->mail, sizeof(struct Mail) * PARTY_SIZE + 4);
-        if (SendBlock(0, gBlockSendBuffer, sizeof(struct Mail) * PARTY_SIZE + 4))
+        memset(gBlockSendBuffer, 0, TRADE_RESERVED_PACKET_BYTES);
+        if (SendBlock(0, gBlockSendBuffer, TRADE_RESERVED_PACKET_BYTES))
             gTasks[taskId].data[0]++;
         break;
     case 3:
         if (GetBlockReceivedStatus() == 3)
         {
-            memcpy(gTradeMail, gBlockRecvBuffer[GetMultiplayerId() ^ 1], sizeof(struct Mail) * PARTY_SIZE);
             ResetBlockReceivedFlags();
             gSelectedTradeMonPositions[TRADE_PLAYER] = monId;
             gSelectedTradeMonPositions[TRADE_PARTNER] = PARTY_SIZE;
@@ -1525,20 +1510,6 @@ static void Task_ExchangeCards(u8 taskId)
             {
                 recvBuff = gBlockRecvBuffer[i];
                 CopyTrainerCardData(&gTrainerCards[i], (struct TrainerCard *)recvBuff, gLinkPlayers[i].version);
-            }
-
-            if (GetLinkPlayerCount() == 2)
-            {
-                // Note: hasAllFrontierSymbols is a re-used field.
-                // Here it is set by CreateTrainerCardInBuffer.
-                // If the player has a saved Wonder Card and it is the same Wonder Card
-                // as their partner then mystery gift stats are enabled.
-                recvBuff = gBlockRecvBuffer[GetMultiplayerId() ^ 1];
-                MysteryGift_TryEnableStatsByFlagId(((struct TrainerCard *)recvBuff)->hasAllFrontierSymbols);
-            }
-            else
-            {
-                MysteryGift_DisableStats();
             }
 
             ResetBlockReceivedFlags();
@@ -1581,14 +1552,6 @@ void StartUnionRoomBattle(u16 battleFlags)
     PlayBattleBGM();
 }
 
-static void WarpForWirelessMinigame(u16 linkService, u16 x, u16 y)
-{
-    VarSet(VAR_CABLE_CLUB_STATE, linkService);
-    SetWarpDestination(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, x, y);
-    SetDynamicWarpWithCoords(0, gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, x, y);
-    WarpIntoMap();
-}
-
 static void UNUSED WarpForCableClubActivity(s8 mapGroup, s8 mapNum, s32 x, s32 y, u16 linkService)
 {
     gSpecialVar_0x8004 = linkService;
@@ -1620,28 +1583,22 @@ static void CB2_TransitionToCableClub(void)
     BuildOamBuffer();
 }
 
-static void CreateTrainerCardInBuffer(void *dest, bool32 setWonderCard)
+static void CreateTrainerCardInBuffer(void *dest)
 {
     struct TrainerCard * card = (struct TrainerCard *)dest;
     TrainerCard_GenerateCardForLinkPlayer(card);
 
-    // Below field is re-used, to be read by Task_ExchangeCards
-    if (setWonderCard)
-        card->hasAllFrontierSymbols = GetWonderCardFlagID();
-    else
-        card->hasAllFrontierSymbols = 0;
+    card->hasAllFrontierSymbols = 0;
 }
 
 static void Task_StartActivity(u8 taskId)
 {
-    MysteryGift_DisableStats();
     switch (gPlayerCurrActivity)
     {
     case ACTIVITY_BATTLE_SINGLE:
     case ACTIVITY_BATTLE_DOUBLE:
     case ACTIVITY_BATTLE_MULTI:
     case ACTIVITY_TRADE:
-    case ACTIVITY_POKEMON_JUMP:
     case ACTIVITY_BERRY_CRUSH:
     case ACTIVITY_SPIN_TRADE:
     case ACTIVITY_RECORD_CORNER:
@@ -1659,7 +1616,7 @@ static void Task_StartActivity(u8 taskId)
         break;
     case ACTIVITY_BATTLE_SINGLE:
         CleanupOverworldWindowsAndTilemaps();
-        CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+        CreateTrainerCardInBuffer(gBlockSendBuffer);
         HealPlayerParty();
         SavePlayerParty();
         LoadPlayerBag();
@@ -1671,7 +1628,7 @@ static void Task_StartActivity(u8 taskId)
         HealPlayerParty();
         SavePlayerParty();
         LoadPlayerBag();
-        CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+        CreateTrainerCardInBuffer(gBlockSendBuffer);
         //WarpForCableClubActivity(MAP_GROUP(BATTLE_COLOSSEUM_2P), MAP_NUM(BATTLE_COLOSSEUM_2P), 6, 8, USING_DOUBLE_BATTLE);
         SetMainCallback2(CB2_TransitionToCableClub);
         break;
@@ -1680,18 +1637,18 @@ static void Task_StartActivity(u8 taskId)
         HealPlayerParty();
         SavePlayerParty();
         LoadPlayerBag();
-        CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+        CreateTrainerCardInBuffer(gBlockSendBuffer);
         //WarpForCableClubActivity(MAP_GROUP(BATTLE_COLOSSEUM_4P), MAP_NUM(BATTLE_COLOSSEUM_4P), 5, 8, USING_MULTI_BATTLE);
         SetMainCallback2(CB2_TransitionToCableClub);
         break;
     case ACTIVITY_TRADE:
-        CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+        CreateTrainerCardInBuffer(gBlockSendBuffer);
         CleanupOverworldWindowsAndTilemaps();
         //WarpForCableClubActivity(MAP_GROUP(TRADE_CENTER), MAP_NUM(TRADE_CENTER), 5, 8, USING_TRADE_CENTER);
         SetMainCallback2(CB2_TransitionToCableClub);
         break;
     case ACTIVITY_RECORD_CORNER:
-        CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+        CreateTrainerCardInBuffer(gBlockSendBuffer);
         CleanupOverworldWindowsAndTilemaps();
         //WarpForCableClubActivity(MAP_GROUP(RECORD_CORNER), MAP_NUM(RECORD_CORNER), 8, 9, USING_RECORD_CORNER);
         SetMainCallback2(CB2_TransitionToCableClub);
@@ -1715,16 +1672,11 @@ static void Task_StartActivity(u8 taskId)
         break;
     case ACTIVITY_CARD:
     case ACTIVITY_CARD | IN_UNION_ROOM:
-        CreateTrainerCardInBuffer(gBlockSendBuffer, FALSE);
+        CreateTrainerCardInBuffer(gBlockSendBuffer);
         SetMainCallback2(CB2_ShowCard);
         break;
-    case ACTIVITY_POKEMON_JUMP:
-        WarpForWirelessMinigame(USING_MINIGAME, 5, 1);
-        StartPokemonJump(GetCursorSelectionMonId(), CB2_LoadMap);
-        break;
     case ACTIVITY_BERRY_CRUSH:
-        WarpForWirelessMinigame(USING_BERRY_CRUSH, 9, 1);
-        StartBerryCrush(CB2_LoadMap);
+        SetMainCallback2(CB2_LoadMap); // Removed activity. Return to the field.
         break;
     }
 
@@ -1847,562 +1799,6 @@ static void CreateTask_StartActivity(void)
 {
     u8 taskId = CreateTask(Task_StartActivity, 0);
     gTasks[taskId].data[0] = 0;
-}
-
-// Sending Wonder Card/News
-void CreateTask_SendMysteryGift(u32 activity)
-{
-    u8 taskId;
-    struct WirelessLink_Leader *data;
-
-    taskId = CreateTask(Task_SendMysteryGift, 0);
-    sWirelessLinkMain.leader = data = (void *)(gTasks[taskId].data);
-
-    data->state = 0;
-    data->textState = 0;
-    data->activity = activity;
-    gSpecialVar_Result = LINKUP_ONGOING;
-}
-
-static void Task_SendMysteryGift(u8 taskId)
-{
-    struct WirelessLink_Leader *data = sWirelessLinkMain.leader;
-    struct WindowTemplate winTemplate;
-    s32 val;
-
-    switch (data->state)
-    {
-    case 0:
-        gPlayerCurrActivity = data->activity;
-        sPlayerActivityGroupSize = 2;
-        SetHostRfuGameData(data->activity, 0, FALSE);
-        SetHostRfuWonderFlags(FALSE, FALSE);
-        SetWirelessCommType1();
-        OpenLink();
-        InitializeRfuLinkManager_LinkLeader(2);
-        data->state = 1;
-        break;
-    case 1:
-        data->incomingPlayerList = AllocZeroed(RFU_CHILD_MAX * sizeof(struct RfuIncomingPlayer));
-        data->playerList = AllocZeroed(MAX_RFU_PLAYERS * sizeof(struct RfuPlayer));
-        data->playerListBackup = AllocZeroed(MAX_RFU_PLAYERS * sizeof(struct RfuPlayer));
-        ClearIncomingPlayerList(data->incomingPlayerList, RFU_CHILD_MAX);
-        ClearRfuPlayerList(data->playerList->players, MAX_RFU_PLAYERS);
-        CopyHostRfuGameDataAndUsername(&data->playerList->players[0].rfu.data, data->playerList->players[0].rfu.name);
-        data->playerList->players[0].timeoutCounter = 0;
-        data->playerList->players[0].groupScheduledAnim = UNION_ROOM_SPAWN_IN;
-        data->playerList->players[0].useRedText = FALSE;
-        data->playerList->players[0].newPlayerCountdown = 0;
-        data->listenTaskId = CreateTask_ListenForCompatiblePartners(data->incomingPlayerList, 0xFF);
-
-        winTemplate = sWindowTemplate_PlayerList;
-        winTemplate.baseBlock = GetMysteryGiftBaseBlock();
-        winTemplate.paletteNum = 12;
-        data->listWindowId = AddWindow(&winTemplate);
-        MG_DrawTextBorder(data->listWindowId);
-        gMultiuseListMenuTemplate = sListMenuTemplate_PossibleGroupMembers;
-        gMultiuseListMenuTemplate.windowId = data->listWindowId;
-        data->listTaskId = ListMenuInit(&gMultiuseListMenuTemplate, 0, 0);
-
-        CopyBgTilemapBufferToVram(0);
-        data->playerCount = 1;
-        data->state = 2;
-        break;
-    case 2:
-        StringCopy(gStringVar1, sLinkGroupActivityNameTexts[gPlayerCurrActivity]);
-        GetAwaitingCommunicationText(gStringVar4, gPlayerCurrActivity);
-        data->state = 3;
-        break;
-    case 3:
-        MG_AddMessageTextPrinter(gStringVar4);
-        data->state = 4;
-        break;
-    case 4:
-        Leader_SetStateIfMemberListChanged(data, 5, 6);
-        if (JOY_NEW(B_BUTTON))
-        {
-            data->state = 13;
-            DestroyWirelessStatusIndicatorSprite();
-        }
-        break;
-    case 6:
-        if (PrintMysteryGiftMenuMessage(&data->textState, sText_LinkWithFriendDropped))
-        {
-            data->playerCount = LeaderPrunePlayerList(data->playerList);
-            RedrawListMenu(data->listTaskId);
-            data->state = 2;
-        }
-        break;
-    case 5:
-        data->state = 7;
-        break;
-    case 7:
-        switch (DoMysteryGiftYesNo(&data->textState, &data->yesNoWindowId, FALSE, gStringVar4))
-        {
-        case 0:
-            LoadWirelessStatusIndicatorSpriteGfx();
-            CreateWirelessStatusIndicatorSprite(0, 0);
-            data->playerList->players[data->playerCount].newPlayerCountdown = 0;
-            RedrawListMenu(data->listTaskId);
-            data->joinRequestAnswer = RFU_STATUS_JOIN_GROUP_OK;
-            SendRfuStatusToPartner(data->joinRequestAnswer, ReadAsU16(data->playerList->players[data->playerCount].rfu.data.compatibility.playerTrainerId), data->playerList->players[data->playerCount].rfu.name);
-            data->state = 8;
-            break;
-        case 1:
-        case MENU_B_PRESSED:
-            data->joinRequestAnswer = RFU_STATUS_JOIN_GROUP_NO;
-            SendRfuStatusToPartner(data->joinRequestAnswer, ReadAsU16(data->playerList->players[data->playerCount].rfu.data.compatibility.playerTrainerId), data->playerList->players[data->playerCount].rfu.name);
-            data->state = 8;
-            break;
-        }
-        break;
-    case 8:
-        val = WaitSendRfuStatusToPartner(ReadAsU16(data->playerList->players[data->playerCount].rfu.data.compatibility.playerTrainerId), data->playerList->players[data->playerCount].rfu.name);
-        if (val == 1) // Send complete
-        {
-            if (data->joinRequestAnswer == RFU_STATUS_JOIN_GROUP_OK)
-            {
-                data->playerList->players[data->playerCount].newPlayerCountdown = 0;
-                RedrawListMenu(data->listTaskId);
-                data->playerCount++;
-                CopyAndTranslatePlayerName(gStringVar1, &data->playerList->players[data->playerCount - 1]);
-                StringExpandPlaceholders(gStringVar4, sText_AnOKWasSentToPlayer);
-                data->state = 9;
-                LinkRfu_StopManagerAndFinalizeSlots();
-            }
-            else
-            {
-                RequestDisconnectSlotByTrainerNameAndId(data->playerList->players[data->playerCount].rfu.name, ReadAsU16(data->playerList->players[data->playerCount].rfu.data.compatibility.playerTrainerId));
-                data->playerList->players[data->playerCount].groupScheduledAnim = UNION_ROOM_SPAWN_NONE;
-                LeaderPrunePlayerList(data->playerList);
-                RedrawListMenu(data->listTaskId);
-                data->state = 2;
-            }
-
-            data->joinRequestAnswer = 0;
-        }
-        else if (val == 2) // Member disconnected
-        {
-            RfuSetStatus(RFU_STATUS_OK, 0);
-            data->state = 2;
-        }
-        break;
-    case 9:
-        MG_AddMessageTextPrinter(gStringVar4);
-        data->state = 10;
-        break;
-    case 10:
-        if (++data->delayTimerAfterOk > 120)
-            data->state = 11;
-        break;
-    case 11:
-        if (!Leader_SetStateIfMemberListChanged(data, 5, 6))
-            data->state = 12;
-        break;
-    case 12:
-        if (LmanAcceptSlotFlagIsNotZero())
-        {
-            WaitRfuState(FALSE);
-            data->state = 15;
-        }
-        else
-        {
-            data->state = 6;
-        }
-        break;
-    case 13:
-        DestroyWirelessStatusIndicatorSprite();
-        LinkRfu_Shutdown();
-        DestroyListMenuTask(data->listTaskId, 0, 0);
-        CopyBgTilemapBufferToVram(0);
-        RemoveWindow(data->listWindowId);
-        DestroyTask(data->listenTaskId);
-        Free(data->playerListBackup);
-        Free(data->playerList);
-        Free(data->incomingPlayerList);
-        data->state++;
-        break;
-    case 14:
-        if (PrintMysteryGiftMenuMessage(&data->textState, sText_PleaseStartOver))
-        {
-            DestroyTask(taskId);
-            gSpecialVar_Result = LINKUP_FAILED;
-        }
-        break;
-    case 15:
-        if (RfuGetStatus() == RFU_STATUS_FATAL_ERROR || RfuGetStatus() == RFU_STATUS_CONNECTION_ERROR)
-        {
-            data->state = 13;
-        }
-        else if (gReceivedRemoteLinkPlayers)
-        {
-            UpdateGameData_GroupLockedIn(TRUE);
-            data->state++;
-        }
-        break;
-    case 16:
-        DestroyListMenuTask(data->listTaskId, 0, 0);
-        CopyBgTilemapBufferToVram(0);
-        RemoveWindow(data->listWindowId);
-        DestroyTask(data->listenTaskId);
-        Free(data->playerListBackup);
-        Free(data->playerList);
-        Free(data->incomingPlayerList);
-        SetLinkStandbyCallback();
-        data->state++;
-        break;
-    case 17:
-        if (IsLinkTaskFinished())
-            DestroyTask(taskId);
-        break;
-    }
-}
-
-void CreateTask_LinkMysteryGiftWithFriend(u32 activity)
-{
-    u8 taskId;
-    struct WirelessLink_Group *data;
-
-    taskId = CreateTask(Task_CardOrNewsWithFriend, 0);
-    sWirelessLinkMain.group = data = (void *)(gTasks[taskId].data);
-    sGroup = data;
-
-    data->state = 0;
-    data->textState = 0;
-    data->isWonderNews = activity - ACTIVITY_WONDER_CARD;
-    gSpecialVar_Result = LINKUP_ONGOING;
-}
-
-static void Task_CardOrNewsWithFriend(u8 taskId)
-{
-    s32 id;
-    struct WindowTemplate listWinTemplate, playerNameWinTemplate;
-    struct WirelessLink_Group *data = sWirelessLinkMain.group;
-
-    switch (data->state)
-    {
-    case 0:
-        SetHostRfuGameData(data->isWonderNews + ACTIVITY_WONDER_CARD, 0, FALSE);
-        SetWirelessCommType1();
-        OpenLink();
-        InitializeRfuLinkManager_JoinGroup();
-        data->incomingPlayerList = AllocZeroed(RFU_CHILD_MAX * sizeof(struct RfuIncomingPlayer));
-        data->playerList = AllocZeroed(MAX_RFU_PLAYER_LIST_SIZE * sizeof(struct RfuPlayer));
-        data->state = 1;
-        break;
-    case 1:
-        MG_AddMessageTextPrinter(sText_ChooseTrainer);
-        data->state = 2;
-        break;
-    case 2:
-        ClearIncomingPlayerList(data->incomingPlayerList, RFU_CHILD_MAX);
-        ClearRfuPlayerList(data->playerList->players, MAX_RFU_PLAYER_LIST_SIZE);
-        data->listenTaskId = CreateTask_ListenForCompatiblePartners(data->incomingPlayerList, data->isWonderNews + LINK_GROUP_WONDER_CARD);
-
-        listWinTemplate = sWindowTemplate_GroupList;
-        listWinTemplate.baseBlock = GetMysteryGiftBaseBlock();
-        listWinTemplate.paletteNum = 12;
-        data->listWindowId = AddWindow(&listWinTemplate);
-
-        playerNameWinTemplate = sWindowTemplate_PlayerNameAndId;
-        playerNameWinTemplate.paletteNum = 12;
-        data->playerNameAndIdWindowId = AddWindow(&playerNameWinTemplate);
-
-        MG_DrawTextBorder(data->listWindowId);
-        gMultiuseListMenuTemplate = sListMenuTemplate_UnionRoomGroups;
-        gMultiuseListMenuTemplate.windowId = data->listWindowId;
-        data->listTaskId = ListMenuInit(&gMultiuseListMenuTemplate, 0, 0);
-
-        MG_DrawTextBorder(data->playerNameAndIdWindowId);
-        FillWindowPixelBuffer(data->playerNameAndIdWindowId, PIXEL_FILL(1));
-        PutWindowTilemap(data->playerNameAndIdWindowId);
-        PrintPlayerNameAndIdOnWindow(data->playerNameAndIdWindowId);
-        CopyWindowToVram(data->playerNameAndIdWindowId, COPYWIN_GFX);
-
-        CopyBgTilemapBufferToVram(0);
-        data->leaderId = 0;
-        data->state = 3;
-        break;
-    case 3:
-        id = GetNewLeaderCandidate();
-        switch (id)
-        {
-        case 1:
-            PlaySE(SE_PC_LOGIN);
-        default:
-            RedrawListMenu(data->listTaskId);
-            break;
-        case 0:
-            id = ListMenu_ProcessInput(data->listTaskId);
-            if (JOY_NEW(A_BUTTON) && id != LIST_NOTHING_CHOSEN)
-            {
-                // Needed to match
-                u32 UNUSED activity = data->playerList->players[id].rfu.data.activity;
-
-                if (data->playerList->players[id].groupScheduledAnim == UNION_ROOM_SPAWN_IN && !data->playerList->players[id].rfu.data.startedActivity)
-                {
-                    data->leaderId = id;
-                    LoadWirelessStatusIndicatorSpriteGfx();
-                    CreateWirelessStatusIndicatorSprite(0, 0);
-                    RedrawListMenu(data->listTaskId);
-                    CopyAndTranslatePlayerName(gStringVar1, &data->playerList->players[data->leaderId]);
-                    CreateTask_RfuReconnectWithParent(data->playerList->players[data->leaderId].rfu.name, ReadAsU16(data->playerList->players[data->leaderId].rfu.data.compatibility.playerTrainerId));
-                    PlaySE(SE_POKENAV_ON);
-                    data->state = 4;
-                }
-                else
-                {
-                    PlaySE(SE_WALL_HIT);
-                }
-            }
-            else if (JOY_NEW(B_BUTTON))
-            {
-                data->state = 6;
-            }
-            break;
-        }
-        break;
-    case 4:
-        MG_AddMessageTextPrinter(sText_AwaitingPlayersResponse);
-        CopyAndTranslatePlayerName(gStringVar1, &data->playerList->players[data->leaderId]);
-        data->state = 5;
-        break;
-    case 5:
-        if (gReceivedRemoteLinkPlayers)
-        {
-            gPlayerCurrActivity = data->playerList->players[data->leaderId].rfu.data.activity;
-            data->state = 10;
-        }
-
-        switch (RfuGetStatus())
-        {
-        case RFU_STATUS_FATAL_ERROR:
-        case RFU_STATUS_CONNECTION_ERROR:
-        case RFU_STATUS_JOIN_GROUP_NO:
-            data->state = 8;
-            break;
-        case RFU_STATUS_JOIN_GROUP_OK:
-            MG_AddMessageTextPrinter(sText_PlayerSentBackOK);
-            RfuSetStatus(RFU_STATUS_OK, 0);
-            break;
-        }
-        break;
-    case 6:
-    case 8:
-    case 10:
-        DestroyListMenuTask(data->listTaskId, 0, 0);
-        CopyBgTilemapBufferToVram(0);
-        RemoveWindow(data->playerNameAndIdWindowId);
-        RemoveWindow(data->listWindowId);
-        DestroyTask(data->listenTaskId);
-        Free(data->playerList);
-        Free(data->incomingPlayerList);
-        data->state++;
-        break;
-    case 9:
-        if (PrintMysteryGiftMenuMessage(&data->textState, sLinkDroppedTexts[RfuGetStatus()]))
-        {
-            DestroyWirelessStatusIndicatorSprite();
-            DestroyTask(taskId);
-            LinkRfu_Shutdown();
-            gSpecialVar_Result = LINKUP_FAILED;
-        }
-        break;
-    case 7:
-        DestroyWirelessStatusIndicatorSprite();
-        MG_AddMessageTextPrinter(sText_PleaseStartOver);
-        DestroyTask(taskId);
-        LinkRfu_Shutdown();
-        gSpecialVar_Result = LINKUP_FAILED;
-        break;
-    case 11:
-        data->state++;
-        SetLinkStandbyCallback();
-        break;
-    case 12:
-        if (IsLinkTaskFinished())
-            DestroyTask(taskId);
-        break;
-    }
-}
-
-void CreateTask_LinkMysteryGiftOverWireless(u32 activity)
-{
-    u8 taskId;
-    struct WirelessLink_Group *data;
-
-    taskId = CreateTask(Task_CardOrNewsOverWireless, 0);
-    sWirelessLinkMain.group = data = (void *)(gTasks[taskId].data);
-    sGroup = data;
-
-    data->state = 0;
-    data->textState = 0;
-    data->isWonderNews = activity - ACTIVITY_WONDER_CARD;
-    gSpecialVar_Result = LINKUP_ONGOING;
-}
-
-static void Task_CardOrNewsOverWireless(u8 taskId)
-{
-    s32 id;
-    struct WindowTemplate winTemplate;
-    struct WirelessLink_Group *data = sWirelessLinkMain.group;
-
-    switch (data->state)
-    {
-    case 0:
-        SetHostRfuGameData(ACTIVITY_NONE, 0, FALSE);
-        SetWirelessCommType1();
-        OpenLink();
-        InitializeRfuLinkManager_JoinGroup();
-        data->incomingPlayerList = AllocZeroed(RFU_CHILD_MAX * sizeof(struct RfuIncomingPlayer));
-        data->playerList = AllocZeroed(MAX_RFU_PLAYER_LIST_SIZE * sizeof(struct RfuPlayer));
-        data->state = 1;
-        break;
-    case 1:
-        MG_AddMessageTextPrinter(sText_SearchingForWirelessSystemWait);
-        data->state = 2;
-        break;
-    case 2:
-        ClearIncomingPlayerList(data->incomingPlayerList, RFU_CHILD_MAX);
-        ClearRfuPlayerList(data->playerList->players, MAX_RFU_PLAYER_LIST_SIZE);
-        data->listenTaskId = CreateTask_ListenForWonderDistributor(data->incomingPlayerList, data->isWonderNews + LINK_GROUP_WONDER_CARD);
-
-        if (data->showListMenu)
-        {
-            winTemplate = sWindowTemplate_GroupList;
-            winTemplate.baseBlock = GetMysteryGiftBaseBlock();
-            data->listWindowId = AddWindow(&winTemplate);
-
-            MG_DrawTextBorder(data->listWindowId);
-            gMultiuseListMenuTemplate = sListMenuTemplate_UnionRoomGroups;
-            gMultiuseListMenuTemplate.windowId = data->listWindowId;
-            data->listTaskId = ListMenuInit(&gMultiuseListMenuTemplate, 0, 0);
-
-            CopyBgTilemapBufferToVram(0);
-        }
-
-        data->leaderId = 0;
-        data->state = 3;
-        break;
-    case 3:
-        id = GetNewLeaderCandidate();
-        switch (id)
-        {
-        case 1:
-            PlaySE(SE_PC_LOGIN);
-        default:
-            if (data->showListMenu)
-                RedrawListMenu(data->listTaskId);
-            break;
-        case 0:
-            if (data->showListMenu)
-                id = ListMenu_ProcessInput(data->listTaskId);
-            if (data->refreshTimer > 120)
-            {
-                if (data->playerList->players[0].groupScheduledAnim == UNION_ROOM_SPAWN_IN && !data->playerList->players[0].rfu.data.startedActivity)
-                {
-                    if (HasWonderCardOrNewsByLinkGroup(&data->playerList->players[0].rfu.data, data->isWonderNews + LINK_GROUP_WONDER_CARD))
-                    {
-                        data->leaderId = 0;
-                        data->refreshTimer = 0;
-                        LoadWirelessStatusIndicatorSpriteGfx();
-                        CreateWirelessStatusIndicatorSprite(0, 0);
-                        CreateTask_RfuReconnectWithParent(data->playerList->players[0].rfu.name, ReadAsU16(data->playerList->players[0].rfu.data.compatibility.playerTrainerId));
-                        PlaySE(SE_POKENAV_ON);
-                        data->state = 4;
-                    }
-                    else
-                    {
-                        PlaySE(SE_BOO);
-                        data->state = 10;
-                    }
-                }
-            }
-            else if (JOY_NEW(B_BUTTON))
-            {
-                data->state = 6;
-                data->refreshTimer = 0;
-            }
-            data->refreshTimer++;
-            break;
-        }
-        break;
-    case 4:
-        MG_AddMessageTextPrinter(sText_AwaitingResponseFromWirelessSystem);
-        CopyAndTranslatePlayerName(gStringVar1, &data->playerList->players[data->leaderId]);
-        data->state = 5;
-        break;
-    case 5:
-        if (gReceivedRemoteLinkPlayers)
-        {
-            gPlayerCurrActivity = data->playerList->players[data->leaderId].rfu.data.activity;
-            data->state = 12;
-        }
-
-        switch (RfuGetStatus())
-        {
-        case RFU_STATUS_FATAL_ERROR:
-        case RFU_STATUS_CONNECTION_ERROR:
-        case RFU_STATUS_JOIN_GROUP_NO:
-            data->state = 8;
-            break;
-        case RFU_STATUS_JOIN_GROUP_OK:
-            MG_AddMessageTextPrinter(sText_WirelessLinkEstablished);
-            RfuSetStatus(RFU_STATUS_OK, 0);
-            break;
-        }
-        break;
-    case 6:
-    case 8:
-    case 10:
-    case 12:
-        if (data->showListMenu)
-        {
-            DestroyListMenuTask(data->listTaskId, 0, 0);
-            CopyBgTilemapBufferToVram(0);
-            RemoveWindow(data->listWindowId);
-        }
-        DestroyTask(data->listenTaskId);
-        Free(data->playerList);
-        Free(data->incomingPlayerList);
-        data->state++;
-        break;
-    case 9:
-        if (PrintMysteryGiftMenuMessage(&data->textState, sText_WirelessLinkDropped))
-        {
-            DestroyWirelessStatusIndicatorSprite();
-            DestroyTask(taskId);
-            LinkRfu_Shutdown();
-            gSpecialVar_Result = LINKUP_FAILED;
-        }
-        break;
-    case 7:
-        if (PrintMysteryGiftMenuMessage(&data->textState, sText_WirelessSearchCanceled))
-        {
-            DestroyWirelessStatusIndicatorSprite();
-            DestroyTask(taskId);
-            LinkRfu_Shutdown();
-            gSpecialVar_Result = LINKUP_FAILED;
-        }
-        break;
-    case 11:
-        if (PrintMysteryGiftMenuMessage(&data->textState, sNoWonderSharedTexts[data->isWonderNews]))
-        {
-            DestroyWirelessStatusIndicatorSprite();
-            DestroyTask(taskId);
-            LinkRfu_Shutdown();
-            gSpecialVar_Result = LINKUP_FAILED;
-        }
-        break;
-    case 13:
-        data->state++;
-        SetLinkStandbyCallback();
-        break;
-    case 14:
-        if (IsLinkTaskFinished())
-            DestroyTask(taskId);
-        break;
-    }
 }
 
 void RunUnionRoom(void)
@@ -2560,7 +1956,7 @@ static void Task_RunUnionRoom(u8 taskId)
             {
                 UpdateGameData_SetActivity(ACTIVITY_PLYRTALK | IN_UNION_ROOM, 0, TRUE);
                 PlaySE(SE_PC_LOGIN);
-                StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
+                StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);
                 uroom->state = UR_STATE_INTERACT_WITH_ATTENDANT;
                 gSpecialVar_Result = 0;
             }
@@ -2594,7 +1990,7 @@ static void Task_RunUnionRoom(u8 taskId)
                     UpdateGameData_SetActivity(ACTIVITY_PLYRTALK | IN_UNION_ROOM, 0, TRUE);
                     PlaySE(SE_PC_LOGIN);
                     StartScriptInteraction();
-                    StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
+                    StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);
                     uroom->state = UR_STATE_CHECK_TRADING_BOARD;
                     break;
                 }
@@ -2664,7 +2060,7 @@ static void Task_RunUnionRoom(u8 taskId)
 
         if (gReceivedRemoteLinkPlayers)
         {
-            CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+            CreateTrainerCardInBuffer(gBlockSendBuffer);
             CreateTask(Task_ExchangeCards, 5);
             uroom->state = UR_STATE_COMMUNICATING_WAIT_FOR_DATA;
         }
@@ -2892,7 +2288,7 @@ static void Task_RunUnionRoom(u8 taskId)
         }
         else if (gReceivedRemoteLinkPlayers)
         {
-            CreateTrainerCardInBuffer(gBlockSendBuffer, TRUE);
+            CreateTrainerCardInBuffer(gBlockSendBuffer);
             CreateTask(Task_ExchangeCards, 5);
             uroom->state = UR_STATE_WAIT_FOR_CONTACT_DATA;
         }
@@ -3514,41 +2910,7 @@ static void Task_ListenForCompatiblePartners(u8 taskId)
     }
 }
 
-static bool32 HasWonderCardOrNewsByLinkGroup(struct RfuGameData *data, s16 linkGroup)
-{
-    if (linkGroup == LINK_GROUP_WONDER_CARD)
-    {
-        if (!data->compatibility.hasCard)
-            return FALSE;
-        else
-            return TRUE;
-    }
-    else if (linkGroup == LINK_GROUP_WONDER_NEWS)
-    {
-        if (!data->compatibility.hasNews)
-            return FALSE;
-        else
-            return TRUE;
-    }
-    else
-    {
-        return FALSE;
-    }
-}
 
-static void Task_ListenForWonderDistributor(u8 taskId)
-{
-    s32 i;
-    struct RfuIncomingPlayerList **list = (void *) gTasks[taskId].data;
-
-    for (i = 0; i < RFU_CHILD_MAX; i++)
-    {
-        if (Rfu_GetWonderDistributorPlayerData(&list[0]->players[i].rfu.data, list[0]->players[i].rfu.name, i))
-            HasWonderCardOrNewsByLinkGroup(&list[0]->players[i].rfu.data, gTasks[taskId].data[2]);
-
-        list[0]->players[i].active = ArePlayersDifferent(&list[0]->players[i].rfu, &sUnionRoomPlayer_DummyRfu);
-    }
-}
 
 static u8 CreateTask_ListenForCompatiblePartners(struct RfuIncomingPlayerList * list, u32 linkGroup)
 {
@@ -3559,14 +2921,6 @@ static u8 CreateTask_ListenForCompatiblePartners(struct RfuIncomingPlayerList * 
     return taskId;
 }
 
-static u8 CreateTask_ListenForWonderDistributor(struct RfuIncomingPlayerList * list, u32 linkGroup)
-{
-    u8 taskId = CreateTask(Task_ListenForWonderDistributor, 0);
-    struct RfuIncomingPlayerList **oldList = (void *) gTasks[taskId].data;
-    oldList[0] = list;
-    gTasks[taskId].data[2] = linkGroup;
-    return taskId;
-}
 
 static bool32 UR_PrintFieldMessage(const u8 *src)
 {
@@ -4113,7 +3467,7 @@ static void TradeBoardListMenuItemPrintFunc(u8 windowId, u32 itemId, u8 y)
     {
         gameData = GetHostRfuGameData();
         if (gameData->tradeSpecies != SPECIES_NONE)
-            TradeBoardPrintItemInfo(windowId, y, gameData, gSaveBlock2Ptr->playerName, UR_COLOR_TRADE_BOARD_SELF);
+            TradeBoardPrintItemInfo(windowId, y, gameData, gSaveBlockPlayerPtr->playerName, UR_COLOR_TRADE_BOARD_SELF);
     }
     else
     {

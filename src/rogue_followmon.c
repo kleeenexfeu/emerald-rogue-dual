@@ -21,6 +21,7 @@
 #include "script.h"
 
 #include "rogue.h"
+#include "rogue_gifts.h"
 #include "rogue_adventurepaths.h"
 #include "rogue_baked.h"
 #include "rogue_controller.h"
@@ -285,13 +286,13 @@ void SetupFollowParterMonObjectEvent()
                 OBJ_EVENT_GFX_FOLLOW_MON_PARTNER,
                 MOVEMENT_TYPE_FACE_DOWN,
                 localId,
-                gSaveBlock1Ptr->pos.x + MAP_OFFSET,
-                gSaveBlock1Ptr->pos.y + MAP_OFFSET,
+                gSaveBlockWorldPtr->pos.x + MAP_OFFSET,
+                gSaveBlockWorldPtr->pos.y + MAP_OFFSET,
                 3
             );
 
             SetUpFollowerSprite(localId, FOLLOWER_FLAG_CAN_LEAVE_ROUTE | FOLLOWER_FLAG_FOLLOW_DURING_SCRIPT); // Check FOLLOWER_FLAG_ALL
-            gSaveBlock2Ptr->follower.scriptId = FOLLOW_SCRIPT_ID_FOLLOW_MON;
+            gSaveBlockPlayerPtr->follower.scriptId = FOLLOW_SCRIPT_ID_FOLLOW_MON;
         }
     }
     else
@@ -374,28 +375,32 @@ u16 FollowMon_GetGraphics(u16 id)
 
 u16 const* FollowMon_GetGraphicsForPalSlot(u16 palSlot)
 {
-    u16 species = SPECIES_NONE;
-
-    if(palSlot == 0)
+    static EWRAM_DATA u16 tinted[16] = {0};
+    u16 species = palSlot == 0 ? FollowMon_GetPartnerFollowSpecies(TRUE) : FollowMon_GetGraphics(palSlot - 1);
+    bool8 shiny = species >= FOLLOWMON_SHINY_OFFSET;
+    const u16 *base;
+    u8 i;
+    if (shiny) species -= FOLLOWMON_SHINY_OFFSET;
+    base = shiny && gFollowMonGraphicsInfo[species].shinyPal != NULL
+         ? gFollowMonGraphicsInfo[species].shinyPal : gFollowMonGraphicsInfo[species].normalPal;
+    if (palSlot == 0 && !Rogue_IsRideActive())
     {
-        // Partner
-        species = FollowMon_GetPartnerFollowSpecies(TRUE);
+        for (i = 0; i < gPlayerPartyCount; i++)
+        {
+            struct Pokemon *mon = &gPlayerParty[i];
+            if (!GetMonData(mon, MON_DATA_IS_EGG, NULL) && GetMonData(mon, MON_DATA_HP, NULL))
+            {
+                if (mon->box.traits.types && FollowMon_GetMonGraphics(mon) == species + (shiny ? FOLLOWMON_SHINY_OFFSET : 0))
+                {
+                    memcpy(tinted, base, sizeof(tinted));
+                    if (RogueGift_TintPalette(mon->box.otId, mon->box.traits.types, shiny, tinted))
+                        return tinted;
+                }
+                break;
+            }
+        }
     }
-    else
-    {
-        // Base of graphics slot
-        species = FollowMon_GetGraphics(palSlot - 1);
-    }
-
-    if(species >= FOLLOWMON_SHINY_OFFSET)
-    {
-        species -= FOLLOWMON_SHINY_OFFSET;
-
-        if(gFollowMonGraphicsInfo[species].shinyPal != NULL)
-            return gFollowMonGraphicsInfo[species].shinyPal;
-    }
-
-    return gFollowMonGraphicsInfo[species].normalPal;
+    return base;
 }
 
 bool8 FollowMon_IsLargeGfx(u16 gfxSpecies)
@@ -662,7 +667,7 @@ void FollowMon_GetSpeciesFromLastInteracted(u16* species, bool8* isShiny, u8* sp
     }
     else
     {
-        u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+        u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
 
         *species = FALSE;
         *isShiny = FALSE;
@@ -821,7 +826,7 @@ static u16 NextSpawnMonSlot()
         return INVALID_SPAWN_SLOT;
 
     // Remove any existing id by this slot
-    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_FOLLOW_MON_FIRST + slot, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_FOLLOW_MON_FIRST + slot, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
     
     // Check that we don't have too many sprites on screen before spawning
     // (lag reduction)

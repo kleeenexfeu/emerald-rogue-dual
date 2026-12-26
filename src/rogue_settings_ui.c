@@ -1202,12 +1202,12 @@ void CB2_InitDifficultyConfigMenu(void)
         gMain.state++;
         break;
     case 3:
-        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
+        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
         gMain.state++;
         break;
     case 4:
         LoadPalette(sOptionMenuBg_Pal, 0, sizeof(sOptionMenuBg_Pal));
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, 0x70, 0x20);
+        LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, 0x70, 0x20);
         gMain.state++;
         break;
     case 5:
@@ -1308,7 +1308,7 @@ static bool8 CanExitWithB(u8 submenuSelection)
         return TRUE;
 
     // In tutorial section, we cannot exit root using B button
-    if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlock1Ptr->location.mapNum  == MAP_NUM(ROGUE_INTRO))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum  == MAP_NUM(ROGUE_INTRO))
         return FALSE;
 
     return TRUE;

@@ -16,17 +16,17 @@ void PlayTimeCounter_Reset(void)
 {
     sPlayTimeCounterState = STOPPED;
 
-    gSaveBlock2Ptr->playTimeHours = 0;
-    gSaveBlock2Ptr->playTimeMinutes = 0;
-    gSaveBlock2Ptr->playTimeSeconds = 0;
-    gSaveBlock2Ptr->playTimeVBlanks = 0;
+    gSaveBlockPlayerPtr->playTimeHours = 0;
+    gSaveBlockPlayerPtr->playTimeMinutes = 0;
+    gSaveBlockPlayerPtr->playTimeSeconds = 0;
+    gSaveBlockPlayerPtr->playTimeVBlanks = 0;
 }
 
 void PlayTimeCounter_Start(void)
 {
     sPlayTimeCounterState = RUNNING;
 
-    if (gSaveBlock2Ptr->playTimeHours > 999)
+    if (gSaveBlockPlayerPtr->playTimeHours > 999)
         PlayTimeCounter_SetToMax();
 }
 
@@ -40,30 +40,30 @@ void PlayTimeCounter_Update(void)
     if (sPlayTimeCounterState != RUNNING)
         return;
 
-    gSaveBlock2Ptr->playTimeVBlanks++;
+    gSaveBlockPlayerPtr->playTimeVBlanks++;
 
-    if (gSaveBlock2Ptr->playTimeVBlanks < 60)
+    if (gSaveBlockPlayerPtr->playTimeVBlanks < 60)
         return;
 
-    gSaveBlock2Ptr->playTimeVBlanks = 0;
-    gSaveBlock2Ptr->playTimeSeconds++;
+    gSaveBlockPlayerPtr->playTimeVBlanks = 0;
+    gSaveBlockPlayerPtr->playTimeSeconds++;
     Rogue_OnSecondPassed();
 
-    if (gSaveBlock2Ptr->playTimeSeconds < 60)
+    if (gSaveBlockPlayerPtr->playTimeSeconds < 60)
         return;
 
-    gSaveBlock2Ptr->playTimeSeconds = 0;
-    gSaveBlock2Ptr->playTimeMinutes++;
+    gSaveBlockPlayerPtr->playTimeSeconds = 0;
+    gSaveBlockPlayerPtr->playTimeMinutes++;
     Rogue_OnMinutePassed();
 
-    if (gSaveBlock2Ptr->playTimeMinutes < 60)
+    if (gSaveBlockPlayerPtr->playTimeMinutes < 60)
         return;
 
-    gSaveBlock2Ptr->playTimeMinutes = 0;
-    gSaveBlock2Ptr->playTimeHours++;
+    gSaveBlockPlayerPtr->playTimeMinutes = 0;
+    gSaveBlockPlayerPtr->playTimeHours++;
     Rogue_OnHourPassed();
 
-    if (gSaveBlock2Ptr->playTimeHours > 999)
+    if (gSaveBlockPlayerPtr->playTimeHours > 999)
         PlayTimeCounter_SetToMax();
 }
 
@@ -71,8 +71,8 @@ void PlayTimeCounter_SetToMax(void)
 {
     sPlayTimeCounterState = MAXED_OUT;
 
-    gSaveBlock2Ptr->playTimeHours = 999;
-    gSaveBlock2Ptr->playTimeMinutes = 59;
-    gSaveBlock2Ptr->playTimeSeconds = 59;
-    gSaveBlock2Ptr->playTimeVBlanks = 59;
+    gSaveBlockPlayerPtr->playTimeHours = 999;
+    gSaveBlockPlayerPtr->playTimeMinutes = 59;
+    gSaveBlockPlayerPtr->playTimeSeconds = 59;
+    gSaveBlockPlayerPtr->playTimeVBlanks = 59;
 }

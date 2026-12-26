@@ -1,5 +1,7 @@
 #include "global.h"
 #include "naming_screen.h"
+#include "party_menu.h"
+#include "new_game.h"
 #include "malloc.h"
 #include "palette.h"
 #include "task.h"
@@ -25,7 +27,6 @@
 #include "menu.h"
 #include "text_window.h"
 #include "overworld.h"
-#include "walda_phrase.h"
 #include "main.h"
 #include "constants/event_objects.h"
 #include "constants/rgb.h"
@@ -475,8 +476,6 @@ static void NamingScreen_Init(void)
     sNamingScreen->template = sNamingScreenTemplates[sNamingScreen->templateNum];
     sNamingScreen->currentPage = sNamingScreen->template->initialPage;
     sNamingScreen->inputCharBaseXPos = (DISPLAY_WIDTH - sNamingScreen->template->maxChars * 8) / 2 + 6;
-    if (sNamingScreen->templateNum == NAMING_SCREEN_WALDA)
-        sNamingScreen->inputCharBaseXPos += 11;
     sNamingScreen->keyRepeatStartDelayCopy = gKeyRepeatStartDelay;
     memset(sNamingScreen->textBuffer, EOS, sizeof(sNamingScreen->textBuffer));
     if (sNamingScreen->template->copyExistingString)
@@ -1373,7 +1372,6 @@ static void NamingScreen_NoIcon(void);
 static void NamingScreen_CreatePlayerIcon(void);
 static void NamingScreen_CreatePCIcon(void);
 static void NamingScreen_CreateMonIcon(void);
-static void NamingScreen_CreateWaldaDadIcon(void);
 static void NamingScreen_CreateSmallSignIcon(void);
 
 static void (*const sIconFunctions[])(void) =
@@ -1382,7 +1380,6 @@ static void (*const sIconFunctions[])(void) =
     NamingScreen_CreatePlayerIcon,
     NamingScreen_CreatePCIcon,
     NamingScreen_CreateMonIcon,
-    NamingScreen_CreateWaldaDadIcon,
     NamingScreen_CreateSmallSignIcon,
 };
 
@@ -1422,15 +1419,6 @@ static void NamingScreen_CreateMonIcon(void)
     LoadMonIconPalettes();
     spriteId = CreateMonIcon(sNamingScreen->monSpecies, SpriteCallbackDummy, 56, 40, 0, sNamingScreen->monPersonality, sNamingScreen->monGender);
     gSprites[spriteId].oam.priority = 3;
-}
-
-static void NamingScreen_CreateWaldaDadIcon(void)
-{
-    u8 spriteId;
-
-    spriteId = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_MAN_1, SpriteCallbackDummy, 56, 37, 0);
-    gSprites[spriteId].oam.priority = 3;
-    StartSpriteAnim(&gSprites[spriteId], ANIM_STD_GO_SOUTH);
 }
 
 static void NamingScreen_CreateSmallSignIcon(void)
@@ -1736,7 +1724,6 @@ static void (*const sDrawTextEntryBoxFuncs[])(void) =
     [NAMING_SCREEN_BOX]        = DrawNormalTextEntryBox,
     [NAMING_SCREEN_CAUGHT_MON] = DrawMonTextEntryBox,
     [NAMING_SCREEN_NICKNAME]   = DrawMonTextEntryBox,
-    [NAMING_SCREEN_WALDA]      = DrawNormalTextEntryBox,
     [NAMING_SCREEN_POKEMON_HUB]= DrawNormalTextEntryBox,
 };
 
@@ -2073,22 +2060,22 @@ static bool8 IsWideLetter(u8 character)
 // Debug? Arguments aren't sensible for non-player screens.
 static void UNUSED Debug_NamingScreenPlayer(void)
 {
-    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlock2Ptr->playerName, gSaveBlock2Ptr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
+    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
 }
 
 static void UNUSED Debug_NamingScreenBox(void)
 {
-    DoNamingScreen(NAMING_SCREEN_BOX, gSaveBlock2Ptr->playerName, gSaveBlock2Ptr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
+    DoNamingScreen(NAMING_SCREEN_BOX, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
 }
 
 static void UNUSED Debug_NamingScreenCaughtMon(void)
 {
-    DoNamingScreen(NAMING_SCREEN_CAUGHT_MON, gSaveBlock2Ptr->playerName, gSaveBlock2Ptr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
+    DoNamingScreen(NAMING_SCREEN_CAUGHT_MON, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
 }
 
 static void UNUSED Debug_NamingScreenNickname(void)
 {
-    DoNamingScreen(NAMING_SCREEN_NICKNAME, gSaveBlock2Ptr->playerName, gSaveBlock2Ptr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
+    DoNamingScreen(NAMING_SCREEN_NICKNAME, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
 }
 
 //--------------------------------------------------
@@ -2129,22 +2116,11 @@ static const struct NamingScreenTemplate sMonNamingScreenTemplate =
     .title = gText_PkmnsNickname,
 };
 
-static const struct NamingScreenTemplate sWaldaWordsScreenTemplate =
-{
-    .copyExistingString = TRUE,
-    .maxChars = WALDA_PHRASE_LENGTH,
-    .iconFunction = 4,
-    .addGenderIcon = FALSE,
-    .initialPage = KBPAGE_LETTERS_UPPER,
-    .unused = 11,
-    .title = gText_TellHimTheWords,
-};
-
 static const struct NamingScreenTemplate sPokemonHubNamingScreenTemplate =
 {
     .copyExistingString = TRUE,
     .maxChars = POKEMON_HUB_NAME_LENGTH,
-    .iconFunction = 5, // NamingScreen_CreateSmallSignIcon
+    .iconFunction = 4, // NamingScreen_CreateSmallSignIcon
     .addGenderIcon = FALSE,
     .initialPage = KBPAGE_LETTERS_UPPER,
     .unused = 11,
@@ -2157,7 +2133,6 @@ static const struct NamingScreenTemplate *const sNamingScreenTemplates[] =
     [NAMING_SCREEN_BOX]        = &sPCBoxNamingTemplate,
     [NAMING_SCREEN_CAUGHT_MON] = &sMonNamingScreenTemplate,
     [NAMING_SCREEN_NICKNAME]   = &sMonNamingScreenTemplate,
-    [NAMING_SCREEN_WALDA]      = &sWaldaWordsScreenTemplate,
     [NAMING_SCREEN_POKEMON_HUB]= &sPokemonHubNamingScreenTemplate,
 };
 
@@ -2609,4 +2584,80 @@ static const struct SpritePalette sSpritePalettes[] =
     {}
 };
 
+
+
+// These entry points used to live alongside the Name Rater TV show. Rogue
+// still calls them from the party, PC, home and several hub NPC scripts.
+static void FinishPartyMonNickname(void)
+{
+    SetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_NICKNAME, gStringVar2);
+    ReturnToPartyMenuSubMenu();
+}
+
+static void FinishScriptMonNickname(void)
+{
+    SetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_NICKNAME, gStringVar2);
+    CB2_ReturnToFieldContinueScriptPlayMapMusic();
+}
+
+static void StartMonNickname(MainCallback callback)
+{
+    struct Pokemon *mon = &gPlayerParty[gSpecialVar_0x8004];
+    // Scripts can still compare the original nickname after the naming screen.
+    GetMonData(mon, MON_DATA_NICKNAME, gStringVar3);
+    StringCopy(gStringVar2, gStringVar3);
+    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar2, GetMonData(mon, MON_DATA_SPECIES, NULL),
+                   GetMonGender(mon), GetMonData(mon, MON_DATA_PERSONALITY, NULL), callback);
+}
+
+void ChangePokemonNickname(void)
+{
+    StartMonNickname(FinishScriptMonNickname);
+}
+
+void ChangePokemonNicknameFromPartyMenu(void)
+{
+    StartMonNickname(FinishPartyMonNickname);
+}
+
+static void ChangeBoxPokemonNickname_CB(void);
+void ChangeBoxPokemonNickname(void)
+{
+    struct BoxPokemon *boxMon;
+
+    boxMon = GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos);
+    GetBoxMonData(boxMon, MON_DATA_NICKNAME, gStringVar3);
+    GetBoxMonData(boxMon, MON_DATA_NICKNAME, gStringVar2);
+    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar2, GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL), GetBoxMonGender(boxMon), GetBoxMonData(boxMon, MON_DATA_PERSONALITY, NULL), ChangeBoxPokemonNickname_CB);
+}
+
+static void ChangeBoxPokemonNickname_CB(void)
+{
+    SetBoxMonNickAt(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos, gStringVar2);
+    CB2_ReturnToFieldContinueScriptPlayMapMusic();
+}
+
+void BufferMonNickname(void)
+{
+    GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_NICKNAME, gStringVar1);
+    StringGet_Nickname(gStringVar1);
+}
+
+void ChangePlayerNickname(void)
+{
+    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldContinueScriptPlayMapMusic);
+}
+
+void ChangePokemonHubName(void)
+{
+    DoNamingScreen(NAMING_SCREEN_POKEMON_HUB, gSaveBlockPlayerPtr->pokemonHubName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldContinueScriptPlayMapMusic);
+}
+
+void IsMonOTIDNotPlayers(void)
+{
+    if (GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) == GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_OT_ID, NULL))
+        gSpecialVar_Result = FALSE;
+    else
+        gSpecialVar_Result = TRUE;
+}
 

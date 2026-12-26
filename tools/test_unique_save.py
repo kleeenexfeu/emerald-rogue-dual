@@ -1,0 +1,975 @@
+"""Run from source/ after building. Exercise the ARM ROM with emulated RAM,
+BIOS primitives and an in-memory flash chip. Never opens a real save file.
+"""
+
+import re, subprocess, struct
+from pathlib import Path
+from unicorn import *
+from unicorn.arm_const import *
+
+root = Path(__file__).resolve().parents[1]
+nm = "arm-none-eabi-nm"
+syms = {}
+option_helpers = {"SetMenuItemValue": [], "GetMenuItemValue": []}
+input_handlers = []
+for ln in subprocess.check_output(
+    [nm, "-S", root / "emeraldrogue.elf"], text=True
+).splitlines():
+    p = ln.split()
+    if len(p) == 4:
+        if p[3] == "Task_HandleInput":
+            input_handlers.append(int(p[0], 16))
+        if p[3] in option_helpers:
+            option_helpers[p[3]].append(int(p[0], 16))
+        syms[p[3]] = (int(p[0], 16), int(p[1], 16))
+    elif len(p) == 3:
+        syms[p[2]] = (int(p[0], 16), 0)
+U = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+try:
+    U.ctl_set_cpu_model(UC_CPU_ARM_TI925T)
+except:
+    pass
+for a, n in [
+    (0x2000000, 0x40000),
+    (0x3000000, 0x8000),
+    (0x4000000, 0x10000),
+    (0x5000000, 0x1000),
+    (0x6000000, 0x20000),
+    (0x7000000, 0x1000),
+    (0x8000000, 0x2000000),
+]:
+    U.mem_map(a, n)
+U.mem_write(0x8000000, (root / "emeraldrogue.gba").read_bytes())
+
+
+def addr(n):
+    return syms[n][0] if isinstance(n, str) else n
+
+
+def w(n, x, size=4):
+    U.mem_write(addr(n), int(x).to_bytes(size, "little"))
+
+
+def r(n, size=4):
+    return int.from_bytes(U.mem_read(addr(n), size), "little")
+
+
+def mem(n, size):
+    return bytes(U.mem_read(addr(n), size))
+
+
+def call(n, *args):
+    sp = 0x3007B00
+    ret = 0x3007E00
+    U.reg_write(UC_ARM_REG_SP, sp)
+    U.reg_write(UC_ARM_REG_LR, ret | 1)
+    for i, a in enumerate(args):
+        if i < 4:
+            U.reg_write(UC_ARM_REG_R0 + i, a)
+        else:
+            w(sp + (i - 4) * 4, a)
+    try:
+        U.emu_start(addr(n) | 1, ret, count=20000000)
+    except UcError:
+        print(
+            n,
+            args,
+            "failed",
+            hex(U.reg_read(UC_ARM_REG_PC)),
+            hex(U.reg_read(UC_ARM_REG_LR)),
+        )
+        raise
+    assert U.reg_read(UC_ARM_REG_PC) == ret, (n, hex(U.reg_read(UC_ARM_REG_PC)))
+    return U.reg_read(UC_ARM_REG_R0)
+
+
+def lz(a):
+    assert r(a, 1) == 16, hex(a)
+    length = r(a, 4) >> 8
+    i = a + 4
+    out = bytearray()
+    while len(out) < length:
+        flag = r(i, 1)
+        i += 1
+        for bit in range(7, -1, -1):
+            if flag & (1 << bit):
+                a1 = r(i, 1)
+                a2 = r(i + 1, 1)
+                i += 2
+                n = (a1 >> 4) + 3
+                d = ((a1 & 15) << 8 | a2) + 1
+                for _ in range(n):
+                    out.append(out[-d])
+            else:
+                out.append(r(i, 1))
+                i += 1
+            if len(out) == length:
+                break
+    return bytes(out)
+
+
+def bios(uc, irq, user):
+    pc = U.reg_read(UC_ARM_REG_PC)
+    swi = r(pc - 2, 1)
+    a, b, c = [U.reg_read(UC_ARM_REG_R0 + i) for i in range(3)]
+    if swi in [11, 12]:
+        n = c & 0x1FFFFF
+        unit = 4 if swi == 12 or c & (1 << 26) else 2
+        n = (n + 7) & ~7 if swi == 12 else n
+        data = mem(a, unit) * n if c & (1 << 24) else mem(a, n * unit)
+        U.mem_write(b, data)
+    elif swi in [17, 18]:
+        U.mem_write(b, lz(a))
+    elif swi in [6, 7]:
+        if swi == 7:
+            a, b = b, a
+        a = struct.unpack("<i", struct.pack("<I", a))[0]
+        b = struct.unpack("<i", struct.pack("<I", b))[0]
+        q = int(a / b) if b else 0
+        U.reg_write(UC_ARM_REG_R0, q & 0xFFFFFFFF)
+        U.reg_write(UC_ARM_REG_R1, (a - q * b) & 0xFFFFFFFF)
+        U.reg_write(UC_ARM_REG_R3, abs(q))
+    else:
+        raise RuntimeError(("SWI", swi, hex(pc)))
+
+
+U.hook_add(UC_HOOK_INTR, bios)
+U.hook_add(
+    UC_HOOK_MEM_INVALID, lambda u, k, a, s, v, d: print("bad address", hex(a)) or False
+)
+call("InitHeap", addr("gHeap"), 0x1C000)
+for name in ["gSaveBlockWorld", "gSaveBlockPlayer", "gSaveBlockPc"]:
+    w(name + "Ptr", addr(name))
+call("SaveBlockRogue_UpdatePointers")
+call("SaveBlockRogue_ClearData")
+rb = r("gRogueProgressPtr")
+# Data labels are read from this exact source version.
+md = {
+    name: i
+    for i, name in enumerate(
+        re.findall(
+            r"^\s*(MON_DATA_\w+),", (root / "include/pokemon.h").read_text(), re.M
+        )
+    )
+}
+print(
+    "structure sizes",
+    {
+        k: syms[k][1]
+        for k in ["gSaveBlockPlayer", "gSaveBlockWorld", "gSaveBlockPc", "gSaveBlockRogue", "gPlayerParty"]
+    },
+    "rogue",
+    hex(rb),
+    flush=True,
+)
+mon = addr("gPlayerParty")
+preview = mon + 72
+
+# Read the current player name with a bounded terminator, even when full.
+profile = addr("gSaveBlockPlayer")
+name_field = md["MON_DATA_OT_NAME"]
+name_out = 0x3006200
+local_id = 0x12345678
+w(profile + 10, local_id)
+w(mon + 4, local_id)
+w(preview + 4, local_id ^ 0x10000)  # same displayed ID, different full ID
+assert not call("IsTradedMon", mon) and call("IsTradedMon", preview)
+for name in (b"\xbb\xbc\xff\x00\x00\x00\x00", bytes(range(187, 194))):
+    U.mem_write(profile, name + b"\xff")
+    for getter, record in (("GetMonData", mon), ("GetBoxMonData", preview)):
+        U.mem_write(name_out, b"\x55" * 10)
+        assert call(getter, record, name_field, name_out + 1) == 7
+        assert mem(name_out, 10) == b"\x55" + name + b"\xff\x55"
+    before = mem(mon, 144)
+    call("SetMonData", mon, name_field, name_out)
+    call("SetBoxMonData", preview, name_field, name_out)
+    assert mem(mon, 144) == before and mem(profile, 8) == name + b"\xff"
+assert not call("IsTradedMon", mon) and call("IsTradedMon", preview)
+print("Live player name, full trainer IDs, read-only setters and buffer guards: PASS")
+
+
+def get(m, k):
+    return call("GetMonData", m, md["MON_DATA_" + k], 0)
+
+
+def check(m, active=0):
+    for k, v in [
+        ("OT_ID", id),
+        ("CUSTOM_ABILITY", 311),
+        ("ABILITY", 311),
+        ("INNATE_ID", 270),
+        ("INNATE_ACTIVE", active),
+        ("ABILITY_2", 270 if active else 0),
+        ("CUSTOM_HP", 3),
+        ("CUSTOM_SPEED", 3),
+        ("CUSTOM_ATK", 0),
+        ("CUSTOM_DEF", 0),
+        ("TYPE1", 11),
+        ("TYPE2", 13),
+    ]:
+        actual = get(m, k)
+        assert actual == v, (k, actual, v)
+
+
+id = 0xC0000000 | 57 | (85 << 10) | (33 << 20)
+traits = 311 | (270 << 9) | (3 << 18) | (9 << 20) | (1 << 26) | (2 << 27)
+# Charizard's species number is 6. All custom moves remain independent of equipped moves.
+call("RogueGift_CreateWithTraits", id, traits, mon, 6, 50, 31)
+check(mon)
+assert [call("RogueGift_GetCustomMonMove", id, i) for i in range(3)] == [57, 85, 33]
+assert call("RogueGift_GetCustomMonMoveCount", id) == 3
+assert call("UnlockMonInnate", mon, 270) == 1
+check(mon, 1)
+p = call("GetIndividualMonPalette", mon, 6, 0, 0)
+ordinary = call("GetMonSpritePalFromSpecies", 6, 0, 0)
+assert lz(p) != lz(ordinary) and lz(p)[:2] == lz(ordinary)[:2]
+print(
+    "dual traits, 3 move IDs, 2 types and 2 +30 boosts, activation and LZ palette: PASS",
+    flush=True,
+)
+# Forget the three unique moves; permanent IDs must still be offered by the relearner.
+for j in range(3):
+    call("SetMonMoveSlot", mon, 1, j)
+out = addr("gEnemyParty")
+n = call("GetMoveRelearnerMoves", mon, out)
+assert set([57, 85, 33]) <= {r(out + 2 * j, 2) for j in range(n)}
+print("Forgotten custom moves still appear in the move relearner: PASS", flush=True)
+# Normal is type index zero and still must be treated as an explicit override.
+call("RogueGift_CreateWithTraits", 0xC0000000 | 33, (1 << 18), preview, 6, 50, 31)
+assert get(preview, "TYPE1") == 0 and get(preview, "CUSTOM_TYPE1") == 128
+print("Explicit Normal typing correctly preserves the override: PASS", flush=True)
+
+# Exercise actual quest callbacks, including a Normal override (type 0).
+trigger = addr("gEnemyParty") + 3 * 72
+w(trigger, trigger + 20)
+w(trigger + 12, 1, 2)
+w("gPlayerPartyCount", 1, 1)
+
+
+def mastery(t):
+    w(trigger + 20, t, 2)
+    return call("QuestCondition_PartyOnlyContainsType", 0, trigger)
+
+
+assert mastery(11) and mastery(13) and not mastery(10) and not mastery(2)
+saved = mem(mon, 72)
+U.mem_write(mon, mem(preview, 72))
+assert mastery(0) and mastery(2) and not mastery(10)
+U.mem_write(mon, saved)
+w("gPlayerPartyCount", 2, 1)
+assert call("QuestCondition_PartyContainsOnlyUniqueTypes", 0, trigger)
+U.mem_write(preview, saved)
+assert not call("QuestCondition_PartyContainsOnlyUniqueTypes", 0, trigger)
+w("gPlayerPartyCount", 1, 1)
+print("Effective typing for Type Master and non-overlapping party quests: PASS")
+
+call("RogueSafari_PushBoxMon", mon)
+# Find record by its species; preview of Charizard devolves to Charmander.
+idx = next(
+    i for i in range(85) if r(rb + 528 + i * 32, 2) & 2047 == 6
+)
+call("RogueSafari_CreatePreview", preview, idx)
+check(preview, 1)
+assert get(preview, "SPECIES") == 4
+print(
+    "Safari roundtrip (including devolving and active custom innate): PASS", flush=True
+)
+# Generate >100 uniques and check all flags and max-two-bonus invariant.
+w("gRngValue", 0x12345678)
+w("gRng2Value", 0x87654321)
+temp = 0x3007F00
+types = set()
+stats = set()
+abilityk = set()
+for j in range(150):
+    gift = call("RogueGift_CreateDynamicMonId", j % 3, 6, temp)
+    raw = r(temp)
+    assert gift >> 30 == 3 and (raw >> 27) & 3 == j % 3
+    count = ((raw >> 20) & 63).bit_count()
+    assert count <= 2
+    stats.add(count)
+    types.add((raw >> 18) & 3)
+    abilityk.add((bool(raw & 511), bool(raw & (511 << 9))))
+    moves = [call("RogueGift_GetCustomMonMove", gift, i) for i in range(3)]
+    assert len(set(m for m in moves if m)) == len([m for m in moves if m])
+assert types == {0, 1, 2, 3} and stats == {0, 1, 2} and (True, True) in abilityk, (
+    types,
+    stats,
+    abilityk,
+)
+print(
+    "150 randomized uniques: all four type combinations, 0-2 stat boosts, simultaneous custom ability and innate: PASS",
+    flush=True,
+)
+entry = call("RogueGift_GetDynamicUniqueMon", 0)
+U.mem_write(entry, struct.pack("<III", id, traits, 6 | (123 << 11)))
+header = rb - 20
+assert mem(header, 4) == b"ROG9"
+image_size = r(header + 6, 2)
+pc = addr("gSaveBlockPc")
+assert header == addr("gSaveBlockRogue") and image_size == syms["gSaveBlockRogue"][1]
+regions = {"gSaveBlockPlayer": 1, "gSaveBlockWorld": 3, "gSaveBlockPc": 8, "gSaveBlockRogue": 3}
+assert sum(regions.values()) == 15
+for name, sectors in regions.items():
+    free = 4084 * sectors - syms[name][1]
+    assert free >= 0
+    print(name, "free bytes", free)
+assert mem(header, 20)[:6] == b"ROG9\x09\x00"
+assert call("AddBagItem", 37, 2)
+call("SaveBlockRogue_SaveHubStates")
+assert call("SaveBlockRogue_GetHubBagItemIdAt", 0) == 37
+assert call("SaveBlockRogue_GetHubBagItemQuantityAt", 0) == 2
+call("ClearBag")
+w("gRngRogueValue", 0x13274589)
+w("gRogueRun", 0x1234, 2)
+call("SaveBlockRogue_FormatForWriting")
+image = mem(header, image_size)
+call("SaveBlockRogue_ClearData")
+w("gRngRogueValue", 0)
+w("gRogueRun", 0, 2)
+U.mem_write(header, image)
+w(header + 4, 4, 2)
+assert not call("SaveBlockRogue_FormatForReading")
+assert r("gRngRogueValue") == 0 and r("gRogueRun", 2) == 0
+U.mem_write(header, image)
+assert call("SaveBlockRogue_FormatForReading")
+# Reject both old colour layouts, even when total sizes still match.
+for sizes in [(7168, 3544, 2444, 1128, 27152, 9724, 3272),
+              (9216, 3544, 2444, 1128, 32672, 10748, 3784)]:
+    U.mem_write(header, struct.pack("<4s8H", b"ROG8", 8, *sizes))
+    assert not call("SaveBlockRogue_FormatForReading")
+U.mem_write(header, image[:20])
+w(pc + 136, 16, 1)  # retired wallpaper
+assert call("GetBoxWallpaper", 0) == 0
+for wallpaper in range(16):
+    call("SetBoxWallpaper", 0, wallpaper)
+    assert call("GetBoxWallpaper", 0) == wallpaper
+print("v9 header, rejection of both v8 layouts and all 16 ordinary wallpapers: PASS")
+w(header + 14, 27156, 2)
+assert not call("SaveBlockRogue_FormatForReading")
+U.mem_write(header, image[:20])
+assert r("gRngRogueValue") == 0x13274589 and r("gRogueRun", 2) == 0x1234
+assert mem(header, image_size) == image
+call("SaveBlockRogue_LoadHubStates")
+assert call("GetItemCountInBag", 37) == 2
+check(mon, 1)
+assert mem(entry, 12) == struct.pack("<III", id, traits, 6 | (123 << 11))
+call("RogueGift_CountDownDynamicCustomMons")
+assert r(entry + 8) == 6 | (122 << 11)
+
+call("RogueSafari_CreatePreview", preview, idx)
+check(preview, 1)
+print("hub return, run data, Unique record and Safari roundtrip: PASS", flush=True)
+
+# Four independent marks share a byte with ribbons. Test both accessor paths.
+assert syms["gPlayerParty"][1] == 6 * 72
+box_count = int(re.search(r"#define TOTAL_BOXES_COUNT\s+(\d+)", (root / "include/global.h").read_text())[1])
+assert 15 <= box_count <= 18
+assert syms["gSaveBlockPc"][1] == 32672
+assert not call("GetBoxedMonPtr", box_count, 0)
+assert not call("GetBoxedMonPtr", 0, 30)
+call("InitExtraBoxLabels")
+for index in range(box_count):
+    assert call("GetBoxedMonPtr", index, 0) == pc + 152 + index * 1800
+    if index >= 15:
+        name = call("GetBoxNamePtr", index)
+        assert name == pc + 32552 + (index - 15) * 9
+        assert b"\xff" in mem(name, 9)
+        call("SetBoxWallpaper", index, 3)
+        assert call("GetBoxWallpaper", index) == 3
+mark = md["MON_DATA_MARKINGS"]
+scratch = 0x3007000
+box = call("GetBoxedMonPtr", 14, 29)
+assert box + 60 == pc + 27152  # v8 slot 450 ends here
+saved_mon = mem(mon, 72)
+for label in ("CHAMPION_RIBBON", "WINNING_RIBBON", "VICTORY_RIBBON", "EFFORT_RIBBON"):
+    w(scratch, 1, 1)
+    call("SetMonData", mon, md["MON_DATA_" + label], scratch)
+for value in range(16):
+    w(scratch, value, 1)
+    call("SetMonData", mon, mark, scratch)
+    assert get(mon, "MARKINGS") == value
+    assert call("GetBoxMonData", mon, mark, 0) == value
+    U.mem_write(box, mem(mon, 60))
+    w(scratch, 255 - value, 1)
+    call("SetBoxMonData", box, mark, scratch)
+    assert call("GetBoxMonData", box, mark, 0) == 15 - value
+    call("BoxMonToMon", box, preview)
+    assert get(preview, "MARKINGS") == 15 - value
+    for label in ("CHAMPION_RIBBON", "WINNING_RIBBON", "VICTORY_RIBBON", "EFFORT_RIBBON"):
+        assert get(preview, label) == 1
+U.mem_write(mon, saved_mon)
+w(scratch, 10, 1)
+call("SetMonData", mon, mark, scratch)
+check(mon, 1)
+print("All 16 marking combinations, party, PC and adjacent ribbons: PASS")
+
+# Fill every visible box; reject the next mon without touching the Rogue save region.
+pc = addr("gSaveBlockPc")
+data = mem(header, image_size)
+for i in range(box_count):
+    for j in range(30):
+        box = call("GetBoxedMonPtr", i, j)
+        U.mem_write(box, mem(mon, 60))
+assert call("IsPokemonStorageFull")
+assert call("CopyMonToPC", mon) == 2
+assert mem(header, image_size) == data
+print(
+    f"Full PC capacity ({box_count * 30} mons), overflow rejection and independent Rogue data: PASS",
+    flush=True,
+)
+
+# Mock only physical I/O. Checksums, layout, slot selection, all 15 writes,
+# and the game load callbacks execute in the compiled ROM.
+flash = [bytearray(b"\xff" * 4096) for _ in range(32)]
+
+
+# Flash byte programming and erase are function pointers in working RAM.
+# Give each pointer a distinct hook so the link writer runs unchanged.
+erase, program = 0x3007E10, 0x3007E20
+w("EraseFlashSector", erase | 1)
+w("ProgramFlashByte", program | 1)
+writes = set()
+
+
+def io_hook(uc, pc, size, data):
+    sector, offset, dest, length = [uc.reg_read(UC_ARM_REG_R0 + i) for i in range(4)]
+    assert sector < 32
+    if pc != addr("ReadFlash"):
+        writes.add(sector)
+    if pc == erase:
+        flash[sector][:] = b"\xff" * 4096
+    elif pc == program:
+        assert offset < 4096
+        flash[sector][offset] &= dest & 255
+    elif pc == addr("ReadFlash"):
+        assert offset + length <= 4096
+        uc.mem_write(dest, bytes(flash[sector][offset : offset + length]))
+    else:
+        flash[sector][:] = mem(offset, 4096)
+    uc.reg_write(UC_ARM_REG_R0, 0)
+    uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+
+for func in ("ReadFlash", "ProgramFlashSectorAndVerify", erase, program):
+    U.hook_add(UC_HOOK_CODE, io_hook, begin=addr(func), end=addr(func))
+w("gFlashMemoryPresent", 1)
+call("Save_ResetSaveCounters")
+assert call("LoadGameSave", 0) == 0
+# The difficulty menu and options menu both define these private helpers.
+for name, candidates in option_helpers.items():
+    option_helpers[name] = min(candidates, key=lambda a: abs(a - addr("OnOff_DrawChoices")))
+menu = (root / "src/option_menu.c").read_text().split("// Menu items", 1)[1]
+catch_opt = re.findall(r"^    (MENUITEM_\w+),", menu, re.M).index("MENUITEM_ALWAYS_CATCH")
+keep_opt = re.findall(r"^    (MENUITEM_\w+),", menu, re.M).index("MENUITEM_KEEP_FAINTED")
+call(option_helpers["SetMenuItemValue"], catch_opt, 1)
+call(option_helpers["SetMenuItemValue"], keep_opt, 1)
+# Nonzero canaries in every tail. Keep them out of box data and legacy header.
+tails = [addr(k) + syms[k][1] - 4 for k in regions]
+for i, tail in enumerate(tails):
+    w(tail, 0x12345000 + i)
+slots = [list(range(14)) + [30], list(range(14, 28)) + [31]]
+for counter in (1, 2):
+    writes.clear()
+    w("gRngRogueValue", counter * 100)
+    assert call("TrySavingData", 0) == 1
+    assert r("gSaveCounter") == counter
+    assert writes == set(slots[counter % 2])
+
+
+def load(status, counter):
+    for name in (
+        "gSaveBlockWorld",
+        "gSaveBlockPlayer",
+        "gSaveBlockPc",
+        "gSaveBlockRogue",
+        "gPlayerParty",
+        "gRogueRun",
+    ):
+        U.mem_write(addr(name), bytes(syms[name][1]))
+    w("gRngRogueValue", 0)
+    result = call("LoadGameSave", 0)
+    assert (result, r("gSaveCounter"), r("gRngRogueValue")) == (
+        status,
+        counter,
+        counter * 100,
+    ), (result, r("gSaveCounter"), r("gRngRogueValue"))
+    if counter:
+        assert call(option_helpers["GetMenuItemValue"], catch_opt) == 1
+        assert call(option_helpers["GetMenuItemValue"], keep_opt) == 1
+        for i, tail in enumerate(tails):
+            assert r(tail) == 0x12345000 + i
+        check(mon, 1)
+        assert call("GetMonData", mon, name_field, name_out) == 7
+        assert mem(name_out, 8) == bytes(range(187, 194)) + b"\xff"
+        assert call("IsPokemonStorageFull")
+        assert get(mon, "MARKINGS") == 10
+        assert call("GetBoxMonData", call("GetBoxedMonPtr", 14, 29), mark, 0) == 10
+        assert call("GetItemCountInBag", 37) == 2
+        assert r(entry + 8) == 6 | (122 << 11)
+        assert call("SaveBlockRogue_GetHubBagItemQuantityAt", 0) == 2
+
+
+load(1, 2)
+original = [bytes(x) for x in flash]
+# Old sector signatures must never let a v8 PC load with the v9 offsets.
+for slot in slots:
+    for i in slot:
+        struct.pack_into("<I", flash[i], 4088, 0x8012068)
+assert call("LoadGameSave", 0) == 0
+for i, data in enumerate(original):
+    flash[i][:] = data
+load(1, 2)
+print("Rejected old v8 signatures and restored the saved catch option: PASS")
+for offset, mask in [(12, 1), (4084, 255), (4086, 1), (4088, 1), (4092, 2)]:
+    flash[0][offset] ^= mask
+    load(255, 1)
+    flash[0][:] = original[0]
+# Duplicate another sector, including its otherwise valid footer.
+flash[0][:] = flash[1]
+load(255, 1)
+flash[0][:] = original[0]
+# A bad version with a recomputed valid sector checksum must still be rejected.
+bad = next(flash[i] for i in slots[0] if flash[i][:4] == b"ROG9")
+bad[bad.index(b"ROG9") + 4] ^= 1
+total = sum(struct.unpack("<1021I", bad[:4084])) & 0xFFFFFFFF
+struct.pack_into("<H", bad, 4086, (total + (total >> 16)) & 65535)
+load(255, 1)
+flash[31][0] ^= 1
+load(2, 0)
+print(
+    "Two flash slots, mixed counters, damaged data, ID, signature, checksum, duplicate, incompatible header and both slots corrupt: PASS"
+)
+
+
+def restore_original():
+    for i, block in enumerate(original):
+        flash[i][:] = block
+    load(1, 2)
+
+
+restore_original()
+flash[30][:] = b"\xff" * 4096
+load(255, 1)
+restore_original()
+# A power cut after any prefix of a save must leave the other slot valid.
+w("gRngRogueValue", 300)
+assert call("TrySavingData", 0) == 1
+third = [bytes(block) for block in flash]
+order = sorted(slots[1], key=lambda i: struct.unpack_from("<H", third[i], 4084)[0])
+for i in slots[1]:
+    flash[i][:] = original[i]
+for i in order[:-1]:
+    flash[i][:] = third[i]
+    load(255, 2)
+flash[order[-1]][:] = third[order[-1]]
+load(1, 3)
+print("All 14 interrupted write positions and missing slot extension: PASS")
+
+# With an odd number of positions each slot visits every rotation over 30 saves.
+hof = bytes((n * 17 + 7) % 256 for n in range(2 * 4084))
+U.mem_write(addr("gDecompressionBuffer"), hof)
+w("gRngRogueValue", 400)
+assert call("TrySavingData", 3) == 1  # SAVE_HALL_OF_FAME
+assert bytes(flash[28][:4084] + flash[29][:4084]) == hof
+hof_sectors = [bytes(x) for x in flash[28:30]]
+rotations = [set(), set()]
+for counter in range(5, 35):
+    writes.clear()
+    slot = counter % 2
+    w("gRngRogueValue", counter * 100)
+    assert call("TrySavingData", 0) == 1
+    assert writes == set(slots[slot])
+    ids = [struct.unpack_from("<H", flash[i], 4084)[0] for i in slots[slot]]
+    assert sorted(ids) == list(range(15))
+    rotations[slot].add(ids[-1])
+    assert flash[28:30] == hof_sectors
+    load(1, counter)
+assert all(len(rot) == 15 for rot in rotations)
+U.mem_write(addr("gDecompressionBuffer"), bytes(len(hof)))
+assert call("LoadGameSave", 3) == 1
+assert mem("gDecompressionBuffer", len(hof)) == hof
+print("Both extension sectors carried every logical ID. Hall of Fame intact: PASS")
+
+# The incremental writer commits one signature byte last. Arrange for that
+# final byte to land in physical sector 31, then check both sides of commit.
+restore_original()
+w("gLastWrittenSector", 14, 2)
+w("gRngRogueValue", 300)
+w("gRogueRun", 0x1234, 2)
+writes.clear()
+assert call("LinkFullSave_Init") == 0
+# A change to the live run between frames cannot alter the pending snapshot.
+w("gRogueRun", 0x6789, 2)
+for i in range(14):
+    assert call("LinkFullSave_WriteSector") == 0
+assert call("LinkFullSave_WriteSector") == 1
+assert call("LinkFullSave_ReplaceLastSector") == 0
+assert flash[31][4088] == 255 and writes == set(slots[1])
+pending = bytes(flash[31])
+assert call("LinkFullSave_SetLastSectorSignature") == 0
+committed = bytes(flash[31])
+assert committed[4088] != 255
+flash[31][:] = pending
+load(255, 2)
+flash[31][:] = committed
+load(1, 3)
+assert r("gRogueRun", 2) == 0x1234
+print("Incremental snapshot isolation and final signature on sector 31: PASS")
+
+# Exercise the real quicksave menu and first-input callbacks. Skip window
+# rendering and observe which script would run. Drive the normal/forced
+# saves from Python at the same points as Rogue_Manager.pory.
+scripts = []
+
+
+def menu_hook(uc, pc, size, data):
+    if pc == addr("ScriptContext_SetupScript"):
+        scripts.append(uc.reg_read(UC_ARM_REG_R0))
+    uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+
+for func in ("RemoveExtraStartMenuWindows", "HideStartMenu", "ScriptContext_SetupScript"):
+    U.hook_add(UC_HOOK_CODE, menu_hook, begin=addr(func), end=addr(func))
+
+restore_original()
+call("FlagSet", 0x20)  # FLAG_ROGUE_RUN_ACTIVE
+call("Rogue_SetCurrentDifficulty", 4)
+assert call("StartMenuQuickSaveCallback") == 1
+assert scripts[-1] == addr("Rogue_QuickSaveRun")
+w("gRngRogueValue", 300)
+assert call("TrySavingData", 0) == 1
+for counter, valid in ((3, 1), (4, 0)):
+    for name in ("gRogueLocal", "gRogueAdvPath", "sTemporaryPlayerParty", "sTemporaryEnemyParty"):
+        U.mem_write(addr(name), bytes(syms[name][1]))
+    load(1, counter)
+    assert call("Rogue_IsRunActive") and call("Rogue_GetCurrentDifficulty") == 4
+    w("gSpecialVar_0x8004", 255, 2)
+    assert call("Rogue_OnProcessPlayerFieldInput") == 1
+    assert scripts[-1] == addr("Rogue_QuickSaveLoad")
+    assert r("gSpecialVar_0x8004", 2) == valid
+    if valid:
+        # The script forces a save after consuming the one-use flag.
+        w("gRngRogueValue", 400)
+        assert call("TrySavingData", 0) == 1
+print("Quicksave menu, restore at badge 4, forced save and second load rejected: PASS")
+
+# An overwrite may erase the two Hall of Fame sectors. It must leave the
+# opposite slot's extension untouched even though it follows them physically.
+restore_original()
+writes.clear()
+w("gRngRogueValue", 300)
+assert call("TrySavingData", 4) == 1  # SAVE_OVERWRITE_DIFFERENT_FILE
+assert writes == set(slots[1] + [28, 29])
+assert flash[30] == original[30]
+load(1, 3)
+
+# Slot selection must work when the unsigned save counter rolls over.
+w("gSaveCounter", 0xFFFFFFFE)
+for seed in (111, 222):
+    w("gRngRogueValue", seed)
+    assert call("TrySavingData", 0) == 1
+w("gRngRogueValue", 0)
+assert call("LoadGameSave", 0) == 1
+assert r("gSaveCounter") == 0 and r("gRngRogueValue") == 222
+print("Overwrite preserves the other extension. Save counter rollover: PASS")
+
+# Execute Rogue's scatter script up to waitse, before the message window opens.
+U.hook_add(UC_HOOK_CODE, menu_hook, begin=addr("PlaySE"), end=addr("PlaySE"))
+U.ctl_flush_tb()
+call("ClearBag")
+call("UpdateBagItemsPointers")
+call("Rogue_ResetSettingsToDefaults")
+call("FlagSet", 0x20)
+U.mem_write(addr("gRogueRun"), bytes(syms["gRogueRun"][1]))
+room_type = addr("gRogueAdvPath") + 0x22C
+encounters = addr("gRogueRun") + 12
+grass, shiny, fire = 827 + 31, 827 + 38, 827 + 29
+# Award real bag items from the results state of each Market blender.
+# Skip window drawing and queuing the item popup.
+for name in ("ClearStdWindowAndFrameToTransparent", "PutWindowTilemap",
+             "CopyWindowToVram", "Rogue_PushPopup_AddItem"):
+    U.hook_add(UC_HOOK_CODE, menu_hook, begin=addr(name), end=addr(name))
+U.ctl_flush_tb()
+blender = 0x2010000  # unused heap space in this fixture
+w("sBerryBlender", blender)
+durin = 558
+for flag, berries, reward in (("FlagSet", 20, 10), ("FlagClear", 70, 30)):
+    call(flag, 0x340)  # FLAG_HIDE_LILYCOVE_CONTEST_HALL_BLEND_MASTER
+    assert call("AddBagItem", durin, berries)
+    before = call("GetItemCountInBag", grass)
+    w(blender, 5, 1)
+    w(blender + 78, 11000, 2)  # maxRPM
+    w(blender + 116, durin, 2)
+    w(blender + 118, berries, 2)
+    w(blender + 256, 600)  # gameFrameTime
+    call("PrintBlendingResults")
+    assert not call("GetItemCountInBag", durin)
+    assert call("GetItemCountInBag", grass) == before + reward
+print("Novice and Master blenders converted Durin Berries into bag items: PASS")
+
+ctx = 0x3006100
+
+
+def scatter(item):
+    call("VarSet", 0x402F, 0)
+    assert call("Rogue_CanScatterPokeblock", item)
+    assert call("ItemId_GetFieldFunc", item) == (addr("ItemUseOutOfBattle_Pokeblock") | 1)
+    if item != grass:
+        assert call("AddBagItem", item, 2)
+    before = call("GetItemCountInBag", item)
+    w("gSpecialVar_ItemId", item, 2)
+    call("InitScriptContext", ctx, addr("gScriptCmdTable"), addr("gScriptCmdTableEnd"))
+    call("SetupBytecodeScript", ctx, addr("Rogue_EventScript_ScatterPokeblockItem"))
+    call("RunScriptCommand", ctx)
+    assert call("VarGet", 0x402F) == item
+    assert call("GetItemCountInBag", item) == before - 1
+
+w(room_type, 1, 1)
+original_species = (16, 19, 21, 39, 52)
+U.mem_write(encounters, struct.pack("<5H", *original_species))
+scatter(grass)
+assert not call("Rogue_CanScatterPokeblock", shiny)
+assert r("gSpecialVar_Result", 2) == 1
+new_species = struct.unpack("<5H", mem(encounters, 10))
+changed_slots = [s for s, old in zip(new_species, original_species) if s != old]
+assert len(changed_slots) == 1
+assert 12 in [call("RoguePokedex_GetSpeciesType", changed_slots[0], i) for i in (0, 1)]
+before_shiny = mem(encounters, 10)
+assert call("Rogue_GetShinyOdds", 0) == 400
+scatter(shiny)
+assert call("Rogue_GetShinyOdds", 0) == 200
+assert r("gSpecialVar_Result", 2) == 1 and mem(encounters, 10) == before_shiny
+w(room_type, 7, 1)
+assert not call("Rogue_CanScatterPokeblock", shiny)
+scatter(fire)
+assert call("Rogue_TryAddHoneyTreePokeblock", fire) == 2
+print("Rogue route reroll, shiny scatter, Honey Tree and bag consumption: PASS")
+
+
+# Execute the actual capture script commands and the shared run-exit routine.
+# Start each route in a clean emulated save. This never touches a real save.
+def check_catch_route(route, active, outcome, badges):
+    call("SaveBlockRogue_ClearData")
+    call("ClearSaveBlockWorld")
+    call("ClearSaveBlockPlayer")
+    call("InitSavePointers")
+    call("UpdateBagItemsPointers")
+    call("RogueSafari_ResetSpawns")
+    U.mem_write(addr("gRogueRun"), bytes(syms["gRogueRun"][1]))
+    U.mem_write(mon, bytes(72 * 6))
+    w("gPlayerPartyCount", 0, 1)
+    call("SaveBlockRogue_SaveHubStates")
+    call("FlagSet", 0x20)
+    call("Rogue_SetCurrentDifficulty", badges)
+    wild = addr("gEnemyParty")
+    call("RogueGift_CreateWithTraits", id, traits, wild, 6, 50, 31)
+    if active:
+        assert call("UnlockMonInnate", wild, 270)
+    # Distinct values expose swapped fields and unintended rerolls.
+    for field, value in [("NATURE", 17), ("MARKINGS", 11), ("TERA_TYPE", 7),
+                         ("GIGANTAMAX_FACTOR", 1), ("IS_SHINY", 1), ("HP_IV", 19),
+                         ("SPDEF_IV", 27), ("POKEBALL", 3), ("MET_LEVEL", 10)]:
+        w(0x3006100, value)
+        call("SetMonData", wild, md["MON_DATA_" + field], 0x3006100)
+    U.mem_write(0x3006100, bytes(range(187, 197)) + b"\xff")
+    call("SetMonData", wild, md["MON_DATA_NICKNAME"], 0x3006100)
+    def identity(p):
+        check(p, active)
+        call("GetMonData", p, md["MON_DATA_NICKNAME"], 0x3006100)
+        return (mem(0x3006100, 10), mem(p + 20, 4), *[get(p, key) for key in
+            ("PERSONALITY", "IVS", "NATURE", "MARKINGS", "TERA_TYPE",
+             "GIGANTAMAX_FACTOR", "GENDER_FLAG", "IS_SHINY", "ABILITY_NUM", "POKEBALL")])
+    before = identity(wild)
+    w("gBattlersCount", 2, 1)
+    U.mem_write(addr("gBattlerPositions"), bytes(range(4)))
+    U.mem_write(addr("gBattlerPartyIndexes"), bytes(8))
+    w(addr("gBattleMons") + 96 + 42, 1, 2)
+    assert call("GetCatchingBattler") == 1
+    def dispatch(discard):
+        U.mem_write(0x3006150, bytes([0, discard]))
+        w("gBattlescriptCurrInstr", 0x3006150)
+        call("Cmd_rogue_caughtmon")
+    dispatch(False)
+    assert identity(wild) == before
+    if route == "discard":
+        dispatch(True)
+        assert not r("gPlayerPartyCount", 1)
+    else:
+        call("Cmd_givecaughtmon")
+        assert r("gPlayerPartyCount", 1) == 1 and identity(mon) == before, (route, r("gPlayerPartyCount",1), before, identity(mon))
+        if route == "daycare":
+            call("Rogue_SwapMonInDaycare", mon, 2)
+            call("CalculatePlayerPartyCount")
+        if route in ("loss", "fainted", "kept"):
+            w(addr("gPlayerParty") + 62, 0, 2)
+        if route in ("fainted", "kept"):
+            call("Rogue_SetConfigToggle", 8, 1)
+            call(option_helpers["SetMenuItemValue"], keep_opt, int(route == "kept"))
+            call("RemoveAnyFaintedMons", 0)
+            assert r("gPlayerPartyCount", 1) == int(route == "kept")
+    w("gBattleOutcome", outcome, 1)
+    call("Rogue_EndRun")
+    assert not call("Rogue_IsRunActive")
+    assert not r("gPlayerPartyCount", 1)
+    # Serialize, erase the RAM image, reload, then compare preview and real encounter.
+    call("SaveBlockRogue_FormatForWriting")
+    raw = mem("gSaveBlockRogue", syms["gSaveBlockRogue"][1])
+    call("SaveBlockRogue_ClearData")
+    U.mem_write(addr("gSaveBlockRogue"), raw)
+    assert call("SaveBlockRogue_FormatForReading")
+    entries = [i for i in range(85) if r(rb + 528 + i * 32, 2) & 2047]
+    assert len(entries) == 1, (route, entries)
+    idx = entries[0]
+    assert r(rb + 528 + idx * 32 + 18, 1) == (42 if route == "discard" else 58)
+    call("RogueSafari_CreatePreview", preview, idx)
+    assert get(preview, "SPECIES") == 4
+    assert identity(preview) == before, (route, before, identity(preview))
+    call("FlagSet", 0x21)
+    call("RogueSafari_EnqueueBattleMonByIndex", idx)
+    call("CreateMon", wild, 4, 5, 31, 0, 0, 0, 0)
+    call("Rogue_ModifyWildMon", wild)
+    assert identity(wild) == before, (route, before, identity(wild))
+    w("gBattleOutcome", 4, 1)  # fleeing must leave the record available
+    call("Rogue_Safari_EndWildBattle")
+    assert r(rb + 528 + idx * 32, 2) & 2047
+    U.mem_write(mon, bytes(72 * 6))
+    call("Cmd_givecaughtmon")
+    w("gBattleOutcome", 7, 1)
+    call("Rogue_Safari_EndWildBattle")
+    assert not (r(rb + 528 + idx * 32, 2) & 2047)
+    assert identity(mon) == before
+    print("Capture through Safari recapture:", route, "active", active, "PASS", flush=True)
+
+
+for path, result, badges in [("discard", 9, 0), ("win", 1, 14), ("loss", 2, 3),
+                             ("forfeit", 9, 4), ("daycare", 9, 2), ("fainted", 1, 3), ("kept", 2, 3)]:
+    for active in (0, 1):
+        check_catch_route(path, active, result, badges)
+
+# Custom IDs used to share 25 lookup slots. Storing the 26th catch could
+# delete an earlier one while the ordinary Safari group was still half empty.
+call("SaveBlockRogue_ClearData")
+call("RogueSafari_ResetSpawns")
+wild_slot = addr("gEnemyParty")
+ids = []
+for slot in range(60):
+    gift = (id & ~1023) | (slot + 1)
+    ids.append(gift)
+    call("RogueGift_CreateWithTraits", gift, traits, wild_slot, 6, 50, 31)
+    call("RogueSafari_PushBoxMon", wild_slot)
+for slot in (37, 5):
+    call("RogueSafari_ClearSafariMonAtIdx", slot)
+    del ids[slot]
+call("RogueSafari_CompactEmptyEntries")
+for slot, gift in enumerate(ids):
+    call("RogueSafari_CreatePreview", preview, slot)
+    assert get(preview, "OT_ID") == gift
+    assert get(preview, "CUSTOM_ABILITY") == 311 and get(preview, "INNATE_ID") == 270
+print("60 custom catches, two removals and Safari compaction: PASS")
+
+# Compare the release ROM's award to Rogue's own linear scale. At the boss
+# cap, Overlevel grants 34% of one 300-point step, irrespective of vanilla EXP.
+call("SaveBlockRogue_ClearData")
+call("ClearSaveBlockWorld")
+call("InitSavePointers")
+w("gBattleTypeFlags", 0)
+U.mem_write(addr("gRogueRun"), bytes(syms["gRogueRun"][1]))
+gain = 0x3006100
+for level in (1, 5, 50, 99, 100):
+    for growth in range(6):
+        assert call("Rogue_ModifyExperienceTables", growth, level) == level * 300
+for badges in (0, 4, 8):
+    call("FlagSet", 0x20)
+    call("Rogue_SetCurrentDifficulty", badges)
+    target = call("Rogue_CalculatePlayerMonLvl")
+    cap = call("Rogue_CalculateBossMonLvl")
+    assert 2 < target <= cap < 100
+    for level, over, expected in ((2, 0, (target - 2) * 300), (cap, 0, 0), (cap, 1, 102)):
+        call("Rogue_SetConfigToggle", 1, over)  # CONFIG_TOGGLE_OVER_LVL
+        call("RogueGift_CreateWithTraits", id, traits, wild_slot, 6, level, 31)
+        w(gain, 1234)  # sentinel for a mainline award that must be replaced
+        call("Rogue_ModifyExpGained", wild_slot, gain)
+        assert r(gain) == expected, (level, over, target, cap, r(gain))
+    call("FlagClear", 0x20)
+    w(gain, 1234)
+    call("Rogue_ModifyExpGained", wild_slot, gain)
+    assert r(gain) == 0
+print("Rogue EXP scale, catch-up, boss cap, Overlevel and hub at badges 0, 4 and 8: PASS")
+
+# Drive the summary input handler, preview copy and B callback. Skip drawing,
+# sound and sprite cleanup. The Safari list is deliberately sparse and every
+# entry in a group has the same species, but a different custom gift ID.
+def stub_ui(uc, pc, size, data):
+    uc.reg_write(UC_ARM_REG_R0, 0)
+    uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+
+for name in ("StopPokemonAnimations", "BeginNormalPaletteFade", "MenuHelpers_ShouldWaitForLinkRecv",
+             "ResetSpriteData", "FreeAllSpritePalettes", "FreeAllWindowBuffers",
+             "StopCryAndClearCrySongs", "m4aMPlayVolumeControl", "GetLRKeysPressed"):
+    U.hook_add(UC_HOOK_CODE, stub_ui, begin=addr(name), end=addr(name))
+# Other interface modules have identically named static handlers.
+handler, = [p for p in input_handlers
+            if addr("CloseSummaryScreen") < p < addr("ChangeSummaryPokemon")]
+request = addr("sPokedexViewReq") + 4  # perView.selectMon
+entries = rb + 528
+call("InitHeap", addr("gHeap"), 0x1C000)
+w("gMonSpritesGfxPtr", 0x02010000)  # display graphics are not used in this test
+w("gPaletteFade", 0, 4)
+w(addr("gPaletteFade") + 4, 0, 4)
+call("RogueSafari_ResetSpawns")
+U.mem_write(entries, bytes(85 * 32))
+regular = [i for i in range(60) if i not in (0, 5, 18, 33)]
+legend = [60, 67, 83, 84]
+for slot in regular + legend:
+    gift = (id & ~1023) | (slot + 1)
+    call("RogueGift_CreateWithTraits", gift, traits, wild_slot, 646 if slot >= 60 else 6, 50, 31)
+    call("RogueSafari_CopyToSafariMon", wild_slot, entries + slot * 32)
+saved_entries = mem(entries, 85 * 32)
+parties = mem(mon, 432), mem(wild_slot, 432)
+rng = ("gRngValue", "gRng2Value", "gRngRogueValue")
+
+
+def browse(slots, start, scroll, steps, expected_scroll):
+    index = start
+    U.mem_write(request + 2, bytes((1, scroll, start - 7 * scroll, slots[start])))
+    call("ShowSafariSummary", slots[start], addr("CB2_ReturnFromSafariSummary") | 1)
+    screen = r("sMonSummaryScreen")
+    assert screen
+    current = screen + 12  # the only expanded Pokemon on this screen
+    random_state = tuple(r(key) for key in rng)
+    for step in [0] + steps:
+        if step:
+            w(addr("gMain") + 0x2E, 0x80 if step > 0 else 0x40, 2)
+            w("gTasks", handler | 1)
+            call(handler, 0)
+            changed = 0 <= index + step < len(slots)
+            assert r("gTasks") == ((addr("Task_ChangeSummaryMon") if changed else handler) | 1)
+            if changed:
+                index += step
+        call("CopyMonToSummaryStruct", current)
+        assert get(current, "OT_ID") == (id & ~1023) | (slots[index] + 1)
+        assert tuple(r(key) for key in rng) == random_state
+    w(addr("gMain") + 0x2E, 2, 2)  # B
+    call(handler, 0)
+    assert r("gTasks") == addr("CloseSummaryScreen") | 1
+    call("CloseSummaryScreen", 0)
+    assert r("gLastViewedMonIndex", 1) == slots[index]
+    call("CB2_ReturnFromSafariSummary")
+    scroll, cursor, slot = mem(request + 3, 3)
+    assert scroll == expected_scroll and cursor < 28 and scroll * 7 + cursor == index
+    assert slot == slots[index]
+    # Battle and Release resolve the visible index through this same helper.
+    assert call("SafariSlotAt", call("RoguePokedex_GetDexVariant"), index) == slot
+    assert mem(entries, 85 * 32) == saved_entries
+    assert (mem(mon, 432), mem(wild_slot, 432)) == parties
+    assert call("RogueSafari_GetPendingBattleMon") == 0
+
+
+browse(regular, 0, 0, [-1] + [1] * len(regular), 4)
+browse(regular, 55, 4, [-1] * 56, 0)
+browse(regular, 30, 2, [1, -1, 1], 2)
+browse(legend, 0, 0, [-1, 1, 1, 1, 1], 0)
+browse(legend, 3, 0, [-1, -1, -1, -1], 0)
+print("Safari Up, Down and B across both lists, holes, duplicates, rows, boundaries and unchanged party/RNG: PASS")

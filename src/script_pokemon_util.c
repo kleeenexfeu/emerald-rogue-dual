@@ -21,7 +21,6 @@
 #include "script.h"
 #include "sprite.h"
 #include "string_util.h"
-#include "tv.h"
 #include "wild_encounter.h"
 #include "constants/items.h"
 #include "constants/battle_frontier.h"
@@ -140,28 +139,6 @@ void HasEnoughMonsForDoubleBattle(void)
         gSpecialVar_Result = PLAYER_HAS_ONE_USABLE_MON;
         break;
     }
-}
-
-static bool8 CheckPartyMonHasHeldItem(u16 item)
-{
-    int i;
-
-    for(i = 0; i < PARTY_SIZE; i++)
-    {
-        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);
-        if (species != SPECIES_NONE && species != SPECIES_EGG && GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL) == item)
-            return TRUE;
-    }
-    return FALSE;
-}
-
-bool8 DoesPartyHaveEnigmaBerry(void)
-{
-    bool8 hasItem = CheckPartyMonHasHeldItem(ITEM_ENIGMA_BERRY_E_READER);
-    if (hasItem == TRUE)
-        GetBerryNameByBerryType(ItemIdToBerryType(ITEM_ENIGMA_BERRY_E_READER), gStringVar1);
-
-    return hasItem;
 }
 
 void CreateScriptedWildMon(u16 species, u8 level, u16 item, bool8 isShiny)

@@ -284,15 +284,15 @@ static void FixupTileCommon(struct TileFixup* settings);
 
 void RogueHub_Enter()
 {
-    //AGB_ASSERT(gRogueSaveBlock->hubMap == NULL);
-    //gRogueSaveBlock->hubMap = AllocZeroed(sizeof(struct RogueHubMap));
+    //AGB_ASSERT(gRogueProgressPtr->hubMap == NULL);
+    //gRogueProgressPtr->hubMap = AllocZeroed(sizeof(struct RogueHubMap));
 }
 
 void RogueHub_Exit()
 {
-    //AGB_ASSERT(gRogueSaveBlock->hubMap != NULL);
-    //free(gRogueSaveBlock->hubMap);
-    //gRogueSaveBlock->hubMap = NULL;
+    //AGB_ASSERT(gRogueProgressPtr->hubMap != NULL);
+    //free(gRogueProgressPtr->hubMap);
+    //gRogueProgressPtr->hubMap = NULL;
 }
 
 static struct RogueHubMap* GetActiveHubMap()
@@ -303,12 +303,12 @@ static struct RogueHubMap* GetActiveHubMap()
         return &gRogueMultiplayer->gameState.hub.hubMap;
     }
 
-    return &gRogueSaveBlock->hubMap;
+    return &gRogueProgressPtr->hubMap;
 }
 
 void RogueHub_ClearProgress()
 {
-    memset(&gRogueSaveBlock->hubMap, 0, sizeof(gRogueSaveBlock->hubMap));
+    memset(&gRogueProgressPtr->hubMap, 0, sizeof(gRogueProgressPtr->hubMap));
 
     // Build default area at away from reserved coords (will recentre in a second)
     RogueHub_BuildArea(HUB_AREA_LABS, 10, 10);
@@ -321,23 +321,23 @@ void RogueHub_ClearProgress()
     // Now recenter so that the adventure enterance is actually at 0,0
     {
         u8 i;
-        struct Coords8 offset = gRogueSaveBlock->hubMap.areaCoords[HUB_AREA_ADVENTURE_ENTRANCE];
+        struct Coords8 offset = gRogueProgressPtr->hubMap.areaCoords[HUB_AREA_ADVENTURE_ENTRANCE];
 
         for(i = 0; i < HUB_AREA_COUNT; ++i)
         {
             if(RogueHub_HasAreaBuilt(i))
             {
-                gRogueSaveBlock->hubMap.areaCoords[i].x -= offset.x;
-                gRogueSaveBlock->hubMap.areaCoords[i].y -= offset.y;
+                gRogueProgressPtr->hubMap.areaCoords[i].x -= offset.x;
+                gRogueProgressPtr->hubMap.areaCoords[i].y -= offset.y;
             }
         }
     }
 
     // Place default decor
-    gRogueSaveBlock->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].active = TRUE;
-    gRogueSaveBlock->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].decorVariant = DECOR_VARIANT_OUTFIT_CHANGING_WARDROBE;
-    gRogueSaveBlock->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].x = 21;
-    gRogueSaveBlock->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].y = 19;
+    gRogueProgressPtr->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].active = TRUE;
+    gRogueProgressPtr->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].decorVariant = DECOR_VARIANT_OUTFIT_CHANGING_WARDROBE;
+    gRogueProgressPtr->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].x = 21;
+    gRogueProgressPtr->hubMap.homeDecorations[HOME_DECOR_OUTSIDE_OFFSET + 0].y = 19;
 }
 
 bool8 RogueHub_HasUpgrade(u16 upgradeId)
@@ -359,7 +359,7 @@ bool8 RogueHub_HasLocalUpgrade(u16 upgradeId)
     u8 bitMask = 1 << bit;
 
     AGB_ASSERT(idx < ARRAY_COUNT(GetActiveHubMap()->upgradeFlags));
-    return (gRogueSaveBlock->hubMap.upgradeFlags[idx] & bitMask) != 0;
+    return (gRogueProgressPtr->hubMap.upgradeFlags[idx] & bitMask) != 0;
 }
 
 bool8 RogueHub_HasAllLocalUpgrades()
@@ -682,13 +682,13 @@ void RogueHub_UpdateWanderMons()
             RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, pos);
 
             BoxMonAtToMon(boxId, pos, &gEnemyParty[0]);
-            gRogueSaveBlock->hubMap.homeWanderingMonSpecies[monCount++] = FollowMon_GetMonGraphics(&gEnemyParty[0]);
+            gRogueProgressPtr->hubMap.homeWanderingMonSpecies[monCount++] = FollowMon_GetMonGraphics(&gEnemyParty[0]);
         }
     }
 
     // Fill remaining slots with empty
     for(; monCount < HUB_WANDER_MON_COUNT; ++monCount)
-        gRogueSaveBlock->hubMap.homeWanderingMonSpecies[monCount] = SPECIES_NONE;
+        gRogueProgressPtr->hubMap.homeWanderingMonSpecies[monCount] = SPECIES_NONE;
 
     RogueCustomQuery_End();
 }
@@ -704,7 +704,7 @@ void RogueHub_UpdateWeatherState()
     if(RogueMP_IsActive() && !RogueMP_IsHost())
         return;
 
-    gRogueSaveBlock->hubMap.weatherState = Random();
+    gRogueProgressPtr->hubMap.weatherState = Random();
 }
 
 u8 const* RogueHub_GetHubName()
@@ -714,7 +714,7 @@ u8 const* RogueHub_GetHubName()
         return RogueMP_GetPlayerHubName(RogueMP_GetRemotePlayerId());
     }
 
-    return gSaveBlock2Ptr->pokemonHubName;
+    return gSaveBlockPlayerPtr->pokemonHubName;
 }
 
 u8 RogueHub_GetHubVariantNumber()
@@ -724,7 +724,7 @@ u8 RogueHub_GetHubVariantNumber()
         return RogueMP_GetPlayerTrainerId(RogueMP_GetRemotePlayerId())[0];
     }
 
-    return gSaveBlock2Ptr->playerTrainerId[0];
+    return gSaveBlockPlayerPtr->playerTrainerId[0];
 }
 
 void RogueHub_ModifyMapWarpEvent(struct MapHeader *mapHeader, u8 warpId, struct WarpEvent *warp)
@@ -863,13 +863,13 @@ void RogueHub_ApplyMapMetatiles()
 static void UpdateStatueLevel()
 {
     if(Rogue_Use200PercEffects())
-        gRogueSaveBlock->hubMap.statueLevel = 3;
+        gRogueProgressPtr->hubMap.statueLevel = 3;
     else if(Rogue_Use100PercEffects())
-        gRogueSaveBlock->hubMap.statueLevel = 1;
+        gRogueProgressPtr->hubMap.statueLevel = 1;
     else if(RogueQuest_HasCollectedRewards(QUEST_ID_CHAMPION))
-        gRogueSaveBlock->hubMap.statueLevel = 1;
+        gRogueProgressPtr->hubMap.statueLevel = 1;
     else
-        gRogueSaveBlock->hubMap.statueLevel = 0;
+        gRogueProgressPtr->hubMap.statueLevel = 0;
 }
 
 void RogueHub_UpdateWarpStates()
@@ -1201,11 +1201,11 @@ static void RogueHub_PlaceHomeEnvironmentDecorations(bool8 placeTiles, bool8 pla
 
     if(placeObjects)
     {
-        struct MapHeader const* baseMapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+        struct MapHeader const* baseMapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
 
         // We only want to append objects, not overwrite
-        gSaveBlock1Ptr->objectEventTemplatesCount = baseMapHeader->events->objectEventCount;
-        RogueHub_ModifyPlayerBaseObjectEvents(gMapHeader.mapLayoutId, FALSE, gSaveBlock1Ptr->objectEventTemplates, &gSaveBlock1Ptr->objectEventTemplatesCount, ARRAY_COUNT(gSaveBlock1Ptr->objectEventTemplates));
+        gSaveBlockWorldPtr->objectEventTemplatesCount = baseMapHeader->events->objectEventCount;
+        RogueHub_ModifyPlayerBaseObjectEvents(gMapHeader.mapLayoutId, FALSE, gSaveBlockWorldPtr->objectEventTemplates, &gSaveBlockWorldPtr->objectEventTemplatesCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));
         TrySpawnObjectEvents(0, 0);
     }
 }
@@ -1925,7 +1925,7 @@ void RogueHub_ModifyPlayerBaseObjectEvents(u16 layoutId, bool8 loadingFromSave, 
     if(loadingFromSave)
     {
         // Clear any saved templates
-        struct MapHeader const* baseMapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+        struct MapHeader const* baseMapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
         *objectEventCount = baseMapHeader->events->objectEventCount;
     }
 
@@ -2416,7 +2416,7 @@ void RogueHub_HandleDecorationMultichoiceResult()
 
 void RogueHub_ClearAllDecorations()
 {
-    memset(gRogueSaveBlock->hubMap.homeDecorations, 0, sizeof(gRogueSaveBlock->hubMap.homeDecorations));
+    memset(gRogueProgressPtr->hubMap.homeDecorations, 0, sizeof(gRogueProgressPtr->hubMap.homeDecorations));
 }
 
 static bool8 IsCoordOnDecor(struct RogueHubDecoration* decor, u8 x, u8 y)
@@ -2467,7 +2467,7 @@ static bool8 CanPlaceObjectEventInArea(u8 x, u8 y)
 
     u16 i;
     u16 currDecorCount = GetCurrentDecorCount();
-    struct RogueHubMap* hubMap = &gRogueSaveBlock->hubMap;
+    struct RogueHubMap* hubMap = &gRogueProgressPtr->hubMap;
     s16 xStart = x - MAX_OBJECTS_CHECK_RANGE_X;
     s16 yStart = y - MAX_OBJECTS_CHECK_RANGE_Y;
     s16 xEnd = x + MAX_OBJECTS_CHECK_RANGE_X;
@@ -2536,7 +2536,7 @@ u16 RogueHub_PlaceHomeDecor()
 {
     u16 i;
     u16 currDecorCount = GetCurrentDecorCount();
-    struct RogueHubMap* hubMap = &gRogueSaveBlock->hubMap;
+    struct RogueHubMap* hubMap = &gRogueProgressPtr->hubMap;
     u16 decorVariant = VarGet(VAR_SELECTED_DECOR_VARIANT);
     u8 placeX = VarGet(VAR_PLACE_X);
     u8 placeY = VarGet(VAR_PLACE_Y);
@@ -2560,7 +2560,7 @@ u16 RogueHub_PlaceHomeDecor()
                 if(decor->active && sDecorationVariants[decor->decorVariant].type == DECOR_TYPE_OBJECT_EVENT && IsCoordOnDecor(decor, placeX, placeY))
                 {
                     decor->active = FALSE; // deactivate for preview
-                    RemoveObjectEventByLocalIdAndMap(DECOR_TO_LOCAL_ID(GetCurrentDecorOffset(invI)), gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+                    RemoveObjectEventByLocalIdAndMap(DECOR_TO_LOCAL_ID(GetCurrentDecorOffset(invI)), gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
                     RogueHub_PlaceHomeEnvironmentDecorations(FALSE, TRUE);
                     return GetCurrentDecorOffset(invI);
                 }
@@ -2654,15 +2654,15 @@ void RogueHub_RemoveHomeDecor()
     if(decorVariant == DECOR_VARIANT_REMOVE_DECOR_DEFAULT)
     {
         // We didn't want to remove it, so re-enable it
-        gRogueSaveBlock->hubMap.homeDecorations[index].active = TRUE;
+        gRogueProgressPtr->hubMap.homeDecorations[index].active = TRUE;
         RogueHub_PlaceHomeEnvironmentDecorations(TRUE, TRUE);
     }
     else
     {
-        gRogueSaveBlock->hubMap.homeDecorations[index].active = FALSE;
+        gRogueProgressPtr->hubMap.homeDecorations[index].active = FALSE;
 
         if(sDecorationVariants[decorVariant].type == DECOR_TYPE_OBJECT_EVENT)
-            RemoveObjectEventByLocalIdAndMap(DECOR_TO_LOCAL_ID(index), gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+            RemoveObjectEventByLocalIdAndMap(DECOR_TO_LOCAL_ID(index), gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
 
         RogueHub_PlaceHomeEnvironmentDecorations(sDecorationVariants[decorVariant].type == DECOR_TYPE_TILE, sDecorationVariants[decorVariant].type == DECOR_TYPE_OBJECT_EVENT);
     }
@@ -2703,7 +2703,7 @@ void RogueHub_AppendChangeStyle_Paths()
 
 void RogueHub_HandleChangeStyle_Paths()
 {
-    gRogueSaveBlock->hubMap.homeStyles[HOME_STYLE_PATH] = min(gSpecialVar_Result, PATH_STYLE_COUNT - 1);
+    gRogueProgressPtr->hubMap.homeStyles[HOME_STYLE_PATH] = min(gSpecialVar_Result, PATH_STYLE_COUNT - 1);
 }
 
 void RogueHub_AppendChangeStyle_Exterior()
@@ -2713,7 +2713,7 @@ void RogueHub_AppendChangeStyle_Exterior()
 
 void RogueHub_HandleChangeStyle_Exterior()
 {
-    gRogueSaveBlock->hubMap.homeStyles[HOME_STYLE_HOUSE_EXTERIOR] = min(gSpecialVar_Result, EXTERIOR_STYLE_COUNT - 1);
+    gRogueProgressPtr->hubMap.homeStyles[HOME_STYLE_HOUSE_EXTERIOR] = min(gSpecialVar_Result, EXTERIOR_STYLE_COUNT - 1);
 }
 
 void RogueHub_AppendChangeStyle_Interior()
@@ -2723,7 +2723,7 @@ void RogueHub_AppendChangeStyle_Interior()
 
 void RogueHub_HandleChangeStyle_Interior()
 {
-    gRogueSaveBlock->hubMap.homeStyles[HOME_STYLE_HOUSE_INTERIOR] = min(gSpecialVar_Result, INTERIOR_STYLE_COUNT - 1);
+    gRogueProgressPtr->hubMap.homeStyles[HOME_STYLE_HOUSE_INTERIOR] = min(gSpecialVar_Result, INTERIOR_STYLE_COUNT - 1);
 }
 
 //
@@ -3184,7 +3184,7 @@ static void FixupTileCommon(struct TileFixup* settings)
 
     default:
         {
-            struct MapHeader const * mapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+            struct MapHeader const * mapHeader = Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
             fromX = 2;
             fromY = 2;
             toX = mapHeader->mapLayout->width - 2;

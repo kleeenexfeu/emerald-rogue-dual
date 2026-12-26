@@ -24,4 +24,21 @@ SINGLE_BATTLE_TEST("MinimizeDoubleDamage flag makes moves cause double damage to
 }
 
 // Remember to add ASSUME(B_MINIMIZE_DMG_ACC >= GEN_6)
-TO_DO_BATTLE_TEST("MinimizeDoubleDamage flag allows moves to skip accuracy checks towards Minimized targets")
+
+SINGLE_BATTLE_TEST("Steamroller skips a forced miss against a minimized target")
+{
+    bool32 minimized;
+    PARAMETRIZE { minimized = FALSE; }
+    PARAMETRIZE { minimized = TRUE; }
+    GIVEN {
+        ASSUME(B_MINIMIZE_DMG_ACC >= GEN_6);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, minimized ? MOVE_MINIMIZE : MOVE_DOUBLE_TEAM); }
+        TURN { MOVE(player, MOVE_STEAMROLLER, hit: FALSE); }
+    } THEN {
+        EXPECT_EQ(player->hp, player->maxHP);
+        EXPECT_EQ(opponent->hp < opponent->maxHP, minimized);
+    }
+}

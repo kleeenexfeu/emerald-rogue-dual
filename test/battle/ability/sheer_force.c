@@ -21,11 +21,17 @@ SINGLE_BATTLE_TEST("Sheer Force boosts power, but removes secondary effects of m
     }
 
     GIVEN {
-        PLAYER(SPECIES_TAUROS) { Ability(ability); Status1(move == MOVE_SNORE ? STATUS1_SLEEP : STATUS1_NONE); }
+        PLAYER(SPECIES_TAUROS) {
+            Ability(ability);
+            Status1(move == MOVE_SNORE ? STATUS1_SLEEP : STATUS1_NONE);
+            // Equalize the attacking stat. Sheer Force removes the +1 charge boost.
+            if (move == MOVE_FREEZE_SHOCK) Attack(ability == ABILITY_SHEER_FORCE ? 150 : 100);
+            if (move == MOVE_ICE_BURN) SpAttack(ability == ABILITY_SHEER_FORCE ? 150 : 100);
+        }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, move); }
-        if (gBattleMoves[move].effect == EFFECT_TWO_TURNS_ATTACK || gBattleMoves[move].effect == EFFECT_SEMI_INVULNERABLE) {
+        if (gBattleMoves[move].twoTurnMove) {
                 TURN { SKIP_TURN(player); }
                 TURN { ; }
         }
@@ -50,6 +56,11 @@ SINGLE_BATTLE_TEST("Sheer Force boosts power, but removes secondary effects of m
                 HP_BAR(player);
                 MESSAGE("Tauros is hit with recoil!");
             }
+        }
+    } THEN {
+        if (move == MOVE_FREEZE_SHOCK || move == MOVE_ICE_BURN) {
+            EXPECT_EQ(player->statStages[move == MOVE_FREEZE_SHOCK ? STAT_ATK : STAT_SPATK],
+                      DEFAULT_STAT_STAGE + (ability != ABILITY_SHEER_FORCE));
         }
     } FINALLY {
         s32 j;

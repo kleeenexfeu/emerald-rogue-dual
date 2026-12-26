@@ -108,7 +108,7 @@ void BattleAI_SetupItems(void)
     // Items are allowed to use in ONLY trainer battles.
     if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER)
         && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_SAFARI | BATTLE_TYPE_BATTLE_TOWER
-                               | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_SECRET_BASE | BATTLE_TYPE_FRONTIER
+                               | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_FRONTIER
                                | BATTLE_TYPE_INGAME_PARTNER | BATTLE_TYPE_RECORDED_LINK)
             )
        )
@@ -188,7 +188,7 @@ void BattleAI_SetupFlags(void)
         AI_THINKING_STRUCT->aiFlags = AI_FLAG_FIRST_BATTLE;
     else if (gBattleTypeFlags & BATTLE_TYPE_FACTORY)
         AI_THINKING_STRUCT->aiFlags = GetAiScriptsInBattleFactory();
-    else if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_TRAINER_HILL | BATTLE_TYPE_SECRET_BASE))
+    else if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_TRAINER_HILL))
         AI_THINKING_STRUCT->aiFlags = AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT;
     else if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
         AI_THINKING_STRUCT->aiFlags = trainerA.aiFlags | trainerB.aiFlags;
@@ -399,19 +399,11 @@ static void SetBattlerAiGimmickData(u32 battler, struct AiLogicData *aiData)
 
 static u32 Ai_SetMoveAccuracy(struct AiLogicData *aiData, u32 battlerAtk, u32 battlerDef, u32 move)
 {
-    u32 accuracy;
-    u32 abilityAtk = aiData->abilities[battlerAtk];
-    u32 abilityDef = aiData->abilities[battlerDef];
-    if (abilityAtk == ABILITY_NO_GUARD || abilityDef == ABILITY_NO_GUARD || gBattleMoves[move].accuracy == 0) // Moves with accuracy 0 or no guard ability always hit.
-        accuracy = 100;
-    else if (HasTraitWithAbility(battlerAtk, abilityAtk, ABILITY_THERMAL_MASTERY)
-        && (gBattleMoves[move].type == TYPE_FIRE || gBattleMoves[move].type == TYPE_ICE)
-        && gBattleMoves[move].effect != EFFECT_OHKO)
-        accuracy = 100;
-    else
-        accuracy = GetTotalAccuracy(battlerAtk, battlerDef, move, abilityAtk, abilityDef, aiData->holdEffects[battlerAtk], aiData->holdEffects[battlerDef]);
-
-    return accuracy;
+    // Resolve move-specific guarantees before ranking by listed accuracy.
+    if (IsMoveEncouragedToHit(battlerAtk, battlerDef, move))
+        return 100;
+    return GetTotalAccuracy(battlerAtk, battlerDef, move, aiData->abilities[battlerAtk], aiData->abilities[battlerDef],
+                            aiData->holdEffects[battlerAtk], aiData->holdEffects[battlerDef]);
 }
 
 static void SetBattlerAiMovesData(struct AiLogicData *aiData, u32 battlerAtk, u32 battlersCount)
@@ -815,11 +807,12 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             RETURN_SCORE_MINUS(20);
         }
 
-        // check ground immunities
+        // A breaker bypasses Levitate in either slot. Balloon and airborne
+        // effects are independent, and Thousand Arrows can hit through both.
         if (moveType == TYPE_GROUND
           && !IsBattlerGrounded(battlerDef)
           && ((HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_LEVITATE)
-          && DoesBattlerIgnoreAbilityChecks(aiData->abilities[battlerAtk], move))
+          && !DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move))
           || aiData->holdEffects[battlerDef] == HOLD_EFFECT_AIR_BALLOON
           || (gStatuses3[battlerDef] & (STATUS3_MAGNET_RISE | STATUS3_TELEKINESIS)))
           && move != MOVE_THOUSAND_ARROWS)
@@ -847,10 +840,10 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         }
 
         // target ability checks
-        if (!DoesBattlerIgnoreAbilityChecks(aiData->abilities[battlerAtk], move))
+        if (!DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move))
         {
             FOR_EACH_TRAIT(battlerDef, aiData->abilities[battlerDef])
-    switch (traitId)
+            switch (traitId)
             {
             case ABILITY_MAGIC_GUARD:
                 switch (moveEffect)
@@ -912,6 +905,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 if (gBattleMoves[move].ballisticMove)
                     RETURN_SCORE_MINUS(10);
                 break;
+            case ABILITY_ARMOR_TAIL:
             case ABILITY_DAZZLING:
             case ABILITY_QUEENLY_MAJESTY:
                 if (atkPriority > 0)
@@ -983,17 +977,17 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             } // def ability checks
 
             // target partner ability checks & not attacking partner
-            if (isDoubleBattle)
+            if (isDoubleBattle && IsBattlerAlive(BATTLE_PARTNER(battlerDef)))
             {
                 FOR_EACH_TRAIT(BATTLE_PARTNER(battlerDef), aiData->abilities[BATTLE_PARTNER(battlerDef)])
-    switch (traitId)
+                switch (traitId)
                 {
                 case ABILITY_LIGHTNING_ROD:
-                    if (moveType == TYPE_ELECTRIC && !IsMoveRedirectionPrevented(move, aiData->abilities[battlerAtk]))
+                    if (moveType == TYPE_ELECTRIC && !IsMoveRedirectionPrevented(battlerAtk, move, aiData->abilities[battlerAtk]))
                         RETURN_SCORE_MINUS(20);
                     break;
                 case ABILITY_STORM_DRAIN:
-                    if (moveType == TYPE_WATER && !IsMoveRedirectionPrevented(move, aiData->abilities[battlerAtk]))
+                    if (moveType == TYPE_WATER && !IsMoveRedirectionPrevented(battlerAtk, move, aiData->abilities[battlerAtk]))
                         RETURN_SCORE_MINUS(20);
                     break;
                 case ABILITY_MAGIC_BOUNCE:
@@ -1012,6 +1006,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                     if (IsAromaVeilProtectedMove(move))
                         RETURN_SCORE_MINUS(10);
                     break;
+                case ABILITY_ARMOR_TAIL:
                 case ABILITY_DAZZLING:
                 case ABILITY_QUEENLY_MAJESTY:
                     if (atkPriority > 0)
@@ -1101,7 +1096,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             {
                 ADJUST_SCORE(-10);
             }
-            else if (IsAbilityOnField(ABILITY_DAMP) && !DoesBattlerIgnoreAbilityChecks(aiData->abilities[battlerAtk], move))
+            else if (IsAbilityOnField(ABILITY_DAMP) && !DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move))
             {
                 ADJUST_SCORE(-10);
             }
@@ -1974,11 +1969,11 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             break;
         case EFFECT_TEETER_DANCE:
             if (((gBattleMons[battlerDef].status2 & STATUS2_CONFUSION)
-              || (!DoesBattlerIgnoreAbilityChecks(aiData->abilities[battlerAtk], move) && HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_OWN_TEMPO))
+              || (!DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move) && HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_OWN_TEMPO))
               || (IsBattlerGrounded(battlerDef) && AI_IsTerrainAffected(battlerDef, STATUS_FIELD_MISTY_TERRAIN))
               || (DoesSubstituteBlockMove(battlerAtk, battlerDef, move)))
              && ((gBattleMons[BATTLE_PARTNER(battlerDef)].status2 & STATUS2_CONFUSION)
-              || (!DoesBattlerIgnoreAbilityChecks(aiData->abilities[battlerAtk], move) && HasTraitWithAbility(BATTLE_PARTNER(battlerDef), aiData->abilities[BATTLE_PARTNER(battlerDef)], ABILITY_OWN_TEMPO))
+              || (!DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move) && HasTraitWithAbility(BATTLE_PARTNER(battlerDef), aiData->abilities[BATTLE_PARTNER(battlerDef)], ABILITY_OWN_TEMPO))
               || (IsBattlerGrounded(BATTLE_PARTNER(battlerDef)) && AI_IsTerrainAffected(BATTLE_PARTNER(battlerDef), STATUS_FIELD_MISTY_TERRAIN))
               || (DoesSubstituteBlockMove(battlerAtk, BATTLE_PARTNER(battlerDef), move))))
             {
@@ -2927,9 +2922,10 @@ static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
     if (IS_TARGETING_PARTNER(battlerAtk, battlerDef))
     {
         // partner ability checks
-        if (!partnerProtecting && moveTarget != MOVE_TARGET_BOTH && !DoesBattlerIgnoreAbilityChecks(aiData->abilities[battlerAtk], move))
+        if (!partnerProtecting && moveTarget != MOVE_TARGET_BOTH && !DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move))
         {
-            switch (atkPartnerAbility)
+            FOR_EACH_TRAIT(battlerAtkPartner, atkPartnerAbility)
+            switch (traitId)
             {
             case ABILITY_VOLT_ABSORB:
                 if (!(AI_THINKING_STRUCT->aiFlags & AI_FLAG_HP_AWARE))
@@ -3064,7 +3060,7 @@ static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 }
                 break;
             case EFFECT_BEAT_UP:
-                if (atkPartnerAbility == ABILITY_JUSTIFIED
+                if (HasTraitWithAbility(battlerAtkPartner, atkPartnerAbility, ABILITY_JUSTIFIED)
                   && moveType == TYPE_DARK
                   && !IS_MOVE_STATUS(move)
                   && HasMoveWithSplit(battlerAtkPartner, SPLIT_PHYSICAL)
@@ -3109,7 +3105,7 @@ static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 }
                 break;
             case EFFECT_SOAK:
-                if (atkPartnerAbility == ABILITY_WONDER_GUARD
+                if (HasTraitWithAbility(battlerAtkPartner, atkPartnerAbility, ABILITY_WONDER_GUARD)
                  && IS_BATTLER_OF_TYPE(battlerAtkPartner, TYPE_WATER)
                  && !IsTerastallized(battlerAtkPartner))
                 {
@@ -4421,7 +4417,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
             if (!HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_SOLAR_POWER) && !HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_DRY_SKIN))
             {
                 FOR_EACH_TRAIT(battlerDef, aiData->abilities[battlerDef])
-    switch (traitId)
+                switch (traitId)
                 {
                 case ABILITY_SWIFT_SWIM:
                     if (AI_GetWeather(aiData) & B_WEATHER_RAIN)

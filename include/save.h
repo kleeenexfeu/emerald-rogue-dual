@@ -1,45 +1,47 @@
 #ifndef GUARD_SAVE_H
 #define GUARD_SAVE_H
 
-// Each 4 KiB flash sector contains 3968 bytes of actual data followed by a 128 byte footer.
-// Only 12 bytes of the footer are used.
-// 
-// Change to new values to give extra space: +464 bytes to SaveBlock1, +116 bytes to SaveBlock2, + 1044 bytes to PokemonStorage
-#define SECTOR_DATA_SIZE 4084 // 3968
-#define SECTOR_FOOTER_SIZE 12 // 128
+// A physical flash sector holds 4 KiB. Only the data portion belongs to the
+// game. Its footer stores the logical sector ID, checksum, signature and counter.
+#define SECTOR_DATA_SIZE 4084
+#define SECTOR_FOOTER_SIZE 12
 #define SECTOR_SIZE (SECTOR_DATA_SIZE + SECTOR_FOOTER_SIZE)
 
-#define NUM_SAVE_SLOTS 2
+// Logical IDs within either slot. Grow a region by changing its sector
+// count and compensating elsewhere. The assertions in save.c check the total.
+#define SAVE_PLAYER_SECTORS  1
+#define SAVE_WORLD_SECTORS   3
+#define SAVE_PC_SECTORS      8
+#define SAVE_ROGUE_SECTORS   3
 
-// If the sector's signature field is not this value then the sector is either invalid or empty.
-#define SECTOR_SIGNATURE 0x8012025
+#define SAVE_PLAYER_FIRST    0
+#define SAVE_WORLD_FIRST     (SAVE_PLAYER_FIRST + SAVE_PLAYER_SECTORS)
+#define SAVE_PC_FIRST        (SAVE_WORLD_FIRST + SAVE_WORLD_SECTORS)
+#define SAVE_ROGUE_FIRST     (SAVE_PC_FIRST + SAVE_PC_SECTORS)
+#define NUM_SECTORS_PER_SLOT (SAVE_ROGUE_FIRST + SAVE_ROGUE_SECTORS)
 
-#define SPECIAL_SECTOR_SENTINEL 0xB39D
+#define SAVE_PLAYER_BYTES    (SAVE_PLAYER_SECTORS * SECTOR_DATA_SIZE)
+#define SAVE_WORLD_BYTES     (SAVE_WORLD_SECTORS * SECTOR_DATA_SIZE)
+#define SAVE_PC_BYTES        (SAVE_PC_SECTORS * SECTOR_DATA_SIZE)
+#define SAVE_ROGUE_BYTES     (SAVE_ROGUE_SECTORS * SECTOR_DATA_SIZE)
 
-#define SECTOR_ID_SAVEBLOCK2          0
-#define SECTOR_ID_SAVEBLOCK1_START    1
-#define SECTOR_ID_SAVEBLOCK1_END      3
-#define SECTOR_ID_PKMN_STORAGE_START  4
-#define SECTOR_ID_PKMN_STORAGE_END   13
-#define NUM_SECTORS_PER_SLOT         14
-// Save Slot 1: 0-13;  Save Slot 2: 14-27
-#define SECTOR_ID_HOF_1              28
-#define SECTOR_ID_HOF_2              29
-#define SECTOR_ID_TRAINER_HILL       30
-#define SECTOR_ID_RECORDED_BATTLE    31
-#define SECTORS_COUNT                32
+// Physical flash. Preserve the Hall of Fame at 28–29. Each rotating slot
+// uses its original fourteen positions plus one former special sector.
+#define NUM_SAVE_SLOTS       2
+#define SLOT_BASE_SECTORS    14
+#define SECTOR_ID_HOF_1      (NUM_SAVE_SLOTS * SLOT_BASE_SECTORS)
+#define SECTOR_ID_HOF_2      (SECTOR_ID_HOF_1 + 1)
+#define NUM_HOF_SECTORS      2
+#define SLOT_EXTENSION_FIRST (SECTOR_ID_HOF_1 + NUM_HOF_SECTORS)
+#define SECTORS_COUNT        32
 
-#define NUM_HOF_SECTORS 2
+#define SECTOR_SIGNATURE 0x8012069 // v9. Change with ROGUE_SAVE_VERSION.
 
 #define SAVE_STATUS_EMPTY    0
 #define SAVE_STATUS_OK       1
 #define SAVE_STATUS_CORRUPT  2
 #define SAVE_STATUS_NO_FLASH 4
 #define SAVE_STATUS_ERROR    0xFF
-
-// Special sector id value for certain save functions to
-// indicate that no specific sector should be used.
-#define FULL_SAVE_SLOT 0xFFFF
 
 // SetDamagedSectorBits states
 enum
@@ -71,7 +73,6 @@ struct SaveSectorLocation
 struct SaveSector
 {
     u8 data[SECTOR_DATA_SIZE];
-    u8 unused[SECTOR_FOOTER_SIZE - 12]; // Unused portion of the footer
     u16 id;
     u16 checksum;
     u32 signature;
@@ -79,14 +80,12 @@ struct SaveSector
 }; // size is SECTOR_SIZE (0x1000)
 
 #define SECTOR_SIGNATURE_OFFSET offsetof(struct SaveSector, signature)
-#define SECTOR_COUNTER_OFFSET   offsetof(struct SaveSector, counter)
 
 extern u16 gLastWrittenSector;
 extern u32 gLastSaveCounter;
 extern u16 gLastKnownGoodSector;
 extern u32 gDamagedSaveSectors;
 extern u32 gSaveCounter;
-extern struct SaveSector *gFastSaveSector;
 extern u16 gIncrementalSectorId;
 extern u16 gSaveFileStatus;
 extern void (*gGameContinueCallback)(void);
@@ -102,12 +101,9 @@ bool8 LinkFullSave_Init(void);
 bool8 LinkFullSave_WriteSector(void);
 bool8 LinkFullSave_ReplaceLastSector(void);
 bool8 LinkFullSave_SetLastSectorSignature(void);
-bool8 WriteSaveBlock2(void);
-bool8 WriteSaveBlock1Sector(void);
+bool8 BeginIncrementalSave(void);
+bool8 ContinueIncrementalSave(void);
 u8 LoadGameSave(u8 saveType);
-u16 GetSaveBlocksPointersBaseOffset(void);
-u32 TryReadSpecialSaveSector(u8 sector, u8 *dst);
-u32 TryWriteSpecialSaveSector(u8 sector, u8 *src);
 void Task_LinkFullSave(u8 taskId);
 
 // save_failed_screen.c

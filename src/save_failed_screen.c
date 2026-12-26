@@ -391,8 +391,8 @@ static bool8 WipeSectors(u32 sectorBits)
     u16 i;
 
     for (i = 0; i < SECTORS_COUNT; i++)
-        if ((sectorBits & (1 << i)) && !WipeSector(i))
-            sectorBits &= ~(1 << i);
+        if ((sectorBits & (1u << i)) && !WipeSector(i))
+            sectorBits &= ~(1u << i);
 
     if (sectorBits == 0)
         return FALSE;

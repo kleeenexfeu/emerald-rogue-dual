@@ -12,7 +12,6 @@
 #include "item_menu.h"
 #include "constants/items.h"
 #include "list_menu.h"
-#include "mail.h"
 #include "main.h"
 #include "malloc.h"
 #include "menu.h"
@@ -33,7 +32,6 @@
 // Top level PC menu options
 enum {
     MENU_ITEMSTORAGE,
-    MENU_MAILBOX,
     MENU_DECORATION,
     MENU_TURNOFF
 };
@@ -101,37 +99,13 @@ static void InitPlayerPCMenu(u8);
 static void PlayerPCProcessMenuInput(u8);
 static void InitItemStorageMenu(u8, u8);
 
-static u8 GetMailboxMailCount(void);
-static void Mailbox_CompactMailList(void);
-static void Mailbox_DrawMailboxMenu(u8);
-static void Mailbox_ProcessInput(u8);
-static void Mailbox_PrintWhatToDoWithPlayerMailText(u8);
-static void Mailbox_ReturnToPlayerPC(u8);
-static void Mailbox_PrintMailOptions(u8);
-static void Mailbox_MailOptionsProcessInput(u8);
 
 static void PlayerPC_ItemStorage(u8);
-static void PlayerPC_Mailbox(u8);
 static void PlayerPC_Decoration(u8);
 static void PlayerPC_TurnOff(u8);
 
-static void Mailbox_DoMailMoveToBag(u8);
-static void Mailbox_DoMailRead(u8);
-static void Mailbox_MoveToBag(u8);
-static void Mailbox_Give(u8);
-static void Mailbox_Cancel(u8);
 
-static void Mailbox_CancelMoveToBag(u8);
-static void Mailbox_HandleConfirmMoveToBag(u8);
-static void Mailbox_AskConfirmMoveToBag(u8);
-static void Mailbox_DoGiveMailPokeMenu(u8);
-static void Mailbox_NoPokemonForMail(u8);
 
-static void Mailbox_FadeAndReadMail(u8);
-static void Mailbox_ReturnToFieldFromReadMail(void);
-static void Mailbox_ReshowAfterMail(void);
-static void Mailbox_HandleReturnToProcessInput(u8);
-static void Mailbox_UpdateMailListAfterDeposit(void);
 
 static void ItemStorage_Withdraw(u8);
 static void ItemStorage_Deposit(u8);
@@ -192,7 +166,6 @@ static const u8 *const sItemStorage_OptionDescriptions[] =
 static const struct MenuAction sPlayerPCMenuActions[] =
 {
     [MENU_ITEMSTORAGE] = { gText_ItemStorage, {PlayerPC_ItemStorage} },
-    [MENU_MAILBOX]     = { gText_Mailbox,     {PlayerPC_Mailbox} },
     [MENU_DECORATION]  = { gText_Decoration,  {PlayerPC_Decoration} },
     [MENU_TURNOFF]     = { gText_TurnOff,     {PlayerPC_TurnOff} }
 };
@@ -200,7 +173,6 @@ static const struct MenuAction sPlayerPCMenuActions[] =
 static const u8 sBedroomPC_OptionOrder[] =
 {
     MENU_ITEMSTORAGE,
-    MENU_MAILBOX,
     MENU_DECORATION,
     MENU_TURNOFF
 };
@@ -209,7 +181,6 @@ static const u8 sBedroomPC_OptionOrder[] =
 static const u8 sPlayerPC_OptionOrder[] =
 {
     MENU_ITEMSTORAGE,
-    MENU_MAILBOX,
     MENU_TURNOFF
 };
 #define NUM_PLAYER_PC_OPTIONS ARRAY_COUNT(sPlayerPC_OptionOrder)
@@ -228,13 +199,6 @@ static const u16 sNewGamePCItems[][2] =
     { ITEM_NONE, 0 }
 };
 
-const struct MenuAction gMailboxMailOptions[] =
-{
-    { gText_Read,      {Mailbox_DoMailRead} },
-    { gText_MoveToBag, {Mailbox_MoveToBag} },
-    { gText_Give2,     {Mailbox_Give} },
-    { gText_Cancel2,   {Mailbox_Cancel} }
-};
 
 static const struct WindowTemplate sWindowTemplates_MainMenus[] =
 {
@@ -358,7 +322,7 @@ static const u8 sSwapArrowTextColors[] = {TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRA
 void NewGameInitPCItems(void)
 {
     u8 i = 0;
-    ClearItemSlots(gSaveBlock1Ptr->pcItems, PC_ITEMS_COUNT);
+    ClearItemSlots(gSaveBlockWorldPtr->pcItems, PC_ITEMS_COUNT);
 
     while (TRUE)
     {
@@ -454,35 +418,6 @@ static void PlayerPC_ItemStorage(u8 taskId)
     gTasks[taskId].func = ItemStorageMenuProcessInput;
 }
 
-static void PlayerPC_Mailbox(u8 taskId)
-{
-    gPlayerPCItemPageInfo.count = GetMailboxMailCount();
-
-    if (gPlayerPCItemPageInfo.count == 0)
-    {
-        // Mailbox cannot be opened if no mail is in PC
-        DisplayItemMessageOnField(taskId, gText_NoMailHere, ReshowPlayerPC);
-    }
-    else
-    {
-        gPlayerPCItemPageInfo.cursorPos = 0;
-        gPlayerPCItemPageInfo.itemsAbove = 0;
-        gPlayerPCItemPageInfo.scrollIndicatorTaskId = TASK_NONE;
-        Mailbox_CompactMailList();
-        SetPlayerPCListCount(taskId);
-        if (MailboxMenu_Alloc(gPlayerPCItemPageInfo.count) == TRUE)
-        {
-            ClearDialogWindowAndFrame(0, FALSE);
-            Mailbox_DrawMailboxMenu(taskId);
-            gTasks[taskId].func = Mailbox_ProcessInput;
-        }
-        else
-        {
-            // Alloc failed, exit Mailbox
-            DisplayItemMessageOnField(taskId, gText_NoMailHere, ReshowPlayerPC);
-        }
-    }
-}
 
 static void PlayerPC_Decoration(u8 taskId)
 {
@@ -637,7 +572,7 @@ static void ItemStorage_Exit(u8 taskId)
     ReshowPlayerPC(taskId);
 }
 
-// Used by Item Storage and the Mailbox
+// Item storage
 static void SetPlayerPCListCount(u8 taskId)
 {
     if (gPlayerPCItemPageInfo.count > 7)
@@ -653,280 +588,6 @@ static void ItemStorage_EraseMainMenu(u8 taskId)
     ClearWindowTilemap(tWindowId);
     RemoveWindow(tWindowId);
     ScheduleBgCopyTilemapToVram(0);
-}
-
-static u8 GetMailboxMailCount(void)
-{
-    u8 mailInPC, i;
-
-    // Count mail in PC (by first skipping over mail in party)
-    for (mailInPC = 0, i = PARTY_SIZE; i < MAIL_COUNT; i++)
-        if (gSaveBlock1Ptr->mail[i].itemId != ITEM_NONE)
-            mailInPC++;
-
-    return mailInPC;
-}
-
-static void Mailbox_CompactMailList(void)
-{
-    struct Mail temp;
-    u8 i, j;
-
-    for (i = PARTY_SIZE; i < MAIL_COUNT - 1; i++)
-    {
-        for (j = i + 1; j < MAIL_COUNT; j++)
-        {
-            if (gSaveBlock1Ptr->mail[i].itemId == ITEM_NONE)
-                SWAP(gSaveBlock1Ptr->mail[i], gSaveBlock1Ptr->mail[j], temp);
-        }
-    }
-}
-
-static void Mailbox_DrawMailboxMenu(u8 taskId)
-{
-    u8 windowId = MailboxMenu_AddWindow(MAILBOXWIN_TITLE);
-    MailboxMenu_AddWindow(MAILBOXWIN_LIST);
-    AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_Mailbox, GetStringCenterAlignXOffset(FONT_NORMAL, gText_Mailbox, 0x40), 1, 0, NULL);
-    ScheduleBgCopyTilemapToVram(0);
-    gTasks[taskId].tListTaskId = MailboxMenu_CreateList(&gPlayerPCItemPageInfo);
-    MailboxMenu_AddScrollArrows(&gPlayerPCItemPageInfo);
-}
-
-static void Mailbox_ProcessInput(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-
-    if (!gPaletteFade.active)
-    {
-        s32 inputOptionId = ListMenu_ProcessInput(tListTaskId);
-        ListMenuGetScrollAndRow(tListTaskId, &gPlayerPCItemPageInfo.itemsAbove, &gPlayerPCItemPageInfo.cursorPos);
-
-        switch (inputOptionId)
-        {
-        case LIST_NOTHING_CHOSEN:
-            break;
-        case LIST_CANCEL:
-            PlaySE(SE_SELECT);
-            RemoveScrollIndicatorArrowPair(gPlayerPCItemPageInfo.scrollIndicatorTaskId);
-            Mailbox_ReturnToPlayerPC(taskId);
-            break;
-        default:
-            // Selected mail, ask what to do with it
-            PlaySE(SE_SELECT);
-            MailboxMenu_RemoveWindow(MAILBOXWIN_TITLE);
-            MailboxMenu_RemoveWindow(MAILBOXWIN_LIST);
-            DestroyListMenuTask(tListTaskId, &gPlayerPCItemPageInfo.itemsAbove, &gPlayerPCItemPageInfo.cursorPos);
-            ScheduleBgCopyTilemapToVram(0);
-            RemoveScrollIndicatorArrowPair(gPlayerPCItemPageInfo.scrollIndicatorTaskId);
-            gTasks[taskId].func = Mailbox_PrintWhatToDoWithPlayerMailText;
-            break;
-        }
-    }
-}
-
-static void Mailbox_PrintWhatToDoWithPlayerMailText(u8 taskId)
-{
-    StringCopy(gStringVar1, gSaveBlock1Ptr->mail[gPlayerPCItemPageInfo.itemsAbove + PARTY_SIZE + gPlayerPCItemPageInfo.cursorPos].playerName);
-    ConvertInternationalPlayerNameStripChar(gStringVar1, CHAR_SPACE);
-    StringExpandPlaceholders(gStringVar4, gText_WhatToDoWithVar1sMail);
-    DisplayItemMessageOnField(taskId, gStringVar4, Mailbox_PrintMailOptions);
-}
-
-static void Mailbox_ReturnToPlayerPC(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-
-    MailboxMenu_RemoveWindow(MAILBOXWIN_TITLE);
-    MailboxMenu_RemoveWindow(MAILBOXWIN_LIST);
-    DestroyListMenuTask(tListTaskId, NULL, NULL);
-    ScheduleBgCopyTilemapToVram(0);
-    MailboxMenu_Free();
-    ReshowPlayerPC(taskId);
-}
-
-static void Mailbox_PrintMailOptions(u8 taskId)
-{
-    u8 windowId = MailboxMenu_AddWindow(MAILBOXWIN_OPTIONS);
-    PrintMenuTable(windowId, ARRAY_COUNT(gMailboxMailOptions), gMailboxMailOptions);
-    InitMenuInUpperLeftCornerNormal(windowId, ARRAY_COUNT(gMailboxMailOptions), 0);
-    ScheduleBgCopyTilemapToVram(0);
-    gTasks[taskId].func = Mailbox_MailOptionsProcessInput;
-}
-
-static void Mailbox_MailOptionsProcessInput(u8 taskId)
-{
-    s8 inputOptionId = ProcessMenuInput_other();
-
-    switch (inputOptionId)
-    {
-    case MENU_NOTHING_CHOSEN:
-        break;
-    case MENU_B_PRESSED:
-        PlaySE(SE_SELECT);
-        Mailbox_Cancel(taskId);
-        break;
-    default:
-        PlaySE(SE_SELECT);
-        gMailboxMailOptions[inputOptionId].func.void_u8(taskId);
-        break;
-    }
-}
-
-static void Mailbox_DoMailRead(u8 taskId)
-{
-    FadeScreen(FADE_TO_BLACK, 0);
-    gTasks[taskId].func = Mailbox_FadeAndReadMail;
-}
-
-static void Mailbox_FadeAndReadMail(u8 taskId)
-{
-    if (!gPaletteFade.active)
-    {
-        MailboxMenu_Free();
-        CleanupOverworldWindowsAndTilemaps();
-        ReadMail(&gSaveBlock1Ptr->mail[gPlayerPCItemPageInfo.itemsAbove + PARTY_SIZE + gPlayerPCItemPageInfo.cursorPos], Mailbox_ReturnToFieldFromReadMail, TRUE);
-        DestroyTask(taskId);
-    }
-}
-
-static void Mailbox_ReturnToFieldFromReadMail(void)
-{
-    gFieldCallback = Mailbox_ReshowAfterMail;
-    SetMainCallback2(CB2_ReturnToField);
-}
-
-static void Mailbox_ReshowAfterMail(void)
-{
-    u8 taskId;
-
-    LoadMessageBoxAndBorderGfx();
-    taskId = CreateTask(Mailbox_HandleReturnToProcessInput, 0);
-    if (MailboxMenu_Alloc(gPlayerPCItemPageInfo.count) == TRUE)
-        Mailbox_DrawMailboxMenu(taskId);
-    else
-        DestroyTask(taskId);
-    FadeInFromBlack();
-}
-
-static void Mailbox_HandleReturnToProcessInput(u8 taskId)
-{
-    if (IsWeatherNotFadingIn() == TRUE)
-        gTasks[taskId].func = Mailbox_ProcessInput;
-}
-
-static void Mailbox_MoveToBag(u8 taskId)
-{
-    DisplayItemMessageOnField(taskId, gText_MessageWillBeLost, Mailbox_AskConfirmMoveToBag);
-}
-
-static void Mailbox_AskConfirmMoveToBag(u8 taskId)
-{
-    DisplayYesNoMenuDefaultYes();
-    gTasks[taskId].func = Mailbox_HandleConfirmMoveToBag;
-}
-
-static void Mailbox_HandleConfirmMoveToBag(u8 taskId)
-{
-    switch (Menu_ProcessInputNoWrapClearOnChoose())
-    {
-    case 0: // Yes
-        Mailbox_DoMailMoveToBag(taskId);
-        break;
-    case MENU_B_PRESSED:
-        PlaySE(SE_SELECT);
-    case 1: // No
-        Mailbox_CancelMoveToBag(taskId);
-        break;
-    case MENU_NOTHING_CHOSEN:
-    default:
-        break;
-    }
-}
-
-static void Mailbox_DoMailMoveToBag(u8 taskId)
-{
-    struct Mail *mail = &gSaveBlock1Ptr->mail[gPlayerPCItemPageInfo.itemsAbove + PARTY_SIZE + gPlayerPCItemPageInfo.cursorPos];
-    if (!AddBagItem(mail->itemId, 1))
-    {
-        DisplayItemMessageOnField(taskId, gText_BagIsFull, Mailbox_Cancel);
-    }
-    else
-    {
-        DisplayItemMessageOnField(taskId, gText_MailToBagMessageErased, Mailbox_Cancel);
-        ClearMail(mail);
-        Mailbox_CompactMailList();
-        gPlayerPCItemPageInfo.count--;
-        if (gPlayerPCItemPageInfo.count < (gPlayerPCItemPageInfo.pageItems + gPlayerPCItemPageInfo.itemsAbove) && gPlayerPCItemPageInfo.itemsAbove != 0)
-            gPlayerPCItemPageInfo.itemsAbove--;
-        SetPlayerPCListCount(taskId);
-    }
-}
-
-static void Mailbox_CancelMoveToBag(u8 taskId)
-{
-    Mailbox_Cancel(taskId);
-}
-
-static void Mailbox_Give(u8 taskId)
-{
-    if (CalculatePlayerPartyCount() == 0)
-        Mailbox_NoPokemonForMail(taskId);
-    else
-    {
-        FadeScreen(FADE_TO_BLACK, 0);
-        gTasks[taskId].func = Mailbox_DoGiveMailPokeMenu;
-    }
-}
-
-static void Mailbox_DoGiveMailPokeMenu(u8 taskId)
-{
-    if (!gPaletteFade.active)
-    {
-        MailboxMenu_Free();
-        CleanupOverworldWindowsAndTilemaps();
-        ChooseMonToGiveMailFromMailbox();
-        DestroyTask(taskId);
-    }
-}
-
-void Mailbox_ReturnToMailListAfterDeposit(void)
-{
-    gFieldCallback = Mailbox_UpdateMailListAfterDeposit;
-    SetMainCallback2(CB2_ReturnToField);
-}
-
-static void Mailbox_UpdateMailListAfterDeposit(void)
-{
-    u8 taskId;
-    u8 prevCount;
-    taskId = CreateTask(Mailbox_HandleReturnToProcessInput, 0);
-    prevCount = gPlayerPCItemPageInfo.count;
-    gPlayerPCItemPageInfo.count = GetMailboxMailCount();
-    Mailbox_CompactMailList();
-    if (prevCount != gPlayerPCItemPageInfo.count && (gPlayerPCItemPageInfo.count < (gPlayerPCItemPageInfo.pageItems + gPlayerPCItemPageInfo.itemsAbove))
-       && gPlayerPCItemPageInfo.itemsAbove != 0)
-        gPlayerPCItemPageInfo.itemsAbove--;
-    SetPlayerPCListCount(taskId);
-    LoadMessageBoxAndBorderGfx();
-    if (MailboxMenu_Alloc(gPlayerPCItemPageInfo.count) == TRUE)
-        Mailbox_DrawMailboxMenu(taskId);
-    else
-        DestroyTask(taskId);
-    FadeInFromBlack();
-}
-
-static void Mailbox_NoPokemonForMail(u8 taskId)
-{
-    DisplayItemMessageOnField(taskId, gText_NoPokemon, Mailbox_Cancel);
-}
-
-static void Mailbox_Cancel(u8 taskId)
-{
-    MailboxMenu_RemoveWindow(MAILBOXWIN_OPTIONS);
-    ClearDialogWindowAndFrame(0, FALSE);
-    Mailbox_DrawMailboxMenu(taskId);
-    ScheduleBgCopyTilemapToVram(0);
-    gTasks[taskId].func = Mailbox_ProcessInput;
 }
 
 static void ItemStorage_Init(void)
@@ -977,7 +638,7 @@ void ItemStorage_RefreshListMenu(void)
     // Copy item names for all entries but the last (which is Cancel)
     for(i = 0; i < gPlayerPCItemPageInfo.count - 1; i++)
     {
-        CopyItemName_PlayerPC(&sItemStorageMenu->itemNames[i][0], gSaveBlock1Ptr->pcItems[i].itemId);
+        CopyItemName_PlayerPC(&sItemStorageMenu->itemNames[i][0], gSaveBlockWorldPtr->pcItems[i].itemId);
         sItemStorageMenu->listItems[i].name = &sItemStorageMenu->itemNames[i][0];
         sItemStorageMenu->listItems[i].id = i;
     }
@@ -1008,7 +669,7 @@ static void ItemStorage_MoveCursor(s32 id, bool8 onInit, struct ListMenu *list)
     {
         ItemStorage_EraseItemIcon();
         if (id != LIST_CANCEL)
-            ItemStorage_DrawItemIcon(gSaveBlock1Ptr->pcItems[id].itemId);
+            ItemStorage_DrawItemIcon(gSaveBlockWorldPtr->pcItems[id].itemId);
         else
             ItemStorage_DrawItemIcon(ITEM_LIST_END);
         ItemStorage_PrintDescription(id);
@@ -1026,7 +687,7 @@ static void ItemStorage_PrintMenuItem(u8 windowId, u32 id, u8 yOffset)
             else
                 ItemStorage_DrawSwapArrow(yOffset, 0xFF, TEXT_SKIP_DRAW);
         }
-        ConvertIntToDecimalStringN(gStringVar1, gSaveBlock1Ptr->pcItems[id].quantity, STR_CONV_MODE_RIGHT_ALIGN, 3);
+        ConvertIntToDecimalStringN(gStringVar1, gSaveBlockWorldPtr->pcItems[id].quantity, STR_CONV_MODE_RIGHT_ALIGN, 3);
         StringExpandPlaceholders(gStringVar4, gText_xVar1);
         AddTextPrinterParameterized(windowId, FONT_NARROW, gStringVar4, GetStringRightAlignXOffset(FONT_NARROW, gStringVar4, 104), yOffset, TEXT_SKIP_DRAW, NULL);
     }
@@ -1039,7 +700,7 @@ static void ItemStorage_PrintDescription(s32 id)
 
     // Get item description (or Cancel text)
     if (id != LIST_CANCEL)
-        description = (u8 *)ItemId_GetDescription(gSaveBlock1Ptr->pcItems[id].itemId);
+        description = (u8 *)ItemId_GetDescription(gSaveBlockWorldPtr->pcItems[id].itemId);
     else
         description = ItemStorage_GetMessage(MSG_GO_BACK_TO_PREV);
 
@@ -1115,7 +776,7 @@ static void ItemStorage_EraseItemIcon(void)
 static void ItemStorage_CompactList(void)
 {
     CompactPCItems();
-    SetItemListPerPageCount(gSaveBlock1Ptr->pcItems, PC_ITEMS_COUNT, &gPlayerPCItemPageInfo.pageItems, &gPlayerPCItemPageInfo.count, 8);
+    SetItemListPerPageCount(gSaveBlockWorldPtr->pcItems, PC_ITEMS_COUNT, &gPlayerPCItemPageInfo.pageItems, &gPlayerPCItemPageInfo.count, 8);
 }
 
 static void ItemStorage_CompactCursor(void)
@@ -1265,7 +926,7 @@ static void ItemStorage_StartItemSwap(u8 taskId)
     sItemStorageMenu->toSwapPos = gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos;
     ItemStorage_SetSwapArrow(tListTaskId, 0, 0);
     ItemStorage_UpdateSwapLinePos(sItemStorageMenu->toSwapPos);
-    CopyItemName(gSaveBlock1Ptr->pcItems[sItemStorageMenu->toSwapPos].itemId, gStringVar1);
+    CopyItemName(gSaveBlockWorldPtr->pcItems[sItemStorageMenu->toSwapPos].itemId, gStringVar1);
     ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_SWITCH_WHICH_ITEM));
     gTasks[taskId].func = ItemStorage_ProcessItemSwapInput;
 }
@@ -1311,7 +972,7 @@ static void ItemStorage_FinishItemSwap(u8 taskId, bool8 canceled)
 
     if (!canceled && sItemStorageMenu->toSwapPos != newPos && sItemStorageMenu->toSwapPos != newPos - 1)
     {
-        MoveItemSlotInList(gSaveBlock1Ptr->pcItems, sItemStorageMenu->toSwapPos, newPos);
+        MoveItemSlotInList(gSaveBlockWorldPtr->pcItems, sItemStorageMenu->toSwapPos, newPos);
         ItemStorage_RefreshListMenu();
     }
     if (sItemStorageMenu->toSwapPos < newPos)
@@ -1346,7 +1007,7 @@ static void ItemStorage_DoItemAction(u8 taskId)
 
     if (!tInTossMenu)
     {
-        if (gSaveBlock1Ptr->pcItems[pos].quantity == 1)
+        if (gSaveBlockWorldPtr->pcItems[pos].quantity == 1)
         {
             // Withdrawing 1 item, do it automatically
             ItemStorage_DoItemWithdraw(taskId);
@@ -1354,12 +1015,12 @@ static void ItemStorage_DoItemAction(u8 taskId)
         }
 
         // Withdrawing multiple items, show "how many" message
-        CopyItemName(gSaveBlock1Ptr->pcItems[pos].itemId, gStringVar1);
+        CopyItemName(gSaveBlockWorldPtr->pcItems[pos].itemId, gStringVar1);
         ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_HOW_MANY_TO_WITHDRAW));
     }
     else
     {
-        if (gSaveBlock1Ptr->pcItems[pos].quantity == 1)
+        if (gSaveBlockWorldPtr->pcItems[pos].quantity == 1)
         {
             // Tossing 1 item, do it automatically
             ItemStorage_DoItemToss(taskId);
@@ -1367,7 +1028,7 @@ static void ItemStorage_DoItemAction(u8 taskId)
         }
 
         // Tossing multiple items, show "how many" message
-        CopyItemName(gSaveBlock1Ptr->pcItems[pos].itemId, gStringVar1);
+        CopyItemName(gSaveBlockWorldPtr->pcItems[pos].itemId, gStringVar1);
         ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_HOW_MANY_TO_TOSS));
     }
 
@@ -1381,7 +1042,7 @@ static void ItemStorage_HandleQuantityRolling(u8 taskId)
     s16 *data = gTasks[taskId].data;
     u16 pos = gPlayerPCItemPageInfo.cursorPos + gPlayerPCItemPageInfo.itemsAbove;
 
-    if (AdjustQuantityAccordingToDPadInput(&tQuantity, gSaveBlock1Ptr->pcItems[pos].quantity) == TRUE)
+    if (AdjustQuantityAccordingToDPadInput(&tQuantity, gSaveBlockWorldPtr->pcItems[pos].quantity) == TRUE)
     {
         ItemStorage_PrintItemQuantity(ItemStorage_AddWindow(ITEMPC_WIN_QUANTITY), tQuantity, STR_CONV_MODE_LEADING_ZEROS, 8, 1, 3);
     }
@@ -1402,7 +1063,7 @@ static void ItemStorage_HandleQuantityRolling(u8 taskId)
             // Canceled action
             PlaySE(SE_SELECT);
             ItemStorage_RemoveWindow(ITEMPC_WIN_QUANTITY);
-            ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlock1Ptr->pcItems[pos].itemId));
+            ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[pos].itemId));
             ItemStorage_ReturnToListInput(taskId);
         }
     }
@@ -1413,10 +1074,10 @@ static void ItemStorage_DoItemWithdraw(u8 taskId)
     s16 *data = gTasks[taskId].data;
     u16 pos = gPlayerPCItemPageInfo.cursorPos + gPlayerPCItemPageInfo.itemsAbove;
 
-    if (AddBagItem(gSaveBlock1Ptr->pcItems[pos].itemId, tQuantity) == TRUE)
+    if (AddBagItem(gSaveBlockWorldPtr->pcItems[pos].itemId, tQuantity) == TRUE)
     {
         // Item withdrawn
-        CopyItemName(gSaveBlock1Ptr->pcItems[pos].itemId, gStringVar1);
+        CopyItemName(gSaveBlockWorldPtr->pcItems[pos].itemId, gStringVar1);
         ConvertIntToDecimalStringN(gStringVar2, tQuantity, STR_CONV_MODE_LEFT_ALIGN, 3);
         ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_WITHDREW_ITEM));
         gTasks[taskId].func = ItemStorage_HandleRemoveItem;
@@ -1435,10 +1096,10 @@ static void ItemStorage_DoItemToss(u8 taskId)
     s16 *data = gTasks[taskId].data;
     u16 pos = gPlayerPCItemPageInfo.cursorPos + gPlayerPCItemPageInfo.itemsAbove;
 
-    if (!ItemId_GetImportance(gSaveBlock1Ptr->pcItems[pos].itemId))
+    if (!ItemId_GetImportance(gSaveBlockWorldPtr->pcItems[pos].itemId))
     {
         // Show toss confirmation prompt
-        CopyItemName(gSaveBlock1Ptr->pcItems[pos].itemId, gStringVar1);
+        CopyItemName(gSaveBlockWorldPtr->pcItems[pos].itemId, gStringVar1);
         ConvertIntToDecimalStringN(gStringVar2, tQuantity, STR_CONV_MODE_LEFT_ALIGN, 3);
         ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_OKAY_TO_THROW_AWAY));
         CreateYesNoMenuWithCallbacks(taskId, &sWindowTemplates_ItemStorage[ITEMPC_WIN_YESNO], 1, 0, 1, 0x214, 0xE, &ItemTossYesNoFuncs);
@@ -1460,7 +1121,7 @@ static void ItemStorage_TossItemYes(u8 taskId)
 
 static void ItemStorage_TossItemNo(u8 taskId)
 {
-    ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlock1Ptr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));
+    ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));
     ItemStorage_ReturnToListInput(taskId);
 }
 
@@ -1484,7 +1145,7 @@ static void ItemStorage_HandleErrorMessageInput(u8 taskId)
 {
     if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
-        ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlock1Ptr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));
+        ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));
         ItemStorage_ReturnToListInput(taskId);
     }
 }

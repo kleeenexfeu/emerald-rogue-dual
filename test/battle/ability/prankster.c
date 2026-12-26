@@ -217,6 +217,33 @@ SINGLE_BATTLE_TEST("Prankster-affected moves that are bounced back by Magic Boun
     }
 }
 
-TO_DO_BATTLE_TEST("Prankster-affected moves called via Nature Power don't affect Dark-type Pokémon");
-TO_DO_BATTLE_TEST("Prankster increases the priority of status Z-Moves by 1");
-TO_DO_BATTLE_TEST("Prankster increases the priority of Extreme Evoboost by 1");
+SINGLE_BATTLE_TEST("Prankster Nature Power cannot damage a Dark type")
+{
+    GIVEN {
+        PLAYER(SPECIES_UMBREON);
+        OPPONENT(SPECIES_VOLBEAT) { Ability(ABILITY_PRANKSTER); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_NATURE_POWER); }
+    } SCENE {
+        MESSAGE("It doesn't affect Umbreon…");
+        NOT HP_BAR(player);
+    }
+}
+
+SINGLE_BATTLE_TEST("Prankster lets Z-Splash and Extreme Evoboost act before a faster foe")
+{
+    u32 move, crystal, stages;
+    PARAMETRIZE { move = MOVE_SPLASH; crystal = ITEM_NORMALIUM_Z; stages = 3; }
+    PARAMETRIZE { move = MOVE_LAST_RESORT; crystal = ITEM_EEVIUM_Z; stages = 2; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_EEVEE) { Ability(ABILITY_PRANKSTER); Item(crystal); Speed(10); }
+    } WHEN {
+        TURN { MOVE(opponent, move, zMove: TRUE); MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE + stages);
+    }
+}

@@ -1,13 +1,11 @@
 #ifndef GUARD_ITEM_USE_H
 #define GUARD_ITEM_USE_H
 
-void ItemUseOutOfBattle_Mail(u8);
 void ItemUseOutOfBattle_Bike(u8);
 void ItemUseOutOfBattle_RideMon(u8);
 void ItemUseOutOfBattle_Rod(u8);
 void ItemUseOutOfBattle_HealingFlask(u8);
 void ItemUseOutOfBattle_Itemfinder(u8);
-void ItemUseOutOfBattle_PokeblockCase(u8);
 void ItemUseOutOfBattle_QuestLog(u8);
 void ItemUseOutOfBattle_CGear(u8);
 void ItemUseOutOfBattle_WorldMap(u8);
@@ -37,13 +35,11 @@ void ItemUseOutOfBattle_EscapeRope(u8);
 void ItemUseOutOfBattle_BlackWhiteFlute(u8);
 void ItemUseOutOfBattle_EvolutionStone(u8);
 void ItemUseOutOfBattle_Berry(u8);
-void ItemUseOutOfBattle_EnigmaBerry(u8);
 void ItemUseOutOfBattle_FormChange(u8);
 void ItemUseOutOfBattle_FormChange_ConsumedOnUse(u8);
 void ItemUseOutOfBattle_RotomCatalog(u8);
 void ItemUseOutOfBattle_ZygardeCube(u8);
 void ItemUseOutOfBattle_Meteorite(u8);
-void ItemUseOutOfBattle_Fusion(u8);
 void ItemUseOutOfBattle_Honey(u8);
 void ItemUseOutOfBattle_CannotUse(u8);
 void ItemUseOutOfBattle_ExpShare(u8);
@@ -64,6 +60,7 @@ enum {
     BALL_THROW_UNABLE_DISABLED_FLAG,
 };
 
+u32 GetBallThrowableState(u16 noCatchingFlag);
 bool32 CanThrowBall(void);
 
 #endif // GUARD_ITEM_USE_H

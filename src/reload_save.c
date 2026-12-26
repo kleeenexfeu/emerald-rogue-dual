@@ -21,14 +21,13 @@ void ReloadSave(void)
     REG_IME = imeBackup;
     gMain.inBattle = FALSE;
     gMain.nativeSpeedUpActive = FALSE;
-    SetSaveBlocksPointers(GetSaveBlocksPointersBaseOffset());
-    RogueSave_UpdatePointers();
+    InitSavePointers();
     ResetMenuAndMonGlobals();
     Save_ResetSaveCounters();
     LoadGameSave(SAVE_NORMAL);
     if (gSaveFileStatus == SAVE_STATUS_EMPTY || gSaveFileStatus == SAVE_STATUS_CORRUPT)
-        Sav2_ClearSetDefault();
-    SetPokemonCryStereo(gSaveBlock2Ptr->optionsSound);
+        ResetSaveBlockPlayerDefaults();
+    SetPokemonCryStereo(gSaveBlockPlayerPtr->optionsSound);
     InitHeap(gHeap, HEAP_SIZE);
     SetMainCallback2(CB2_ContinueSavedGame);
 }

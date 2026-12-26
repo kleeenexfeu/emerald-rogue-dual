@@ -478,7 +478,7 @@
 #define GUARD_TEST_BATTLE_H
 
 #include "global.h"
-#include "battle.h"
+// battle_anim.h includes the engine battle.h. A quoted battle.h here resolves to this test header.
 #include "battle_anim.h"
 #include "data.h"
 #include "item.h"
@@ -599,6 +599,9 @@ struct BattlerTurn
     u8 hit:2;
     u8 criticalHit:2;
     u8 secondaryEffect:2;
+    u8 missAfterFirst:1;
+    u8 zMove:1;
+    u8 revivalSelection:1;
     struct TurnRNG rng;
 };
 
@@ -654,6 +657,8 @@ struct BattleTestData
     u8 gender;
     u8 nature;
     u16 forcedAbilities[NUM_BATTLE_SIDES][PARTY_SIZE];
+    // Rogue calculates these stats on demand. Zero keeps normal calculation.
+    u16 forcedStats[NUM_BATTLE_SIDES][PARTY_SIZE][NUM_STATS];
 
     u32 turnTimeoutCounter;
     u8 currentMonIndexes[MAX_BATTLERS_COUNT];
@@ -825,6 +830,9 @@ struct moveWithPP {
 #define Gender(gender) Gender_(__LINE__, gender)
 #define Nature(nature) Nature_(__LINE__, nature)
 #define Ability(ability) Ability_(__LINE__, ability)
+// Pair with Ability(...) to exercise both slots. This sets an active custom
+// innate in the fixture, independent of global options or species defaults.
+#define Innate(ability) Innate_(__LINE__, ability)
 #define Level(level) Level_(__LINE__, level)
 #define MaxHP(maxHP) MaxHP_(__LINE__, maxHP)
 #define HP(hp) HP_(__LINE__, hp)
@@ -838,7 +846,7 @@ struct moveWithPP {
 #define MovesWithPP(movewithpp1, ...) MovesWithPP_(__LINE__, (struct moveWithPP[MAX_MON_MOVES]) {movewithpp1, __VA_ARGS__})
 #define Friendship(friendship) Friendship_(__LINE__, friendship)
 #define Status1(status1) Status1_(__LINE__, status1)
-#define OTName(otName) do {static const u8 otName_[] = _(otName); OTName_(__LINE__, otName_);} while (0)
+#define Traded() Traded_(__LINE__)
 #define TeraType(teraType) TeraType_(__LINE__, teraType)
 
 void OpenPokemon(u32 sourceLine, u32 side, u32 species);
@@ -850,6 +858,7 @@ void AILogScores(u32 sourceLine);
 void Gender_(u32 sourceLine, u32 gender);
 void Nature_(u32 sourceLine, u32 nature);
 void Ability_(u32 sourceLine, u32 ability);
+void Innate_(u32 sourceLine, u32 ability);
 void Level_(u32 sourceLine, u32 level);
 void MaxHP_(u32 sourceLine, u32 maxHP);
 void HP_(u32 sourceLine, u32 hp);
@@ -863,7 +872,7 @@ void Moves_(u32 sourceLine, u16 moves[MAX_MON_MOVES]);
 void MovesWithPP_(u32 sourceLine, struct moveWithPP moveWithPP[MAX_MON_MOVES]);
 void Friendship_(u32 sourceLine, u32 friendship);
 void Status1_(u32 sourceLine, u32 status1);
-void OTName_(u32 sourceLine, const u8 *otName);
+void Traded_(u32 sourceLine);
 void TeraType_(u32 sourceLine, u32 teraType);
 
 // Created for easy use of EXPECT_MOVES, so the user can provide 1, 2, 3 or 4 moves for AI which can pass the test.
@@ -933,7 +942,12 @@ struct MoveContext
     u16 explicitMegaEvolve:1;
     u16 ultraBurst:1;
     u16 explicitUltraBurst:1;
-    // TODO: u8 zMove:1;
+    // Rig only the follow-up accuracy checks. Skill Link and Loaded Dice
+    // should never ask for one, even when the second roll would miss.
+    u16 missAfterFirst:1;
+    u16 explicitMissAfterFirst:1;
+    u16 zMove:1;
+    u16 explicitZMove:1;
     u16 dynamax:1;
     u16 explicitDynamax:1;
     u16 tera:1;

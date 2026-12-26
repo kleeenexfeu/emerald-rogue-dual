@@ -6,31 +6,23 @@
 #include "random.h"
 #include "pokemon.h"
 #include "roamer.h"
-#include "pokemon_size_record.h"
 #include "script.h"
 #include "lottery_corner.h"
 #include "play_time.h"
-#include "mauville_old_man.h"
 #include "match_call.h"
-#include "lilycove_lady.h"
 #include "load_save.h"
-#include "pokeblock.h"
-#include "dewford_trend.h"
 #include "berry.h"
 #include "rtc.h"
 #include "easy_chat.h"
 #include "event_data.h"
 #include "money.h"
 #include "trainer_hill.h"
-#include "tv.h"
 #include "coins.h"
 #include "text.h"
 #include "overworld.h"
-#include "mail.h"
 #include "battle_records.h"
 #include "item.h"
 #include "pokedex.h"
-#include "apprentice.h"
 #include "frontier_util.h"
 #include "pokedex.h"
 #include "save.h"
@@ -41,13 +33,9 @@
 #include "contest.h"
 #include "item_menu.h"
 #include "pokemon_storage_system.h"
-#include "pokemon_jump.h"
 #include "decoration_inventory.h"
-#include "secret_base.h"
 #include "player_pc.h"
 #include "field_specials.h"
-#include "berry_powder.h"
-#include "mystery_gift.h"
 #include "union_room_chat.h"
 #include "constants/items.h"
 
@@ -86,30 +74,32 @@ void CopyTrainerId(u8 *dst, u8 *src)
 static void InitPlayerTrainerId(void)
 {
     u32 trainerId = ((u32)(Random() << 16) | (u32)Random()) & OTID_FLAG_STANDARD_MASK;
-    SetTrainerId(trainerId, gSaveBlock2Ptr->playerTrainerId);
+    SetTrainerId(trainerId, gSaveBlockPlayerPtr->playerTrainerId);
 }
 
 // L=A isnt set here for some reason.
 static void SetDefaultOptions(void)
 {
-    gSaveBlock2Ptr->optionsTextSpeed = OPTIONS_TEXT_SPEED_MID;
-    gSaveBlock2Ptr->optionsWindowFrameType = 0;
-    gSaveBlock2Ptr->optionsSound = OPTIONS_SOUND_MONO;
-    gSaveBlock2Ptr->optionsPopupSoundOff = FALSE;
-    gSaveBlock2Ptr->optionsSoundChannelBGM = 10;
-    gSaveBlock2Ptr->optionsSoundChannelSE = 10;
-    gSaveBlock2Ptr->optionsSoundChannelBattleSE = 10;
-    gSaveBlock2Ptr->optionsWildBattleScene = OPTIONS_BATTLE_SCENE_2X;
-    gSaveBlock2Ptr->optionsTrainerBattleScene = OPTIONS_BATTLE_SCENE_1X;
-    gSaveBlock2Ptr->optionsBossBattleScene = OPTIONS_BATTLE_SCENE_1X;
-    gSaveBlock2Ptr->optionsAutoRunToggle = FALSE;
-    gSaveBlock2Ptr->optionsNicknameMode = OPTIONS_NICKNAME_MODE_ASK;
-    gSaveBlock2Ptr->optionsLowHealthBeep = OPTIONS_HEALTH_BEEP_3_BEEPS;
-    gSaveBlock2Ptr->timeOfDayVisuals = TRUE;
-    gSaveBlock2Ptr->seasonVisuals = TRUE;
-    gSaveBlock2Ptr->weatherVisuals = TRUE;
-    gSaveBlock2Ptr->regionMapZoom = FALSE;
+    gSaveBlockPlayerPtr->optionsTextSpeed = OPTIONS_TEXT_SPEED_MID;
+    gSaveBlockPlayerPtr->optionsWindowFrameType = 0;
+    gSaveBlockPlayerPtr->optionsSound = OPTIONS_SOUND_MONO;
+    gSaveBlockPlayerPtr->optionsPopupSoundOff = FALSE;
+    gSaveBlockPlayerPtr->optionsSoundChannelBGM = 10;
+    gSaveBlockPlayerPtr->optionsSoundChannelSE = 10;
+    gSaveBlockPlayerPtr->optionsSoundChannelBattleSE = 10;
+    gSaveBlockPlayerPtr->optionsWildBattleScene = OPTIONS_BATTLE_SCENE_2X;
+    gSaveBlockPlayerPtr->optionsTrainerBattleScene = OPTIONS_BATTLE_SCENE_1X;
+    gSaveBlockPlayerPtr->optionsBossBattleScene = OPTIONS_BATTLE_SCENE_1X;
+    gSaveBlockPlayerPtr->optionsAutoRunToggle = FALSE;
+    gSaveBlockPlayerPtr->optionsNicknameMode = OPTIONS_NICKNAME_MODE_ASK;
+    gSaveBlockPlayerPtr->optionsLowHealthBeep = OPTIONS_HEALTH_BEEP_3_BEEPS;
+    gSaveBlockPlayerPtr->timeOfDayVisuals = TRUE;
+    gSaveBlockPlayerPtr->seasonVisuals = TRUE;
+    gSaveBlockPlayerPtr->weatherVisuals = TRUE;
+    gSaveBlockPlayerPtr->regionMapZoom = FALSE;
     SetAllInnatesEnabled(FALSE);
+    gSaveBlockPlayerPtr->optionsAlwaysCatch = FALSE;
+    gSaveBlockPlayerPtr->optionsKeepFainted = FALSE;
     
     Rogue_SetDefaultOptions();
 }
@@ -126,10 +116,10 @@ void ClearAllContestWinnerPics(void)
 
 static void ClearFrontierRecord(void)
 {
-    CpuFill32(0, &gSaveBlock2Ptr->frontier, sizeof(gSaveBlock2Ptr->frontier));
+    CpuFill32(0, &gSaveBlockPlayerPtr->frontier, sizeof(gSaveBlockPlayerPtr->frontier));
 
-    gSaveBlock2Ptr->frontier.opponentNames[0][0] = EOS;
-    gSaveBlock2Ptr->frontier.opponentNames[1][0] = EOS;
+    gSaveBlockPlayerPtr->frontier.opponentNames[0][0] = EOS;
+    gSaveBlockPlayerPtr->frontier.opponentNames[1][0] = EOS;
 }
 
 static void UNUSED WarpToTruck(void)
@@ -145,9 +135,9 @@ static void WarpToIntro(void)
     WarpIntoMap();
 }
 
-void Sav2_ClearSetDefault(void)
+void ResetSaveBlockPlayerDefaults(void)
 {
-    ClearSav2();
+    ClearSaveBlockPlayer();
     SetDefaultOptions();
 }
 
@@ -158,7 +148,6 @@ void ResetMenuAndMonGlobals(void)
     ZeroPlayerPartyMons();
     ZeroEnemyPartyMons();
     ResetBagScrollPositions();
-    ResetPokeblockScrollPositions();
 }
 
 void NewGameInitData(void)
@@ -167,66 +156,50 @@ void NewGameInitData(void)
         RtcReset();
 
     gDifferentSaveFile = TRUE;
-    gSaveBlock2Ptr->encryptionKey = 0;
+    gSaveBlockPlayerPtr->encryptionKey = 0;
     ZeroPlayerPartyMons();
     ZeroEnemyPartyMons();
     ResetPokedex();
     ClearFrontierRecord();
-    ClearSav1();
-    ClearAllMail();
-    gSaveBlock2Ptr->specialSaveWarpFlags = 0;
+    ClearSaveBlockWorld();
+    gSaveBlockPlayerPtr->specialSaveWarpFlags = 0;
     InitPlayerTrainerId();
     PlayTimeCounter_Reset();
     ClearPokedexFlags();
     InitEventData();
-    ClearTVShowData();
-    ResetGabbyAndTy();
-    ClearSecretBases();
     ClearBerryTrees();
-    SetMoney(&gSaveBlock1Ptr->money, 3000);
+    SetMoney(&gSaveBlockWorldPtr->money, 3000);
     SetCoins(0);
     ResetLinkContestBoolean();
     ResetGameStats();
     ClearAllContestWinnerPics();
     ClearPlayerLinkBattleRecords();
-    InitSeedotSizeRecord();
-    InitLotadSizeRecord();
     gPlayerPartyCount = 0;
     ZeroPlayerPartyMons();
     ResetPokemonStorageSystem();
     ClearRoamerData();
     ClearRoamerLocationData();
-    memset(gSaveBlock1Ptr->registeredItems, 0, sizeof(gSaveBlock1Ptr->registeredItems));
+    memset(gSaveBlockWorldPtr->registeredItems, 0, sizeof(gSaveBlockWorldPtr->registeredItems));
     ClearBag();
     NewGameInitPCItems();
-    ClearPokeblocks();
     ClearDecorationInventories();
     InitEasyChatPhrases();
-    SetMauvilleOldMan();
-    InitDewfordTrend();
     ResetFanClub();
     ResetLotteryCorner();
     WarpToIntro();
     RunScriptImmediately(EventScript_ResetAllMapFlags);
     ResetMiniGamesRecords();
     InitUnionRoomChatRegisteredTexts();
-    InitLilycoveLady();
-    ResetAllApprenticeData();
     ClearRankingHallRecords();
     InitMatchCallCounters();
-    ClearMysteryGift();
     WipeTrainerNameRecords();
     ResetTrainerHillResults();
     ResetContestLinkResults();
     Rogue_OnNewGame();
 
-    memset(&gSaveBlock2Ptr->follower, 0, sizeof(gSaveBlock2Ptr->follower));
+    memset(&gSaveBlockPlayerPtr->follower, 0, sizeof(gSaveBlockPlayerPtr->follower));
 }
 
 static void ResetMiniGamesRecords(void)
 {
-    CpuFill16(0, &gSaveBlock2Ptr->berryCrush, sizeof(struct BerryCrush));
-    SetBerryPowder(&gSaveBlock2Ptr->berryCrush.berryPowderAmount, 0);
-    ResetPokemonJumpRecords();
-    CpuFill16(0, &gSaveBlock2Ptr->berryPick, sizeof(struct BerryPickingResults));
 }

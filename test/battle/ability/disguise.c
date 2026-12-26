@@ -121,3 +121,75 @@ SINGLE_BATTLE_TEST("Disguised Mimikyu takes damage from Rough Skin without break
         EXPECT_EQ(player->species, SPECIES_MIMIKYU_DISGUISED);
     }
 }
+// A status heal and the HP cost of a substitute use the same HP commands
+// as an incoming hit. Neither should consume the next hit's protection.
+SINGLE_BATTLE_TEST("Disguise survives Recover, Heal Pulse and creating a Substitute")
+{
+    u32 move;
+    PARAMETRIZE { move = MOVE_RECOVER; }
+    PARAMETRIZE { move = MOVE_HEAL_PULSE; }
+    PARAMETRIZE { move = MOVE_SUBSTITUTE; }
+    GIVEN {
+        PLAYER(SPECIES_MIMIKYU_DISGUISED) { Ability(ABILITY_DISGUISE); MaxHP(200); HP(100); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {
+            if (move == MOVE_HEAL_PULSE) {
+                MOVE(opponent, move);
+            } else {
+                MOVE(player, move);
+            }
+        }
+    } SCENE {
+        NOT ABILITY_POPUP(player, ABILITY_DISGUISE);
+    } THEN {
+        EXPECT_EQ(player->species, SPECIES_MIMIKYU_DISGUISED);
+        EXPECT_EQ(player->hp, move == MOVE_SUBSTITUTE ? 50 : 200);
+        EXPECT_EQ(!!(player->status2 & STATUS2_SUBSTITUTE), move == MOVE_SUBSTITUTE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Disguise survives Drain Punch healing and Liquid Ooze damage")
+{
+    u32 ability;
+    PARAMETRIZE { ability = ABILITY_STICKY_HOLD; }
+    PARAMETRIZE { ability = ABILITY_LIQUID_OOZE; }
+    GIVEN {
+        PLAYER(SPECIES_MIMIKYU_DISGUISED) { Ability(ABILITY_DISGUISE); MaxHP(400); HP(200); }
+        OPPONENT(SPECIES_GULPIN) { Ability(ability); MaxHP(400); HP(400); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_DRAIN_PUNCH); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_DRAIN_PUNCH, player);
+        HP_BAR(opponent);
+        HP_BAR(player);
+        NOT ABILITY_POPUP(player, ABILITY_DISGUISE);
+    } THEN {
+        EXPECT_EQ(player->species, SPECIES_MIMIKYU_DISGUISED);
+        EXPECT_LT(opponent->hp, 400);
+        if (ability == ABILITY_LIQUID_OOZE) {
+            EXPECT_LT(player->hp, 200);
+        } else {
+            EXPECT_GT(player->hp, 200);
+        }
+    }
+}
+
+SINGLE_BATTLE_TEST("Disguise still breaks on the first direct hit after Drain Punch")
+{
+    GIVEN {
+        PLAYER(SPECIES_MIMIKYU_DISGUISED) { Ability(ABILITY_DISGUISE); MaxHP(400); HP(200); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_DRAIN_PUNCH); }
+        TURN { MOVE(opponent, MOVE_AERIAL_ACE); }
+    } SCENE {
+        HP_BAR(player);
+        NOT ABILITY_POPUP(player, ABILITY_DISGUISE);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_AERIAL_ACE, opponent);
+        ABILITY_POPUP(player, ABILITY_DISGUISE);
+        HP_BAR(player);
+    } THEN {
+        EXPECT_EQ(player->species, SPECIES_MIMIKYU_BUSTED);
+    }
+}

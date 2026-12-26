@@ -112,7 +112,7 @@ static u16 UNUSED GetLengthWithExpandedPlayerName(const u8 *str)
             str++;
             if (*str == PLACEHOLDER_ID_PLAYER)
             {
-                length += StringLength(gSaveBlock2Ptr->playerName);
+                length += StringLength(gSaveBlockPlayerPtr->playerName);
                 str++;
             }
         }
@@ -743,7 +743,7 @@ static void CreateStartMenuForPokenavTutorial(void)
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionPokemon, 8, 25, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionBag, 8, 41, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionPokenav, 8, 57, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(windowId, FONT_NORMAL, gSaveBlock2Ptr->playerName, 8, 73, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(windowId, FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 8, 73, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionSave, 8, 89, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionOption, 8, 105, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionExit, 8, 121, TEXT_SKIP_DRAW, NULL);
@@ -993,50 +993,84 @@ static u8 const sText_UniqueMonInnate[] = _("Innate/ {COLOR LIGHT_GRAY}{STR_VAR_
 static u8 const sText_UniqueMonInnateGlobal[] = _("Innate/ {COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_UniqueMonMove[] = _(" -{STR_VAR_1}");
 
-// Kleen | Expand the chosen ability or innate name before drawing the line. The color of
-// the innate label reflects whether the global unlock option is active.
+static const u8 sUniqueSlash[] = _("/");
+static const u8 sUniqueSpace[] = _(" ");
+static const u8 sUniqueBoost[] = _("+30");
+static const u8 sUniqueHP[] = _("HP");
+static const u8 sUniqueAtk[] = _("Atk");
+static const u8 sUniqueDef[] = _("Def");
+static const u8 sUniqueSpe[] = _("Spe");
+static const u8 sUniqueSpA[] = _("SpA");
+static const u8 sUniqueSpD[] = _("SpD");
+static const u8 *const sUniqueStats[] = {sUniqueHP, sUniqueAtk, sUniqueDef, sUniqueSpe, sUniqueSpA, sUniqueSpD};
+
 static void PrintUniqueMonInfoToWindow(u8 windowId)
 {
-    u8 i, line;
-    u16 species = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004)->species;
-    u32 customMonId = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004)->customMonId;
-    u8 rarity = RogueGift_GetCustomMonRarity(customMonId);
+    struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);
+    u8 i, line = 0;
+    u32 id = entry->customMonId;
+    struct UniqueTraits traits = entry->traits;
+    bool8 dynamic = (id & OTID_FLAG_DYNAMIC_CUSTOM_MON) != 0;
+    u8 rarity = dynamic ? traits.rarity : RogueGift_GetCustomMonRarity(id);
+    u8 type1 = traits.types & 1 ? RogueGift_MoveType(id, 0) : TYPE_NONE;
+    u8 type2 = traits.types & 2 ? RogueGift_MoveType(id, 1) : TYPE_NONE;
+    u8 *str;
 
     FillWindowPixelBuffer(windowId, PIXEL_FILL(1));
     SetStandardWindowBorderStyle(windowId, 0);
-
-    // Title
-    StringCopy(gStringVar1, RoguePokedex_GetSpeciesName(species));
+    StringCopy(gStringVar1, RoguePokedex_GetSpeciesName(entry->species));
     StringCopy(gStringVar2, RogueGift_GetRarityName(rarity));
     StringExpandPlaceholders(gStringVar4, rarity >= UNIQUE_RARITY_EPIC ? sText_UniqueMonTitleRare : sText_UniqueMonTitle);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gStringVar4, 2, 0, TEXT_SKIP_DRAW, NULL);
-
-    line = 0;
-
-    // Ability
-    if (RogueGift_GetCustomMonInnate(customMonId) || RogueGift_GetCustomMonAbilityCount(customMonId))
+    if (!dynamic && RogueGift_GetCustomMonAbilityCount(id))
+        traits.ability = RogueGift_GetCustomMonAbility(id, 0);
+    if (traits.ability)
     {
-        u16 innate = RogueGift_GetCustomMonInnate(customMonId);
-        u16 ability = innate ? innate : RogueGift_GetCustomMonAbility(customMonId, 0);
-
-        StringCopy(gStringVar1, gAbilityNames[ability]);
-        if (innate)
-            StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);
-        else
-            StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 13 * (line++), TEXT_SKIP_DRAW, NULL);
+        StringCopy(gStringVar1, gAbilityNames[traits.ability]);
+        StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
+        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
     }
-
-    // Moves
-    for(i = 0; i < RogueGift_GetCustomMonMoveCount(customMonId); ++i)
+    if (traits.customInnate && traits.innate)
     {
-        u16 moveId = RogueGift_GetCustomMonMove(customMonId, i);
-        
-        StringCopy(gStringVar1, gMoveNames[moveId]);
+        StringCopy(gStringVar1, gAbilityNames[traits.innate]);
+        StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);
+        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
+    }
+    if (type1 != TYPE_NONE || type2 != TYPE_NONE)
+    {
+        str = StringCopy(gStringVar4, gTypeNames[type1 == TYPE_NONE ? gSpeciesInfo[entry->species].types[0] : type1]);
+        str = StringCopy(str, sUniqueSlash);
+        StringCopy(str, gTypeNames[type2 == TYPE_NONE ? gSpeciesInfo[entry->species].types[1] : type2]);
+        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
+    }
+    if (traits.stats)
+    {
+        str = StringCopy(gStringVar4, sUniqueBoost);
+        for (i = 0; i < 6; i++)
+        {
+            if (!(traits.stats & (1 << i))) continue;
+            str = StringCopy(str, sUniqueSpace);
+            str = StringCopy(str, sUniqueStats[i]);
+        }
+        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
+    }
+    for (i = 0; i < RogueGift_GetCustomMonMoveCount(id); i++)
+    {
+        StringCopy(gStringVar1, gMoveNames[RogueGift_GetCustomMonMove(id, i)]);
         StringExpandPlaceholders(gStringVar4, sText_UniqueMonMove);
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 13 * (line++), TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
     }
-
+    // Show the preview with the same tint applied to the eventual caught mon.
+    i = FindTaskIdByFunc(Task_PokemonPicWindow);
+    if (i != TASK_NONE && (u16)gTasks[i].data[1] == entry->species)
+    {
+        u16 pal[16];
+        u8 sprite = gTasks[i].data[2];
+        u16 offset = OBJ_PLTT_ID(gSprites[sprite].oam.paletteNum);
+        memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
+        if (RogueGift_TintPalette(id, traits.types, FALSE, pal))
+            LoadPalette(pal, offset, sizeof(pal));
+    }
     CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 

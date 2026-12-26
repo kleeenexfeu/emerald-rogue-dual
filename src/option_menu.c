@@ -55,6 +55,9 @@ enum
     MENUITEM_BUTTONMODE,
     MENUITEM_FRAMETYPE,
     MENUITEM_ALL_INNATES,
+    MENUITEM_ALWAYS_CATCH,
+    MENUITEM_KEEP_FAINTED,
+    MENUITEM_MENU_CHEATS,
     MENUITEM_CANCEL,
 };
 
@@ -65,6 +68,7 @@ enum
     SUBMENUITEM_GRAPHICS,
     SUBMENUITEM_UI,
     SUBMENUITEM_AUDIO,
+    SUBMENUITEM_CHEATS,
     SUBMENUITEM_COUNT,
 };
 
@@ -105,7 +109,7 @@ static u8 NicknameMode_ProcessInput(u8 menuOffset, u8 selection);
 static void NicknameMode_DrawChoices(u8 menuOffset, u8 selection);
 static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection);
 static void TimeOfDaySeason_DrawChoices(u8 menuOffset, u8 selection);
-static void AllInnates_DrawChoices(u8 menuOffset, u8 selection);
+static void OnOff_DrawChoices(u8 menuOffset, u8 selection);
 static u8 Sound_ProcessInput(u8 menuOffset, u8 selection);
 static void Sound_DrawChoices(u8 menuOffset, u8 selection);
 static u8 SoundChannelBGM_ProcessInput(u8 menuOffset, u8 selection);
@@ -154,6 +158,9 @@ struct MenuEntries
     const u8 menuOptions[MAX_MENUITEM_COUNT];
 };
 
+static const u8 sText_Cheats[] = _("Cheats");
+static const u8 sText_KeepFainted[] = _("Keep Fainted");
+static const u8 sText_AlwaysCatch[] = _("100% Catch");
 static const u8 sText_AllInnates[] = _("All Innates");
 
 static const struct MenuEntry sOptionMenuItems[] =
@@ -218,11 +225,29 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = NicknameMode_ProcessInput,
         .drawChoices = NicknameMode_DrawChoices
     },
+    [MENUITEM_MENU_CHEATS] =
+    {
+        .itemName = sText_Cheats,
+        .processInput = Empty_ProcessInput,
+        .drawChoices = Empty_DrawChoices
+    },
+    [MENUITEM_KEEP_FAINTED] =
+    {
+        .itemName = sText_KeepFainted,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_ALWAYS_CATCH] =
+    {
+        .itemName = sText_AlwaysCatch,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
     [MENUITEM_ALL_INNATES] =
     {
         .itemName = sText_AllInnates,
         .processInput = Toggle_ProcessInput,
-        .drawChoices = AllInnates_DrawChoices
+        .drawChoices = OnOff_DrawChoices
     },
     [MENUITEM_TIME_OF_DAY] = 
     {
@@ -309,6 +334,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_MENU_GRAPHICS,
             MENUITEM_MENU_UI,
             MENUITEM_MENU_AUDIO,
+            MENUITEM_MENU_CHEATS,
             MENUITEM_CANCEL
         }
     },
@@ -320,7 +346,17 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_NICKNAME_MODE,
             MENUITEM_AUTORUN_TOGGLE,
             MENUITEM_BUTTONMODE,
+            MENUITEM_CANCEL
+        }
+    },
+    [SUBMENUITEM_CHEATS] =
+    {
+        .titleName = sText_Cheats,
+        .menuOptions =
+        {
             MENUITEM_ALL_INNATES,
+            MENUITEM_ALWAYS_CATCH,
+            MENUITEM_KEEP_FAINTED,
             MENUITEM_CANCEL
         }
     },
@@ -473,12 +509,12 @@ void CB2_InitOptionMenu(void)
         gMain.state++;
         break;
     case 3:
-        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, 0x1A2);
+        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, 0x1A2);
         gMain.state++;
         break;
     case 4:
         LoadPalette(sOptionMenuBg_Pal, 0, sizeof(sOptionMenuBg_Pal));
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, 0x70, 0x20);
+        LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, 0x70, 0x20);
         gMain.state++;
         break;
     case 5:
@@ -563,6 +599,11 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 
         case MENUITEM_MENU_UI:
             submenuSelection = SUBMENUITEM_UI;
+            submenuChanged = TRUE;
+            break;
+
+        case MENUITEM_MENU_CHEATS:
+            submenuSelection = SUBMENUITEM_CHEATS;
             submenuChanged = TRUE;
             break;
 
@@ -870,7 +911,7 @@ static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection)
     return selection;
 }
 
-static void AllInnates_DrawChoices(u8 menuOffset, u8 selection)
+static void OnOff_DrawChoices(u8 menuOffset, u8 selection)
 {
     const u8 *options[] = {gText_BattleSceneOff, gText_BattleSceneOn};
     DrawChoiceSelection(menuOffset, selection, options, ARRAY_COUNT(options));
@@ -1169,58 +1210,62 @@ static u8 GetMenuItemValue(u8 menuItem)
     switch (menuItem)
     {
     case MENUITEM_TEXTSPEED:
-        return gSaveBlock2Ptr->optionsTextSpeed;
+        return gSaveBlockPlayerPtr->optionsTextSpeed;
         
     case MENUITEM_BATTLESCENE_WILD_BATTLES:
-        return gSaveBlock2Ptr->optionsWildBattleScene;
+        return gSaveBlockPlayerPtr->optionsWildBattleScene;
         
     case MENUITEM_BATTLESCENE_TRAINER_BATTLES:
-        return gSaveBlock2Ptr->optionsTrainerBattleScene;
+        return gSaveBlockPlayerPtr->optionsTrainerBattleScene;
 
     case MENUITEM_BATTLESCENE_KEY_BATTLES:
-        return gSaveBlock2Ptr->optionsBossBattleScene;
+        return gSaveBlockPlayerPtr->optionsBossBattleScene;
         
     case MENUITEM_AUTORUN_TOGGLE:
-        return gSaveBlock2Ptr->optionsAutoRunToggle;
+        return gSaveBlockPlayerPtr->optionsAutoRunToggle;
         
     case MENUITEM_NICKNAME_MODE:
-        return gSaveBlock2Ptr->optionsNicknameMode;
+        return gSaveBlockPlayerPtr->optionsNicknameMode;
 
     case MENUITEM_ALL_INNATES:
         return AllInnatesEnabled();
+    case MENUITEM_KEEP_FAINTED:
+        return gSaveBlockPlayerPtr->optionsKeepFainted;
+    case MENUITEM_ALWAYS_CATCH:
+        return gSaveBlockPlayerPtr->optionsAlwaysCatch;
 
     case MENUITEM_TIME_OF_DAY:
-        return gSaveBlock2Ptr->timeOfDayVisuals;
+        return gSaveBlockPlayerPtr->timeOfDayVisuals;
 
     case MENUITEM_SEASON:
-        return gSaveBlock2Ptr->seasonVisuals;
+        return gSaveBlockPlayerPtr->seasonVisuals;
 
     case MENUITEM_WEATHER:
-        return gSaveBlock2Ptr->weatherVisuals;
+        return gSaveBlockPlayerPtr->weatherVisuals;
 
     case MENUITEM_SOUND:
-        return gSaveBlock2Ptr->optionsSound;
+        return gSaveBlockPlayerPtr->optionsSound;
 
     case MENUITEM_POPUP_SOUND:
-        return gSaveBlock2Ptr->optionsPopupSoundOff;
+        return gSaveBlockPlayerPtr->optionsPopupSoundOff;
 
     case MENUITEM_SOUND_CHANNEL_BGM:
-        return gSaveBlock2Ptr->optionsSoundChannelBGM;
+        return gSaveBlockPlayerPtr->optionsSoundChannelBGM;
 
     case MENUITEM_SOUND_CHANNEL_SE:
-        return gSaveBlock2Ptr->optionsSoundChannelSE;
+        return gSaveBlockPlayerPtr->optionsSoundChannelSE;
 
     case MENUITEM_SOUND_CHANNEL_BATTLE_SE:
-        return gSaveBlock2Ptr->optionsSoundChannelBattleSE;
+        return gSaveBlockPlayerPtr->optionsSoundChannelBattleSE;
 
     case MENUITEM_SOUND_LOW_HEALTH:
-        return gSaveBlock2Ptr->optionsLowHealthBeep;
+        return gSaveBlockPlayerPtr->optionsLowHealthBeep;
         
     case MENUITEM_BUTTONMODE:
-        return gSaveBlock2Ptr->optionsButtonMode;
+        return gSaveBlockPlayerPtr->optionsButtonMode;
         
     case MENUITEM_FRAMETYPE:
-        return gSaveBlock2Ptr->optionsWindowFrameType;
+        return gSaveBlockPlayerPtr->optionsWindowFrameType;
     }
 
     return 0;
@@ -1231,58 +1276,65 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
     switch (menuItem)
     {
     case MENUITEM_TEXTSPEED:
-        gSaveBlock2Ptr->optionsTextSpeed = value;
+        gSaveBlockPlayerPtr->optionsTextSpeed = value;
         break;
 
     case MENUITEM_BATTLESCENE_WILD_BATTLES:
-        gSaveBlock2Ptr->optionsWildBattleScene = value;
+        gSaveBlockPlayerPtr->optionsWildBattleScene = value;
         break;
 
     case MENUITEM_BATTLESCENE_TRAINER_BATTLES:
-        gSaveBlock2Ptr->optionsTrainerBattleScene = value;
+        gSaveBlockPlayerPtr->optionsTrainerBattleScene = value;
         break;
 
     case MENUITEM_BATTLESCENE_KEY_BATTLES:
-        gSaveBlock2Ptr->optionsBossBattleScene = value;
+        gSaveBlockPlayerPtr->optionsBossBattleScene = value;
         break;
 
     case MENUITEM_AUTORUN_TOGGLE:
-        gSaveBlock2Ptr->optionsAutoRunToggle = value;
+        gSaveBlockPlayerPtr->optionsAutoRunToggle = value;
         break;
 
     case MENUITEM_NICKNAME_MODE:
-        gSaveBlock2Ptr->optionsNicknameMode = value;
+        gSaveBlockPlayerPtr->optionsNicknameMode = value;
         break;
 
     case MENUITEM_ALL_INNATES:
         SetAllInnatesEnabled(value);
         break;
+    // Profile preferences stay outside the run preset and reward calculation.
+    case MENUITEM_KEEP_FAINTED:
+        gSaveBlockPlayerPtr->optionsKeepFainted = !!value;
+        break;
+    case MENUITEM_ALWAYS_CATCH:
+        gSaveBlockPlayerPtr->optionsAlwaysCatch = !!value;
+        break;
 
     case MENUITEM_TIME_OF_DAY:
-        gSaveBlock2Ptr->timeOfDayVisuals = value;
+        gSaveBlockPlayerPtr->timeOfDayVisuals = value;
         break;
 
     case MENUITEM_SEASON:
-        gSaveBlock2Ptr->seasonVisuals = value;
+        gSaveBlockPlayerPtr->seasonVisuals = value;
         break;
 
     case MENUITEM_WEATHER:
-        gSaveBlock2Ptr->weatherVisuals = value;
+        gSaveBlockPlayerPtr->weatherVisuals = value;
         break;
         
     case MENUITEM_SOUND:
-        gSaveBlock2Ptr->optionsSound = value;
+        gSaveBlockPlayerPtr->optionsSound = value;
         break;
 
     case MENUITEM_POPUP_SOUND:
-        gSaveBlock2Ptr->optionsPopupSoundOff = value;
+        gSaveBlockPlayerPtr->optionsPopupSoundOff = value;
         break;
         
     case MENUITEM_SOUND_CHANNEL_BGM:
         {
-            bool8 refreshMus = gSaveBlock2Ptr->optionsSoundChannelBGM == 0 || value == 0;
+            bool8 refreshMus = gSaveBlockPlayerPtr->optionsSoundChannelBGM == 0 || value == 0;
 
-            gSaveBlock2Ptr->optionsSoundChannelBGM = value;
+            gSaveBlockPlayerPtr->optionsSoundChannelBGM = value;
 
             if(refreshMus)
                 FadeOutAndPlayNewMapMusic(GetCurrentMapMusic(), 1);
@@ -1292,29 +1344,29 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         break;
         
     case MENUITEM_SOUND_CHANNEL_SE:
-        gSaveBlock2Ptr->optionsSoundChannelSE = value;
+        gSaveBlockPlayerPtr->optionsSoundChannelSE = value;
         m4aMPlayVolumeControl(&gMPlayInfo_SE1, TRACKS_ALL, 256);
         m4aMPlayVolumeControl(&gMPlayInfo_SE2, TRACKS_ALL, 256);
         m4aMPlayVolumeControl(&gMPlayInfo_SE3, TRACKS_ALL, 256);
         break;
 
     case MENUITEM_SOUND_CHANNEL_BATTLE_SE:
-        gSaveBlock2Ptr->optionsSoundChannelBattleSE = value;
+        gSaveBlockPlayerPtr->optionsSoundChannelBattleSE = value;
         m4aMPlayVolumeControl(&gMPlayInfo_SE1, TRACKS_ALL, 256);
         m4aMPlayVolumeControl(&gMPlayInfo_SE2, TRACKS_ALL, 256);
         m4aMPlayVolumeControl(&gMPlayInfo_SE3, TRACKS_ALL, 256);
         break;
 
     case MENUITEM_SOUND_LOW_HEALTH:
-        gSaveBlock2Ptr->optionsLowHealthBeep = value;
+        gSaveBlockPlayerPtr->optionsLowHealthBeep = value;
         break;
         
     case MENUITEM_BUTTONMODE:
-        gSaveBlock2Ptr->optionsButtonMode = value;
+        gSaveBlockPlayerPtr->optionsButtonMode = value;
         break;
         
     case MENUITEM_FRAMETYPE:
-        gSaveBlock2Ptr->optionsWindowFrameType = value;
+        gSaveBlockPlayerPtr->optionsWindowFrameType = value;
         break;
     }
 }

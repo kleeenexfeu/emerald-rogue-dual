@@ -23,10 +23,8 @@
 #include "item_icon.h"
 #include "item_menu_icons.h"
 #include "item_use.h"
-#include "lilycove_lady.h"
 #include "list_menu.h"
 #include "link.h"
-#include "mail.h"
 #include "main.h"
 #include "malloc.h"
 #include "map_name_popup.h"
@@ -49,7 +47,6 @@
 #include "text_window.h"
 #include "menu_helpers.h"
 #include "window.h"
-#include "apprentice.h"
 #include "battle_pike.h"
 #include "constants/items.h"
 #include "constants/rgb.h"
@@ -189,9 +186,6 @@ static void WaitAfterItemSell(u8);
 static void TryDepositItem(u8);
 static void Task_ChooseHowManyToDeposit(u8 taskId);
 static void WaitDepositErrorMessage(u8);
-static void CB2_ApprenticeExitBagMenu(void);
-static void CB2_FavorLadyExitBagMenu(void);
-static void CB2_QuizLadyExitBagMenu(void);
 static void UpdatePocketItemLists(void);
 static void InitPocketListPositions(void);
 static void InitPocketScrollPositions(void);
@@ -206,9 +200,6 @@ static void ItemMenu_Give(u8);
 static void ItemMenu_Cancel(u8);
 static void ItemMenu_UseInBattle(u8);
 static void ItemMenu_CheckTag(u8);
-static void ItemMenu_Show(u8);
-static void ItemMenu_GiveFavorLady(u8);
-static void ItemMenu_ConfirmQuizLady(u8);
 static void ItemMenu_SortByName(u8);
 static void ItemMenu_SortByType(u8);
 static void ItemMenu_SortByValue(u8);
@@ -292,9 +283,6 @@ static const struct MenuAction sItemMenuActions[] = {
     [ACTION_DESELECT]          = {gMenuText_Deselect, {ItemMenu_Register}},
     [ACTION_CHECK_TAG]         = {gMenuText_CheckTag, {ItemMenu_CheckTag}},
     [ACTION_CONFIRM]           = {gMenuText_Confirm,  {Task_FadeAndCloseBagMenu}},
-    [ACTION_SHOW]              = {gMenuText_Show,     {ItemMenu_Show}},
-    [ACTION_GIVE_FAVOR_LADY]   = {gMenuText_Give2,    {ItemMenu_GiveFavorLady}},
-    [ACTION_CONFIRM_QUIZ_LADY] = {gMenuText_Confirm,  {ItemMenu_ConfirmQuizLady}},
     [ACTION_SORT_TYPE]         = {gMenuText_SortType,   {ItemMenu_SortByType}},
     [ACTION_SORT_NAME]         = {gMenuText_SortName,   {ItemMenu_SortByName}},
     [ACTION_SORT_VALUE]        = {gMenuText_SortValue,  {ItemMenu_SortByValue}},
@@ -347,18 +335,6 @@ static const u8 sContextMenuItems_BerryBlenderCrush[] = {
     ACTION_DUMMY,       ACTION_CANCEL
 };
 
-static const u8 sContextMenuItems_Apprentice[] = {
-    ACTION_SHOW,        ACTION_CANCEL
-};
-
-static const u8 sContextMenuItems_FavorLady[] = {
-    ACTION_GIVE_FAVOR_LADY, ACTION_CANCEL
-};
-
-static const u8 sContextMenuItems_QuizLady[] = {
-    ACTION_CONFIRM_QUIZ_LADY, ACTION_CANCEL
-};
-
 static const u8 sContextMenuItems_Sort[] = {
     ACTION_SORT_TYPE,       ACTION_SORT_NAME,
     ACTION_SORT_VALUE,      ACTION_SORT_AMOUNT,
@@ -373,9 +349,6 @@ static const TaskFunc sContextMenuFuncs[] = {
     [ITEMMENULOCATION_BERRY_TREE] =             Task_FadeAndCloseBagMenu,
     [ITEMMENULOCATION_BERRY_BLENDER_CRUSH] =    Task_ItemContext_Normal,
     [ITEMMENULOCATION_ITEMPC] =                 Task_ItemContext_Deposit,
-    [ITEMMENULOCATION_FAVOR_LADY] =             Task_ItemContext_Normal,
-    [ITEMMENULOCATION_QUIZ_LADY] =              Task_ItemContext_Normal,
-    [ITEMMENULOCATION_APPRENTICE] =             Task_ItemContext_Normal,
     [ITEMMENULOCATION_WALLY] =                  NULL,
     [ITEMMENULOCATION_PCBOX] =                  Task_ItemContext_GiveToPC
 };
@@ -873,25 +846,6 @@ void CB2_GoToSellMenu(void)
 void CB2_GoToItemDepositMenu(void)
 {
     GoToBagMenu(ITEMMENULOCATION_ITEMPC, POCKETS_COUNT, CB2_PlayerPCExitBagMenu);
-}
-
-void ApprenticeOpenBagMenu(void)
-{
-    GoToBagMenu(ITEMMENULOCATION_APPRENTICE, POCKETS_COUNT, CB2_ApprenticeExitBagMenu);
-    gSpecialVar_0x8005 = ITEM_NONE;
-    gSpecialVar_Result = FALSE;
-}
-
-void FavorLadyOpenBagMenu(void)
-{
-    GoToBagMenu(ITEMMENULOCATION_FAVOR_LADY, POCKETS_COUNT, CB2_FavorLadyExitBagMenu);
-    gSpecialVar_Result = FALSE;
-}
-
-void QuizLadyOpenBagMenu(void)
-{
-    GoToBagMenu(ITEMMENULOCATION_QUIZ_LADY, POCKETS_COUNT, CB2_QuizLadyExitBagMenu);
-    gSpecialVar_Result = FALSE;
 }
 
 void GoToBagMenu(u8 location, u8 pocket, void ( *exitCallback)())
@@ -2082,42 +2036,6 @@ static void OpenContextMenu(u8 taskId, bool8 forSorting)
         gBagMenu->contextMenuItemsPtr = sContextMenuItems_BerryBlenderCrush;
         gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_BerryBlenderCrush);
         break;
-    case ITEMMENULOCATION_APPRENTICE:
-        if (!ItemId_GetImportance(gSpecialVar_ItemId) && gSpecialVar_ItemId != ITEM_ENIGMA_BERRY_E_READER)
-        {
-            gBagMenu->contextMenuItemsPtr = sContextMenuItems_Apprentice;
-            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_Apprentice);
-        }
-        else
-        {
-            gBagMenu->contextMenuItemsPtr = sContextMenuItems_Cancel;
-            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_Cancel);
-        }
-        break;
-    case ITEMMENULOCATION_FAVOR_LADY:
-        if (!ItemId_GetImportance(gSpecialVar_ItemId) && gSpecialVar_ItemId != ITEM_ENIGMA_BERRY_E_READER)
-        {
-            gBagMenu->contextMenuItemsPtr = sContextMenuItems_FavorLady;
-            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_FavorLady);
-        }
-        else
-        {
-            gBagMenu->contextMenuItemsPtr = sContextMenuItems_Cancel;
-            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_Cancel);
-        }
-        break;
-    case ITEMMENULOCATION_QUIZ_LADY:
-        if (!ItemId_GetImportance(gSpecialVar_ItemId) && gSpecialVar_ItemId != ITEM_ENIGMA_BERRY_E_READER)
-        {
-            gBagMenu->contextMenuItemsPtr = sContextMenuItems_QuizLady;
-            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_QuizLady);
-        }
-        else
-        {
-            gBagMenu->contextMenuItemsPtr = sContextMenuItems_Cancel;
-            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_Cancel);
-        }
-        break;
     case ITEMMENULOCATION_PARTY:
     case ITEMMENULOCATION_SHOP:
     case ITEMMENULOCATION_BERRY_TREE:
@@ -2175,8 +2093,6 @@ static void OpenContextMenu(u8 taskId, bool8 forSorting)
                 gBagMenu->contextMenuItemsPtr = gBagMenu->contextMenuItemsBuffer;
                 gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_ItemsPocket);
                 memcpy(&gBagMenu->contextMenuItemsBuffer, &sContextMenuItems_ItemsPocket, sizeof(sContextMenuItems_ItemsPocket));
-                if (ItemIsMail(gSpecialVar_ItemId) == TRUE)
-                    gBagMenu->contextMenuItemsBuffer[0] = ACTION_CHECK;
                 break;
             }
         }
@@ -2453,7 +2369,7 @@ static u32 DpadInputToRegisteredItemIndex(bool32 check) {
     else if (JOY_NEW(DPAD_LEFT))
         i = 4;
     // If `check`, verify that slot actually has an item registered
-    if (i && check && gSaveBlock1Ptr->registeredItems[i-1] == ITEM_NONE && CheckBagHasItem(gSaveBlock1Ptr->registeredItems[i-1], 1))
+    if (i && check && gSaveBlockWorldPtr->registeredItems[i-1] == ITEM_NONE && CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i-1], 1))
         i = 0;
     return i;
 }
@@ -2474,7 +2390,7 @@ static void Task_RegisterUsingDpad(u8 taskId)
         return;
     PlaySE(SE_SELECT);
     // register and refresh menu
-    gSaveBlock1Ptr->registeredItems[i - 1] = gSpecialVar_ItemId;
+    gSaveBlockWorldPtr->registeredItems[i - 1] = gSpecialVar_ItemId;
     DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
     LoadBagItemListBuffers(gBagPosition.pocket);
     tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
@@ -2531,8 +2447,8 @@ static void Task_RemoveItemFromBag(u8 taskId)
 static u32 CountRegisteredItems(void) {
     u32 i;
     u32 count = 0;
-    for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->registeredItems); i++)
-        if (gSaveBlock1Ptr->registeredItems[i] != ITEM_NONE)
+    for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
+        if (gSaveBlockWorldPtr->registeredItems[i] != ITEM_NONE)
             count++;
     return count;
 }
@@ -2540,8 +2456,8 @@ static u32 CountRegisteredItems(void) {
 // if passed ITEM_NONE, finds the first registered item's index
 s32 RegisteredItemIndex(u16 item) {
     s32 i;
-    for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->registeredItems); i++)
-        if (gSaveBlock1Ptr->registeredItems[i] && (!item || gSaveBlock1Ptr->registeredItems[i] == item))
+    for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
+        if (gSaveBlockWorldPtr->registeredItems[i] && (!item || gSaveBlockWorldPtr->registeredItems[i] == item))
             return i;
     return -1;
 }
@@ -2555,11 +2471,11 @@ static void ItemMenu_Register(u8 taskId)
     s32 count = CountRegisteredItems();
     // unregister/deselect item
     if (index >= 0) {
-        gSaveBlock1Ptr->registeredItems[index] = ITEM_NONE;
+        gSaveBlockWorldPtr->registeredItems[index] = ITEM_NONE;
         index = 1; // ensure menu is closed
     // no items registered; register this one in slot 0
     } else if (count == 0) {
-        gSaveBlock1Ptr->registeredItems[0] = gSpecialVar_ItemId;
+        gSaveBlockWorldPtr->registeredItems[0] = gSpecialVar_ItemId;
     }
 
     // no DPAD required; just close the menu
@@ -2581,11 +2497,7 @@ static void ItemMenu_Register(u8 taskId)
 static void ItemMenu_Give(u8 taskId)
 {
     RemoveContextWindow();
-    if (!IsWritingMailAllowed(gSpecialVar_ItemId))
-    {
-        DisplayItemMessage(taskId, FONT_NORMAL, gText_CantWriteMail, HandleErrorMessage);
-    }
-    else if (!ItemId_GetImportance(gSpecialVar_ItemId))
+    if (!ItemId_GetImportance(gSpecialVar_ItemId))
     {
         if (CalculatePlayerPartyCount() == 0)
         {
@@ -2665,11 +2577,7 @@ void CB2_ReturnToBagMenuPocket(void)
 
 static void Task_ItemContext_GiveToParty(u8 taskId)
 {
-    if (!IsWritingMailAllowed(gSpecialVar_ItemId))
-    {
-        DisplayItemMessage(taskId, FONT_NORMAL, gText_CantWriteMail, HandleErrorMessage);
-    }
-    else if (!IsHoldingItemAllowed(gSpecialVar_ItemId))
+    if (!IsHoldingItemAllowed(gSpecialVar_ItemId))
     {
         CopyItemName(gSpecialVar_ItemId, gStringVar1);
         StringExpandPlaceholders(gStringVar4, gText_Var1CantBeHeldHere);
@@ -2688,9 +2596,7 @@ static void Task_ItemContext_GiveToParty(u8 taskId)
 // Selected item to give to a Pokémon in PC storage
 static void Task_ItemContext_GiveToPC(u8 taskId)
 {
-    if (ItemIsMail(gSpecialVar_ItemId) == TRUE)
-        DisplayItemMessage(taskId, FONT_NORMAL, gText_CantWriteMail, HandleErrorMessage);
-    else if (gBagPosition.pocket != KEYITEMS_POCKET && !ItemId_GetImportance(gSpecialVar_ItemId))
+    if (gBagPosition.pocket != KEYITEMS_POCKET && !ItemId_GetImportance(gSpecialVar_ItemId))
         gTasks[taskId].func = Task_FadeAndCloseBagMenu;
     else
         PrintItemCantBeHeld(taskId);
@@ -2716,10 +2622,10 @@ bool8 UseRegisteredKeyItemOnField(void)
     }
     else if(i == 1)
     {
-        for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->registeredItems); i++)
-            if (gSaveBlock1Ptr->registeredItems[i] != ITEM_NONE)
+        for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
+            if (gSaveBlockWorldPtr->registeredItems[i] != ITEM_NONE)
             {
-                func = ItemId_GetFieldFunc(gSaveBlock1Ptr->registeredItems[i]);
+                func = ItemId_GetFieldFunc(gSaveBlockWorldPtr->registeredItems[i]);
                 break;
             }
     }
@@ -2818,20 +2724,20 @@ static void Task_KeyItemWheel(u8 taskId) {
             tBoxWinSprite[i] = MAX_SPRITES;
             // For each registered item the player has, create a window and blit its icon to it
             tIconWindow[i] = WINDOW_NONE;
-            if (!gSaveBlock1Ptr->registeredItems[i] || !CheckBagHasItem(gSaveBlock1Ptr->registeredItems[i], 1))
+            if (!gSaveBlockWorldPtr->registeredItems[i] || !CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i], 1))
                 continue;
             tIconWindow[i] = j = AddWindowParameterized(0, sKeyItemBoxXPos[i] / 8 - 2, sKeyItemBoxYPos[i] / 8 - 2, 4, 4, i == 3 ? 13 : 13 + i, 16*(i+10));
             if (j == WINDOW_NONE)
                 continue;
             PutWindowTilemap(j);
-            BlitItemIconToWindow(gSaveBlock1Ptr->registeredItems[i], j, 4, 4, i == 3 ? sKeyItemWheelExtraPalette : NULL);
+            BlitItemIconToWindow(gSaveBlockWorldPtr->registeredItems[i], j, 4, 4, i == 3 ? sKeyItemWheelExtraPalette : NULL);
             CopyWindowToVram(j, COPYWIN_FULL);
         }
         SetHBlankCallback(HBlankCB_KeyItemWheel);
         EnableInterrupts(INTR_FLAG_VBLANK | INTR_FLAG_HBLANK);
         PlaySE(SE_WIN_OPEN);
         // in dark caves, we need to spawn OBJWIN sprites to show the boxes
-        tState = (gSaveBlock1Ptr->flashLevel > 1) ? 4 : 1;
+        tState = (gSaveBlockWorldPtr->flashLevel > 1) ? 4 : 1;
         break;
     }
     case 1: // process input
@@ -2845,7 +2751,7 @@ static void Task_KeyItemWheel(u8 taskId) {
         if (i == 0 || data[i] == MAX_SPRITES)
             break;
         // use item as if it was registered
-        gSpecialVar_ItemId = gSaveBlock1Ptr->registeredItems[i - 1];
+        gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i - 1];
         PlaySE(SE_SELECT);
         StartSpriteAffineAnim(&gSprites[data[i]], i + 4 - 1);
         data[15] = data[i];
@@ -2995,14 +2901,14 @@ static void SellItem(u8 taskId)
 
     PlaySE(SE_SHOP);
     RemoveBagItem(gSpecialVar_ItemId, tItemCount);
-    AddMoney(&gSaveBlock1Ptr->money, (ItemId_GetPrice(gSpecialVar_ItemId) / ITEM_SELL_FACTOR) * tItemCount);
+    AddMoney(&gSaveBlockWorldPtr->money, (ItemId_GetPrice(gSpecialVar_ItemId) / ITEM_SELL_FACTOR) * tItemCount);
     DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
     UpdatePocketItemList(gBagPosition.pocket);
     UpdatePocketListPosition(gBagPosition.pocket);
     LoadBagItemListBuffers(gBagPosition.pocket);
     tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
     BagMenu_PrintCursor(tListTaskId, COLORID_GRAY_CURSOR);
-    PrintMoneyAmountInMoneyBox(gBagMenu->windowIds[ITEMWIN_MONEY], GetMoney(&gSaveBlock1Ptr->money), 0);
+    PrintMoneyAmountInMoneyBox(gBagMenu->windowIds[ITEMWIN_MONEY], GetMoney(&gSaveBlockWorldPtr->money), 0);
     gTasks[taskId].func = WaitAfterItemSell;
 }
 
@@ -3164,51 +3070,12 @@ static void Task_WallyTutorialBagMenu(u8 taskId)
 
 #undef tTimer
 
-// This action is used to show the Apprentice an item when
-// they ask what item they should make their Pokémon hold
-static void ItemMenu_Show(u8 taskId)
-{
-    gSpecialVar_0x8005 = gSpecialVar_ItemId;
-    gSpecialVar_Result = TRUE;
-    RemoveContextWindow();
-    Task_FadeAndCloseBagMenu(taskId);
-}
-
-static void CB2_ApprenticeExitBagMenu(void)
-{
-    gFieldCallback = Apprentice_ScriptContext_Enable;
-    SetMainCallback2(CB2_ReturnToField);
-}
-
-static void ItemMenu_GiveFavorLady(u8 taskId)
-{
-    RemoveBagItem(gSpecialVar_ItemId, 1);
-    gSpecialVar_Result = TRUE;
-    RemoveContextWindow();
-    Task_FadeAndCloseBagMenu(taskId);
-}
-
-static void CB2_FavorLadyExitBagMenu(void)
-{
-    gFieldCallback = FieldCallback_FavorLadyEnableScriptContexts;
-    SetMainCallback2(CB2_ReturnToField);
-}
-
-// This action is used to confirm which item to use as
-// a prize for a custom quiz with the Lilycove Quiz Lady
-static void ItemMenu_ConfirmQuizLady(u8 taskId)
-{
-    gSpecialVar_Result = TRUE;
-    RemoveContextWindow();
-    Task_FadeAndCloseBagMenu(taskId);
-}
-
 static void SortBagBy(u8 taskId, u8 sortMode)
 {
     s16* data = gTasks[taskId].data;
 
     //PlaySE(SE_SELECT);
-    gSaveBlock1Ptr->bagSortMode = sortMode;
+    gSaveBlockWorldPtr->bagSortMode = sortMode;
 
     SortItemsInBag();
 
@@ -3235,7 +3102,7 @@ static void SortBagBy(u8 taskId, u8 sortMode)
     // Print "sorted by" text
     FillWindowPixelBuffer(WIN_DESCRIPTION, PIXEL_FILL(0));
 
-    switch (gSaveBlock1Ptr->bagSortMode)
+    switch (gSaveBlockWorldPtr->bagSortMode)
     {
     case ITEM_SORT_MODE_TYPE:
         BagMenu_Print(WIN_DESCRIPTION, FONT_NORMAL, gText_SortedByType, 3, 1, 0, 0, 0, COLORID_NORMAL);
@@ -3287,11 +3154,6 @@ static void ItemMenu_SortByAmount(u8 taskId)
     SortBagBy(taskId, ITEM_SORT_MODE_AMOUNT);
 }
 
-static void CB2_QuizLadyExitBagMenu(void)
-{
-    gFieldCallback = FieldCallback_QuizLadyEnableScriptContexts;
-    SetMainCallback2(CB2_ReturnToField);
-}
 
 static void PrintPocketNames(const u8 *pocketName1, const u8 *pocketName2)
 {
@@ -3424,7 +3286,7 @@ void BagMenu_YesNo(u8 taskId, u8 windowType, const struct YesNoFuncTable *funcTa
 static void DisplayCurrentMoneyWindow(void)
 {
     u8 windowId = BagMenu_AddWindow(ITEMWIN_MONEY);
-    PrintMoneyAmountInMoneyBoxWithBorder(windowId, 1, 14, GetMoney(&gSaveBlock1Ptr->money));
+    PrintMoneyAmountInMoneyBoxWithBorder(windowId, 1, 14, GetMoney(&gSaveBlockWorldPtr->money));
     AddMoneyLabelObject(19, 11);
 }
 

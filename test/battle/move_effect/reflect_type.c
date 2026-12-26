@@ -1,8 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
 
-TO_DO_BATTLE_TEST("Reflect Type fails if the user is Terastallized");
-TO_DO_BATTLE_TEST("Reflect Type succeeds against a Terastallized target and copies its Tera type");
 
 SINGLE_BATTLE_TEST("Reflect Type does not affect any of Arceus' forms")
 {
@@ -182,5 +180,26 @@ SINGLE_BATTLE_TEST("Reflect Type defaults to Normal type for the user's type1 an
         EXPECT_EQ(player->type1, TYPE_NORMAL);
         EXPECT_EQ(player->type2, TYPE_NORMAL);
         EXPECT_EQ(player->type3, TYPE_GRASS);
+    }
+}
+
+SINGLE_BATTLE_TEST("Reflect Type copies a target's Tera type but fails for a Tera user")
+{
+    bool32 user;
+    PARAMETRIZE { user = FALSE; }
+    PARAMETRIZE { user = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { TeraType(TYPE_FIRE); }
+        OPPONENT(SPECIES_WYNAUT) { TeraType(TYPE_GRASS); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_CELEBRATE, tera: TRUE); MOVE(player, MOVE_REFLECT_TYPE, tera: user); }
+    } SCENE {
+        if (user)
+            MESSAGE("But it failed!");
+        else
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_REFLECT_TYPE, player);
+    } THEN {
+        EXPECT_EQ(player->type1, user ? TYPE_PSYCHIC : TYPE_GRASS);
+        EXPECT_EQ(player->type2, user ? TYPE_PSYCHIC : TYPE_GRASS);
     }
 }

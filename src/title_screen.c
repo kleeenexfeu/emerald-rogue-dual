@@ -691,10 +691,10 @@ void CB2_InitTitleScreen(void)
     case 2:
     {
         u8 taskId = CreateTask(Task_TitleScreenPhase1, 0);
-        gTasks[taskId].tMusicVariant = gSaveBlock1Ptr->titleScreenVariant % (MUSIC_VARIANT_LAST_ENABLED + 1);
-        gSaveBlock1Ptr->titleScreenVariant = (gSaveBlock1Ptr->titleScreenVariant + 1) % (MUSIC_VARIANT_LAST_ENABLED + 1);
+        gTasks[taskId].tMusicVariant = gSaveBlockPlayerPtr->titleScreenVariant % (MUSIC_VARIANT_LAST_ENABLED + 1);
+        gSaveBlockPlayerPtr->titleScreenVariant = (gSaveBlockPlayerPtr->titleScreenVariant + 1) % (MUSIC_VARIANT_LAST_ENABLED + 1);
 
-        if(gSaveBlock2Ptr->optionsSoundChannelBGM == 0)
+        if(gSaveBlockPlayerPtr->optionsSoundChannelBGM == 0)
         {
             gTasks[taskId].tMusicVariant = MUSIC_VARIANT_MUTED;
         }

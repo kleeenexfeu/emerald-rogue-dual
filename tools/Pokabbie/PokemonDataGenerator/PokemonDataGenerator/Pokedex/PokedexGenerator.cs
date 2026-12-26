@@ -13,6 +13,8 @@ namespace PokemonDataGenerator.Pokedex
 	public static class PokedexGenerator
 	{
 
+		private static readonly int[] LastNationalNumber = { 0, 151, 251, 386, 493, 649, 721, 809, 905, 1025 };
+
 		private class PokedexData
 		{
 			public string InternalName;
@@ -210,44 +212,12 @@ namespace PokemonDataGenerator.Pokedex
 				// Exclude species here
 				if (dexId.StartsWith("national"))
 				{
-					if (target.GenLimit != 9)
-					{
-						// Ignore gen9
-						if (GameDataHelpers.SpeciesDefines[speciesDefine].StartsWith("GEN9_START"))
-							continue;
-					}
-
-					switch (target.GenLimit)
-					{
-						case 1:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_MEW"))
-								continue;
-							break;
-						case 2:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_CELEBI"))
-								continue;
-							break;
-						case 3:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_DEOXYS"))
-								continue;
-							break;
-						case 4:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_ARCEUS"))
-								continue;
-							break;
-						case 5:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_MELOETTA"))
-								continue;
-							break;
-						case 7:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_VOLCANION"))
-								continue;
-							break;
-						case 8:
-							if (GameDataHelpers.GetSpeciesNum(speciesDefine) > GameDataHelpers.GetSpeciesNum("SPECIES_ENAMORUS"))
-								continue;
-							break;
-					}
+					// Internal species IDs include forms and can change. PokéAPI's
+					// national entry_number is stable across builds.
+					if (target.GenLimit < 1 || target.GenLimit >= LastNationalNumber.Length)
+						throw new InvalidDataException($"Missing National Dex limit for Gen {target.GenLimit}");
+					if ((int)entry["entry_number"] > LastNationalNumber[target.GenLimit])
+						continue;
 				}
 
 				if (!target.Mons.Contains(species))

@@ -72,7 +72,6 @@ SINGLE_BATTLE_TEST("Thrash does not confuse the user if it is canceled on turn 2
 
 SINGLE_BATTLE_TEST("Thrash confuses the user if it is canceled on turn 3 of 3")
 {
-    KNOWN_FAILING;
     GIVEN {
         ASSUME(B_RAMPAGE_CANCELLING >= GEN_5);
         PLAYER(SPECIES_WOBBUFFET);

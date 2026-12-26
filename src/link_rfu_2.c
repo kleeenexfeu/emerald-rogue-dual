@@ -16,7 +16,6 @@
 #include "task.h"
 #include "text.h"
 #include "save.h"
-#include "mystery_gift_menu.h"
 
 enum {
     RFUSTATE_INIT,
@@ -1981,7 +1980,7 @@ static void RfuCheckErrorStatus(void)
 {
     if (gRfu.errorState == RFU_ERROR_STATE_OCCURRED && lman.childClockSlave_flag == 0)
     {
-        if (gMain.callback2 == CB2_MysteryGiftEReader || lman.init_param->mboot_flag)
+        if (lman.init_param->mboot_flag)
             gWirelessCommType = 2;
         SetMainCallback2(CB2_LinkError);
         gMain.savedCallback = CB2_LinkError;
@@ -2047,7 +2046,7 @@ bool32 RfuMain2(void)
 
 static void SetHostRfuUsername(void)
 {
-    StringCopy(gHostRfuUsername, gSaveBlock2Ptr->playerName);
+    StringCopy(gHostRfuUsername, gSaveBlockPlayerPtr->playerName);
 }
 
 void ResetHostRfuGameData(void)
@@ -2575,7 +2574,7 @@ static void UNUSED Debug_RfuIdle(void)
         OpenLink();
         SeedRng(gMain.vblankCounter2);
         for (i = 0; i < TRAINER_ID_LENGTH; i++)
-            gSaveBlock2Ptr->playerTrainerId[i] = Random() % 256;
+            gSaveBlockPlayerPtr->playerTrainerId[i] = Random() % 256;
 
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_1D_MAP);
         RunTasks();

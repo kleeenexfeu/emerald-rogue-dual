@@ -159,9 +159,9 @@ static void CreatePlayerProfile(struct RogueNetPlayerProfile* profile)
     u8 i;
 
     // Setup profile that we want to connect using
-    StringCopy_PlayerName(profile->trainerName, gSaveBlock2Ptr->playerName);
-    StringCopyN(profile->pokemonHubName, gSaveBlock2Ptr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);
-    memcpy(profile->playerTrainerId, gSaveBlock2Ptr->playerTrainerId, sizeof(gSaveBlock2Ptr->playerTrainerId));
+    StringCopy_PlayerName(profile->trainerName, gSaveBlockPlayerPtr->playerName);
+    StringCopyN(profile->pokemonHubName, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);
+    memcpy(profile->playerTrainerId, gSaveBlockPlayerPtr->playerTrainerId, sizeof(gSaveBlockPlayerPtr->playerTrainerId));
 
     profile->isActive = TRUE;
     profile->preferredOutfit = RoguePlayer_GetOutfitId();
@@ -488,7 +488,7 @@ static void UpdateLocalPlayerStatus()
         //localPlayer->statusSeed = 0;
     }
 
-     if(localPlayer->desiredStatus != MP_PLAYER_STATUS_NONE && localPlayer->isInteractionOwner)
+    if(localPlayer->desiredStatus != MP_PLAYER_STATUS_NONE && localPlayer->isInteractionOwner)
     {
         // Owner handle response
         if(localPlayer->desiredStatus != localPlayer->activeStatus && localPlayer->desiredStatus == remotePlayer->activeStatus && localPlayer->statusSeed == remotePlayer->statusSeed)
@@ -614,10 +614,10 @@ static void Host_HandleHandshakeRequest()
         return;
     }
 
-    if(gRogueMultiplayer->pendingHandshake.saveVersionId != RogueSave_GetVersionId())
+    if(gRogueMultiplayer->pendingHandshake.saveVersionId != SaveBlockRogue_GetVersionId())
     {
         // Save version doesn't match
-        gRogueMultiplayer->pendingHandshake.saveVersionId = RogueSave_GetVersionId();
+        gRogueMultiplayer->pendingHandshake.saveVersionId = SaveBlockRogue_GetVersionId();
         gRogueMultiplayer->pendingHandshake.accepted = FALSE;
         gRogueMultiplayer->pendingHandshake.state = NET_HANDSHAKE_STATE_SEND_TO_CLIENT;
         return;
@@ -638,7 +638,7 @@ static void Client_SetupHandshakeRequest()
     CreatePlayerProfile(&gRogueMultiplayer->pendingHandshake.profile);
 
     // TODO - Setup versioning vars
-    gRogueMultiplayer->pendingHandshake.saveVersionId = RogueSave_GetVersionId();
+    gRogueMultiplayer->pendingHandshake.saveVersionId = SaveBlockRogue_GetVersionId();
     gRogueMultiplayer->pendingHandshake.isVersionEx = IsExVersion();
 
     gRogueMultiplayer->pendingHandshake.state = NET_HANDSHAKE_STATE_SEND_TO_HOST;
@@ -669,11 +669,11 @@ static void Host_UpdateGameState()
         switch (gRogueMultiplayer->localCounter % 2)
         {
         case 0:
-            memcpy(&gRogueMultiplayer->gameState.hub.hubMap, &gRogueSaveBlock->hubMap, sizeof(gRogueSaveBlock->hubMap));
+            memcpy(&gRogueMultiplayer->gameState.hub.hubMap, &gRogueProgressPtr->hubMap, sizeof(gRogueProgressPtr->hubMap));
             break;
         
         case 1:
-            memcpy(&gRogueMultiplayer->gameState.hub.difficultyConfig, &gRogueSaveBlock->difficultyConfig, sizeof(gRogueSaveBlock->difficultyConfig));
+            memcpy(&gRogueMultiplayer->gameState.hub.difficultyConfig, &gRogueProgressPtr->difficultyConfig, sizeof(gRogueProgressPtr->difficultyConfig));
             break;
         }
 
@@ -768,8 +768,8 @@ static void WritePlayerState(struct RogueNetPlayer* player)
         player->playerPos.y = gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y;
         player->currentElevation = gObjectEvents[gPlayerAvatar.objectEventId].currentElevation;
         player->facingDirection = gObjectEvents[gPlayerAvatar.objectEventId].facingDirection;
-        player->mapGroup = gSaveBlock1Ptr->location.mapGroup;
-        player->mapNum = gSaveBlock1Ptr->location.mapNum;
+        player->mapGroup = gSaveBlockWorldPtr->location.mapGroup;
+        player->mapNum = gSaveBlockWorldPtr->location.mapNum;
         player->adventureTileNum = GetLocalAdventureTileNum();
         player->adventureDifficulty = GetLocalAdventureDifficulty();
 
@@ -1000,8 +1000,8 @@ static bool8 ShouldSyncObjectBeVisible(struct SyncedObjectEventInfo* syncInfo)
         return FALSE;
 
     if(
-        syncInfo->mapGroup == gSaveBlock1Ptr->location.mapGroup && 
-        syncInfo->mapNum == gSaveBlock1Ptr->location.mapNum &&
+        syncInfo->mapGroup == gSaveBlockWorldPtr->location.mapGroup && 
+        syncInfo->mapNum == gSaveBlockWorldPtr->location.mapNum &&
         syncInfo->adventureTileNum == GetLocalAdventureTileNum() &&
         syncInfo->adventureDifficulty == GetLocalAdventureDifficulty()
     )

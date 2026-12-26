@@ -1176,16 +1176,13 @@ static const struct SpriteTemplate sSpriteTemplate_DynamaxTrigger =
 // Dynamax Evolution Trigger icon functions.
 void ChangeDynamaxTriggerSprite(u8 spriteId, u8 animId)
 {
-    StartSpriteAnim(&gSprites[spriteId], animId);
+    if (spriteId < MAX_SPRITES)
+        StartSpriteAnim(&gSprites[spriteId], animId);
 }
 
-#define SINGLES_DYNAMAX_TRIGGER_POS_X_OPTIMAL (30)
-#define SINGLES_DYNAMAX_TRIGGER_POS_X_PRIORITY (31)
 #define SINGLES_DYNAMAX_TRIGGER_POS_X_SLIDE (15)
 #define SINGLES_DYNAMAX_TRIGGER_POS_Y_DIFF (-11)
 
-#define DOUBLES_DYNAMAX_TRIGGER_POS_X_OPTIMAL (30)
-#define DOUBLES_DYNAMAX_TRIGGER_POS_X_PRIORITY (31)
 #define DOUBLES_DYNAMAX_TRIGGER_POS_X_SLIDE (15)
 #define DOUBLES_DYNAMAX_TRIGGER_POS_Y_DIFF (-4)
 
@@ -1208,6 +1205,11 @@ void CreateDynamaxTriggerSprite(u8 battlerId, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battlerId]].x - SINGLES_DYNAMAX_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battlerId]].y - SINGLES_DYNAMAX_TRIGGER_POS_Y_DIFF, 0);
     }
+    if (gBattleStruct->dynamax.triggerSpriteId >= MAX_SPRITES)
+    {
+        DestroyDynamaxTriggerSprite();
+        return;
+    }
     gSprites[gBattleStruct->dynamax.triggerSpriteId].tBattler = battlerId;
     gSprites[gBattleStruct->dynamax.triggerSpriteId].tHide = FALSE;
 
@@ -1216,52 +1218,8 @@ void CreateDynamaxTriggerSprite(u8 battlerId, u8 palId)
 
 static void SpriteCb_DynamaxTrigger(struct Sprite *sprite)
 {
-    s32 xSlide, xPriority, xOptimal;
-    s32 yDiff;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
-    {
-        xSlide = DOUBLES_DYNAMAX_TRIGGER_POS_X_SLIDE;
-        xPriority = DOUBLES_DYNAMAX_TRIGGER_POS_X_PRIORITY;
-        xOptimal = DOUBLES_DYNAMAX_TRIGGER_POS_X_OPTIMAL;
-        yDiff = DOUBLES_DYNAMAX_TRIGGER_POS_Y_DIFF;
-    }
-    else
-    {
-        xSlide = SINGLES_DYNAMAX_TRIGGER_POS_X_SLIDE;
-        xPriority = SINGLES_DYNAMAX_TRIGGER_POS_X_PRIORITY;
-        xOptimal = SINGLES_DYNAMAX_TRIGGER_POS_X_OPTIMAL;
-        yDiff = SINGLES_DYNAMAX_TRIGGER_POS_Y_DIFF;
-    }
-
-    if (sprite->tHide)
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            sprite->x++;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-        if (sprite->x == gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            DestroyDynamaxTriggerSprite();
-    }
-    else
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xOptimal)
-            sprite->x--;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-    }
+    if (UpdateBattleTriggerSlide(sprite, FALSE))
+        DestroyDynamaxTriggerSprite();
 }
 
 bool32 IsDynamaxTriggerSpriteActive(void)
@@ -1286,7 +1244,7 @@ void DestroyDynamaxTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_DYNAMAX_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_DYNAMAX_TRIGGER_TILE);
-    if (gBattleStruct->dynamax.triggerSpriteId != 0xFF)
+    if (gBattleStruct->dynamax.triggerSpriteId < MAX_SPRITES)
         DestroySprite(&gSprites[gBattleStruct->dynamax.triggerSpriteId]);
     gBattleStruct->dynamax.triggerSpriteId = 0xFF;
 }

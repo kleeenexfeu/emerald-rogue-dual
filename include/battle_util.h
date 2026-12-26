@@ -47,7 +47,7 @@
 // For the first argument of ItemBattleEffects, to deteremine which block of item effects to try
 #define ITEMEFFECT_ON_SWITCH_IN                 0
 #define ITEMEFFECT_NORMAL                       1
-#define ITEMEFFECT_DUMMY                        2 // Unused, empty
+#define ITEMEFFECT_WHITE_HERB                   2 // After stat reactions and theft
 #define ITEMEFFECT_MOVE_END                     3
 #define ITEMEFFECT_KINGSROCK                    4
 #define ITEMEFFECT_TARGET                       5
@@ -103,12 +103,12 @@ void HandleAction_ThrowBall(void);
 bool32 IsAffectedByFollowMe(u32 battlerAtk, u32 defSide, u32 move);
 void HandleAction_UseMove(void);
 void HandleAction_Switch(void);
+bool32 IsTrainerItemBlocked(u32 user, u32 usage, u32 partySlot);
 void HandleAction_UseItem(void);
 bool32 TryRunFromBattle(u32 battler);
 void HandleAction_Run(void);
 void HandleAction_WatchesCarefully(void);
 void HandleAction_SafariZoneBallThrow(void);
-void HandleAction_ThrowPokeblock(void);
 void HandleAction_GoNear(void);
 void HandleAction_SafariZoneRun(void);
 void HandleAction_WallyBallThrow(void);
@@ -147,6 +147,7 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
 bool32 TryPrimalReversion(u32 battler);
 bool32 IsNeutralizingGasOnField(void);
 bool32 IsMoldBreakerTypeAbility(u32 ability);
+bool32 IsMoldBreakerAffected(u32 ability);
 u32 GetBattlerAbility(u32 battler);
 u32 GetBattlerInnate(u32 battler);
 bool32 BattlerHasTrait(u32 battler, u32 ability);

@@ -26,13 +26,6 @@ SINGLE_BATTLE_TEST("Clear Body prevents intimidate")
     }
 }
 
-TO_DO_BATTLE_TEST("Clear Body prevents stat stage reduction from moves"); // Growl, Leer, Confide, Fake Tears, Scary Face, Sweet Scent, Sand Attack (Attack, Defense, Sp. Attack, Sp. Defense, Speed, Evasion, Accuracy
-TO_DO_BATTLE_TEST("Clear Body prevents Sticky Web");
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent stat stage reduction from moves used by the user"); // e.g. Superpower
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent Speed reduction from Iron Ball");
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent Speed reduction from paralysis");
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent Attack reduction from burn");
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent receiving negative stat changes from Baton Pass");
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent Topsy-Turvy");
-TO_DO_BATTLE_TEST("Clear Body doesn't prevent Spectral Thief from resetting positive stat changes");
-TO_DO_BATTLE_TEST("Clear Body is ignored by Mold Breaker");
+#define GUARD_ABILITY ABILITY_CLEAR_BODY
+#define GUARD_NAME "Clear Body"
+#include "stat_protection.inc.c"

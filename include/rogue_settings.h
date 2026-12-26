@@ -47,7 +47,7 @@ u8 Rogue_GetDifficultyRewardLevel();
 u8 Rogue_GetStartingMonCapacity();
 
 bool8 Rogue_ShouldSkipAssignNickname(struct Pokemon* mon);
-bool8 Rogue_ShouldSkipAssignNicknameYesNoMessage();
+bool8 Rogue_ShouldSkipAssignNicknameYesNoMessage(void);
 bool8 Rogue_ShouldForceNicknameScreen();
 
 // UI

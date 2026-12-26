@@ -32,6 +32,17 @@ static bool32 AI_ShouldHeal(u32 battler, u32 healAmount);
 static bool32 AI_OpponentCanFaintAiWithMod(u32 battler, u32 healAmount);
 static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *battleMon);
 
+// Party reads resolve locks, unique overrides and the global innate option.
+static bool32 PartyHasTrait(struct Pokemon *mon, u32 ability)
+{
+    return GetMonAbility(mon) == ability || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ability;
+}
+
+static bool32 CandidateHasTrait(const struct BattlePokemon *mon, u32 ability)
+{
+    return mon->ability == ability || mon->innate == ability;
+}
+
 static void InitializeSwitchinCandidate(struct Pokemon *mon)
 {
     PokemonToBattleMon(mon, &AI_DATA->switchinCandidate.battleMon);
@@ -149,7 +160,7 @@ static bool8 HasBadOdds(u32 battler)
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         playerMove = gBattleMons[opposingBattler].moves[i];
-        if (playerMove != MOVE_NONE && gBattleMoves[playerMove].power != 0)
+        if (playerMove != MOVE_NONE && playerMove != MOVE_UNAVAILABLE && gBattleMoves[playerMove].power != 0)
         {
             damageTaken = AI_CalcDamage(playerMove, opposingBattler, battler, &effectiveness, FALSE, weather);
             if (damageTaken > maxDamageTaken)
@@ -179,7 +190,7 @@ static bool8 HasBadOdds(u32 battler)
     if (((getsOneShot && gBattleMons[opposingBattler].speed > gBattleMons[battler].speed) // If the player OHKOs and outspeeds OR OHKOs, doesn't outspeed but isn't 2HKO'd
             || (getsOneShot && gBattleMons[opposingBattler].speed <= gBattleMons[battler].speed && maxDamageDealt < gBattleMons[opposingBattler].hp / 2))
         && (gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 2 // And the current mon has at least 1/2 their HP, or 1/4 HP and Regenerator
-            || (aiAbility == ABILITY_REGENERATOR
+            || (HasTraitWithAbility(battler, aiAbility, ABILITY_REGENERATOR)
             && gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 4)))
     {
         // 50% chance to stay in regardless
@@ -197,7 +208,7 @@ static bool8 HasBadOdds(u32 battler)
 	{
 		if (!hasSuperEffectiveMove // If the AI doesn't have a super effective move
 		&& (gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 2 // And the current mon has at least 1/2 their HP, or 1/4 HP and Regenerator
-            || (aiAbility == ABILITY_REGENERATOR
+            || (HasTraitWithAbility(battler, aiAbility, ABILITY_REGENERATOR)
             && gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 4)))
 		{
             // Then check if they have an important status move, which is worth using even in a bad matchup
@@ -369,7 +380,7 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
     // Check current mon for all absorbing abilities
     for (i = 0; i < numAbsorbingAbilities; i++)
     {
-        if (AI_DATA->abilities[battler] == absorbingTypeAbilities[i])
+        if (HasTraitWithAbility(battler, AI_DATA->abilities[battler], absorbingTypeAbilities[i]))
             return FALSE;
     }
 
@@ -382,8 +393,6 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
 
     for (i = firstId; i < lastId; i++)
     {
-        u16 monAbility;
-
         if (!IsValidForBattle(&party[i]))
             continue;
         if (i == gBattlerPartyIndexes[battlerIn1])
@@ -397,11 +406,9 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
         if (IsAceMon(battler, i))
             continue;
 
-        monAbility = GetMonAbility(&party[i]);
-
         for (j = 0; j < numAbsorbingAbilities; j++)
         {
-            if (absorbingTypeAbilities[j] == monAbility && Random() & 1)
+            if (PartyHasTrait(&party[i], absorbingTypeAbilities[j]) && (Random() & 1))
             {
                 // we found a mon.
                 *(gBattleStruct->AI_monToSwitchIntoId + battler) = i;
@@ -433,7 +440,7 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
     //Perish Song
     if (gStatuses3[battler] & STATUS3_PERISH_SONG
         && gDisableStructs[battler].perishSongTimer == 0
-        && monAbility != ABILITY_SOUNDPROOF)
+        && !HasTraitWithAbility(battler, monAbility, ABILITY_SOUNDPROOF))
         switchMon = TRUE;
 
     if (AI_THINKING_STRUCT->aiFlags & AI_FLAG_SMART_SWITCHING)
@@ -478,8 +485,8 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
                                 && i != gBattlerPartyIndexes[battler]
                                 && i != gBattlerPartyIndexes[BATTLE_PARTNER(battler)]
                                 && IsBattlerGrounded(battler)
-                                && (GetMonAbility(&party[i]) == ABILITY_MISTY_SURGE
-                                    || GetMonAbility(&party[i]) == ABILITY_ELECTRIC_SURGE)) //Ally has Misty or Electric Surge
+                                && (PartyHasTrait(&party[i], ABILITY_MISTY_SURGE)
+                                    || PartyHasTrait(&party[i], ABILITY_ELECTRIC_SURGE))) //Ally has Misty or Electric Surge
                                 {
                                     *(gBattleStruct->AI_monToSwitchIntoId + BATTLE_PARTNER(battler)) = i;
                                     BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
@@ -496,9 +503,9 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
                 switchMon = FALSE;
 
             //Checks to see if active Pokemon can do something against sleep
-            if ((monAbility == ABILITY_NATURAL_CURE
-                || monAbility == ABILITY_SHED_SKIN
-                || monAbility == ABILITY_EARLY_BIRD)
+            if ((HasTraitWithAbility(battler, monAbility, ABILITY_NATURAL_CURE)
+                || HasTraitWithAbility(battler, monAbility, ABILITY_SHED_SKIN)
+                || HasTraitWithAbility(battler, monAbility, ABILITY_EARLY_BIRD))
                 || holdEffect == (HOLD_EFFECT_CURE_SLP | HOLD_EFFECT_CURE_STATUS)
                 || HasMove(battler, MOVE_SLEEP_TALK)
                 || (HasMoveEffect(battler, MOVE_SNORE) && AI_GetTypeEffectiveness(MOVE_SNORE, battler, opposingBattler) >= UQ_4_12(1.0))
@@ -520,7 +527,7 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
         }
 
         //Secondary Damage
-        if (monAbility != ABILITY_MAGIC_GUARD
+        if (!HasTraitWithAbility(battler, monAbility, ABILITY_MAGIC_GUARD)
             && !AiExpectsToFaintPlayer(battler))
         {
             //Toxic
@@ -597,37 +604,20 @@ static bool8 ShouldSwitchIfAbilityBenefit(u32 battler)
         ||IsNeutralizingGasOnField())
         return FALSE;
 
-    switch(AI_DATA->abilities[battler]) {
-        case ABILITY_NATURAL_CURE:
-            moduloChance = 4; //25%
-            //Attempt to cure bad ailment
-            if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_FREEZE | STATUS1_TOXIC_POISON)
-                && AI_DATA->mostSuitableMonId[battler] != PARTY_SIZE)
-                break;
-            //Attempt to cure lesser ailment
-            if ((gBattleMons[battler].status1 & STATUS1_ANY)
-                && (gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 2)
-                && AI_DATA->mostSuitableMonId[battler] != PARTY_SIZE
-                && Random() % (moduloChance*chanceReducer) == 0)
-                break;
-
+    if (AI_DATA->mostSuitableMonId[battler] == PARTY_SIZE)
+        return FALSE;
+    if (gBattleMons[battler].status1 & STATUS1_ANY)
+    {
+        if (!BattlerHasTrait(battler, ABILITY_NATURAL_CURE))
             return FALSE;
-
-        case ABILITY_REGENERATOR:
-            moduloChance = 2; //50%
-            //Don't switch if ailment
-            if (gBattleMons[battler].status1 & STATUS1_ANY)
-                return FALSE;
-            if ((gBattleMons[battler].hp <= ((gBattleMons[battler].maxHP * 2) / 3))
-                 && AI_DATA->mostSuitableMonId[battler] != PARTY_SIZE
-                 && Random() % (moduloChance*chanceReducer) == 0)
-                break;
-
-            return FALSE;
-
-        default:
+        if (!(gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_FREEZE | STATUS1_TOXIC_POISON))
+            && (gBattleMons[battler].hp < gBattleMons[battler].maxHP / 2 || Random() % (moduloChance * chanceReducer)))
             return FALSE;
     }
+    else if (!BattlerHasTrait(battler, ABILITY_REGENERATOR)
+             || gBattleMons[battler].hp > (gBattleMons[battler].maxHP * 2) / 3
+             || Random() % (2 * chanceReducer))
+        return FALSE;
 
     *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
     BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
@@ -792,13 +782,13 @@ static bool32 CanMonSurviveHazardSwitchin(u32 battler)
     s32 firstId, lastId, i, j;
     struct Pokemon *party;
 
-    if (ability == ABILITY_REGENERATOR)
-        battlerHp = (battlerHp * 133) / 100; // Account for Regenerator healing
+    if (HasTraitWithAbility(battler, ability, ABILITY_REGENERATOR))
+        battlerHp = min(gBattleMons[battler].maxHP, battlerHp + gBattleMons[battler].maxHP / 3);
 
     hazardDamage = GetSwitchinHazardsDamage(battler, &gBattleMons[battler]);
 
     // Battler will faint to hazards, check to see if another mon can clear them
-    if (hazardDamage > battlerHp)
+    if (hazardDamage >= battlerHp)
     {
         if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
         {
@@ -1158,13 +1148,12 @@ static u32 GetBestMonTypeMatchup(struct Pokemon *party, int firstId, int lastId,
         {
             if (!(gBitTable[i] & invalidMons) && !(gBitTable[i] & bits))
             {
-                u16 species = GetMonData(&party[i], MON_DATA_SPECIES, NULL);
                 uq4_12_t typeEffectiveness = UQ_4_12(1.0);
 
                 u8 atkType1 = gBattleMons[opposingBattler].type1;
                 u8 atkType2 = gBattleMons[opposingBattler].type2;
-                u8 defType1 = gSpeciesInfo[species].types[0];
-                u8 defType2 = gSpeciesInfo[species].types[1];
+                u8 defType1 = GetMonData(&party[i], MON_DATA_TYPE1, NULL);
+                u8 defType2 = GetMonData(&party[i], MON_DATA_TYPE2, NULL);
 
                 typeEffectiveness = uq4_12_multiply(typeEffectiveness, (GetTypeModifier(atkType1, defType1)));
                 if (atkType2 != atkType1)
@@ -1240,376 +1229,159 @@ static u32 GetBestMonDmg(struct Pokemon *party, int firstId, int lastId, u8 inva
     return bestMonId;
 }
 
-static bool32 IsMonGrounded(u16 heldItemEffect, u32 ability, u8 type1, u8 type2)
+static bool32 CandidateHasType(const struct BattlePokemon *mon, u32 type)
 {
-    // List that makes mon not grounded
-    if (type1 == TYPE_FLYING || type2 == TYPE_FLYING || ability == ABILITY_LEVITATE
-         || (heldItemEffect == HOLD_EFFECT_AIR_BALLOON && ability != ABILITY_KLUTZ))
-    {
-        // List that overrides being off the ground
-        if ((heldItemEffect == HOLD_EFFECT_IRON_BALL && ability != ABILITY_KLUTZ) || (gFieldStatuses & STATUS_FIELD_GRAVITY) || (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM))
-            return TRUE;
-        else
-            return FALSE;
-    }
-    else
+    return mon->type1 == type || mon->type2 == type;
+}
+
+static u16 CandidateItem(const struct BattlePokemon *mon)
+{
+    if ((gFieldStatuses & STATUS_FIELD_MAGIC_ROOM) || CandidateHasTrait(mon, ABILITY_KLUTZ))
+        return ITEM_NONE;
+    return mon->item;
+}
+
+static bool32 IsMonGrounded(const struct BattlePokemon *mon)
+{
+    u32 effect = gItems[CandidateItem(mon)].holdEffect;
+    if (effect == HOLD_EFFECT_IRON_BALL || (gFieldStatuses & STATUS_FIELD_GRAVITY))
         return TRUE;
+    return !CandidateHasType(mon, TYPE_FLYING) && !CandidateHasTrait(mon, ABILITY_LEVITATE)
+        && effect != HOLD_EFFECT_AIR_BALLOON;
 }
 
-// Gets hazard damage
-static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *battleMon)
+// Entry damage only. Poison from Toxic Spikes starts at the end of the turn.
+static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *mon)
 {
-    u8 defType1 = battleMon->type1, defType2 = battleMon->type2, tSpikesLayers;
-    u16 heldItemEffect = gItems[battleMon->item].holdEffect;
-    u32 maxHP = battleMon->maxHP, ability = battleMon->ability, status = battleMon->status1;
-    u32 spikesDamage = 0, tSpikesDamage = 0, hazardDamage = 0;
-    u32 hazardFlags = gSideStatuses[GetBattlerSide(battler)] & (SIDE_STATUS_SPIKES | SIDE_STATUS_STEALTH_ROCK | SIDE_STATUS_STICKY_WEB | SIDE_STATUS_TOXIC_SPIKES | SIDE_STATUS_SAFEGUARD);
-
-    // Check ways mon might avoid all hazards
-    if (ability != ABILITY_MAGIC_GUARD || (heldItemEffect == HOLD_EFFECT_HEAVY_DUTY_BOOTS &&
-        !((gFieldStatuses & STATUS_FIELD_MAGIC_ROOM) || ability == ABILITY_KLUTZ)))
-    {
-        // Stealth Rock
-        if ((hazardFlags & SIDE_STATUS_STEALTH_ROCK) && heldItemEffect != HOLD_EFFECT_HEAVY_DUTY_BOOTS)
-            hazardDamage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, defType1, defType2, battleMon->maxHP);
-        // Spikes
-        if ((hazardFlags & SIDE_STATUS_SPIKES) && IsMonGrounded(heldItemEffect, ability, defType1, defType2))
-        {
-            spikesDamage = maxHP / ((5 - gSideTimers[GetBattlerSide(battler)].spikesAmount) * 2);
-            if (spikesDamage == 0)
-                spikesDamage = 1;
-            hazardDamage += spikesDamage;
-        }
-
-        // Toxic Spikes
-        // TODO: CanBePoisoned compatibility to avoid duplicate code
-        if ((hazardFlags & SIDE_STATUS_TOXIC_SPIKES) && (defType1 != TYPE_POISON && defType2 != TYPE_POISON
-            && defType1 != TYPE_STEEL && defType2 != TYPE_STEEL
-            && ability != ABILITY_IMMUNITY && ability != ABILITY_POISON_HEAL && ability != ABILITY_COMATOSE
-            && status == 0
-            && !(hazardFlags & SIDE_STATUS_SAFEGUARD)
-            && !(IsAbilityOnSide(battler, ABILITY_PASTEL_VEIL))
-            && !(IsBattlerTerrainAffected(battler, STATUS_FIELD_MISTY_TERRAIN))
-            && !(IsAbilityStatusProtected(battler))
-            && heldItemEffect != HOLD_EFFECT_CURE_PSN && heldItemEffect != HOLD_EFFECT_CURE_STATUS
-            && IsMonGrounded(heldItemEffect, ability, defType1, defType2)))
-        {
-            tSpikesLayers = gSideTimers[GetBattlerSide(battler)].toxicSpikesAmount;
-            if (tSpikesLayers == 1)
-            {
-                tSpikesDamage = maxHP / 8;
-                if (tSpikesDamage == 0)
-                    tSpikesDamage = 1;
-            }
-            else if (tSpikesLayers >= 2)
-            {
-                tSpikesDamage = maxHP / 16;
-                if (tSpikesDamage == 0)
-                    tSpikesDamage = 1;
-            }
-            hazardDamage += tSpikesDamage;
-        }
-    }
-    return hazardDamage;
+    u32 side = GetBattlerSide(battler), flags = gSideStatuses[side], damage = 0;
+    if (CandidateHasTrait(mon, ABILITY_MAGIC_GUARD) || CandidateItem(mon) == ITEM_HEAVY_DUTY_BOOTS)
+        return 0;
+    if (flags & SIDE_STATUS_STEALTH_ROCK)
+        damage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, mon->type1, mon->type2, mon->maxHP);
+    if ((flags & SIDE_STATUS_SPIKES) && IsMonGrounded(mon))
+        damage += max(1, mon->maxHP / ((5 - gSideTimers[side].spikesAmount) * 2));
+    return damage;
 }
 
-// Gets damage / healing from weather
-static s32 GetSwitchinWeatherImpact(void)
+static u32 SwitchinStatus(u32 battler, const struct BattlePokemon *mon)
 {
-    s32 weatherImpact = 0, maxHP = AI_DATA->switchinCandidate.battleMon.maxHP, ability = AI_DATA->switchinCandidate.battleMon.ability;
-    u16 item = AI_DATA->switchinCandidate.battleMon.item;
-
-    if (WEATHER_HAS_EFFECT)
-    {
-        // Damage
-        if (item != ITEM_SAFETY_GOGGLES)
-        {
-            if ((gBattleWeather & B_WEATHER_HAIL) && (AI_DATA->switchinCandidate.battleMon.type1 != TYPE_ICE || AI_DATA->switchinCandidate.battleMon.type2 != TYPE_ICE)
-            && ability != ABILITY_OVERCOAT && ability != ABILITY_SNOW_CLOAK && ability != ABILITY_ICE_BODY)
-            {
-                weatherImpact = maxHP / 16;
-                if (weatherImpact == 0)
-                    weatherImpact = 1;
-            }
-            else if ((gBattleWeather & B_WEATHER_SANDSTORM) && (AI_DATA->switchinCandidate.battleMon.type1 != TYPE_GROUND && AI_DATA->switchinCandidate.battleMon.type2 != TYPE_GROUND
-                && AI_DATA->switchinCandidate.battleMon.type1 != TYPE_ROCK && AI_DATA->switchinCandidate.battleMon.type2 != TYPE_ROCK
-                && AI_DATA->switchinCandidate.battleMon.type1 != TYPE_STEEL && AI_DATA->switchinCandidate.battleMon.type2 != TYPE_STEEL
-                && ability != ABILITY_OVERCOAT && ability != ABILITY_SAND_VEIL && ability != ABILITY_SAND_RUSH && ability != ABILITY_SAND_FORCE))
-            {
-                weatherImpact = maxHP / 16;
-                if (weatherImpact == 0)
-                    weatherImpact = 1;
-            }
-        }
-        if ((gBattleWeather & B_WEATHER_SUN) && (ability == ABILITY_SOLAR_POWER || ability == ABILITY_DRY_SKIN))
-        {
-            weatherImpact = maxHP / 8;
-            if (weatherImpact == 0)
-                weatherImpact = 1;
-        }
-
-        // Healing
-        if (gBattleWeather & B_WEATHER_RAIN)
-        {
-            if (ability == ABILITY_DRY_SKIN)
-            {
-                weatherImpact = maxHP / 8;
-                if (weatherImpact == 0)
-                    weatherImpact = 1;
-            }
-            else if (ability == ABILITY_RAIN_DISH)
-            {
-                weatherImpact = maxHP / 16;
-                if (weatherImpact == 0)
-                    weatherImpact = 1;
-            }
-        }
-        if (((gBattleWeather & B_WEATHER_HAIL) || (gBattleWeather & B_WEATHER_SNOW)) && ability == ABILITY_ICE_BODY)
-        {
-            weatherImpact = maxHP / 16;
-            if (weatherImpact == 0)
-                weatherImpact =1;
-        }
-    }
-    return weatherImpact;
+    u32 side = GetBattlerSide(battler);
+    u32 effect = gItems[CandidateItem(mon)].holdEffect;
+    u32 partner = BATTLE_PARTNER(battler);
+    if (mon->status1 || !(gSideStatuses[side] & SIDE_STATUS_TOXIC_SPIKES)
+        || (gSideStatuses[side] & SIDE_STATUS_SAFEGUARD) || !IsMonGrounded(mon)
+        || (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)
+        || CandidateHasType(mon, TYPE_POISON) || CandidateHasType(mon, TYPE_STEEL)
+        || CandidateHasTrait(mon, ABILITY_IMMUNITY) || CandidateHasTrait(mon, ABILITY_COMATOSE)
+        || CandidateHasTrait(mon, ABILITY_PASTEL_VEIL)
+        || (IsBattlerAlive(partner) && BattlerHasTrait(partner, ABILITY_PASTEL_VEIL))
+        || effect == HOLD_EFFECT_HEAVY_DUTY_BOOTS || effect == HOLD_EFFECT_CURE_PSN || effect == HOLD_EFFECT_CURE_STATUS)
+        return mon->status1;
+    return gSideTimers[side].toxicSpikesAmount == 2 ? STATUS1_TOXIC_POISON : STATUS1_POISON;
 }
 
-// Gets one turn of recurring healing
-static u32 GetSwitchinRecurringHealing(void)
+static s32 GetSwitchinWeatherImpact(const struct BattlePokemon *mon)
 {
-    u32 recurringHealing = 0, maxHP = AI_DATA->switchinCandidate.battleMon.maxHP, ability = AI_DATA->switchinCandidate.battleMon.ability;
-    u16 item = AI_DATA->switchinCandidate.battleMon.item;
-
-    // Items
-    if (ability != ABILITY_KLUTZ)
-    {
-        if (item == ITEM_BLACK_SLUDGE && (AI_DATA->switchinCandidate.battleMon.type1 == TYPE_POISON || AI_DATA->switchinCandidate.battleMon.type2 == TYPE_POISON))
-        {
-            recurringHealing = maxHP / 16;
-            if (recurringHealing == 0)
-                recurringHealing = 1;
-        }
-        else if (item == ITEM_LEFTOVERS)
-        {
-            recurringHealing = maxHP / 16;
-            if (recurringHealing == 0)
-                recurringHealing = 1;
-        }
-    } // Intentionally omitting Shell Bell for its inconsistency
-
-    // Abilities
-    if (ability == ABILITY_POISON_HEAL && (AI_DATA->switchinCandidate.battleMon.status1 & STATUS1_POISON))
-    {
-        recurringHealing = maxHP / 8;
-        if (recurringHealing == 0)
-            recurringHealing = 1;
-    }
-    return recurringHealing;
+    s32 chip = max(1, mon->maxHP / 16), eighth = max(1, mon->maxHP / 8);
+    bool32 guarded = CandidateHasTrait(mon, ABILITY_MAGIC_GUARD);
+    bool32 sheltered = guarded || CandidateHasTrait(mon, ABILITY_OVERCOAT) || CandidateItem(mon) == ITEM_SAFETY_GOGGLES;
+    if (!WEATHER_HAS_EFFECT || CandidateHasTrait(mon, ABILITY_AIR_LOCK) || CandidateHasTrait(mon, ABILITY_CLOUD_NINE))
+        return 0;
+    if ((gBattleWeather & (B_WEATHER_HAIL | B_WEATHER_SNOW)) && CandidateHasTrait(mon, ABILITY_ICE_BODY))
+        return chip;
+    if ((gBattleWeather & B_WEATHER_HAIL) && !sheltered && !CandidateHasType(mon, TYPE_ICE) && !CandidateHasTrait(mon, ABILITY_SNOW_CLOAK))
+        return -chip;
+    if ((gBattleWeather & B_WEATHER_SANDSTORM) && !sheltered
+        && !CandidateHasType(mon, TYPE_GROUND) && !CandidateHasType(mon, TYPE_ROCK) && !CandidateHasType(mon, TYPE_STEEL)
+        && !CandidateHasTrait(mon, ABILITY_SAND_VEIL) && !CandidateHasTrait(mon, ABILITY_SAND_RUSH) && !CandidateHasTrait(mon, ABILITY_SAND_FORCE))
+        return -chip;
+    if (CandidateItem(mon) == ITEM_UTILITY_UMBRELLA)
+        return 0;
+    if ((gBattleWeather & B_WEATHER_SUN) && !guarded)
+        return -eighth * (CandidateHasTrait(mon, ABILITY_SOLAR_POWER) + CandidateHasTrait(mon, ABILITY_DRY_SKIN));
+    if (gBattleWeather & B_WEATHER_RAIN)
+        return eighth * CandidateHasTrait(mon, ABILITY_DRY_SKIN) + chip * CandidateHasTrait(mon, ABILITY_RAIN_DISH);
+    return 0;
 }
 
-// Gets one turn of recurring damage
-static u32 GetSwitchinRecurringDamage(void)
+static s32 SwitchinStatusLoss(const struct BattlePokemon *mon, u32 status, u32 turn)
 {
-    u32 passiveDamage = 0, maxHP = AI_DATA->switchinCandidate.battleMon.maxHP, ability = AI_DATA->switchinCandidate.battleMon.ability;
-    u16 item = AI_DATA->switchinCandidate.battleMon.item;
-
-    // Items
-    if (ability != ABILITY_MAGIC_GUARD && ability != ABILITY_KLUTZ)
-    {
-        if (item == ITEM_BLACK_SLUDGE && AI_DATA->switchinCandidate.battleMon.type1 != TYPE_POISON && AI_DATA->switchinCandidate.battleMon.type2 != TYPE_POISON)
-        {
-            passiveDamage = maxHP / 8;
-            if (passiveDamage == 0)
-                passiveDamage = 1;
-        }
-        else if (item == ITEM_LIFE_ORB && ability != ABILITY_SHEER_FORCE)
-        {
-            passiveDamage = maxHP / 10;
-            if (passiveDamage == 0)
-                passiveDamage = 1;
-        }
-        else if (item == ITEM_STICKY_BARB)
-        {
-            passiveDamage = maxHP / 8;
-            if(passiveDamage == 0)
-                passiveDamage = 1;
-        }
-    }
-    return passiveDamage;
+    s32 loss = max(1, mon->maxHP / (B_BURN_DAMAGE >= GEN_7 ? 16 : 8));
+    if ((status & (STATUS1_POISON | STATUS1_TOXIC_POISON)) && CandidateHasTrait(mon, ABILITY_POISON_HEAL))
+        return -max(1, mon->maxHP / 8);
+    if (CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))
+        return 0;
+    if ((status & STATUS1_BURN) && CandidateHasTrait(mon, ABILITY_HEATPROOF))
+        return max(1, loss / 2);
+    if (status & (STATUS1_BURN | STATUS1_FROSTBITE))
+        return loss;
+    if (status & STATUS1_POISON)
+        return max(1, mon->maxHP / 8);
+    if (status & STATUS1_TOXIC_POISON)
+        return max(1, mon->maxHP / 16) * min(15, turn);
+    return 0;
 }
 
-// Gets one turn of status damage
-static u32 GetSwitchinStatusDamage(u32 battler)
-{
-    u8 defType1 = AI_DATA->switchinCandidate.battleMon.type1, defType2 = AI_DATA->switchinCandidate.battleMon.type2;
-    u8 tSpikesLayers = gSideTimers[GetBattlerSide(battler)].toxicSpikesAmount;
-    u16 heldItemEffect = gItems[AI_DATA->switchinCandidate.battleMon.item].holdEffect;
-    u32 status = AI_DATA->switchinCandidate.battleMon.status1, ability = AI_DATA->switchinCandidate.battleMon.ability, maxHP = AI_DATA->switchinCandidate.battleMon.maxHP;
-    u32 statusDamage = 0;
-
-    // Status condition damage
-    if ((status != 0) && AI_DATA->switchinCandidate.battleMon.ability != ABILITY_MAGIC_GUARD)
-    {
-        if (status & STATUS1_BURN)
-        {
-            #if B_BURN_DAMAGE >= GEN_7
-                statusDamage = maxHP / 16;
-            #else
-                statusDamage = maxHP / 8;
-            #endif
-            if(ability == ABILITY_HEATPROOF)
-                statusDamage = statusDamage / 2;
-            if (statusDamage == 0)
-                statusDamage = 1;
-        }
-        else if (status & STATUS1_FROSTBITE)
-        {
-            #if B_BURN_DAMAGE >= GEN_7
-                statusDamage = maxHP / 16;
-            #else
-                statusDamage = maxHP / 8;
-            #endif
-            if (statusDamage == 0)
-                statusDamage = 1;
-        }
-        else if ((status & STATUS1_POISON) && ability != ABILITY_POISON_HEAL)
-        {
-            statusDamage = maxHP / 8;
-            if (statusDamage == 0)
-                statusDamage = 1;
-        }
-        else if ((status & STATUS1_TOXIC_POISON) && ability != ABILITY_POISON_HEAL)
-        {
-            if ((status & STATUS1_TOXIC_COUNTER) != STATUS1_TOXIC_TURN(15)) // not 16 turns
-                AI_DATA->switchinCandidate.battleMon.status1 += STATUS1_TOXIC_TURN(1);
-            statusDamage *= AI_DATA->switchinCandidate.battleMon.status1 & STATUS1_TOXIC_COUNTER >> 8;
-            if (statusDamage == 0)
-                statusDamage = 1;
-        }
-    }
-
-    // Apply hypothetical poisoning from Toxic Spikes, which means the first turn of damage already added in GetSwitchinHazardsDamage
-    // Do this last to skip one iteration of Poison / Toxic damage, and start counting Toxic damage one turn later.
-    if (tSpikesLayers != 0 && (defType1 != TYPE_POISON && defType2 != TYPE_POISON
-        && ability != ABILITY_IMMUNITY && ability != ABILITY_POISON_HEAL
-        && status == 0
-        && !(heldItemEffect == HOLD_EFFECT_HEAVY_DUTY_BOOTS
-            && (((gFieldStatuses & STATUS_FIELD_MAGIC_ROOM) || ability == ABILITY_KLUTZ)))
-        && heldItemEffect != HOLD_EFFECT_CURE_PSN && heldItemEffect != HOLD_EFFECT_CURE_STATUS
-        && IsMonGrounded(heldItemEffect, ability, defType1, defType2)))
-    {
-        if (tSpikesLayers == 1)
-        {
-            AI_DATA->switchinCandidate.battleMon.status1 = STATUS1_POISON; // Assign "hypothetical" status to the switchin candidate so we can get the damage it would take from TSpikes
-            AI_DATA->switchinCandidate.hypotheticalStatus = TRUE;
-        }
-        if (tSpikesLayers == 2)
-        {
-            AI_DATA->switchinCandidate.battleMon.status1 = STATUS1_TOXIC_POISON; // Assign "hypothetical" status to the switchin candidate so we can get the damage it would take from TSpikes
-            AI_DATA->switchinCandidate.battleMon.status1 += STATUS1_TOXIC_TURN(1);
-            AI_DATA->switchinCandidate.hypotheticalStatus = TRUE;
-        }
-    }
-    return statusDamage;
-}
-
-// Gets number of hits to KO factoring in hazards, healing held items, status, and weather
+// Local simulation. A failed switch must not poison the actual party member
+// or let a berry revive it. Stop at a stable cycle or a generous turn cap.
 static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler)
 {
-    u32 startingHP = AI_DATA->switchinCandidate.battleMon.hp - GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon);
-    s32 weatherImpact = GetSwitchinWeatherImpact(); // Signed to handle both damage and healing in the same value
-    u32 recurringDamage = GetSwitchinRecurringDamage();
-    u32 recurringHealing = GetSwitchinRecurringHealing();
-    u32 statusDamage = GetSwitchinStatusDamage(battler);
-    u32 hitsToKO = 0, singleUseItemHeal = 0;
-    u16 maxHP = AI_DATA->switchinCandidate.battleMon.maxHP, item = AI_DATA->switchinCandidate.battleMon.item, heldItemEffect = gItems[AI_DATA->switchinCandidate.battleMon.item].holdEffect;
-    u8 weatherDuration = gWishFutureKnock.weatherDuration, holdEffectParam = gItems[AI_DATA->switchinCandidate.battleMon.item].holdEffectParam;
-    u32 opposingBattler = GetBattlerAtPosition(BATTLE_OPPOSITE(GetBattlerPosition(battler)));
-    u32 opposingAbility = gBattleMons[opposingBattler].ability;
-    bool8 usedSingleUseHealingItem = FALSE;
-    s32 currentHP = startingHP;
-
-    // No damage being dealt
-    if ((damageTaken + statusDamage + recurringDamage <= recurringHealing) || damageTaken + statusDamage + recurringDamage == 0)
-        return startingHP;
-
-    // Mon fainted to hazards
-    if (startingHP == 0)
-        return 1;
-
-    // Find hits to KO
-    while (currentHP > 0)
+    const struct BattlePokemon *mon = &AI_DATA->switchinCandidate.battleMon;
+    s32 hp = (s32)mon->hp - (s32)GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon);
+    u32 status = SwitchinStatus(battler, mon), item = CandidateItem(mon), turn;
+    s32 weather = GetSwitchinWeatherImpact(mon), itemImpact = 0;
+    u32 duration = gWishFutureKnock.weatherDuration;
+    bool32 unnerve = AI_IsAbilityOnSide(BATTLE_OPPOSITE(battler), ABILITY_UNNERVE);
+    if (hp <= 0)
+        return 0;
+    if (item == ITEM_LEFTOVERS || (item == ITEM_BLACK_SLUDGE && CandidateHasType(mon, TYPE_POISON)))
+        itemImpact = max(1, mon->maxHP / 16);
+    else if (!CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))
     {
-        // Remove weather damage when it would run out
-        if (weatherImpact != 0 && weatherDuration == 0)
-            weatherImpact = 0;
+        if (item == ITEM_BLACK_SLUDGE || item == ITEM_STICKY_BARB)
+            itemImpact = -max(1, mon->maxHP / 8);
+        else if (item == ITEM_LIFE_ORB && !CandidateHasTrait(mon, ABILITY_SHEER_FORCE))
+            itemImpact = -max(1, mon->maxHP / 10);
+    }
 
-        // Take attack damage for the turn
-        currentHP = currentHP - damageTaken;
-
-        // If mon is still alive, apply weather impact first, as it might KO the mon before it can heal with its item (order is weather -> item -> status)
-        if (currentHP >= 0)
-            currentHP = currentHP + weatherImpact;
-
-        // Check if we're at a single use healing item threshold
-        if (AI_DATA->switchinCandidate.battleMon.ability != ABILITY_KLUTZ && usedSingleUseHealingItem == FALSE)
+    for (turn = 1; turn <= 100; ++turn)
+    {
+        s32 before = hp, heal = 0;
+        hp -= damageTaken;
+        if (hp <= 0)
+            return turn;
+        if (item == ITEM_BERRY_JUICE && hp * 2 <= mon->maxHP)
+            heal = gItems[item].holdEffectParam;
+        else if (!unnerve && hp * 2 <= mon->maxHP)
         {
-            if (currentHP < maxHP / 2)
-            {
-                if (item == ITEM_BERRY_JUICE)
-                {
-                    singleUseItemHeal = holdEffectParam;
-                }
-                else if (opposingAbility != ABILITY_UNNERVE && heldItemEffect == HOLD_EFFECT_RESTORE_HP)
-                {
-                    // By default, this should only encompass Oran Berry and Sitrus Berry.
-                    singleUseItemHeal = holdEffectParam;
-                    if (singleUseItemHeal == 0)
-                        singleUseItemHeal = 1;
-                }
-            }
-            else if (currentHP < maxHP / CONFUSE_BERRY_HP_FRACTION
-                && opposingAbility != ABILITY_UNNERVE
-                && (item == ITEM_AGUAV_BERRY || item == ITEM_FIGY_BERRY || item == ITEM_IAPAPA_BERRY || item == ITEM_MAGO_BERRY || item == ITEM_WIKI_BERRY))
-            {
-                singleUseItemHeal = maxHP / CONFUSE_BERRY_HEAL_FRACTION;
-                if (singleUseItemHeal == 0)
-                    singleUseItemHeal = 1;
-            }
-
-            // If we used one, apply it without overcapping our maxHP
-            if (singleUseItemHeal > 0)
-            {
-                if ((currentHP + singleUseItemHeal) > maxHP)
-                    currentHP = maxHP;
-                else
-                    currentHP = currentHP + singleUseItemHeal;
-                usedSingleUseHealingItem = TRUE;
-            }
+            if (gItems[item].holdEffect == HOLD_EFFECT_RESTORE_HP)
+                heal = gItems[item].holdEffectParam;
+            else if (gItems[item].holdEffect == HOLD_EFFECT_RESTORE_PCT_HP)
+                heal = max(1, mon->maxHP * gItems[item].holdEffectParam / 100);
+            else if (hp * CONFUSE_BERRY_HP_FRACTION <= mon->maxHP
+                     && (item == ITEM_AGUAV_BERRY || item == ITEM_FIGY_BERRY || item == ITEM_IAPAPA_BERRY
+                         || item == ITEM_MAGO_BERRY || item == ITEM_WIKI_BERRY))
+                heal = max(1, mon->maxHP / CONFUSE_BERRY_HEAL_FRACTION);
         }
-
-        // Healing from items occurs before status so we can do the rest in one line
-        if (currentHP != 0)
-            currentHP = currentHP + recurringHealing - recurringDamage - statusDamage;
-
-        // Recalculate toxic damage if needed
-        if (AI_DATA->switchinCandidate.battleMon.status1 & STATUS1_TOXIC_POISON)
-            statusDamage = GetSwitchinStatusDamage(battler);
-
-        // Reduce weather duration
-        if (weatherDuration != 0)
-            weatherDuration--;
-
-        hitsToKO++;
+        if (heal)
+        {
+            hp = min(mon->maxHP, hp + heal);
+            item = ITEM_NONE;
+        }
+        if (!duration || turn <= duration)
+            hp = min(mon->maxHP, hp + weather);
+        if (hp <= 0)
+            return turn;
+        hp = min(mon->maxHP, hp + itemImpact);
+        if (hp <= 0)
+            return turn;
+        hp = min(mon->maxHP, hp - SwitchinStatusLoss(mon, status, turn));
+        if (hp <= 0)
+            return turn;
+        if (!heal && hp >= before && !(status & STATUS1_TOXIC_POISON) && (!duration || turn > duration))
+            break;
     }
-
-    // If mon had a hypothetical status from TSpikes, clear it
-    if (AI_DATA->switchinCandidate.hypotheticalStatus == TRUE)
-    {
-        AI_DATA->switchinCandidate.battleMon.status1 = 0;
-        AI_DATA->switchinCandidate.hypotheticalStatus = FALSE;
-    }
-    return hitsToKO;
+    return 101;
 }
 
 static u16 GetSwitchinTypeMatchup(u32 opposingBattler, struct BattlePokemon battleMon)
@@ -1617,7 +1389,7 @@ static u16 GetSwitchinTypeMatchup(u32 opposingBattler, struct BattlePokemon batt
 
     // Check type matchup
     u16 typeEffectiveness = UQ_4_12(1.0);
-    u8 atkType1 = gSpeciesInfo[gBattleMons[opposingBattler].species].types[0], atkType2 = gSpeciesInfo[gBattleMons[opposingBattler].species].types[1],
+    u8 atkType1 = gBattleMons[opposingBattler].type1, atkType2 = gBattleMons[opposingBattler].type2,
     defType1 = battleMon.type1, defType2 = battleMon.type2;
 
     // Multiply type effectiveness by a factor depending on type matchup
@@ -1662,7 +1434,7 @@ static s32 GetMaxDamagePlayerCouldDealToSwitchin(u32 battler, u32 opposingBattle
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         playerMove = gBattleMons[opposingBattler].moves[i];
-        if (playerMove != MOVE_NONE && gBattleMoves[playerMove].power != 0)
+        if (playerMove != MOVE_NONE && playerMove != MOVE_UNAVAILABLE && gBattleMoves[playerMove].power != 0)
         {
             damageTaken = AI_CalcPartyMonDamage(playerMove, opposingBattler, battler, battleMon, FALSE);
             if (damageTaken > maxDamageTaken)
@@ -1721,7 +1493,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
         InitializeSwitchinCandidate(&party[i]);
 
         // While not really invalid per say, not really wise to switch into this mon
-        if (AI_DATA->switchinCandidate.battleMon.ability == ABILITY_TRUANT && IsTruantMonVulnerable(battler, opposingBattler))
+        if (CandidateHasTrait(&AI_DATA->switchinCandidate.battleMon, ABILITY_TRUANT) && IsTruantMonVulnerable(battler, opposingBattler))
             continue;
 
         // Get max number of hits for player to KO AI mon
@@ -1800,7 +1572,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 if (damageDealt > playerMonHP)
                 {
                     // If AI mon is faster and doesn't die to hazards
-                    if ((aiMonSpeed > playerMonSpeed || gBattleMoves[aiMove].priority > 0) && AI_DATA->switchinCandidate.battleMon.hp > GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon))
+                    if ((GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0) && AI_DATA->switchinCandidate.battleMon.hp > GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon))
                     {
                         // We have a revenge killer
                         revengeKillerId = i;
@@ -1822,7 +1594,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 if (damageDealt > playerMonHP / 2)
                 {
                     // If AI mon is faster
-                    if (aiMonSpeed > playerMonSpeed || gBattleMoves[aiMove].priority > 0)
+                    if (GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0)
                     {
                         // If AI mon can't be OHKO'd
                         if (hitsToKO > hitsToKOThreshold)
@@ -1964,7 +1736,7 @@ u8 GetMostSuitableMonToSwitchInto(u32 battler, bool32 switchAfterMonKOd)
                 || gBattlerPartyIndexes[battlerIn2] == i
                 || i == *(gBattleStruct->monToSwitchIntoId + battlerIn1)
                 || i == *(gBattleStruct->monToSwitchIntoId + battlerIn2)
-                || (GetMonAbility(&party[i]) == ABILITY_TRUANT && IsTruantMonVulnerable(battler, opposingBattler))) // While not really invalid per say, not really wise to switch into this mon.)
+                || (PartyHasTrait(&party[i], ABILITY_TRUANT) && IsTruantMonVulnerable(battler, opposingBattler))) // While not really invalid per say, not really wise to switch into this mon.)
             {
                 invalidMons |= gBitTable[i];
             }

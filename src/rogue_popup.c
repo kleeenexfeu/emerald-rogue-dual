@@ -1156,7 +1156,7 @@ static void ShowQuestPopUpWindow(void)
         }
     }
 
-    if(!gSaveBlock2Ptr->optionsPopupSoundOff)
+    if(!gSaveBlockPlayerPtr->optionsPopupSoundOff)
     {
         bool8 playAudio = !popupRequest->scriptAudioOnly || sRoguePopups.forceEnabled;
 

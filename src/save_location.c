@@ -6,7 +6,7 @@
 static bool32 IsCurMapInLocationList(const u16 *list)
 {
     s32 i;
-    u16 map = (gSaveBlock1Ptr->location.mapGroup << 8) + gSaveBlock1Ptr->location.mapNum;
+    u16 map = (gSaveBlockWorldPtr->location.mapGroup << 8) + gSaveBlockWorldPtr->location.mapNum;
 
     for (i = 0; list[i] != LIST_END; i++)
     {
@@ -51,26 +51,26 @@ static bool32 IsCurMapInEmptyList(void)
 static void TrySetPokeCenterWarpStatus(void)
 {
     if (!IsCurMapPokeCenter())
-        gSaveBlock2Ptr->specialSaveWarpFlags &= ~POKECENTER_SAVEWARP;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~POKECENTER_SAVEWARP;
     else
-        gSaveBlock2Ptr->specialSaveWarpFlags |= POKECENTER_SAVEWARP;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags |= POKECENTER_SAVEWARP;
 }
 
 static void TrySetReloadWarpStatus(void)
 {
     if (!IsCurMapReloadLocation())
-        gSaveBlock2Ptr->specialSaveWarpFlags &= ~LOBBY_SAVEWARP;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~LOBBY_SAVEWARP;
     else
-        gSaveBlock2Ptr->specialSaveWarpFlags |= LOBBY_SAVEWARP;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags |= LOBBY_SAVEWARP;
 }
 
 // Unknown save warp flag. Never set because map list is empty.
 static void TrySetUnknownWarpStatus(void)
 {
     if (!IsCurMapInEmptyList())
-        gSaveBlock2Ptr->specialSaveWarpFlags &= ~UNK_SPECIAL_SAVE_WARP_FLAG_3;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~UNK_SPECIAL_SAVE_WARP_FLAG_3;
     else
-        gSaveBlock2Ptr->specialSaveWarpFlags |= UNK_SPECIAL_SAVE_WARP_FLAG_3;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags |= UNK_SPECIAL_SAVE_WARP_FLAG_3;
 }
 
 void TrySetMapSaveWarpStatus(void)
@@ -89,5 +89,5 @@ void SetUnlockedPokedexFlags(void)
 
 void SetChampionSaveWarp(void)
 {
-    gSaveBlock2Ptr->specialSaveWarpFlags |= CHAMPION_SAVEWARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags |= CHAMPION_SAVEWARP;
 }

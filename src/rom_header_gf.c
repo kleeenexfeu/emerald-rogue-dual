@@ -66,8 +66,8 @@ struct GFRomHeader
     u8 unk16;
 #endif
     u8 unk17;
-    u32 saveBlock2Size;
-    u32 saveBlock1Size;
+    u32 saveBlockPlayerSize;
+    u32 saveBlockWorldSize;
     u32 partyCountOffset;
     u32 partyOffset;
     u32 warpFlagsOffset;
@@ -120,11 +120,11 @@ static const struct GFRomHeader sGFRomHeader = {
     //.monSpeciesNames = gSpeciesNames, // Handled in gSpeciesInfo
     .moveNames = gMoveNames,
     .decorations = NULL,
-    .flagsOffset = offsetof(struct SaveBlock1, flags),
-    .varsOffset = offsetof(struct SaveBlock1, vars),
-    .pokedexOffset = offsetof(struct SaveBlock2, pokedex),
-    .seen1Offset = offsetof(struct SaveBlock1, pokedexBitFlags1),
-    .seen2Offset = offsetof(struct SaveBlock1, pokedexBitFlags2),
+    .flagsOffset = offsetof(struct SaveBlockWorld, flags),
+    .varsOffset = offsetof(struct SaveBlockWorld, vars),
+    .pokedexOffset = offsetof(struct SaveBlockPlayer, pokedex),
+    .seen1Offset = offsetof(struct SaveBlockWorld, pokedexBitFlags1),
+    .seen2Offset = offsetof(struct SaveBlockWorld, pokedexBitFlags2),
     .pokedexVar = VAR_NATIONAL_DEX - VARS_START,
     .pokedexFlag = FLAG_RECEIVED_POKEDEX_FROM_BIRCH,
     .mysteryEventFlag = FLAG_SYS_MYSTERY_EVENT_ENABLE,
@@ -153,16 +153,16 @@ static const struct GFRomHeader sGFRomHeader = {
     .unk16 = 8,
 #endif
     .unk17 = 12,
-    .saveBlock2Size = sizeof(struct SaveBlock2),
-    .saveBlock1Size = sizeof(struct SaveBlock1),
-    .partyCountOffset = offsetof(struct SaveBlock1, playerPartyCount),
-    .partyOffset = offsetof(struct SaveBlock1, playerParty),
-    .warpFlagsOffset = offsetof(struct SaveBlock2, specialSaveWarpFlags),
-    .trainerIdOffset = offsetof(struct SaveBlock2, playerTrainerId),
-    .playerNameOffset = offsetof(struct SaveBlock2, playerName),
-    .playerGenderOffset = offsetof(struct SaveBlock2, playerGender),
-    .frontierStatusOffset = offsetof(struct SaveBlock2, frontier.challengeStatus),
-    .frontierStatusOffset2 = offsetof(struct SaveBlock2, frontier.challengeStatus),
+    .saveBlockPlayerSize = sizeof(struct SaveBlockPlayer),
+    .saveBlockWorldSize = sizeof(struct SaveBlockWorld),
+    .partyCountOffset = offsetof(struct SaveBlockWorld, playerPartyCount),
+    .partyOffset = offsetof(struct SaveBlockWorld, playerParty),
+    .warpFlagsOffset = offsetof(struct SaveBlockPlayer, specialSaveWarpFlags),
+    .trainerIdOffset = offsetof(struct SaveBlockPlayer, playerTrainerId),
+    .playerNameOffset = offsetof(struct SaveBlockPlayer, playerName),
+    .playerGenderOffset = offsetof(struct SaveBlockPlayer, playerGender),
+    .frontierStatusOffset = offsetof(struct SaveBlockPlayer, frontier.challengeStatus),
+    .frontierStatusOffset2 = offsetof(struct SaveBlockPlayer, frontier.challengeStatus),
     .externalEventFlagsOffset = 0,
     .externalEventDataOffset = 0,
     .unk18 = 0x00000000,
@@ -173,7 +173,7 @@ static const struct GFRomHeader sGFRomHeader = {
     .moves = gBattleMoves,
     .ballGfx = gBallSpriteSheets,
     .ballPalettes = gBallSpritePalettes,
-    .gcnLinkFlagsOffset = 0, //offsetof(struct SaveBlock2, gcnLinkFlags),
+    .gcnLinkFlagsOffset = 0, //offsetof(struct SaveBlockPlayer, gcnLinkFlags),
     .gameClearFlag = FLAG_SYS_GAME_CLEAR,
     .ribbonFlag = FLAG_SYS_RIBBON_GET,
     .bagCountItems = 0,//BAG_ITEMS_COUNT,
@@ -182,10 +182,10 @@ static const struct GFRomHeader sGFRomHeader = {
     .bagCountTMHMs = 0,//BAG_TMHM_COUNT,
     .bagCountBerries = 0,//BAG_BERRIES_COUNT,
     .pcItemsCount = PC_ITEMS_COUNT,
-    .pcItemsOffset = offsetof(struct SaveBlock1, pcItems),
-    .giftRibbonsOffset = offsetof(struct SaveBlock1, giftRibbons),
-    .enigmaBerryOffset = offsetof(struct SaveBlock1, enigmaBerry),
-    .enigmaBerrySize = sizeof(struct EnigmaBerry),
+    .pcItemsOffset = offsetof(struct SaveBlockWorld, pcItems),
+    .giftRibbonsOffset = offsetof(struct SaveBlockWorld, giftRibbons),
+    .enigmaBerryOffset = 0,
+    .enigmaBerrySize = 0,
     .moveDescriptions = NULL,
     .unk20 = 0x00000000, // 0xFFFFFFFF in FRLG
 };

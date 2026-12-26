@@ -1,14 +1,15 @@
 #include "global.h"
+#include "battle_scripts.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
 {
-    ASSUME(gBattleMoves[MOVE_CLANGING_SCALES].effect == EFFECT_ATTACKER_DEFENSE_DOWN_HIT);
+    ASSUME(gBattleMoves[MOVE_CLANGING_SCALES].effect == EFFECT_HIT);
+    ASSUME(gBattleMoves[MOVE_CLANGING_SCALES].argument2 == BattleScript_EffectClangingScales);
 }
 
 DOUBLE_BATTLE_TEST("Clanging Scales lowers defense by one stage if it hits both targets")
 {
-    KNOWN_FAILING; // Will be fixed by PR #3577 (move refactor)
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET)
         PLAYER(SPECIES_WOBBUFFET);

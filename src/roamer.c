@@ -78,8 +78,8 @@ void UpdateLocationHistoryForRoamer(void)
     sLocationHistory[1][MAP_GRP] = sLocationHistory[0][MAP_GRP];
     sLocationHistory[1][MAP_NUM] = sLocationHistory[0][MAP_NUM];
 
-    sLocationHistory[0][MAP_GRP] = gSaveBlock1Ptr->location.mapGroup;
-    sLocationHistory[0][MAP_NUM] = gSaveBlock1Ptr->location.mapNum;
+    sLocationHistory[0][MAP_GRP] = gSaveBlockWorldPtr->location.mapGroup;
+    sLocationHistory[0][MAP_NUM] = gSaveBlockWorldPtr->location.mapNum;
 }
 
 void RoamerMoveToOtherLocationSet(void)
@@ -101,7 +101,7 @@ void CreateRoamerMonInstance(void)
 
 bool8 TryStartRoamerEncounter(void)
 {
-    if (IsRoamerAt(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum) == TRUE && (Random() % 4) == 0)
+    if (IsRoamerAt(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum) == TRUE && (Random() % 4) == 0)
     {
         CreateRoamerMonInstance();
         return TRUE;

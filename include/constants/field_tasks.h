@@ -7,7 +7,7 @@
 #define STEP_CB_PACIFIDLOG_BRIDGE   3
 #define STEP_CB_SOOTOPOLIS_ICE      4
 #define STEP_CB_TRUCK               5
-#define STEP_CB_SECRET_BASE         6
+#define STEP_CB_ROGUE_HOME         6
 #define STEP_CB_CRACKED_FLOOR       7
 
 #endif // GUARD_CONSTANTS_FIELD_TASKS_H

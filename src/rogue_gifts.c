@@ -1,4 +1,6 @@
 #include "global.h"
+#include "constants/rgb.h"
+#include "battle.h"
 #include "innate.h"
 #include "constants/abilities.h"
 #include "constants/flags.h"
@@ -45,6 +47,8 @@ static u8 const sRarityToCustomTrainerIndex[] =
     [UNIQUE_RARITY_EPIC]        = CUSTOM_TRAINER_EPIC,
     [UNIQUE_RARITY_EXOTIC]      = CUSTOM_TRAINER_EXOTIC,
 };
+
+STATIC_ASSERT(UNIQUE_STAT_UNITS > 0 && UNIQUE_STAT_UNITS <= 7, UniqueStatFitsThreeBits);
 
 static u16 const sDynamicCustomMonAbilities[] = 
 {
@@ -305,56 +309,11 @@ static u16 const sDynamicCustomMonMoves[] =
 #endif
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sDynamicCustomMonAbilities) <= 63, SizeOfDynamicCustomMonAbilities);
-STATIC_ASSERT(ARRAY_COUNT(sDynamicCustomMonMoves) <= 127, SizeOfDynamicCustomMonMoves);
-
 #include "data/rogue/custom_mons.h"
 
-struct CompressedDynamicData
-{
-    u32 move1:8; // 255 indices
-    u32 move2:8; // 255 indices
-    u32 move3:7; // Existing indices are all below 128.
-    u32 isInnate:1; // bit 23, independent of both OT flags
-    u32 ability:6; // 63 indices
-    u32 reserved:2; // reserved for bitmask OTID_FLAG_CUSTOM_MON etc.
-};
-
-struct DynamicMonData
-{
-    u16 moves[MAX_MON_MOVES];
-    u16 movesCount;
-    u16 ability;
-};
-
-STATIC_ASSERT(sizeof(struct CompressedDynamicData) == sizeof(u32), SizeOfDynamicCustomMonData);
-
-static void UncompressDynamicMonData(u32 customMonId, struct DynamicMonData* outData)
-{
-    struct CompressedDynamicData* compressedData = (struct CompressedDynamicData*)&customMonId;
-
-    outData->ability = (compressedData->ability && compressedData->ability <= ARRAY_COUNT(sDynamicCustomMonAbilities)) ? sDynamicCustomMonAbilities[compressedData->ability - 1] : ABILITY_NONE;
-    outData->movesCount = 0;
-
-    if(compressedData->move1 != 0 && (compressedData->move1 - 1) < ARRAY_COUNT(sDynamicCustomMonMoves))
-        outData->moves[outData->movesCount++] = sDynamicCustomMonMoves[compressedData->move1 - 1];
-
-    if(compressedData->move2 != 0 && (compressedData->move2 - 1) < ARRAY_COUNT(sDynamicCustomMonMoves))
-        outData->moves[outData->movesCount++] = sDynamicCustomMonMoves[compressedData->move2 - 1];
-
-    if(compressedData->move3 != 0 && (compressedData->move3 - 1) < ARRAY_COUNT(sDynamicCustomMonMoves))
-        outData->moves[outData->movesCount++] = sDynamicCustomMonMoves[compressedData->move3 - 1];
-
-    //if(compressedData->move4 != 0 && (compressedData->move4 - 1) < ARRAY_COUNT(sDynamicCustomMonMoves))
-    //    outData->moves[outData->movesCount++] = sDynamicCustomMonMoves[compressedData->move4 - 1];
-};
-
-static u32 CompressedDynamicDataToCustomMonId(struct CompressedDynamicData* inData)
-{
-    u32 id;
-    id = *((u32*)inData);
-    return id;
-}
+// These tables are generation pools only. Never decode an existing gift through them.
+STATIC_ASSERT(MOVES_COUNT_ALL <= 1024, UniqueMoveIdWidth);
+STATIC_ASSERT(ABILITIES_COUNT <= 512, UniqueAbilityIdWidth);
 
 u32 RogueGift_GetCustomMonId(struct Pokemon* mon)
 {
@@ -420,9 +379,8 @@ u16 RogueGift_GetCustomMonMove(u32 id, u8 i)
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        struct DynamicMonData dynamicData;
-        UncompressDynamicMonData(id, &dynamicData);
-        return i < dynamicData.movesCount ? dynamicData.moves[i] : MOVE_NONE;
+        u16 move = i < 3 ? (id >> (10 * i)) & 1023u : MOVE_NONE;
+        return move < MOVES_COUNT ? move : MOVE_NONE;
     }
     else
     {
@@ -442,9 +400,10 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        struct DynamicMonData dynamicData;
-        UncompressDynamicMonData(id, &dynamicData);
-        return dynamicData.movesCount;
+        u8 count = 0;
+        while (count < 3 && RogueGift_GetCustomMonMove(id, count))
+            ++count;
+        return count;
     }
     else
     {
@@ -467,28 +426,23 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
     return 0;
 }
 
-// Kleen | Bit 23 tells the reader how to interpret the dynamic ability choice. Treating an
-// innate as an ordinary ability would replace the main slot on load.
-u16 RogueGift_GetCustomMonInnate(u32 id)
+u8 RogueGift_MoveType(u32 id, u8 slot)
 {
-    struct DynamicMonData data;
-    const u32 flags = OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON | (1u << 23);
-    if ((id & flags) != flags)
-        return ABILITY_NONE;
-    UncompressDynamicMonData(id, &data);
-    return ResolveInnateId(data.ability);
+    u16 move = RogueGift_GetCustomMonMove(id, slot);
+    if (move != MOVE_NONE && move < MOVES_COUNT)
+    {
+        u8 type = gBattleMoves[move].type;
+        if (type < NUMBER_OF_MON_TYPES && IS_STANDARD_TYPE(type))
+            return type;
+    }
+    return TYPE_NONE;
 }
 
+// OT-only ability lookups are for fixed gifts. Dynamic overrides live on the individual.
 u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 {
-    if (RogueGift_GetCustomMonInnate(id))
-        return 0;
-    if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
-    {
-        struct DynamicMonData dynamicData;
-        UncompressDynamicMonData(id, &dynamicData);
-        return i == 0 ? dynamicData.ability : ABILITY_NONE;
-    }
+    if (id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
+        return ABILITY_NONE;
     else
     {
         AGB_ASSERT(id < CUSTOM_MON_COUNT);
@@ -505,14 +459,8 @@ u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 
 u16 RogueGift_GetCustomMonAbilityCount(u32 id)
 {
-    if (RogueGift_GetCustomMonInnate(id))
+    if (id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
         return 0;
-    if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
-    {
-        struct DynamicMonData dynamicData;
-        UncompressDynamicMonData(id, &dynamicData);
-        return dynamicData.ability != ABILITY_NONE ? NUM_ABILITY_SLOTS : 0;
-    }
     else
     {
         struct CustomMonData const* monData = &sCustomPokemon[id];
@@ -556,18 +504,8 @@ u8 RogueGift_GetCustomMonRarity(u32 id)
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        u16 moveCount = RogueGift_GetCustomMonMoveCount(id);
-        u16 abilityCount = RogueGift_GetCustomMonAbilityCount(id);
-
-        if(abilityCount != 0 || RogueGift_GetCustomMonInnate(id) != ABILITY_NONE)
-        {
-            if(moveCount <= 1)
-                return UNIQUE_RARITY_RARE;
-            else
-                return UNIQUE_RARITY_EPIC;
-        }
-
-        return UNIQUE_RARITY_COMMON;
+        u16 count = RogueGift_GetCustomMonMoveCount(id);
+        return count >= 3 ? UNIQUE_RARITY_EPIC : count == 1 ? UNIQUE_RARITY_RARE : UNIQUE_RARITY_COMMON;
     }
     else
     {
@@ -617,6 +555,35 @@ u8 const* RogueGift_GetRarityName(u8 rarity)
 
 void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 level, u8 fixedIV)
 {
+    const struct UniqueTraits empty = {0};
+    RogueGift_CreateWithTraits(customMonId, empty, mon, species, level, fixedIV);
+}
+
+// Assign instead of incrementing so capture and Safari cannot stack the bonuses.
+static void ApplyUniqueTraits(struct Pokemon *mon, struct UniqueTraits traits)
+{
+    struct BoxPokemon *box = &mon->box;
+    u8 i;
+    box->traits = traits;
+    for (i = 0; i < 2; ++i)
+    {
+        u8 type = RogueGift_MoveType(box->otId, i);
+        if ((traits.types & (1u << i)) && type != TYPE_NONE)
+        {
+            u8 value = F_DYNAMIC_TYPE_SET | type;
+            SetMonData(mon, i ? MON_DATA_CUSTOM_TYPE2 : MON_DATA_CUSTOM_TYPE1, &value);
+        }
+    }
+    for (i = 0; i < 6; ++i)
+    {
+        u8 value = traits.stats & (1u << i) ? UNIQUE_STAT_UNITS : 0;
+        SetMonData(mon, MON_DATA_CUSTOM_HP + i, &value);
+    }
+    CalculateMonStats(mon);
+}
+
+void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, struct Pokemon* mon, u16 species, u8 level, u8 fixedIV)
+{
     struct CustomTrainerData const* trainerData = NULL;
     u32 temp = 0;
     u16 customMoveCount = RogueGift_GetCustomMonMoveCount(customMonId);
@@ -624,12 +591,13 @@ void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 l
     
     if(customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        u8 customTrainerId = sRarityToCustomTrainerIndex[RogueGift_GetCustomMonRarity(customMonId)];
+        u8 customTrainerId = sRarityToCustomTrainerIndex[traits.rarity];
         trainerData = &sCustomTrainers[customTrainerId];
 
         ZeroMonData(mon);
         CreateMon(mon, species, level, fixedIV, 0, 0, OT_ID_CUSTOM_MON, customMonId);
 
+        ApplyUniqueTraits(mon, traits);
         // Assign pokeball
         temp = ITEM_ROGUE_BALL;
         SetMonData(mon, MON_DATA_POKEBALL, &temp);
@@ -665,9 +633,6 @@ void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 l
     // Met location
     temp = METLOC_FATEFUL_ENCOUNTER;
     SetMonData(mon, MON_DATA_MET_LOCATION, &temp);
-
-    // Update OT name
-    SetMonData(mon, MON_DATA_OT_NAME, trainerData->name);
 
     // Update OT colour
     temp = trainerData->trainerColour;
@@ -707,69 +672,43 @@ void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 l
     }
 }
 
-static u32 SelectNextMoveIndex(struct CompressedDynamicData* compressedData, u16 species)
+// Only choose IDs that the innate resolver accepts without substitution.
+static u16 RollGiftAbility(u16 species, bool8 innate, u16 exclude)
 {
-    if(RogueMiscQuery_AnyActiveElements())
-    {
-        u32 i;
-        u16 moveId = RogueMiscQuery_SelectRandomElement(Random());
-        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, moveId);
-
-        for (i = 0; i < ARRAY_COUNT(sDynamicCustomMonMoves); i++)
-        {
-            if(sDynamicCustomMonMoves[i] == moveId)
-                return 1 + i;
-        }
-
-        // Should never get here
-        AGB_ASSERT(FALSE);
-        return 1;
-    }
-
-    // Can get here if we've ran out of move options, as everything else is already known
-    return 0;
-}
-
-// Kleen | A random starting point gives variety. Walking forward and wrapping around bounds
-// the search even when most choices conflict with the species or main ability.
-static u32 SelectNextAbilityIndex(struct CompressedDynamicData* compressedData, u16 species)
-{
-    u32 i, attempt;
     u32 start = Random() % ARRAY_COUNT(sDynamicCustomMonAbilities);
-    for (attempt = 0; attempt < ARRAY_COUNT(sDynamicCustomMonAbilities); ++attempt)
+    u32 n, slot;
+    for (n = 0; n < ARRAY_COUNT(sDynamicCustomMonAbilities); ++n)
     {
-        u32 idx = (start + attempt) % ARRAY_COUNT(sDynamicCustomMonAbilities);
-        u16 ability = sDynamicCustomMonAbilities[idx];
-        if (!ability || ability == GetSpeciesInnate(species))
+        u16 id = sDynamicCustomMonAbilities[(start + n) % ARRAY_COUNT(sDynamicCustomMonAbilities)];
+        if (!id || id >= ABILITIES_COUNT || id == exclude || id == GetSpeciesInnate(species))
             continue;
-        // Keep new random rolls in the curated pool. Forced or older
-        // encoded IDs get the fallback in RogueGift_GetCustomMonInnate.
-        if (compressedData->isInnate && ResolveInnateId(ability) != ability)
+        if (innate && ResolveInnateId(id) != id)
             continue;
-        for (i = 0; i < NUM_ABILITY_SLOTS; ++i)
-            if (GetAbilityBySpecies(species, i, 0) == ability)
+        for (slot = 0; slot < NUM_ABILITY_SLOTS; ++slot)
+            if (GetAbilityBySpecies(species, slot, 0) == id)
                 break;
-        if (i == NUM_ABILITY_SLOTS)
-            return 1 + idx;
+        if (slot == NUM_ABILITY_SLOTS)
+            return id;
     }
-
-    return 0;
+    return ABILITY_NONE;
 }
 
-// Kleen | Pack the choices into an ID that can travel with the mon. The reader needs to
-// distinguish an extra innate from a replacement ability.
-u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species)
+u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *traits)
 {
     u16 i;
-    u32 temp;
-    struct CompressedDynamicData compressedData = {0};
+    u8 moves = rarity == UNIQUE_RARITY_EPIC ? 3 : rarity == UNIQUE_RARITY_RARE ? 1 : 2;
+    u32 id = OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON;
+    u8 count, first;
+    *traits = (struct UniqueTraits){0};
+    traits->rarity = rarity;
 
     // Start query with moves which are valid
     RogueCustomQuery_Begin();
 
     for (i = 0; i < ARRAY_COUNT(sDynamicCustomMonMoves); i++)
     {
-        RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, sDynamicCustomMonMoves[i]);
+        if (sDynamicCustomMonMoves[i] && sDynamicCustomMonMoves[i] < MOVES_COUNT)
+            RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, sDynamicCustomMonMoves[i]);
     }
 
     for (i = 0; gRoguePokemonProfiles[species].levelUpMoves[i].move != MOVE_NONE; i++)
@@ -782,64 +721,42 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species)
         RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRoguePokemonProfiles[species].tutorMoves[i]);
     }
 
-    switch (rarity)
+    for (i = 0; i < moves && RogueMiscQuery_AnyActiveElements(); ++i)
     {
-    case UNIQUE_RARITY_COMMON:
-        compressedData.move1 = SelectNextMoveIndex(&compressedData, species);
-        compressedData.move2 = SelectNextMoveIndex(&compressedData, species);
-        break;
-
-    case UNIQUE_RARITY_RARE:
-        compressedData.move1 = SelectNextMoveIndex(&compressedData, species);
-        compressedData.isInnate = Random() & 1;
-        compressedData.ability = SelectNextAbilityIndex(&compressedData, species);
-        break;
-
-    case UNIQUE_RARITY_EPIC:
-        compressedData.move1 = SelectNextMoveIndex(&compressedData, species);
-        compressedData.move2 = SelectNextMoveIndex(&compressedData, species);
-        compressedData.move3 = SelectNextMoveIndex(&compressedData, species);
-        //compressedData.move4 = SelectNextMoveIndex(&compressedData, species);
-        compressedData.isInnate = Random() & 1;
-        compressedData.ability = SelectNextAbilityIndex(&compressedData, species);
-        break;
-
-    default:
-        AGB_ASSERT(FALSE);
-        break;
+        u16 move = RogueMiscQuery_SelectRandomElement(Random());
+        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, move);
+        id |= (u32)move << (10 * i);
     }
-
     RogueCustomQuery_End();
 
-    temp = CompressedDynamicDataToCustomMonId(&compressedData);
-    temp |= (OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON);
-
-#ifdef ROGUE_DEBUG
-    // Ensure data (un)compresses correctly
+    if (rarity == UNIQUE_RARITY_RARE || rarity == UNIQUE_RARITY_EPIC)
     {
-        struct DynamicMonData dynamicData = {0};
-        u16 ability = (compressedData.ability == 0) ? ABILITY_NONE : sDynamicCustomMonAbilities[compressedData.ability - 1];
-        u16 moves[MAX_MON_MOVES] = 
-        {
-            (compressedData.move1 == 0) ? MOVE_NONE : sDynamicCustomMonMoves[compressedData.move1 - 1],
-            (compressedData.move2 == 0) ? MOVE_NONE : sDynamicCustomMonMoves[compressedData.move2 - 1],
-            (compressedData.move3 == 0) ? MOVE_NONE : sDynamicCustomMonMoves[compressedData.move3 - 1],
-            MOVE_NONE
-            //(compressedData.move4 == 0) ? MOVE_NONE : sDynamicCustomMonMoves[compressedData.move4 - 1],
-        };
-
-        UncompressDynamicMonData(temp, &dynamicData);
-
-        AGB_ASSERT(moves[0] == dynamicData.moves[0]);
-        AGB_ASSERT(moves[1] == dynamicData.moves[1]);
-        AGB_ASSERT(moves[2] == dynamicData.moves[2]);
-        AGB_ASSERT(moves[3] == dynamicData.moves[3]);
-
-        AGB_ASSERT(ability == dynamicData.ability);
+        u8 choice = 1 + Random() % (rarity == UNIQUE_RARITY_EPIC ? 3 : 2);
+        if (choice & 1)
+            traits->ability = RollGiftAbility(species, FALSE, ABILITY_NONE);
+        if (choice & 2)
+            traits->innate = RollGiftAbility(species, TRUE, traits->ability);
+        traits->customInnate = traits->innate != ABILITY_NONE;
     }
 
-#endif
-    return temp;
+    // Roll each eligible type independently. An absent move cannot change its type.
+    for (i = 0; i < 2; ++i)
+    {
+        u8 type = RogueGift_MoveType(id, i);
+        if (type != TYPE_NONE && type != gSpeciesInfo[species].types[i] && (Random() & 1))
+            traits->types |= 1u << i;
+    }
+
+    // Uniform 0/1/2 boosts. Sample without replacement.
+    count = Random() % 3;
+    if (count)
+    {
+        first = Random() % 6;
+        traits->stats = 1u << first;
+        if (count == 2)
+            traits->stats |= 1u << ((first + 1 + Random() % 5) % 6);
+    }
+    return id;
 }
 
 static bool8 IsDynamicUniqueMonValid(struct UniqueMon* mon)
@@ -928,7 +845,7 @@ static bool8 IsCustomMonInUse(u32 customMonId)
 
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        if(IsDynamicUniqueMonValid(&gRogueSaveBlock->dynamicUniquePokemon[i]) && gRogueSaveBlock->dynamicUniquePokemon[i].customMonId == customMonId)
+        if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]) && gRogueProgressPtr->dynamicUniquePokemon[i].customMonId == customMonId)
             return TRUE;
     }
 
@@ -993,9 +910,9 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
         
         for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
-            if(IsDynamicUniqueMonValid(&gRogueSaveBlock->dynamicUniquePokemon[i]))
+            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
             {
-                RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRogueSaveBlock->dynamicUniquePokemon[i].species);
+                RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRogueProgressPtr->dynamicUniquePokemon[i].species);
             }
         }
 
@@ -1024,19 +941,19 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
     write = 0;
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        if(IsDynamicUniqueMonValid(&gRogueSaveBlock->dynamicUniquePokemon[i]))
+        if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
         {
             if(write != i)
             {
-                memcpy(&gRogueSaveBlock->dynamicUniquePokemon[write], &gRogueSaveBlock->dynamicUniquePokemon[i], sizeof(struct UniqueMon));
-                memset(&gRogueSaveBlock->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
+                memcpy(&gRogueProgressPtr->dynamicUniquePokemon[write], &gRogueProgressPtr->dynamicUniquePokemon[i], sizeof(struct UniqueMon));
+                memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
             }
 
             write++;
         }
         else
         {
-            memset(&gRogueSaveBlock->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
+            memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
         }
     }
 
@@ -1047,11 +964,11 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
         if(!IsSlotUnlocked(i))
             continue;
 
-        if(!IsDynamicUniqueMonValid(&gRogueSaveBlock->dynamicUniquePokemon[i]))
+        if(!IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
         {
             u8 rarity = RandomRarity();
 
-            gRogueSaveBlock->dynamicUniquePokemon[i].countDown = 60 + 30 * i; // Time remaining is based on the slot
+            gRogueProgressPtr->dynamicUniquePokemon[i].countDown = 60 + 30 * i; // Time remaining is based on the slot
 
             if(rarity == UNIQUE_RARITY_EXOTIC)
             {
@@ -1062,8 +979,8 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
                     struct CustomMonData const* monData = &sCustomPokemon[customMonId];
                     AGB_ASSERT(customMonId < CUSTOM_MON_COUNT);
 
-                    gRogueSaveBlock->dynamicUniquePokemon[i].species = Rogue_GetEggSpecies(monData->species);
-                    gRogueSaveBlock->dynamicUniquePokemon[i].customMonId = customMonId;
+                    gRogueProgressPtr->dynamicUniquePokemon[i].species = Rogue_GetEggSpecies(monData->species);
+                    gRogueProgressPtr->dynamicUniquePokemon[i].customMonId = customMonId;
                     continue;
                 }
 
@@ -1071,8 +988,8 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
                 rarity = UNIQUE_RARITY_EPIC;
             }
 
-            gRogueSaveBlock->dynamicUniquePokemon[i].species = newSpecies[i];
-            gRogueSaveBlock->dynamicUniquePokemon[i].customMonId = RogueGift_CreateDynamicMonId(rarity, newSpecies[i]);
+            gRogueProgressPtr->dynamicUniquePokemon[i].species = newSpecies[i];
+            gRogueProgressPtr->dynamicUniquePokemon[i].customMonId = RogueGift_CreateDynamicMonId(rarity, newSpecies[i], &gRogueProgressPtr->dynamicUniquePokemon[i].traits);
         }
     }
 
@@ -1080,13 +997,13 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
 
 void RogueGift_ClearDynamicCustomMons()
 {
-    memset(&gRogueSaveBlock->dynamicUniquePokemon[0], 0, sizeof(struct UniqueMon) * DYNAMIC_UNIQUE_MON_COUNT);
+    memset(&gRogueProgressPtr->dynamicUniquePokemon[0], 0, sizeof(struct UniqueMon) * DYNAMIC_UNIQUE_MON_COUNT);
 }
 
 struct UniqueMon* RogueGift_GetDynamicUniqueMon(u8 slot)
 {
     AGB_ASSERT(slot < DYNAMIC_UNIQUE_MON_COUNT);
-    return &gRogueSaveBlock->dynamicUniquePokemon[slot];
+    return &gRogueProgressPtr->dynamicUniquePokemon[slot];
 }
 
 // Kleen | Stop at zero. Decrementing an unsigned zero would wrap to a large number and
@@ -1097,20 +1014,21 @@ void RogueGift_CountDownDynamicCustomMons()
 
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        if(gRogueSaveBlock->dynamicUniquePokemon[i].countDown != 0)
-            --gRogueSaveBlock->dynamicUniquePokemon[i].countDown;
+        if(gRogueProgressPtr->dynamicUniquePokemon[i].countDown != 0)
+            --gRogueProgressPtr->dynamicUniquePokemon[i].countDown;
     }
 }
 
-void RogueGift_RemoveDynamicCustomMon(u32 customMonId)
+void RogueGift_RemoveDynamicCustomMon(u32 customMonId, u16 species)
 {
     u8 i;
 
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        if(gRogueSaveBlock->dynamicUniquePokemon[i].customMonId == customMonId)
+        if(gRogueProgressPtr->dynamicUniquePokemon[i].customMonId == customMonId
+            && gRogueProgressPtr->dynamicUniquePokemon[i].species == Rogue_GetEggSpecies(species))
         {
-            memset(&gRogueSaveBlock->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
+            memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
         }
     }
 }
@@ -1122,12 +1040,12 @@ bool8 RogueGift_IsDynamicMonSlotEnabled(u8 slot)
     if(!IsSlotUnlocked(slot))
         return FALSE;
 
-    return IsDynamicUniqueMonValid(&gRogueSaveBlock->dynamicUniquePokemon[slot]);
+    return IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[slot]);
 }
 
 // Kleen | Look up the family used by the tracker. Encounter weighting and creation both
 // need to agree on which active unique entry matches this species.
-u32 RogueGift_TryFindEnabledDynamicCustomMonForSpecies(u16 species)
+struct UniqueMon *RogueGift_FindUnique(u16 species)
 {
     u8 i;
 
@@ -1137,10 +1055,250 @@ u32 RogueGift_TryFindEnabledDynamicCustomMonForSpecies(u16 species)
     {
         if(RogueGift_IsDynamicMonSlotEnabled(i))
         {
-            if(gRogueSaveBlock->dynamicUniquePokemon[i].species == species)
-                return gRogueSaveBlock->dynamicUniquePokemon[i].customMonId;
+            if(gRogueProgressPtr->dynamicUniquePokemon[i].species == species)
+                return &gRogueProgressPtr->dynamicUniquePokemon[i];
         }
     }
 
-    return 0;
+    return NULL;
 }
+
+u32 RogueGift_TryFindEnabledDynamicCustomMonForSpecies(u16 species)
+{
+    struct UniqueMon *entry = RogueGift_FindUnique(species);
+    return entry ? entry->customMonId : 0;
+}
+
+// Type tints adapted from Pokabbie's expansion-dev rogue_colour_utils.c
+// and rogue_gifts.c. Use the actual encoded type choices; both can coexist.
+struct HSV { u8 h, s, v; };
+#define UNIQUE_CHANNEL(x) ((x) * 255 / 31)
+static const u16 sUniqueTypeColors[NUMBER_OF_MON_TYPES] =
+{
+    [TYPE_NORMAL] = RGB2GBA(255, 236, 206),
+    [TYPE_FIGHTING] = RGB2GBA(179, 39, 27),
+    [TYPE_FLYING] = RGB2GBA(154, 217, 232),
+    [TYPE_POISON] = RGB2GBA(254, 20, 255),
+    [TYPE_GROUND] = RGB2GBA(142, 102, 59),
+    [TYPE_ROCK] = RGB2GBA(202, 162, 86),
+    [TYPE_BUG] = RGB2GBA(188, 202, 121),
+    [TYPE_GHOST] = RGB_WHITE, //RGB2GBA(106, 46, 142),
+    [TYPE_STEEL] = RGB2GBA(142, 142, 142),
+    [TYPE_MYSTERY] = RGB_WHITE,
+    [TYPE_FIRE] = RGB2GBA(255, 170, 71),
+    [TYPE_WATER] = RGB2GBA(37, 178, 255),
+    [TYPE_GRASS] = RGB2GBA(33, 255, 32),
+    [TYPE_ELECTRIC] = RGB2GBA(255, 227, 20),
+    [TYPE_PSYCHIC] = RGB2GBA(254, 80, 255),
+    [TYPE_ICE] = RGB2GBA(163, 255, 253),
+    [TYPE_DRAGON] = RGB2GBA(43, 40, 255),
+    [TYPE_DARK] = RGB2GBA(91, 91, 91),
+#ifdef ROGUE_EXPANSION
+    [TYPE_FAIRY] = RGB2GBA(255, 192, 234),
+    [TYPE_STELLAR] = RGB(10, 18, 27),
+#endif
+};
+static u16 HSVToRGB(struct HSV hsv)
+{
+    u8 r, g, b;
+    u8 region, remainder, p, q, t;
+    
+    if (hsv.s == 0)
+    {
+        r = hsv.v;
+        g = hsv.v;
+        b = hsv.v;
+        return RGB2GBA(r, g, b);
+    }
+    
+    region = hsv.h / 43;
+    remainder = (hsv.h - (region * 43)) * 6; 
+    
+    p = (hsv.v * (255 - hsv.s)) >> 8;
+    q = (hsv.v * (255 - ((hsv.s * remainder) >> 8))) >> 8;
+    t = (hsv.v * (255 - ((hsv.s * (255 - remainder)) >> 8))) >> 8;
+    
+    switch (region)
+    {
+        case 0:
+            r = hsv.v; g = t; b = p;
+            break;
+        case 1:
+            r = q; g = hsv.v; b = p;
+            break;
+        case 2:
+            r = p; g = hsv.v; b = t;
+            break;
+        case 3:
+            r = p; g = q; b = hsv.v;
+            break;
+        case 4:
+            r = t; g = p; b = hsv.v;
+            break;
+        default:
+            r = hsv.v; g = p; b = q;
+            break;
+    }
+    
+    return RGB2GBA(r, g, b);
+}
+
+static struct HSV RGBtoHSV(u16 rgb)
+{
+    struct HSV hsv;
+    u8 r, g, b, rgbMin, rgbMax;
+
+    r = UNIQUE_CHANNEL(GET_R(rgb));
+    g = UNIQUE_CHANNEL(GET_G(rgb));
+    b = UNIQUE_CHANNEL(GET_B(rgb));
+
+    rgbMin = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    rgbMax = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    
+    hsv.v = rgbMax;
+    if (hsv.v == 0)
+    {
+        hsv.h = 0;
+        hsv.s = 0;
+        return hsv;
+    }
+
+    hsv.s = 255 * (s32)(rgbMax - rgbMin) / hsv.v;
+    if (hsv.s == 0)
+    {
+        hsv.h = 0;
+        return hsv;
+    }
+
+    if (rgbMax == r)
+        hsv.h = 0 + 43 * (g - b) / (rgbMax - rgbMin);
+    else if (rgbMax == g)
+        hsv.h = 85 + 43 * (b - r) / (rgbMax - rgbMin);
+    else
+        hsv.h = 171 + 43 * (r - g) / (rgbMax - rgbMin);
+
+    return hsv;
+}
+
+static u16 UniqueHueShift(u16 chosenColour, u16 layerWhitePoint, u16 inputColour)
+{
+    struct HSV inputHSV = RGBtoHSV(inputColour);
+    struct HSV chosenHSV = RGBtoHSV(chosenColour);
+    struct HSV whitePointHSV = RGBtoHSV(layerWhitePoint);
+    s32 s = inputHSV.s;
+    s32 sDelta = (s32)chosenHSV.s - (s32)whitePointHSV.s;
+    s32 v = inputHSV.v;
+    s32 vDelta = (s32)chosenHSV.v - (s32)whitePointHSV.v;
+    
+    inputHSV.h -= whitePointHSV.h;
+    inputHSV.h += chosenHSV.h;
+
+    s += sDelta;
+    inputHSV.s = min(255, max(0, s));
+    v += vDelta;
+    inputHSV.v = min(255, max(0, v));
+
+    return HSVToRGB(inputHSV);
+}
+
+
+static u8 UniqueHueDistance(u8 a, u8 b)
+{
+    u8 dist = a >= b ? a - b : b - a;
+    return dist > 128 ? 256 - dist : dist;
+}
+
+static u8 ShinyTintType(u8 type)
+{
+    if (type != TYPE_NONE)
+    {
+        do { type = (type + 5) % NUMBER_OF_MON_TYPES; }
+        while (!IS_STANDARD_TYPE(type));
+    }
+    return type;
+}
+
+bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
+{
+    struct HSV colors[16];
+    u8 layers[16] = {0};
+    u8 type[2] = {TYPE_NONE, TYPE_NONE};
+    u8 point[2] = {0, 0};
+    u8 near = 0, far = 0, anchor = 0, i, count = 0;
+    u16 dist = 0;
+    s32 total = 0;
+    u8 average;
+    if (!(id & OTID_FLAG_DYNAMIC_CUSTOM_MON) || !(flags & 3))
+        return FALSE;
+    for (i = 0; i < 2; i++)
+        if (flags & (1 << i))
+            type[i] = RogueGift_MoveType(id, i);
+    if (type[0] == TYPE_NONE && type[1] == TYPE_NONE)
+        return FALSE;
+    // Ignore transparency and near-black outlines. Pure gray is a fallback
+    // for otherwise completely achromatic Pokemon.
+    for (i = 1; i < 16; i++)
+    {
+        colors[i] = RGBtoHSV(pal[i]);
+        if (colors[i].s && colors[i].v > 20)
+        {
+            if (!count) anchor = colors[i].h;
+            total += (s8)(colors[i].h - anchor);
+            count++;
+            layers[i] = 1;
+        }
+    }
+    if (!count)
+    {
+        for (i = 1; i < 16; i++)
+            if (colors[i].v > 20)
+                layers[i] = 1;
+        average = 0;
+    }
+    else
+        average = anchor + total / count;
+    // Nearest and furthest hue to the palette average, then two hue layers.
+    for (i = 1; i < 16; i++)
+    {
+        if (!layers[i]) continue;
+        if (!near || UniqueHueDistance(colors[i].h, average) < UniqueHueDistance(colors[near].h, average))
+            near = i;
+        if (!far || UniqueHueDistance(colors[i].h, average) > dist)
+        {
+            far = i;
+            dist = UniqueHueDistance(colors[i].h, average);
+        }
+    }
+    if (!near) return FALSE;
+    for (i = 1; i < 16; i++)
+    {
+        u8 layer;
+        if (!layers[i]) continue;
+        layer = UniqueHueDistance(colors[i].h, colors[far].h) < UniqueHueDistance(colors[i].h, colors[near].h);
+        layers[i] = layer + 1;
+        if (!point[layer] || colors[i].v > colors[point[layer]].v)
+            point[layer] = i;
+    }
+    // A one-hue species still recolors for a secondary-only type change.
+    if (!point[1] && type[0] == TYPE_NONE)
+        type[0] = type[1];
+    if (shiny)
+    {
+        type[0] = ShinyTintType(type[0]);
+        type[1] = ShinyTintType(type[1]);
+    }
+    // Calculate both white points before modifying any colors.
+    {
+        u16 whitePoint[2] = {pal[point[0]], pal[point[1]]};
+        for (i = 1; i < 16; i++)
+        {
+            u8 layer;
+            if (!layers[i]) continue;
+            layer = layers[i] - 1;
+            if (type[layer] != TYPE_NONE)
+                pal[i] = UniqueHueShift(sUniqueTypeColors[type[layer]], whitePoint[layer], pal[i]);
+        }
+    }
+    return TRUE;
+}
+#undef UNIQUE_CHANNEL

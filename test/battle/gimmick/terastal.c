@@ -1,5 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
+#include "battle_terastal.h"
+#include "battle_util.h"
 
 // Base Power and STAB Checks
 
@@ -476,25 +478,28 @@ SINGLE_BATTLE_TEST("(TERA) Revelation Dance uses a Terastallized Pokemon's Tera 
 //    }
 //}
 
-SINGLE_BATTLE_TEST("(TERA) Transform does not copy the target's Tera Type, and if the user is Terastallized it keeps its own Tera Type")
+SINGLE_BATTLE_TEST("(TERA) Transform copies base types but preserves Ditto's own Tera type")
 {
-    KNOWN_FAILING; // Transform seems to be bugged in tests.
+    bool32 tera;
+    PARAMETRIZE { tera = FALSE; }
+    PARAMETRIZE { tera = TRUE; }
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE, MOVE_TACKLE, MOVE_EARTHQUAKE); TeraType(TYPE_GHOST); }
-        OPPONENT(SPECIES_DITTO) { TeraType(TYPE_FLYING); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(90); TeraType(TYPE_GHOST); }
+        OPPONENT(SPECIES_DITTO) { Speed(50); TeraType(TYPE_FLYING); }
     } WHEN {
-        TURN { MOVE(player, MOVE_CELEBRATE, tera: TRUE); MOVE(opponent, MOVE_TRANSFORM); }
+        TURN { MOVE(player, MOVE_CELEBRATE, tera: TRUE); MOVE(opponent, MOVE_TRANSFORM, tera: tera); }
         TURN { MOVE(player, MOVE_EARTHQUAKE); }
-        // TURN { MOVE(player, MOVE_TACKLE); MOVE(opponent, MOVE_TACKLE, target: player, tera: TRUE); }
     } SCENE {
-        // turn 2
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TRANSFORM, opponent);
         MESSAGE("Wobbuffet used Earthquake!");
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_EARTHQUAKE, player);
-        HP_BAR(opponent);
-        // turn 3
-        MESSAGE("Wobbuffet used Tackle!");
-        MESSAGE("It doesn't affect Ditto…");
-        NOT { HP_BAR(opponent); }
+        if (tera)
+            NOT HP_BAR(opponent);
+        else
+            HP_BAR(opponent);
+    } THEN {
+        EXPECT(opponent->status2 & STATUS2_TRANSFORMED);
+        EXPECT_EQ(GetBattlerTeraType(B_POSITION_OPPONENT_LEFT), TYPE_FLYING);
+        EXPECT_EQ(GetBattlerType(B_POSITION_OPPONENT_LEFT, 0, FALSE), tera ? TYPE_FLYING : TYPE_PSYCHIC);
     }
 }
 

@@ -1414,21 +1414,42 @@ void SwapHpBarsWithHpText(void)
 // Mega Evolution Trigger icon functions.
 void ChangeMegaTriggerSprite(u8 spriteId, u8 animId)
 {
-    StartSpriteAnim(&gSprites[spriteId], animId);
+    if (spriteId < MAX_SPRITES)
+        StartSpriteAnim(&gSprites[spriteId], animId);
 }
 
-#define SINGLES_MEGA_TRIGGER_POS_X_OPTIMAL (30)
-#define SINGLES_MEGA_TRIGGER_POS_X_PRIORITY (31)
 #define SINGLES_MEGA_TRIGGER_POS_X_SLIDE (15)
 #define SINGLES_MEGA_TRIGGER_POS_Y_DIFF (-11)
 
-#define DOUBLES_MEGA_TRIGGER_POS_X_OPTIMAL (30)
-#define DOUBLES_MEGA_TRIGGER_POS_X_PRIORITY (31)
 #define DOUBLES_MEGA_TRIGGER_POS_X_SLIDE (15)
 #define DOUBLES_MEGA_TRIGGER_POS_Y_DIFF (-4)
 
 #define tBattler    data[0]
 #define tHide       data[1]
+
+// The same button can be reused by the other battler before it finishes
+// sliding out. Track bounded progress relative to the current healthbox.
+// Returning TRUE tells the owner to release the sprite and its graphics.
+bool32 UpdateBattleTriggerSlide(struct Sprite *sprite, bool32 zMove)
+{
+    s16 travel = zMove ? 14 : 15;
+    s16 progress = sprite->data[2];
+    const struct Sprite *box;
+    if ((u16)sprite->tBattler >= MAX_BATTLERS_COUNT || gHealthboxSpriteIds[sprite->tBattler] >= MAX_SPRITES)
+        return TRUE;
+    box = &gSprites[gHealthboxSpriteIds[sprite->tBattler]];
+    if (sprite->tHide)
+        progress = max(0, progress - 1);
+    else
+        progress = min(travel, progress + 1);
+    sprite->data[2] = progress;
+    sprite->x = box->x - 15 - progress;
+    sprite->x2 = box->x2;
+    sprite->y = box->y + ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) ? 4 : (zMove ? 10 : 11));
+    sprite->y2 = box->y2;
+    sprite->oam.priority = progress == travel ? 1 : 2;
+    return sprite->tHide && progress == 0;
+}
 
 void CreateMegaTriggerSprite(u8 battlerId, u8 palId)
 {
@@ -1446,6 +1467,11 @@ void CreateMegaTriggerSprite(u8 battlerId, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battlerId]].x - SINGLES_MEGA_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battlerId]].y - SINGLES_MEGA_TRIGGER_POS_Y_DIFF, 0);
     }
+    if (gBattleStruct->mega.triggerSpriteId >= MAX_SPRITES)
+    {
+        DestroyMegaTriggerSprite();
+        return;
+    }
     gSprites[gBattleStruct->mega.triggerSpriteId].tBattler = battlerId;
     gSprites[gBattleStruct->mega.triggerSpriteId].tHide = FALSE;
 
@@ -1454,52 +1480,8 @@ void CreateMegaTriggerSprite(u8 battlerId, u8 palId)
 
 static void SpriteCb_MegaTrigger(struct Sprite *sprite)
 {
-    s32 xSlide, xPriority, xOptimal;
-    s32 yDiff;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
-    {
-        xSlide = DOUBLES_MEGA_TRIGGER_POS_X_SLIDE;
-        xPriority = DOUBLES_MEGA_TRIGGER_POS_X_PRIORITY;
-        xOptimal = DOUBLES_MEGA_TRIGGER_POS_X_OPTIMAL;
-        yDiff = DOUBLES_MEGA_TRIGGER_POS_Y_DIFF;
-    }
-    else
-    {
-        xSlide = SINGLES_MEGA_TRIGGER_POS_X_SLIDE;
-        xPriority = SINGLES_MEGA_TRIGGER_POS_X_PRIORITY;
-        xOptimal = SINGLES_MEGA_TRIGGER_POS_X_OPTIMAL;
-        yDiff = SINGLES_MEGA_TRIGGER_POS_Y_DIFF;
-    }
-
-    if (sprite->tHide)
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            sprite->x++;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-        if (sprite->x == gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            DestroyMegaTriggerSprite();
-    }
-    else
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xOptimal)
-            sprite->x--;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-    }
+    if (UpdateBattleTriggerSlide(sprite, FALSE))
+        DestroyMegaTriggerSprite();
 }
 
 bool32 IsMegaTriggerSpriteActive(void)
@@ -1533,7 +1515,7 @@ void DestroyMegaTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_MEGA_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_MEGA_TRIGGER_TILE);
-    if (gBattleStruct->mega.triggerSpriteId != 0xFF)
+    if (gBattleStruct->mega.triggerSpriteId < MAX_SPRITES)
         DestroySprite(&gSprites[gBattleStruct->mega.triggerSpriteId]);
     gBattleStruct->mega.triggerSpriteId = 0xFF;
 }
@@ -1544,16 +1526,13 @@ void DestroyMegaTriggerSprite(void)
 // Ultra Burst Trigger icon functions.
 void ChangeBurstTriggerSprite(u8 spriteId, u8 animId)
 {
-    StartSpriteAnim(&gSprites[spriteId], animId);
+    if (spriteId < MAX_SPRITES)
+        StartSpriteAnim(&gSprites[spriteId], animId);
 }
 
-#define SINGLES_BURST_TRIGGER_POS_X_OPTIMAL (30)
-#define SINGLES_BURST_TRIGGER_POS_X_PRIORITY (31)
 #define SINGLES_BURST_TRIGGER_POS_X_SLIDE (15)
 #define SINGLES_BURST_TRIGGER_POS_Y_DIFF (-11)
 
-#define DOUBLES_BURST_TRIGGER_POS_X_OPTIMAL (30)
-#define DOUBLES_BURST_TRIGGER_POS_X_PRIORITY (31)
 #define DOUBLES_BURST_TRIGGER_POS_X_SLIDE (15)
 #define DOUBLES_BURST_TRIGGER_POS_Y_DIFF (-4)
 
@@ -1576,6 +1555,11 @@ void CreateBurstTriggerSprite(u8 battlerId, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battlerId]].x - SINGLES_BURST_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battlerId]].y - SINGLES_BURST_TRIGGER_POS_Y_DIFF, 0);
     }
+    if (gBattleStruct->burst.triggerSpriteId >= MAX_SPRITES)
+    {
+        DestroyBurstTriggerSprite();
+        return;
+    }
     gSprites[gBattleStruct->burst.triggerSpriteId].tBattler = battlerId;
     gSprites[gBattleStruct->burst.triggerSpriteId].tHide = FALSE;
 
@@ -1584,52 +1568,8 @@ void CreateBurstTriggerSprite(u8 battlerId, u8 palId)
 
 static void SpriteCb_BurstTrigger(struct Sprite *sprite)
 {
-    s32 xSlide, xPriority, xOptimal;
-    s32 yDiff;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
-    {
-        xSlide = DOUBLES_BURST_TRIGGER_POS_X_SLIDE;
-        xPriority = DOUBLES_BURST_TRIGGER_POS_X_PRIORITY;
-        xOptimal = DOUBLES_BURST_TRIGGER_POS_X_OPTIMAL;
-        yDiff = DOUBLES_BURST_TRIGGER_POS_Y_DIFF;
-    }
-    else
-    {
-        xSlide = SINGLES_BURST_TRIGGER_POS_X_SLIDE;
-        xPriority = SINGLES_BURST_TRIGGER_POS_X_PRIORITY;
-        xOptimal = SINGLES_BURST_TRIGGER_POS_X_OPTIMAL;
-        yDiff = SINGLES_BURST_TRIGGER_POS_Y_DIFF;
-    }
-
-    if (sprite->tHide)
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            sprite->x++;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-        if (sprite->x == gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xSlide)
-            DestroyBurstTriggerSprite();
-    }
-    else
-    {
-        if (sprite->x != gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xOptimal)
-            sprite->x--;
-
-        if (sprite->x >= gSprites[gHealthboxSpriteIds[sprite->tBattler]].x - xPriority)
-            sprite->oam.priority = 2;
-        else
-            sprite->oam.priority = 1;
-
-        sprite->y = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y - yDiff;
-        sprite->y2 = gSprites[gHealthboxSpriteIds[sprite->tBattler]].y2 - yDiff;
-    }
+    if (UpdateBattleTriggerSlide(sprite, FALSE))
+        DestroyBurstTriggerSprite();
 }
 
 bool32 IsBurstTriggerSpriteActive(void)
@@ -1654,7 +1594,7 @@ void DestroyBurstTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_BURST_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_BURST_TRIGGER_TILE);
-    if (gBattleStruct->burst.triggerSpriteId != 0xFF)
+    if (gBattleStruct->burst.triggerSpriteId < MAX_SPRITES)
         DestroySprite(&gSprites[gBattleStruct->burst.triggerSpriteId]);
     gBattleStruct->burst.triggerSpriteId = 0xFF;
 }

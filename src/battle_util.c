@@ -34,7 +34,6 @@
 #include "malloc.h"
 #include "berry.h"
 #include "pokedex.h"
-#include "mail.h"
 #include "field_weather.h"
 #include "constants/abilities.h"
 #include "constants/battle_anim.h"
@@ -74,29 +73,6 @@ extern const u8 *const gBattlescriptsForRunningByItem[];
 extern const u8 *const gBattlescriptsForUsingItem[];
 extern const u8 *const gBattlescriptsForSafariActions[];
 
-static const u8 sPkblToEscapeFactor[][3] = {
-    {
-        [B_MSG_MON_CURIOUS]    = 0,
-        [B_MSG_MON_ENTHRALLED] = 0,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 3,
-        [B_MSG_MON_ENTHRALLED] = 5,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 2,
-        [B_MSG_MON_ENTHRALLED] = 3,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 1,
-        [B_MSG_MON_ENTHRALLED] = 2,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 1,
-        [B_MSG_MON_ENTHRALLED] = 1,
-        [B_MSG_MON_IGNORED]    = 0
-    }
-};
 static const u8 sGoNearCounterToCatchFactor[] = {4, 3, 2, 1};
 static const u8 sGoNearCounterToEscapeFactor[] = {4, 4, 4, 4};
 
@@ -519,6 +495,27 @@ void HandleAction_Switch(void)
     TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_SWITCH);
 }
 
+// Check the recipient, not just the trainer's current lead. An Embargo on
+// one partner must not prevent healing the other partner or a benched mon.
+bool32 IsTrainerItemBlocked(u32 user, u32 usage, u32 partySlot)
+{
+    u32 recipient = user;
+    if (usage == EFFECT_ITEM_THROW_BALL || usage == EFFECT_ITEM_ESCAPE)
+        return FALSE;
+    if (usage == EFFECT_ITEM_RESTORE_HP || usage == EFFECT_ITEM_CURE_STATUS
+        || usage == EFFECT_ITEM_HEAL_AND_CURE_STATUS || usage == EFFECT_ITEM_RESTORE_PP
+        || usage == EFFECT_ITEM_REVIVE)
+    {
+        for (recipient = 0; recipient < gBattlersCount; recipient++)
+            if (GetBattlerSide(recipient) == GetBattlerSide(user)
+                && gBattlerPartyIndexes[recipient] == partySlot && IsBattlerAlive(recipient))
+                break;
+        if (recipient == gBattlersCount)
+            return FALSE;
+    }
+    return (gStatuses3[recipient] & STATUS3_EMBARGO) != 0;
+}
+
 void HandleAction_UseItem(void)
 {
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
@@ -527,7 +524,12 @@ void HandleAction_UseItem(void)
     ClearVariousBattlerFlags(gBattlerAttacker);
 
     gLastUsedItem = gBattleResources->bufferB[gBattlerAttacker][1] | (gBattleResources->bufferB[gBattlerAttacker][2] << 8);
-    gBattlescriptCurrInstr = gBattlescriptsForUsingItem[ItemId_GetBattleUsage(gLastUsedItem) - 1];
+    u32 usage = ItemId_GetBattleUsage(gLastUsedItem);
+    // Recheck at execution time for NPCs and queued commands that skip the bag UI.
+    if (!usage || IsTrainerItemBlocked(gBattlerAttacker, usage, gBattleStruct->itemPartyIndex[gBattlerAttacker]))
+        gBattlescriptCurrInstr = BattleScript_ItemEnd;
+    else
+        gBattlescriptCurrInstr = gBattlescriptsForUsingItem[usage - 1];
     gCurrentActionFuncId = B_ACTION_EXEC_SCRIPT;
 }
 
@@ -538,10 +540,7 @@ bool32 TryRunFromBattle(u32 battler)
     u8 pyramidMultiplier;
     u8 speedVar;
 
-    if (gBattleMons[battler].item == ITEM_ENIGMA_BERRY_E_READER)
-        holdEffect = gEnigmaBerries[battler].holdEffect;
-    else
-        holdEffect = ItemId_GetHoldEffect(gBattleMons[battler].item);
+    holdEffect = ItemId_GetHoldEffect(gBattleMons[battler].item);
 
     gPotentialItemEffectBattler = battler;
 
@@ -650,7 +649,7 @@ void HandleAction_Run(void)
         }
 
         gBattleOutcome |= B_OUTCOME_LINK_BATTLE_RAN;
-        gSaveBlock2Ptr->frontier.disableRecordBattle = TRUE;
+        gSaveBlockPlayerPtr->frontier.disableRecordBattle = TRUE;
     }
     else
     {
@@ -713,35 +712,6 @@ void HandleAction_ThrowBall(void)
     gCurrentActionFuncId = B_ACTION_EXEC_SCRIPT;
 }
 
-void HandleAction_ThrowPokeblock(void)
-{
-    gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
-    gBattle_BG0_X = 0;
-    gBattle_BG0_Y = 0;
-    gBattleCommunication[MULTISTRING_CHOOSER] = gBattleResources->bufferB[gBattlerAttacker][1] - 1;
-    gLastUsedItem = gBattleResources->bufferB[gBattlerAttacker][2];
-
-    if (gBattleResults.pokeblockThrows < 255)
-        gBattleResults.pokeblockThrows++;
-    if (gBattleStruct->safariPkblThrowCounter < 3)
-        gBattleStruct->safariPkblThrowCounter++;
-    if (gBattleStruct->safariEscapeFactor > 1)
-    {
-        // BUG: safariEscapeFactor can become 0 below. This causes the pokeblock throw glitch.
-        #ifdef BUGFIX
-        if (gBattleStruct->safariEscapeFactor <= sPkblToEscapeFactor[gBattleStruct->safariPkblThrowCounter][gBattleCommunication[MULTISTRING_CHOOSER]])
-        #else
-        if (gBattleStruct->safariEscapeFactor < sPkblToEscapeFactor[gBattleStruct->safariPkblThrowCounter][gBattleCommunication[MULTISTRING_CHOOSER]])
-        #endif
-            gBattleStruct->safariEscapeFactor = 1;
-        else
-            gBattleStruct->safariEscapeFactor -= sPkblToEscapeFactor[gBattleStruct->safariPkblThrowCounter][gBattleCommunication[MULTISTRING_CHOOSER]];
-    }
-
-    gBattlescriptCurrInstr = gBattlescriptsForSafariActions[2];
-    gCurrentActionFuncId = B_ACTION_EXEC_SCRIPT;
-}
-
 void HandleAction_GoNear(void)
 {
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
@@ -785,7 +755,7 @@ void HandleAction_WallyBallThrow(void)
 
     PREPARE_MON_NICK_BUFFER(gBattleTextBuff1, gBattlerAttacker, gBattlerPartyIndexes[gBattlerAttacker])
 
-    gBattlescriptCurrInstr = gBattlescriptsForSafariActions[3];
+    gBattlescriptCurrInstr = gBattlescriptsForSafariActions[2];
     gCurrentActionFuncId = B_ACTION_EXEC_SCRIPT;
     gActionsByTurnOrder[1] = B_ACTION_FINISHED;
 }
@@ -1880,8 +1850,7 @@ u32 GetBattlerAffectionHearts(u32 battler)
           || (gBattleTypeFlags & (BATTLE_TYPE_EREADER_TRAINER
                                 | BATTLE_TYPE_FRONTIER
                                 | BATTLE_TYPE_LINK
-                                | BATTLE_TYPE_RECORDED_LINK
-                                | BATTLE_TYPE_SECRET_BASE)))
+                                | BATTLE_TYPE_RECORDED_LINK)))
         return AFFECTION_NO_HEARTS;
 
     return GetMonAffectionHearts(&party[gBattlerPartyIndexes[battler]]);
@@ -3680,8 +3649,9 @@ u8 AtkCanceller_UnableToUseMove(u32 moveType)
                     {
                         gBattleCommunication[MULTISTRING_CHOOSER] = TRUE;
                         gBattlerTarget = gBattlerAttacker;
-                        gBattleMoveDamage = CalculateMoveDamage(MOVE_NONE, gBattlerAttacker, gBattlerAttacker, TYPE_MYSTERY, 40, FALSE, FALSE, TRUE);
+                        // Screen modifiers inspect this flag inside CalculateMoveDamage.
                         gProtectStructs[gBattlerAttacker].confusionSelfDmg = TRUE;
+                        gBattleMoveDamage = CalculateMoveDamage(MOVE_NONE, gBattlerAttacker, gBattlerAttacker, TYPE_MYSTERY, 40, FALSE, FALSE, TRUE);
                         gHitMarker |= HITMARKER_UNABLE_TO_USE_MOVE;
                     }
                     else
@@ -3893,8 +3863,9 @@ u8 AtkCanceller_UnableToUseMove(u32 moveType)
                 else
                 {
                     gMultiHitCounter = gBattleMoves[gCurrentMove].strikeCount;
-                    PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 3, 0)
                 }
+                // Loaded Dice changes the count, but uses the same hit message.
+                PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 3, 0)
             }
             else if (B_BEAT_UP >= GEN_5 && gBattleMoves[gCurrentMove].effect == EFFECT_BEAT_UP)
             {
@@ -4375,6 +4346,42 @@ u32 RunInnateEffect(u32 caseID, u32 battler)
     return RunOneTrait(caseID, battler, 0, 0, 0, TRUE);
 }
 
+// Only items used by another active Pokemon this turn can be picked up.
+// Taking the item consumes that party member's Recycle/Harvest record. Do
+// not overwrite the recipient's own record, which may be an older berry.
+static bool32 TryPickupUsedItem(u32 battler)
+{
+    u32 i, newest = 0;
+    u16 *source = NULL;
+
+    if (gBattleMons[battler].item != ITEM_NONE || gBattleStruct->changedItems[battler] != ITEM_NONE)
+        return FALSE;
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        u32 side = GetBattlerSide(i);
+        u32 slot = gBattlerPartyIndexes[i];
+        u32 order;
+        if (i == battler || !IsBattlerAlive(i) || slot >= PARTY_SIZE)
+            continue;
+        order = gBattleStruct->pickupOrder[slot][side];
+        if (order > newest && GetUsedHeldItem(i) != ITEM_NONE)
+        {
+            newest = order;
+            source = &gBattleStruct->usedHeldItems[slot][side];
+        }
+    }
+    if (source == NULL)
+        return FALSE;
+
+    gLastUsedItem = *source;
+    *source = ITEM_NONE;
+    gBattleMons[battler].item = gLastUsedItem;
+    BtlController_EmitSetMonData(battler, BUFFER_A, REQUEST_HELDITEM_BATTLE, 0, sizeof(gLastUsedItem), &gLastUsedItem);
+    MarkBattlerForControllerExec(battler);
+    BattleScriptPushCursorAndCallback(BattleScript_PickupActivates);
+    return TRUE;
+}
+
 // Kleen | Give the main ability the first chance to handle the event. Only the cases listed
 // below can fall through to a second pass. Starting two battle scripts at once could
 // overwrite the first one's message or target.
@@ -4405,6 +4412,9 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
 
 // Kleen | The last argument decides which trait this pass is processing. Keep the chosen ID
 // with the effect so a popup can name the innate even when the main ability is different.
+static u32 RawInnate(u32 battler);
+static u32 PrimaryBeforeMoveBypass(u32 battler);
+
 static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 moveArg, bool32 innate)
 {
     u32 effect = 0;
@@ -5151,8 +5161,11 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
 
             switch (gLastUsedAbility)
             {
+            case ABILITY_PICKUP:
+                effect = TryPickupUsedItem(battler);
+                break;
             case ABILITY_HARVEST:
-                if ((IsBattlerWeatherAffected(battler, B_WEATHER_SUN) || Random() % 2 == 0)
+                if ((IsBattlerWeatherAffected(battler, B_WEATHER_SUN) || RandomUniform(RNG_HARVEST, 0, 1) == 0)
                  && gBattleMons[battler].item == ITEM_NONE
                  && gBattleStruct->changedItems[battler] == ITEM_NONE   // Will not inherit an item
                  && ItemId_GetPocket(GetUsedHeldItem(battler)) == POCKET_BERRIES)
@@ -5309,8 +5322,9 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             case ABILITY_CUD_CHEW:
                 if (ItemId_GetPocket(GetUsedHeldItem(battler)) == POCKET_BERRIES && gDisableStructs[battler].cudChew == TRUE)
                 {
-                    gLastUsedItem = gBattleStruct->usedHeldItems[battler][GetBattlerSide(battler)];
-                    gBattleStruct->usedHeldItems[battler][GetBattlerSide(battler)] = ITEM_NONE;
+                    // A battler position is not a party slot after a switch.
+                    gLastUsedItem = GetUsedHeldItem(battler);
+                    gBattleStruct->usedHeldItems[gBattlerPartyIndexes[battler]][GetBattlerSide(battler)] = ITEM_NONE;
                     BattleScriptPushCursorAndCallback(BattleScript_CudChewActivates);
                     effect++;
                 }
@@ -5837,7 +5851,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
              && !BattlerHasTrait(gBattlerAttacker, ABILITY_OVERCOAT)
              && GetBattlerHoldEffect(gBattlerAttacker, TRUE) != HOLD_EFFECT_SAFETY_GOGGLES)
             {
-                i = Random() % 3;
+                i = RandomUniform(RNG_EFFECT_SPORE, 0, 2);
                 if (i == 0)
                     goto POISON_POINT;
                 if (i == 1)
@@ -6227,8 +6241,11 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             return 0;
         for (battler = 0; battler < gBattlersCount; battler++)
         {
-            FOR_EACH_TRAIT(battler, GetBattlerAbility(battler))
+            // Mold Breaker can apply the condition, but its bypass ends
+            // before the cure check. Keep persistent suppression in force.
+            for (u32 slot = 0; slot < 2; slot++)
             {
+                u32 traitId = slot ? RawInnate(battler) : PrimaryBeforeMoveBypass(battler);
                 switch (traitId)
                 {
                 case ABILITY_IMMUNITY:
@@ -6465,10 +6482,8 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
         case ABILITY_FORECAST:
         case ABILITY_FORECAST_PRIORITY:
         case ABILITY_FLOWER_GIFT:
-            if (IsBattlerWeatherAffected(battler, gBattleWeather)
-                 && (gBattleWeather != B_WEATHER_NONE)
-                 && (WEATHER_HAS_EFFECT) // Air Lock active
-                 && TryBattleFormChange(battler, FORM_CHANGE_BATTLE_WEATHER))
+            // The form selector must also run when weather ends or is suppressed.
+            if (TryBattleFormChange(battler, FORM_CHANGE_BATTLE_WEATHER))
             {
                 BattleScriptPushCursorAndCallback(BattleScript_BattlerFormChangeWithStringEnd3);
                 effect++;
@@ -6611,6 +6626,11 @@ bool32 IsMyceliumMightOnField(void)
 
 // Kleen | Trinity Core shares the ability bypass of Teravolt and Turboblaze. Its weather
 // and terrain effects are handled separately in MoveUsesSun and GetMoveTerrain.
+bool32 IsMoldBreakerAffected(u32 ability)
+{
+    return ability < ABILITIES_COUNT && sAbilitiesAffectedByMoldBreaker[ability];
+}
+
 bool32 IsMoldBreakerTypeAbility(u32 ability)
 {
     return (ability == ABILITY_MOLD_BREAKER || ability == ABILITY_TERAVOLT
@@ -6635,7 +6655,7 @@ static bool32 BypassesTrait(u32 battler, u32 ability)
 {
     if (battler == gBattlerAttacker || ability >= ABILITIES_COUNT
         || gCurrentTurnActionNumber >= gBattlersCount || gBattlerAttacker >= gBattlersCount
-        || !sAbilitiesAffectedByMoldBreaker[ability]
+        || !IsMoldBreakerAffected(ability)
         || gBattlerByTurnOrder[gCurrentTurnActionNumber] != gBattlerAttacker
         || gActionsByTurnOrder[gCurrentTurnActionNumber] != B_ACTION_USE_MOVE)
         return FALSE;
@@ -6674,7 +6694,7 @@ bool32 BattlerHasTrait(u32 battler, u32 ability)
 
 // Kleen | Foreseen Path returns before the suppression checks. Moving it below Gas or the
 // attack bypass check would allow those effects to disable it.
-u32 GetBattlerAbility(u32 battler)
+static u32 PrimaryBeforeMoveBypass(u32 battler)
 {
     // Intrinsic even under Gas, Mycelium Might and ability-ignoring moves.
     if (gBattleMons[battler].ability == ABILITY_FORESEEN_PATH)
@@ -6689,10 +6709,13 @@ u32 GetBattlerAbility(u32 battler)
     if (IsMyceliumMightOnField())
         return ABILITY_NONE;
 
-    if (BypassesTrait(battler, gBattleMons[battler].ability))
-        return ABILITY_NONE;
-
     return gBattleMons[battler].ability;
+}
+
+u32 GetBattlerAbility(u32 battler)
+{
+    u32 ability = PrimaryBeforeMoveBypass(battler);
+    return BypassesTrait(battler, ability) ? ABILITY_NONE : ability;
 }
 
 // Kleen | A team effect can come from the partner. Look on the requested side so an
@@ -8178,11 +8201,19 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
             break;
         }
         break;
+    case ITEMEFFECT_WHITE_HERB:
     case ITEMEFFECT_MOVE_END:
         for (battler = 0; battler < gBattlersCount; battler++)
         {
             gLastUsedItem = gBattleMons[battler].item;
-            effect = ItemEffectMoveEnd(battler, GetBattlerHoldEffect(battler, TRUE));
+            // Berries still run between hits. White Herb belongs to the final
+            // holder after all hits, ability reactions, and item transfers.
+            battlerHoldEffect = GetBattlerHoldEffect(battler, TRUE);
+            if ((battlerHoldEffect == HOLD_EFFECT_RESTORE_STATS) != (caseID == ITEMEFFECT_WHITE_HERB))
+                continue;
+            if (caseID == ITEMEFFECT_WHITE_HERB && !IsBattlerAlive(battler))
+                continue;
+            effect = ItemEffectMoveEnd(battler, battlerHoldEffect);
             if (effect)
             {
                 gPotentialItemEffectBattler = gBattleScripting.battler = battler;
@@ -8599,26 +8630,17 @@ u32 GetBattlerHoldEffect(u32 battler, bool32 checkNegating)
 
     gPotentialItemEffectBattler = battler;
 
-    if (gBattleMons[battler].item == ITEM_ENIGMA_BERRY_E_READER)
-        return gEnigmaBerries[battler].holdEffect;
-    else
-        return ItemId_GetHoldEffect(gBattleMons[battler].item);
+    return ItemId_GetHoldEffect(gBattleMons[battler].item);
 }
 
 static u32 GetBattlerItemHoldEffectParam(u32 battler, u32 item)
 {
-    if (item == ITEM_ENIGMA_BERRY_E_READER)
-        return gEnigmaBerries[battler].holdEffectParam;
-    else
-        return ItemId_GetHoldEffectParam(item);
+    return ItemId_GetHoldEffectParam(item);
 }
 
 u32 GetBattlerHoldEffectParam(u32 battler)
 {
-    if (gBattleMons[battler].item == ITEM_ENIGMA_BERRY_E_READER)
-        return gEnigmaBerries[battler].holdEffectParam;
-    else
-        return ItemId_GetHoldEffectParam(gBattleMons[battler].item);
+    return ItemId_GetHoldEffectParam(gBattleMons[battler].item);
 }
 
 bool32 IsMoveMakingContact(u32 move, u32 battlerAtk)
@@ -10888,10 +10910,7 @@ bool32 CanMegaEvolve(u32 battler)
 
     itemId = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
-    if (itemId == ITEM_ENIGMA_BERRY_E_READER)
-        holdEffect = gEnigmaBerries[battler].holdEffect;
-    else
-        holdEffect = ItemId_GetHoldEffect(itemId);
+    holdEffect = ItemId_GetHoldEffect(itemId);
 
     // Check if there is an entry in the evolution table for regular Mega Evolution.
     if (GetBattleFormChangeTargetSpecies(battler, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM) != SPECIES_NONE)
@@ -10953,10 +10972,7 @@ bool32 CanUltraBurst(u32 battler)
     // Check if there is an entry in the evolution table for Ultra Burst.
     if (GetBattleFormChangeTargetSpecies(battler, FORM_CHANGE_BATTLE_ULTRA_BURST) != SPECIES_NONE)
     {
-        if (itemId == ITEM_ENIGMA_BERRY_E_READER)
-            holdEffect = gEnigmaBerries[battler].holdEffect;
-        else
-            holdEffect = ItemId_GetHoldEffect(itemId);
+        holdEffect = ItemId_GetHoldEffect(itemId);
 
         // Can Ultra Burst via Z Crystal.
         if (holdEffect == HOLD_EFFECT_Z_CRYSTAL)
@@ -11080,26 +11096,20 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, u16 method)
                     }
                     break;
                 case FORM_CHANGE_BATTLE_WEATHER:
-                    // Check if there is a required ability and if the battler's ability does not match it
-                    // or is suppressed. If so, revert to the no weather form.
-                    if (formChange.param2
-                        && (IS_FORECAST_ABILITY(GetBattlerAbility(battler)) ? ABILITY_FORECAST : GetBattlerAbility(battler)) != formChange.param2
-                        && formChange.param1 == B_WEATHER_NONE)
-                    {
+                {
+                    bool32 enabled = !formChange.param2 || BattlerHasTrait(battler, formChange.param2)
+                        || (formChange.param2 == ABILITY_FORECAST && BattlerHasTrait(battler, ABILITY_FORECAST_PRIORITY));
+                    u32 weather = enabled && IsBattlerWeatherAffected(battler, gBattleWeather)
+                        ? gBattleWeather : B_WEATHER_NONE;
+                    // Suppression removes the stat bonus immediately. Keep the
+                    // Sunshine sprite until Dynamax ends and forms are checked again.
+                    if (!enabled && gBattleMons[battler].species == SPECIES_CHERRIM_SUNSHINE && IsDynamaxed(battler))
+                        break;
+                    if ((weather & formChange.param1)
+                        || (weather == B_WEATHER_NONE && formChange.param1 == B_WEATHER_NONE))
                         targetSpecies = formChange.targetSpecies;
-                    }
-                    // We need to revert the weather form if the field is under Air Lock, too.
-                    else if (!WEATHER_HAS_EFFECT && formChange.param1 == B_WEATHER_NONE)
-                    {
-                        targetSpecies = formChange.targetSpecies;
-                    }
-                    // Otherwise, just check for a match between the weather and the form change table.
-                    else if (gBattleWeather & formChange.param1
-                        || (gBattleWeather == B_WEATHER_NONE && formChange.param1 == B_WEATHER_NONE))
-                    {
-                        targetSpecies = formChange.targetSpecies;
-                    }
                     break;
+                }
                 case FORM_CHANGE_BATTLE_TURN_END:
                     if (formChange.param1 == GetBattlerAbility(battler))
                         targetSpecies = formChange.targetSpecies;
@@ -11222,9 +11232,7 @@ bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId)
 
 
     // Mail can be stolen now
-    if (itemId == ITEM_ENIGMA_BERRY_E_READER)
-        return FALSE;
-    else if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+    if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
           && ((itemId == ITEM_LEGEND_PLATE && GET_BASE_SPECIES_ID(species) == SPECIES_ARCEUS)
            || (itemId == ITEM_LEGEND_MEMORY && GET_BASE_SPECIES_ID(species) == SPECIES_SILVALLY)))
         return FALSE;
@@ -11320,8 +11328,6 @@ bool32 ShouldGetStatBadgeBoost(u16 badgeFlag, u32 battler)
         if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_FRONTIER))
             return FALSE;
         else if (GetBattlerSide(battler) != B_SIDE_PLAYER)
-            return FALSE;
-        else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER && gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
             return FALSE;
         else if (FlagGet(badgeFlag))
             return TRUE;
@@ -11580,7 +11586,6 @@ bool32 CanStealItem(u32 battlerStealing, u32 battlerItem, u16 item)
               | BATTLE_TYPE_FRONTIER
               | BATTLE_TYPE_LINK
               | BATTLE_TYPE_RECORDED_LINK
-              | BATTLE_TYPE_SECRET_BASE
               | (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE ? BATTLE_TYPE_TRAINER : 0)
               )))
     {
@@ -11590,8 +11595,7 @@ bool32 CanStealItem(u32 battlerStealing, u32 battlerItem, u16 item)
           (BATTLE_TYPE_EREADER_TRAINER
            | BATTLE_TYPE_FRONTIER
            | BATTLE_TYPE_LINK
-           | BATTLE_TYPE_RECORDED_LINK
-           | BATTLE_TYPE_SECRET_BASE))
+           | BATTLE_TYPE_RECORDED_LINK))
         && (gWishFutureKnock.knockedOffMons[stealerSide] & gBitTable[gBattlerPartyIndexes[battlerStealing]]))
     {
         return FALSE;

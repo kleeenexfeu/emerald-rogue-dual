@@ -159,9 +159,9 @@ const struct RogueAssistantHeader gRogueAssistantHeader =
     .netCurrentStateOffset = offsetof(struct RogueNetMultiplayer, netCurrentState),
     .netPlayerCount = NET_PLAYER_CAPACITY,
 
-    .saveBlock1Ptr = &gSaveBlock1Ptr,
-    .saveBlock2Ptr = &gSaveBlock2Ptr,
-    .rogueBlockPtr = &gRogueSaveBlock,
+    .saveBlockWorldPtr = &gSaveBlockWorldPtr,
+    .saveBlockPlayerPtr = &gSaveBlockPlayerPtr,
+    .rogueProgressPtr = &gRogueProgressPtr,
 
     // Assistant Data
     .assistantState = &gRogueAssistantState,
@@ -305,16 +305,16 @@ void RogueBox_OpenConnection()
     {
         u32 i;
         sRogueAssistantBoxData = AllocZeroed(sizeof(struct RogueBoxGlobalData));
-        sRogueAssistantBoxData->destBoxMons = &gPokemonStoragePtr->boxes[0][0];
-        sRogueAssistantBoxData->trainerId = GetTrainerId(gSaveBlock2Ptr->playerTrainerId);
+        sRogueAssistantBoxData->destBoxMons = &gSaveBlockPcPtr->boxes[0][0];
+        sRogueAssistantBoxData->trainerId = GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId);
 
         memset(sRogueAssistantBoxData->boxRemoteIndexOrder, 255, sizeof(sRogueAssistantBoxData->boxRemoteIndexOrder));
 
         for(i = 0; i < ASSISTANT_HOME_LOCAL_BOXES; ++i)
         {
-            StringCopyN(sRogueAssistantBoxData->boxData[i].name, gPokemonStoragePtr->boxNames[i], BOX_NAME_LENGTH);
+            StringCopyN(sRogueAssistantBoxData->boxData[i].name, GetBoxNamePtr(i), BOX_NAME_LENGTH);
             sRogueAssistantBoxData->boxData[i].monCount = CountMonsInBox(i);
-            sRogueAssistantBoxData->boxData[i].wallpaper = gPokemonStoragePtr->boxWallpapers[i];
+            sRogueAssistantBoxData->boxData[i].wallpaper = GetBoxWallpaper(i);
 
             sRogueAssistantBoxData->boxRemoteIndexOrder[i] = i;
         }
@@ -331,8 +331,8 @@ void RogueBox_CloseConnection()
 
         for(i = 0; i < ASSISTANT_HOME_LOCAL_BOXES; ++i)
         {
-            StringCopyN(gPokemonStoragePtr->boxNames[i], RogueBox_GetName(i), BOX_NAME_LENGTH);
-            gPokemonStoragePtr->boxWallpapers[i] = sRogueAssistantBoxData->boxData[i].wallpaper;
+            StringCopyN(GetBoxNamePtr(i), RogueBox_GetName(i), BOX_NAME_LENGTH);
+            SetBoxWallpaper(i, sRogueAssistantBoxData->boxData[i].wallpaper);
         }
 
         Free(sRogueAssistantBoxData);

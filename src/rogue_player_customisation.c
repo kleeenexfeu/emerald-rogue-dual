@@ -1344,7 +1344,10 @@ static const struct KnownColour sKnownColours_Clothes[] =
     },
 };
 
-STATIC_ASSERT(PLAYER_OUTFIT_STYLE_COUNT < ARRAY_COUNT(gSaveBlock2Ptr->playerStyles), playerStyleCount);
+_Static_assert(PLAYER_OUTFIT_STYLE_COUNT <= ARRAY_COUNT(gSaveBlockPlayerPtr->playerStyles),
+               "Add a u16 save slot for each new outfit colour layer.");
+_Static_assert(offsetof(struct SaveBlockPlayer, playerStyles) % 2 == 0,
+               "Outfit colours require even addresses on the GBA.");
 
 static const struct PlayerOutfit* GetCurrentOutfit()
 {
@@ -1424,10 +1427,10 @@ static void RandomiseOutfitStyle(u8 styleId)
 
 void RoguePlayer_SetNewGameOutfit()
 {
-    memset(gSaveBlock2Ptr->playerStyles, 0, sizeof(gSaveBlock2Ptr->playerStyles));
+    memset(gSaveBlockPlayerPtr->playerStyles, 0, sizeof(gSaveBlockPlayerPtr->playerStyles));
 
     // Reset outfit unlocks
-    gSaveBlock2Ptr->playerOutfitUnlockFlags = 0;
+    gSaveBlockPlayerPtr->playerOutfitUnlockFlags = 0;
 
     // Default to blue and white with random appearance
     RoguePlayer_RandomiseOutfit(TRUE);
@@ -1459,12 +1462,12 @@ void RoguePlayer_RandomiseOutfit(bool8 includeOutfitId)
 
 void RoguePlayer_SetOutfitId(u16 outfit)
 {
-    gSaveBlock2Ptr->playerGender = outfit;
+    gSaveBlockPlayerPtr->playerGender = outfit;
 }
 
 u16 RoguePlayer_GetOutfitId()
 {
-    return gSaveBlock2Ptr->playerGender;
+    return gSaveBlockPlayerPtr->playerGender;
 }
 
 u32 RoguePlayer_GetOutfitTrainerFlags()
@@ -1480,7 +1483,7 @@ static bool32 CheckOutfitUnlockIsActive(u32 unlockId)
     if(unlockId != OUTFIT_UNLOCK_NONE)
     {
         u32 bitMask = (1 << (unlockId - 1));
-        return (gSaveBlock2Ptr->playerOutfitUnlockFlags & bitMask) != 0;
+        return (gSaveBlockPlayerPtr->playerOutfitUnlockFlags & bitMask) != 0;
     }
 
     // Default to enabled
@@ -1505,7 +1508,7 @@ void RoguePlayer_EnsureUnlockedOutfitId(u16 outfit)
     if(unlockId != OUTFIT_UNLOCK_NONE && unlockId != OUTFIT_UNLOCK_PLACEHOLDER)
     {
         u32 bitMask = (1 << (unlockId - OUTFIT_UNLOCK_PLACEHOLDER));
-        gSaveBlock2Ptr->playerOutfitUnlockFlags |= bitMask;
+        gSaveBlockPlayerPtr->playerOutfitUnlockFlags |= bitMask;
     }
 }
 
@@ -1517,7 +1520,7 @@ void RoguePlayer_ActivateOutfitUnlock(u16 unlockId)
     if(unlockId > OUTFIT_UNLOCK_PLACEHOLDER && unlockId < OUTFIT_UNLOCK_COUNT)
     {
         u32 bitMask = (1 << (unlockId - OUTFIT_UNLOCK_PLACEHOLDER));
-        gSaveBlock2Ptr->playerOutfitUnlockFlags |= bitMask;
+        gSaveBlockPlayerPtr->playerOutfitUnlockFlags |= bitMask;
     }
 }
 
@@ -1537,7 +1540,7 @@ bool8 RoguePlayer_HandleEasterEggOutfitUnlocks()
                 // Check species matches
                 (species == sOutfitUnlocks[unlockId].params.easterEgg.eggSpecies || sOutfitUnlocks[unlockId].params.easterEgg.eggSpecies == SPECIES_NONE) &&
                 // Check player name matches
-                StringCompareCaseInsensitiveN(gSaveBlock2Ptr->playerName, sOutfitUnlocks[unlockId].params.easterEgg.name, PLAYER_NAME_LENGTH) == 0
+                StringCompareCaseInsensitiveN(gSaveBlockPlayerPtr->playerName, sOutfitUnlocks[unlockId].params.easterEgg.name, PLAYER_NAME_LENGTH) == 0
             )
             {
                 RoguePlayer_ActivateOutfitUnlock(unlockId);
@@ -1565,31 +1568,19 @@ static s8 UNUSED ClampRange(s8 value, s8 minVal, s8 maxVal)
     return min(maxVal, max(minVal, value));
 }
 
-static u16* GetOutfitStylePtr(u8 styleId)
-{
-    // Each ID gets 2 bytes
-    return (u16*)&gSaveBlock2Ptr->playerStyles[styleId * 2];
-}
-
-
+// Keep the full RGB555 value, including any palette mode bit. A cast from
+// an odd byte offset to u16* used to damage the title setting and lose colour.
 void RoguePlayer_SetOutfitStyle(u8 styleId, u16 value)
 {
-    u16* ptr = GetOutfitStylePtr(styleId);
-
-    // Wrap on ranges
-    //switch(styleId)
-    //{
-    //    case PLAYER_OUTFIT_STYLE_APPEARANCE:
-    //        value = WrapRange(value, 0, ARRAY_COUNT(sKnownColours_Appearance) - 1);
-    //        break;
-    //}
-
-    *ptr = value;
+    if (styleId < PLAYER_OUTFIT_STYLE_COUNT)
+        gSaveBlockPlayerPtr->playerStyles[styleId] = value;
 }
 
 u16 RoguePlayer_GetOutfitStyle(u8 styleId)
 {
-    return *GetOutfitStylePtr(styleId);
+    if (styleId >= PLAYER_OUTFIT_STYLE_COUNT)
+        return 0;
+    return gSaveBlockPlayerPtr->playerStyles[styleId];
 }
 
 bool8 RoguePlayer_SupportsOutfitStyle(u8 styleId)
@@ -1719,7 +1710,7 @@ const u16* RogueNetPlayer_GetOverworldPalette()
 
 u8 RoguePlayer_GetTextVariantId()
 {
-    return gSaveBlock2Ptr->playerTrainerId[0];
+    return gSaveBlockPlayerPtr->playerTrainerId[0];
 }
 
 u8 RoguePlayer_GetBagGfxVariant()

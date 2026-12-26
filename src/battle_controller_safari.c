@@ -14,7 +14,6 @@
 #include "palette.h"
 #include "party_menu.h"
 #include "pokeball.h"
-#include "pokeblock.h"
 #include "pokemon.h"
 #include "reshow_battle_screen.h"
 #include "sound.h"
@@ -48,7 +47,6 @@ static void SafariHandleEndLinkBattle(u32 battler);
 
 static void SafariBufferRunCommand(u32 battler);
 static void SafariBufferExecCompleted(u32 battler);
-static void CompleteWhenChosePokeblock(u32 battler);
 
 static void (*const sSafariBufferCommands[CONTROLLER_CMDS_COUNT])(u32 battler) =
 {
@@ -270,25 +268,6 @@ static void SafariSetBattleEndCallbacks(u32 battler)
     }
 }
 
-static void UNUSED SafariOpenPokeblockCase(u32 battler)
-{
-    if (!gPaletteFade.active)
-    {
-        gBattlerControllerFuncs[battler] = CompleteWhenChosePokeblock;
-        FreeAllWindowBuffers();
-        OpenPokeblockCaseInBattle();
-    }
-}
-
-static void CompleteWhenChosePokeblock(u32 battler)
-{
-    if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
-    {
-        BtlController_EmitOneReturnValue(battler, BUFFER_B, gSpecialVar_ItemId);
-        SafariBufferExecCompleted(battler);
-    }
-}
-
 static void SafariBufferExecCompleted(u32 battler)
 {
     gBattlerControllerFuncs[battler] = SafariBufferRunCommand;
@@ -326,7 +305,7 @@ static void SafariHandleBallThrowAnim(u32 battler)
 
 static void SafariHandlePrintString(u32 battler)
 {
-    BtlController_HandlePrintString(battler, FALSE, FALSE);
+    BtlController_HandlePrintString(battler, FALSE);
 }
 
 static void SafariHandlePrintSelectionString(u32 battler)
@@ -389,7 +368,6 @@ static void OpenBagAndChooseItem(u32 battler)
 static void SafariHandleChooseItem(u32 battler)
 {
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
-    //gBattlerControllerFuncs[battler] = SafariOpenPokeblockCase;
     gBattlerControllerFuncs[battler] = OpenBagAndChooseItem;
 
 
@@ -474,7 +452,7 @@ static void SafariHandleIntroTrainerBallThrow(u32 battler)
 
 static void SafariHandleBattleAnimation(u32 battler)
 {
-    BtlController_HandleBattleAnimation(battler, TRUE, FALSE);
+    BtlController_HandleBattleAnimation(battler, TRUE);
 }
 
 static void SafariHandleEndLinkBattle(u32 battler)

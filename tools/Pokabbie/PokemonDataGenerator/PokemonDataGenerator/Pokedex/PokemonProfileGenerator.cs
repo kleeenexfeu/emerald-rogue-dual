@@ -1043,7 +1043,11 @@ namespace PokemonDataGenerator.Pokedex
 				}
 			}
 
-			ExportProfiles(profiles, redirectedSpecies, Path.Combine(GameDataHelpers.RootDirectory, "src\\data\\rogue_pokemon_profiles.h"));
+			// Stage a fresh export without overwriting hand-edited generation files.
+			// Run tools/split_rogue_profiles.py on this output before merging.
+			string exportDir = Path.Combine(GameDataHelpers.RootDirectory, "build");
+			Directory.CreateDirectory(exportDir);
+			ExportProfiles(profiles, redirectedSpecies, Path.Combine(exportDir, "rogue_pokemon_profiles.generated.h"));
 		}
 
 		private static PokemonProfile GatherProfileFor(string speciesName)

@@ -118,17 +118,16 @@ SINGLE_BATTLE_TEST("Protosynthesis ability pop up activates only once during the
 
 SINGLE_BATTLE_TEST("Protosynthesis activates on switch-in")
 {
-    KNOWN_FAILING; // Fails because of wrong species
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
-        PLAYER(SPECIES_BELLSPROUT) { Ability(ABILITY_PROTOSYNTHESIS); }
-        OPPONENT(SPECIES_NINETALES) { Ability(ABILITY_DROUGHT); };
+        PLAYER(SPECIES_GREAT_TUSK) { Ability(ABILITY_PROTOSYNTHESIS); }
+        OPPONENT(SPECIES_NINETALES) { Ability(ABILITY_DROUGHT); }
     } WHEN {
         TURN { SWITCH(player, 1); }
     } SCENE {
         ABILITY_POPUP(opponent, ABILITY_DROUGHT);
         ABILITY_POPUP(player, ABILITY_PROTOSYNTHESIS);
-        MESSAGE("The harsh sunlight activated Bellsprout's Protosynthesis!");
-        MESSAGE("Bellsprout's Attack was heightened!");
+        MESSAGE("The harsh sunlight activated Great Tusk's Protosynthesis!");
+        MESSAGE("Great Tusk's Attack was heightened!");
     }
 }

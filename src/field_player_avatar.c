@@ -19,7 +19,6 @@
 #include "sprite.h"
 #include "strings.h"
 #include "task.h"
-#include "tv.h"
 #include "follow_me.h"
 #include "wild_encounter.h"
 #include "constants/abilities.h"
@@ -600,7 +599,7 @@ bool8 GetPlayerSpritingState(u16 heldKeys)
 {
     if(FlagGet(FLAG_SYS_B_DASH))
     {
-        if(gSaveBlock2Ptr->optionsAutoRunToggle)
+        if(gSaveBlockPlayerPtr->optionsAutoRunToggle)
             return Rogue_IsRunningToggledOn();
         else
             return (heldKeys & B_BUTTON);
@@ -1518,15 +1517,15 @@ void InitPlayerAvatar(s16 x, s16 y, u8 direction, u8 gender)
     CreateFollowerAvatar();
 
     // When loading into the intro, we're going to hide the player sprite initially
-    if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROGUE_INTRO))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTRO))
         SetPlayerInvisibility(TRUE);
 
     // Set invis for victory lap
-    if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_BOSS_VICTORY_LAP) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROGUE_BOSS_VICTORY_LAP))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_BOSS_VICTORY_LAP) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_BOSS_VICTORY_LAP))
         SetPlayerInvisibility(TRUE);
 
     // Set invis for final map too
-    if(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(ROGUE_BOSS_FINAL) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(ROGUE_BOSS_FINAL))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_BOSS_FINAL) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_BOSS_FINAL))
         SetPlayerInvisibility(TRUE);
 }
 
@@ -2092,7 +2091,6 @@ static bool8 Fishing_StartEncounter(struct Task *task)
         gPlayerAvatar.preventStep = FALSE;
         UnlockPlayerFieldControls();
         FishingWildEncounter(task->tFishingRod);
-        RecordFishingAttemptForTV(TRUE);
         DestroyTask(FindTaskIdByFunc(Task_Fishing));
     }
     return FALSE;
@@ -2152,7 +2150,6 @@ static bool8 Fishing_EndNoMon(struct Task *task)
         UnlockPlayerFieldControls();
         UnfreezeObjectEvents();
         ClearDialogWindowAndFrame(0, TRUE);
-        RecordFishingAttemptForTV(FALSE);
         DestroyTask(FindTaskIdByFunc(Task_Fishing));
     }
     return FALSE;

@@ -7,7 +7,7 @@ SINGLE_BATTLE_TEST("(ROGUE) Background fade doesn't stall: Acrobatics")
 
     for(opt = 0; opt < OPTIONS_BATTLE_SCENE_COUNT; ++opt)
     {
-        PARAMETRIZE { gSaveBlock2Ptr->optionsTrainerBattleScene = i; }
+        PARAMETRIZE { gSaveBlockPlayerPtr->optionsTrainerBattleScene = i; }
     }
     GIVEN {
         PLAYER(SPECIES_CHANSEY);
@@ -22,7 +22,7 @@ SINGLE_BATTLE_TEST("(ROGUE) Background fade doesn't stall: Acrobatics")
     }
     FINALLY
     {
-        gSaveBlock2Ptr->optionsTrainerBattleScene = OPTIONS_BATTLE_SCENE_1X;
+        gSaveBlockPlayerPtr->optionsTrainerBattleScene = OPTIONS_BATTLE_SCENE_1X;
     }
 }
 
@@ -32,7 +32,7 @@ SINGLE_BATTLE_TEST("(ROGUE) Background fade doesn't stall: Psychic")
 
     for(opt = 0; opt < OPTIONS_BATTLE_SCENE_COUNT; ++opt)
     {
-        PARAMETRIZE { gSaveBlock2Ptr->optionsTrainerBattleScene = i; }
+        PARAMETRIZE { gSaveBlockPlayerPtr->optionsTrainerBattleScene = i; }
     }
     GIVEN {
         PLAYER(SPECIES_CHANSEY);
@@ -47,6 +47,6 @@ SINGLE_BATTLE_TEST("(ROGUE) Background fade doesn't stall: Psychic")
     }
     FINALLY
     {
-        gSaveBlock2Ptr->optionsTrainerBattleScene = OPTIONS_BATTLE_SCENE_1X;
+        gSaveBlockPlayerPtr->optionsTrainerBattleScene = OPTIONS_BATTLE_SCENE_1X;
     }
 }

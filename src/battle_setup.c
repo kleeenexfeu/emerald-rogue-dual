@@ -19,13 +19,11 @@
 #include "window.h"
 #include "event_object_movement.h"
 #include "event_scripts.h"
-#include "tv.h"
 #include "trainer_see.h"
 #include "field_message_box.h"
 #include "sound.h"
 #include "strings.h"
 #include "trainer_hill.h"
-#include "secret_base.h"
 #include "string_util.h"
 #include "overworld.h"
 #include "field_weather.h"
@@ -387,7 +385,6 @@ static void DoStandardWildBattle(bool32 isDouble)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 
     Rogue_Battle_StartWildBattle();
@@ -408,7 +405,6 @@ void DoStandardWildBattle_Debug(void)
     CreateBattleStartTask_Debug(GetWildBattleTransition(), 0);
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    //IncrementDailyWildBattles();
     //TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -422,7 +418,6 @@ void BattleSetup_StartRoamerBattle(void)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -446,7 +441,6 @@ static void DoBattlePikeWildBattle(void)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -488,7 +482,6 @@ void BattleSetup_StartScriptedWildBattle(void)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -500,7 +493,6 @@ void BattleSetup_StartScriptedDoubleWildBattle(void)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -512,7 +504,6 @@ void BattleSetup_StartLatiBattle(void)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -646,7 +637,6 @@ void BattleSetup_StartLegendaryBattle(void)
 
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 
     Rogue_Battle_StartWildBattle();
@@ -665,7 +655,6 @@ void StartGroudonKyogreBattle(void)
 
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -698,7 +687,6 @@ void StartRegiBattle(void)
 
     //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-    IncrementDailyWildBattles();
     TryUpdateGymLeaderRematchFromWild();
 }
 
@@ -905,9 +893,6 @@ u8 GetTrainerBattleTransition(void)
 
     Rogue_ModifyTrainer(gTrainerBattleOpponent_A, &trainer);
 
-    if (trainer.trainerClass == TRAINER_SECRET_BASE)
-        return B_TRANSITION_CHAMPION;
-
     if (trainer.trainerClass == TRAINER_CLASS_RIVAL)
         return B_TRANSITION_ANGLED_WIPES;
 
@@ -1033,8 +1018,8 @@ u8 GetSpecialBattleTransition(s32 id)
             return RANDOM_TRANSITION(sBattleTransitionTable_BattleFrontier);
     }
 
-    var = gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum * 2 + 0]
-        + gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum * 2 + 1];
+    var = gSaveBlockPlayerPtr->frontier.trainerIds[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum * 2 + 0]
+        + gSaveBlockPlayerPtr->frontier.trainerIds[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum * 2 + 1];
 
     return sBattleTransitionTable_BattleFrontier[var % ARRAY_COUNT(sBattleTransitionTable_BattleFrontier)];
 }
@@ -1079,7 +1064,6 @@ static void CB2_StartFirstBattle(void)
         //ClearPoisonStepCounter();
         //IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
         //IncrementGameStat(GAME_STAT_WILD_BATTLES);
-        //IncrementDailyWildBattles();
         //TryUpdateGymLeaderRematchFromWild();
     }
 }
@@ -1235,7 +1219,7 @@ void SetMapVarsToTrainer(void)
     if (sTrainerObjectEventLocalId != 0)
     {
         gSpecialVar_LastTalked = sTrainerObjectEventLocalId;
-        gSelectedObjectEvent = GetObjectEventIdByLocalIdAndMap(sTrainerObjectEventLocalId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+        gSelectedObjectEvent = GetObjectEventIdByLocalIdAndMap(sTrainerObjectEventLocalId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
     }
 }
 
@@ -1593,7 +1577,7 @@ static void SaveChangesToPlayerParty(void)
     {
         if ((participatedPokemon >> i & 1) == 1)
         {
-            gSaveBlock1Ptr->playerParty[i] = gPlayerParty[j];
+            gSaveBlockWorldPtr->playerParty[i] = gPlayerParty[j];
             j++;
         }
     }
@@ -1613,12 +1597,7 @@ static void CB2_EndTrainerBattle(void)
     HandleBattleVariantEndParty();
     Rogue_Battle_EndTrainerBattle(gTrainerBattleOpponent_A);
     
-    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
-    {
-        DowngradeBadPoison();
-        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
-    }
-    else if(Rogue_IsBattleSimTrainer(gTrainerBattleOpponent_A) || Rogue_IsVictoryLapActive())
+    if(Rogue_IsBattleSimTrainer(gTrainerBattleOpponent_A) || Rogue_IsVictoryLapActive())
     {
         gSpecialVar_Result = !IsPlayerDefeated(gBattleOutcome);
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
@@ -1646,12 +1625,7 @@ static void CB2_EndTrainerBattle(void)
 
 static void CB2_EndRematchBattle(void)
 {
-    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
-    {
-        DowngradeBadPoison();
-        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
-    }
-    else if (IsPlayerDefeated(gBattleOutcome) == TRUE)
+    if (IsPlayerDefeated(gBattleOutcome) == TRUE)
     {
         SetMainCallback2(CB2_WhiteOut);
     }
@@ -1819,10 +1793,7 @@ const u8 *GetTrainerALoseText(void)
 {
     const u8 *string;
 
-    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
-        string = GetSecretBaseTrainerLoseText();
-    else
-        string = sTrainerADefeatSpeech;
+    string = sTrainerADefeatSpeech;
 
     StringExpandPlaceholders(gStringVar4, ReturnEmptyStringIfNull(string));
     return gStringVar4;

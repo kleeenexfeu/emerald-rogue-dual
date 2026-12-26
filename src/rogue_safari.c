@@ -15,6 +15,9 @@
 #include "rogue_safari.h"
 
 #define INVALID_SAFARI_MON_IDX 255
+STATIC_ASSERT(ROGUE_SAFARI_TOTAL_MONS < INVALID_SAFARI_MON_IDX, SafariIndexWidth);
+STATIC_ASSERT(ROGUE_SAFARI_LEGENDS_START_INDEX > 0 && ROGUE_SAFARI_LEGENDS_START_INDEX < ROGUE_SAFARI_TOTAL_MONS, SafariRanges);
+STATIC_ASSERT(MAX_LEVEL * 2 / 5 + ROGUE_SAFARI_TOTAL_MONS / 2 <= 255, SafariPriorityWidth);
 
 struct SafariData
 {
@@ -27,39 +30,29 @@ static EWRAM_DATA struct SafariData sSafariData = {0};
 
 static void ZeroSafariMon(struct RogueSafariMon* mon);
 static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon);
-static u8 FreeSafariMonSlotCount();
-static u8 AllocCustomMonSafariSlot(u32 customMonId, u8 forSafariIndex);
-
-// Kleen | Choose a destination before copying. The compact record and any separate custom
-// ID must refer to the same Safari entry.
+// One write transfers the identity as well as the visible attributes.
 static void PushBoxMonInternal(struct BoxPokemon* monToCopy, bool32 isLowPriority)
 {
-    u32 customMonId;
-    u8 index = AllocSafariMonSlotFor(monToCopy);
-    struct RogueSafariMon* writeMon = &gRogueSaveBlock->safariMons[index];
+    u8 index;
+    struct RogueSafariMon *writeMon;
+    if (monToCopy->species == SPECIES_NONE || monToCopy->isEgg)
+        return;
 
+    index = AllocSafariMonSlotFor(monToCopy);
+    writeMon = &gRogueProgressPtr->safariMons[index];
     ZeroSafariMon(writeMon);
     RogueSafari_CopyToSafariMon(monToCopy, writeMon);
 
-    customMonId = RogueGift_GetCustomBoxMonId(monToCopy);
-    if(customMonId)
+    if (isLowPriority)
     {
-        writeMon->customMonLookup = AllocCustomMonSafariSlot(customMonId, index);
-    }
-
-    // Default priority to max mons so most of the time we're going to free in the order they we last caught
-    writeMon->priorityCounter = ROGUE_SAFARI_TOTAL_MONS;
-
-    if(isLowPriority)
-    {
-        // We're only gonna keep this mon if it's a shiny
+        // A declined catch is first in line for replacement when full.
         writeMon->priorityCounter = 0;
     }
     else
     {
         u8 metLevel = GetBoxMonData(monToCopy, MON_DATA_MET_LEVEL, NULL);
         u8 currentLevel = GetBoxMonData(monToCopy, MON_DATA_LEVEL, NULL);
-        u8 levelsGained = currentLevel - metLevel;
+        u8 levelsGained = currentLevel > metLevel ? currentLevel - metLevel : 0;
 
         // For each 5 levels we raise priority by 2
         // if we caught a mon at the very begining and took it to the end it would have +40 priority
@@ -106,6 +99,22 @@ static void ZeroSafariMon(struct RogueSafariMon* mon)
     mon->nickname[0] = 0xFF;
 }
 
+// The two Safari selectors are independent. Match party navigation at
+// either end and skip holes left by releases without moving any saved data.
+s16 RogueSafari_NextOccupiedSlot(u8 index, s8 direction)
+{
+    s16 start = index < ROGUE_SAFARI_LEGENDS_START_INDEX ? 0 : ROGUE_SAFARI_LEGENDS_START_INDEX;
+    s16 end = start == 0 ? ROGUE_SAFARI_LEGENDS_START_INDEX : ROGUE_SAFARI_TOTAL_MONS;
+    s16 slot;
+
+    if (index >= end || (direction != -1 && direction != 1))
+        return -1;
+    for (slot = index + direction; slot >= start && slot < end; slot += direction)
+        if (gRogueProgressPtr->safariMons[slot].species != SPECIES_NONE)
+            return slot;
+    return -1;
+}
+
 void RogueSafari_ResetSpawns()
 {
     u8 i;
@@ -146,8 +155,12 @@ void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPok
 
     SetBoxMonData(toMon, MON_DATA_NICKNAME, fromMon->nickname);
     SetNatureBoxMon(toMon, fromMon->nature);
-    if (fromMon->innateActive)
-        RestoreBoxMonInnate(toMon);
+    toMon->personality = fromMon->personality;
+    toMon->traits = fromMon->traits;
+    toMon->markings = fromMon->markings;
+    toMon->teraType = fromMon->teraType;
+    toMon->gigantamaxFactor = fromMon->gigantamaxFactor;
+    toMon->innateActive = fromMon->innateActive;
 }
 
 #undef COPY_MON_DATA
@@ -178,6 +191,12 @@ void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariM
     COPY_MON_DATA(shinyFlag, MON_DATA_IS_SHINY);
     COPY_MON_DATA(nature, MON_DATA_NATURE);
     COPY_MON_DATA(innateActive, MON_DATA_INNATE_ACTIVE);
+    toMon->personality = fromMon->personality;
+    toMon->customMonId = RogueGift_GetCustomBoxMonId(fromMon);
+    toMon->traits = fromMon->traits;
+    toMon->markings = fromMon->markings;
+    toMon->teraType = fromMon->teraType;
+    toMon->gigantamaxFactor = fromMon->gigantamaxFactor;
     // The getter writes an EOS after the ten stored bytes. Keep it out of priorityCounter.
     GetBoxMonData(fromMon, MON_DATA_NICKNAME, nickname);
     memcpy(toMon->nickname, nickname, sizeof(toMon->nickname));
@@ -206,10 +225,10 @@ struct RogueSafariMon* RogueSafari_ChooseSafariMonForSlot(u8 slot)
     {
         sSafariData.spawnIndex = (sSafariData.spawnIndex + 1) % ROGUE_SAFARI_LEGENDS_START_INDEX;
 
-        if(gRogueSaveBlock->safariMons[sSafariData.spawnIndex].species != SPECIES_NONE && !IsMonAlreadySpawned(sSafariData.spawnIndex))
+        if(gRogueProgressPtr->safariMons[sSafariData.spawnIndex].species != SPECIES_NONE && !IsMonAlreadySpawned(sSafariData.spawnIndex))
         {
             sSafariData.slotToIndexMap[slot] = sSafariData.spawnIndex;
-            return &gRogueSaveBlock->safariMons[sSafariData.spawnIndex];
+            return &gRogueProgressPtr->safariMons[sSafariData.spawnIndex];
         }
     }
 
@@ -232,7 +251,7 @@ struct RogueSafariMon* RogueSafari_GetSafariMonAt(u8 index)
         u8 safariIndex = sSafariData.slotToIndexMap[index];
 
         if(safariIndex < ROGUE_SAFARI_TOTAL_MONS)
-            return &gRogueSaveBlock->safariMons[safariIndex];
+            return &gRogueProgressPtr->safariMons[safariIndex];
     }
 
     return NULL;
@@ -250,7 +269,7 @@ void RogueSafari_ClearSafariMonAtIdx(u8 index)
                 sSafariData.slotToIndexMap[i] = INVALID_SAFARI_MON_IDX;
         }
 
-        ZeroSafariMon(&gRogueSaveBlock->safariMons[index]);
+        ZeroSafariMon(&gRogueProgressPtr->safariMons[index]);
         
         if(sSafariData.pendingBattleIdx == index)
             sSafariData.pendingBattleIdx = INVALID_SAFARI_MON_IDX;
@@ -282,7 +301,7 @@ struct RogueSafariMon* RogueSafari_GetPendingBattleMon()
     u8 safariIndex = sSafariData.pendingBattleIdx;
 
     if(safariIndex < ROGUE_SAFARI_TOTAL_MONS)
-        return &gRogueSaveBlock->safariMons[safariIndex];
+        return &gRogueProgressPtr->safariMons[safariIndex];
 
     return NULL;
 }
@@ -300,7 +319,7 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
 
     for(i = startIndex; i <= endIndex; ++i)
     {
-        if(gRogueSaveBlock->safariMons[i].species == SPECIES_NONE)
+        if(gRogueProgressPtr->safariMons[i].species == SPECIES_NONE)
         {
             // There is a free slot here
             return i;
@@ -315,11 +334,11 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
         // Count down priorities
         for(i = startIndex; i <= endIndex; ++i)
         {
-            if(gRogueSaveBlock->safariMons[i].priorityCounter != 0)
-                --gRogueSaveBlock->safariMons[i].priorityCounter;
+            if(gRogueProgressPtr->safariMons[i].priorityCounter != 0)
+                --gRogueProgressPtr->safariMons[i].priorityCounter;
 
             // Keep track of lowest priority in case there isn't a free slot
-            lowestPriority = min(lowestPriority, gRogueSaveBlock->safariMons[i].priorityCounter);
+            lowestPriority = min(lowestPriority, gRogueProgressPtr->safariMons[i].priorityCounter);
         }
 
         offset = Random();
@@ -329,7 +348,7 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
         {
             idx = startIndex + (offset + i - startIndex) % (endIndex - startIndex + 1);
 
-            if(gRogueSaveBlock->safariMons[idx].priorityCounter == lowestPriority)
+            if(gRogueProgressPtr->safariMons[idx].priorityCounter == lowestPriority)
             {
                 return idx;
             }
@@ -339,79 +358,6 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
     // Should never reach here
     AGB_ASSERT(FALSE);
     return 0;
-}
-
-// Save records use one-based lookups. Zero means no custom identity.
-// Kleen | The Safari entry refers to a separate table of custom IDs. A slot in that table
-// is a different index from the Pokemon's position in the Safari list.
-static u8 AllocCustomMonSafariSlot(u32 customMonId, u8 forSafariIndex)
-{
-    u32 i;
-    u32 offset;
-    u8 lowestPriority = 255;
-    u8 victim = INVALID_SAFARI_MON_IDX;
-    bool8 inUse[ROGUE_SAFARI_TOTAL_CUSTOM_MONS] = {0};
-
-    for (i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
-    {
-        const struct RogueSafariMon *mon = &gRogueSaveBlock->safariMons[i];
-        u8 lookup = mon->customMonLookup;
-        if (i != forSafariIndex && mon->species != SPECIES_NONE
-            && lookup != 0 && lookup <= ARRAY_COUNT(inUse))
-            inUse[lookup - 1] = TRUE;
-    }
-
-    for (i = 0; i < ARRAY_COUNT(inUse); ++i)
-    {
-        if (!inUse[i])
-        {
-            gRogueSaveBlock->safariMonCustomIds[i] = customMonId;
-            return i + 1;
-        }
-    }
-
-    // All IDs are occupied. Scan from a random start to break priority ties.
-    // Validate the same record we might evict, never the unrotated index.
-    offset = Random() % ROGUE_SAFARI_TOTAL_MONS;
-    for (i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
-    {
-        u32 idx = (offset + i) % ROGUE_SAFARI_TOTAL_MONS;
-        const struct RogueSafariMon *mon = &gRogueSaveBlock->safariMons[idx];
-        if (idx == forSafariIndex || mon->species == SPECIES_NONE
-            || mon->customMonLookup == 0 || mon->customMonLookup > ARRAY_COUNT(inUse))
-            continue;
-
-        if (victim == INVALID_SAFARI_MON_IDX || mon->priorityCounter < lowestPriority)
-        {
-            victim = idx;
-            lowestPriority = mon->priorityCounter;
-        }
-    }
-
-    if (victim != INVALID_SAFARI_MON_IDX)
-    {
-        u8 lookup = gRogueSaveBlock->safariMons[victim].customMonLookup;
-        RogueSafari_ClearSafariMonAtIdx(victim);
-        gRogueSaveBlock->safariMonCustomIds[lookup - 1] = customMonId;
-        return lookup;
-    }
-
-    AGB_ASSERT(FALSE);
-    return 0;
-}
-
-static u8 UNUSED FreeSafariMonSlotCount()
-{
-    u8 i;
-    u8 count = 0;
-
-    for(i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
-    {
-        if(gRogueSaveBlock->safariMons[i].species != SPECIES_NONE)
-            ++count;
-    }
-
-    return count;
 }
 
 u16 RogueSafari_GetActivePokeballType()
@@ -445,11 +391,11 @@ static void CompactEmptyEntriesInternal(u8 fromIndex, u8 toIndex)
 
     for(i = fromIndex; i <= toIndex; ++i)
     {
-        if(gRogueSaveBlock->safariMons[i].species != SPECIES_NONE)
+        if(gRogueProgressPtr->safariMons[i].species != SPECIES_NONE)
         {
             if(write != i)
             {
-                memcpy(&gRogueSaveBlock->safariMons[write], &gRogueSaveBlock->safariMons[i], sizeof(struct RogueSafariMon));
+                memcpy(&gRogueProgressPtr->safariMons[write], &gRogueProgressPtr->safariMons[i], sizeof(struct RogueSafariMon));
             }
 
             ++write;
@@ -458,7 +404,7 @@ static void CompactEmptyEntriesInternal(u8 fromIndex, u8 toIndex)
 
     for(i = write; i <= toIndex; ++i)
     {
-        ZeroSafariMon(&gRogueSaveBlock->safariMons[i]);
+        ZeroSafariMon(&gRogueProgressPtr->safariMons[i]);
     }
 }
 

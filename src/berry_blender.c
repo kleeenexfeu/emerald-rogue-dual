@@ -25,9 +25,7 @@
 #include "international_string_util.h"
 #include "random.h"
 #include "menu.h"
-#include "pokeblock.h"
 #include "trig.h"
-#include "tv.h"
 #include "item_menu.h"
 #include "battle_records.h"
 #include "graphics.h"
@@ -67,7 +65,6 @@ enum {
     PLAY_AGAIN_YES,
     PLAY_AGAIN_NO,
     CANT_PLAY_NO_BERRIES,
-    CANT_PLAY_NO_PKBLCK_SPACE
 };
 
 enum {
@@ -135,14 +132,6 @@ struct BlenderGameBlock
     u16 scores[BLENDER_MAX_PLAYERS][NUM_SCORE_TYPES];
 };
 
-struct TvBlenderStruct
-{
-    u8 name[11];
-    u8 pokeblockFlavor;
-    u8 pokeblockColor;
-    u8 pokeblockSheen;
-};
-
 struct BerryBlender
 {
     u8 mainState;
@@ -189,7 +178,6 @@ struct BerryBlender
     struct TimeAndRPM smallBlock;
     u32 linkPlayAgainState;
     u8 ownRanking;
-    struct TvBlenderStruct tvBlender;
     u8 tilemapBuffers[2][BG_SCREEN_SIZE];
     s16 textState;
     void *tilesBuffer;
@@ -237,16 +225,9 @@ static void CB2_CheckPlayAgainLocal(void);
 static void CB2_CheckPlayAgainLink(void);
 static void UpdateProgressBar(u16, u16);
 static void PrintMadePokeblockString(u16, u16, u8 *);
-static bool32 TryAddContestLinkTvShow(struct Pokeblock *, struct TvBlenderStruct *);
 
 EWRAM_DATA static struct BerryBlender *sBerryBlender = NULL;
-EWRAM_DATA static s32 sDebug_PokeblockFactorFlavors[FLAVOR_COUNT] = {0};
-EWRAM_DATA static s32 sDebug_PokeblockFactorFlavorsAfterRPM[FLAVOR_COUNT] = {0};
-EWRAM_DATA static u32 sDebug_PokeblockFactorRPM = 0;
 
-static s16 sPokeblockFlavors[FLAVOR_COUNT + 1]; // + 1 for feel
-static s16 sDebug_MaxRPMStage;
-static s16 sDebug_GameTimeStage;
 
 u8 gInGameOpponentsNo;
 
@@ -290,9 +271,7 @@ static const u8 sText_PleaseWaitAWhile[] = _("Please wait a while.");
 static const u8 sText_CommunicationStandby[] = _("Communication standby…");
 static const u8 sText_WouldLikeToBlendAnotherBerry[] = _("Would you like to blend another BERRY?");
 static const u8 sText_RunOutOfBerriesForBlending[] = _("You've run out of BERRIES for\nblending in the BERRY BLENDER.\p");
-static const u8 sText_YourPokeblockCaseIsFull[] = _("Your {POKEBLOCK} CASE is full.\p");
 static const u8 sText_HasNoBerriesToPut[] = _(" has no BERRIES to put in\nthe BERRY BLENDER.");
-static const u8 sText_ApostropheSPokeblockCaseIsFull[] = _("'s {POKEBLOCK} CASE is full.\p");
 static const u8 sText_BlendingResults[] = _("Results of Blending");
 static const u8 sText_BerryUsed[] = _("Berry used");
 static const u8 sText_SpaceBerry[] = _(" Berry");
@@ -905,20 +884,6 @@ static const u8 sBerryMasterBerries[] = {
 // "0 players" is link
 static const u8 sNumPlayersToSpeedDivisor[] = {1, 1, 2, 3, 4};
 
-// Black pokeblocks will use one of these random combinations of flavors
-static const u8 sBlackPokeblockFlavorFlags[] = {
-    (1 << FLAVOR_SOUR)   | (1 << FLAVOR_BITTER) | (1 << FLAVOR_SWEET),
-    (1 << FLAVOR_SOUR)   | (1 << FLAVOR_SWEET)  | (1 << FLAVOR_DRY),
-    (1 << FLAVOR_SOUR)   | (1 << FLAVOR_DRY)    | (1 << FLAVOR_SPICY),
-    (1 << FLAVOR_SOUR)   | (1 << FLAVOR_BITTER) | (1 << FLAVOR_DRY),
-    (1 << FLAVOR_SOUR)   | (1 << FLAVOR_BITTER) | (1 << FLAVOR_SPICY),
-    (1 << FLAVOR_BITTER) | (1 << FLAVOR_SWEET)  | (1 << FLAVOR_DRY),
-    (1 << FLAVOR_BITTER) | (1 << FLAVOR_SWEET)  | (1 << FLAVOR_SPICY),
-    (1 << FLAVOR_BITTER) | (1 << FLAVOR_DRY)    | (1 << FLAVOR_SPICY),
-    (1 << FLAVOR_SWEET)  | (1 << FLAVOR_DRY)    | (1 << FLAVOR_SPICY),
-    (1 << FLAVOR_SOUR)   | (1 << FLAVOR_SWEET)  | (1 << FLAVOR_SPICY),
-};
-
 static const u8 sUnused[] =
 {
     0xfe, 0x02, 0x02, 0xce, 0xd0, 0x37, 0x44, 0x07, 0x1f, 0x0c, 0x10,
@@ -927,17 +892,6 @@ static const u8 sUnused[] =
     0x02, 0xff, 0x00, 0x01, 0x1f, 0x02, 0xff, 0x00, 0x16, 0x37, 0x02,
     0xff, 0x00, 0x0d, 0x50, 0x4b, 0x02, 0xff, 0x06, 0x06, 0x06, 0x06,
     0x05, 0x03, 0x03, 0x03, 0x02, 0x02, 0x03, 0x03, 0x03, 0x03, 0x02
-};
-
-static const struct WindowTemplate sBlenderRecordWindowTemplate =
-{
-    .bg = 0,
-    .tilemapLeft = 6,
-    .tilemapTop = 4,
-    .width = 18,
-    .height = 11,
-    .paletteNum = 15,
-    .baseBlock = 8
 };
 
 static void UpdateHitPitch(void)
@@ -1216,20 +1170,6 @@ static void CreateBerrySprite(u16 itemId, u8 thrownBerryId)
                         sBerrySpriteData[thrownBerryId][4]);
 }
 
-static void ConvertItemToBlenderBerry(struct BlenderBerry* berry, u16 itemId)
-{
-    const struct Berry *berryInfo = GetBerryInfo(ITEM_TO_BERRY(itemId));
-
-    berry->itemId = itemId;
-    StringCopy(berry->name, berryInfo->name);
-    berry->flavors[FLAVOR_SPICY] = berryInfo->spicy;
-    berry->flavors[FLAVOR_DRY] = berryInfo->dry;
-    berry->flavors[FLAVOR_SWEET] = berryInfo->sweet;
-    berry->flavors[FLAVOR_BITTER] = berryInfo->bitter;
-    berry->flavors[FLAVOR_SOUR] = berryInfo->sour;
-    berry->flavors[FLAVOR_COUNT] = berryInfo->smoothness;
-}
-
 static void InitLocalPlayers(u8 opponentsNum)
 {
     switch (opponentsNum)
@@ -1240,7 +1180,7 @@ static void InitLocalPlayers(u8 opponentsNum)
     case 1:
         gInGameOpponentsNo = 1;
         sBerryBlender->numPlayers = 2;
-        StringCopy(gLinkPlayers[0].name, gSaveBlock2Ptr->playerName);
+        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);
 
         if (!FlagGet(FLAG_HIDE_LILYCOVE_CONTEST_HALL_BLEND_MASTER))
             StringCopy(gLinkPlayers[1].name, sBlenderOpponentsNames[BLENDER_MASTER]);
@@ -1253,7 +1193,7 @@ static void InitLocalPlayers(u8 opponentsNum)
     case 2:
         gInGameOpponentsNo = 2;
         sBerryBlender->numPlayers = 3;
-        StringCopy(gLinkPlayers[0].name, gSaveBlock2Ptr->playerName);
+        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);
         StringCopy(gLinkPlayers[1].name, sBlenderOpponentsNames[BLENDER_DUDE]);
         StringCopy(gLinkPlayers[2].name, sBlenderOpponentsNames[BLENDER_LASSIE]);
 
@@ -1264,7 +1204,7 @@ static void InitLocalPlayers(u8 opponentsNum)
     case 3:
         gInGameOpponentsNo = 3;
         sBerryBlender->numPlayers = 4;
-        StringCopy(gLinkPlayers[0].name, gSaveBlock2Ptr->playerName);
+        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);
         StringCopy(gLinkPlayers[1].name, sBlenderOpponentsNames[BLENDER_MISS]);
         StringCopy(gLinkPlayers[2].name, sBlenderOpponentsNames[BLENDER_LADDIE]);
         StringCopy(gLinkPlayers[3].name, sBlenderOpponentsNames[BLENDER_LASSIE]);
@@ -1363,7 +1303,6 @@ static void CB2_StartBlenderLink(void)
 
         // Send berries
         AGB_ASSERT(FALSE);
-        //ConvertItemToBlenderBerry(&sBerryBlender->blendedBerries[0], gSpecialVar_ItemId);
         //memcpy(gBlockSendBuffer, &sBerryBlender->blendedBerries[0], sizeof(struct BlenderBerry));
         SetLinkStandbyCallback();
         sBerryBlender->framesToWait = 0;
@@ -1555,21 +1494,9 @@ static void UNUSED SetOpponentsBerryData(u16 playerBerryItemId, u8 playersNum, s
     // Don't want to enter this code path anymore
     AGB_ASSERT(FALSE);
 
-    if (playerBerryItemId == ITEM_ENIGMA_BERRY_E_READER)
-    {
-        for (i = 0; i < FLAVOR_COUNT; i++)
-        {
-            if (playerBerry->flavors[opponentSetId] > playerBerry->flavors[i])
-                opponentSetId = i;
-        }
-        opponentSetId += NUM_NPC_BERRIES;
-    }
-    else
-    {
-        opponentSetId = ITEM_TO_BERRY(playerBerryItemId) - 1;
-        if (opponentSetId >= NUM_NPC_BERRIES)
-            opponentSetId = (opponentSetId % NUM_NPC_BERRIES) + NUM_NPC_BERRIES;
-    }
+    opponentSetId = ITEM_TO_BERRY(playerBerryItemId) - 1;
+    if (opponentSetId >= NUM_NPC_BERRIES)
+        opponentSetId = (opponentSetId % NUM_NPC_BERRIES) + NUM_NPC_BERRIES;
     for (i = 0; i < playersNum - 1; i++)
     {
         opponentBerryId = sOpponentBerrySets[opponentSetId][i];
@@ -1648,7 +1575,6 @@ static void CB2_StartBlenderLocal(void)
         SetWirelessCommType0();
         InitBlenderBgs();
         SetPlayerBerryData(0, gSpecialVar_ItemId, gSpecialVar_0x800A);
-        //ConvertItemToBlenderBerry(&sBerryBlender->blendedBerries[0], gSpecialVar_ItemId);
         //SetOpponentsBerryData(gSpecialVar_ItemId, sBerryBlender->numPlayers, &sBerryBlender->blendedBerries[0]);
 
         for (i = 0; i < BLENDER_MAX_PLAYERS; i++)
@@ -2182,7 +2108,7 @@ static void HandlePlayerInput(void)
 
     if (sBerryBlender->gameEndState == 0)
     {
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A && JOY_NEW(A_BUTTON))
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A && JOY_NEW(A_BUTTON))
         {
             if (JOY_HELD_RAW(A_BUTTON | L_BUTTON) != (A_BUTTON | L_BUTTON))
                 pressedA = TRUE;
@@ -2251,32 +2177,6 @@ static void Blender_DummiedOutFunc(s16 bgX, s16 bgY)
 
 }
 
-static u32 CalculatePokeblockColor(struct BlenderBerry* berries, s16 *_flavors, u8 numPlayers, u8 negativeFlavors)
-{
-    // TODO 
-    return PBLOCK_CLR_LITE_BLUE;
-}
-
-static void Debug_SetMaxRPMStage(s16 value)
-{
-    sDebug_MaxRPMStage = value;
-}
-
-static s16 UNUSED Debug_GetMaxRPMStage(void)
-{
-    return sDebug_MaxRPMStage;
-}
-
-static void Debug_SetGameTimeStage(s16 value)
-{
-    sDebug_GameTimeStage = value;
-}
-
-static s16 UNUSED Debug_GetGameTimeStage(void)
-{
-    return sDebug_GameTimeStage;
-}
-
 static u32 CalculateGeneratedPokeblockCount(u16 pokeblockItemId, u16 itemCount, u32 frameTime, u16 maxRPM)
 {
     s32 count;
@@ -2320,165 +2220,6 @@ static u32 CalculateGeneratedPokeblockCount(u16 pokeblockItemId, u16 itemCount, 
     }
 
     return min(maxCount, max(minCount, count));
-}
-
-static void CalculatePokeblock(struct BlenderBerry *berries, struct Pokeblock *pokeblock, u8 numPlayers, u8 *flavors, u16 maxRPM)
-{
-    s32 i, j;
-    s32 multiuseVar;
-    u8 numNegatives;
-
-    for (i = 0; i < FLAVOR_COUNT + 1; i++)
-        sPokeblockFlavors[i] = 0;
-
-    // Add up the flavor + feel of each players berry
-    for (i = 0; i < numPlayers; i++)
-    {
-        for (j = 0; j < FLAVOR_COUNT + 1; j++)
-            sPokeblockFlavors[j] += berries[0].flavors[j];
-    }
-
-    // Subtract each flavor total from the prev one
-    // The idea is to focus on only the flavors with the highest totals
-    // Bad way to do it though (order matters here)
-    multiuseVar = sPokeblockFlavors[0];
-    sPokeblockFlavors[FLAVOR_SPICY]  -= sPokeblockFlavors[FLAVOR_DRY];
-    sPokeblockFlavors[FLAVOR_DRY]    -= sPokeblockFlavors[FLAVOR_SWEET];
-    sPokeblockFlavors[FLAVOR_SWEET]  -= sPokeblockFlavors[FLAVOR_BITTER];
-    sPokeblockFlavors[FLAVOR_BITTER] -= sPokeblockFlavors[FLAVOR_SOUR];
-    sPokeblockFlavors[FLAVOR_SOUR]   -= multiuseVar;
-
-    // Count (and reset) the resulting negative flavors
-    multiuseVar = 0;
-    for (i = 0; i < FLAVOR_COUNT; i++)
-    {
-        if (sPokeblockFlavors[i] < 0)
-        {
-            sPokeblockFlavors[i] = 0;
-            multiuseVar++;
-        }
-    }
-    numNegatives = multiuseVar;
-
-    // Subtract the number of negative flavor totals from each positive total (without going below 0)
-    for (i = 0; i < FLAVOR_COUNT; i++)
-    {
-        if (sPokeblockFlavors[i] > 0)
-        {
-            if (sPokeblockFlavors[i] < multiuseVar)
-                sPokeblockFlavors[i] = 0;
-            else
-                sPokeblockFlavors[i] -= multiuseVar;
-        }
-    }
-
-    for (i = 0; i < FLAVOR_COUNT; i++)
-        sDebug_PokeblockFactorFlavors[i] = sPokeblockFlavors[i];
-
-    // Factor in max RPM and round
-    sDebug_PokeblockFactorRPM = multiuseVar = maxRPM / 333 + 100;
-    for (i = 0; i < FLAVOR_COUNT; i++)
-    {
-        s32 remainder;
-        s32 flavor = sPokeblockFlavors[i];
-        flavor = (flavor * multiuseVar) / 10;
-        remainder = flavor % 10;
-        flavor /= 10;
-        if (remainder > 4)
-            flavor++;
-        sPokeblockFlavors[i] = flavor;
-    }
-
-    for (i = 0; i < FLAVOR_COUNT; i++)
-        sDebug_PokeblockFactorFlavorsAfterRPM[i] = sPokeblockFlavors[i];
-
-    // Calculate color and feel of pokeblock
-    pokeblock->color = CalculatePokeblockColor(berries, &sPokeblockFlavors[0], numPlayers, numNegatives);
-    sPokeblockFlavors[FLAVOR_COUNT] = (sPokeblockFlavors[FLAVOR_COUNT] / numPlayers) - numPlayers;
-
-    if (sPokeblockFlavors[FLAVOR_COUNT] < 0)
-        sPokeblockFlavors[FLAVOR_COUNT] = 0;
-
-    if (pokeblock->color == PBLOCK_CLR_BLACK)
-    {
-        // Black pokeblocks get their flavors randomly reassigned
-        multiuseVar = Random() % ARRAY_COUNT(sBlackPokeblockFlavorFlags);
-        for (i = 0; i < FLAVOR_COUNT; i++)
-        {
-            if ((sBlackPokeblockFlavorFlags[multiuseVar] >> i) & 1)
-                sPokeblockFlavors[i] = 2;
-            else
-                sPokeblockFlavors[i] = 0;
-        }
-    }
-
-    for (i = 0; i < FLAVOR_COUNT + 1; i++)
-    {
-        if (sPokeblockFlavors[i] > 255)
-            sPokeblockFlavors[i] = 255;
-    }
-
-    pokeblock->spicy  = sPokeblockFlavors[FLAVOR_SPICY];
-    pokeblock->dry    = sPokeblockFlavors[FLAVOR_DRY];
-    pokeblock->sweet  = sPokeblockFlavors[FLAVOR_SWEET];
-    pokeblock->bitter = sPokeblockFlavors[FLAVOR_BITTER];
-    pokeblock->sour   = sPokeblockFlavors[FLAVOR_SOUR];
-    pokeblock->feel   = sPokeblockFlavors[FLAVOR_COUNT];
-
-    for (i = 0; i < FLAVOR_COUNT + 1; i++)
-        flavors[i] = sPokeblockFlavors[i];
-}
-
-static void UNUSED Debug_CalculatePokeblock(struct BlenderBerry* berries, struct Pokeblock* pokeblock, u8 numPlayers, u8 *flavors, u16 maxRPM)
-{
-    CalculatePokeblock(berries, pokeblock, numPlayers, flavors, maxRPM);
-}
-
-static void Debug_SetStageVars(void)
-{
-    u32 frames = (u16)(sBerryBlender->gameFrameTime);
-    u16 maxRPM = sBerryBlender->maxRPM;
-    s16 stage = 0;
-
-    if (frames < 900)
-        stage = 5;
-    else if ((u16)(frames - 900) < 600)
-        stage = 4;
-    else if ((u16)(frames - 1500) < 600)
-        stage = 3;
-    else if ((u16)(frames - 2100) < 900)
-        stage = 2;
-    else if ((u16)(frames - 3300) < 300)
-        stage = 1;
-
-    Debug_SetGameTimeStage(stage);
-
-    stage = 0;
-    if (maxRPM <= 64)
-    {
-        if (maxRPM >= 50 && maxRPM < 100)
-            stage = -1;
-        else if (maxRPM >= 100 && maxRPM < 150)
-            stage = -2;
-        else if (maxRPM >= 150 && maxRPM < 200)
-            stage = -3;
-        else if (maxRPM >= 200 && maxRPM < 250)
-            stage = -4;
-        else if (maxRPM >= 250 && maxRPM < 300)
-            stage = -5;
-        else if (maxRPM >= 350 && maxRPM < 400)
-            stage = -6;
-        else if (maxRPM >= 400 && maxRPM < 450)
-            stage = -7;
-        else if (maxRPM >= 500 && maxRPM < 550)
-            stage = -8;
-        else if (maxRPM >= 550 && maxRPM < 600)
-            stage = -9;
-        else if (maxRPM >= 600)
-            stage = -10;
-    }
-
-    Debug_SetMaxRPMStage(stage);
 }
 
 static void SendContinuePromptResponse(u16 *cmd)
@@ -2650,12 +2391,6 @@ static void CB2_EndBlenderGame(void)
                 sBerryBlender->playAgainState = CANT_PLAY_NO_BERRIES;
                 gSendCmd[BLENDER_COMM_RESP] = LINKCMD_BLENDER_NO_BERRIES;
             }
-            else if (GetFirstFreePokeblockSlot() == -1)
-            {
-                // No space for pokeblocks
-                sBerryBlender->playAgainState = CANT_PLAY_NO_PKBLCK_SPACE;
-                gSendCmd[BLENDER_COMM_RESP] = LINKCMD_BLENDER_NO_PBLOCK_SPACE;
-            }
             else
             {
                 sBerryBlender->playAgainState = PLAY_AGAIN_YES;
@@ -2723,7 +2458,7 @@ static bool8 LinkPlayAgainHandleSaving(void)
         }
         break;
     case 2:
-        WriteSaveBlock2();
+        BeginIncrementalSave();
         sBerryBlender->linkPlayAgainState++;
         sBerryBlender->framesToWait = 0;
         break;
@@ -2737,7 +2472,7 @@ static bool8 LinkPlayAgainHandleSaving(void)
     case 4:
         if (IsLinkTaskFinished())
         {
-            if (WriteSaveBlock1Sector())
+            if (ContinueIncrementalSave())
             {
                 sBerryBlender->linkPlayAgainState = 5;
             }
@@ -2779,16 +2514,9 @@ static void CB2_CheckPlayAgainLink(void)
             // Link leader says game will stop, if necessary print why
             if (sBerryBlender->canceledPlayerCmd == LINKCMD_BLENDER_NO_BERRIES)
                 sBerryBlender->gameEndState = 2;
-            else if (sBerryBlender->canceledPlayerCmd == LINKCMD_BLENDER_NO_PBLOCK_SPACE)
-                sBerryBlender->gameEndState = 1;
             else
                 sBerryBlender->gameEndState = 5;
         }
-        break;
-    case 1:
-        sBerryBlender->gameEndState = 3;
-        StringCopy(gStringVar4, gLinkPlayers[sBerryBlender->canceledPlayerId].name);
-        StringAppend(gStringVar4, sText_ApostropheSPokeblockCaseIsFull);
         break;
     case 2:
         sBerryBlender->gameEndState++;
@@ -2889,13 +2617,6 @@ static void CB2_CheckPlayAgainLocal(void)
             sBerryBlender->gameEndState = 9;
         if (sBerryBlender->playAgainState == CANT_PLAY_NO_BERRIES)
             sBerryBlender->gameEndState = 2;
-        if (sBerryBlender->playAgainState == CANT_PLAY_NO_PKBLCK_SPACE)
-            sBerryBlender->gameEndState = 1;
-        break;
-    case 1:
-        sBerryBlender->gameEndState = 3;
-        sBerryBlender->textState = 0;
-        StringCopy(gStringVar4, sText_YourPokeblockCaseIsFull);
         break;
     case 2:
         sBerryBlender->gameEndState++;
@@ -2954,10 +2675,6 @@ static void ProcessLinkPlayerCmds(void)
                     sBerryBlender->canceledPlayerCmd = LINKCMD_BLENDER_NO_BERRIES;
                     sBerryBlender->canceledPlayerId = gRecvCmds[0][BLENDER_COMM_PLAYER_ID];
                     break;
-                case LINKCMD_BLENDER_NO_PBLOCK_SPACE:
-                    sBerryBlender->canceledPlayerCmd = LINKCMD_BLENDER_NO_PBLOCK_SPACE;
-                    sBerryBlender->canceledPlayerId = gRecvCmds[0][BLENDER_COMM_PLAYER_ID];
-                    break;
                 }
 
                 sBerryBlender->playerContinueResponses[0] = LINKCMD_BLENDER_STOP;
@@ -2991,9 +2708,6 @@ static void ProcessLinkPlayerCmds(void)
                         break;
                     case LINKCMD_BLENDER_NO_BERRIES:
                         sBerryBlender->playerContinueResponses[i] = LINKCMD_BLENDER_NO_BERRIES;
-                        break;
-                    case LINKCMD_BLENDER_NO_PBLOCK_SPACE:
-                        sBerryBlender->playerContinueResponses[i] = LINKCMD_BLENDER_NO_PBLOCK_SPACE;
                         break;
                     }
                 }
@@ -3156,7 +2870,6 @@ static void SetPlayerBerryData(u8 playerId, u16 itemId, u16 count)
 {
     sBerryBlender->chosenItemId = itemId;
     sBerryBlender->chosenItemCount = count;
-    //ConvertItemToBlenderBerry(&sBerryBlender->blendedBerries[playerId], itemId);
 }
 
 #define sState  data[0]
@@ -3388,19 +3101,11 @@ static void SpriteCB_PlayerArrow(struct Sprite *sprite)
    sprite->y2 = -(sBerryBlender->bg_Y);
 }
 
-static void TryUpdateBerryBlenderRecord(void)
-{
-    if (gSaveBlock1Ptr->berryBlenderRecords[sBerryBlender->numPlayers - 2] < sBerryBlender->maxRPM)
-        gSaveBlock1Ptr->berryBlenderRecords[sBerryBlender->numPlayers - 2] = sBerryBlender->maxRPM;
-}
-
 static bool8 PrintBlendingResults(void)
 {
     u16 i;
     s32 xPos, yPos;
 
-    struct Pokeblock pokeblock;
-    u8 flavors[FLAVOR_COUNT + 1];
     u8 text[40];
     u16 UNUSED berryIds[4];
 
@@ -3430,14 +3135,12 @@ static bool8 PrintBlendingResults(void)
         break;
     case 3:
         {
-            //struct BlenderBerry blendedBerry;
             u16 minutes, seconds;
             u8 *txtPtr;
 
             xPos = GetStringCenterAlignXOffset(FONT_NORMAL, sText_BlendingResults, 0xA8);
             Blender_AddTextPrinter(WIN_RESULTS, sText_BlendingResults, xPos, 1, TEXT_SKIP_DRAW, 0);
 
-            //ConvertItemToBlenderBerry(&blendedBerry, sBerryBlender->chosenItemId);
 
             if (sBerryBlender->numPlayers == BLENDER_MAX_PLAYERS)
                 yPos = 17;
@@ -3454,7 +3157,6 @@ static bool8 PrintBlendingResults(void)
                 StringAppend(sBerryBlender->stringVar, gLinkPlayers[place].name);
                 Blender_AddTextPrinter(WIN_RESULTS, sBerryBlender->stringVar, 8, yPos, TEXT_SKIP_DRAW, 3);
 
-                //StringCopy(sBerryBlender->stringVar, blendedBerry.name);
                 //ConvertInternationalString(sBerryBlender->stringVar, gLinkPlayers[place].language);
                 //StringAppend(sBerryBlender->stringVar, sText_SpaceBerry);
                 //Blender_AddTextPrinter(5, sBerryBlender->stringVar, 0x54, yPos, TEXT_SKIP_DRAW, 3);
@@ -3509,18 +3211,9 @@ static bool8 PrintBlendingResults(void)
                 }
             }
         
-            {
-                struct BlenderBerry blendedBerry;
-                ConvertItemToBlenderBerry(&blendedBerry, sBerryBlender->chosenItemId);
-
-                Debug_SetStageVars();
-                CalculatePokeblock(&blendedBerry, &pokeblock, sBerryBlender->numPlayers, flavors, sBerryBlender->maxRPM);
-                PrintMadePokeblockString(pokeblockItemId, pokeblockItemCount, sBerryBlender->stringVar);
-                TryAddContestLinkTvShow(&pokeblock, &sBerryBlender->tvBlender);
-            }
+            PrintMadePokeblockString(pokeblockItemId, pokeblockItemCount, sBerryBlender->stringVar);
 
             CreateTask(Task_PlayPokeblockFanfare, 6);
-            IncrementDailyBerryBlender();
 
             RemoveBagItem(sBerryBlender->chosenItemId, sBerryBlender->chosenItemCount);
 
@@ -3532,7 +3225,6 @@ static bool8 PrintBlendingResults(void)
             }
         }
 
-        //AddPokeblock(&pokeblock);
 
         sBerryBlender->textState = 0;
         sBerryBlender->mainState++;
@@ -3540,7 +3232,6 @@ static bool8 PrintBlendingResults(void)
     case 6:
         if (PrintMessage(&sBerryBlender->textState, sBerryBlender->stringVar, GetPlayerTextSpeedDelay()))
         {
-            TryUpdateBerryBlenderRecord();
             return TRUE;
         }
         break;
@@ -3699,42 +3390,6 @@ static bool8 PrintBlendingRanking(void)
     return FALSE;
 }
 
-void ShowBerryBlenderRecordWindow(void)
-{
-    s32 i;
-    s32 xPos, yPos;
-    struct WindowTemplate winTemplate;
-    u8 text[32];
-
-    winTemplate = sBlenderRecordWindowTemplate;
-    gRecordsWindowId = AddWindow(&winTemplate);
-    DrawStdWindowFrame(gRecordsWindowId, FALSE);
-    FillWindowPixelBuffer(gRecordsWindowId, PIXEL_FILL(1));
-
-    xPos = GetStringCenterAlignXOffset(FONT_NORMAL, gText_BlenderMaxSpeedRecord, 144);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_BlenderMaxSpeedRecord, xPos, 1, 0, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_234Players, 4, 41, 0, NULL);
-
-    for (i = 0, yPos = 41; i < NUM_SCORE_TYPES; i++)
-    {
-        u8 *txtPtr;
-        u32 record;
-
-        record = gSaveBlock1Ptr->berryBlenderRecords[i];
-
-        txtPtr = ConvertIntToDecimalStringN(text, record / 100, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        txtPtr = StringAppend(txtPtr, sText_Dot);
-        txtPtr = ConvertIntToDecimalStringN(txtPtr, record % 100, STR_CONV_MODE_LEADING_ZEROS, 2);
-        txtPtr = StringAppend(txtPtr, sText_RPM);
-
-        xPos = GetStringRightAlignXOffset(FONT_NORMAL, text, 140);
-        AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, text, xPos, yPos + (i * 16), 0, NULL);
-    }
-
-    PutWindowTilemap(gRecordsWindowId);
-    CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
-}
-
 static void Task_PlayPokeblockFanfare(u8 taskId)
 {
     if (gTasks[taskId].data[0] == 0)
@@ -3747,50 +3402,6 @@ static void Task_PlayPokeblockFanfare(u8 taskId)
         PlayBGM(sBerryBlender->savedMusic);
         DestroyTask(taskId);
     }
-}
-
-static bool32 TryAddContestLinkTvShow(struct Pokeblock *pokeblock, struct TvBlenderStruct *tvBlender)
-{
-    u8 flavorLevel = GetHighestPokeblocksFlavorLevel(pokeblock);
-    u16 sheen = (flavorLevel * 10) / GetPokeblocksFeel(pokeblock);
-
-    tvBlender->pokeblockSheen = sheen;
-    tvBlender->pokeblockColor = pokeblock->color;
-    tvBlender->name[0] = EOS;
-
-    if (gReceivedRemoteLinkPlayers)
-    {
-        if (sBerryBlender->ownRanking == 0 && sheen > 20)
-        {
-            // Player came first, try to put on air
-            StringCopy(tvBlender->name, gLinkPlayers[sBerryBlender->playerPlaces[sBerryBlender->numPlayers - 1]].name);
-            tvBlender->pokeblockFlavor = GetPokeblocksFlavor(pokeblock);
-            if (Put3CheersForPokeblocksOnTheAir(tvBlender->name, tvBlender->pokeblockFlavor,
-                                            tvBlender->pokeblockColor, tvBlender->pokeblockSheen,
-                                            gLinkPlayers[sBerryBlender->playerPlaces[sBerryBlender->numPlayers - 1]].language))
-            {
-                return TRUE;
-            }
-
-            return FALSE;
-        }
-        else if (sBerryBlender->ownRanking == sBerryBlender->numPlayers - 1 && sheen <= 20)
-        {
-            // Player came last, try to put on air
-            StringCopy(tvBlender->name, gLinkPlayers[sBerryBlender->playerPlaces[0]].name);
-            tvBlender->pokeblockFlavor = GetPokeblocksFlavor(pokeblock);
-            if (Put3CheersForPokeblocksOnTheAir(tvBlender->name, tvBlender->pokeblockFlavor,
-                                            tvBlender->pokeblockColor, tvBlender->pokeblockSheen,
-                                            gLinkPlayers[sBerryBlender->playerPlaces[0]].language))
-            {
-                return TRUE;
-            }
-
-            return FALSE;
-        }
-    }
-
-    return FALSE;
 }
 
 static void Blender_AddTextPrinter(u8 windowId, const u8 *string, u8 x, u8 y, s32 speed, s32 caseId)

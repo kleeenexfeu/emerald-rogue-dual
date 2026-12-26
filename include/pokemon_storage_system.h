@@ -2,53 +2,7 @@
 #define GUARD_POKEMON_STORAGE_SYSTEM_H
 #include "save.h"
 
-#define ACTUAL_TOTAL_BOXES_COUNT       19
-
-// RogueNote: These boxes are put asside as extra storage
-#define TOTAL_BOXES_COUNT       14
-#define LEFTOVER_BOXES_COUNT    (ACTUAL_TOTAL_BOXES_COUNT - TOTAL_BOXES_COUNT)
-
-
-#define IN_BOX_ROWS             5 // Number of rows, 6 Pokémon per row
-#define IN_BOX_COLUMNS          6 // Number of columns, 5 Pokémon per column
-#define IN_BOX_COUNT            (IN_BOX_ROWS * IN_BOX_COLUMNS)
-#define BOX_NAME_LENGTH         8
-#define MAX_FUSION_STORAGE      4
-
-/*
-            COLUMNS
-ROWS        0   1   2   3   4   5
-            6   7   8   9   10  11
-            12  13  14  15  16  17
-            18  19  20  21  22  23
-            24  25  26  27  28  29
-*/
-
-struct PokemonStorage
-{
-    /*0x0000*/ u8 currentBox;
-    /*0x8344*/ u8 boxNames[TOTAL_BOXES_COUNT][BOX_NAME_LENGTH + 1];
-    /*0x83C2*/ u8 boxWallpapers[TOTAL_BOXES_COUNT];
-    /*0x8432*/ struct Pokemon fusions[MAX_FUSION_STORAGE];
-    /*0x0001*/ struct BoxPokemon boxes[ACTUAL_TOTAL_BOXES_COUNT][IN_BOX_COUNT];
-};
-
-struct __UseablePokemonStorage
-{
-    u8 currentBox;
-    u8 boxNames[TOTAL_BOXES_COUNT][BOX_NAME_LENGTH + 1];
-    u8 boxWallpapers[TOTAL_BOXES_COUNT];
-    struct Pokemon fusions[MAX_FUSION_STORAGE];
-    struct BoxPokemon boxes[TOTAL_BOXES_COUNT][IN_BOX_COUNT];
-};
-
-struct __LeftoverPokemonStorage
-{
-    u8 usableSpace[(SECTOR_DATA_SIZE)*(SECTOR_ID_PKMN_STORAGE_END - SECTOR_ID_PKMN_STORAGE_START +1) - sizeof(struct __UseablePokemonStorage)];
-};
-
-
-extern struct PokemonStorage *gPokemonStoragePtr;
+#include "random.h"
 
 void DrawTextWindowAndBufferTiles(const u8 *string, void *dst, u8 zero1, u8 zero2, s32 bytesToBuffer);
 u8 CountMonsInBox(u8 boxId);
@@ -77,6 +31,9 @@ void ZeroBoxMonAt(u8 boxId, u8 boxPosition);
 void BoxMonAtToMon(u8 boxId, u8 boxPosition, struct Pokemon *dst);
 struct BoxPokemon *GetBoxedMonPtr(u8 boxId, u8 boxPosition);
 u8 *GetBoxNamePtr(u8 boxId);
+void InitExtraBoxLabels(void);
+u8 GetBoxWallpaper(u8 boxId);
+void SetBoxWallpaper(u8 boxId, u8 wallpaperId);
 s16 AdvanceStorageMonIndex(struct BoxPokemon *boxMons, u8 currIndex, u8 maxIndex, u8 mode);
 bool8 CheckFreePokemonStorageSpace(void);
 bool32 CheckBoxMonSanityAt(u32 boxId, u32 boxPosition);
@@ -86,18 +43,6 @@ bool32 AnyStorageMonWithMove(u16 moveId);
 bool8 AnyStorageMonOfSpecies(u16 species);
 bool8 AnyPlayerPartyMonOfSpecies(u16 species);
 
-void ResetWaldaWallpaper(void);
-void SetWaldaWallpaperLockedOrUnlocked(bool32 unlocked);
-bool32 IsWaldaWallpaperUnlocked(void);
-u32 GetWaldaWallpaperPatternId(void);
-void SetWaldaWallpaperPatternId(u8 id);
-u32 GetWaldaWallpaperIconId(void);
-void SetWaldaWallpaperIconId(u8 id);
-u16 *GetWaldaWallpaperColorsPtr(void);
-void SetWaldaWallpaperColors(u16 color1, u16 color2);
-u8 *GetWaldaPhrasePtr(void);
-void SetWaldaPhrase(const u8 *src);
-bool32 IsWaldaPhraseEmpty(void);
 
 void EnterPokeStorage(u8 boxOption);
 
