@@ -120,7 +120,7 @@ SYM = $(ROM:.gba=.sym)
 ifeq ($(MODERN),0)
 TEST_OBJ_DIR_NAME := build/test
 else
-TEST_OBJ_DIR_NAME := build/modern_test
+TEST_OBJ_DIR_NAME := build/modern_test$(if $(filter debug,$(BUILD_CONFIG)),_debug)
 endif
 TESTELF = $(ROM:.gba=-test.elf)
 HEADLESSELF = $(ROM:.gba=-test-headless.elf)
@@ -214,6 +214,8 @@ endif
 ifeq ($(RELEASE), 0)
 CPPFLAGS += -D ROGUE_DEBUG=1
 endif
+
+
 
 SHA1 := $(shell { command -v sha1sum || command -v shasum; } 2>/dev/null) -c
 GFX := tools/gbagfx/gbagfx$(EXE)
@@ -386,6 +388,29 @@ include spritesheet_rules.mk
 include json_data_rules.mk
 include songs.mk
 include $(DATA_SRC_SUBDIR)/rogue/custom_json_rules.mk
+
+# Trainer IDs live in the run save. Keep debug-only entries at the end of
+# trainers.json and rebuild the table even for incremental NODEP builds.
+# The generator emits included files before local groups. Moving the old
+# local misc_trainers group to misc.json keeps those IDs in place and lets
+# debug.json append both helpers last. Never patch the generated IDs by hand.
+$(C_BUILDDIR)/data.o: $(DATA_SRC_SUBDIR)/rogue/trainers.h $(DATA_SRC_SUBDIR)/rogue/trainers.json
+# Rebuild the public version and credits on incremental NODEP builds.
+$(C_BUILDDIR)/data.o: src/data/rogue_strings.h
+$(C_BUILDDIR)/credits.o: src/data/credits.h
+# Rebuild species innates on NODEP builds when the table changes.
+$(C_BUILDDIR)/pokemon.o: src/data/rogue/species_innates.h
+# The Unique tracker now opens its portrait together with the details.
+$(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
+# A change to the preview coordinates or cancellation API must also
+# invalidate cached viewer objects when automatic dependencies are off.
+$(C_BUILDDIR)/pokemon_debug.o: include/constants/pokemon_debug.h include/pokemon_animation.h
+$(C_BUILDDIR)/pokemon_animation.o: include/pokemon_animation.h
+
+# RELEASE selects both native and custom debug tools. Keep these explicit
+# dependencies for NODEP builds and for overlays on the old development build.
+DEV_OBJECTS := debug field_control_avatar pokemon_summary_screen rogue_settings_ui battle_controller_player development development_anim option_menu start_menu reshow_battle_screen battle_util
+$(addprefix $(C_BUILDDIR)/,$(addsuffix .o,$(DEV_OBJECTS))) $(TEST_BUILDDIR)/development.o: include/config/development.h include/development.h
 include $(OBJEVENTGFXDIR)/pokemon_ow/include/spritesheet_rules_gen.mk
 
 %.s: ;

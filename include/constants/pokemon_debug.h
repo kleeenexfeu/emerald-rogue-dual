@@ -3,22 +3,26 @@
 
 //Defines
 #define DEBUG_MON_BACK_X 62
-#define DEBUG_MON_BACK_Y 80
-#define DEBUG_ICON_X 220
-#define DEBUG_ICON_Y 140
-#define DEBUG_OVERWORLD_X 180
+// Keep even a full-height back sprite below the new index window.
+#define DEBUG_MON_BACK_Y 88
+// Coordinates are OBJ centers. The 72px follower window has four
+// pixels of padding on all sides of a native 64x64 field sprite.
+#define DEBUG_ICON_X 115
+#define DEBUG_ICON_Y 16
+#define DEBUG_OVERWORLD_X 204
 #define DEBUG_OVERWORLD_Y 124
 #define DEBUG_MON_SHINY 0
 #define DEBUG_MON_NORMAL 9
 
 #define MODIFY_DIGITS_MAX 4
-#define MODIFY_DIGITS_ARROW_X 129
-#define MODIFY_DIGITS_ARROW1_Y 94
-#define MODIFY_DIGITS_ARROW2_Y 113
+#define MODIFY_DIGITS_ARROW_X 11
+#define MODIFY_DIGITS_ARROW1_Y 35
+#define MODIFY_DIGITS_ARROW2_Y 53
 
-#define OPTIONS_ARROW_1_X 4
+#define OPTIONS_ARROW_1_X 8
 #define OPTIONS_ARROW_2_X 236
-#define OPTIONS_ARROW_Y 119
+#define OPTIONS_ARROW_Y 121
+#define DEBUG_ROW_HEIGHT 10
 
 #define GENDER_MALE 0
 #define GENDER_FEMALE 1
@@ -31,10 +35,9 @@
 //Windows
 #define WIN_NAME_NUMBERS 0
 #define WIN_INSTRUCTIONS 1
-#define WIN_BOTTOM_LEFT 2
-#define WIN_BOTTOM_RIGHT 3
-#define WIN_FOOTPRINT 4
-#define WIN_END 5
+#define WIN_READOUT 2
+#define WIN_FOLLOWER 3
+#define WIN_END 4
 
 //Battle backgrounds
 #define MAP_BATTLE_SCENE_NORMAL       0

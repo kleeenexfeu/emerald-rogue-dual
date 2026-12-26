@@ -1,4 +1,5 @@
 #include "global.h"
+#include "development.h"
 #include "battle_tweaks.h"
 #include "characters.h"
 #include "fonts.h"
@@ -1965,7 +1966,7 @@ static void Task_HandleInput(u8 taskId)
             BeginCloseSummaryScreen(taskId);
         }
     #if DEBUG_POKEMON_MENU == TRUE
-        else if (JOY_NEW(SELECT_BUTTON) && !gMain.inBattle)
+        else if (JOY_NEW(SELECT_BUTTON) && !gMain.inBattle && DebugMenuEnabled())
         {
             sMonSummaryScreen->callback = CB2_Debug_Pokemon;
             StopPokemonAnimations();
@@ -4726,6 +4727,50 @@ static void SetTypeIcons(void)
 }
 
 // Callbacks for rogue_pokedex
+
+// The overworld can't reserve the three summary OBJ palettes. Pack the
+// visible colors of one or two 32x16 badges into the portrait's BG palette.
+// Index 0 stays transparent and 15 is the white window background.
+void DrawSummaryTypeIconsInWindow(u8 windowId, u8 type1, u8 type2, u8 y)
+{
+    u16 ALIGNED(4) palettes[3][16];
+    u16 colors[16] = { [15] = RGB_WHITE };
+    u8 types[2] = { type1, type2 };
+    u8 count = type1 == type2 ? 1 : 2;
+    u8 next = 1;
+    u8 x = (GetWindowAttribute(windowId, WINDOW_WIDTH) * 8 - (count == 1 ? 32 : 68)) / 2;
+
+    LZDecompressWram(gMoveTypes_Pal, palettes);
+    LZDecompressWram(gMoveTypes_Gfx, gDecompressionBuffer);
+    for (u8 i = 0; i < count; ++i)
+    {
+        u8 type = types[i];
+        const u16 *pal = palettes[sMoveTypeToOamPaletteNum[type] - 13];
+        u8 *tiles = gDecompressionBuffer + sSpriteAnimTable_MoveTypes[type][0].frame.imageValue * TILE_SIZE_4BPP;
+        u8 map[16] = { [15] = 15 };
+
+        // Each badge uses up to four non-white colors. Only remap indices
+        // actually used by this frame, since the two banks can overlap.
+        for (u32 j = 0; j < 8 * TILE_SIZE_4BPP; ++j)
+        {
+            u8 lo = tiles[j] & 15;
+            u8 hi = tiles[j] >> 4;
+            if (lo && !map[lo] && next < 15)
+            {
+                map[lo] = next;
+                colors[next++] = pal[lo];
+            }
+            if (hi && !map[hi] && next < 15)
+            {
+                map[hi] = next;
+                colors[next++] = pal[hi];
+            }
+            tiles[j] = map[lo] | (map[hi] << 4);
+        }
+        BlitBitmapToWindow(windowId, tiles, x + i * 36, y, 32, 16);
+    }
+    LoadPalette(colors, BG_PLTT_ID(GetWindowAttribute(windowId, WINDOW_PALETTE_NUM)), sizeof(colors));
+}
 
 void LoadMoveTypesSpritesheetAndPalette()
 {

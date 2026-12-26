@@ -1,4 +1,5 @@
 #include "global.h"
+#include "config/za_megas.h"
 #include "test/test.h"
 #include "event_data.h"
 #include "item.h"
@@ -62,6 +63,26 @@ static const struct
     { ITEM_LEGEND_MEMORY, SPECIES_SILVALLY, QUEST_ID_SILVALLY_MASTERY, SPECIES_NONE },
 };
 
+// Independent expectations for the two build configurations.
+static const u16 sStagedStones[] = {
+    ITEM_ZYGARDITE, ITEM_HEATRANITE, ITEM_DARKRANITE, ITEM_ZERAORITE,
+    ITEM_ABSOLITE_Z, ITEM_GARCHOMPITE_Z, ITEM_LUCARIONITE_Z, ITEM_GOLISOPITE,
+    ITEM_MAGEARNITE, ITEM_BAXCALIBRITE, ITEM_TATSUGIRINITE,
+};
+static const u16 sReservedQuests[] = {
+    QUEST_ID_HEATRAN_MASTERY, QUEST_ID_DARKRAI_MASTERY, QUEST_ID_ZERAORA_MASTERY,
+    QUEST_ID_WIMPOD_MASTERY, QUEST_ID_FRIGIBAX_MASTERY, QUEST_ID_TATSUGIRI_MASTERY,
+};
+
+static bool8 ExpectEnabled(u16 item)
+{
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sStagedStones); ++i)
+        if (item == sStagedStones[i])
+            return KLEEN_PREVIEW_MEGAS;
+    return TRUE;
+}
+
 static void InitMasteries(void)
 {
     SaveBlockRogue_ClearData();
@@ -84,7 +105,7 @@ static void CheckShop(bool8 available)
     {
         for (j = 0; list[j] != ITEM_NONE && list[j] != sUnlocks[i].item; ++j)
             ;
-        EXPECT_EQ(list[j], available ? sUnlocks[i].item : ITEM_NONE);
+        EXPECT_EQ(list[j], available && ExpectEnabled(sUnlocks[i].item) ? sUnlocks[i].item : ITEM_NONE);
     }
     RogueListQuery_End();
     Rogue_CloseMartQuery();
@@ -110,7 +131,7 @@ TEST("Kleen mastery rewards are absent until claimed and appear in the actual so
                 }
             }
         }
-        EXPECT_EQ(matches, 1);
+        EXPECT_EQ(matches, ExpectEnabled(sUnlocks[i].item));
         RogueQuest_SetMonMasteryFlag(sUnlocks[i].species);
     }
     RogueQuest_ActivateQuestsFor(QUEST_CONST_IS_MON_MASTERY);
@@ -120,6 +141,17 @@ TEST("Kleen mastery rewards are absent until claimed and appear in the actual so
     for (i = 0; i < ARRAY_COUNT(sUnlocks); ++i)
     {
         q = sUnlocks[i].quest;
+        if (!KLEEN_PREVIEW_MEGAS)
+        {
+            for (j = 0; j < ARRAY_COUNT(sReservedQuests); ++j)
+                if (q == sReservedQuests[j])
+                    break;
+            if (j < ARRAY_COUNT(sReservedQuests))
+            {
+                EXPECT(!RogueQuest_HasPendingRewards(q));
+                continue;
+            }
+        }
         if (!RogueQuest_HasCollectedRewards(q))
         {
             EXPECT(RogueQuest_HasPendingRewards(q));
@@ -158,12 +190,12 @@ TEST("Kleen mastery an old mid-run save can qualify on its first Hall of Fame")
     memset(gSaveBlockRogue.extraQuestStates, 0, sizeof(gSaveBlockRogue.extraQuestStates));
     FlagSet(FLAG_ROGUE_RUN_ACTIVE);
     RogueQuest_OnLoadGame();
-    EXPECT(RogueQuest_IsQuestActive(QUEST_ID_FRIGIBAX_MASTERY));
+    EXPECT(RogueQuest_IsQuestActive(QUEST_ID_DRATINI_MASTERY));
     gPlayerPartyCount = 1;
-    gPlayerParty[0].box.species = SPECIES_BAXCALIBUR;
+    gPlayerParty[0].box.species = SPECIES_DRAGONITE;
     RogueQuest_SetMonMasteryFlagFromParty();
     RogueQuest_OnTrigger(QUEST_TRIGGER_ENTER_HALL_OF_FAME);
-    EXPECT(RogueQuest_HasPendingRewards(QUEST_ID_FRIGIBAX_MASTERY));
+    EXPECT(RogueQuest_HasPendingRewards(QUEST_ID_DRATINI_MASTERY));
     EXPECT(!RogueQuest_HasPendingRewards(QUEST_ID_GLIMMET_MASTERY));
 }
 
@@ -212,3 +244,80 @@ TEST("Kleen mastery each new Mega form maps to the same tracker entry as its sto
     CheckMegaFamily(SPECIES_TATSUGIRI_DROOPY_MEGA, SPECIES_TATSUGIRI);
     CheckMegaFamily(SPECIES_TATSUGIRI_STRETCHY_MEGA, SPECIES_TATSUGIRI);
 }
+
+#if !KLEEN_PREVIEW_MEGAS
+TEST("Kleen mastery dormant records stay hidden and unmodified even with stale pending flags")
+{
+    u32 i;
+    InitMasteries();
+    EXPECT_EQ(RogueQuest_GetQuestTotalCountFor(QUEST_CONST_IS_MON_MASTERY, TRUE), 133);
+    for (i = 0; i < ARRAY_COUNT(sReservedQuests); ++i)
+    {
+        u16 q = sReservedQuests[i];
+        struct RogueQuestState *record = &gSaveBlockRogue.extraQuestStates[q - V9_ORIGINAL_QUEST_COUNT];
+        EXPECT_EQ((u16)record->stateFlags, 0);
+        EXPECT(!RogueQuest_TryUnlockQuest(q));
+        record->stateFlags = QUEST_STATE_UNLOCKED | QUEST_STATE_ACTIVE | QUEST_STATE_HAS_COMPLETE
+                           | QUEST_STATE_PENDING_REWARDS | QUEST_STATE_PINNED;
+    }
+    RogueQuest_OnLoadGame();
+    RogueQuest_ActivateQuestsFor(QUEST_CONST_IS_MON_MASTERY);
+    RogueQuest_OnTrigger(QUEST_TRIGGER_ENTER_HALL_OF_FAME);
+    for (i = 0; i < ARRAY_COUNT(sReservedQuests); ++i)
+    {
+        u16 q = sReservedQuests[i];
+        EXPECT(!RogueQuest_IsQuestVisible(q));
+        EXPECT(!RogueQuest_IsQuestUnlocked(q));
+        EXPECT(!RogueQuest_IsQuestActive(q));
+        EXPECT(!RogueQuest_HasPendingRewards(q));
+        EXPECT(!RogueQuest_TryCollectRewards(q));
+        EXPECT_EQ(RogueQuest_GetRewardCount(q), 0);
+        EXPECT_EQ((u16)gSaveBlockRogue.extraQuestStates[q - V9_ORIGINAL_QUEST_COUNT].stateFlags,
+                  QUEST_STATE_UNLOCKED | QUEST_STATE_ACTIVE | QUEST_STATE_HAS_COMPLETE
+                  | QUEST_STATE_PENDING_REWARDS | QUEST_STATE_PINNED);
+    }
+}
+
+TEST("Kleen mastery deferred stones stay out of hub and run item pools")
+{
+    u32 i;
+    InitMasteries();
+    for (i = 0; i < ARRAY_COUNT(sStagedStones); ++i)
+        EXPECT(!Rogue_IsItemEnabled(sStagedStones[i]));
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    for (i = 0; i < ARRAY_COUNT(sStagedStones); ++i)
+        EXPECT(!Rogue_IsItemEnabled(sStagedStones[i]));
+}
+
+TEST("Kleen mastery shared quests keep their original rewards")
+{
+    static const u16 quests[] = { QUEST_ID_ABSOL_MASTERY, QUEST_ID_GIBLE_MASTERY,
+        QUEST_ID_RIOLU_MASTERY, QUEST_ID_ZYGARDE_MASTERY, QUEST_ID_MAGEARNA_MASTERY };
+    static const u16 stones[] = { ITEM_ABSOLITE, ITEM_GARCHOMPITE, ITEM_LUCARIONITE };
+    u32 i;
+    InitMasteries();
+    for (i = 0; i < ARRAY_COUNT(quests); ++i)
+    {
+        const struct RogueQuestReward *r;
+        EXPECT(RogueQuest_IsQuestVisible(quests[i]));
+        EXPECT_EQ(RogueQuest_GetRewardCount(quests[i]), 2);
+        EXPECT_EQ(RogueQuest_GetReward(quests[i], 0)->type, QUEST_REWARD_MONEY);
+        r = RogueQuest_GetReward(quests[i], 1);
+        if (i < ARRAY_COUNT(stones))
+        {
+            EXPECT_EQ(r->type, QUEST_REWARD_SHOP_ITEM);
+            EXPECT_EQ(r->perType.shopItem.item, stones[i]);
+        }
+        else if (quests[i] == QUEST_ID_ZYGARDE_MASTERY)
+        {
+            EXPECT_EQ(r->type, QUEST_REWARD_ITEM);
+            EXPECT_EQ(r->perType.item.item, ITEM_ZYGARDE_CUBE);
+        }
+        else
+        {
+            EXPECT_EQ(r->type, QUEST_REWARD_POKEMON);
+            EXPECT_EQ(r->perType.pokemon.species, SPECIES_MAGEARNA_ORIGINAL_COLOR);
+        }
+    }
+}
+#endif

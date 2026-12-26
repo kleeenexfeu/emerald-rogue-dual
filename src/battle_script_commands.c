@@ -1,6 +1,7 @@
 #include "global.h"
 #include "innate.h"
 #include "battle.h"
+#include "battle_gfx_sfx_util.h"
 #include "battle_message.h"
 #include "battle_anim.h"
 #include "battle_ai_main.h"
@@ -13049,7 +13050,11 @@ static void Cmd_transformdataexecution(void)
         gDisableStructs[gBattlerAttacker].disabledMove = MOVE_NONE;
         gDisableStructs[gBattlerAttacker].disableTimer = 0;
         gDisableStructs[gBattlerAttacker].transformedMonPersonality = gBattleMons[gBattlerTarget].personality;
-        gDisableStructs[gBattlerAttacker].transformedMonShininess = FALSE; // TODO - gBattleMons[gBattlerTarget].isShiny;
+        // Save the same shiny flag used for the initial Transform. The
+        // controller needs it again after a party or bag screen redraw,
+        // possibly after the original target has switched out.
+        gDisableStructs[gBattlerAttacker].transformedMonShininess =
+            IsMonShiny(GetFormChangeAppearanceMon(gBattlerAttacker, gBattlerTarget, TRUE));
         gDisableStructs[gBattlerAttacker].transformedMonOtId = gBattleMons[gBattlerTarget].otId;
         gDisableStructs[gBattlerAttacker].mimickedMoves = 0;
         gDisableStructs[gBattlerAttacker].usedMoves = 0;

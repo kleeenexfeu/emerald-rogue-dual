@@ -103,6 +103,7 @@ static void SetDefaultOptions(void)
     gSaveBlockPlayerPtr->optionsAlwaysCatch = TRUE;
     gSaveBlockPlayerPtr->optionsKeepFainted = TRUE;
     gSaveBlockPlayerPtr->disabledTweaks = 0;
+    gSaveBlockPlayerPtr->developmentTools = 0;
     
     Rogue_SetDefaultOptions();
 }

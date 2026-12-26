@@ -1,5 +1,5 @@
 // Public build label, independent of the save schema in rogue_save.h.
-const u8 gText_RogueVersionPrefix[] = _("2.1");
+const u8 gText_RogueVersionPrefix[] = _("2.1.1");
 const u8 gText_RogueVersion[] = _("Kleen");
 
 #if defined(ROGUE_FEATURE_AUTOMATION)

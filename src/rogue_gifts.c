@@ -438,6 +438,15 @@ u8 RogueGift_MoveType(u32 id, u8 slot)
     return TYPE_NONE;
 }
 
+// A pair of identical move types replaces only the first type. Recheck
+// stored tracker entries too, so old rolls preview and spawn the same way.
+u8 RogueGift_ResolveTypeFlags(u32 id, u8 flags)
+{
+    if (flags == 3 && RogueGift_MoveType(id, 0) == RogueGift_MoveType(id, 1))
+        return 1;
+    return flags;
+}
+
 // OT-only ability lookups are for fixed gifts. Dynamic overrides live on the individual.
 u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 {
@@ -459,12 +468,12 @@ u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 
 u16 RogueGift_GetCustomMonAbilityCount(u32 id)
 {
-    if (id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
+    // Dynamic IDs and invalid indices have no entry in the static table.
+    if ((id & OTID_FLAG_DYNAMIC_CUSTOM_MON) || id >= CUSTOM_MON_COUNT)
         return 0;
     else
     {
         struct CustomMonData const* monData = &sCustomPokemon[id];
-        AGB_ASSERT(id < CUSTOM_MON_COUNT);
 
         return (monData->abilities != NULL) ? NUM_ABILITY_SLOTS : 0;
     }
@@ -480,7 +489,6 @@ bool8 RogueGift_CanRenameCustomMon(u32 id)
     {
         // We're allowed to rename exotics, as they're technically dynamic custom mons too
         struct CustomMonData const* monData = &sCustomPokemon[id];
-        AGB_ASSERT(id < CUSTOM_MON_COUNT);
 
         return monData->customTrainerId == CUSTOM_TRAINER_EXOTIC;
     }
@@ -564,6 +572,7 @@ static void ApplyUniqueTraits(struct Pokemon *mon, struct UniqueTraits traits)
 {
     struct BoxPokemon *box = &mon->box;
     u8 i;
+    traits.types = RogueGift_ResolveTypeFlags(box->otId, traits.types);
     box->traits = traits;
     for (i = 0; i < 2; ++i)
     {
@@ -586,6 +595,13 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
 {
     struct CustomTrainerData const* trainerData = NULL;
     u32 temp = 0;
+    // Validate before either count lookup. A debug assertion by itself
+    // cannot prevent out-of-range reads when execution continues.
+    if (!(customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON) && customMonId >= CUSTOM_MON_COUNT)
+    {
+        AGB_ASSERT(FALSE);
+        return;
+    }
     u16 customMoveCount = RogueGift_GetCustomMonMoveCount(customMonId);
     u16 customAbilityCount = RogueGift_GetCustomMonAbilityCount(customMonId);
     
@@ -638,30 +654,25 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
     temp = trainerData->trainerColour;
     SetMonData(mon, MON_DATA_OT_GENDER, &temp);
 
-    // Default moveset is first 4 moves from custom moveset
-    if(customMoveCount)
+    // Only fresh gifts and reconstructed catches start with custom moves.
+    // Append the species defaults in order, skipping any already equipped.
+    if (customMoveCount)
     {
-        u8 m, j;
-        u16 moves[MAX_MON_MOVES];
-
-        for(m = 0; m < MAX_MON_MOVES && m < customMoveCount; ++m)
+        u16 defaults[MAX_MON_MOVES];
+        for (u8 i = 0; i < MAX_MON_MOVES; ++i)
         {
-            moves[m] = RogueGift_GetCustomMonMove(customMonId, m);
+            defaults[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+            SetMonMoveSlot(mon, MOVE_NONE, i);
         }
-
-        // Fill the rest of the moves with default moves
-        for(j = 0; m < MAX_MON_MOVES; ++m, ++j)
+        for (u8 i = 0; i < customMoveCount && i < MAX_MON_MOVES; ++i)
         {
-            moves[m] = GetMonData(mon, MON_DATA_MOVE1 + j, NULL);
+            u16 move = RogueGift_GetCustomMonMove(customMonId, i);
+            if (move != MOVE_NONE && move < MOVES_COUNT)
+                GiveMoveToMon(mon, move);
         }
-
-        // Give back moves
-        for(m = 0; m < MAX_MON_MOVES; ++m)
-        {
-            temp = moves[m];
-            SetMonData(mon, MON_DATA_MOVE1 + m, &temp);
-            SetMonData(mon, MON_DATA_PP1 + m, &gBattleMoves[temp].pp);
-        }
+        for (u8 i = 0; i < MAX_MON_MOVES && defaults[i] != MOVE_NONE; ++i)
+            if (GiveMoveToMon(mon, defaults[i]) == MON_HAS_MAX_MOVES)
+                break;
     }
 
     // Default custom ability
@@ -747,6 +758,8 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *tr
             traits->types |= 1u << i;
     }
 
+    traits->types = RogueGift_ResolveTypeFlags(id, traits->types);
+
     // Uniform 0/1/2 boosts. Sample without replacement.
     count = Random() % 3;
     if (count)
@@ -819,6 +832,13 @@ static u8 RandomRarity()
         rarity = UNIQUE_RARITY_COMMON;
 
     return rarity;
+}
+
+bool8 RogueGift_CanConsultUniquePC(void)
+{
+    // Bill sets this existing save flag during his introduction. Checking the
+    // lab too keeps the shortcut hidden until the building is available.
+    return FlagGet(FLAG_ROGUE_MET_BILL) && RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB);
 }
 
 static bool8 IsSlotUnlocked(u8 slot)

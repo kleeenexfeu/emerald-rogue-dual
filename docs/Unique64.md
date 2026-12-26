@@ -1,6 +1,8 @@
 # Emerald Rogue 2.1 Kleen
 
-## Install the incremental update
+## Older Tweaks installation
+
+For the current patch, follow [Development](Development.md). The following steps describe the earlier standalone Tweaks release.
 
 1. Keep a backup of your in-game save and local edits. Start with the source that already has `Kleen-2.1-Battle-Tests.zip` applied.
 2. Run **Open source.cmd**. Merge `Kleen-2.1-Tweaks.zip` into the folder containing the Makefile. Replace matching files, including `.clangd`.
@@ -29,7 +31,7 @@ Select **Summary** in either Safari area. Use **Up** and **Down** to browse the 
 
 The grid omits empty records. Summary navigation uses the actual save slot and expands a single preview at a time. On exit, the grid counts occupied slots before it. This keeps two Pokémon of the same species distinguishable when choosing Battle or Release.
 
-Each of the 60 ordinary and 25 legendary slots owns a 32-byte record. Custom IDs, traits and permanent innate unlocks travel with it during compaction. Safari still creates a starter-level encounter with fresh moves and no equipment. The custom move IDs remain available through the move relearner. This removes the old shared limit of 25 custom records. Each group still has a finite capacity.
+Each of the 60 ordinary and 25 legendary slots owns its original 32-byte record and 20 bytes in reserved v9 space. All three parts move together when the list is compacted. New entries keep exact stat bonuses, both type overrides, EVs, friendship and met level alongside their original traits and permanent tutor IDs. The encounter still starts at the family’s usual Safari species and level with fresh PP and no carried equipment. Permanent custom moves take priority over the species’ starting moves. The preview and encounter ignore any equipped run moves and PP Ups stored by earlier builds. Hub partners recover their exact pre-run moves and PP bonuses. See [the current install and persistence guide](Development.md).
 
 ## Current changes
 

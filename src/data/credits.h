@@ -21,6 +21,24 @@
     method(202, "Game Freak", 0) \
     method(203, "", CREDITS_FLAG_BREAK) \
     \
+    method(210, "Kleen", CREDITS_FLAG_TITLE) \
+    method(211, "Debug Menu and Battle Overview", 0) \
+    method(212, "Party Editor and Animation Lab", 0) \
+    method(213, "Battle and overworld bug fixes", 0) \
+    method(214, "", CREDITS_FLAG_BREAK) \
+    \
+    method(220, "Kleen", CREDITS_FLAG_TITLE) \
+    method(221, "Kyurem Complete and custom moves", 0) \
+    method(222, "Unique Pokémon and Safari upgrades", 0) \
+    method(223, "Expanded PC and save fixes", 0) \
+    method(224, "", CREDITS_FLAG_BREAK) \
+    \
+    method(230, "Dual Ability System", CREDITS_FLAG_TITLE) \
+    method(231, "Kleen", 0) \
+    method(232, "Based on the traits system by", 0) \
+    method(233, "bassforte123", 0) \
+    method(234, "", CREDITS_FLAG_BREAK) \
+    \
     method(300, "", 0) \
     method(301, "Made possible by...", CREDITS_FLAG_TITLE) \
     method(302, "", CREDITS_FLAG_BREAK) \

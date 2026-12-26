@@ -1,5 +1,7 @@
 #include "global.h"
+#include "rogue_save.h"
 #include "battle.h"
+#include "debug.h"
 #include "battle_anim.h"
 #include "battle_message.h"
 #include "main.h"
@@ -74,7 +76,6 @@ struct BattleDebugMenu
 
     struct BattleDebugModifyArrows modifyArrows;
     const struct BitfieldInfo *bitfield;
-    bool8 battlerWasChanged[MAX_BATTLERS_COUNT];
 
     u8 aiViewState;
 
@@ -267,14 +268,14 @@ static const struct BitfieldInfo sStatus2Bitfield[] =
     {/*Confusion*/ 3, 0},
     {/*Flinch*/ 1, 3},
     {/*Uproar*/ 3, 4},
-    // Bit 7 is unused.
+    // Dragon Cheer (bit 7) is not in this menu.
     {/*Bide*/ 2, 8},
     {/*Lock Confuse*/ 2, 10},
     {/*Multiple Turns*/ 1, 12},
     // Wrap bits are omitted. Done in various.
     // In Love bits are omitted. Done in various.
     {/*(Focus Energy*/ 1, 20},
-    {/*Transformed*/ 1, 21},
+    // Transform is intentionally absent from the editable list.
     {/*Recharge*/ 1, 22},
     {/*Rage*/ 1, 23},
     {/*Substitute*/ 1, 24},
@@ -289,7 +290,7 @@ static const struct BitfieldInfo sStatus2Bitfield[] =
 
 static const struct BitfieldInfo sStatus3Bitfield[] =
 {
-    {/*Always hits*/ 2, 4},
+    {/*Always hits*/ 2, 3}, // bits 3-4, leaving Perish Song (5) alone
     //*Perish Song*/ 1, 5},
     // On Air 1, 6,
     // Underground 1, 7,
@@ -443,6 +444,12 @@ static const struct ListMenuItem sStatus4ListItems[] =
 {
     {sText_Electrified, 0},
 };
+
+// Position in each visible list indexes the corresponding packed field.
+STATIC_ASSERT(ARRAY_COUNT(sStatus1ListItems) == ARRAY_COUNT(sStatus1Bitfield), DebugStatus1Rows);
+STATIC_ASSERT(ARRAY_COUNT(sStatus2ListItems) == ARRAY_COUNT(sStatus2Bitfield), DebugStatus2Rows);
+STATIC_ASSERT(ARRAY_COUNT(sStatus3ListItems) == ARRAY_COUNT(sStatus3Bitfield), DebugStatus3Rows);
+STATIC_ASSERT(ARRAY_COUNT(sStatus4ListItems) == ARRAY_COUNT(sStatus4Bitfield), DebugStatus4Rows);
 
 static const struct ListMenuItem sSideStatusListItems[] =
 {
@@ -623,7 +630,7 @@ static void DestroyModifyArrows(struct BattleDebugMenu *data);
 static void PrintDigitChars(struct BattleDebugMenu *data);
 static void SetUpModifyArrows(struct BattleDebugMenu *data);
 static void UpdateBattlerValue(struct BattleDebugMenu *data);
-static void UpdateMonData(struct BattleDebugMenu *data);
+static void SyncInspectorEdit(struct BattleDebugMenu *data);
 static u8 *GetSideStatusValue(struct BattleDebugMenu *data, bool32 changeStatus, bool32 statusTrue);
 static bool32 TryMoveDigit(struct BattleDebugModifyArrows *modArrows, bool32 moveUp);
 static void SwitchToDebugView(u8 taskId);
@@ -1244,12 +1251,15 @@ static void Task_DebugMenuFadeOut(u8 taskId)
     if (!gPaletteFade.active)
     {
         struct BattleDebugMenu *data = GetStructPtr(taskId);
+        // The next scene recreates the battle windows. Stop the debug
+        // display callback before freeing the current buffers.
+        SetVBlankCallback(NULL);
+        SetHBlankCallback(NULL);
         DestroyListMenuTask(data->mainListTaskId, 0, 0);
         if (data->secondaryListTaskId != 0xFF)
             DestroyListMenuTask(data->secondaryListTaskId, 0, 0);
 
         FreeAllWindowBuffers();
-        UpdateMonData(data);
         gBattleStruct->debugBattler = data->battlerId;
         Free(data);
         DestroyTask(taskId);
@@ -1513,7 +1523,7 @@ static const u32 GetBitfieldToAndValue(u32 currBit, u32 bitsCount)
     u32 toAnd = 0;
 
     for (i = 0; i < bitsCount; i++)
-        toAnd |= (1 << (currBit + i));
+        toAnd |= (1u << (currBit + i));
 
     return toAnd;
 }
@@ -1544,7 +1554,7 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
         ((u16 *)(data->modifyArrows.modifiedValPtr))[3] = data->modifyArrows.currValue;
         break;
     case VAL_ALL_STAT_STAGES:
-        for (i = 0; i < NUM_BATTLE_STATS; i++)
+        for (i = STAT_ATK; i < NUM_BATTLE_STATS; i++)
             gBattleMons[data->battlerId].statStages[i] = data->modifyArrows.currValue;
         break;
     case VAL_U32:
@@ -1552,7 +1562,7 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
         break;
     case VAL_BITFIELD_32:
         *(u32 *)(data->modifyArrows.modifiedValPtr) &= ~(GetBitfieldToAndValue(data->bitfield[data->currentSecondaryListItemId].currBit, data->bitfield[data->currentSecondaryListItemId].bitsCount));
-        *(u32 *)(data->modifyArrows.modifiedValPtr) |= (data->modifyArrows.currValue << data->bitfield[data->currentSecondaryListItemId].currBit);
+        *(u32 *)(data->modifyArrows.modifiedValPtr) |= ((u32)data->modifyArrows.currValue << data->bitfield[data->currentSecondaryListItemId].currBit);
         break;
     case VAR_SIDE_STATUS:
         *GetSideStatusValue(data, TRUE, data->modifyArrows.currValue != 0) = data->modifyArrows.currValue;
@@ -1587,7 +1597,9 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
         }
         break;
     }
-    data->battlerWasChanged[data->battlerId] = TRUE;
+    // Commit exactly this field while the selected row is still known.
+    // Leaving the inspector must never copy the entire battle snapshot.
+    SyncInspectorEdit(data);
 }
 
 static u32 CharDigitsToValue(u8 *charDigits, u8 maxDigits)
@@ -1595,7 +1607,7 @@ static u32 CharDigitsToValue(u8 *charDigits, u8 maxDigits)
     s32 i;
     u8 id = 0;
     u32 newValue = 0;
-    u8 valueDigits[MAX_MODIFY_DIGITS];
+    u8 valueDigits[MAX_MODIFY_DIGITS] = {0};
 
     for (i = 0; i < MAX_MODIFY_DIGITS; i++)
         valueDigits[i] = charDigits[i] - CHAR_0;
@@ -1615,7 +1627,7 @@ static u32 CharDigitsToValue(u8 *charDigits, u8 maxDigits)
 static void ValueToCharDigits(u8 *charDigits, u32 newValue, u8 maxDigits)
 {
     s32 i;
-    u8 valueDigits[MAX_MODIFY_DIGITS];
+    u8 valueDigits[MAX_MODIFY_DIGITS] = {0};
     u8 id = 0;
 
     if (maxDigits >= MAX_MODIFY_DIGITS)
@@ -1801,7 +1813,7 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
     case LIST_ITEM_HELD_ITEM:
         data->modifyArrows.minValue = 0;
         data->modifyArrows.maxValue = ITEMS_COUNT - 1;
-        data->modifyArrows.maxDigits = 3;
+        data->modifyArrows.maxDigits = ITEMS_COUNT > 1000 ? 4 : 3;
         data->modifyArrows.modifiedValPtr = &gBattleMons[data->battlerId].item;
         data->modifyArrows.typeOfVal = VAL_U16;
         data->modifyArrows.currValue = gBattleMons[data->battlerId].item;
@@ -1815,7 +1827,8 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
         data->modifyArrows.currValue = *(u8 *)((&gBattleMons[data->battlerId].type1) + data->currentSecondaryListItemId);
         break;
     case LIST_ITEM_STATS:
-        data->modifyArrows.minValue = 0;
+        // Avoid zero divisors in damage and speed calculations.
+        data->modifyArrows.minValue = 1;
         data->modifyArrows.maxValue = 9999;
         data->modifyArrows.maxDigits = 4;
         if (data->currentSecondaryListItemId == 0)
@@ -1919,7 +1932,11 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
 
         if (data->currentSecondaryListItemId == LIST_SIDE_SPIKES)
             data->modifyArrows.maxValue = 3;
-        else if (data->currentSecondaryListItemId == LIST_SIDE_STEALTH_ROCK || data->currentSecondaryListItemId == LIST_SIDE_STICKY_WEB)
+        else if (data->currentSecondaryListItemId == LIST_SIDE_TOXIC_SPIKES)
+            data->modifyArrows.maxValue = 2;
+        else if (data->currentSecondaryListItemId == LIST_SIDE_STEALTH_ROCK
+                 || data->currentSecondaryListItemId == LIST_SIDE_STICKY_WEB
+                 || data->currentSecondaryListItemId == LIST_SIDE_STEELSURGE)
             data->modifyArrows.maxValue = 1;
         else
             data->modifyArrows.maxValue = 9;
@@ -2001,31 +2018,84 @@ static bool32 TryMoveDigit(struct BattleDebugModifyArrows *modArrows, bool32 mov
     }
 }
 
-static void UpdateMonData(struct BattleDebugMenu *data)
+// Live battle data includes temporary moves, items and transformations.
+// Only the field explicitly edited can reach the permanent party record.
+// A copied move and its PP remain temporary even when explicitly edited.
+static void SyncInspectorField(struct Pokemon *mon, u8 id, u8 field, u8 row)
 {
-    s32 i, j;
-
-    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
+    struct BattlePokemon *b = &gBattleMons[id];
+    switch (field)
     {
-        if (data->battlerWasChanged[i])
+    case LIST_ITEM_MOVES:
+    case LIST_ITEM_PP:
+        for (u8 i = 0; i < MAX_MON_MOVES; ++i)
         {
-            struct Pokemon *mon;
-            struct BattlePokemon *battleMon = &gBattleMons[i];
-
-            if (GetBattlerSide(i) == B_SIDE_PLAYER)
-                mon = &gPlayerParty[gBattlerPartyIndexes[i]];
-            else
-                mon = &gEnemyParty[gBattlerPartyIndexes[i]];
-
-            SetMonData(mon, MON_DATA_HELD_ITEM, &battleMon->item);
-            SetMonData(mon, MON_DATA_STATUS, &battleMon->status1);
-            SetMonData(mon, MON_DATA_HP, &battleMon->hp);
-            SetMonData(mon, MON_DATA_MAX_HP, &battleMon->maxHP);
-            for (j = 0; j < 4; j++)
-                SetMonData(mon, MON_DATA_MOVE1 + j, &battleMon->moves[j]);
+            if (i != row && !(field == LIST_ITEM_MOVES && row == MAX_MON_MOVES))
+                continue;
+            bool8 permanent = MOVE_IS_PERMANENT(id, i);
+            if (field == LIST_ITEM_MOVES)
+            {
+                // A new move gets its own PP, never the previous move's count.
+                b->pp[i] = b->moves[i] ? CalculatePPWithBonus(b->moves[i], b->ppBonuses, i) : 0;
+                if (permanent)
+                    SetMonData(mon, MON_DATA_MOVE1 + i, &b->moves[i]);
+            }
+            if (permanent && GetMonData(mon, MON_DATA_MOVE1 + i, NULL) == b->moves[i])
+                SetMonData(mon, MON_DATA_PP1 + i, &b->pp[i]);
         }
+        break;
+    case LIST_ITEM_HELD_ITEM:
+        SetMonData(mon, MON_DATA_HELD_ITEM, &b->item);
+        break;
+    case LIST_ITEM_STATUS1:
+        SetMonData(mon, MON_DATA_STATUS, &b->status1);
+        break;
+    case LIST_ITEM_STATS:
+        if (row == 0)
+            SetMonData(mon, MON_DATA_HP, &b->hp);
+        else if (row == 1)
+            SetMonData(mon, MON_DATA_MAX_HP, &b->maxHP);
+        break;
+    default:
+        // Types, abilities, stages, side effects and AI stay in battle.
+        break;
     }
 }
+
+static void SyncInspectorEdit(struct BattleDebugMenu *data)
+{
+    u8 id = data->battlerId;
+    if (id >= gBattlersCount || (gAbsentBattlerFlags & gBitTable[id]) || gBattlerPartyIndexes[id] >= PARTY_SIZE)
+        return;
+
+    struct Pokemon *party = GetBattlerSide(id) == B_SIDE_PLAYER ? gPlayerParty : gEnemyParty;
+    struct Pokemon *mon = &party[gBattlerPartyIndexes[id]];
+    if (party == gPlayerParty && data->currentMainListItemId == LIST_ITEM_MOVES)
+    {
+        // SyncInspectorField filters Transform and Mimic first. Only a
+        // permanent move edit may reach an imported partner's hub copy.
+        struct Pokemon before = *mon;
+        SyncInspectorField(mon, id, data->currentMainListItemId, data->currentSecondaryListItemId);
+        if (memcmp(&before.box, &mon->box, sizeof(before.box)))
+            SaveBlockRogue_RecordRunEdit(&before, mon);
+    }
+    else
+        SyncInspectorField(mon, id, data->currentMainListItemId, data->currentSecondaryListItemId);
+}
+
+#if TESTING && DEBUG_BATTLE_MENU
+void Debug_TestInspectorField(struct Pokemon *mon, u8 field, u8 row)
+{
+    const u8 fields[] = {LIST_ITEM_STAT_STAGES, LIST_ITEM_MOVES, LIST_ITEM_PP, LIST_ITEM_HELD_ITEM};
+    SyncInspectorField(mon, 0, fields[field], row);
+}
+
+u32 Debug_TestStatusMask(bool8 third, u8 row)
+{
+    const struct BitfieldInfo *field = third ? &sStatus3Bitfield[row] : &sStatus2Bitfield[row];
+    return GetBitfieldToAndValue(field->currBit, field->bitsCount);
+}
+#endif
 
 static const u8 sText_HoldEffectNone[] = _("????????");
 static const u8 sText_HoldEffectRestoreHp[] = _("Restore Hp");

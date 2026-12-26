@@ -1,4 +1,5 @@
 #include "global.h"
+#include "development.h"
 #include "reshow_battle_screen.h"
 #include "battle.h"
 #include "palette.h"
@@ -68,6 +69,16 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         break;
     case 2:
         LoadBattleTextboxAndBackground();
+#if DEV_ANIMATION_LAB
+        if (DevLabActive())
+        {
+            // The battle frame uses indices 14/15 around the smaller
+            // B_WIN_MSG text area. Match both to its white paper before
+            // fade-in. Never replace the real battle's dialogue palette.
+            u16 paper[] = {gPlttBufferUnfaded[1], gPlttBufferUnfaded[1]};
+            LoadPalette(paper, 14, sizeof(paper));
+        }
+#endif
         break;
     case 3:
         ResetSpriteData();
@@ -148,7 +159,10 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
                 SetBattlerShadowSpriteCallback(opponentBattler, species);
             }
 
-            ActionSelectionCreateCursorAt(gActionSelectionCursor[gBattlerInMenuId], 0);
+#if DEV_ANIMATION_LAB
+            if (!DevLabActive())
+#endif
+                ActionSelectionCreateCursorAt(gActionSelectionCursor[gBattlerInMenuId], 0);
 
             if (gWirelessCommType != 0 && gReceivedRemoteLinkPlayers)
             {
@@ -162,7 +176,12 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         ClearBattleBgCntBaseBlocks();
         BeginHardwarePaletteFade(0xFF, 0, 0x10, 0, 1);
         gPaletteFade.bufferTransferDisabled = 0;
-        SetMainCallback2(BattleMainCB2);
+#if DEV_ANIMATION_LAB
+        if (DevLabActive())
+            SetMainCallback2(CB2_DevPlayback);
+        else
+#endif
+            SetMainCallback2(BattleMainCB2);
         FillAroundBattleWindows();
         break;
     }

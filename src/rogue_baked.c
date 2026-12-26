@@ -30,6 +30,7 @@
 #include "rogue_automation.h"
 #include "rogue_campaign.h"
 #include "rogue_controller.h"
+#include "config/za_megas.h"
 #include "rogue_charms.h"
 #include "rogue_pokedex.h"
 #include "rogue_trainers.h"
@@ -83,14 +84,14 @@ extern const u16 gRogueBake_EggSpecies_Count;
 void HistoryBufferPush(u16* buffer, u16 capacity, u16 value)
 {
     u16 i;
-    u16 j;
-    for(i = 1; i < capacity; ++i)
-    {
-        // Reverse to avoid stomping on top of old values
-        j = capacity - i - 1;
-        buffer[j] = buffer[j - 1];
-    }
 
+    // The last valid destination is capacity - 1. Starting one earlier
+    // left the oldest slot unused and read buffer[-1] on the last shift.
+    if (capacity == 0)
+        return;
+
+    for (i = capacity - 1; i > 0; --i)
+        buffer[i] = buffer[i - 1];
     buffer[0] = value;
 }
 
@@ -636,6 +637,12 @@ void Rogue_ModifyFormChange(u16 species, u8 changeIdx, struct FormChange* outFor
         memcpy(outFormChange, &formChanges[changeIdx], sizeof(*outFormChange));
 
 #if !defined(ROGUE_BAKING)
+        // Preserve the entry and its index. Trainers and the battle engine
+        // both walk this table, including forms after a disabled entry.
+        if (outFormChange->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM
+            && IsDeferredMegaStone(outFormChange->param1))
+            outFormChange->method = FORM_CHANGE_DISABLED_STUB;
+
         if(!IsMegaEvolutionEnabled())
         {
             if(

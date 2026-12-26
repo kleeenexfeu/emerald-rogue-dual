@@ -1,4 +1,5 @@
 #include "global.h"
+#include "development.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
@@ -265,6 +266,21 @@ static void HandleInputChooseAction(u32 battler)
 {
     u16 itemId = gBattleResources->bufferA[battler][2] | (gBattleResources->bufferA[battler][3] << 8);
 
+#if DEBUG_BATTLE_MENU == TRUE
+    // An overworld request waits for the real command controller. The
+    // inspector references live battlers, battle windows and the AI tables.
+    // Consume a request once, and never during a link or recorded battle.
+    if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_WALLY_TUTORIAL))
+        && DebugMenuEnabled()
+        && (DebugConsumeBattleRequest()
+            || (JOY_NEW(SELECT_BUTTON) && (gSaveBlockPlayerPtr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A
+                                           || JOY_HELD(R_BUTTON)))))
+    {
+        BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_DEBUG, 0);
+        PlayerBufferExecCompleted(battler);
+        return;
+    }
+#endif
     // Preserve R for quick balls and L=A for players using that layout.
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
         && JOY_NEW(gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A ? SELECT_BUTTON : L_BUTTON))
@@ -439,13 +455,6 @@ static void HandleInputChooseAction(u32 battler)
     {
         SwapHpBarsWithHpText();
     }
-#if DEBUG_BATTLE_MENU == TRUE
-    else if (JOY_NEW(SELECT_BUTTON))
-    {
-        BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_DEBUG, 0);
-        PlayerBufferExecCompleted(battler);
-    }
-#endif
 #if B_LAST_USED_BALL == TRUE && B_LAST_USED_BALL_CYCLE == FALSE
     else if (JOY_NEW(B_LAST_USED_BALL_BUTTON) && CanThrowLastUsedBall())
     {

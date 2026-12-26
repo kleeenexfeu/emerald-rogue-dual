@@ -879,11 +879,23 @@ void CopyBattleSpriteInvisibility(u8 battler)
     gBattleSpritesDataPtr->battlerData[battler].invisible = gSprites[gBattlerSpriteIds[battler]].invisible;
 }
 
+// A form change belongs to its user. Only Transform copies another
+// battler's appearance under the modern rule. In doubles the target can
+// occupy any party slot, even on our own side. Never mirror the user's
+// party index across teams to find the source of the shiny flag.
+struct Pokemon *GetFormChangeAppearanceMon(u8 user, u8 target, bool8 copyTarget)
+{
+    if (B_TRANSFORM_SHINY >= GEN_4 && copyTarget)
+        return GetBattlerPartyData(target);
+    return GetBattlerPartyData(user);
+}
+
 void HandleSpeciesGfxDataChange(u8 battlerAtk, u8 battlerDef, bool32 megaEvo, bool8 trackEnemyPersonality)
 {
     u32 position, paletteOffset, targetSpecies;
     const void *lzPaletteData, *src;
     void *dst;
+    struct Pokemon *appearance = NULL;
     bool8 isShiny;
     u8 gender;
 
@@ -902,69 +914,27 @@ void HandleSpeciesGfxDataChange(u8 battlerAtk, u8 battlerDef, bool32 megaEvo, bo
     else
     {
         position = GetBattlerPosition(battlerAtk);
-
-        if (GetBattlerSide(battlerDef) == B_SIDE_OPPONENT)
-        {
-            targetSpecies = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerDef]], MON_DATA_SPECIES, NULL);
-            isShiny = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerDef]], MON_DATA_IS_SHINY, NULL); 
-            gender = GetMonGender(&gEnemyParty[gBattlerPartyIndexes[battlerDef]]);
-        }
-        else
-        {
-            targetSpecies = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerDef]], MON_DATA_SPECIES, NULL);
-            isShiny = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerDef]], MON_DATA_IS_SHINY, NULL); 
-            gender = GetMonGender(&gPlayerParty[gBattlerPartyIndexes[battlerDef]]);
-        }
-
-        if (GetBattlerSide(battlerAtk) == B_SIDE_PLAYER)
-        {
-            if (B_TRANSFORM_SHINY >= GEN_4 && trackEnemyPersonality)
-            {
-                isShiny = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerAtk]], MON_DATA_IS_SHINY, NULL);
-                gender = GetMonGender(&gEnemyParty[gBattlerPartyIndexes[battlerAtk]]);
-            }
-            else
-            {
-                isShiny = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerAtk]], MON_DATA_IS_SHINY, NULL);
-                gender = GetMonGender(&gPlayerParty[gBattlerPartyIndexes[battlerAtk]]);
-            }
-
-            HandleLoadSpecialPokePic(FALSE,
-                                     gMonSpritesGfxPtr->sprites.ptr[position],
-                                     targetSpecies,
-                                     gTransformedPersonalities[battlerAtk], gender);
-        }
-        else
-        {
-            if (B_TRANSFORM_SHINY >= GEN_4 && trackEnemyPersonality)
-            {
-                isShiny = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerAtk]], MON_DATA_IS_SHINY, NULL);
-                gender = GetMonGender(&gPlayerParty[gBattlerPartyIndexes[battlerAtk]]);
-
-            }
-            else
-            {
-                isShiny = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerAtk]], MON_DATA_IS_SHINY, NULL);
-                gender = GetMonGender(&gEnemyParty[gBattlerPartyIndexes[battlerAtk]]);
-            }
-
-            HandleLoadSpecialPokePic(TRUE,
-                                     gMonSpritesGfxPtr->sprites.ptr[position],
-                                     targetSpecies,
-                                     gTransformedPersonalities[battlerAtk], gender);
-        }
+        // Mega, Primal and the other self swaps must use the evolving
+        // battler even if an old attack target is still selected.
+        targetSpecies = GetMonData(GetBattlerPartyData(megaEvo ? battlerAtk : battlerDef), MON_DATA_SPECIES, NULL);
+        appearance = GetFormChangeAppearanceMon(battlerAtk, battlerDef, !megaEvo && trackEnemyPersonality);
+        isShiny = IsMonShiny(appearance);
+        gender = GetMonGender(appearance);
+        HandleLoadSpecialPokePic(GetBattlerSide(battlerAtk) == B_SIDE_OPPONENT,
+                                 gMonSpritesGfxPtr->sprites.ptr[position],
+                                 targetSpecies,
+                                 megaEvo ? appearance->box.personality : gTransformedPersonalities[battlerAtk], gender);
     }
     src = gMonSpritesGfxPtr->sprites.ptr[position];
     dst = (void *)(OBJ_VRAM0 + gSprites[gBattlerSpriteIds[battlerAtk]].oam.tileNum * 32);
     DmaCopy32(3, src, dst, MON_PIC_SIZE);
     paletteOffset = OBJ_PLTT_ID(battlerAtk);
-    if (IsContest())
-        lzPaletteData = GetMonSpritePalFromSpecies(targetSpecies, gender, isShiny);
+    // Keep an individual Unique's tint attached to the same Pokémon
+    // whose shiny state and gender supplied this sprite.
+    if (appearance)
+        lzPaletteData = GetIndividualMonPalette(&appearance->box, targetSpecies, gender, isShiny);
     else
-    {
-        struct Pokemon *party = GetBattlerSide(battlerDef) == B_SIDE_PLAYER ? gPlayerParty : gEnemyParty;
-        lzPaletteData = GetIndividualMonPalette(&party[gBattlerPartyIndexes[battlerDef]].box, targetSpecies, gender, isShiny);
-    }
+        lzPaletteData = GetMonSpritePalFromSpecies(targetSpecies, gender, isShiny);
     LZDecompressWram(lzPaletteData, gDecompressionBuffer);
     LoadPalette(gDecompressionBuffer, paletteOffset, PLTT_SIZE_4BPP);
 

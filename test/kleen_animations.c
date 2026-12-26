@@ -1,6 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 #include "battle_anim.h"
+#include "battle_gfx_sfx_util.h"
 #include "constants/battle_anim.h"
 
 extern const u8 *const gBattleAnims_Moves[];
@@ -168,5 +169,34 @@ TEST("Kleen animation sprite sheets and palettes use matching resource tags")
         EXPECT(gBattleAnimPaletteTable[i].data != NULL);
         EXPECT_EQ(gBattleAnimPicTable[i].tag, ANIM_SPRITES_START + i);
         EXPECT_EQ(gBattleAnimPaletteTable[i].tag, ANIM_SPRITES_START + i);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Kleen Mega keeps its own colors and Transform copies the chosen party slot")
+{
+    GIVEN {
+        PLAYER(SPECIES_DITTO);
+        PLAYER(SPECIES_CHARIZARD);
+        OPPONENT(SPECIES_GENGAR);
+        OPPONENT(SPECIES_DRAGONITE);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_CELEBRATE); }
+    } THEN {
+        // Deliberately give the left and right slots opposite shiny flags.
+        // Test a teammate too. Looking up the same slot on the other side
+        // gets both of these cases wrong.
+        for (u32 user = 0; user < 4; ++user)
+        {
+            struct Pokemon *owner = GetBattlerPartyData(user);
+            owner->box.isShiny = user >> 1;
+            for (u32 target = 0; target < 4; ++target)
+            {
+                struct Pokemon *other = GetBattlerPartyData(target);
+                other->box.isShiny = target >> 1;
+                EXPECT_EQ(GetFormChangeAppearanceMon(user, target, FALSE), owner);
+                EXPECT_EQ(GetFormChangeAppearanceMon(user, target, TRUE), other);
+                EXPECT_EQ(IsMonShiny(GetFormChangeAppearanceMon(user, target, TRUE)), target >> 1);
+            }
+        }
     }
 }

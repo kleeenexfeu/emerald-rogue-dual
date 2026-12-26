@@ -13,6 +13,7 @@ extern const u8 *const gNatureNamePointers[];
 extern const struct SpriteTemplate gSpriteTemplate_MoveTypes;
 extern const struct CompressedSpriteSheet gSpriteSheet_MoveTypes;
 
+void DrawSummaryTypeIconsInWindow(u8 windowId, u8 type1, u8 type2, u8 y);
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void));
 void ShowSafariSummary(u8 index, MainCallback callback);
 void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback);

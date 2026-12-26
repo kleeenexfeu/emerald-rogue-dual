@@ -1,4 +1,5 @@
 #include "global.h"
+#include "development.h"
 #include "battle_tweaks.h"
 #include "innate.h"
 #include "battle.h"
@@ -12038,6 +12039,10 @@ bool32 IsBattlerWeatherAffected(u32 battler, u32 weatherFlags)
 // Possible return values are defined in battle.h following MOVE_TARGET_SELECTED
 u32 GetBattlerMoveTargetType(u32 battler, u32 move)
 {
+#if DEV_ANIMATION_LAB
+    if (DevLabActive() && DevTargetKind() != 0)
+        return DevTargetKind() - 1;
+#endif
     if (move == MOVE_CURSE
         && !IS_BATTLER_OF_TYPE(battler, TYPE_GHOST))
         return MOVE_TARGET_USER;

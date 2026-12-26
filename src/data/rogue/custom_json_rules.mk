@@ -42,6 +42,7 @@ include/constants/generated/decorations.h: $(DATA_SRC_SUBDIR)/rogue/decorations.
 # Quest IDs are compiled into the menu, reward loop and shop filters. Rebuild
 # those consumers even for incremental builds without header scanning.
 ifeq ($(NODEP),1)
+$(addprefix $(C_BUILDDIR)/,development.o development_anim.o rogue_baked.o rogue_controller.o rogue_pokedex.o rogue_quest.o) $(TEST_BUILDDIR)/development.o $(TEST_BUILDDIR)/kleen_masteries.o $(TEST_BUILDDIR)/battle/form_change/za_mega.o: include/config/za_megas.h
 QUEST_OBJECTS := rogue_controller rogue_debug rogue_gifts rogue_hub rogue_quest rogue_questmenu rogue_script
 $(addprefix $(C_BUILDDIR)/,$(addsuffix .o,$(QUEST_OBJECTS))) $(TEST_BUILDDIR)/kleen_masteries.o: include/constants/generated/quests.h include/constants/generated/quest_consts.h
 $(C_BUILDDIR)/rogue_quest.o: $(DATA_SRC_SUBDIR)/rogue/quests.h

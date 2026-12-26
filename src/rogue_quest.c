@@ -19,6 +19,7 @@
 #include "rogue_adventurepaths.h"
 #include "rogue_baked.h"
 #include "rogue_controller.h"
+#include "config/za_megas.h"
 #include "rogue_gifts.h"
 #include "rogue_hub.h"
 #include "rogue_player_customisation.h"
@@ -139,11 +140,31 @@ u8 const* RogueQuest_GetDesc(u16 questId)
     return entry->desc;
 }
 
+// Do not remove these IDs from the generated table. Mask old progress
+// while dormant, including pins and pending claims from preview builds.
+// Shared masteries retain their other rewards and remain visible.
+static bool8 IsDeferredMastery(u16 questId)
+{
+#if defined(ROGUE_EXPANSION) && !KLEEN_PREVIEW_MEGAS
+    switch (questId)
+    {
+    case QUEST_ID_HEATRAN_MASTERY:
+    case QUEST_ID_DARKRAI_MASTERY:
+    case QUEST_ID_ZERAORA_MASTERY:
+    case QUEST_ID_WIMPOD_MASTERY:
+    case QUEST_ID_FRIGIBAX_MASTERY:
+    case QUEST_ID_TATSUGIRI_MASTERY:
+        return TRUE;
+    }
+#endif
+    return FALSE;
+}
+
 bool8 RogueQuest_GetConstFlag(u16 questId, u32 flag)
 {
     struct RogueQuestEntry const* entry = RogueQuest_GetEntry(questId);
     AGB_ASSERT(questId < QUEST_ID_COUNT);
-    return (entry->flags & flag) != 0;
+    return !IsDeferredMastery(questId) && (entry->flags & flag) != 0;
 }
 
 u16 RogueQuest_GetOrderedQuest(u16 index, bool8 alphabetical)
@@ -164,12 +185,15 @@ u16 RogueQuest_GetOrderedQuest(u16 index, bool8 alphabetical)
 bool8 RogueQuest_GetStateFlag(u16 questId, u32 flag)
 {
     struct RogueQuestState* questState = RogueQuest_GetState(questId);
-    return (questState->stateFlags & flag) != 0;
+    return !IsDeferredMastery(questId) && (questState->stateFlags & flag) != 0;
 }
 
 void RogueQuest_SetStateFlag(u16 questId, u32 flag, bool8 state)
 {
     struct RogueQuestState* questState = RogueQuest_GetState(questId);
+
+    if (IsDeferredMastery(questId))
+        return;
 
     if(state)
         questState->stateFlags |= flag;
@@ -189,7 +213,7 @@ u16 RogueQuest_GetRewardCount(u16 questId)
 {
     struct RogueQuestEntry const* entry = RogueQuest_GetEntry(questId);
     AGB_ASSERT(questId < QUEST_ID_COUNT);
-    return entry->rewardCount;
+    return IsDeferredMastery(questId) ? 0 : entry->rewardCount;
 }
 
 u8 RogueQuest_GetHighestCompleteDifficulty(u16 questId)
@@ -283,6 +307,8 @@ bool8 RogueQuest_IsQuestVisible(u16 questId)
 
 bool8 RogueQuest_TryUnlockQuest(u16 questId)
 {
+    if (IsDeferredMastery(questId))
+        return FALSE;
     if(!RogueQuest_IsQuestUnlocked(questId))
     {
         RogueQuest_SetStateFlag(questId, QUEST_STATE_UNLOCKED, TRUE);
@@ -542,6 +568,9 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
     u16 rewardCount = RogueQuest_GetRewardCount(questId);
     u8 minRewardDifficulty = questState->highestCollectedRewardDifficulty;
     u8 maxRewardDifficulty = questState->highestCompleteDifficulty;
+
+    if (IsDeferredMastery(questId))
+        return FALSE;
 
     if(minRewardDifficulty == DIFFICULTY_LEVEL_NONE)
     {
@@ -878,6 +907,9 @@ void RogueQuest_OnNewGame()
 static void CompleteQuest(u16 questId, u8 currentDifficulty, bool8 notify)
 {
     struct RogueQuestState* questState = RogueQuest_GetState(questId);
+
+    if (IsDeferredMastery(questId))
+        return;
 
     questState->highestCompleteDifficulty = currentDifficulty;
     if(!RogueQuest_GetStateFlag(questId, QUEST_STATE_HAS_COMPLETE))

@@ -578,7 +578,8 @@ struct SaveBlockPlayer
 
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    u32 padSaveBlockPlayer[127];
+    u32 developmentTools; // v9 reserved word. Bits 0-1 are legacy pins, bit 2 hides the debug menu.
+    u32 padSaveBlockPlayer[126];
 };
 
 // 2. Current world, party and inventory
@@ -649,7 +650,8 @@ struct SaveBlockWorld
     // Keep older fields in place. See the layout checks in src/save.c.
     u8 extraDexFlags[2][EXTRA_DEX_FLAG_BYTES] __attribute__((aligned(4)));
     u8 dexAlignment[2];
-    u32 padSaveBlockWorld[223];
+    struct SafariTraining safariTraining[ROGUE_SAFARI_TOTAL_MONS] __attribute__((aligned(4)));
+    u32 padSaveBlockWorld[53]; // 680 bytes consumed, all existing offsets retained.
 };
 
 // 3. PC boxes and labels
@@ -757,7 +759,8 @@ struct SaveBlockRogue
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
     struct RogueQuestState extraQuestStates[V9_EXTRA_QUEST_CAPACITY] __attribute__((aligned(4)));
-    u32 padSaveBlockRogue[289];
+    struct SafariCustomization safariCustom[ROGUE_SAFARI_TOTAL_MONS];
+    u32 padSaveBlockRogue[34]; // 85 x 12 bytes in the original v9 growth area.
 };
 
 // Fixed EWRAM objects, in the same order as the flash layout in save.h.

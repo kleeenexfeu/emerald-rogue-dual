@@ -552,6 +552,18 @@ static void Task_HandleMonAnimation(u8 taskId)
     }
 }
 
+#if DEBUG_POKEMON_MENU == TRUE
+// The viewer may replace a sprite while its intro is running. Stop only
+// tasks holding that exact pointer, before ResetSpriteData reuses the slot.
+void CancelDebugMonAnimation(struct Sprite *sprite)
+{
+    u8 i;
+    for (i = 0; i < NUM_TASKS; i++)
+        if (gTasks[i].isActive && gTasks[i].func == Task_HandleMonAnimation && ANIM_SPRITE(i) == sprite)
+            DestroyTask(i);
+}
+#endif
+
 void LaunchAnimationTaskForFrontSprite(struct Sprite *sprite, u8 frontAnimId)
 {
     u8 taskId = CreateTask(Task_HandleMonAnimation, 128);

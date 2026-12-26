@@ -1,12 +1,24 @@
 {
     "condition": "defined(ROGUE_DEBUG)",
-    "defaults":
-    {
-    },
-    "trainers":
-    {
-        "default_group":
-        [
+    "defaults": {},
+    "trainers": {
+        "default_group": [
+            {
+                "name": "TRAINER",
+                "gfx_suffix": "DEBUG_NPC",
+                "trainer_class": "TRAINER_CLASS_COOLTRAINER",
+                "music_player": "kanto_boss",
+                "trainer_flags": [],
+                "preferred_mon_gender": "MALE",
+                "team_generator": {
+                    "subsets": [
+                        {
+                            "max_samples": 12
+                        }
+                    ]
+                },
+                "type_assignment": "NONE"
+            },
             {
                 "name": "DEBUG",
                 "type_assignment": "NONE",
@@ -15,10 +27,8 @@
                 "music_player": "kanto_boss",
                 "trainer_flags": [],
                 "preferred_mon_gender": "MALE",
-                "team_generator":
-                {
-                    "subsets":
-                    [
+                "team_generator": {
+                    "subsets": [
                         {
                             "max_samples": 12
                         }

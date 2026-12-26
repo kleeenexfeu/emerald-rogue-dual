@@ -39,9 +39,10 @@ ids = {
 }
 abilities = {k: n[8:] for n, k in ids.items() if n.startswith("ABILITY_")}
 newrom = Path("emeraldrogue.gba").read_bytes()
+symbols = run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
 sym = {
     e[-1]: int(e[0], 16)
-    for l in run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
+    for l in symbols
     if len(e := l.split()) >= 3
 }
 data = {}
@@ -57,6 +58,8 @@ for a, size in [
     (0x2000000, 0x40000),
     (0x3000000, 0x8000),
     (0x4000000, 0x1000),
+    # Debug ROMs write mGBA messages to the extended I/O registers.
+    (0x4FFF000, 0x1000),
     (0x8000000, 0x2000000),
 ]:
     U.mem_map(a, size)
@@ -168,6 +171,9 @@ S = lambda n: ids["SPECIES_" + n]
 M = lambda n: ids["MOVE_" + n]
 
 
+from rogue_test_report import passed
+
+
 def innate(n, ab):
     w("sSpeciesInnates", A(ab), 2, S(n) * 2)
     for slot in range(4):
@@ -199,23 +205,30 @@ if __name__ == "__main__":
     for i, slots in data.items():
         a = call("GetSpeciesInnate", i)
         assert a and a not in slots, (i, a, slots)
-    print("verified table", len(data))
+    passed("verified innate table for species count", len(data))
     # These IDs are deliberately fixed for save compatibility. ID 303 is
     # Venusaurite. Test each item through the compiled bag and shop functions.
     call("InitHeap", 0x2019000, 0x10000)
     call("UpdateBagItemsPointers")
+    # The 11 unfinished stones retain their IDs and inventory behaviour so
+    # a save from a preview build can be opened in a standard build. Test the
+    # expected public pool independently of the C filtering implementation.
+    deferred = {1051, 1054, 1055, 1056, 1060, 1062, 1063, 1067, 1068, 1070, 1071}
+    config = Path("include/config/za_megas.h").read_text()
+    preview = int(re.search(r"^#define KLEEN_PREVIEW_MEGAS ([01])$", config, re.M)[1])
     for item in range(1028, 1073):
-        assert call("Rogue_IsItemEnabled", item), item
+        enabled = call("Rogue_IsItemEnabled", item)
+        assert enabled == (preview or item not in deferred), (item, enabled, preview)
         assert call("ItemId_GetPocket", item) == call("ItemId_GetPocket", 303), item
         assert call("ItemId_GetPrice", item) == call("ItemId_GetPrice", 303), item
         assert call("AddBagItem", item, 1) and call("GetItemCountInBag", item) == 1, item
         assert call("RemoveBagItem", item, 1) and call("GetItemCountInBag", item) == 0, item
-    print("All 45 new stone pocket, price and inventory checks passed")
+    passed("All 45 new stone pocket, price and inventory checks")
     init()
     for i in [646, 1104, 1105]:
         for shiny in [0, 1]:
             assert call("MonSpeciesToFollowSpecies", i, shiny) == i + shiny * 10000
-    print("kyurem sprite roundtrip IDs OK")
+    passed("kyurem sprite roundtrip IDs")
     for i in [0, 1]:
         init()
         w("gCurrentTurnActionNumber", 2)
@@ -232,7 +245,7 @@ if __name__ == "__main__":
     mon(0, "KYUREM_WHITE", "TURBOBLAZE")
     assert call("GetBattlerInnate", 1) == 0
     assert not call("AbilityBattleEffects", 3, 1, 0, 254, 13)
-    print("absorb, bypass, duplicate tests passed")
+    passed("absorb, bypass, duplicate tests")
     init()
     mon(1, "ZORUA_HISUIAN", "ILLUSION")
     print("damage", damage("TACKLE"))
@@ -267,6 +280,7 @@ if __name__ == "__main__":
         and samples[1] == samples[4]
         and samples[6] < samples[5] < samples[0]
     )
+    passed("AI and live damage agree on stacked attack and defense modifiers")
     init()
     mon(0, "GLACEON", "SNOW_CLOAK")
     w("gBattleWeather", 1 << 12, 2)
@@ -275,12 +289,13 @@ if __name__ == "__main__":
     innate("GLACEON", "PRANKSTER")
     print("priority", call("GetMovePriority", 0, M("GROWL")))
     assert call("GetMovePriority", 0, M("GROWL")) == 1
+    passed("Snow Cloak speed and Prankster priority")
     init()
     innate("SQUIRTLE", "WATER_VEIL")
     assert call("CanBeBurned", 1) == 0
     innate("SQUIRTLE", "LIMBER")
     assert call("CanBeParalyzed", 1) == 0 and call("CanBeBurned", 1) == 1
-    print("status immunities OK")
+    passed("status immunities")
     init()
     mon(0, "TYRANITAR", "SAND_STREAM")
     print(
@@ -317,7 +332,7 @@ if __name__ == "__main__":
     ) == A("TURBOBLAZE")
     w(p + 20, (r(p + 20, 4) & ~511) | A("TURBOBLAZE"), 4)
     assert call("GetMonData2", p, 79) == 0
-    print("custom primary and duplicate summary passed")
+    passed("custom primary and duplicate summary")
 
 ss = 0x2006820
 cb = 0x2006C20
@@ -376,6 +391,7 @@ for a, b in [
             )
             and results[0][-2:] == (1, 1)
         )
+passed("Single weather or terrain on conflicting entry abilities in either order")
 
 
 def script():
@@ -424,6 +440,7 @@ for x, y in [
     assert (
         stat(1) == 8 and stat(4) == (6 if "WEAK_ARMOR" in (x, y) else 8) and r(ss) == 0
     )
+passed("Defiant, Competitive and Weak Armor on self and opponent stat changes")
 for m, n in [(6, 0), (7, 7), (8, 0), (0, 8)]:
     setup("BLAZE", "DRIZZLE")
     w(ss, m)
@@ -434,7 +451,7 @@ for m, n in [(6, 0), (7, 7), (8, 0), (0, 8)]:
     w(cb, n)
     call("PrepareStringBattle", 216, 1)
     assert r(ss) == m and r(cb) == n
-print("near capacity guards passed")
+passed("near capacity guards")
 setup("BLAZE", "OPPORTUNIST")
 mon(1, "CHARMANDER", "OPPORTUNIST")
 call("ChangeStatBuffs", 8, 1, 1, 0)
@@ -442,7 +459,7 @@ assert event(18) == 1
 w("gBattlerTarget", 0)
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert event(18) == 0
-print("Opportunist no rebound")
+passed("Opportunist no rebound")
 
 init()
 call("InitHeap", 0x2019000, 0x10000)
@@ -470,7 +487,7 @@ for dex in range(34):
     call("RoguePokedex_SetDexVariant", dex)
     enabled = lambda sp: call("Query_IsSpeciesEnabledForceDexChecking", S(sp))
     assert enabled("KYUREM_COMPLETE") == enabled("KYUREM"), dex
-print("Complete form, stats, room and 34 dex variants OK")
+passed("Complete form, stats, room and 34 dex variants")
 for dex in (11, 10):
     call("RoguePokedex_SetDexVariant", dex)
     print(
@@ -484,6 +501,7 @@ for dex in (11, 10):
     print(pool)
     assert complete in pool
     assert (pool & {646, 1104, 1105}) == ({1104, 1105} if dex == 11 else {646})
+passed("Kyurem encounter pools for both regional Dex variants")
 # Two opposing Opportunists in a double battle should each get one script.
 init()
 w("gBattlersCount", 4)
@@ -495,7 +513,7 @@ innate("SQUIRTLE", "OPPORTUNIST")
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert [event(18) for _ in range(4)] == [1, 1, 0, 0]
 assert r(ss) == 2 and r(cb) == 2
-print("Doubles Opportunist queue exhausted")
+passed("Doubles Opportunist queue exhausted")
 
 # Entry conflicts across different groups may run both. Repeated polls must settle.
 for first, second in [("DRIZZLE", "ELECTRIC_SURGE"), ("ELECTRIC_SURGE", "DRIZZLE")]:
@@ -503,7 +521,7 @@ for first, second in [("DRIZZLE", "ELECTRIC_SURGE"), ("ELECTRIC_SURGE", "DRIZZLE
     assert [event(0) for _ in range(12)] == [1, 1] + [0] * 10
     assert r("gBattleWeather", 2) == 1 and r("gFieldStatuses", 4) & 256
     assert (r(ss), r(cb)) == (2, 2)
-print("Weather and terrain together")
+passed("Weather and terrain together")
 
 # A full stat cannot trigger another successful boost. Trace must resolve before dispatch.
 setup("DEFIANT", "COMPETITIVE", 1)
@@ -513,7 +531,7 @@ call("PrepareStringBattle", 216, 1)
 assert r(ss) == 0
 innate("SQUIRTLE", "TRACE")
 assert call("GetBattlerInnate", 1) == A("ILLUMINATE")
-print("Stat caps and Trace fallback")
+passed("Stat caps and Trace fallback")
 
 
 # Individual unlocks and menu callbacks. Run on this fork's release ROM.
@@ -566,7 +584,7 @@ def test_innate_patch():
     call("GetSetPokedexSpeciesFlag", complete, 5)  # FLAG_SET_CAUGHT_SHINY
     assert all(call("GetSetPokedexSpeciesFlag", complete, k) for k in range(3))
     assert not call("GetSetPokedexSpeciesFlag", S("PIKIN_MEGA"), 0)
-    print("Kyurem-C level 84 moves, innate, shiny Safari round trip and dex flags OK")
+    passed("Kyurem-C level 84 moves, innate, shiny Safari round trip and dex flags")
 
     # Inject unsafe IDs at each boundary, including the 9-bit trait of
     # an already unlocked save and the two bytes of a live battle slot.
@@ -606,7 +624,7 @@ def test_innate_patch():
         assert not call("IsNeutralizingGasOnField")
         setv(75, raw)
         assert get(78) == raw
-    print(
+    passed(
         "All 9 forbidden innates redirected, remaining IDs, locks and primary abilities preserved"
     )
 
@@ -637,7 +655,7 @@ def test_innate_patch():
     assert get(79) == call("GetSpeciesInnate", S("LARVESTA"))
     setv(8, S("VOLCARONA"))
     assert get(79) == 312
-    print("move ID, species changes, boxed copy, battle both sides and switching OK")
+    passed("move ID, species changes, boxed copy, battle both sides and switching")
     for flag in (0, 1):
         make()
         if flag:
@@ -647,7 +665,7 @@ def test_innate_patch():
         make(a=e)
         call("RogueSafari_CopyFromSafariMon", pc, e)
         assert state() == state(e)
-    print("Safari OK")
+    passed("Safari")
     for idx in range(1, 64):
         pool_id = r("sDynamicCustomMonAbilities", 2, 2 * (idx - 1))
         for flag in (0, 1):
@@ -668,7 +686,7 @@ def test_innate_patch():
     assert unlock()
     setv(8, S("BAGON"))
     assert get(79) == A("TECHNICIAN")
-    print("unique 126 combinations, custom activation and evolution OK")
+    passed("unique 126 combinations, custom activation and evolution")
     print("patch price", call("ItemId_GetPrice", 37))
     # Exercise real serialization, move editing and both kinds of generated unique.
     init()
@@ -694,10 +712,13 @@ def test_innate_patch():
         assert state(e) == state(a)
         for k in range(10, 14):
             assert get(k, e) == k + i
-    print(
+    passed(
         "6 party slots mixed locked and activated preserved through SavePlayerParty, LoadPlayerParty, BoxMonToMon, move/IV edits"
     )
     init()
+    # init resets EWRAM, including the allocator. Debug queries allocate
+    # temporary tracking data while constructing each dynamic gift.
+    call("InitHeap", sym["gHeap"], 0x10000)
     for rare in range(3):
         kinds = set()
         for i in range(90):
@@ -738,7 +759,7 @@ def test_innate_patch():
     sym["PrintMessage"] = min(
         (
             int(l.split()[0], 16)
-            for l in run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
+            for l in symbols
             if l.endswith(" PrintMessage")
         ),
         key=lambda a: abs(a - sym["Task_AbilityPatch"]),
@@ -787,7 +808,7 @@ def test_innate_patch():
     call("CopyMonAbilityAndTypesToBattleMon", 0)
     for _ in range(3):
         assert not call("AbilityBattleEffects", 0, 0, 0, 0, 0)
-    print("Innate Patch with Trace selected consumes one item and never launches Trace")
+    passed("Innate Patch with Trace selected consumes one item and never launches Trace")
     init()
     make()
     pack(37, 2)
@@ -839,8 +860,8 @@ def test_innate_patch():
         and not get(79)
         and call("GetItemCountInBag", 91) == 0
     )
-    print(
-        "real bag and party task, no/B/yes, second slot unique, already active, egg, empty bag, normal Ability Patch OK"
+    passed(
+        "real bag and party task, no/B/yes, second slot unique, already active, egg, empty bag, normal Ability Patch"
     )
     init()
     # Supply only the run context. Trainer classes are read from the compiled table.
@@ -850,9 +871,14 @@ def test_innate_patch():
     running = 1
     U.ctl_flush_tb()
 
+    # Debug builds add trainers. Search the whole linked table, including
+    # the final classes, without reading into the following ROM object.
+    table_size = next(int(l.split()[1], 16) for l in symbols if l.endswith(" gRogueTrainers"))
+    assert table_size % 56 == 0
+
     def trindex(flag):
         return next(
-            i for i in range(288) if r("gRogueTrainers", 4, i * 56 + 12) & 63 == flag
+            i for i in range(table_size // 56) if r("gRogueTrainers", 4, i * 56 + 12) & 63 == flag
         )
 
     def ace(flag, n, dyn=6, tera=6, seed=1):
@@ -880,7 +906,7 @@ def test_innate_patch():
     U.ctl_flush_tb()
     wins = [s for s in range(512) if ace(4, 5, seed=s)]
     assert 3 <= len(wins) <= 34 and ace(4, 5, seed=wins[0]) == [2]
-    print("trainer ace cases OK, route wins in 512 seeds:", len(wins))
+    passed("trainer ace cases OK, route wins in 512 seeds:", len(wins))
     init()
     call("SetDefaultFontsPointer")
     assert call("Rogue_IsItemEnabled", 37) and r("gItemIconTable", 8, 8 * 37) == r(
@@ -896,8 +922,8 @@ def test_innate_patch():
         < 104
     )
     assert call("GetStringWidth", 1, sym["sText_InnateLocked"], 0) <= 40
-    print(
-        "item enabled, icon, palette, pocket, price, summary name and label widths OK"
+    passed(
+        "item enabled, icon, palette, pocket, price, summary name and label widths"
     )
     w("sMonSummaryScreen", pc, 4)
     for (
@@ -932,7 +958,10 @@ def test_innate_patch():
 
     hook("AddTextPrinterParameterized4", capture)
 
+    preview_rows = []
+
     def capture2():
+        preview_rows.append((U.reg_read(UC_ARM_REG_R1), U.reg_read(UC_ARM_REG_R3), r(U.reg_read(UC_ARM_REG_SP), 4)))
         text = U.reg_read(UC_ARM_REG_R2)
         printed.append(bytes(U.mem_read(text, 60)).split(b"\xff")[0])
 
@@ -956,7 +985,7 @@ def test_innate_patch():
                 for y, _, colors in printed
             )
             assert len(printed) == 4 if active else len(printed) == 5
-    print(
+    passed(
         "summary renders correct name, description, colors and label for custom & normal, locked & active"
     )
     for ot, key in [(new, "sText_UniqueMonInnate"), (old, "sText_UniqueMonAbility")]:
@@ -965,7 +994,7 @@ def test_innate_patch():
         w(a + 4, overrides[ot], 4)
         w(a + 8, S("SALAMENCE") | (32 << 11), 4)
         printed.clear()
-        call("PrintUniqueMonInfoToWindow", 1)
+        call("PrintUniqueMonInfoToWindow", 1, 0)
         assert len(printed) == 5 and printed[1].startswith(
             bytes(U.mem_read(sym[key], 6))
         ), printed
@@ -973,7 +1002,28 @@ def test_innate_patch():
             bytes(U.mem_read(sym["gAbilityNames"] + 17 * A("TECHNICIAN"), 10))
             in printed[1]
         )
-    print("unique window both labels, names and three moves OK")
+        # The default dark gray blends into the label. Locked names use
+        # light gray, while the custom ability stays green.
+        assert bytes((0xFC, 0x01, 3 if ot == new else 6)) in printed[1]
+    passed("unique window both labels, names and three moves")
+
+    # Maximum density, including the widest ability in the random pool.
+    # Measure what the ARM renderer actually sends to the font engine.
+    w(a + 4, A("NEUTRALIZING_GAS") | (A("PIXILATE") << 9) | (3 << 18)
+      | (20 << 20) | (1 << 26) | (2 << 27), 4)
+    printed.clear()
+    preview_rows.clear()
+    assert call("PrintUniqueMonInfoToWindow", 1, 0) == 1
+    assert len(preview_rows) == len(printed) == 7
+    bottom = 0
+    for (font, x, y), line in zip(preview_rows, printed):
+        U.mem_write(sym["gStringVar4"], line + b"\xff")
+        width = call("GetStringWidth", font, sym["gStringVar4"], 0)
+        assert x >= 3 and x + width <= 117, (x, width, line)
+        assert y >= bottom, (y, bottom, line)
+        bottom = y + (16 if font == 1 else 12)
+    assert bottom <= 96
+    passed("unique window fits both traits, two boosts and three moves without overlap")
 
     # Both the game and Rogue difficulty editor have a task with this name.
     # Choose the game menu using its On/Off drawing routine as the anchor.
@@ -1012,6 +1062,26 @@ def test_innate_patch():
     def text_at(name):
         return bytes(U.mem_read(sym[name], 32)).split(b"\xff")[0]
 
+    # Exercise the real options task for each page, including the shorter
+    # release menu. Cancel belongs to the cycle. L/R still clamp at the ends.
+    cursor = sym["gTasks"] + 4 * 40 + 8
+    has_debug = "sText_StartOption" in sym
+    last_rows = [7 if has_debug else 6, 3, 6, 2, 6, 3, 2]
+    if has_debug:
+        last_rows.append(1)
+    for page, last in enumerate(last_rows):
+        w(cursor + 2, page, 2)
+        w(cursor, 0, 2)
+        for key, expected in ((64, last), (128, 0), (128, 1), (64, 0),
+                              (512, 0), (256, min(4, last)), (256, last),
+                              (256, last), (512, max(last - 4, 0))):
+            press(key)
+            assert r(cursor, 2) == expected, (page, key, expected, r(cursor, 2))
+            assert r(cursor + 2, 2) == page
+    w(cursor, 0, 4)
+    assert bytes(U.mem_read(sb2, 64)) == before
+    passed("Options wraps both ways on every page and preserves shoulder jumps")
+
     # Open Tweaks immediately above Cheats. Each input must preserve all
     # other settings, including an unknown flag from a future build.
     flags = sb2 + 3272
@@ -1034,7 +1104,7 @@ def test_innate_patch():
     press(2)
     assert r("gTasks", 2, 4 * 40 + 8) == 4
     assert bytes(U.mem_read(sb2, 64)) == before
-    print("Tweaks menu, both opt-outs and preservation of unknown bits OK")
+    passed("Tweaks menu, both opt-outs and preservation of unknown bits")
 
     def select_toggle():
         # Cheats follows Tweaks. Back returns to the previous selection.
@@ -1067,7 +1137,7 @@ def test_innate_patch():
     assert bytes(U.mem_read(sb2, 64)) == before
     press(64)
     press(64)
-    print("100% Catch and Keep Fainted independent On/Off input OK")
+    passed("100% Catch and Keep Fainted independent On/Off input")
     press(16)
     assert printed[-1] == text_at("gText_BattleSceneOn")
     on = bytes(U.mem_read(sb2, 64))
@@ -1109,10 +1179,11 @@ def test_innate_patch():
     w(unique + 4, overrides[new], 4)
     w(unique + 8, S("SALAMENCE") | (32 << 11), 4)
     printed.clear()
-    call("PrintUniqueMonInfoToWindow", 1)
+    call("PrintUniqueMonInfoToWindow", 1, 0)
     assert printed[1].startswith(
         bytes(U.mem_read(sym["sText_UniqueMonInnateGlobal"], 10))
     )
+    assert bytes((0xFC, 0x01, 6)) in printed[1]  # All Innates is on.
     select_toggle()
     assert text_at("gText_BattleSceneOn") in printed
     press(32)
@@ -1125,8 +1196,8 @@ def test_innate_patch():
     for slot in (0, 1):
         call("CopyMonAbilityAndTypesToBattleMon", slot)
         assert not call("GetBattlerInnate", slot)
-    print(
-        "All Innates menu input, both sides, custom, locked, permanent, egg, Safari, item and summary OK"
+    passed(
+        "All Innates menu input, both sides, custom, locked, permanent, egg, Safari, item and summary"
     )
 
     # Confirm current suppression rules for an innate supplied by the override.
@@ -1148,11 +1219,10 @@ def test_innate_patch():
     w("gStatuses3", 1 << 16, 4, 4)
     assert not call("GetBattlerAbility", 1)
     assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
-    print(
-        "Mold Breaker, Teravolt, Turboblaze, Neutralizing Gas and Gastro Acid checks OK"
+    passed(
+        "Mold Breaker, Teravolt, Turboblaze, Neutralizing Gas and Gastro Acid checks"
     )
 
 
 if __name__ == "__main__":
     test_innate_patch()
-    print("All checks passed.")

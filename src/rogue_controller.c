@@ -60,6 +60,7 @@
 #include "rogue_campaign.h"
 #include "rogue_charms.h"
 #include "rogue_controller.h"
+#include "config/za_megas.h"
 #include "rogue_debug.h"
 #include "rogue_gameshow.h"
 #include "rogue_gifts.h"
@@ -1190,7 +1191,7 @@ void Rogue_ModifyEggMon(struct Pokemon *mon)
     u32 eggCyclesLeft = 0;
     SetMonData(mon, MON_DATA_FRIENDSHIP, &eggCyclesLeft);
 
-    Rogue_PushPopup_AddPokemon(SPECIES_EGG, FALSE, FALSE);
+    // The caller announces the egg only once storage has accepted it.
 }
 
 // Kleen | The player declined the new catch. Keep this branch distinct from replacing an
@@ -2255,7 +2256,7 @@ extern const struct RogueItem gRogueItems[];
 
 bool8 Rogue_IsItemEnabled(u16 itemId)
 {
-    if (IS_RETIRED_ITEM(itemId))
+    if (IS_RETIRED_ITEM(itemId) || IsDeferredMegaStone(itemId))
         return FALSE;
 
     // Handle perma banned entries
@@ -3748,7 +3749,7 @@ static u16 CalculateRewardLvlMonCount()
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE && GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL) != MAX_LEVEL)
+        if(gPlayerParty[i].box.species && !gPlayerParty[i].box.isEgg && gPlayerParty[i].level < MAX_LEVEL)
         {
             ++validCount;
         }
@@ -3757,94 +3758,70 @@ static u16 CalculateRewardLvlMonCount()
     return validCount;
 }
 
-u16 Rogue_PostRunRewardLvls()
+// The hub restores its own daycare before paying out. Work directly
+// on each unlocked box so gaps cannot stop the scan and the enemy
+// party is never used as scratch storage.
+static void RewardDaycareLevels(u32 levels)
 {
-    u16 lvlCount = 2;
-    u16 targettedMons = CalculateRewardLvlMonCount();
+    if (!levels)
+        return;
 
-    if(targettedMons == 0)
+    if (!RogueHub_HasUpgrade(HUB_UPGRADE_DAY_CARE_EXP_SHARE2))
     {
-        lvlCount = 0;
-    }
-    else if(targettedMons > 1)
-    {
-        // Only give 1 lvl per mon
-        lvlCount = 1;
-    }
-
-    lvlCount *= (Rogue_GetCurrentDifficulty() + gRogueRun.victoryLapTotalWins);
-
-    if(lvlCount != 0)
-    {
-        u8 i, j;
-        u32 exp;
-        u16 daycareLvls = lvlCount;
-
-        for(i = 0; i < gPlayerPartyCount; ++i)
-        {
-            // Award levels
-            for(j = 0; j < lvlCount; ++j)
-            {
-                if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE && GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL) != MAX_LEVEL)
-                {
-                    exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL)].growthRate, GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL) + 1);
-                    SetMonData(&gPlayerParty[i], MON_DATA_EXP, &exp);
-                    CalculateMonStats(&gPlayerParty[i]);
-                }
-                
-                // Increase friendship from these levels
-                AdjustFriendship(&gPlayerParty[i], FRIENDSHIP_EVENT_GROW_LEVEL);
-            }
-        }
-        
-        // Daycare
-        if(RogueHub_HasUpgrade(HUB_UPGRADE_DAY_CARE_EXP_SHARE2))
-        {
-            daycareLvls = max(1, daycareLvls);
-        }
-        else if(RogueHub_HasUpgrade(HUB_UPGRADE_DAY_CARE_EXP_SHARE1))
-        {
-            daycareLvls = max(1, daycareLvls / 2);
-        }
-        else if(RogueHub_HasUpgrade(HUB_UPGRADE_DAY_CARE_EXP_SHARE0))
-        {
-            daycareLvls = max(1, daycareLvls / 4);
-        }
+        if (RogueHub_HasUpgrade(HUB_UPGRADE_DAY_CARE_EXP_SHARE1))
+            levels = max(1, levels / 2);
+        else if (RogueHub_HasUpgrade(HUB_UPGRADE_DAY_CARE_EXP_SHARE0))
+            levels = max(1, levels / 4);
         else
+            return;
+    }
+
+    u8 slots = Rogue_GetCurrentDaycareSlotCount();
+    for (u8 i = 0; i < slots; ++i)
+    {
+        struct BoxPokemon *box = Rogue_GetDaycareBoxMon(i);
+        if (!box->species || box->isEgg)
+            continue;
+        u8 level = GetLevelFromBoxMonExp(box);
+        if (level < MAX_LEVEL)
         {
-            daycareLvls = 0;
+            // Post-run rewards are whole levels. Leave friendship, PP,
+            // innate, identity and the safari eligibility flag untouched.
+            u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[box->species].growthRate,
+                                                   min(MAX_LEVEL, level + levels));
+            SetBoxMonData(box, MON_DATA_EXP, &exp);
         }
+    }
+}
 
-        if(daycareLvls != 0)
+u16 Rogue_PostRunRewardLvls(void)
+{
+    u16 eligible = CalculateRewardLvlMonCount();
+    // The full partner rate is also the daycare basis when every partner
+    // is capped. Only the party message should be suppressed in that case.
+    u32 levels = (eligible > 1 ? 1u : 2u) * (Rogue_GetCurrentDifficulty() + gRogueRun.victoryLapTotalWins);
+    RewardDaycareLevels(levels);
+    if (!eligible || !levels)
+        return 0;
+
+    // Victory Lap totals can produce more than 255 reward levels. Stop
+    // at the actual cap so the loop cannot wrap or award phantom levels.
+    for (u8 i = 0; i < gPlayerPartyCount; ++i)
+    {
+        struct Pokemon *mon = &gPlayerParty[i];
+        if (!mon->box.species || mon->box.isEgg)
+            continue;
+
+        for (u32 j = 0; j < levels && mon->level < MAX_LEVEL; ++j)
         {
-            u8 maxSlots = Rogue_GetCurrentDaycareSlotCount();
-
-            for(i = 0; i < maxSlots; ++i)
-            {
-                struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);
-                struct Pokemon* tempMon = &gEnemyParty[PARTY_SIZE - 1];
-
-                BoxMonToMon(boxMon, tempMon);
-
-                // Award levels
-                for(j = 0; j < daycareLvls; ++j)
-                {
-                    if(GetMonData(tempMon, MON_DATA_SPECIES, NULL) != SPECIES_NONE && GetMonData(tempMon, MON_DATA_LEVEL, NULL) != MAX_LEVEL)
-                    {
-                        exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[GetMonData(tempMon, MON_DATA_SPECIES, NULL)].growthRate, GetMonData(tempMon, MON_DATA_LEVEL, NULL) + 1);
-                        SetMonData(tempMon, MON_DATA_EXP, &exp);
-                        CalculateMonStats(tempMon);
-                    }
-                    
-                    // don't give friendship for daycare mons
-                }
-
-                CopyMon(boxMon, &tempMon->box, sizeof(struct BoxPokemon));
-            }
+            u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[mon->box.species].growthRate, mon->level + 1);
+            SetMonData(mon, MON_DATA_EXP, &exp);
+            CalculateMonStats(mon);
+            AdjustFriendship(mon, FRIENDSHIP_EVENT_GROW_LEVEL);
         }
     }
 
-    return lvlCount;
+    return min(MAX_LEVEL - 1, levels);
 }
 
 u16 Rogue_PostRunRewardMoney()
@@ -3983,6 +3960,57 @@ static bool8 CanBringInHeldItem(u16 itemId)
     return TRUE;
 }
 
+// SaveBlockRogue_SaveHubStates already owns a copy of every hub slot.
+// Fresh Start affects only this temporary run copy. Mark only occupied
+// imports as ineligible for Safari, never an empty destination slot.
+static void PrepareDaycareForRun(void)
+{
+    u16 temp;
+    bool8 freshStart = Rogue_GetConfigToggle(CONFIG_TOGGLE_BAG_WIPE);
+    for(u8 i = 0; i < DAYCARE_SLOT_COUNT; ++i)
+    {
+        struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);
+        u16 species = boxMon->species;
+        if (freshStart || !species)
+        {
+            ZeroBoxMonData(boxMon);
+            gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = FALSE;
+            continue;
+        }
+
+        if (!boxMon->isEgg)
+        {
+            u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[species].growthRate, STARTER_MON_LEVEL);
+            SetBoxMonData(boxMon, MON_DATA_EXP, &exp);
+
+            temp = 0;
+            SetBoxMonData(boxMon, MON_DATA_HP_EV, &temp);
+            SetBoxMonData(boxMon, MON_DATA_ATK_EV, &temp);
+            SetBoxMonData(boxMon, MON_DATA_DEF_EV, &temp);
+            SetBoxMonData(boxMon, MON_DATA_SPEED_EV, &temp);
+            SetBoxMonData(boxMon, MON_DATA_SPATK_EV, &temp);
+            SetBoxMonData(boxMon, MON_DATA_SPDEF_EV, &temp);
+
+            // Adjust item
+            temp = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
+            if(!CanBringInHeldItem(temp))
+            {
+                temp = ITEM_NONE;
+                SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &temp);
+            }
+        }
+
+        gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = TRUE;
+    }
+}
+
+#if TESTING
+void Rogue_TestPrepareDaycareForRun(void)
+{
+    PrepareDaycareForRun();
+}
+#endif
+
 static void BeginRogueRun_ModifyParty(void)
 {
     u16 starterSpecies = VarGet(VAR_STARTER_SWAP_SPECIES);
@@ -4047,36 +4075,7 @@ static void BeginRogueRun_ModifyParty(void)
             }
         }
 
-        // Update daycare mons
-        for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
-        {
-            struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);
-            u16 species = GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL);
-
-            if(species != SPECIES_NONE)
-            {
-                u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[species].growthRate, STARTER_MON_LEVEL);
-                SetBoxMonData(boxMon, MON_DATA_EXP, &exp);
-                
-                temp = 0;
-                SetBoxMonData(boxMon, MON_DATA_HP_EV, &temp);
-                SetBoxMonData(boxMon, MON_DATA_ATK_EV, &temp);
-                SetBoxMonData(boxMon, MON_DATA_DEF_EV, &temp);
-                SetBoxMonData(boxMon, MON_DATA_SPEED_EV, &temp);
-                SetBoxMonData(boxMon, MON_DATA_SPATK_EV, &temp);
-                SetBoxMonData(boxMon, MON_DATA_SPDEF_EV, &temp);
-
-                // Adjust item
-                temp = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
-                if(!CanBringInHeldItem(temp))
-                {
-                    temp = ITEM_NONE;
-                    SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &temp);
-                }
-            }
-
-            gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = TRUE;
-        }
+        PrepareDaycareForRun();
     }
 }
 
@@ -4315,19 +4314,6 @@ static void BeginRogueRun(void)
 
     ClearBerryTreeRange(BERRY_TREE_ROUTE_FIRST, BERRY_TREE_ROUTE_LAST);
     ClearBerryTreeRange(BERRY_TREE_DAYCARE_FIRST, BERRY_TREE_DAYCARE_LAST);
-
-    if(Rogue_GetConfigToggle(CONFIG_TOGGLE_BAG_WIPE))
-    {
-        // Clear daycare mons
-        u8 i;
-
-        for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
-        {
-            struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);
-            ZeroBoxMonData(boxMon);
-            gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = FALSE;
-        }
-    }
 
     RandomiseFishingEncounters();
     RandomiseTRMoves();
@@ -6016,7 +6002,10 @@ void RemoveMonAtSlot(u8 slot, bool8 keepItems, bool8 compactPartySlots)
             // Record it before the lab copy and slot clear. Temporary teams belong
             // to contests, simulations or the opposing trainer.
             if (Rogue_IsRunActive() && !gRogueLocal.hasUsePlayerTeamTempSave)
+            {
+                SaveBlockRogue_RecordRunDeparture(&gPlayerParty[slot]);
                 RogueSafari_PushLowPriorityMon(&gPlayerParty[slot]);
+            }
 
             PushFaintedMonToLab(&gPlayerParty[slot]);
 
@@ -6125,6 +6114,8 @@ void RemoveAnyFaintedMons(bool8 keepItems)
                         AddBagItem(heldItem, 1);
                 }
 
+                if (!gRogueLocal.hasUsePlayerTeamTempSave)
+                    SaveBlockRogue_RecordRunDeparture(&gPlayerParty[read]);
                 // Only push mons if run is active
                 if(Rogue_IsRunActive() && !Rogue_IsVictoryLapActive())
                 {
@@ -8043,7 +8034,20 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
         mon->box.traits = safariMon->traits;
         mon->box.innateActive = safariMon->innateActive;
     }
+    else
+    {
+        // The preview may have been created as the evolved species. Start
+        // both paths with the actual Safari species and encounter level.
+        mon->box.ppBonuses = 0;
+        for (u8 slot = 0; slot < MAX_MON_MOVES; ++slot)
+            SetMonMoveSlot(mon, MOVE_NONE, slot);
+        GiveMonInitialMoveset(mon);
+    }
 
+    // A Unique is rebuilt from its original recipe above. Apply exact
+    // overrides last, including deliberate zeros and cleared secondary types.
+    // Preview and real recapture both reach this point.
+    RogueSafari_RestoreCustomization(safariMon, &mon->box);
     if (safariMon->innateActive && !mon->box.traits.customInnate && eggSpecies != safariMon->species)
         RestoreBoxMonInnate(&mon->box);
     SetMonData(mon, MON_DATA_NATURE, &nature);
@@ -8322,26 +8326,33 @@ void Rogue_SwapMonInDaycare(struct Pokemon* partyMon, u8 daycareSlot)
 {
     u16 species;
     u8 wasSafariIllegal = (GetMonData(partyMon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) ? FALSE : partyMon->rogueExtraData.isSafariIllegal;
+    AGB_ASSERT(daycareSlot < DAYCARE_SLOT_COUNT);
+    if (daycareSlot >= DAYCARE_SLOT_COUNT)
+        return;
     struct BoxPokemon* daycareMon = Rogue_GetDaycareBoxMon(daycareSlot);
     struct BoxPokemon temp = *daycareMon;
 
-    AGB_ASSERT(daycareSlot < DAYCARE_SLOT_COUNT);
-
-    *daycareMon = partyMon->box;
-    BoxMonRestorePP(daycareMon);
+    if (partyMon->box.species)
+    {
+        *daycareMon = partyMon->box;
+        BoxMonRestorePP(daycareMon);
+    }
+    else
+        ZeroBoxMonData(daycareMon);
 
     ZeroMonData(partyMon);
-    BoxMonToMon(&temp, partyMon);
+    if (temp.species)
+        BoxMonToMon(&temp, partyMon);
 
     if(Rogue_IsRunActive())
     {
-        partyMon->rogueExtraData.isSafariIllegal = gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal;
+        partyMon->rogueExtraData.isSafariIllegal = temp.species && gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal;
         gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal = wasSafariIllegal;
     }
 
     species = GetMonData(partyMon, MON_DATA_SPECIES, NULL);
 
-    if(Rogue_IsRunActive() && species != SPECIES_NONE)
+    if(Rogue_IsRunActive() && species != SPECIES_NONE && !partyMon->box.isEgg)
     {
         // Scale level so it just lags behind the player
         u8 level = GetMonData(partyMon, MON_DATA_LEVEL, NULL);
@@ -8382,7 +8393,10 @@ void Rogue_DaycareMultichoiceCallback(struct MenuAction* outList, u8* outCount, 
         gStringVar3
     };
 
-    for(i = 0; i < Rogue_GetCurrentDaycareSlotCount(); ++i)
+    // The phone and the attendant use the same fixed slot numbers.
+    // Never pack out empty slots or write beyond the caller's menu.
+    u8 count = Rogue_GetCurrentDaycareSlotCount();
+    for(i = 0; i < min(listCapacity, count); ++i)
     {
         mon = Rogue_GetDaycareBoxMon(i);
         species = GetBoxMonData(mon, MON_DATA_SPECIES, NULL);

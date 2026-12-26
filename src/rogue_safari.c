@@ -1,4 +1,5 @@
 #include "global.h"
+#include "characters.h"
 #include "constants/items.h"
 #include "constants/layouts.h"
 
@@ -93,10 +94,82 @@ void RogueSafari_PushBoxMon(struct BoxPokemon* monToCopy)
     PushBoxMonInternal(monToCopy, FALSE);
 }
 
+// Only real save slots own extensions. A caller converting a temporary
+// 32-byte record must never index either array with a stack address.
+static u8 SafariSlot(const struct RogueSafariMon *entry)
+{
+    u32 offset = (u32)entry - (u32)gRogueProgressPtr->safariMons;
+    if (offset >= sizeof(gRogueProgressPtr->safariMons) || offset % sizeof(*entry))
+        return INVALID_SAFARI_MON_IDX;
+    return offset / sizeof(*entry);
+}
+
 static void ZeroSafariMon(struct RogueSafariMon* mon)
 {
-    memset(mon, 0, sizeof(struct RogueSafariMon));
-    mon->nickname[0] = 0xFF;
+    u8 i = SafariSlot(mon);
+    if (i != INVALID_SAFARI_MON_IDX)
+    {
+        memset(&gSaveBlockRogue.safariCustom[i], 0, sizeof(struct SafariCustomization));
+        memset(&gSaveBlockWorldPtr->safariTraining[i], 0, sizeof(struct SafariTraining));
+    }
+    memset(mon, 0, sizeof(*mon));
+    mon->nickname[0] = EOS;
+}
+
+// This is shared by discarded catches, voluntary and automatic releases,
+// replacement, the ending party and occupied run daycare slots. Priority
+// chooses a destination and never changes the amount of data we save.
+#define SAFARI_CUSTOM_TAG 0xC1
+static void SaveCustomization(struct RogueSafariMon *entry, const struct BoxPokemon *b)
+{
+    u8 i = SafariSlot(entry);
+    entry->hasCustomization = FALSE;
+    if (i == INVALID_SAFARI_MON_IDX)
+        return;
+
+    // Leave the v9 move and PP Up fields zero. Only customMonId supplies permanent moves.
+    gSaveBlockRogue.safariCustom[i] = (struct SafariCustomization) {
+        .hp = b->customHp, .atk = b->customAtk, .def = b->customDef,
+        .speed = b->customSpeed, .spAtk = b->customSpAtk, .spDef = b->customSpDef,
+        .type1 = b->customType1, .type2 = b->customType2,
+        .tag = SAFARI_CUSTOM_TAG,
+    };
+    gSaveBlockWorldPtr->safariTraining[i] = (struct SafariTraining) {
+        .hp = b->hpEV, .atk = b->attackEV, .def = b->defenseEV, .speed = b->speedEV,
+        .spAtk = b->spAttackEV, .spDef = b->spDefenseEV,
+        .friendship = b->friendship, .metLevel = b->metLevel,
+    };
+    entry->hasCustomization = TRUE;
+}
+
+void RogueSafari_RestoreCustomization(const struct RogueSafariMon *entry, struct BoxPokemon *b)
+{
+    u8 i = SafariSlot(entry);
+    if (!entry->hasCustomization || i == INVALID_SAFARI_MON_IDX)
+        return;
+    const struct SafariCustomization *c = &gSaveBlockRogue.safariCustom[i];
+    const struct SafariTraining *t = &gSaveBlockWorldPtr->safariTraining[i];
+    // Existing v9 entries have no tag. Leave the species or Unique
+    // reconstruction intact in that case, even if another slot was cleared.
+    if (c->tag != SAFARI_CUSTOM_TAG)
+        return;
+    b->customHp = c->hp;
+    b->customAtk = c->atk;
+    b->customDef = c->def;
+    b->customSpeed = c->speed;
+    b->customSpAtk = c->spAtk;
+    b->customSpDef = c->spDef;
+    b->customType1 = c->type1;
+    b->customType2 = c->type2;
+    b->hpEV = t->hp;
+    b->attackEV = t->atk;
+    b->defenseEV = t->def;
+    b->speedEV = t->speed;
+    b->spAttackEV = t->spAtk;
+    b->spDefenseEV = t->spDef;
+    b->friendship = t->friendship;
+    b->metLevel = t->metLevel;
+    // Ignore equipped moves and PP Ups even in older tagged records.
 }
 
 // The two Safari selectors are independent. Match party navigation at
@@ -200,6 +273,7 @@ void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariM
     // The getter writes an EOS after the ten stored bytes. Keep it out of priorityCounter.
     GetBoxMonData(fromMon, MON_DATA_NICKNAME, nickname);
     memcpy(toMon->nickname, nickname, sizeof(toMon->nickname));
+    SaveCustomization(toMon, fromMon);
 }
 
 #undef COPY_MON_DATA
@@ -395,6 +469,9 @@ static void CompactEmptyEntriesInternal(u8 fromIndex, u8 toIndex)
         {
             if(write != i)
             {
+                // Advance all parts of one record before clearing the tail.
+                gSaveBlockRogue.safariCustom[write] = gSaveBlockRogue.safariCustom[i];
+                gSaveBlockWorldPtr->safariTraining[write] = gSaveBlockWorldPtr->safariTraining[i];
                 memcpy(&gRogueProgressPtr->safariMons[write], &gRogueProgressPtr->safariMons[i], sizeof(struct RogueSafariMon));
             }
 

@@ -3,9 +3,24 @@
 
 #include "pokemon_types.h"
 
-// A Safari encounter returns at starter level with fresh moves and no
-// equipment. Keep the individual and its permanent unlocks together. There
-// is no second pool whose exhaustion can evict unrelated custom catches.
+// Keep the v9 Safari table at its original stride. Two parallel arrays
+// in previously zeroed save padding hold the exact values that the old
+// Unique recipe could only approximate. Every slot has its own storage.
+struct SafariCustomization
+{
+    u32 move1:10, move2:10, move3:10, unused1:2;
+    u32 move4:10, hp:3, atk:3, def:3, speed:3, spAtk:3, spDef:3, unused2:4;
+    u8 type1, type2, ppBonuses, tag;
+};
+
+struct SafariTraining
+{
+    u8 hp, atk, def, speed, spAtk, spDef, friendship, metLevel;
+};
+
+_Static_assert(sizeof(struct SafariCustomization) == 12, "Safari custom data must fit v9.");
+_Static_assert(sizeof(struct SafariTraining) == 8, "Safari training must fit v9.");
+
 struct RogueSafariMon
 {
     u32 species     : 11;
@@ -24,7 +39,7 @@ struct RogueSafariMon
     u32 innateActive : 1;
     u32 genderFlag  : 3;
     u32 markings    : 4;
-    u32 reserved    : 1;
+    u32 hasCustomization : 1; // Zero on legacy v9 entries.
 
     u8 nickname[POKEMON_NAME_LENGTH];
     u8 priorityCounter;

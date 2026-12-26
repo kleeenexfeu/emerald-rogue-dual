@@ -1,4 +1,5 @@
 #include "global.h"
+#include "config/za_megas.h"
 #include "test/battle.h"
 #include "battle_util.h"
 #include "constants/form_change_types.h"
@@ -33,31 +34,43 @@ SINGLE_BATTLE_TEST("ZA Mega stones evolve the exact form, keep its learnset and 
     PARAMETRIZE { species = SPECIES_HAWLUCHA; item = ITEM_HAWLUCHANITE; mega = SPECIES_HAWLUCHA_MEGA; ability = ABILITY_NO_GUARD; }
     PARAMETRIZE { species = SPECIES_FLOETTE_ETERNAL_FLOWER; item = ITEM_FLOETTITE; mega = SPECIES_FLOETTE_MEGA; ability = ABILITY_FAIRY_AURA; }
     PARAMETRIZE { species = SPECIES_BARBARACLE; item = ITEM_BARBARACITE; mega = SPECIES_BARBARACLE_MEGA; ability = ABILITY_TOUGH_CLAWS; }
+#if KLEEN_PREVIEW_MEGAS
     PARAMETRIZE { species = SPECIES_ZYGARDE_COMPLETE; item = ITEM_ZYGARDITE; mega = SPECIES_ZYGARDE_MEGA; ability = ABILITY_AURA_BREAK; }
+#endif
     PARAMETRIZE { species = SPECIES_DRAMPA; item = ITEM_DRAMPANITE; mega = SPECIES_DRAMPA_MEGA; ability = ABILITY_BERSERK; }
     PARAMETRIZE { species = SPECIES_FALINKS; item = ITEM_FALINKSITE; mega = SPECIES_FALINKS_MEGA; ability = ABILITY_DEFIANT; }
+#if KLEEN_PREVIEW_MEGAS
     PARAMETRIZE { species = SPECIES_HEATRAN; item = ITEM_HEATRANITE; mega = SPECIES_HEATRAN_MEGA; ability = ABILITY_WATER_COMPACTION; }
     PARAMETRIZE { species = SPECIES_DARKRAI; item = ITEM_DARKRANITE; mega = SPECIES_DARKRAI_MEGA; ability = ABILITY_BAD_DREAMS; }
     PARAMETRIZE { species = SPECIES_ZERAORA; item = ITEM_ZERAORITE; mega = SPECIES_ZERAORA_MEGA; ability = ABILITY_VOLT_ABSORB; }
+#endif
     PARAMETRIZE { species = SPECIES_RAICHU; item = ITEM_RAICHUNITE_X; mega = SPECIES_RAICHU_MEGA_X; ability = ABILITY_ELECTRIC_SURGE; }
     PARAMETRIZE { species = SPECIES_RAICHU; item = ITEM_RAICHUNITE_Y; mega = SPECIES_RAICHU_MEGA_Y; ability = ABILITY_NO_GUARD; }
     PARAMETRIZE { species = SPECIES_CHIMECHO; item = ITEM_CHIMECHITE; mega = SPECIES_CHIMECHO_MEGA; ability = ABILITY_LEVITATE; }
+#if KLEEN_PREVIEW_MEGAS
     PARAMETRIZE { species = SPECIES_ABSOL; item = ITEM_ABSOLITE_Z; mega = SPECIES_ABSOL_MEGA_Z; ability = ABILITY_SHARPNESS; }
+#endif
     PARAMETRIZE { species = SPECIES_STARAPTOR; item = ITEM_STARAPTITE; mega = SPECIES_STARAPTOR_MEGA; ability = ABILITY_CONTRARY; }
+#if KLEEN_PREVIEW_MEGAS
     PARAMETRIZE { species = SPECIES_GARCHOMP; item = ITEM_GARCHOMPITE_Z; mega = SPECIES_GARCHOMP_MEGA_Z; ability = ABILITY_LEVITATE; }
     PARAMETRIZE { species = SPECIES_LUCARIO; item = ITEM_LUCARIONITE_Z; mega = SPECIES_LUCARIO_MEGA_Z; ability = ABILITY_AURA_GUARD; }
+#endif
     PARAMETRIZE { species = SPECIES_GOLURK; item = ITEM_GOLURKITE; mega = SPECIES_GOLURK_MEGA; ability = ABILITY_UNSEEN_FIST; }
     PARAMETRIZE { species = SPECIES_MEOWSTIC_MALE; item = ITEM_MEOWSTICITE; mega = SPECIES_MEOWSTIC_MALE_MEGA; ability = ABILITY_TRACE; }
     PARAMETRIZE { species = SPECIES_MEOWSTIC_FEMALE; item = ITEM_MEOWSTICITE; mega = SPECIES_MEOWSTIC_FEMALE_MEGA; ability = ABILITY_TRACE; }
     PARAMETRIZE { species = SPECIES_CRABOMINABLE; item = ITEM_CRABOMINITE; mega = SPECIES_CRABOMINABLE_MEGA; ability = ABILITY_IRON_FIST; }
+#if KLEEN_PREVIEW_MEGAS
     PARAMETRIZE { species = SPECIES_GOLISOPOD; item = ITEM_GOLISOPITE; mega = SPECIES_GOLISOPOD_MEGA; ability = ABILITY_TOUGH_CLAWS; }
     PARAMETRIZE { species = SPECIES_MAGEARNA; item = ITEM_MAGEARNITE; mega = SPECIES_MAGEARNA_MEGA; ability = ABILITY_SOUL_HEART; }
     PARAMETRIZE { species = SPECIES_MAGEARNA_ORIGINAL_COLOR; item = ITEM_MAGEARNITE; mega = SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA; ability = ABILITY_SOUL_HEART; }
+#endif
     PARAMETRIZE { species = SPECIES_SCOVILLAIN; item = ITEM_SCOVILLAINITE; mega = SPECIES_SCOVILLAIN_MEGA; ability = ABILITY_SPICY_SPRAY; }
+#if KLEEN_PREVIEW_MEGAS
     PARAMETRIZE { species = SPECIES_BAXCALIBUR; item = ITEM_BAXCALIBRITE; mega = SPECIES_BAXCALIBUR_MEGA; ability = ABILITY_THERMAL_EXCHANGE; }
     PARAMETRIZE { species = SPECIES_TATSUGIRI_CURLY; item = ITEM_TATSUGIRINITE; mega = SPECIES_TATSUGIRI_CURLY_MEGA; ability = ABILITY_SPECIAL_ORDER; }
     PARAMETRIZE { species = SPECIES_TATSUGIRI_DROOPY; item = ITEM_TATSUGIRINITE; mega = SPECIES_TATSUGIRI_DROOPY_MEGA; ability = ABILITY_SPECIAL_ORDER; }
     PARAMETRIZE { species = SPECIES_TATSUGIRI_STRETCHY; item = ITEM_TATSUGIRINITE; mega = SPECIES_TATSUGIRI_STRETCHY_MEGA; ability = ABILITY_SPECIAL_ORDER; }
+#endif
     PARAMETRIZE { species = SPECIES_GLIMMORA; item = ITEM_GLIMMORANITE; mega = SPECIES_GLIMMORA_MEGA; ability = ABILITY_ADAPTABILITY; }
 
     GIVEN {
@@ -107,6 +120,7 @@ SINGLE_BATTLE_TEST("ZA Mega Floette requires Eternal Flower and ordinary Raichu 
     }
 }
 
+#if KLEEN_PREVIEW_MEGAS
 SINGLE_BATTLE_TEST("ZA Mega Zygarde uses Nihil Light through Fairy immunity without rewriting the party move")
 {
     GIVEN {
@@ -137,6 +151,8 @@ SINGLE_BATTLE_TEST("ZA Mega Tatsugiri gains one Sp. Atk on evolution")
         EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
     }
 }
+
+#endif
 
 SINGLE_BATTLE_TEST("ZA Mega Excadrill bypasses Protect with contact only")
 {
@@ -184,6 +200,7 @@ SINGLE_BATTLE_TEST("ZA Mega Eelektross avoids Ground and boosts after a KO")
     }
 }
 
+#if KLEEN_PREVIEW_MEGAS
 SINGLE_BATTLE_TEST("ZA Mega Aura Guard halves contact damage and leaves ranged moves alone")
 {
     u32 move;
@@ -228,3 +245,67 @@ SINGLE_BATTLE_TEST("ZA Mega Zygarde reverts to its original Power Construct form
         EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_MOVE1, NULL), MOVE_CORE_ENFORCER);
     }
 }
+#else
+
+SINGLE_BATTLE_TEST("ZA Mega a saved stone cannot activate any of the 14 deferred forms")
+{
+    u32 species, item;
+    PARAMETRIZE { species = SPECIES_ZYGARDE_COMPLETE; item = ITEM_ZYGARDITE; }
+    PARAMETRIZE { species = SPECIES_HEATRAN; item = ITEM_HEATRANITE; }
+    PARAMETRIZE { species = SPECIES_DARKRAI; item = ITEM_DARKRANITE; }
+    PARAMETRIZE { species = SPECIES_ZERAORA; item = ITEM_ZERAORITE; }
+    PARAMETRIZE { species = SPECIES_ABSOL; item = ITEM_ABSOLITE_Z; }
+    PARAMETRIZE { species = SPECIES_GARCHOMP; item = ITEM_GARCHOMPITE_Z; }
+    PARAMETRIZE { species = SPECIES_LUCARIO; item = ITEM_LUCARIONITE_Z; }
+    PARAMETRIZE { species = SPECIES_GOLISOPOD; item = ITEM_GOLISOPITE; }
+    PARAMETRIZE { species = SPECIES_MAGEARNA; item = ITEM_MAGEARNITE; }
+    PARAMETRIZE { species = SPECIES_MAGEARNA_ORIGINAL_COLOR; item = ITEM_MAGEARNITE; }
+    PARAMETRIZE { species = SPECIES_BAXCALIBUR; item = ITEM_BAXCALIBRITE; }
+    PARAMETRIZE { species = SPECIES_TATSUGIRI_CURLY; item = ITEM_TATSUGIRINITE; }
+    PARAMETRIZE { species = SPECIES_TATSUGIRI_DROOPY; item = ITEM_TATSUGIRINITE; }
+    PARAMETRIZE { species = SPECIES_TATSUGIRI_STRETCHY; item = ITEM_TATSUGIRINITE; }
+    GIVEN {
+        PLAYER(species) { Item(item); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(GetBattleFormChangeTargetSpecies(B_POSITION_PLAYER_LEFT, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM), SPECIES_NONE);
+        EXPECT_EQ(player->species, species);
+        EXPECT_EQ(player->item, item);
+    }
+}
+
+SINGLE_BATTLE_TEST("ZA Mega ordinary Absol, Garchomp and Lucario still evolve with their original stones")
+{
+    u32 species, item, mega;
+    PARAMETRIZE { species = SPECIES_ABSOL; item = ITEM_ABSOLITE; mega = SPECIES_ABSOL_MEGA; }
+    PARAMETRIZE { species = SPECIES_GARCHOMP; item = ITEM_GARCHOMPITE; mega = SPECIES_GARCHOMP_MEGA; }
+    PARAMETRIZE { species = SPECIES_LUCARIO; item = ITEM_LUCARIONITE; mega = SPECIES_LUCARIO_MEGA; }
+    GIVEN {
+        PLAYER(species) { Item(item); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE, megaEvolve: TRUE); }
+    } THEN {
+        EXPECT_EQ(player->species, mega);
+    }
+}
+
+SINGLE_BATTLE_TEST("ZA Mega Power Construct still reaches Complete and keeps Core Enforcer with a deferred stone")
+{
+    u32 species;
+    PARAMETRIZE { species = SPECIES_ZYGARDE_10_POWER_CONSTRUCT; }
+    PARAMETRIZE { species = SPECIES_ZYGARDE_50_POWER_CONSTRUCT; }
+    GIVEN {
+        PLAYER(species) { Item(ITEM_ZYGARDITE); HP(10); Moves(MOVE_CORE_ENFORCER, MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(player->species, SPECIES_ZYGARDE_COMPLETE);
+        EXPECT_EQ(player->moves[0], MOVE_CORE_ENFORCER);
+        EXPECT_EQ(GetBattleFormChangeTargetSpecies(B_POSITION_PLAYER_LEFT, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM), SPECIES_NONE);
+    }
+}
+#endif

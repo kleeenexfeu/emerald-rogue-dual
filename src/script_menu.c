@@ -618,37 +618,78 @@ static void Task_PokemonPicWindow(u8 taskId)
     }
 }
 
-bool8 ScriptMenu_ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured)
+// Bill's Lab has a taller portrait with a row of type icons. Keep the
+// standard 8x8 picture and its cleanup task for every other script.
+#define UNIQUE_PIC_WIDTH 9
+#define UNIQUE_PIC_HEIGHT 12
+#define UNIQUE_INFO_WIDTH 15
+#define UNIQUE_INFO_HEIGHT 12
+#define UNIQUE_ROWS 6
+
+static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)
 {
-    u8 taskId;
-    u8 spriteId;
+    u8 types[2];
+    for (u8 i = 0; i < 2; ++i)
+    {
+        u8 type = (entry->traits.types & (1 << i)) ? RogueGift_MoveType(entry->customMonId, i) : TYPE_NONE;
+        if (type == TYPE_NONE)
+            type = gSpeciesInfo[entry->species].types[i];
+        types[i] = type < NUMBER_OF_MON_TYPES ? type : TYPE_MYSTERY;
+    }
+
+    // Only BG palette 13 is free here. Keep the map, frames and OBJ
+    // palettes (including the tinted portrait) untouched.
+    SetWindowAttribute(windowId, WINDOW_PALETTE_NUM, 13);
+    PutWindowTilemap(windowId);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(15));
+    DrawSummaryTypeIconsInWindow(windowId, types[0], types[1], 77);
+}
+
+static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const struct UniqueMon *unique)
+{
+    u8 width = unique ? UNIQUE_PIC_WIDTH : 8;
+    u8 height = unique ? UNIQUE_PIC_HEIGHT : 8;
+    u8 windowId, taskId, spriteId;
 
     if (FindTaskIdByFunc(Task_PokemonPicWindow) != TASK_NONE)
-    {
         return FALSE;
-    }
-    else
+
+    spriteId = CreateMonSprite_PicBox(species, (x + 1) * 8 + width * 4, y * 8 + (unique ? 44 : 40), 0);
+    if (spriteId >= MAX_SPRITES)
+        return FALSE;
+    taskId = CreateTask(Task_PokemonPicWindow, 0x50);
+    windowId = CreateWindowFromRect(x, y, width, height);
+    gTasks[taskId].tWindowId = windowId;
+    gTasks[taskId].tState = 0;
+    gTasks[taskId].tMonSpecies = species;
+    gTasks[taskId].tMonSpriteId = spriteId;
+    gSprites[spriteId].callback = SpriteCallbackDummy;
+    gSprites[spriteId].oam.priority = 0;
+
+    if (isObscured)
     {
-        spriteId = CreateMonSprite_PicBox(species, x * 8 + 40, y * 8 + 40, 0);
-        taskId = CreateTask(Task_PokemonPicWindow, 0x50);
-        gTasks[taskId].tWindowId = CreateWindowFromRect(x, y, 8, 8);
-        gTasks[taskId].tState = 0;
-        gTasks[taskId].tMonSpecies = species;
-        gTasks[taskId].tMonSpriteId = spriteId;
-        gSprites[spriteId].callback = SpriteCallbackDummy;
-        gSprites[spriteId].oam.priority = 0;
-
-        if(isObscured)
-        {
-            // black out palette
-            TintPalette_StompColour(&gPlttBufferUnfaded[OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum)], 16, RGB(1, 1, 1));
-            TintPalette_StompColour(&gPlttBufferFaded[OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum)], 16, RGB(1, 1, 1));
-        }
-
-        SetStandardWindowBorderStyle(gTasks[taskId].tWindowId, TRUE);
-        ScheduleBgCopyTilemapToVram(0);
-        return TRUE;
+        TintPalette_StompColour(&gPlttBufferUnfaded[OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum)], 16, RGB(1, 1, 1));
+        TintPalette_StompColour(&gPlttBufferFaded[OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum)], 16, RGB(1, 1, 1));
     }
+
+    SetStandardWindowBorderStyle(windowId, FALSE);
+    if (unique)
+    {
+        u16 pal[16];
+        u16 offset = OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum);
+        memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
+        if (RogueGift_TintPalette(unique->customMonId, unique->traits.types, FALSE, pal))
+            LoadPalette(pal, offset, sizeof(pal));
+        DrawUniqueTypes(windowId, unique);
+    }
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+    ScheduleBgCopyTilemapToVram(0);
+    return TRUE;
+}
+
+bool8 ScriptMenu_ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured)
+{
+    return ShowPokemonPic(species, x, y, isObscured, NULL);
 }
 
 bool8 (*ScriptMenu_HidePokemonPic(void))(void)
@@ -988,12 +1029,12 @@ void ScriptMenu_DisplayTextInWindow(const u8* str, u8 x, u8 y, u8 width, u8 heig
 
 static u8 const sText_UniqueMonTitle[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR BLUE}({STR_VAR_2})");
 static u8 const sText_UniqueMonTitleRare[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR RED}({STR_VAR_2})");
-static u8 const sText_UniqueMonAbility[] = _("Ability/ {COLOR GREEN}{STR_VAR_1}");
-static u8 const sText_UniqueMonInnate[] = _("Innate/ {COLOR LIGHT_GRAY}{STR_VAR_1}");
-static u8 const sText_UniqueMonInnateGlobal[] = _("Innate/ {COLOR GREEN}{STR_VAR_1}");
-static u8 const sText_UniqueMonMove[] = _(" -{STR_VAR_1}");
+static u8 const sText_UniqueMonAbility[] = _("Ability  {COLOR GREEN}{STR_VAR_1}");
+static u8 const sText_UniqueMonInnate[] = _("Innate  {COLOR LIGHT_GRAY}{STR_VAR_1}");
+static u8 const sText_UniqueMonInnateGlobal[] = _("Innate  {COLOR GREEN}{STR_VAR_1}");
+static u8 const sText_UniqueMonMove[] = _(" - {STR_VAR_1}");
 
-static const u8 sUniqueSlash[] = _("/");
+static const u8 sUniquePage[] = _("{STR_VAR_1}/{STR_VAR_2}");
 static const u8 sUniqueSpace[] = _(" ");
 static const u8 sUniqueBoost[] = _("+30");
 static const u8 sUniqueHP[] = _("HP");
@@ -1004,91 +1045,109 @@ static const u8 sUniqueSpA[] = _("SpA");
 static const u8 sUniqueSpD[] = _("SpD");
 static const u8 *const sUniqueStats[] = {sUniqueHP, sUniqueAtk, sUniqueDef, sUniqueSpe, sUniqueSpA, sUniqueSpD};
 
-static void PrintUniqueMonInfoToWindow(u8 windowId)
+static void PrintUniqueRow(u8 windowId, u8 y)
+{
+    u8 font = GetStringWidth(FONT_SMALL, gStringVar4, 0) <= UNIQUE_INFO_WIDTH * 8 - 6 ? FONT_SMALL : FONT_SMALL_NARROW;
+    AddTextPrinterParameterized(windowId, font, gStringVar4, 3, y, TEXT_SKIP_DRAW, NULL);
+}
+
+static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)
 {
     struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);
-    u8 i, line = 0;
     u32 id = entry->customMonId;
     struct UniqueTraits traits = entry->traits;
     bool8 dynamic = (id & OTID_FLAG_DYNAMIC_CUSTOM_MON) != 0;
     u8 rarity = dynamic ? traits.rarity : RogueGift_GetCustomMonRarity(id);
-    u8 type1 = traits.types & 1 ? RogueGift_MoveType(id, 0) : TYPE_NONE;
-    u8 type2 = traits.types & 2 ? RogueGift_MoveType(id, 1) : TYPE_NONE;
-    u8 *str;
+    u8 moveCount = RogueGift_GetCustomMonMoveCount(id);
+    u8 i, row = 0;
+    u8 rows, stride, y, pages, titleFont;
 
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(1));
-    SetStandardWindowBorderStyle(windowId, 0);
+    if (!dynamic && RogueGift_GetCustomMonAbilityCount(id))
+        traits.ability = RogueGift_GetCustomMonAbility(id, 0);
+
+    // Keep traits visible when paging through long Exotic move lists.
+    u8 traitsCount = !!traits.ability + !!(traits.customInnate && traits.innate) + !!traits.stats;
+    u8 capacity = UNIQUE_ROWS - traitsCount;
+    pages = max(1, (moveCount + capacity - 1) / capacity);
+    u8 first = page * capacity;
+    u8 end = min(first + capacity, moveCount);
+    rows = traitsCount + end - first;
+    stride = rows == 6 ? 13 : 16;
+    y = rows == 6 ? 17 : 19;
+
+    SetStandardWindowBorderStyle(windowId, FALSE);
     StringCopy(gStringVar1, RoguePokedex_GetSpeciesName(entry->species));
     StringCopy(gStringVar2, RogueGift_GetRarityName(rarity));
     StringExpandPlaceholders(gStringVar4, rarity >= UNIQUE_RARITY_EPIC ? sText_UniqueMonTitleRare : sText_UniqueMonTitle);
-    AddTextPrinterParameterized(windowId, FONT_NORMAL, gStringVar4, 2, 0, TEXT_SKIP_DRAW, NULL);
-    if (!dynamic && RogueGift_GetCustomMonAbilityCount(id))
-        traits.ability = RogueGift_GetCustomMonAbility(id, 0);
+    titleFont = GetStringWidth(FONT_NORMAL, gStringVar4, 0) <= (pages > 1 ? 93 : 114) ? FONT_NORMAL : FONT_SMALL;
+    AddTextPrinterParameterized(windowId, titleFont, gStringVar4, 3, 0, TEXT_SKIP_DRAW, NULL);
+    if (pages > 1)
+    {
+        ConvertIntToDecimalStringN(gStringVar1, page + 1, STR_CONV_MODE_LEFT_ALIGN, 1);
+        ConvertIntToDecimalStringN(gStringVar2, pages, STR_CONV_MODE_LEFT_ALIGN, 1);
+        StringExpandPlaceholders(gStringVar4, sUniquePage);
+        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 100, 1, TEXT_SKIP_DRAW, NULL);
+    }
     if (traits.ability)
     {
         StringCopy(gStringVar1, gAbilityNames[traits.ability]);
         StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
+        PrintUniqueRow(windowId, y + stride * row++);
     }
     if (traits.customInnate && traits.innate)
     {
         StringCopy(gStringVar1, gAbilityNames[traits.innate]);
         StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
-    }
-    if (type1 != TYPE_NONE || type2 != TYPE_NONE)
-    {
-        str = StringCopy(gStringVar4, gTypeNames[type1 == TYPE_NONE ? gSpeciesInfo[entry->species].types[0] : type1]);
-        str = StringCopy(str, sUniqueSlash);
-        StringCopy(str, gTypeNames[type2 == TYPE_NONE ? gSpeciesInfo[entry->species].types[1] : type2]);
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
+        PrintUniqueRow(windowId, y + stride * row++);
     }
     if (traits.stats)
     {
-        str = StringCopy(gStringVar4, sUniqueBoost);
-        for (i = 0; i < 6; i++)
+        u8 *str = StringCopy(gStringVar4, sUniqueBoost);
+        for (i = 0; i < ARRAY_COUNT(sUniqueStats); i++)
         {
             if (!(traits.stats & (1 << i))) continue;
             str = StringCopy(str, sUniqueSpace);
             str = StringCopy(str, sUniqueStats[i]);
         }
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
+        PrintUniqueRow(windowId, y + stride * row++);
     }
-    for (i = 0; i < RogueGift_GetCustomMonMoveCount(id); i++)
+    for (i = first; i < end; i++)
     {
         StringCopy(gStringVar1, gMoveNames[RogueGift_GetCustomMonMove(id, i)]);
         StringExpandPlaceholders(gStringVar4, sText_UniqueMonMove);
-        AddTextPrinterParameterized(windowId, FONT_SMALL, gStringVar4, 2, 13 + 11 * line++, TEXT_SKIP_DRAW, NULL);
-    }
-    // Show the preview with the same tint applied to the eventual caught mon.
-    i = FindTaskIdByFunc(Task_PokemonPicWindow);
-    if (i != TASK_NONE && (u16)gTasks[i].data[1] == entry->species)
-    {
-        u16 pal[16];
-        u8 sprite = gTasks[i].data[2];
-        u16 offset = OBJ_PLTT_ID(gSprites[sprite].oam.paletteNum);
-        memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
-        if (RogueGift_TintPalette(id, traits.types, FALSE, pal))
-            LoadPalette(pal, offset, sizeof(pal));
+        PrintUniqueRow(windowId, y + stride * row++);
     }
     CopyWindowToVram(windowId, COPYWIN_FULL);
+    return pages;
 }
 
-// Kleen | Window positions are in tiles, each eight pixels wide. The base block offset
-// reserves 64 tiles for the portrait. Two windows can sit apart on screen yet corrupt each
-// other if they write to the same graphics memory.
-void ScriptMenu_DisplayUniqueMonInfo()
+static void Task_UniqueMonInfoInput(u8 taskId)
 {
-    u8 taskId;
-    // Bill's Lab portrait (x=2, width=8) occupies columns 2-11 with its frame.
-    // 15 inner tiles fit the longest labeled ability (117 px plus 2 px inset).
-    u8 windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, 15, 12, 8 * 8);
+    s16 *data = gTasks[taskId].data;
+    if (JOY_NEW(DPAD_LEFT) && data[1] > 0)
+        PrintUniqueMonInfoToWindow(data[0], --data[1]);
+    else if (JOY_NEW(A_BUTTON | DPAD_RIGHT) && data[1] + 1 < data[2])
+        PrintUniqueMonInfoToWindow(data[0], ++data[1]);
+    else
+        Task_DisplayTextInWindowInput(taskId);
+}
 
-    PrintUniqueMonInfoToWindow(windowId);
+void ScriptMenu_DisplayUniqueMonInfo(void)
+{
+    struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);
+    u8 windowId, taskId;
 
-    taskId = CreateTask(Task_DisplayTextInWindowInput, 0);
+    // Portrait tiles 100-207, details 208-387, dialogue starts at 404.
+    // The two frames occupy columns 1-11 and 12-28 above the message box.
+    struct UniqueMon preview = *entry;
+    preview.traits.types = RogueGift_ResolveTypeFlags(preview.customMonId, preview.traits.types);
+    ShowPokemonPic(preview.species, 1, 0, FALSE, &preview);
+    windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, UNIQUE_INFO_WIDTH, UNIQUE_INFO_HEIGHT,
+                                                       UNIQUE_PIC_WIDTH * UNIQUE_PIC_HEIGHT);
+    taskId = CreateTask(Task_UniqueMonInfoInput, 0);
     gTasks[taskId].data[0] = windowId;
-    gTasks[taskId].data[1] = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004)->countDown;
+    gTasks[taskId].data[1] = 0;
+    gTasks[taskId].data[2] = PrintUniqueMonInfoToWindow(windowId, 0);
 }
 
 static u8 const sText_PresetMonAbility_Has[] = _("Ability/ {COLOR GREEN}{STR_VAR_1}");

@@ -1,6 +1,7 @@
 """Compiled ARM checks for Shell Bell, spread hits and opposing Wish in doubles."""
 
 from pathlib import Path
+from rogue_test_report import passed
 
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 
@@ -127,7 +128,7 @@ for _ in range(20):
 else:
     raise AssertionError("Wish did not finish")
 assert hp()[:3] == before[:3] and hp()[3] > before[3]
-print("Misty Terrain, Quash and opposing Wish passed")
+passed("Misty Terrain, Quash and opposing Wish")
 
 # One or both targets immune. The old last-target calculation healed 8191 HP.
 for ghosts in ((3,), (1,), (1, 3)):
@@ -140,25 +141,27 @@ for ghosts in ((3,), (1,), (1, 3)):
     check_heal("HYPER_VOICE")
     for i in (1, 3):
         assert (hp()[i] == before[i]) == (i in ghosts)
+passed("Hyper Voice healing with one or both targets immune")
 
 setup()
 w("gBattleMons", 0, 2, 130)  # Normal first target, Fairy last.
 after_roar()
 before = hp()
 assert check_heal("DRAGON_ENERGY") > 0 and hp()[3] == before[3]
+passed("Dragon Energy ignores damage to the immune final target")
 
 for slot in (0, 2):
     setup()
     w("gStatuses3", 1 << 27, 4, slot * 4)
     assert check_heal("ABSOLUTE_ZERO", blocked=slot == 2) > 0
-print("Heal Block checked on the item holder")
+passed("Heal Block checked on the item holder")
 
 for hp1, hp3 in [(1, 2), (31, 20)]:
     setup()
     w("gBattleMons", hp1, 2, 96 + 42)
     w("gBattleMons", hp3, 2, 288 + 42)
     assert check_heal("ABSOLUTE_ZERO") == hp1 + hp3
-print("Double KO, overkill cap and minimum heal passed")
+passed("Double KO, overkill cap and minimum heal")
 
 setup()
 w("gBattleMons", 1 << 24, 4, 96 + 84)
@@ -166,13 +169,14 @@ w("gDisableStructs", 10, 1, 48 + 22)
 before = hp()
 assert check_heal("ABSOLUTE_ZERO", substitute=10) > 10
 assert hp()[1] == before[1] and not r("gDisableStructs", 1, 48 + 22)
-print("Substitute damage capped at remaining HP")
+passed("Substitute damage capped at remaining HP")
 
 setup()
 w("gBattleMons", 499, 2, 192 + 42)
 assert check_heal("ABSOLUTE_ZERO") > 8 and hp()[2] == 500
 setup()
 assert check_heal("DUAL_WINGBEAT") > 0
+passed("Shell Bell HP limit and Dual Wingbeat damage")
 
 # Clefable has a Heal Pulse set. Quash can postpone the move until after
 # Kyurem attacks. It must not move a chosen ally target to the other side.
@@ -202,4 +206,4 @@ for selected, fainted in ((1, False), (1, True), (2, False)):
     if not fainted:
         expected[selected] = min(500, before[selected] + 250)
     assert hp() == expected
-print("Quashed Heal Pulse retained its chosen target, including a fainted ally")
+passed("Quashed Heal Pulse retained its chosen target, including a fainted ally")

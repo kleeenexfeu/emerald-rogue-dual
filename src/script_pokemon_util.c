@@ -26,6 +26,7 @@
 #include "constants/battle_frontier.h"
 
 #include "rogue_controller.h"
+#include "rogue_popup.h"
 #include "rogue_baked.h"
 
 static void CB2_ReturnFromChooseHalfParty(void);
@@ -122,7 +123,12 @@ u8 ScriptGiveEgg(u16 species)
 
     Rogue_ModifyEggMon(&mon);
 
-    return GiveMonToPlayer(&mon);
+    // Party and storage can both be full. Only announce successful
+    // delivery, and let the breeder keep a failed request ready.
+    u8 result = GiveMonToPlayer(&mon);
+    if (result != MON_CANT_GIVE)
+        Rogue_PushPopup_AddPokemon(SPECIES_EGG, FALSE, FALSE);
+    return result;
 }
 
 void HasEnoughMonsForDoubleBattle(void)

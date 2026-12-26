@@ -100,57 +100,75 @@ static const struct BgTemplate sBgTemplates[] =
     },
 };
 
-//WindowTemplates
+// Use non-overlapping windows and non-overlapping tile ranges. The follower
+// extends three tile rows above the readout, away from the back battler.
+// Tile zero stays transparent for the battlefield between the panels.
 static const struct WindowTemplate sPokemonDebugWindowTemplate[] =
 {
     [WIN_NAME_NUMBERS] = {
-        .bg = 0,
-        .tilemapLeft = 15,
-        .tilemapTop = 12,
-        .width = 15,
-        .height = 2,
-        .paletteNum = 0xF,
-        .baseBlock = 1
+        .bg = 0, .tilemapLeft = 0, .tilemapTop = 4,
+        .width = 17, .height = 3, .paletteNum = 15, .baseBlock = 1,
     },
     [WIN_INSTRUCTIONS] = {
-        .bg = 0,
-        .tilemapLeft = 0,
-        .tilemapTop = 0,
-        .width = 15,
-        .height = 4,
-        .paletteNum = 0xF,
-        .baseBlock = 1 + 30
+        .bg = 0, .tilemapLeft = 0, .tilemapTop = 0,
+        .width = 17, .height = 4, .paletteNum = 15, .baseBlock = 1 + 17 * 3,
     },
-    [WIN_BOTTOM_LEFT] = {
-        .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 14,
-        .width = 6,
-        .height = 6,
-        .paletteNum = 0xF,
-        .baseBlock = 1 + 30 + 60
+    [WIN_READOUT] = {
+        .bg = 0, .tilemapLeft = 0, .tilemapTop = 14,
+        .width = 21, .height = 6, .paletteNum = 15, .baseBlock = 1 + 17 * 7,
     },
-    [WIN_BOTTOM_RIGHT] = {
-        .bg = 0,
-        .tilemapLeft = 7,
-        .tilemapTop = 14,
-        .width = 24,
-        .height = 6,
-        .paletteNum = 0xF,
-        .baseBlock = 1 + 30 + 60 + 36
-    },
-    [WIN_FOOTPRINT] =
-    {
-        .bg = 0,
-        .tilemapLeft = 27,
-        .tilemapTop = 14,
-        .width = 2,
-        .height = 2,
-        .paletteNum = 0xF,
-        .baseBlock = 1 + 30 + 60 + 36 + 144,
+    [WIN_FOLLOWER] = {
+        .bg = 0, .tilemapLeft = 21, .tilemapTop = 11,
+        .width = 9, .height = 9, .paletteNum = 15, .baseBlock = 1 + 17 * 7 + 21 * 6,
     },
     DUMMY_WIN_TEMPLATE,
 };
+
+// Use the battle textbox greys on a private BG palette. A full outer
+// tile border would run offscreen at the top and left edges of BG0.
+static const u16 sPreviewFrameColors[] = {
+    RGB(4, 4, 4), RGB(14, 15, 17), RGB(26, 25, 26)
+};
+
+static void DrawPreviewWindow(u8 id)
+{
+    u32 w = sPokemonDebugWindowTemplate[id].width;
+    u32 h = sPokemonDebugWindowTemplate[id].height;
+    u32 *tiles = (u32 *)gWindows[id].tileData;
+    u32 x, y;
+
+    // Clear the interior by DMA. Repainting nested rectangles pixel by
+    // pixel dropped D-pad presses while paging through the species list.
+    // Each 4bpp tile has eight words, one per scanline, low nibble first.
+    // C/D/E are outline, slate and highlight. Use the same opaque white
+    // as the other panels. Keep every follower pixel at its original scale.
+    FillWindowPixelBuffer(id, PIXEL_FILL(1));
+    for (x = 0; x < w; x++)
+    {
+        u32 *top = tiles + 8 * x;
+        u32 *bottom = top + 8 * w * (h - 1);
+        top[0] = bottom[7] = 0xCCCCCCCC;
+        top[1] = top[2] = bottom[6] = bottom[5] = 0xDDDDDDDD;
+        top[3] = bottom[4] = 0xEEEEEEEE;
+    }
+
+    // Miter the corners by keeping the outermost horizontal edge intact.
+    for (y = 1; y < 8 * h - 1; y++)
+    {
+        u32 *left = tiles + (y / 8) * w * 8 + (y % 8);
+        u32 *right = left + (w - 1) * 8;
+        if (y < 4 || y >= 8 * h - 4)
+        {
+            *left = (*left & 0xFFFFFFF0) | 0xC;
+            *right = (*right & 0x0FFFFFFF) | 0xC0000000;
+        }
+        else
+        {
+            *left = (*left & 0xFFFF0000) | 0xEDDC;
+            *right = (*right & 0x0000FFFF) | 0xCDDE0000;
+        }
+    }
+}
 
 //Lookup tables
 const u8 gBackAnimNames[][23 + 1] =
@@ -256,9 +274,11 @@ const u8 gFrontAnimNames[][34] =
     [ANIM_V_SQUISH_AND_BOUNCE_SLOW]          = _("V SQUISH AND BOUNCE SLOW"),
     [ANIM_H_SLIDE_SLOW]                      = _("H SLIDE SLOW"),
     [ANIM_V_SLIDE_SLOW]                      = _("V SLIDE SLOW"),
-    [ANIM_BOUNCE_ROTATE_TO_SIDES_SMALL]      = _("BOUNCE ROTATE TO SIDES SMALL"),
-    [ANIM_BOUNCE_ROTATE_TO_SIDES_SLOW]       = _("BOUNCE ROTATE TO SIDES SLOW"),
-    [ANIM_BOUNCE_ROTATE_TO_SIDES_SMALL_SLOW] = _("BOUNCE ROTATE TO SIDES SMALL SLOW"),
+    // Keep long descriptions within 118 px beside the animation number.
+    // Only the display labels change. The animation IDs still index the same scripts.
+    [ANIM_BOUNCE_ROTATE_TO_SIDES_SMALL]      = _("SIDE BOUNCE SMALL"),
+    [ANIM_BOUNCE_ROTATE_TO_SIDES_SLOW]       = _("SIDE BOUNCE SLOW"),
+    [ANIM_BOUNCE_ROTATE_TO_SIDES_SMALL_SLOW] = _("SIDE BOUNCE SMALL SLOW"),
     [ANIM_ZIGZAG_SLOW]                       = _("ZIGZAG SLOW"),
     [ANIM_H_SHAKE_SLOW]                      = _("H SHAKE SLOW"),
     [ANIM_V_SHAKE_SLOW]                      = _("V SHAKE SLOW"),
@@ -269,7 +289,7 @@ const u8 gFrontAnimNames[][34] =
     [ANIM_V_JUMPS_SMALL]                     = _("V JUMPS SMALL"),
     [ANIM_SPIN]                              = _("SPIN"),
     [ANIM_TUMBLING_FRONT_FLIP_TWICE]         = _("TUMBLING FRONT FLIP TWICE"),
-    [ANIM_DEEP_V_SQUISH_AND_BOUNCE_TWICE]    = _("DEEP V SQUISH AND BOUNCE TWICE"),
+    [ANIM_DEEP_V_SQUISH_AND_BOUNCE_TWICE]    = _("DEEP V SQUISH BOUNCE x2"),
     [ANIM_H_JUMPS_V_STRETCH_TWICE]           = _("H JUMPS V STRETCH TWICE"),
     [ANIM_V_SHAKE_BACK]                      = _("V SHAKE BACK"),
     [ANIM_V_SHAKE_BACK_SLOW]                 = _("V SHAKE BACK SLOW"),
@@ -381,78 +401,54 @@ static void Handle_Input_Debug_Pokemon(u8);
 static void ReloadPokemonSprites(struct PokemonDebugMenu *data);
 static void Exit_Debug_Pokemon(u8);
 
-//Text handling functions
-static void UNUSED PadString(const u8 *src, u8 *dst)
+// Text is printed into RAM first. Upload each finished panel once so
+// intermediate clears and partially printed rows never reach the display.
+static void PreviewText(u8 window, u8 font, const u8 *text, u8 x, u8 y)
 {
-    u32 i;
-
-    for (i = 0; i < 17 && src[i] != EOS; i++)
-        dst[i] = src[i];
-
-    for (; i < 17; i++)
-        dst[i] = CHAR_SPACE;
-
-    dst[i] = EOS;
+    // Transparent glyph padding preserves the previous row and the frame.
+    static const u8 colors[] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY };
+    AddTextPrinterParameterized3(window, font, x, y, colors, TEXT_SKIP_DRAW, text);
 }
 
 static void PrintInstructionsOnWindow(struct PokemonDebugMenu *data)
 {
-    u8 fontId = 0;
-    u8 x = 2;
-    u8 textInstructions[] = _("{START_BUTTON} Shiny\n{B_BUTTON} Exit  {A_BUTTON} Submenu 1$");
-    u8 textInstructionsGender[] = _("{START_BUTTON} Shiny {SELECT_BUTTON} Gender\n{B_BUTTON} Exit  {A_BUTTON} Submenu 1$");
-    u8 textInstructionsSubmenuOne[] = _("{START_BUTTON} Shiny\n{B_BUTTON} Back  {A_BUTTON} Submenu 2$");
-    u8 textInstructionsSubmenuOneGender[] = _("{START_BUTTON} Shiny {SELECT_BUTTON} Gender\n{B_BUTTON} Back  {A_BUTTON} Submenu 2$");
+    u8 fontId = FONT_SMALL;
+    u8 x = 6;
+    // Short key hints leave room for the icon even with the gender shortcut.
+    u8 textInstructions[] = _("{START_BUTTON} Shiny\n{B_BUTTON} Exit  {A_BUTTON} Anims$");
+    u8 textInstructionsGender[] = _("{START_BUTTON} Shiny {SELECT_BUTTON} M/F\n{B_BUTTON} Exit  {A_BUTTON} Anims$");
+    u8 textInstructionsSubmenuOne[] = _("{START_BUTTON} Shiny\n{B_BUTTON} Back  {A_BUTTON} Position$");
+    u8 textInstructionsSubmenuOneGender[] = _("{START_BUTTON} Shiny {SELECT_BUTTON} M/F\n{B_BUTTON} Back  {A_BUTTON} Position$");
     u8 textInstructionsSubmenuTwo[] = _("{START_BUTTON} Shiny\n{B_BUTTON} Back$");
-    u8 textInstructionsSubmenuTwoGender[] = _("{START_BUTTON} Shiny {SELECT_BUTTON} Gender\n{B_BUTTON} Back$");
+    u8 textInstructionsSubmenuTwoGender[] = _("{START_BUTTON} Shiny {SELECT_BUTTON} M/F\n{B_BUTTON} Back$");
 
 
-    u8 textBottom[] = _("BACK:\nFRONT:\nBG:$");
-    u8 textBottomForms[] = _("BACK:\nFRONT:\nBG:\nFORMS:$");
-    u8 textBottomSubmenuTwo[] = _("B coords:\nF coords:\nF elev:");
     u16 species = data->modifyArrows.currValue;
 
-    u8 textL[] = _("{L_BUTTON}");
-    u8 textR[] = _("{R_BUTTON}");
-
     //Instruction window
-    FillWindowPixelBuffer(WIN_INSTRUCTIONS, 0x11);
+    DrawPreviewWindow(WIN_INSTRUCTIONS);
     if (data->currentSubmenu == 0)
     {
         if (SpeciesHasGenderDifferences(species))
-            AddTextPrinterParameterized(WIN_INSTRUCTIONS, fontId, textInstructionsGender, x, 0, 0, NULL);
+            PreviewText(WIN_INSTRUCTIONS, fontId, textInstructionsGender, x, 2);
         else
-            AddTextPrinterParameterized(WIN_INSTRUCTIONS, fontId, textInstructions, x, 0, 0, NULL);
+            PreviewText(WIN_INSTRUCTIONS, fontId, textInstructions, x, 2);
     }
     else if (data->currentSubmenu == 1)
     {
         if (SpeciesHasGenderDifferences(species))
-            AddTextPrinterParameterized(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuOneGender, x, 0, 0, NULL);
+            PreviewText(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuOneGender, x, 2);
         else
-            AddTextPrinterParameterized(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuOne, x, 0, 0, NULL);
+            PreviewText(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuOne, x, 2);
     }
     else if (data->currentSubmenu == 2)
     {
         if (SpeciesHasGenderDifferences(species))
-            AddTextPrinterParameterized(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuTwoGender, x, 0, 0, NULL);
+            PreviewText(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuTwoGender, x, 2);
         else
-            AddTextPrinterParameterized(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuTwo, x, 0, 0, NULL);
+            PreviewText(WIN_INSTRUCTIONS, fontId, textInstructionsSubmenuTwo, x, 2);
     }
-    CopyWindowToVram(WIN_INSTRUCTIONS, COPYWIN_FULL);
-
-    //Bottom left text
-    FillWindowPixelBuffer(WIN_BOTTOM_LEFT, PIXEL_FILL(0));
-    if (data->currentSubmenu != 2)
-    {
-        AddTextPrinterParameterized(WIN_BOTTOM_LEFT, fontId, textL, 30, 0, 0, NULL);
-        AddTextPrinterParameterized(WIN_BOTTOM_LEFT, fontId, textR, 30, 12, 0, NULL);
-        if (GetSpeciesFormTable(data->currentmonId) != NULL)
-            AddTextPrinterParameterized(WIN_BOTTOM_LEFT, fontId, textBottomForms, 0, 0, 0, NULL);
-        else
-            AddTextPrinterParameterized(WIN_BOTTOM_LEFT, fontId, textBottom, 0, 0, 0, NULL);
-    }
-    else
-        AddTextPrinterParameterized(WIN_BOTTOM_LEFT, fontId, textBottomSubmenuTwo, 0, 0, 0, NULL);
+    CopyWindowToVram(WIN_INSTRUCTIONS, COPYWIN_GFX);
 }
 
 static void VBlankCB(void)
@@ -499,8 +495,17 @@ static void PrintDigitChars(struct PokemonDebugMenu *data)
     text[i++] = CHAR_SPACE;
     StringCopy(&text[i], GetSpeciesName(species));
 
-    FillWindowPixelBuffer(WIN_NAME_NUMBERS, 0x11);
-    AddTextPrinterParameterized(WIN_NAME_NUMBERS, FONT_NORMAL, text, 6, 0, 0, NULL);
+    DrawPreviewWindow(WIN_NAME_NUMBERS);
+    // Keep four fixed-width digits under the cursor. The footprint starts
+    // at x=115, so long names use the small font without moving the index.
+    if (GetStringWidth(FONT_NORMAL, text, 0) > 105)
+    {
+        text[MODIFY_DIGITS_MAX] = EOS;
+        PreviewText(WIN_NAME_NUMBERS, FONT_NORMAL, text, 8, 4);
+        PreviewText(WIN_NAME_NUMBERS, FONT_SMALL, &text[MODIFY_DIGITS_MAX + 1], 33, 5);
+    }
+    else
+        PreviewText(WIN_NAME_NUMBERS, FONT_NORMAL, text, 8, 4);
 }
 
 static u32 CharDigitsToValue(u8 *charDigits, u8 maxDigits)
@@ -571,11 +576,6 @@ static void SetArrowInvisibility(struct PokemonDebugMenu *data)
 
 static void SetUpModifyArrows(struct PokemonDebugMenu *data)
 {
-    LoadSpritePalette(&gSpritePalette_Arrow);
-    data->modifyArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, MODIFY_DIGITS_ARROW_X, MODIFY_DIGITS_ARROW1_Y, 0);
-    data->modifyArrows.arrowSpriteId[1] = CreateSprite(&gSpriteTemplate_Arrow, MODIFY_DIGITS_ARROW_X, MODIFY_DIGITS_ARROW2_Y, 0);
-    gSprites[data->modifyArrows.arrowSpriteId[1]].animNum = 1;
-
     data->modifyArrows.minValue = 1;
     data->modifyArrows.maxValue = NUM_SPECIES - 1;
     data->modifyArrows.maxDigits = 4;
@@ -585,28 +585,6 @@ static void SetUpModifyArrows(struct PokemonDebugMenu *data)
 
     data->modifyArrows.currentDigit = 0;
     ValueToCharDigits(data->modifyArrows.charDigits, data->modifyArrows.currValue, data->modifyArrows.maxDigits);
-}
-
-static void SetUpOptionArrows(struct PokemonDebugMenu *data)
-{
-    LoadSpritePalette(&gSpritePalette_Arrow);
-    data->optionArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, OPTIONS_ARROW_1_X, OPTIONS_ARROW_Y, 0);
-    gSprites[data->optionArrows.arrowSpriteId[0]].animNum = 2;
-
-    data->optionArrows.currentDigit = 0;
-
-    gSprites[data->optionArrows.arrowSpriteId[0]].invisible = TRUE;
-}
-
-static void SetUpYPosModifyArrows(struct PokemonDebugMenu *data)
-{
-    LoadSpritePalette(&gSpritePalette_Arrow);
-    data->yPosModifyArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, OPTIONS_ARROW_1_X, OPTIONS_ARROW_Y, 0);
-    gSprites[data->yPosModifyArrows.arrowSpriteId[0]].animNum = 2;
-
-    data->yPosModifyArrows.currentDigit = 0;
-
-    gSprites[data->yPosModifyArrows.arrowSpriteId[0]].invisible = TRUE;
 }
 
 static bool32 TryMoveDigit(struct PokemonDebugModifyArrows *modArrows, bool32 moveUp)
@@ -660,6 +638,11 @@ static bool32 TryMoveDigit(struct PokemonDebugModifyArrows *modArrows, bool32 mo
     }
 
     newValue = CharDigitsToValue(charDigits, modArrows->maxDigits);
+    // There are gaps between species IDs. A disabled entry has no usable
+    // animation or sprite data, so keep stepping in the chosen direction.
+    while (newValue >= modArrows->minValue && newValue <= modArrows->maxValue
+        && !IsSpeciesEnabled(newValue))
+        newValue = moveUp ? newValue + 1 : newValue - 1;
     if (newValue > modArrows->maxValue || newValue < modArrows->minValue)
     {
         return FALSE;
@@ -667,8 +650,8 @@ static bool32 TryMoveDigit(struct PokemonDebugModifyArrows *modArrows, bool32 mo
     else
     {
         modArrows->currValue = newValue;
-        for (i = 0; i < MODIFY_DIGITS_MAX; i++)
-             modArrows->charDigits[i] = charDigits[i];
+        // A skipped ID can carry into a different digit. Rebuild all four.
+        ValueToCharDigits(modArrows->charDigits, newValue, modArrows->maxDigits);
         return TRUE;
     }
 }
@@ -752,8 +735,10 @@ static void ResetOffsetSpriteValues(struct PokemonDebugMenu *data)
 
 static u8 GetBattlerSpriteFinal_YCustom(u16 species, s8 offset_picCoords, s8 offset_elevation)
 {
-    u16 offset;
-    u8 y;
+    // An upward edit can take the coordinate below zero. Keep it signed
+    // until the screen bounds have been applied to avoid wrapping to the bottom.
+    s16 offset;
+    s16 y;
     species = SanitizeSpeciesId(species);
 
     //FrontPicCoords
@@ -765,6 +750,8 @@ static u8 GetBattlerSpriteFinal_YCustom(u16 species, s8 offset_picCoords, s8 off
     //Main position
     y = offset + sBattlerCoords[0][1].y;
 
+    if (y < 0)
+        y = 0;
     if (y > DISPLAY_HEIGHT - MON_PIC_HEIGHT + 8)
         y = DISPLAY_HEIGHT - MON_PIC_HEIGHT + 8;
 
@@ -804,17 +791,20 @@ static void LoadAndCreateEnemyShadowSpriteCustom(struct PokemonDebugMenu *data, 
     gSprites[data->frontShadowSpriteId].data[0] = data->frontspriteId;
 
     gSprites[data->frontShadowSpriteId].callback = SpriteCB_EnemyShadowCustom;
-    gSprites[data->frontShadowSpriteId].oam.priority = 0;
     gSprites[data->frontShadowSpriteId].invisible = invisible;
 }
 
 //Tile functions (footprints)
 static void DrawFootprintCustom(u8 windowId, u16 species)
 {
-    u8 footprint[32 * 4] = {0};
+    // A 16x16 footprint expands to four 4bpp tiles, 32 bytes each.
+    u8 footprint[32 * 4];
     const u8 *footprintGfx = gSpeciesInfo[species].footprint;
     u32 i, j, tileIdx = 0;
 
+    // Palette index zero is transparent. Paint the paper even when a
+    // species has no footprint, or the battle layer will show through.
+    memset(footprint, PIXEL_FILL(1), sizeof(footprint));
     if (footprintGfx != NULL)
     {
         for (i = 0; i < 32; i++)
@@ -822,15 +812,20 @@ static void DrawFootprintCustom(u8 windowId, u16 species)
             u8 tile = footprintGfx[i];
             for (j = 0; j < 4; j++)
             {
-                u8 value = ((tile >> (2 * j)) & 1 ? 2 : 0);
+                // Each byte draws two pixels. Supply opaque paper in both nibbles
+                // when the corresponding source bit is clear.
+                u8 value = ((tile >> (2 * j)) & 1 ? 2 : 1);
                 if (tile & (2 << (2 * j)))
                     value |= 0x20;
+                else
+                    value |= 0x10;
                 footprint[tileIdx] = value;
                 tileIdx++;
             }
         }
     }
-    CopyToWindowPixelBuffer(windowId, footprint, sizeof(footprint), 0);
+    // Blit into the index window without replacing any frame or glyph tiles.
+    BlitBitmapToWindow(windowId, footprint, 115, 4, 16, 16);
 }
 
 //Battle background functions
@@ -911,18 +906,8 @@ static void LoadBattleBg(u8 battleBgType, u8 battleTerrain)
         break;
     }
 }
-static void PrintBattleBgName(u8 taskId)
-{
-    struct PokemonDebugMenu *data = GetStructPtr(taskId);
-    u8 fontId = 0;
-    u8 text[30+1];
+static void UpdateMonAnimNames(u8 taskId);
 
-    if (data->battleBgType == 0)
-        StringCopy(text, gBattleBackgroundTerrainNames[data->battleTerrain]);
-    else
-        StringCopy(text, gBattleBackgroundNames[data->battleBgType]);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, 0, 24, 0, NULL);
-}
 static void UpdateBattleBg(u8 taskId, bool8 increment)
 {
     struct PokemonDebugMenu *data = GetStructPtr(taskId);
@@ -972,87 +957,71 @@ static void UpdateBattleBg(u8 taskId, bool8 increment)
             data->battleBgType -= 1;
     }
 
-    PrintBattleBgName(taskId);
+    // Repaint the full row when switching to a shorter terrain name.
+    UpdateMonAnimNames(taskId);
 
     LoadBattleBg(data->battleBgType, data->battleTerrain);
 }
 
 // *******************************
 // Main functions
+static void ReadoutText(u8 row, u8 x, const u8 *text)
+{
+    // Match the cursor spacing on the four-row form page. The small
+    // font has two transparent rows above the visible glyphs.
+    PreviewText(WIN_READOUT, FONT_SMALL, text, x, 2 + row * DEBUG_ROW_HEIGHT);
+}
+
+static void PrintAnimationRow(u8 row, const u8 *button, u8 id, const u8 *name)
+{
+    u8 number[4];
+    ConvertIntToDecimalStringN(number, id, STR_CONV_MODE_LEADING_ZEROS, 3);
+    ReadoutText(row, 13, button);
+    ReadoutText(row, 31, number);
+    // The longest front animation name takes 113px in FONT_SMALL.
+    ReadoutText(row, 49, name);
+}
+
 static void UpdateMonAnimNames(u8 taskId)
 {
     struct PokemonDebugMenu *data = GetStructPtr(taskId);
-    u8 frontAnim = data->animIdFront;
-    u8 backAnim = data->animIdBack;
-    u8 text[34];
-    u8 fontId = 0;
-    u8 textNum[4];
+    u16 species = data->currentmonId;
 
-    FillWindowPixelBuffer(WIN_BOTTOM_RIGHT, PIXEL_FILL(0));
+    DrawPreviewWindow(WIN_READOUT);
+    PrintAnimationRow(0, COMPOUND_STRING("{L_BUTTON}"), data->animIdBack, gBackAnimNames[data->animIdBack]);
+    PrintAnimationRow(1, COMPOUND_STRING("{R_BUTTON}"), data->animIdFront, gFrontAnimNames[data->animIdFront]);
+    ReadoutText(2, 13, COMPOUND_STRING("BG"));
+    ReadoutText(2, 49, data->battleBgType == 0 ? gBattleBackgroundTerrainNames[data->battleTerrain] : gBattleBackgroundNames[data->battleBgType]);
+    if (GetSpeciesFormTable(species) != NULL)
+    {
+        u8 number[4];
+        ConvertIntToDecimalStringN(number, GetFormIdFromFormSpeciesId(species) + 1, STR_CONV_MODE_LEFT_ALIGN, 3);
+        ReadoutText(3, 13, COMPOUND_STRING("Form"));
+        ReadoutText(3, 49, number);
+    }
+    CopyWindowToVram(WIN_READOUT, COPYWIN_GFX);
+}
 
-    //Back
-    StringCopy(text, gBackAnimNames[backAnim]);
-    ConvertIntToDecimalStringN(textNum, backAnim, STR_CONV_MODE_LEADING_ZEROS, 3);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textNum, 0, 0, 0, NULL);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, 18, 0, 0, NULL);
-    //Front
-    StringCopy(text, gFrontAnimNames[frontAnim]);
-    ConvertIntToDecimalStringN(textNum, frontAnim, STR_CONV_MODE_LEADING_ZEROS, 3);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textNum, 0, 12, 0, NULL);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, 18, 12, 0, NULL);
-
-    PrintBattleBgName(taskId);
+static void PrintPositionRow(u8 row, const u8 *label, u8 original, s8 offset)
+{
+    u8 number[6];
+    ReadoutText(row, 13, label);
+    ConvertIntToDecimalStringN(number, original, STR_CONV_MODE_LEFT_ALIGN, 3);
+    ReadoutText(row, 85, number);
+    // The offset controls stop at -original, so the displayed sum may reach zero.
+    ConvertIntToDecimalStringN(number, (s32)original + offset, STR_CONV_MODE_LEFT_ALIGN, 3);
+    ReadoutText(row, 131, number);
 }
 
 static void UpdateYPosOffsetText(struct PokemonDebugMenu *data)
 {
-    u8 text[34];
-    u8 fontId = 0;
-    u8 textConst[] = _("const val:");
-    u8 textNew[] = _("new val:");
-    u8 x_const_val = 50;
-    u8 x_new_text = 70;
-    u8 x_new_val = 110;
-    u8 y = 0;
-
-    u8 backPicCoords    = data->constSpriteValues.backPicCoords;
-    u8 frontPicCoords   = data->constSpriteValues.frontPicCoords;
-    u8 frontElevation   = data->constSpriteValues.frontElevation;
-
-    s8 offset_back_picCoords    = data->offsetsSpriteValues.offset_back_picCoords;
-    s8 offset_front_picCoords   = data->offsetsSpriteValues.offset_front_picCoords;
-    s8 offset_front_elevation   = data->offsetsSpriteValues.offset_front_elevation;
-
-    u8 newBackPicCoords    = backPicCoords   +  offset_back_picCoords;
-    u8 newFrontPicCoords   = frontPicCoords  +  offset_front_picCoords;
-    u8 newFrontElevation   = frontElevation  +  offset_front_elevation;
-
-    FillWindowPixelBuffer(WIN_BOTTOM_RIGHT, PIXEL_FILL(0));
-
-    //Back
-    y = 0;
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textConst, 0, y, 0, NULL);
-    ConvertIntToDecimalStringN(text, backPicCoords , STR_CONV_MODE_LEFT_ALIGN, 2);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, x_const_val, y, 0, NULL);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textNew, x_new_text, y, 0, NULL);
-    ConvertIntToDecimalStringN(text, newBackPicCoords , STR_CONV_MODE_LEFT_ALIGN, 2);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, x_new_val, y, 0, NULL);
-    //Front picCoords
-    y = 12;
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textConst, 0, y, 0, NULL);
-    ConvertIntToDecimalStringN(text, frontPicCoords , STR_CONV_MODE_LEFT_ALIGN, 2);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, x_const_val, y, 0, NULL);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textNew, x_new_text, y, 0, NULL);
-    ConvertIntToDecimalStringN(text, newFrontPicCoords , STR_CONV_MODE_LEFT_ALIGN, 2);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, x_new_val, y, 0, NULL);
-    //Front elevation
-    y = 24;
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textConst, 0, y, 0, NULL);
-    ConvertIntToDecimalStringN(text, frontElevation , STR_CONV_MODE_LEFT_ALIGN, 2);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, x_const_val, y, 0, NULL);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, textNew, x_new_text, y, 0, NULL);
-    ConvertIntToDecimalStringN(text, newFrontElevation , STR_CONV_MODE_LEFT_ALIGN, 2);
-    AddTextPrinterParameterized(WIN_BOTTOM_RIGHT, fontId, text, x_new_val, y, 0, NULL);
+    DrawPreviewWindow(WIN_READOUT);
+    PrintPositionRow(0, COMPOUND_STRING("Back Y"), data->constSpriteValues.backPicCoords, data->offsetsSpriteValues.offset_back_picCoords);
+    PrintPositionRow(1, COMPOUND_STRING("Front Y"), data->constSpriteValues.frontPicCoords, data->offsetsSpriteValues.offset_front_picCoords);
+    PrintPositionRow(2, COMPOUND_STRING("Elevation"), data->constSpriteValues.frontElevation, data->offsetsSpriteValues.offset_front_elevation);
+    ReadoutText(3, 76, COMPOUND_STRING("Default"));
+    ReadoutText(3, 129, COMPOUND_STRING("New"));
+    CopyWindowToVram(WIN_READOUT, COPYWIN_GFX);
 }
 
 static void ResetPokemonDebugWindows(void)
@@ -1062,9 +1031,10 @@ static void ResetPokemonDebugWindows(void)
     FreeAllWindowBuffers();
     InitWindows(sPokemonDebugWindowTemplate);
 
-    for (i = 0; i < WIN_END + 1; i++)
+    // WIN_END counts real windows. The following entry is a terminator.
+    for (i = 0; i < WIN_END; i++)
     {
-        FillWindowPixelBuffer(i, PIXEL_FILL(0));
+        DrawPreviewWindow(i);
         PutWindowTilemap(i);
         CopyWindowToVram(i, COPYWIN_FULL);
     }
@@ -1076,18 +1046,16 @@ static void ResetPokemonDebugWindows(void)
 void CB2_Debug_Pokemon(void)
 {
     u8 taskId;
-    const u32 *palette;
     struct PokemonDebugMenu *data;
-    u16 species;
-    s16 offset_y;
-    u8 front_x = sBattlerCoords[0][1].x;
-    u8 front_y;
 
     switch (gMain.state)
     {
         case 0:
         default:
             SetVBlankCallback(NULL);
+            // A callback from the previous screen can still write scanline
+            // registers while the viewer is resetting its display state.
+            SetHBlankCallback(NULL);
             FreeMonSpritesGfx();
             ResetBGs_Debug_Menu(0);
             DmaFillLarge16(3, 0, (u8 *)VRAM, VRAM_SIZE, 0x1000)
@@ -1105,9 +1073,12 @@ void CB2_Debug_Pokemon(void)
             gReservedSpritePaletteCount = 8;
             ResetAllPicSprites();
             BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
-            LoadPalette(GetTextWindowPalette(0), 15*16, 0x40);
+            // The border uses only the three colors in BG bank 15.
+            // Stop before OBJ bank 0 or the battler palette will change.
+            LoadPalette(GetTextWindowPalette(0), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+            LoadPalette(sPreviewFrameColors, BG_PLTT_ID(15) + 12, sizeof(sPreviewFrameColors));
 
-            FillBgTilemapBufferRect(0, 0, 0, 0, 32, 20, 15);
+            ResetBgsAndClearDma3BusyFlags(0);
             InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
             LoadBattleBg(0, BATTLE_TERRAIN_GRASS);
 
@@ -1118,15 +1089,11 @@ void CB2_Debug_Pokemon(void)
             gMain.state++;
             break;
         case 3:
-            AllocateMonSpritesGfx();
-
             LoadPalette(sBgColor, 0, 2);
-            LoadMonIconPalette(SPECIES_BULBASAUR);
 
             SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
             ShowBg(0);
-            ShowBg(1);
-            ShowBg(2);
+            // Only the text and terrain layers have tilemaps in this viewer.
             ShowBg(3);
 
             //input task handler
@@ -1136,69 +1103,13 @@ void CB2_Debug_Pokemon(void)
             SetStructPtr(taskId, data);
 
             data->currentmonId = SPECIES_BULBASAUR;
-            species = data->currentmonId;
-
-            //Print instructions
-            PrintInstructionsOnWindow(data);
-
-            //Palettes
-            palette = GetMonSpritePalStructCustom(species, data->isFemale, data->isShiny);
-            LoadCompressedSpritePaletteWithTag(palette, species);
-            //Front
-            HandleLoadSpecialPokePic(TRUE, gMonSpritesGfxPtr->sprites.ptr[1], species, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE));
-            data->isShiny = FALSE;
-            data->isFemale = FALSE;
-            BattleLoadOpponentMonSpriteGfxCustom(species, data->isFemale, data->isShiny, 1);
-            SetMultiuseSpriteTemplateToPokemon(species, 1);
-            gMultiuseSpriteTemplate.paletteTag = species;
-            front_y = GetBattlerSpriteFinal_YCustom(species, 0, 0);
-            data->frontspriteId = CreateSprite(&gMultiuseSpriteTemplate, front_x, front_y, 0);
-            gSprites[data->frontspriteId].oam.paletteNum = 1;
-            gSprites[data->frontspriteId].callback = SpriteCallbackDummy;
-            gSprites[data->frontspriteId].oam.priority = 0;
-            //Front Shadow
-            LoadAndCreateEnemyShadowSpriteCustom(data, species);
-
-            //Back
-            HandleLoadSpecialPokePic(FALSE, gMonSpritesGfxPtr->sprites.ptr[2], species, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE));
-            BattleLoadOpponentMonSpriteGfxCustom(species, data->isFemale, data->isShiny, 4);
-            SetMultiuseSpriteTemplateToPokemon(species, 2);
-            offset_y = gSpeciesInfo[species].backPicYOffset;
-            data->backspriteId = CreateSprite(&gMultiuseSpriteTemplate, DEBUG_MON_BACK_X, DEBUG_MON_BACK_Y + offset_y, 0);
-            gSprites[data->backspriteId].oam.paletteNum = 4;
-            gSprites[data->backspriteId].callback = SpriteCallbackDummy;
-            gSprites[data->backspriteId].oam.priority = 0;
-
-            //Icon Sprite
-            data->iconspriteId = CreateMonIcon(species, SpriteCB_MonIcon, DEBUG_ICON_X, DEBUG_ICON_Y, 4, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE));
-            gSprites[data->iconspriteId].oam.priority = 0;
-
-            //Overworld Sprite
-            FollowMon_SetGraphics(0, species, data->isShiny);
-            data->overworldSpriteId = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_FOLLOW_MON_0, SpriteCallbackDummy, DEBUG_OVERWORLD_X, DEBUG_OVERWORLD_Y, 0);
-            gSprites[data->overworldSpriteId].oam.priority = 0;
-
-            //Modify Arrows
+            // The very first preview and subsequent changes use the same
+            // palette slots, tile layout and sprite priorities.
             SetUpModifyArrows(data);
-            PrintDigitChars(data);
-
-            //Option Arrow
-            SetUpOptionArrows(data);
-
-            //Modify Y Pos Arrow
-            SetUpYPosModifyArrows(data);
-
-            //Anim names
-            data->animIdBack = GetSpeciesBackAnimSet(species) + 1;
+            ReloadPokemonSprites(data);
+            data->animIdBack = GetSpeciesBackAnimSet(data->currentmonId) + 1;
             data->animIdFront = gSpeciesInfo[data->currentmonId].frontAnimId;
             UpdateMonAnimNames(taskId);
-
-            //BattleNg Name
-            PrintBattleBgName(taskId);
-
-            //Footprint
-            DrawFootprintCustom(WIN_FOOTPRINT, species);
-            CopyWindowToVram(WIN_FOOTPRINT, COPYWIN_GFX);
 
             gMain.state++;
             break;
@@ -1342,13 +1253,15 @@ static void UpdateSubmenuOneOptionValue(u8 taskId, bool8 increment)
                 else
                     modArrows->currValue = GetFormSpeciesId(data->currentmonId, formId - 1);
             }
+            if (!SpeciesHasGenderDifferences(modArrows->currValue))
+                data->isFemale = FALSE;
             data->animIdBack = GetSpeciesBackAnimSet(modArrows->currValue) + 1;
             data->animIdFront = gSpeciesInfo[modArrows->currValue].frontAnimId;
-            UpdateMonAnimNames(taskId);
             ResetOffsetSpriteValues(data);
 
             UpdateBattlerValue(data);
             ReloadPokemonSprites(data);
+            UpdateMonAnimNames(taskId);
             VBlankIntrWait();
             PlaySE(SE_DEX_SCROLL);
         }
@@ -1456,6 +1369,17 @@ static void Task_AnimateAfterDelay(u8 taskId)
     }
 }
 
+// Delayed intros hold raw sprite pointers too. Cancel them before a species,
+// form, gender or palette change and before handing control back to the field.
+static void StopSpritePreviews(struct PokemonDebugMenu *data)
+{
+    u8 delay = FindTaskIdByFunc(Task_AnimateAfterDelay);
+    if (delay != TASK_NONE)
+        DestroyTask(delay);
+    CancelDebugMonAnimation(&gSprites[data->frontspriteId]);
+    CancelDebugMonAnimation(&gSprites[data->backspriteId]);
+}
+
 static void Handle_Input_Debug_Pokemon(u8 taskId)
 {
     struct PokemonDebugMenu *data = GetStructPtr(taskId);
@@ -1467,7 +1391,9 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
         PlayCryInternal(data->currentmonId, 0, 120, 10, 0);
         LaunchAnimationTaskForBackSprite(Backsprite, data->animIdBack-1);
     }
-    if (JOY_NEW(R_BUTTON) && (Frontsprite->callback == SpriteCallbackDummy))
+    // During a delayed intro the sprite callback is still idle. Check
+    // the timer too, or pressing R twice queues a second intro.
+    if (JOY_NEW(R_BUTTON) && Frontsprite->callback == SpriteCallbackDummy && !FuncIsActiveTask(Task_AnimateAfterDelay))
     {
         PlayCryInternal(data->currentmonId, 0, 120, 10, 0);
         if (HasTwoFramesAnimation(data->currentmonId))
@@ -1496,18 +1422,18 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
             PlaySE(SE_SHINY);
 
         ReloadPokemonSprites(data);
-        ApplyOffsetSpriteValues(data);
     }
     if (JOY_NEW(SELECT_BUTTON) && SpeciesHasGenderDifferences(data->currentmonId))
     {
         data->isFemale = !data->isFemale;
-        PrintDigitChars(data);
         UpdateBattlerValue(data);
         ReloadPokemonSprites(data);
         VBlankIntrWait();
         PlaySE(SE_DEX_SCROLL);
     }
 
+    // Dispatch the key to one page only. Independent checks would send
+    // the same A press to the submenu that was just opened.
     if (data->currentSubmenu == 0)
     {
         if (JOY_NEW(A_BUTTON))
@@ -1527,13 +1453,14 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
             if (TryMoveDigit(&data->modifyArrows, FALSE))
             {
                 data->isFemale = FALSE;
-                PrintDigitChars(data);
                 UpdateBattlerValue(data);
+                // Position edits belong to the old species. Clear them before
+                // drawing the new one so even the first frame uses its own offsets.
+                ResetOffsetSpriteValues(data);
                 ReloadPokemonSprites(data);
                 data->animIdBack = GetSpeciesBackAnimSet(data->currentmonId) + 1;
                 data->animIdFront = gSpeciesInfo[data->currentmonId].frontAnimId;
                 UpdateMonAnimNames(taskId);
-                ResetOffsetSpriteValues(data);
             }
             PlaySE(SE_DEX_SCROLL);
             VBlankIntrWait();
@@ -1543,13 +1470,12 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
             if (TryMoveDigit(&data->modifyArrows, TRUE))
             {
                 data->isFemale = FALSE;
-                PrintDigitChars(data);
                 UpdateBattlerValue(data);
+                ResetOffsetSpriteValues(data);
                 ReloadPokemonSprites(data);
                 data->animIdBack = GetSpeciesBackAnimSet(data->currentmonId) + 1;
                 data->animIdFront = gSpeciesInfo[data->currentmonId].frontAnimId;
                 UpdateMonAnimNames(taskId);
-                ResetOffsetSpriteValues(data);
             }
 
             PlaySE(SE_DEX_SCROLL);
@@ -1574,7 +1500,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
         }
 
     }
-    else if (data->currentSubmenu == 1) //Submenu 1
+    else if (data->currentSubmenu == 1) //Animations
     {
         if (JOY_NEW(A_BUTTON))
         {
@@ -1591,7 +1517,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
             {
                 data->submenuYpos[1] = 2;
                 data->optionArrows.currentDigit = data->submenuYpos[1];
-                gSprites[data->optionArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->optionArrows.currentDigit * 12;
+                gSprites[data->optionArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->optionArrows.currentDigit * DEBUG_ROW_HEIGHT;
             }
             SetArrowInvisibility(data);
             PrintInstructionsOnWindow(data);
@@ -1605,7 +1531,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
                     data->submenuYpos[1] = 0;
             }
             data->optionArrows.currentDigit = data->submenuYpos[1];
-            gSprites[data->optionArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->optionArrows.currentDigit * 12;
+            gSprites[data->optionArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->optionArrows.currentDigit * DEBUG_ROW_HEIGHT;
         }
         else if (JOY_NEW(DPAD_UP))
         {
@@ -1620,7 +1546,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
                 data->submenuYpos[1] -= 1;
 
             data->optionArrows.currentDigit = data->submenuYpos[1];
-            gSprites[data->optionArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->optionArrows.currentDigit * 12;
+            gSprites[data->optionArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->optionArrows.currentDigit * DEBUG_ROW_HEIGHT;
         }
         else if (JOY_NEW(DPAD_LEFT))
         {
@@ -1631,7 +1557,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
             UpdateSubmenuOneOptionValue(taskId, TRUE);
         }
     }
-    else if (data->currentSubmenu == 2) //Submenu 2
+    else if (data->currentSubmenu == 2) //Position
     {
         if (JOY_NEW(B_BUTTON))
         {
@@ -1648,7 +1574,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
                 data->submenuYpos[2] = 0;
 
             data->yPosModifyArrows.currentDigit = data->submenuYpos[2];
-            gSprites[data->yPosModifyArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->yPosModifyArrows.currentDigit * 12;
+            gSprites[data->yPosModifyArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->yPosModifyArrows.currentDigit * DEBUG_ROW_HEIGHT;
         }
         else if (JOY_NEW(DPAD_UP))
         {
@@ -1658,7 +1584,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
                 data->submenuYpos[2] -= 1;
 
             data->yPosModifyArrows.currentDigit = data->submenuYpos[2];
-            gSprites[data->yPosModifyArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->yPosModifyArrows.currentDigit * 12;
+            gSprites[data->yPosModifyArrows.arrowSpriteId[0]].y = OPTIONS_ARROW_Y + data->yPosModifyArrows.currentDigit * DEBUG_ROW_HEIGHT;
         }
         else if (JOY_NEW(DPAD_LEFT))
         {
@@ -1673,6 +1599,35 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
 #undef sDelay
 #undef sAnimId
 
+static void CreateFollowerPreview(struct PokemonDebugMenu *data)
+{
+    // FollowMon_SetGraphics borrows a persistent map variable. Only template
+    // creation and palette lookup require it, so restore it immediately even
+    // if this form has no overworld art. The field may have a wild spawn here.
+    u16 previous = FollowMon_GetGraphics(0);
+    FollowMon_SetGraphics(0, data->currentmonId, data->isShiny);
+    data->overworldSpriteId = MAX_SPRITES;
+    // Slot zero is the partner. The first map follower uses palette slot one.
+    if (FollowMon_GetGraphicsForPalSlot(1) != NULL)
+        data->overworldSpriteId = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_FOLLOW_MON_0,
+            SpriteCallbackDummy, DEBUG_OVERWORLD_X, DEBUG_OVERWORLD_Y, 0);
+    FollowMon_SetGraphicsRaw(0, previous);
+
+    DrawPreviewWindow(WIN_FOLLOWER);
+    if (data->overworldSpriteId != MAX_SPRITES)
+    {
+        struct Sprite *sprite = &gSprites[data->overworldSpriteId];
+        // Draw the complete frame at 1:1, including 64x64 Reshiram and
+        // Kyurem. Affine shrinking skipped entire rows and columns. The
+        // field-only layering pieces are unnecessary over a single panel.
+        sprite->subspriteMode = SUBSPRITES_OFF;
+        sprite->oam.priority = 0;
+    }
+    else
+        PreviewText(WIN_FOLLOWER, FONT_SMALL, COMPOUND_STRING("No sprite"), 15, 29);
+    CopyWindowToVram(WIN_FOLLOWER, COPYWIN_GFX);
+}
+
 static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
 {
     const u32 *palette;
@@ -1681,22 +1636,24 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     u8 front_x = sBattlerCoords[0][1].x;
     u8 front_y;
 
-    DestroySprite(&gSprites[data->frontspriteId]);
-    DestroySprite(&gSprites[data->backspriteId]);
-    DestroySprite(&gSprites[data->iconspriteId]);
-    DestroySprite(&gSprites[data->overworldSpriteId]);
-
+    if (gMonSpritesGfxPtr != NULL)
+        StopSpritePreviews(data);
     FreeMonSpritesGfx();
     ResetSpriteData();
     ResetPaletteFade();
     FreeAllSpritePalettes();
+    // FreeAllSpritePalettes resets this count. Reserve the battler slots on
+    // every refresh so icons, arrows and shadows cannot claim them.
+    gReservedSpritePaletteCount = 8;
     ResetAllPicSprites();
     FreeMonIconPalettes();
 
     AllocateMonSpritesGfx();
     LoadMonIconPaletteGender(species, (data->isFemale ? MON_FEMALE : MON_MALE));
 
-    //Update instructions
+    // Form cycling can change the species number without a digit key.
+    ValueToCharDigits(data->modifyArrows.charDigits, species, data->modifyArrows.maxDigits);
+    PrintDigitChars(data);
     PrintInstructionsOnWindow(data);
 
     //Palettes
@@ -1711,7 +1668,6 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     data->frontspriteId = CreateSprite(&gMultiuseSpriteTemplate, front_x, front_y, 0);
     gSprites[data->frontspriteId].oam.paletteNum = 1;
     gSprites[data->frontspriteId].callback = SpriteCallbackDummy;
-    gSprites[data->frontspriteId].oam.priority = 0;
     //Front Shadow
     LoadAndCreateEnemyShadowSpriteCustom(data, species);
 
@@ -1723,16 +1679,18 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     data->backspriteId = CreateSprite(&gMultiuseSpriteTemplate, DEBUG_MON_BACK_X, DEBUG_MON_BACK_Y + offset_y, 0);
     gSprites[data->backspriteId].oam.paletteNum = 5;
     gSprites[data->backspriteId].callback = SpriteCallbackDummy;
-    gSprites[data->backspriteId].oam.priority = 0;
+    // Put both battlers behind the opaque UI but in front of the terrain.
+    gSprites[data->backspriteId].oam.priority = 1;
+    gSprites[data->frontspriteId].oam.priority = 1;
+    gSprites[data->frontShadowSpriteId].oam.priority = 1;
+    ApplyOffsetSpriteValues(data);
 
     //Icon Sprite
-    data->iconspriteId = CreateMonIcon(species, SpriteCB_MonIcon, DEBUG_ICON_X, DEBUG_ICON_Y, 4, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE));
+    // The icon needs the same gender and shiny choice as the battlers.
+    data->iconspriteId = CreateMonIconWithShiny(species, SpriteCB_MonIcon, DEBUG_ICON_X, DEBUG_ICON_Y, 4, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE), data->isShiny);
     gSprites[data->iconspriteId].oam.priority = 0;
 
-    //Overworld Sprite
-    FollowMon_SetGraphics(0, species, data->isShiny);
-    data->overworldSpriteId = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_FOLLOW_MON_0, SpriteCallbackDummy, DEBUG_OVERWORLD_X, DEBUG_OVERWORLD_Y, 0);
-    gSprites[data->overworldSpriteId].oam.priority = 0;
+    CreateFollowerPreview(data);
 
     //Modify Arrows
     LoadSpritePalette(&gSpritePalette_Arrow);
@@ -1742,20 +1700,20 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
 
     //Option Arrow
     LoadSpritePalette(&gSpritePalette_Arrow);
-    data->optionArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, OPTIONS_ARROW_1_X, OPTIONS_ARROW_Y + data->optionArrows.currentDigit * 12, 0);
+    data->optionArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, OPTIONS_ARROW_1_X, OPTIONS_ARROW_Y + data->optionArrows.currentDigit * DEBUG_ROW_HEIGHT, 0);
     gSprites[data->optionArrows.arrowSpriteId[0]].animNum = 2;
 
     //Y Pos Modify Arrow
     LoadSpritePalette(&gSpritePalette_Arrow);
-    data->yPosModifyArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, OPTIONS_ARROW_1_X, OPTIONS_ARROW_Y + data->yPosModifyArrows.currentDigit * 12, 0);
+    data->yPosModifyArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, OPTIONS_ARROW_1_X, OPTIONS_ARROW_Y + data->yPosModifyArrows.currentDigit * DEBUG_ROW_HEIGHT, 0);
     gSprites[data->yPosModifyArrows.arrowSpriteId[0]].animNum = 2;
 
     //Arrow invisibility
     SetArrowInvisibility(data);
 
     //Footprint
-    DrawFootprintCustom(WIN_FOOTPRINT, species);
-    CopyWindowToVram(WIN_FOOTPRINT, COPYWIN_GFX);
+    DrawFootprintCustom(WIN_NAME_NUMBERS, species);
+    CopyWindowToVram(WIN_NAME_NUMBERS, COPYWIN_GFX);
 }
 
 static void Exit_Debug_Pokemon(u8 taskId)
@@ -1763,9 +1721,16 @@ static void Exit_Debug_Pokemon(u8 taskId)
     if (!gPaletteFade.active)
     {
         struct PokemonDebugMenu *data = GetStructPtr(taskId);
-        Free(data);
-        FreeMonSpritesGfx();
+        // The sprite viewer can also be opened directly from the field.
+        // Stop display callbacks before releasing the graphics they use.
+        SetVBlankCallback(NULL);
+        SetHBlankCallback(NULL);
+        StopSpritePreviews(data);
         DestroyTask(taskId);
+        ResetSpriteData();
+        FreeAllWindowBuffers();
+        FreeMonSpritesGfx();
+        Free(data);
         SetMainCallback2(CB2_ReturnToFieldWithOpenMenu);
         RogueToD_SetTempDisableTimeVisuals(FALSE);
         m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 0x100);

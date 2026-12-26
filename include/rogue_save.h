@@ -39,6 +39,8 @@ void SaveBlockRogue_OnSaveLoaded();
 
 void SaveBlockRogue_SaveHubStates();
 void SaveBlockRogue_LoadHubStates();
+void SaveBlockRogue_RecordRunDeparture(struct Pokemon *mon);
+void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pokemon *after);
 void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *mon);
 
 u16 SaveBlockRogue_GetHubBagItemIdAt(u16 index);

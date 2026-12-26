@@ -7,6 +7,11 @@
 //Ghoulslash:           https://github.com/ghoulslash/pokeemerald
 //Jaizu:                https://jaizu.moe/
 #include "global.h"
+#include "development.h"
+#include "pokemon_debug.h"
+#include "start_menu.h"
+#include "event_object_lock.h"
+#include "rogue.h"
 #include "rogue_save.h"
 #include "battle.h"
 #include "battle_setup.h"
@@ -36,6 +41,7 @@
 #include "naming_screen.h"
 #include "new_game.h"
 #include "overworld.h"
+#include "rogue_settings.h"
 #include "palette.h"
 #include "party_menu.h"
 #include "pokedex.h"
@@ -82,6 +88,20 @@
 // *******************************
 enum DebugMenu
 {
+    DEBUG_MENU_ITEM_GUIDE,
+#if DEV_ANIMATION_LAB
+    DEBUG_MENU_ITEM_LAB,
+#endif
+#if DEV_PARTY_EDITOR
+    DEBUG_MENU_ITEM_EDITOR,
+#endif
+#if DEBUG_POKEMON_MENU
+    DEBUG_MENU_ITEM_SPRITES,
+#endif
+    DEBUG_MENU_ITEM_CONFIG,
+#if DEBUG_BATTLE_MENU
+    DEBUG_MENU_ITEM_LIVE,
+#endif
     DEBUG_MENU_ITEM_UTILITIES,
     DEBUG_MENU_ITEM_ROGUE_UTILITIES,
     DEBUG_MENU_ITEM_PARTY_BOXES,
@@ -91,7 +111,13 @@ enum DebugMenu
     DEBUG_MENU_ITEM_FILL,
     //DEBUG_MENU_ITEM_BATTLE,
     DEBUG_MENU_ITEM_SOUND,
+#if DEV_PARTY_EDITOR
+    DEBUG_MENU_ITEM_UNIQUE,
+#else
     DEBUG_MENU_ITEM_CANCEL,
+#endif
+    // Internal destination of Rogue Utils > Config Lab, outside the list.
+    DEBUG_OPEN_CONFIG_ROOT,
 };
 
 enum UtilMenu
@@ -101,8 +127,6 @@ enum UtilMenu
     DEBUG_UTIL_MENU_ITEM_SAVEBLOCK,
     DEBUG_UTIL_MENU_ITEM_ROM_SPACE,
     DEBUG_UTIL_MENU_ITEM_WEATHER,
-    DEBUG_UTIL_MENU_ITEM_CHECKWALLCLOCK,
-    DEBUG_UTIL_MENU_ITEM_SETWALLCLOCK,
     DEBUG_UTIL_MENU_ITEM_WATCHCREDITS,
     DEBUG_UTIL_MENU_ITEM_PLAYER_NAME,
     DEBUG_UTIL_MENU_ITEM_PLAYER_GENDER,
@@ -124,7 +148,6 @@ enum RogueUtilMenu
 enum PartyBoxesMenu
 {
     DEBUG_PARTY_BOXES_MENU_ITEM_ACCESS_PC,
-    DEBUG_PARTY_BOXES_MENU_ITEM_MOVE_REMINDER,
     DEBUG_PARTY_BOXES_MENU_ITEM_HATCH_AN_EGG,
     DEBUG_PARTY_BOXES_MENU_ITEM_HEAL_PARTY,
     DEBUG_PARTY_BOXES_MENU_ITEM_POISON_MONS,
@@ -151,7 +174,6 @@ enum FlagsVarsMenu
     DEBUG_FLAGVAR_MENU_ITEM_DEXFLAGS_RESET,
     DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKEDEX,
     DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_NATDEX,
-    DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKENAV,
     DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_MATCH_CALL,
     DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_RUN_SHOES,
     DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_LOCATIONS,
@@ -292,8 +314,8 @@ struct DebugMonData
 
 struct DebugMenuListData
 {
-    struct ListMenuItem listItems[20 + 1];
-    u8 itemNames[DEBUG_MAX_MENU_ITEMS + 1][26];
+    struct ListMenuItem listItems[DEBUG_MAX_MENU_ITEMS + 1];
+    u8 itemNames[DEBUG_MAX_MENU_ITEMS + 1][48];
     u8 listId;
 };
 
@@ -361,8 +383,6 @@ static void DebugAction_Util_CheckSaveBlock(u8 taskId);
 static void DebugAction_Util_CheckROMSpace(u8 taskId);
 static void DebugAction_Util_Weather(u8 taskId);
 static void DebugAction_Util_Weather_SelectId(u8 taskId);
-static void DebugAction_Util_CheckWallClock(u8 taskId);
-static void DebugAction_Util_SetWallClock(u8 taskId);
 static void DebugAction_Util_WatchCredits(u8 taskId);
 static void DebugAction_Util_Player_Name(u8 taskId);
 static void DebugAction_Util_Player_Gender(u8 taskId);
@@ -378,7 +398,6 @@ static void DebugAction_RogueUtil_ChangeOutfit(u8 taskId);
 static void DebugAction_RogueUtil_RandomTradeTeam(u8 taskId);
 
 static void DebugAction_PartyBoxes_AccessPC(u8 taskId);
-static void DebugAction_PartyBoxes_MoveReminder(u8 taskId);
 static void DebugAction_PartyBoxes_HatchAnEgg(u8 taskId);
 static void DebugAction_PartyBoxes_HealParty(u8 taskId);
 static void DebugAction_PartyBoxes_PoisonMons(u8 taskId);
@@ -393,7 +412,6 @@ static void DebugAction_FlagsVars_PokedexFlags_All(u8 taskId);
 static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId);
 static void DebugAction_FlagsVars_SwitchDex(u8 taskId);
 static void DebugAction_FlagsVars_SwitchNatDex(u8 taskId);
-static void DebugAction_FlagsVars_SwitchPokeNav(u8 taskId);
 static void DebugAction_FlagsVars_SwitchMatchCall(u8 taskId);
 static void DebugAction_FlagsVars_ToggleFlyFlags(u8 taskId);
 static void DebugAction_FlagsVars_ToggleBadgeFlags(u8 taskId);
@@ -479,16 +497,18 @@ static const u8 sDebugText_Dashes[] =        _("---");
 static const u8 sDebugText_Empty[] =         _("");
 static const u8 sDebugText_Continue[] =      _("Continue…{CLEAR_TO 110}{RIGHT_ARROW}");
 // Main Menu
-static const u8 sDebugText_Utilities[] =        _("Utilities…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_RogueUtilities[] =   _("Rogue Utils…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_PartyBoxes[] =       _("Party/Boxes…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Scripts[] =          _("Scripts…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_FlagsVars[] =        _("Flags & Vars…{CLEAR_TO 110}{RIGHT_ARROW}");
+static const u8 sDebugText_Utilities[] =        _("Utilities");
+static const u8 sDebugText_RogueUtilities[] =   _("Rogue Utils");
+static const u8 sDebugText_PartyBoxes[] =       _("Party/Boxes");
+static const u8 sDebugText_Scripts[] =          _("Scripts");
+static const u8 sDebugText_FlagsVars[] =        _("Flags & Vars");
 static const u8 sDebugText_Battle[] =           _("Battle Test{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Give[] =             _("Give X…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Fill[] =             _("Fill PC/Pockets…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Sound[] =            _("Sound…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Cancel[] =           _("Cancel");
+static const u8 sDebugText_Give[] =             _("Give X");
+static const u8 sDebugText_Fill[] =             _("Fill PC/Pockets");
+static const u8 sDebugText_Sound[] =            _("Sound");
+#if !DEV_PARTY_EDITOR
+static const u8 sDebugText_Cancel[] =           _("Back");
+#endif
 // Script menu
 static const u8 sDebugText_Util_Script_1[] =               _("Open C-Gear");
 static const u8 sDebugText_Util_Script_2[] =               _("Fill PC from Query");
@@ -509,8 +529,6 @@ static const u8 sDebugText_Util_SaveBlockSpace[] =           _("SaveBlock Space�
 static const u8 sDebugText_Util_ROMSpace[] =                 _("ROM Space…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_Util_Weather[] =                  _("Set weather…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_Util_Weather_ID[] =               _("Weather Id: {STR_VAR_3}\n{STR_VAR_1}\n{STR_VAR_2}");
-static const u8 sDebugText_Util_CheckWallClock[] =           _("Check Wall Clock…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Util_SetWallClock[] =             _("Set Wall Clock…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_Util_WatchCredits[] =             _("Watch Credits…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_Util_Player_Name[] =              _("Player name");
 static const u8 sDebugText_Util_Player_Gender[] =            _("Toggle Gender");
@@ -526,7 +544,6 @@ static const u8 sDebugText_RogueUtil_ChangeOutfit[] =        _("Change Outfit");
 static const u8 sDebugText_RogueUtil_TradeTeam[] =           _("Trade Team");
 // Party/Boxes Menu
 static const u8 sDebugText_PartyBoxes_AccessPC[] =           _("Access PC");
-static const u8 sDebugText_PartyBoxes_MoveReminder[] =       _("Move Reminder");
 static const u8 sDebugText_PartyBoxes_HatchAnEgg[] =         _("Hatch an Egg");
 static const u8 sDebugText_PartyBoxes_HealParty[] =          _("Heal Party");
 static const u8 sDebugText_PartyBoxes_PoisonParty[] =        _("Poison party");
@@ -543,7 +560,6 @@ static const u8 sDebugText_FlagsVars_PokedexFlags_All[] =       _("Pokédex Flag
 static const u8 sDebugText_FlagsVars_PokedexFlags_Reset[] =     _("Pokédex Flags Reset");
 static const u8 sDebugText_FlagsVars_SwitchDex[] =              _("Toggle {STR_VAR_1}Pokédex");
 static const u8 sDebugText_FlagsVars_SwitchNationalDex[] =      _("Toggle {STR_VAR_1}NatDex");
-static const u8 sDebugText_FlagsVars_SwitchPokeNav[] =          _("Toggle {STR_VAR_1}PokéNav");
 static const u8 sDebugText_FlagsVars_SwitchMatchCall[] =        _("Toggle {STR_VAR_1}Match Call");
 static const u8 sDebugText_FlagsVars_RunningShoes[] =           _("Toggle {STR_VAR_1}Running Shoes");
 static const u8 sDebugText_FlagsVars_ToggleFlyFlags[] =         _("Toggle {STR_VAR_1}Fly Flags");
@@ -668,6 +684,20 @@ static const s32 sPowersOfTen[] =
 // List Menu Items
 static const struct ListMenuItem sDebugMenu_Items_Main[] =
 {
+#if DEV_ANIMATION_LAB
+    [DEBUG_MENU_ITEM_LAB] = {COMPOUND_STRING("Animation Lab"), DEBUG_MENU_ITEM_LAB},
+#endif
+#if DEV_PARTY_EDITOR
+    [DEBUG_MENU_ITEM_EDITOR] = {COMPOUND_STRING("Party Editor"), DEBUG_MENU_ITEM_EDITOR},
+#endif
+#if DEBUG_POKEMON_MENU
+    [DEBUG_MENU_ITEM_SPRITES] = {COMPOUND_STRING("Pokémon Sprites"), DEBUG_MENU_ITEM_SPRITES},
+#endif
+    [DEBUG_MENU_ITEM_CONFIG] = {COMPOUND_STRING("Rogue Settings"), DEBUG_MENU_ITEM_CONFIG},
+#if DEBUG_BATTLE_MENU
+    [DEBUG_MENU_ITEM_LIVE] = {COMPOUND_STRING("Battle Debug"), DEBUG_MENU_ITEM_LIVE},
+#endif
+    [DEBUG_MENU_ITEM_GUIDE] = {COMPOUND_STRING("How to Debug"), DEBUG_MENU_ITEM_GUIDE},
     [DEBUG_MENU_ITEM_UTILITIES]     = {sDebugText_Utilities,    DEBUG_MENU_ITEM_UTILITIES},
     [DEBUG_MENU_ITEM_ROGUE_UTILITIES]= {sDebugText_RogueUtilities,   DEBUG_MENU_ITEM_ROGUE_UTILITIES},
     [DEBUG_MENU_ITEM_PARTY_BOXES]   = {sDebugText_PartyBoxes,   DEBUG_MENU_ITEM_PARTY_BOXES},
@@ -677,7 +707,12 @@ static const struct ListMenuItem sDebugMenu_Items_Main[] =
     [DEBUG_MENU_ITEM_FILL]          = {sDebugText_Fill,         DEBUG_MENU_ITEM_FILL},
     //[DEBUG_MENU_ITEM_BATTLE]        = {sDebugText_Battle,       DEBUG_MENU_ITEM_BATTLE},
     [DEBUG_MENU_ITEM_SOUND]         = {sDebugText_Sound,        DEBUG_MENU_ITEM_SOUND},
+#if DEV_PARTY_EDITOR
+    // Use the last cell for the editor. B still closes the grid.
+    [DEBUG_MENU_ITEM_UNIQUE] = {COMPOUND_STRING("Unique Editor"), DEBUG_MENU_ITEM_UNIQUE},
+#else
     [DEBUG_MENU_ITEM_CANCEL]        = {sDebugText_Cancel,       DEBUG_MENU_ITEM_CANCEL},
+#endif
 };
 
 static const struct ListMenuItem sDebugMenu_Items_Utilities[] =
@@ -687,8 +722,6 @@ static const struct ListMenuItem sDebugMenu_Items_Utilities[] =
     [DEBUG_UTIL_MENU_ITEM_SAVEBLOCK]      = {sDebugText_Util_SaveBlockSpace, DEBUG_UTIL_MENU_ITEM_SAVEBLOCK},
     [DEBUG_UTIL_MENU_ITEM_ROM_SPACE]      = {sDebugText_Util_ROMSpace,       DEBUG_UTIL_MENU_ITEM_ROM_SPACE},
     [DEBUG_UTIL_MENU_ITEM_WEATHER]        = {sDebugText_Util_Weather,        DEBUG_UTIL_MENU_ITEM_WEATHER},
-    [DEBUG_UTIL_MENU_ITEM_CHECKWALLCLOCK] = {sDebugText_Util_CheckWallClock, DEBUG_UTIL_MENU_ITEM_CHECKWALLCLOCK},
-    [DEBUG_UTIL_MENU_ITEM_SETWALLCLOCK]   = {sDebugText_Util_SetWallClock,   DEBUG_UTIL_MENU_ITEM_SETWALLCLOCK},
     [DEBUG_UTIL_MENU_ITEM_WATCHCREDITS]   = {sDebugText_Util_WatchCredits,   DEBUG_UTIL_MENU_ITEM_WATCHCREDITS},
     [DEBUG_UTIL_MENU_ITEM_PLAYER_NAME]    = {sDebugText_Util_Player_Name,    DEBUG_UTIL_MENU_ITEM_PLAYER_NAME},
     [DEBUG_UTIL_MENU_ITEM_PLAYER_GENDER]  = {sDebugText_Util_Player_Gender,  DEBUG_UTIL_MENU_ITEM_PLAYER_GENDER},
@@ -710,7 +743,6 @@ static const struct ListMenuItem sDebugMenu_Items_RogueUtilities[] =
 static const struct ListMenuItem sDebugMenu_Items_PartyBoxes[] =
 {
     [DEBUG_PARTY_BOXES_MENU_ITEM_ACCESS_PC]      = {sDebugText_PartyBoxes_AccessPC,       DEBUG_PARTY_BOXES_MENU_ITEM_ACCESS_PC},
-    [DEBUG_PARTY_BOXES_MENU_ITEM_MOVE_REMINDER]  = {sDebugText_PartyBoxes_MoveReminder,   DEBUG_PARTY_BOXES_MENU_ITEM_MOVE_REMINDER},
     [DEBUG_PARTY_BOXES_MENU_ITEM_HATCH_AN_EGG]   = {sDebugText_PartyBoxes_HatchAnEgg,     DEBUG_PARTY_BOXES_MENU_ITEM_HATCH_AN_EGG},
     [DEBUG_PARTY_BOXES_MENU_ITEM_HEAL_PARTY]     = {sDebugText_PartyBoxes_HealParty,      DEBUG_PARTY_BOXES_MENU_ITEM_HEAL_PARTY},
     [DEBUG_PARTY_BOXES_MENU_ITEM_POISON_MONS]    = {sDebugText_PartyBoxes_PoisonParty,    DEBUG_PARTY_BOXES_MENU_ITEM_POISON_MONS},
@@ -737,7 +769,6 @@ static const struct ListMenuItem sDebugMenu_Items_FlagsVars[] =
     [DEBUG_FLAGVAR_MENU_ITEM_DEXFLAGS_RESET]       = {sDebugText_FlagsVars_PokedexFlags_Reset, DEBUG_FLAGVAR_MENU_ITEM_DEXFLAGS_RESET},
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKEDEX]       = {sDebugText_FlagsVars_SwitchDex,          DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKEDEX},
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_NATDEX]        = {sDebugText_FlagsVars_SwitchNationalDex,  DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_NATDEX},
-    [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKENAV]       = {sDebugText_FlagsVars_SwitchPokeNav,      DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKENAV},
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_MATCH_CALL]    = {sDebugText_FlagsVars_SwitchMatchCall,    DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_MATCH_CALL},
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_RUN_SHOES]     = {sDebugText_FlagsVars_RunningShoes,       DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_RUN_SHOES},
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_LOCATIONS]     = {sDebugText_FlagsVars_ToggleFlyFlags,     DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_LOCATIONS},
@@ -828,8 +859,23 @@ static const struct ListMenuItem sDebugMenu_Items_Sound[] =
 
 // *******************************
 // Menu Actions
+static void DebugAction_FullScreen(u8 taskId);
 static void (*const sDebugMenu_Actions_Main[])(u8) =
 {
+#if DEV_ANIMATION_LAB
+    [DEBUG_MENU_ITEM_LAB] = DebugAction_FullScreen,
+#endif
+#if DEV_PARTY_EDITOR
+    [DEBUG_MENU_ITEM_EDITOR] = DebugAction_FullScreen,
+#endif
+#if DEBUG_POKEMON_MENU
+    [DEBUG_MENU_ITEM_SPRITES] = DebugAction_FullScreen,
+#endif
+    [DEBUG_MENU_ITEM_CONFIG] = DebugAction_FullScreen,
+#if DEBUG_BATTLE_MENU
+    [DEBUG_MENU_ITEM_LIVE] = DebugAction_FullScreen,
+#endif
+    [DEBUG_MENU_ITEM_GUIDE] = DebugAction_FullScreen,
     [DEBUG_MENU_ITEM_UTILITIES]     = DebugAction_OpenUtilitiesMenu,
     [DEBUG_MENU_ITEM_ROGUE_UTILITIES]= DebugAction_OpenRogueUtilitiesMenu,
     [DEBUG_MENU_ITEM_PARTY_BOXES]   = DebugAction_OpenPartyBoxesMenu,
@@ -839,7 +885,11 @@ static void (*const sDebugMenu_Actions_Main[])(u8) =
     [DEBUG_MENU_ITEM_FILL]          = DebugAction_OpenFillMenu,
     //[DEBUG_MENU_ITEM_BATTLE]        = DebugAction_OpenBattleMenu,
     [DEBUG_MENU_ITEM_SOUND]         = DebugAction_OpenSoundMenu,
+#if DEV_PARTY_EDITOR
+    [DEBUG_MENU_ITEM_UNIQUE] = DebugAction_FullScreen,
+#else
     [DEBUG_MENU_ITEM_CANCEL]        = DebugAction_Cancel
+#endif
 };
 
 static void (*const sDebugMenu_Actions_Utilities[])(u8) =
@@ -849,8 +899,6 @@ static void (*const sDebugMenu_Actions_Utilities[])(u8) =
     [DEBUG_UTIL_MENU_ITEM_SAVEBLOCK]      = DebugAction_Util_CheckSaveBlock,
     [DEBUG_UTIL_MENU_ITEM_ROM_SPACE]      = DebugAction_Util_CheckROMSpace,
     [DEBUG_UTIL_MENU_ITEM_WEATHER]        = DebugAction_Util_Weather,
-    [DEBUG_UTIL_MENU_ITEM_CHECKWALLCLOCK] = DebugAction_Util_CheckWallClock,
-    [DEBUG_UTIL_MENU_ITEM_SETWALLCLOCK]   = DebugAction_Util_SetWallClock,
     [DEBUG_UTIL_MENU_ITEM_WATCHCREDITS]   = DebugAction_Util_WatchCredits,
     [DEBUG_UTIL_MENU_ITEM_PLAYER_NAME]    = DebugAction_Util_Player_Name,
     [DEBUG_UTIL_MENU_ITEM_PLAYER_GENDER]  = DebugAction_Util_Player_Gender,
@@ -872,7 +920,6 @@ static void (*const sDebugMenu_Actions_RogueUtilities[])(u8) =
 static void (*const sDebugMenu_Actions_PartyBoxes[])(u8) =
 {
     [DEBUG_PARTY_BOXES_MENU_ITEM_ACCESS_PC]     = DebugAction_PartyBoxes_AccessPC,
-    [DEBUG_PARTY_BOXES_MENU_ITEM_MOVE_REMINDER] = DebugAction_PartyBoxes_MoveReminder,
     [DEBUG_PARTY_BOXES_MENU_ITEM_HATCH_AN_EGG]  = DebugAction_PartyBoxes_HatchAnEgg,
     [DEBUG_PARTY_BOXES_MENU_ITEM_HEAL_PARTY]    = DebugAction_PartyBoxes_HealParty,
     [DEBUG_PARTY_BOXES_MENU_ITEM_POISON_MONS]   = DebugAction_PartyBoxes_PoisonMons,
@@ -899,7 +946,6 @@ static void (*const sDebugMenu_Actions_Flags[])(u8) =
     [DEBUG_FLAGVAR_MENU_ITEM_DEXFLAGS_RESET]       = DebugAction_FlagsVars_PokedexFlags_Reset,
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKEDEX]       = DebugAction_FlagsVars_SwitchDex,
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_NATDEX]        = DebugAction_FlagsVars_SwitchNatDex,
-    [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKENAV]       = DebugAction_FlagsVars_SwitchPokeNav,
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_MATCH_CALL]    = DebugAction_FlagsVars_SwitchMatchCall,
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_RUN_SHOES]     = DebugAction_FlagsVars_RunningShoes,
     [DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_LOCATIONS]     = DebugAction_FlagsVars_ToggleFlyFlags,
@@ -1000,13 +1046,6 @@ static const struct WindowTemplate sDebugMenuWindowTemplateFlagsVars =
 
 // *******************************
 // List Menu Templates
-static const struct ListMenuTemplate sDebugMenu_ListTemplate_Main =
-{
-    .items = sDebugMenu_Items_Main,
-    .moveCursorFunc = ListMenuDefaultCursorMoveFunc,
-    .totalItems = ARRAY_COUNT(sDebugMenu_Items_Main),
-};
-
 static const struct ListMenuTemplate sDebugMenu_ListTemplate_Utilities =
 {
     .items = sDebugMenu_Items_Utilities,
@@ -1063,11 +1102,14 @@ static const struct ListMenuTemplate sDebugMenu_ListTemplate_Battle_2 =
     .totalItems = ARRAY_COUNT(sDebugMenu_Items_Battle_2),
 };
 
+STATIC_ASSERT(DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG + 1 == ARRAY_COUNT(sDebugMenu_Items_Give), DaycareGuardMustBeLast);
 static const struct ListMenuTemplate sDebugMenu_ListTemplate_Give =
 {
     .items = sDebugMenu_Items_Give,
     .moveCursorFunc = ListMenuDefaultCursorMoveFunc,
-    .totalItems = ARRAY_COUNT(sDebugMenu_Items_Give),
+    // The final row is a reserved handler with an unconditional assertion.
+    // Keep that diagnostic intact, but never offer it as a working command.
+    .totalItems = DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG,
 };
 
 static const struct ListMenuTemplate sDebugMenu_ListTemplate_Fill =
@@ -1087,18 +1129,55 @@ static const struct ListMenuTemplate sDebugMenu_ListTemplate_Sound =
 
 // *******************************
 // Functions universal
-void Debug_ShowMainMenu(void)
+// A single row spans both columns at the top. The other entries follow
+// the enum in reading order. These three bytes never enter the save.
+static EWRAM_DATA bool8 sDebugFromStart = FALSE;
+static EWRAM_DATA bool8 sResumeGrid = FALSE;
+static EWRAM_DATA u8 sGridCursor = 0;
+
+static void Debug_OpenGrid(void)
 {
+    LockPlayerFieldControls();
     sDebugBattleData = AllocZeroed(sizeof(*sDebugBattleData));
     sDebugMenuListData = AllocZeroed(sizeof(*sDebugMenuListData));
+    if (!sDebugBattleData || !sDebugMenuListData)
+    {
+        TRY_FREE_AND_SET_NULL(sDebugMenuListData);
+        TRY_FREE_AND_SET_NULL(sDebugBattleData);
+        ScriptUnfreezeObjectEvents();
+        UnlockPlayerFieldControls();
+        return;
+    }
     Debug_InitDebugBattleData();
 
-    Debug_ShowMenu(DebugTask_HandleMenuInput_Main, sDebugMenu_ListTemplate_Main);
+    Debug_ReShowMainMenu();
 }
 
-static void Debug_ReShowMainMenu(void)
+void Debug_ShowFromStart(void)
 {
-    Debug_ShowMenu(DebugTask_HandleMenuInput_Main, sDebugMenu_ListTemplate_Main);
+    sGridCursor = 0;
+    sDebugFromStart = TRUE;
+    Debug_OpenGrid();
+}
+
+void Debug_ShowMainMenu(void)
+{
+    sGridCursor = 0;
+    sDebugFromStart = FALSE;
+    Debug_OpenGrid();
+}
+
+bool8 Debug_TryResumeGrid(void)
+{
+    if (!sResumeGrid)
+        return FALSE;
+    // The full-screen tool has destroyed the old heap. Recreate both
+    // native data blocks and the window, retaining only the cursor/route.
+    sResumeGrid = FALSE;
+    FreezeObjectEvents();
+    Debug_OpenGrid();
+    FadeInFromBlack();
+    return TRUE;
 }
 
 #define tMenuTaskId   data[0]
@@ -1106,6 +1185,70 @@ static void Debug_ReShowMainMenu(void)
 #define tSubWindowId  data[2]
 #define tInput        data[3]
 #define tDigit        data[4]
+
+// 28 x 18 tiles fit below the field border tiles at 0x200. Draw the
+// grid and native lists at different times so they can share tile memory.
+static void Debug_DrawGrid(u8 win)
+{
+    FillWindowPixelBuffer(win, PIXEL_FILL(1));
+    FillWindowPixelRect(win, PIXEL_FILL(3), 0, 17, 224, 1);
+    FillWindowPixelRect(win, PIXEL_FILL(3), 111, 21, 1, 120);
+    for (u8 i = 0; i < ARRAY_COUNT(sDebugMenu_Items_Main); ++i)
+    {
+        u8 x = i == 0 ? 0 : 113 * ((i - 1) % 2);
+        u8 y = i == 0 ? 0 : 19 + 18 * ((i - 1) / 2);
+        bool8 selected = sGridCursor == i;
+        u8 colors[] = {selected ? 2 : 1, selected ? 1 : 2, selected ? 2 : 3};
+        const u8 *name = sDebugMenu_Items_Main[i].name;
+        u8 width = i == 0 ? 224 : 111;
+        if (selected)
+            FillWindowPixelRect(win, PIXEL_FILL(2), x, y, width, 16);
+        AddTextPrinterParameterized3(win, FONT_NORMAL,
+            x + (width - GetStringWidth(FONT_NORMAL, name, 0)) / 2, y,
+            colors, TEXT_SKIP_DRAW, name);
+    }
+    CopyWindowToVram(win, COPYWIN_FULL);
+}
+
+// RunTasks can visit a replacement task on the very same frame. Consume
+// neither the A that opened a sub-list nor the B that just closed it.
+static void Debug_WaitForRelease(u8 taskId)
+{
+    if (!JOY_HELD(A_BUTTON | B_BUTTON))
+        SwitchTaskToFollowupFunc(taskId);
+}
+
+static void Debug_ReShowMainMenu(void)
+{
+    struct WindowTemplate grid = sDebugMenuWindowTemplateMain;
+    u8 id, win;
+    HideMapNamePopUpWindow();
+    LoadMessageBoxAndBorderGfx();
+    grid.width = 28;
+    grid.height = 18;
+    win = AddWindow(&grid);
+    id = CreateTask(DebugTask_HandleMenuInput_Main, 3);
+    if (win == WINDOW_NONE || id == TASK_NONE)
+    {
+        if (win != WINDOW_NONE)
+            RemoveWindow(win);
+        if (id != TASK_NONE)
+            DestroyTask(id);
+        TRY_FREE_AND_SET_NULL(sDebugMenuListData);
+        TRY_FREE_AND_SET_NULL(sDebugBattleData);
+        ScriptUnfreezeObjectEvents();
+        UnlockPlayerFieldControls();
+        return;
+    }
+    // A grid has no ListMenu task. A sentinel prevents cleanup from
+    // accidentally destroying task zero (often the field controller).
+    SetTaskFuncWithFollowupFunc(id, Debug_WaitForRelease, DebugTask_HandleMenuInput_Main);
+    gTasks[id].tMenuTaskId = TASK_NONE;
+    gTasks[id].tWindowId = win;
+    gTasks[id].tSubWindowId = WINDOW_NONE;
+    DrawStdWindowFrame(win, FALSE);
+    Debug_DrawGrid(win);
+}
 
 static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMtemplate)
 {
@@ -1140,9 +1283,10 @@ static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMte
 
     // create input handler task
     inputTaskId = CreateTask(HandleInput, 3);
+    SetTaskFuncWithFollowupFunc(inputTaskId, Debug_WaitForRelease, HandleInput);
     gTasks[inputTaskId].tMenuTaskId = menuTaskId;
     gTasks[inputTaskId].tWindowId = windowId;
-    gTasks[inputTaskId].tSubWindowId = 0;
+    gTasks[inputTaskId].tSubWindowId = WINDOW_NONE;
 
     Debug_RefreshListMenu(inputTaskId);
 
@@ -1150,27 +1294,83 @@ static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMte
     CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 
+// A picker often reuses the list's window ID. Retire both the task and
+// the ID before AddWindow, so cleanup never frees a recycled slot twice.
+static void Debug_ReleaseList(u8 taskId)
+{
+    if (gTasks[taskId].tMenuTaskId != TASK_NONE)
+    {
+        DestroyListMenuTask(gTasks[taskId].tMenuTaskId, NULL, NULL);
+        gTasks[taskId].tMenuTaskId = TASK_NONE;
+    }
+    if (gTasks[taskId].tWindowId != WINDOW_NONE)
+    {
+        ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
+        RemoveWindow(gTasks[taskId].tWindowId);
+        gTasks[taskId].tWindowId = WINDOW_NONE;
+    }
+}
+
 static void Debug_DestroyMenu(u8 taskId)
 {
-    DestroyListMenuTask(gTasks[taskId].tMenuTaskId, NULL, NULL);
-    RemoveWindow(gTasks[taskId].tWindowId);
+    Debug_ReleaseList(taskId);
     DestroyTask(taskId);
 }
 
 static void Debug_DestroyMenu_Full(u8 taskId)
 {
-    if (gTasks[taskId].tSubWindowId != 0)
+    // One owner for both windows, list task and heap blocks. The old
+    // extra-window path could destroy a task twice or leak both blocks.
+    u8 extra = gTasks[taskId].tSubWindowId;
+    if (extra != WINDOW_NONE)
     {
-        ClearStdWindowAndFrame(gTasks[taskId].tSubWindowId, FALSE);
-        DebugAction_DestroyExtraWindow(taskId);
+        ClearStdWindowAndFrame(extra, TRUE);
+        RemoveWindow(extra);
+        gTasks[taskId].tSubWindowId = WINDOW_NONE;
     }
-    DestroyListMenuTask(gTasks[taskId].tMenuTaskId, NULL, NULL);
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-    DestroyTask(taskId);
+    Debug_DestroyMenu(taskId);
+    TRY_FREE_AND_SET_NULL(sDebugMenuListData);
+    TRY_FREE_AND_SET_NULL(sDebugBattleData);
     UnfreezeObjectEvents();
-    Free(sDebugMenuListData);
-    Free(sDebugBattleData);
+}
+
+// Store the destination in the existing task. The next callback must not
+// reset the task list or sprite memory while RunTasks is still using it.
+static void DebugTask_EnterScreen(u8 taskId)
+{
+    u16 target = gTasks[taskId].tInput;
+    if (gPaletteFade.active)
+        return;
+
+    sResumeGrid = TRUE;
+    Debug_DestroyMenu_Full(taskId);
+    PlayRainStoppingSoundEffect();
+    CleanupOverworldWindowsAndTilemaps();
+    switch (target)
+    {
+#if DEV_ANIMATION_LAB
+    case DEBUG_MENU_ITEM_LAB: SetMainCallback2(CB2_DevelopmentLab); break;
+#endif
+#if DEV_PARTY_EDITOR
+    case DEBUG_MENU_ITEM_EDITOR: SetMainCallback2(CB2_DevelopmentEditor); break;
+    case DEBUG_MENU_ITEM_UNIQUE: SetMainCallback2(CB2_DevelopmentUnique); break;
+#endif
+#if DEBUG_POKEMON_MENU
+    case DEBUG_MENU_ITEM_SPRITES: SetMainCallback2(CB2_Debug_Pokemon); break;
+#endif
+#if DEBUG_BATTLE_MENU
+    case DEBUG_MENU_ITEM_LIVE: SetMainCallback2(CB2_DebugBattleGuide); break;
+#endif
+    case DEBUG_MENU_ITEM_CONFIG: Debug_OpenRogueSettings(); break;
+    case DEBUG_OPEN_CONFIG_ROOT: Rogue_OpenDifficultyConfigMenu(CB2_ReturnToFieldWithOpenMenu); break;
+    default: SetMainCallback2(CB2_HowToDebug); break;
+    }
+}
+
+static void DebugAction_FullScreen(u8 taskId)
+{
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = DebugTask_EnterScreen;
 }
 
 static void Debug_DestroyMenu_Full_Script(u8 taskId, const u8 *script)
@@ -1184,21 +1384,49 @@ static void Debug_DestroyMenu_Full_Script(u8 taskId, const u8 *script)
 static void DebugAction_Cancel(u8 taskId)
 {
     Debug_DestroyMenu_Full(taskId);
-    ScriptContext_Enable();
+    if (sDebugFromStart)
+        ShowStartMenu();
+    else
+    {
+        // R + Start was called from field input, with no pending script.
+        ScriptUnfreezeObjectEvents();
+        UnlockPlayerFieldControls();
+    }
 }
 
 static void DebugAction_DestroyExtraWindow(u8 taskId)
 {
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    ClearStdWindowAndFrame(gTasks[taskId].tSubWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tSubWindowId);
-
-    DestroyListMenuTask(gTasks[taskId].tMenuTaskId, NULL, NULL);
-    DestroyTask(taskId);
+    // B cancels an item, sound, warp or value picker without enabling a
+    // nonexistent map script. Confirmed actions keep their normal exit.
+    if (JOY_NEW(B_BUTTON))
+    {
+        Debug_DestroyMenu_Full(taskId);
+        FreezeObjectEvents();
+        Debug_OpenGrid();
+        return;
+    }
+    Debug_DestroyMenu_Full(taskId);
     ScriptContext_Enable();
-    UnfreezeObjectEvents();
+}
+
+static u8 Debug_OpenPicker(u8 taskId, const struct WindowTemplate *template)
+{
+    u8 windowId;
+    Debug_ReleaseList(taskId);
+    HideMapNamePopUpWindow();
+    LoadMessageBoxAndBorderGfx();
+    windowId = AddWindow(template);
+    if (windowId == WINDOW_NONE)
+    {
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
+        Debug_DestroyMenu_Full(taskId);
+        FreezeObjectEvents();
+        Debug_OpenGrid();
+        return WINDOW_NONE;
+    }
+    gTasks[taskId].tSubWindowId = windowId;
+    DrawStdWindowFrame(windowId, FALSE);
+    return windowId;
 }
 
 static u8 Debug_CheckToggleFlags(u8 id)
@@ -1212,9 +1440,6 @@ static u8 Debug_CheckToggleFlags(u8 id)
             break;
         case DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_NATDEX:
             result = IsNationalPokedexEnabled();
-            break;
-        case DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKENAV:
-            result = FALSE;//FlagGet(FLAG_SYS_POKENAV_GET);
             break;
         case DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_MATCH_CALL:
             result = FlagGet(FLAG_ADDED_MATCH_CALL_TO_POKENAV) && FlagGet(FLAG_HAS_MATCH_CALL);
@@ -1418,22 +1643,65 @@ static void Debug_RedrawListMenu(u8 taskId)
 
 // *******************************
 // Handle Inputs
+// Keep the column when moving vertically. If a compile-time switch
+// removes a cell, skip that gap and wrap through the guide instead.
+u8 Debug_GridMove(u8 pos, u16 key)
+{
+    const u8 last = ARRAY_COUNT(sDebugMenu_Items_Main) - 1;
+    if (key & DPAD_UP)
+        return !pos ? last : pos <= 2 ? 0 : pos - 2;
+    if (key & DPAD_DOWN)
+        return !pos ? 1 : pos + 2 > last ? 0 : pos + 2;
+    if (key & (DPAD_LEFT | DPAD_RIGHT))
+    {
+        if (!pos)
+            return key & DPAD_RIGHT ? 2 : 1;
+        if (pos % 2 == 0)
+            return pos - 1;
+        return pos < last ? pos + 1 : pos;
+    }
+    return pos;
+}
+
+#if TESTING
+bool8 Debug_GridValid(void)
+{
+    if (ARRAY_COUNT(sDebugMenu_Items_Main) != ARRAY_COUNT(sDebugMenu_Actions_Main))
+        return FALSE;
+    for (u8 i = 0; i < ARRAY_COUNT(sDebugMenu_Items_Main); ++i)
+    {
+        if (!sDebugMenu_Actions_Main[i] || !sDebugMenu_Items_Main[i].name
+            || GetStringWidth(FONT_NORMAL, sDebugMenu_Items_Main[i].name, 0) > (i ? 111 : 224))
+            return FALSE;
+    }
+    return ARRAY_COUNT(sDebugMenu_Items_Main) <= 15;
+}
+#endif
+
 static void DebugTask_HandleMenuInput_Main(u8 taskId)
 {
-    void (*func)(u8);
-    u32 input = ListMenu_ProcessInput(gTasks[taskId].tMenuTaskId);
-
+    u8 next;
+    if (!IsWeatherNotFadingIn() || gPaletteFade.active)
+        return;
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        DebugAction_Cancel(taskId);
+        return;
+    }
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Main[input]) != NULL)
-            func(taskId);
+        gTasks[taskId].tInput = sGridCursor;
+        sDebugMenu_Actions_Main[sGridCursor](taskId);
+        return;
     }
-    else if (JOY_NEW(B_BUTTON))
+    next = Debug_GridMove(sGridCursor, JOY_REPEAT(DPAD_ANY));
+    if (next != sGridCursor)
     {
         PlaySE(SE_SELECT);
-        Debug_DestroyMenu_Full(taskId);
-        ScriptContext_Enable();
+        sGridCursor = next;
+        Debug_DrawGrid(gTasks[taskId].tWindowId);
     }
 }
 
@@ -1445,7 +1713,7 @@ static void DebugTask_HandleMenuInput_Utilities(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Utilities[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_Utilities) && (func = sDebugMenu_Actions_Utilities[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1464,7 +1732,7 @@ static void DebugTask_HandleMenuInput_RogueUtilities(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_RogueUtilities[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_RogueUtilities) && (func = sDebugMenu_Actions_RogueUtilities[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1483,7 +1751,7 @@ static void DebugTask_HandleMenuInput_PartyBoxes(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_PartyBoxes[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_PartyBoxes) && (func = sDebugMenu_Actions_PartyBoxes[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1502,7 +1770,7 @@ static void DebugTask_HandleMenuInput_Scripts(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Scripts[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_Scripts) && (func = sDebugMenu_Actions_Scripts[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1521,26 +1789,14 @@ static void DebugTask_HandleMenuInput_FlagsVars(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Flags[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_Flags) && (func = sDebugMenu_Actions_Flags[input]) != NULL)
         {
-            if (input == DEBUG_FLAGVAR_MENU_ITEM_FLAGS || input == DEBUG_FLAGVAR_MENU_ITEM_VARS)
-            {
+            // The dex actions and unconfigured flags can destroy this task
+            // and release the list. Only redraw a surviving toggle menu.
+            func(taskId);
+            if (sDebugMenuListData != NULL && gTasks[taskId].isActive
+                && gTasks[taskId].func == DebugTask_HandleMenuInput_FlagsVars)
                 Debug_RedrawListMenu(taskId);
-                func(taskId);
-            }
-            else
-            {
-                func(taskId);
-                Debug_RedrawListMenu(taskId);
-            }
-
-            // Remove TRUE/FALSE window for functions that haven't been assigned flags
-            if (gTasks[taskId].tInput == 0xFF)
-            {
-                ClearStdWindowAndFrame(gTasks[taskId].tSubWindowId, TRUE);
-                RemoveWindow(gTasks[taskId].tSubWindowId);
-                Free(sDebugMenuListData);
-            }
         }
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1716,7 +1972,7 @@ static void DebugTask_HandleMenuInput_Give(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Give[input]) != NULL)
+        if (input < sDebugMenu_ListTemplate_Give.totalItems && (func = sDebugMenu_Actions_Give[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1735,7 +1991,7 @@ static void DebugTask_HandleMenuInput_Fill(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Fill[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_Fill) && (func = sDebugMenu_Actions_Fill[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1754,7 +2010,7 @@ static void DebugTask_HandleMenuInput_Sound(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if ((func = sDebugMenu_Actions_Sound[input]) != NULL)
+        if (input < ARRAY_COUNT(sDebugMenu_Actions_Sound) && (func = sDebugMenu_Actions_Sound[input]) != NULL)
             func(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
@@ -1793,8 +2049,10 @@ static void DebugAction_OpenScriptsMenu(u8 taskId)
 
 static void DebugAction_OpenFlagsVarsMenu(u8 taskId)
 {
-    Debug_DestroyMenu(taskId);
+    // Build the flag labels while the current window still exists.
     sDebugMenuListData->listId = 0;
+    Debug_RefreshListMenu(taskId);
+    Debug_DestroyMenu(taskId);
     Debug_ShowMenu(DebugTask_HandleMenuInput_FlagsVars, gMultiuseListMenuTemplate);
 }
 
@@ -1836,13 +2094,9 @@ static void DebugAction_Util_Warp_Warp(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateExtra);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -1854,7 +2108,6 @@ static void DebugAction_Util_Warp_Warp(u8 taskId)
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_Util_Warp_SelectMapGroup;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = 0;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tMapGroup = 0;
@@ -2126,6 +2379,7 @@ static const u8 sWeatherNames[22][24] = {
     [WEATHER_DROUGHT]            = _("DROUGHT"),
     [WEATHER_DOWNPOUR]           = _("DOWNPOUR"),
     [WEATHER_UNDERWATER_BUBBLES] = _("UNDERWATER BUBBLES"),
+    [WEATHER_LEAVES]             = _("LEAVES"),
     [WEATHER_ABNORMAL]           = _("ABNORMAL(NOT WORKING)"),
     [WEATHER_ROUTE119_CYCLE]     = _("ROUTE119 CYCLE"),
     [WEATHER_ROUTE123_CYCLE]     = _("ROUTE123 CYCLE"),
@@ -2135,25 +2389,20 @@ static void DebugAction_Util_Weather(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateWeather);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateWeather);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
-    //Display initial ID
+    // The first weather entry is NONE (00).
     StringCopy(gStringVar2, gText_DigitIndicator[0]);
-    ConvertIntToDecimalStringN(gStringVar3, 1, STR_CONV_MODE_LEADING_ZEROS, 2);
+    ConvertIntToDecimalStringN(gStringVar3, WEATHER_NONE, STR_CONV_MODE_LEADING_ZEROS, 2);
     StringCopyPadded(gStringVar1, sWeatherNames[0], CHAR_SPACE, 30);
     StringExpandPlaceholders(gStringVar4, sDebugText_Util_Weather_ID);
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_Util_Weather_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = 0;
     gTasks[taskId].tDigit = 0;
 }
@@ -2190,7 +2439,7 @@ static void DebugAction_Util_Weather_SelectId(u8 taskId)
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
 
-        if (gTasks[taskId].tInput <= 15 || gTasks[taskId].tInput >= 20)
+        if (gTasks[taskId].tInput <= WEATHER_LEAVES || gTasks[taskId].tInput >= 20)
             StringCopyPadded(gStringVar1, sWeatherNames[gTasks[taskId].tInput], CHAR_SPACE, 30);
         else
             StringCopyPadded(gStringVar1, sDebugText_WeatherNotDefined, CHAR_SPACE, 30);
@@ -2201,7 +2450,7 @@ static void DebugAction_Util_Weather_SelectId(u8 taskId)
 
     if (JOY_NEW(A_BUTTON))
     {
-        if (gTasks[taskId].tInput <= 14 || gTasks[taskId].tInput >= 20)
+        if (gTasks[taskId].tInput < WEATHER_ABNORMAL || gTasks[taskId].tInput == WEATHER_LEAVES || gTasks[taskId].tInput >= 20)
         {
             gTasks[taskId].data[5] = gTasks[taskId].tInput;
             SetWeather(gTasks[taskId].data[5]);
@@ -2214,16 +2463,6 @@ static void DebugAction_Util_Weather_SelectId(u8 taskId)
     }
 }
 
-static void DebugAction_Util_CheckWallClock(u8 taskId)
-{
-    //Debug_DestroyMenu_Full_Script(taskId, PlayersHouse_2F_EventScript_CheckWallClock);
-}
-
-static void DebugAction_Util_SetWallClock(u8 taskId)
-{
-    //Debug_DestroyMenu_Full_Script(taskId, PlayersHouse_2F_EventScript_SetWallClock);
-}
-
 static void DebugAction_Util_WatchCredits(u8 taskId)
 {
     Debug_DestroyMenu_Full(taskId);
@@ -2233,6 +2472,9 @@ static void DebugAction_Util_WatchCredits(u8 taskId)
 
 static void DebugAction_Util_Player_Name(u8 taskId)
 {
+    // The naming screen resets field tasks. Free the debug-owned list
+    // and both heap blocks while their task IDs are still valid.
+    Debug_DestroyMenu_Full(taskId);
     DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldContinueScript);
 }
 
@@ -2270,12 +2512,11 @@ static void DebugAction_Util_ExpansionVersion(u8 taskId)
     ScriptContext_SetupScript(Debug_ShowExpansionVersion);
 }
 
-void Special_ViewDifficultyConfigMenu(void);
-
 static void DebugAction_RogueUtil_ConfigLab(u8 taskId)
 {
-    Debug_DestroyMenu_Full(taskId);
-    Special_ViewDifficultyConfigMenu();
+    // This entry has no running map script to resume on exit.
+    gTasks[taskId].tInput = DEBUG_OPEN_CONFIG_ROOT;
+    DebugAction_FullScreen(taskId);
 }
 
 void EnableRivalEncounterIfRequired();
@@ -2396,13 +2637,9 @@ static void DebugAction_FlagsVars_Flags(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateExtra);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -2419,7 +2656,6 @@ static void DebugAction_FlagsVars_Flags(u8 taskId)
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_FlagsVars_FlagsSelect;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = FLAG_TEMP_1;
     gTasks[taskId].tDigit = 0;
 }
@@ -2487,31 +2723,26 @@ static void DebugAction_FlagsVars_Vars(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateExtra);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
-    // Display initial var
+    // Show the saved value even before the cursor first moves.
+    gTasks[taskId].tVarValue = VarGet(VARS_START);
     ConvertIntToDecimalStringN(gStringVar1, VARS_START, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
     ConvertIntToHexStringN(gStringVar2, VARS_START, STR_CONV_MODE_LEFT_ALIGN, 4);
     StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-    ConvertIntToDecimalStringN(gStringVar3, 0, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
+    ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
     StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
     StringCopy(gStringVar2, gText_DigitIndicator[0]);
     StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_Variable);
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_FlagsVars_Select;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = VARS_START;
     gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tVarValue = 0;
 }
 
 static void DebugAction_FlagsVars_Select(u8 taskId)
@@ -2548,11 +2779,8 @@ static void DebugAction_FlagsVars_Select(u8 taskId)
         ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
         ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 4);
         StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-        if (VarGetIfExist(gTasks[taskId].tInput) == 0xFFFF)
-            gTasks[taskId].tVarValue = 0;
-        else
-            gTasks[taskId].tVarValue = VarGet(gTasks[taskId].tInput);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
+        gTasks[taskId].tVarValue = VarGet(gTasks[taskId].tInput);
+        ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
 
         //Combine str's to full window string
@@ -2569,11 +2797,8 @@ static void DebugAction_FlagsVars_Select(u8 taskId)
         ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
         ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 4);
         StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-        if (VarGetIfExist(gTasks[taskId].tInput) == 0xFFFF)
-            gTasks[taskId].tVarValue = 0;
-        else
-            gTasks[taskId].tVarValue = VarGet(gTasks[taskId].tInput);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
+        gTasks[taskId].tVarValue = VarGet(gTasks[taskId].tInput);
+        ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
         StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_VariableValueSet);
@@ -2590,23 +2815,21 @@ static void DebugAction_FlagsVars_Select(u8 taskId)
     }
 }
 
+// Vars are unsigned halfwords. Widen before stepping so 32768 and
+// 65535 survive a round trip through the signed task scratch fields.
+static u16 Debug_StepVariable(u16 current, s32 delta)
+{
+    s32 value = current + delta;
+    return min(65535, max(0, value));
+}
+
 static void DebugAction_FlagsVars_SetValue(u8 taskId)
 {
-    if (JOY_NEW(DPAD_UP))
+    if (JOY_NEW(DPAD_UP | DPAD_DOWN))
     {
-        if (gTasks[taskId].data[6] + sPowersOfTen[gTasks[taskId].tDigit] <= 32000)
-            gTasks[taskId].data[6] += sPowersOfTen[gTasks[taskId].tDigit];
-        else
-            gTasks[taskId].data[6] = 32000 - 1;
-
-        if (gTasks[taskId].data[6] >= 32000)
-            gTasks[taskId].data[6] = 32000 - 1;
-    }
-    if (JOY_NEW(DPAD_DOWN))
-    {
-        gTasks[taskId].data[6] -= sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].data[6] < 0)
-            gTasks[taskId].data[6] = 0;
+        s32 delta = sPowersOfTen[gTasks[taskId].tDigit];
+        gTasks[taskId].data[6] = Debug_StepVariable((u16)gTasks[taskId].data[6],
+                                                   JOY_NEW(DPAD_UP) ? delta : -delta);
     }
     if (JOY_NEW(DPAD_LEFT))
     {
@@ -2641,7 +2864,7 @@ static void DebugAction_FlagsVars_SetValue(u8 taskId)
         ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 4);
         StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
         StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].data[6], STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
+        ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].data[6], STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
         StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_VariableValueSet);
@@ -2653,50 +2876,14 @@ static void DebugAction_FlagsVars_SetValue(u8 taskId)
 
 static void DebugAction_FlagsVars_PokedexFlags_All(u8 taskId)
 {
-    u16 i;
-    for (i = 0; i < NUM_SPECIES; i++)
-    {
-        GetSetPokedexSpeciesFlag(i + 1, FLAG_SET_CAUGHT);
-        GetSetPokedexSpeciesFlag(i + 1, FLAG_SET_SEEN);
-    }
+    Debug_UpdateDexFlags(TRUE);
     Debug_DestroyMenu_Full(taskId);
     ScriptContext_Enable();
 }
 
 static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
 {
-    int boxId, boxPosition, partyId;
-    u16 species;
-
-    // Reset Pokedex to emtpy
-    memset(gSaveBlockWorldPtr->extraDexFlags, 0, sizeof(gSaveBlockWorldPtr->extraDexFlags));
-    memset(&gSaveBlockWorldPtr->pokedexBitFlags1, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags1));
-    memset(&gSaveBlockWorldPtr->pokedexBitFlags2, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags2));
-
-    // Add party Pokemon to Pokedex
-    for (partyId = 0; partyId < PARTY_SIZE; partyId++)
-    {
-        if (GetMonData(&gPlayerParty[partyId], MON_DATA_SANITY_HAS_SPECIES, NULL))
-        {
-            species = GetMonData(&gPlayerParty[partyId], MON_DATA_SPECIES, NULL);
-            GetSetPokedexSpeciesFlag(species, FLAG_SET_CAUGHT);
-            GetSetPokedexSpeciesFlag(species, FLAG_SET_SEEN);
-        }
-    }
-
-    // Add box Pokemon to Pokedex
-    for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
-    {
-        for (boxPosition = 0; boxPosition < IN_BOX_COUNT; boxPosition++)
-        {
-            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
-            {
-                species = GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SPECIES, NULL);
-                GetSetPokedexSpeciesFlag(species, FLAG_SET_CAUGHT);
-                GetSetPokedexSpeciesFlag(species, FLAG_SET_SEEN);
-            }
-        }
-    }
+    Debug_UpdateDexFlags(FALSE);
     Debug_DestroyMenu_Full(taskId);
     ScriptContext_Enable();
 }
@@ -2722,15 +2909,6 @@ static void DebugAction_FlagsVars_SwitchNatDex(u8 taskId)
         EnableNationalPokedex();
         PlaySE(SE_PC_LOGIN);
     }
-}
-
-static void DebugAction_FlagsVars_SwitchPokeNav(u8 taskId)
-{
-    //if (FlagGet(FLAG_SYS_POKENAV_GET))
-    //    PlaySE(SE_PC_OFF);
-    //else
-    //    PlaySE(SE_PC_LOGIN);
-    //FlagToggle(FLAG_SYS_POKENAV_GET);
 }
 
 static void DebugAction_FlagsVars_SwitchMatchCall(u8 taskId)
@@ -2919,13 +3097,9 @@ static void DebugAction_Give_Item(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateExtra);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -2938,13 +3112,15 @@ static void DebugAction_Give_Item(u8 taskId)
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_Give_Item_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = 1;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tSpriteId = AddItemIconSprite(ITEM_TAG, ITEM_TAG, gTasks[taskId].tInput);
-    gSprites[gTasks[taskId].tSpriteId].x2 = DEBUG_NUMBER_ICON_X+10;
-    gSprites[gTasks[taskId].tSpriteId].y2 = DEBUG_NUMBER_ICON_Y+10;
-    gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+    if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+    {
+        gSprites[gTasks[taskId].tSpriteId].x2 = DEBUG_NUMBER_ICON_X+10;
+        gSprites[gTasks[taskId].tSpriteId].y2 = DEBUG_NUMBER_ICON_Y+10;
+        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+    }
 }
 
 static void DebugAction_Give_Item_SelectId(u8 taskId)
@@ -2985,12 +3161,18 @@ static void DebugAction_Give_Item_SelectId(u8 taskId)
 
         FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
         FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);   //Destroy item icon
-        DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);         //Destroy item icon
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        {
+            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
+            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
+        }
         gTasks[taskId].tSpriteId = AddItemIconSprite(ITEM_TAG, ITEM_TAG, gTasks[taskId].tInput);
-        gSprites[gTasks[taskId].tSpriteId].x2 = DEBUG_NUMBER_ICON_X+10;
-        gSprites[gTasks[taskId].tSpriteId].y2 = DEBUG_NUMBER_ICON_Y+10;
-        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        {
+            gSprites[gTasks[taskId].tSpriteId].x2 = DEBUG_NUMBER_ICON_X+10;
+            gSprites[gTasks[taskId].tSpriteId].y2 = DEBUG_NUMBER_ICON_Y+10;
+            gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+        }
     }
 
     if (JOY_NEW(A_BUTTON))
@@ -3011,8 +3193,11 @@ static void DebugAction_Give_Item_SelectId(u8 taskId)
     {
         FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
         FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);   //Destroy item icon
-        DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);         //Destroy item icon
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        {
+            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
+            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
+        }
 
         PlaySE(SE_SELECT);
         DebugAction_DestroyExtraWindow(taskId);
@@ -3062,8 +3247,11 @@ static void DebugAction_Give_Item_SelectQuantity(u8 taskId)
     {
         FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
         FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);   //Destroy item icon
-        DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);         //Destroy item icon
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        {
+            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
+            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
+        }
 
         PlaySE(MUS_OBTAIN_ITEM);
         AddBagItem(itemId, gTasks[taskId].tInput);
@@ -3073,8 +3261,11 @@ static void DebugAction_Give_Item_SelectQuantity(u8 taskId)
     {
         FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
         FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);   //Destroy item icon
-        DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);         //Destroy item icon
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        {
+            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
+            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
+        }
 
         PlaySE(SE_SELECT);
         DebugAction_DestroyExtraWindow(taskId);
@@ -3125,16 +3316,17 @@ static void DebugAction_Give_PokemonSimple(u8 taskId)
 
     //Mon data struct
     sDebugMonData = AllocZeroed(sizeof(struct DebugMonData));
+    if (sDebugMonData == NULL)
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
     ResetMonDataStruct(sDebugMonData);
 
     //Window initialization
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateExtra);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -3148,7 +3340,6 @@ static void DebugAction_Give_PokemonSimple(u8 taskId)
 
     //Set task data
     gTasks[taskId].func = DebugAction_Give_Pokemon_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = sDebugMonData->species;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tIsComplex = FALSE;
@@ -3156,7 +3347,8 @@ static void DebugAction_Give_PokemonSimple(u8 taskId)
     FreeMonIconPalettes();
     LoadMonIconPalette(gTasks[taskId].tInput);
     gTasks[taskId].tSpriteId = CreateMonIcon(gTasks[taskId].tInput, SpriteCB_MonIcon, DEBUG_NUMBER_ICON_X, DEBUG_NUMBER_ICON_Y, 4, 0, MON_MALE);
-    gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+    if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
 }
 
 static void DebugAction_Give_PokemonComplex(u8 taskId)
@@ -3165,16 +3357,17 @@ static void DebugAction_Give_PokemonComplex(u8 taskId)
 
     //Mon data struct
     sDebugMonData = AllocZeroed(sizeof(struct DebugMonData));
+    if (sDebugMonData == NULL)
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
     ResetMonDataStruct(sDebugMonData);
 
     //Window initialization
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateExtra);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -3187,7 +3380,6 @@ static void DebugAction_Give_PokemonComplex(u8 taskId)
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_Give_Pokemon_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = 1;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tIsComplex = TRUE;
@@ -3195,7 +3387,8 @@ static void DebugAction_Give_PokemonComplex(u8 taskId)
     FreeMonIconPalettes();
     LoadMonIconPalette(gTasks[taskId].tInput);
     gTasks[taskId].tSpriteId = CreateMonIcon(gTasks[taskId].tInput, SpriteCB_MonIcon, DEBUG_NUMBER_ICON_X, DEBUG_NUMBER_ICON_Y, 4, 0, MON_MALE);
-    gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+    if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
     gTasks[taskId].tIterator = 0;
 }
 
@@ -3235,16 +3428,26 @@ static void DebugAction_Give_Pokemon_SelectId(u8 taskId)
         StringExpandPlaceholders(gStringVar4, sDebugText_PokemonID);
         AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
-        FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
         FreeMonIconPalettes();
         LoadMonIconPalette(gTasks[taskId].tInput);
         gTasks[taskId].tSpriteId = CreateMonIcon(gTasks[taskId].tInput, SpriteCB_MonIcon, DEBUG_NUMBER_ICON_X, DEBUG_NUMBER_ICON_Y, 4, 0, MON_MALE);
-        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+            gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
     }
 
     if (JOY_NEW(A_BUTTON))
     {
-        sDebugMonData->species = gTasks[taskId].tInput;
+        u16 species = gTasks[taskId].tInput;
+        // Don't hand incomplete species profiles to CreateMon.
+        if (!gSpeciesInfo[species].baseHP || !gSpeciesInfo[species].abilities[0]
+            || !gRoguePokemonProfiles[species].levelUpMoves || !gRoguePokemonProfiles[species].tutorMoves)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+        sDebugMonData->species = species;
         gTasks[taskId].tInput = 1;
         gTasks[taskId].tDigit = 0;
 
@@ -3259,9 +3462,10 @@ static void DebugAction_Give_Pokemon_SelectId(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         FreeMonIconPalettes();
-        FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
@@ -3305,14 +3509,15 @@ static void DebugAction_Give_Pokemon_SelectLevel(u8 taskId)
     if (JOY_NEW(A_BUTTON))
     {
         FreeMonIconPalettes();
-        FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
         if (gTasks[taskId].tIsComplex == FALSE)
         {
             PlaySE(MUS_LEVEL_UP);
             ScriptGiveMon(sDebugMonData->species, gTasks[taskId].tInput, ITEM_NONE, 0, 0, 0);
             // Set flag for user convenience
             FlagSet(FLAG_SYS_POKEMON_GET);
-            Free(sDebugMonData);
+            TRY_FREE_AND_SET_NULL(sDebugMonData);
             DebugAction_DestroyExtraWindow(taskId);
         }
         else
@@ -3333,9 +3538,10 @@ static void DebugAction_Give_Pokemon_SelectLevel(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         FreeMonIconPalettes();
-        FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
+        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
+            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
@@ -3387,7 +3593,7 @@ static void DebugAction_Give_Pokemon_SelectShiny(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
@@ -3421,7 +3627,7 @@ static void DebugAction_Give_Pokemon_SelectNature(u8 taskId)
 
     if (JOY_NEW(A_BUTTON))
     {
-        u8 abilityId;
+        u16 abilityId;
         sDebugMonData->nature = gTasks[taskId].tInput;
         gTasks[taskId].tInput = 0;
         gTasks[taskId].tDigit = 0;
@@ -3429,7 +3635,7 @@ static void DebugAction_Give_Pokemon_SelectNature(u8 taskId)
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
         StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        abilityId = GetAbilityBySpecies(sDebugMonData->species, 0, 0);
+        abilityId = gSpeciesInfo[sDebugMonData->species].abilities[0];
         StringCopy(gStringVar1, gAbilityNames[abilityId]);
         StringExpandPlaceholders(gStringVar4, sDebugText_PokemonAbility);
         AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
@@ -3439,39 +3645,33 @@ static void DebugAction_Give_Pokemon_SelectNature(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
 
+// Inspect raw slots. The ordinary battle lookup substitutes slot zero
+// for an empty slot, which would let the picker commit a different slot.
+static u8 Debug_GiftAbilitySlot(u16 species, u8 slot, bool8 forward)
+{
+    for (u8 count = 0; count < NUM_ABILITY_SLOTS; count++)
+    {
+        slot = (slot + (forward ? 1 : NUM_ABILITY_SLOTS - 1)) % NUM_ABILITY_SLOTS;
+        if (gSpeciesInfo[species].abilities[slot] != ABILITY_NONE)
+            return slot;
+    }
+    return 0;
+}
+
 static void DebugAction_Give_Pokemon_SelectAbility(u8 taskId)
 {
-    u16 abilityId;
-    u8 abilityCount = NUM_ABILITY_SLOTS - 1; //-1 for proper iteration
-    u8 i = 0;
-
-    if (JOY_NEW(DPAD_ANY))
+    if (JOY_NEW(DPAD_UP | DPAD_DOWN))
     {
+        u16 abilityId;
         PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > abilityCount)
-                gTasks[taskId].tInput = abilityCount;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-
-        while (GetAbilityBySpecies(sDebugMonData->species, gTasks[taskId].tInput - i, 0) == ABILITY_NONE && gTasks[taskId].tInput - i < NUM_ABILITY_SLOTS)
-        {
-            i++;
-        }
-        abilityId = GetAbilityBySpecies(sDebugMonData->species, gTasks[taskId].tInput - i, 0);
+        gTasks[taskId].tInput = Debug_GiftAbilitySlot(sDebugMonData->species,
+            gTasks[taskId].tInput, JOY_NEW(DPAD_UP) != 0);
+        abilityId = gSpeciesInfo[sDebugMonData->species].abilities[gTasks[taskId].tInput];
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
         StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
@@ -3482,7 +3682,7 @@ static void DebugAction_Give_Pokemon_SelectAbility(u8 taskId)
 
     if (JOY_NEW(A_BUTTON))
     {
-        sDebugMonData->abilityNum = gTasks[taskId].tInput - i;
+        sDebugMonData->abilityNum = gTasks[taskId].tInput;
         gTasks[taskId].tInput = 0;
         gTasks[taskId].tDigit = 0;
 
@@ -3497,7 +3697,7 @@ static void DebugAction_Give_Pokemon_SelectAbility(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
@@ -3637,7 +3837,7 @@ static void DebugAction_Give_Pokemon_SelectIVs(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
@@ -3758,89 +3958,64 @@ static void DebugAction_Give_Pokemon_Move(u8 taskId)
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Free(sDebugMonData);
+        TRY_FREE_AND_SET_NULL(sDebugMonData);
         DebugAction_DestroyExtraWindow(taskId);
     }
 }
 
-static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId) //https://github.com/ghoulslash/pokeemerald/tree/custom-givemon
+// Rogue stores both nature and shininess independently of personality.
+// CreateMon initializes these fields, so the picker must apply them last.
+static void Debug_CreateGift(struct Pokemon *mon, const struct DebugMonData *gift)
+{
+    u8 nature = gift->nature, shiny = gift->isShiny, slot = gift->abilityNum;
+    const u16 moves[] = {gift->mon_move_0, gift->mon_move_1, gift->mon_move_2, gift->mon_move_3};
+    const u8 ivs[] = {gift->mon_iv_hp, gift->mon_iv_atk, gift->mon_iv_def,
+                      gift->mon_iv_speed, gift->mon_iv_satk, gift->mon_iv_sdef};
+
+    CreateMon(mon, gift->species, gift->level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    SetMonData(mon, MON_DATA_NATURE, &nature);
+    SetMonData(mon, MON_DATA_IS_SHINY, &shiny);
+    SetMonData(mon, MON_DATA_ABILITY_NUM, &slot);
+    SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);
+    for (u8 i = 0; i < NUM_STATS; i++)
+        SetMonData(mon, MON_DATA_HP_IV + i, &ivs[i]);
+
+    // MOVE_NONE ends the picker. ID 255 is the valid move Spit Up.
+    for (u8 i = 0; i < MAX_MON_MOVES && moves[i] != MOVE_NONE; i++)
+        SetMonMoveSlot(mon, moves[i], i);
+    CalculateMonStats(mon);
+    mon->hp = mon->maxHP;
+}
+
+#if TESTING
+void Debug_TestGift(struct Pokemon *mon, bool8 shiny)
+{
+    struct DebugMonData gift = {
+        .species = SPECIES_BULBASAUR, .level = 25, .isShiny = shiny, .nature = 3,
+        .abilityNum = Debug_GiftAbilitySlot(SPECIES_BULBASAUR, 0, TRUE),
+        .mon_iv_hp = 31, .mon_iv_sdef = 21, .mon_move_0 = MOVE_SPIT_UP,
+        .mon_move_1 = MOVE_SURF, .mon_move_2 = MOVE_PROTECT, .mon_move_3 = MOVE_ICE_BEAM,
+    };
+    Debug_CreateGift(mon, &gift);
+}
+
+bool8 Debug_TestNativeLimits(void)
+{
+    return Debug_StepVariable(32000, 10000) == 42000 && Debug_StepVariable(64000, 10000) == 65535
+        && Debug_StepVariable(65535, -1) == 65534 && Debug_StepVariable(0, -1) == 0
+        && sDebugMenu_ListTemplate_Give.totalItems == DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG
+        && sDebugMenu_Actions_Give[DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG] == DebugAction_Give_DayCareEgg
+        && Debug_GiftAbilitySlot(SPECIES_BULBASAUR, 2, FALSE) == 0;
+}
+#endif
+
+static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId)
 {
     int sentToPc;
     struct Pokemon mon;
     u8 i;
-    u16 moves[4];
-    u8 IVs[6];
-    u8 iv_val;
-    u16 species     = sDebugMonData->species;
-    u8 level        = sDebugMonData->level;
-    u8 isShiny      = sDebugMonData->isShiny; //Shiny: no 0, yes 1
-    u8 nature       = sDebugMonData->nature;
-    u8 abilityNum   = sDebugMonData->abilityNum;
-    moves[0]        = sDebugMonData->mon_move_0;
-    moves[1]        = sDebugMonData->mon_move_1;
-    moves[2]        = sDebugMonData->mon_move_2;
-    moves[3]        = sDebugMonData->mon_move_3;
-    IVs[0]          = sDebugMonData->mon_iv_hp;
-    IVs[1]          = sDebugMonData->mon_iv_atk;
-    IVs[2]          = sDebugMonData->mon_iv_def;
-    IVs[3]          = sDebugMonData->mon_iv_speed;
-    IVs[4]          = sDebugMonData->mon_iv_satk;
-    IVs[5]          = sDebugMonData->mon_iv_sdef;
-
-    //Nature
-    if (nature == NUM_NATURES || nature == 0xFF)
-        nature = Random() % NUM_NATURES;
-
-    //Shininess
-    if (isShiny == 1)
-    {
-        u32 personality;
-        u32 otid = gSaveBlockPlayerPtr->playerTrainerId[0]
-            | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8)
-            | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16)
-            | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);
-
-        do
-        {
-            personality = Random32();
-            personality = ((((Random() % 8) ^ (HIHALF(otid) ^ LOHALF(otid))) ^ LOHALF(personality)) << 16) | LOHALF(personality);
-        } while (nature != GetNatureFromPersonality(personality));
-
-        CreateMon(&mon, species, level, 32, 1, personality, OT_ID_PRESET, otid);
-    }
-    else
-        CreateMonWithNature(&mon, species, level, 32, nature);
-
-    //IVs
-    for (i = 0; i < NUM_STATS; i++)
-    {
-        iv_val = IVs[i];
-        if (iv_val != 32 && iv_val != 0xFF)
-            SetMonData(&mon, MON_DATA_HP_IV + i, &iv_val);
-    }
-    CalculateMonStats(&mon);
-
-    //Moves
-    for (i = 0; i < MAX_MON_MOVES; i++)
-    {
-        if (moves[i] == 0 || moves[i] == 0xFF || moves[i] >= MOVES_COUNT)
-            continue;
-
-        SetMonMoveSlot(&mon, moves[i], i);
-    }
-
-    //Ability
-    if (abilityNum == 0xFF || GetAbilityBySpecies(species, abilityNum, 0) == 0)
-    {
-        do {
-            abilityNum = Random() % 3;  // includes hidden abilities
-        } while (GetAbilityBySpecies(species, abilityNum, 0) == 0);
-    }
-
-    SetMonData(&mon, MON_DATA_ABILITY_NUM, &abilityNum);
-
-    // give player the mon
-    SetMonData(&mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);
+    u16 species = sDebugMonData->species;
+    Debug_CreateGift(&mon, sDebugMonData);
     for (i = 0; i < PARTY_SIZE; i++)
     {
         if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
@@ -3863,15 +4038,14 @@ static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId) //https://githu
     case MON_GIVEN_TO_PC:
         GetSetPokedexSpeciesFlag(species, FLAG_SET_SEEN);
         GetSetPokedexSpeciesFlag(species, FLAG_SET_CAUGHT);
+        FlagSet(FLAG_SYS_POKEMON_GET);
         break;
     case MON_CANT_GIVE:
+        PlaySE(SE_FAILURE);
         break;
     }
 
-    // Set flag for user convenience
-    FlagSet(FLAG_SYS_POKEMON_GET);
-
-    Free(sDebugMonData);
+    TRY_FREE_AND_SET_NULL(sDebugMonData);
     DebugAction_DestroyExtraWindow(taskId); //return sentToPc;
 }
 
@@ -4004,7 +4178,7 @@ static void DebugAction_Fill_PocketPokeBalls(u8 taskId)
 {
     u16 itemId;
 
-    for (itemId = FIRST_BALL; itemId < LAST_BALL; itemId++)
+    for (itemId = FIRST_BALL; itemId <= LAST_BALL; itemId++)
     {
         if (CheckBagHasSpace(itemId, MAX_BAG_ITEM_CAPACITY))
             AddBagItem(itemId, MAX_BAG_ITEM_CAPACITY);
@@ -4026,7 +4200,7 @@ static void DebugAction_Fill_PocketBerries(u8 taskId)
 {
     u16 itemId;
 
-    for (itemId = FIRST_BERRY_INDEX; itemId < LAST_BERRY_INDEX; itemId++)
+    for (itemId = FIRST_BERRY_INDEX; itemId <= LAST_BERRY_INDEX; itemId++)
     {
         if (CheckBagHasSpace(itemId, MAX_BERRY_CAPACITY))
             AddBagItem(itemId, MAX_BERRY_CAPACITY);
@@ -4055,13 +4229,9 @@ static void DebugAction_Sound_SE(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateSound);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateSound);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -4075,7 +4245,6 @@ static void DebugAction_Sound_SE(u8 taskId)
     StopMapMusic(); //Stop map music to better hear sounds
 
     gTasks[taskId].func = DebugAction_Sound_SE_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = 1;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
@@ -4137,13 +4306,9 @@ static void DebugAction_Sound_MUS(u8 taskId)
 {
     u8 windowId;
 
-    ClearStdWindowAndFrame(gTasks[taskId].tWindowId, TRUE);
-    RemoveWindow(gTasks[taskId].tWindowId);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-    windowId = AddWindow(&sDebugMenuWindowTemplateSound);
-    DrawStdWindowFrame(windowId, FALSE);
+    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateSound);
+    if (windowId == WINDOW_NONE)
+        return;
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 
@@ -4157,7 +4322,6 @@ static void DebugAction_Sound_MUS(u8 taskId)
     StopMapMusic(); //Stop map music to better hear new music
 
     gTasks[taskId].func = DebugAction_Sound_MUS_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
     gTasks[taskId].tInput = START_MUS;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
@@ -4928,11 +5092,6 @@ SOUND_LIST_SE
 static void DebugAction_PartyBoxes_AccessPC(u8 taskId)
 {
     Debug_DestroyMenu_Full_Script(taskId, EventScript_PC);
-}
-
-static void DebugAction_PartyBoxes_MoveReminder(u8 taskId)
-{
-    //Debug_DestroyMenu_Full_Script(taskId, FallarborTown_MoveRelearnersHouse_EventScript_ChooseMon);
 }
 
 static void DebugAction_PartyBoxes_HatchAnEgg(u8 taskId)

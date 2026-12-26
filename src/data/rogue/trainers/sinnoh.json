@@ -495,7 +495,7 @@
                 "name": "BERTHA",
                 "type_assignment": "GROUND",
                 "gfx_suffix": "SINNOH_BERTHA",
-                "class_flags": [ "BOSS_ELITE_3" ],
+                "class_flags": [ "BOSS_ELITE_2" ],
                 "shiny_species": "SPECIES_HIPPOPOTAS",
                 "encounter_text":
                 [

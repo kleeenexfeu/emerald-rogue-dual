@@ -119,7 +119,10 @@ void Rogue_OnHourPassed(void);
 
 bool8 Rogue_OnProcessPlayerFieldInput(void);
 bool8 Rogue_IsPartnerMonInTeam(void);
-u16 Rogue_PostRunRewardLvls();
+u16 Rogue_PostRunRewardLvls(void);
+#if TESTING
+void Rogue_TestPrepareDaycareForRun(void);
+#endif
 u16 Rogue_PostRunRewardMoney();
 
 void Rogue_MainInit(void);

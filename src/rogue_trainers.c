@@ -153,6 +153,9 @@ bool8 Rogue_IsBattleSimTrainer(u16 trainerNum)
     return (trainer->trainerFlags & TRAINER_FLAG_CLASS_SPECIAL) != 0 && (trainer->classFlags & CLASS_FLAG_BATTLE_SIM) != 0;
 }
 
+// Both battle setup and overworld actors read these saved indices.
+// Keep debug-only entries last in trainers.json. Putting them first
+// made ID 7 resolve to Lance while the gym still displayed Misty.
 const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum)
 {
 #if TESTING
@@ -955,6 +958,23 @@ static u16 Rogue_ChooseTrainerId(struct TrainerFliter* filter, u8 difficulty, u1
                 RogueTrainerQuery_IsOfTypeGroup(QUERY_FUNC_EXCLUDE, historyBuffer[i]);
         }
 
+        // A leader can also be an Elite Four member (Galar and Alola).
+        // The type history resets between those stages, and Rainbow can
+        // exhaust a small region's pool. Avoid an immediate rematch when
+        // another eligible opponent exists. Never relax the class filter
+        // or prevent a required Official slot from selecting its only boss.
+        if (filter->trainerFlagsInclude == TRAINER_FLAG_CLASS_BOSS
+            && difficulty > 0 && difficulty < ROGUE_MAX_BOSS_COUNT)
+        {
+            u16 previous = gRogueRun.bossTrainerNums[difficulty - 1];
+            if (previous < gRogueTrainerCount && RogueMiscQuery_CheckState(previous))
+            {
+                RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, previous);
+                if (!RogueMiscQuery_AnyActiveElements())
+                    RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, previous);
+            }
+        }
+
         // Select random
         //
         RogueWeightQuery_Begin();
@@ -1048,6 +1068,9 @@ static u16 Rogue_ChooseBossTrainerId(u16 difficulty, u16* historyBuffer, u16 his
             case ROGUE_ELITE_START_DIFFICULTY + 0:
                 filter.classFlagsInclude |= CLASS_FLAG_BOSS_ELITE_1;
                 break;
+            // Official needs a candidate for each numbered slot. Bertha is
+            // slot 2 in sinnoh.json. Giving her slot 3 alongside Flint left
+            // this query empty even after clearing its encounter history.
             case ROGUE_ELITE_START_DIFFICULTY + 1:
                 filter.classFlagsInclude |= CLASS_FLAG_BOSS_ELITE_2;
                 break;
@@ -1524,6 +1547,9 @@ static u16 Rogue_SpectatorTrainerId(u16* historyBuffer, u16 historyBufferCapacit
     GetDefaultFilter(&filter);
     filter.trainerFlagsInclude |= TRAINER_FLAG_CLASS_ROUTE;
 
+    // Spectators share the map with the boss. Their saved IDs must
+    // still reference route graphics after switching builds. A shifted
+    // ID once loaded Arven into the same palette bank as the leader.
     // Exclude all evil teams from being spectators
     filter.classFlagsExclude |= CLASS_FLAG_ANY_TEAM;
 

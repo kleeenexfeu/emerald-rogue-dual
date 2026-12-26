@@ -14,6 +14,7 @@
 #include "overworld.h"
 #include "palette.h"
 #include "pokedex.h"
+#include "debug.h"
 #include "pokedex_area_screen.h"
 #include "pokedex_cry_screen.h"
 #include "scanline_effect.h"
@@ -4226,7 +4227,7 @@ s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID)
     return 0;
 }
 
-s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
+static s8 AccessSpeciesFlag(u16 species, u8 caseId, bool8 notifyQuests)
 {
     u32 index, mask;
     u8 *low, *high;
@@ -4303,12 +4304,52 @@ s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
         if((dexState & 2) != 0)
             *high |= mask;
 
-        if(prevDexStat != dexState)
+        if(notifyQuests && prevDexStat != dexState)
             RogueQuest_OnTrigger(QUEST_TRIGGER_POKEDEX_UPDATE);
     }
 
     return retVal;
 }
+
+s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
+{
+    return AccessSpeciesFlag(species, caseId, TRUE);
+}
+
+#if DEBUG_OVERWORLD_MENU
+// A wholesale debug edit can change over 1,000 entries. Recounting all
+// dex quests for each intermediate entry stalls field input for minutes.
+// Use the same flag encoding, then notify once with the complete result.
+static void RegisterDebugBox(const struct BoxPokemon *box)
+{
+    if (box->species && !box->isEgg)
+        AccessSpeciesFlag(box->species, box->isShiny ? FLAG_SET_CAUGHT_SHINY : FLAG_SET_CAUGHT, FALSE);
+}
+
+void Debug_UpdateDexFlags(bool8 catchAll)
+{
+    if (catchAll)
+    {
+        for (u16 i = 1; i < NUM_SPECIES; ++i)
+            if (gSpeciesInfo[i].baseHP)
+                AccessSpeciesFlag(i, FLAG_SET_CAUGHT, FALSE);
+    }
+    else
+    {
+        memset(gSaveBlockWorldPtr->extraDexFlags, 0, sizeof(gSaveBlockWorldPtr->extraDexFlags));
+        memset(gSaveBlockWorldPtr->pokedexBitFlags1, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags1));
+        memset(gSaveBlockWorldPtr->pokedexBitFlags2, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags2));
+        for (u8 i = 0; i < PARTY_SIZE; ++i)
+            RegisterDebugBox(&gPlayerParty[i].box);
+        for (u8 i = 0; i < TOTAL_BOXES_COUNT; ++i)
+            for (u8 j = 0; j < IN_BOX_COUNT; ++j)
+                RegisterDebugBox(&gSaveBlockPcPtr->boxes[i][j]);
+        for (u8 i = 0; i < DAYCARE_SLOT_COUNT; ++i)
+            RegisterDebugBox(&gRogueProgressPtr->daycarePokemon[i].box);
+    }
+    RogueQuest_OnTrigger(QUEST_TRIGGER_POKEDEX_UPDATE);
+}
+#endif
 
 u16 GetNationalPokedexCount(u8 caseID)
 {

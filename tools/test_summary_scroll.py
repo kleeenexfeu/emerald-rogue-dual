@@ -1,6 +1,7 @@
 """Test the compiled summary UI in RAM, including all intermediate scroll frames."""
 
 from pathlib import Path
+from rogue_test_report import passed
 
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 
@@ -70,7 +71,7 @@ call("StopDescriptionScrolling")
 for i in range(2):
     call("UpdateAbilityScroll", 1, i)
 assert data == pixels(18, 8)
-print("Both ability rows scroll and loop within their borders, leaving names intact.")
+passed("Both ability rows scroll and loop within their borders, leaving names intact.")
 
 # Use window zero as an already allocated, unmapped line buffer.
 window(0, 20, 2, scratch)
@@ -82,6 +83,7 @@ assert any(still)
 for _ in range(400):
     call("UpdateMoveScroll", 1)
 assert still == pixels(20, 4)
+passed("Short Heat Wave description stays still")
 
 # Word wrap, forced newlines and a word wider than the full box.
 U.mem_write(text, b"\xbb" * 10 + b"\0" + b"\xd1" * 50 + b"\xfe\xbb\xff")
@@ -89,6 +91,7 @@ assert call("DrawMoveLine", 0, 0, text) == text + 11
 end = call("DrawMoveLine", 0, 0, text + 11)
 assert text + 11 < end < text + 61
 assert call("DrawMoveLine", 0, 0, text + 60) == text + 62
+passed("Word boundaries, long words and manual line breaks")
 
 for name in ("sSummaryAbsoluteZero", "sSummaryRoarOfTime"):
     window(1, 20, 4, tiles)
@@ -108,7 +111,7 @@ for name in ("sSummaryAbsoluteZero", "sSummaryRoarOfTime"):
         elif changed:
             break
     assert changed and data == first, name
-print("Moves wrap, pause, scroll and loop inside the box. Heat Wave stays still.")
+passed("Moves wrap, pause, scroll and loop inside the box. Heat Wave stays still.")
 
 # Verify both the extended entries and the original compact fallbacks.
 for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
@@ -138,4 +141,4 @@ for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
             if kind == "Move":
                 # Hand-set line breaks must not cause another unwanted wrap.
                 assert call("GetStringWidth", 1, extra, 0) <= 148, index
-    print(f"{kind} descriptions verified, including {revised} summary overrides.")
+    passed(f"{kind} descriptions verified, including {revised} summary overrides.")

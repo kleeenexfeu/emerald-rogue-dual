@@ -7,6 +7,11 @@ void StartMonSummaryAnimation(struct Sprite *sprite, u8 frontAnimId);
 void LaunchAnimationTaskForBackSprite(struct Sprite *sprite, u8 backAnimSet);
 void SetSpriteCB_MonAnimDummy(struct Sprite *sprite);
 
+#if DEBUG_POKEMON_MENU == TRUE
+// The viewer can replace a live sprite before its normal animation ends.
+void CancelDebugMonAnimation(struct Sprite *sprite);
+#endif
+
 // Pokémon back animation sets
 #define BACK_ANIM_NONE                         0
 #define BACK_ANIM_H_VIBRATE                    1

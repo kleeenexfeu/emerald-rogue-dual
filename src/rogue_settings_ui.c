@@ -1,4 +1,7 @@
 #include "global.h"
+#include "development.h"
+#include "overworld.h"
+#include "debug.h"
 #include "option_menu.h"
 #include "main.h"
 #include "malloc.h"
@@ -299,11 +302,13 @@ static u8 const sMenuNameDesc_GameMode_Standard[] = _(
     "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
     "Typical Adventure with no custom rules."
 );
+// A single region can offer fewer specialties than there are battles.
+// The trainer query restarts its history when that pool runs out.
 static u8 const sMenuNameDesc_GameMode_Rainbow[] = _(
     "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
-    "Mighty Trainers appear in any order but\n"
-    "will never repeat type specialties.\n"
-    "eg. E4 can be Gym Leaders and vice versa"
+    "Gyms and Elite Four can swap places.\n"
+    "Types can repeat after the available\n"
+    "specialties run out."
 );
 static u8 const sMenuNameDesc_GameMode_Official[] = _(
     "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
@@ -563,7 +568,7 @@ static void GameMode_DrawChoices(u8 menuOffset, u8 selection);
 #ifdef ROGUE_DEBUG
 static u8 DebugToggle_ProcessInput(u8 menuOffset, u8 selection);
 static void DebugToggle_DrawChoices(u8 menuOffset, u8 selection);
-static u8 DebugRange_ProcessInput(u8 menuOffset, u8 selection);
+static u8 UNUSED DebugRange_ProcessInput(u8 menuOffset, u8 selection);
 static void DebugRange_DrawChoices(u8 menuOffset, u8 selection);
 static u8 DebugRange_DifficultySkipProcessInput(u8 menuOffset, u8 selection);
 static u8 DebugRange_ForcedRouteProcessInput(u8 menuOffset, u8 selection);
@@ -1149,6 +1154,18 @@ static void VBlankCB(void)
     TransferPlttBuffer();
 }
 
+#ifdef ROGUE_DEBUG
+static EWRAM_DATA bool8 sOpenDebugTab = FALSE;
+
+// Use the ordinary menu allocation and transition code. Only its initial
+// tab changes. B goes to the configuration root, then back to the debug grid.
+void Debug_OpenRogueSettings(void)
+{
+    sOpenDebugTab = TRUE;
+    Rogue_OpenDifficultyConfigMenu(CB2_ReturnToFieldWithOpenMenu);
+}
+#endif
+
 void Rogue_OpenDifficultyConfigMenu(RogueDifficultyMenuCallback callback)
 {
     gMain.savedCallback = callback;
@@ -1239,6 +1256,13 @@ void CB2_InitDifficultyConfigMenu(void)
         gTasks[taskId].data[TD_MENUSELECTION] = 0;
         gTasks[taskId].data[TD_MENUSELECTION_TOP] = 0;
         gTasks[taskId].data[TD_SUBMENU] = 0;
+#ifdef ROGUE_DEBUG
+        if (sOpenDebugTab)
+        {
+            sOpenDebugTab = FALSE;
+            gTasks[taskId].data[TD_SUBMENU] = SUBMENUITEM_DEBUG;
+        }
+#endif
 
         DrawOptionMenuTexts(gTasks[taskId].data[TD_SUBMENU], 0);
         DrawDescriptionOptionMenuText(gTasks[taskId].data[TD_SUBMENU], gTasks[taskId].data[TD_MENUSELECTION]);
@@ -1266,6 +1290,11 @@ static bool8 IsMenuOptionActive(u8 menuOption)
 {
     switch (menuOption)
     {
+#ifdef ROGUE_DEBUG
+    // The configuration NPC can open this list without using Start.
+    case MENUITEM_MENU_DEBUG_SUBMENU:
+        return DebugMenuEnabled();
+#endif
     case MENUITEM_MENU_TRAINERS_SUBMENU:
     case MENUITEM_MENU_GAME_MODES_SUBMENU:
         return FlagGet(FLAG_ROGUE_MET_POKABBIE);
@@ -1818,7 +1847,7 @@ static void DebugToggle_DrawChoices(u8 menuOffset, u8 selection)
     Toggle_DrawChoices(menuOffset, selection);
 }
 
-static u8 DebugRange_ProcessInput(u8 menuOffset, u8 selection)
+static u8 UNUSED DebugRange_ProcessInput(u8 menuOffset, u8 selection)
 {
     if (JOY_NEW(DPAD_RIGHT | A_BUTTON))
     {

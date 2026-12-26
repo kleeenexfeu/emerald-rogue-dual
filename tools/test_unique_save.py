@@ -4,6 +4,7 @@ BIOS primitives and an in-memory flash chip. Never opens a real save file.
 
 import re, subprocess, struct
 from pathlib import Path
+from rogue_test_report import passed
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -36,6 +37,8 @@ for a, n in [
     (0x5000000, 0x1000),
     (0x6000000, 0x20000),
     (0x7000000, 0x1000),
+    # Debug ROMs write mGBA messages to the extended I/O registers.
+    (0x4FFF000, 0x1000),
     (0x8000000, 0x2000000),
 ]:
     U.mem_map(a, n)
@@ -185,7 +188,7 @@ for name in (b"\xbb\xbc\xff\x00\x00\x00\x00", bytes(range(187, 194))):
     call("SetBoxMonData", preview, name_field, name_out)
     assert mem(mon, 144) == before and mem(profile, 8) == name + b"\xff"
 assert not call("IsTradedMon", mon) and call("IsTradedMon", preview)
-print("Live player name, full trainer IDs, read-only setters and buffer guards: PASS")
+passed("Live player name, full trainer IDs, read-only setters and buffer guards")
 
 
 def get(m, k):
@@ -223,9 +226,8 @@ check(mon, 1)
 p = call("GetIndividualMonPalette", mon, 6, 0, 0)
 ordinary = call("GetMonSpritePalFromSpecies", 6, 0, 0)
 assert lz(p) != lz(ordinary) and lz(p)[:2] == lz(ordinary)[:2]
-print(
-    "dual traits, 3 move IDs, 2 types and 2 +30 boosts, activation and LZ palette: PASS",
-    flush=True,
+passed(
+    "dual traits, 3 move IDs, 2 types and 2 +30 boosts, activation and LZ palette",
 )
 # Forget the three unique moves; permanent IDs must still be offered by the relearner.
 for j in range(3):
@@ -233,11 +235,11 @@ for j in range(3):
 out = addr("gEnemyParty")
 n = call("GetMoveRelearnerMoves", mon, out)
 assert set([57, 85, 33]) <= {r(out + 2 * j, 2) for j in range(n)}
-print("Forgotten custom moves still appear in the move relearner: PASS", flush=True)
+passed("Forgotten custom moves still appear in the move relearner")
 # Normal is type index zero and still must be treated as an explicit override.
 call("RogueGift_CreateWithTraits", 0xC0000000 | 33, (1 << 18), preview, 6, 50, 31)
 assert get(preview, "TYPE1") == 0 and get(preview, "CUSTOM_TYPE1") == 128
-print("Explicit Normal typing correctly preserves the override: PASS", flush=True)
+passed("Explicit Normal typing correctly preserves the override")
 
 # Exercise actual quest callbacks, including a Normal override (type 0).
 trigger = addr("gEnemyParty") + 3 * 72
@@ -261,7 +263,7 @@ assert call("QuestCondition_PartyContainsOnlyUniqueTypes", 0, trigger)
 U.mem_write(preview, saved)
 assert not call("QuestCondition_PartyContainsOnlyUniqueTypes", 0, trigger)
 w("gPlayerPartyCount", 1, 1)
-print("Effective typing for Type Master and non-overlapping party quests: PASS")
+passed("Effective typing for Type Master and non-overlapping party quests")
 
 call("RogueSafari_PushBoxMon", mon)
 # Find record by its species; preview of Charizard devolves to Charmander.
@@ -271,8 +273,8 @@ idx = next(
 call("RogueSafari_CreatePreview", preview, idx)
 check(preview, 1)
 assert get(preview, "SPECIES") == 4
-print(
-    "Safari roundtrip (including devolving and active custom innate): PASS", flush=True
+passed(
+    "Safari roundtrip (including devolving and active custom innate)"
 )
 # Generate >100 uniques and check all flags and max-two-bonus invariant.
 w("gRngValue", 0x12345678)
@@ -297,9 +299,8 @@ assert types == {0, 1, 2, 3} and stats == {0, 1, 2} and (True, True) in abilityk
     stats,
     abilityk,
 )
-print(
-    "150 randomized uniques: all four type combinations, 0-2 stat boosts, simultaneous custom ability and innate: PASS",
-    flush=True,
+passed(
+    "150 randomized uniques: all four type combinations, 0-2 stat boosts, simultaneous custom ability and innate",
 )
 entry = call("RogueGift_GetDynamicUniqueMon", 0)
 U.mem_write(entry, struct.pack("<III", id, traits, 6 | (123 << 11)))
@@ -344,7 +345,7 @@ assert call("GetBoxWallpaper", 0) == 0
 for wallpaper in range(16):
     call("SetBoxWallpaper", 0, wallpaper)
     assert call("GetBoxWallpaper", 0) == wallpaper
-print("v9 header, rejection of both v8 layouts and all 16 ordinary wallpapers: PASS")
+passed("v9 header, rejection of both v8 layouts and all 16 ordinary wallpapers")
 w(header + 14, 27156, 2)
 assert not call("SaveBlockRogue_FormatForReading")
 U.mem_write(header, image[:20])
@@ -359,7 +360,7 @@ assert r(entry + 8) == 6 | (122 << 11)
 
 call("RogueSafari_CreatePreview", preview, idx)
 check(preview, 1)
-print("hub return, run data, Unique record and Safari roundtrip: PASS", flush=True)
+passed("hub return, run data, Unique record and Safari roundtrip")
 
 # Four independent marks share a byte with ribbons. Test both accessor paths.
 assert syms["gPlayerParty"][1] == 6 * 72
@@ -402,7 +403,7 @@ U.mem_write(mon, saved_mon)
 w(scratch, 10, 1)
 call("SetMonData", mon, mark, scratch)
 check(mon, 1)
-print("All 16 marking combinations, party, PC and adjacent ribbons: PASS")
+passed("All 16 marking combinations, party, PC and adjacent ribbons")
 
 # Fill every visible box; reject the next mon without touching the Rogue save region.
 pc = addr("gSaveBlockPc")
@@ -414,9 +415,8 @@ for i in range(box_count):
 assert call("IsPokemonStorageFull")
 assert call("CopyMonToPC", mon) == 2
 assert mem(header, image_size) == data
-print(
-    f"Full PC capacity ({box_count * 30} mons), overflow rejection and independent Rogue data: PASS",
-    flush=True,
+passed(
+    f"Full PC capacity ({box_count * 30} mons), overflow rejection and independent Rogue data",
 )
 
 # Mock only physical I/O. Checksums, layout, slot selection, all 15 writes,
@@ -531,7 +531,7 @@ assert call("LoadGameSave", 0) == 0
 for i, data in enumerate(original):
     flash[i][:] = data
 load(1, 2)
-print("Rejected old v8 signatures and restored the saved catch option: PASS")
+passed("Rejected old v8 signatures and restored the saved catch option")
 for offset, mask in [(12, 1), (4084, 255), (4086, 1), (4088, 1), (4092, 2)]:
     flash[0][offset] ^= mask
     load(255, 1)
@@ -548,8 +548,8 @@ struct.pack_into("<H", bad, 4086, (total + (total >> 16)) & 65535)
 load(255, 1)
 flash[31][0] ^= 1
 load(2, 0)
-print(
-    "Two flash slots, mixed counters, damaged data, ID, signature, checksum, duplicate, incompatible header and both slots corrupt: PASS"
+passed(
+    "Two flash slots, mixed counters, damaged data, ID, signature, checksum, duplicate, incompatible header and both slots corrupt"
 )
 
 
@@ -575,7 +575,7 @@ for i in order[:-1]:
     load(255, 2)
 flash[order[-1]][:] = third[order[-1]]
 load(1, 3)
-print("All 14 interrupted write positions and missing slot extension: PASS")
+passed("All 14 interrupted write positions and missing slot extension")
 
 # With an odd number of positions each slot visits every rotation over 30 saves.
 hof = bytes((n * 17 + 7) % 256 for n in range(2 * 4084))
@@ -603,7 +603,7 @@ assert all(len(rot) == 15 for rot in rotations)
 U.mem_write(addr("gDecompressionBuffer"), bytes(len(hof)))
 assert call("LoadGameSave", 3) == 1
 assert mem("gDecompressionBuffer", len(hof)) == hof
-print("Both extension sectors carried every logical ID. Hall of Fame intact: PASS")
+passed("Both extension sectors carried every logical ID. Hall of Fame intact")
 
 # The incremental writer commits one signature byte last. Arrange for that
 # final byte to land in physical sector 31, then check both sides of commit.
@@ -629,7 +629,41 @@ load(255, 2)
 flash[31][:] = committed
 load(1, 3)
 assert r("gRogueRun", 2) == 0x1234
-print("Incremental snapshot isolation and final signature on sector 31: PASS")
+passed("Incremental snapshot isolation and final signature on sector 31")
+
+# The first Debug roster inserted two trainers before all ordinary trainers.
+# Exercise actual flash round trips in both builds. A run can have been saved
+# by a different build than the one which generated its trainer schedule.
+run_base, path_base = addr("gRogueRun"), addr("gRogueAdvPath")
+for room, encounter in ((15, 7), (4, 7), (3, 643)):  # boss, miniboss, legendary
+    for shift in (0, 2):
+        restore_original()
+        call("FlagSet", 0x20)
+        call("Rogue_SetCurrentDifficulty", 5)
+        # ARM layout of the persisted schedule, spectators, rival and team boss.
+        trainers = {844 + 5 * 2: 7, 1014: 172, 1048: 175, 1110: 14, 1112: 201}
+        for offset, trainer in trainers.items():
+            w(run_base + offset, trainer + shift, 2)
+        w(run_base + 1016, 0, 2)
+        w(path_base + 556, room, 1)
+        value = encounter + (shift if room != 3 else 0)
+        w(path_base + 4, value, 2)
+        call("VarSet", 0x40CE, value)
+        call("VarSet", 0x4010, 326)  # Misty's graphics ID never moved.
+        for trainer in (173, 175, 177):
+            call("FlagClear", 0x500 + trainer)
+        call("FlagSet", 0x500 + 175 + shift)
+        for counter in (3, 4):  # second load must not migrate again
+            w("gRngRogueValue", counter * 100)
+            assert call("TrySavingData", 0) == 1
+            load(1, counter)
+            for offset, expected in trainers.items():
+                assert r(run_base + offset, 2) == expected, (room, shift, counter, offset)
+            assert r(run_base + 1016, 2) == 0
+            assert r(path_base + 4, 2) == call("VarGet", 0x40CE) == encounter
+            assert call("VarGet", 0x4010) == 326
+            assert [call("FlagGet", 0x500 + i) for i in (173, 175, 177)] == [0, 1, 0]
+passed("Stable and legacy Debug trainer IDs, room data and flags across two loads")
 
 # Exercise the real quicksave menu and first-input callbacks. Skip window
 # rendering and observe which script would run. Drive the normal/forced
@@ -666,7 +700,7 @@ for counter, valid in ((3, 1), (4, 0)):
         # The script forces a save after consuming the one-use flag.
         w("gRngRogueValue", 400)
         assert call("TrySavingData", 0) == 1
-print("Quicksave menu, restore at badge 4, forced save and second load rejected: PASS")
+passed("Quicksave menu, restore at badge 4, forced save and second load rejected")
 
 # An overwrite may erase the two Hall of Fame sectors. It must leave the
 # opposite slot's extension untouched even though it follows them physically.
@@ -686,7 +720,7 @@ for seed in (111, 222):
 w("gRngRogueValue", 0)
 assert call("LoadGameSave", 0) == 1
 assert r("gSaveCounter") == 0 and r("gRngRogueValue") == 222
-print("Overwrite preserves the other extension. Save counter rollover: PASS")
+passed("Overwrite preserves the other extension. Save counter rollover")
 
 # Execute Rogue's scatter script up to waitse, before the message window opens.
 U.hook_add(UC_HOOK_CODE, menu_hook, begin=addr("PlaySE"), end=addr("PlaySE"))
@@ -720,7 +754,7 @@ for flag, berries, reward in (("FlagSet", 20, 10), ("FlagClear", 70, 30)):
     call("PrintBlendingResults")
     assert not call("GetItemCountInBag", durin)
     assert call("GetItemCountInBag", grass) == before + reward
-print("Novice and Master blenders converted Durin Berries into bag items: PASS")
+passed("Novice and Master blenders converted Durin Berries into bag items")
 
 ctx = 0x3006100
 
@@ -758,7 +792,7 @@ w(room_type, 7, 1)
 assert not call("Rogue_CanScatterPokeblock", shiny)
 scatter(fire)
 assert call("Rogue_TryAddHoneyTreePokeblock", fire) == 2
-print("Rogue route reroll, shiny scatter, Honey Tree and bag consumption: PASS")
+passed("Rogue route reroll, shiny scatter, Honey Tree and bag consumption")
 
 
 # Execute the actual capture script commands and the shared run-exit routine.
@@ -780,10 +814,16 @@ def check_catch_route(route, active, outcome, badges):
     call("RogueGift_CreateWithTraits", id, traits, wild, 6, 50, 31)
     if active:
         assert call("UnlockMonInnate", wild, 270)
+    # Deliberately differ from the permanent tutor moves and stat mask.
+    # Equipped moves are temporary. Exact custom stat overrides persist.
+    for slot, move in enumerate((53, 89, 851, 848)):
+        call("SetMonMoveSlot", wild, move, slot)
     # Distinct values expose swapped fields and unintended rerolls.
     for field, value in [("NATURE", 17), ("MARKINGS", 11), ("TERA_TYPE", 7),
                          ("GIGANTAMAX_FACTOR", 1), ("IS_SHINY", 1), ("HP_IV", 19),
-                         ("SPDEF_IV", 27), ("POKEBALL", 3), ("MET_LEVEL", 10)]:
+                         ("SPDEF_IV", 27), ("POKEBALL", 3), ("MET_LEVEL", 10),
+                         ("CUSTOM_SPATK", 6), ("HP_EV", 171), ("SPEED_EV", 127),
+                         ("PP_BONUSES", 228), ("FRIENDSHIP", 233)]:
         w(0x3006100, value)
         call("SetMonData", wild, md["MON_DATA_" + field], 0x3006100)
     U.mem_write(0x3006100, bytes(range(187, 197)) + b"\xff")
@@ -793,8 +833,20 @@ def check_catch_route(route, active, outcome, badges):
         call("GetMonData", p, md["MON_DATA_NICKNAME"], 0x3006100)
         return (mem(0x3006100, 10), mem(p + 20, 4), *[get(p, key) for key in
             ("PERSONALITY", "IVS", "NATURE", "MARKINGS", "TERA_TYPE",
-             "GIGANTAMAX_FACTOR", "GENDER_FLAG", "IS_SHINY", "ABILITY_NUM", "POKEBALL")])
+             "GIGANTAMAX_FACTOR", "GENDER_FLAG", "IS_SHINY", "ABILITY_NUM", "POKEBALL",
+             "CUSTOM_SPATK",
+             "HP_EV", "SPEED_EV", "FRIENDSHIP", "MET_LEVEL")])
+    def moves(p):
+        return tuple(get(p, key) for key in ("MOVE1", "MOVE2", "MOVE3", "MOVE4", "PP_BONUSES"))
+
+    def check_restored(p):
+        assert identity(p) == before, (route, before, identity(p))
+        equipped = moves(p)
+        assert equipped[:3] == (57, 85, 33) and equipped[4] == 0, (route, equipped)
+        assert equipped[3] not in run_moves[:4] + equipped[:3], (route, equipped)
+
     before = identity(wild)
+    run_moves = moves(wild)
     w("gBattlersCount", 2, 1)
     U.mem_write(addr("gBattlerPositions"), bytes(range(4)))
     U.mem_write(addr("gBattlerPartyIndexes"), bytes(8))
@@ -805,13 +857,14 @@ def check_catch_route(route, active, outcome, badges):
         w("gBattlescriptCurrInstr", 0x3006150)
         call("Cmd_rogue_caughtmon")
     dispatch(False)
-    assert identity(wild) == before
+    assert identity(wild) == before and moves(wild) == run_moves
     if route == "discard":
         dispatch(True)
         assert not r("gPlayerPartyCount", 1)
     else:
         call("Cmd_givecaughtmon")
         assert r("gPlayerPartyCount", 1) == 1 and identity(mon) == before, (route, r("gPlayerPartyCount",1), before, identity(mon))
+        assert moves(mon) == run_moves
         if route in ("release", "replace"):
             # Fill the empty slot the way the catch script does after a replacement.
             call("RemoveMonAtSlot", 0, 1, int(route == "release"))
@@ -837,7 +890,10 @@ def check_catch_route(route, active, outcome, badges):
     # Serialize, erase the RAM image, reload, then compare preview and real encounter.
     call("SaveBlockRogue_FormatForWriting")
     raw = mem("gSaveBlockRogue", syms["gSaveBlockRogue"][1])
+    world = mem("gSaveBlockWorld", syms["gSaveBlockWorld"][1])
     call("SaveBlockRogue_ClearData")
+    call("ClearSaveBlockWorld")
+    U.mem_write(addr("gSaveBlockWorld"), world)
     U.mem_write(addr("gSaveBlockRogue"), raw)
     assert call("SaveBlockRogue_FormatForReading")
     entries = [i for i in range(85) if r(rb + 528 + i * 32, 2) & 2047]
@@ -849,12 +905,12 @@ def check_catch_route(route, active, outcome, badges):
     assert r(rb + 528 + idx * 32 + 18, 1) == (42 if route in ("discard", "release", "replace") else 58)
     call("RogueSafari_CreatePreview", preview, idx)
     assert get(preview, "SPECIES") == 4
-    assert identity(preview) == before, (route, before, identity(preview))
+    check_restored(preview)
     call("FlagSet", 0x21)
     call("RogueSafari_EnqueueBattleMonByIndex", idx)
     call("CreateMon", wild, 4, 5, 31, 0, 0, 0, 0)
     call("Rogue_ModifyWildMon", wild)
-    assert identity(wild) == before, (route, before, identity(wild))
+    check_restored(wild)
     w("gBattleOutcome", 4, 1)  # fleeing must leave the record available
     call("Rogue_Safari_EndWildBattle")
     assert r(rb + 528 + idx * 32, 2) & 2047
@@ -863,8 +919,8 @@ def check_catch_route(route, active, outcome, badges):
     w("gBattleOutcome", 7, 1)
     call("Rogue_Safari_EndWildBattle")
     assert not (r(rb + 528 + idx * 32, 2) & 2047)
-    assert identity(mon) == before
-    print("Capture through Safari recapture:", route, "active", active, "PASS", flush=True)
+    check_restored(mon)
+    passed("Capture through Safari recapture:", route, "active", active)
 
 
 for path, result, badges in [("discard", 9, 0), ("release", 9, 3), ("replace", 9, 3),
@@ -892,7 +948,7 @@ for slot, gift in enumerate(ids):
     call("RogueSafari_CreatePreview", preview, slot)
     assert get(preview, "OT_ID") == gift
     assert get(preview, "CUSTOM_ABILITY") == 311 and get(preview, "INNATE_ID") == 270
-print("60 custom catches, two removals and Safari compaction: PASS")
+passed("60 custom catches, two removals and Safari compaction")
 
 # Compare the release ROM's award to Rogue's own linear scale. At the boss
 # cap, Overlevel grants 34% of one 300-point step, irrespective of vanilla EXP.
@@ -921,7 +977,7 @@ for badges in (0, 4, 8):
     w(gain, 1234)
     call("Rogue_ModifyExpGained", wild_slot, gain)
     assert r(gain) == 0
-print("Rogue EXP scale, catch-up, boss cap, Overlevel and hub at badges 0, 4 and 8: PASS")
+passed("Rogue EXP scale, catch-up, boss cap, Overlevel and hub at badges 0, 4 and 8")
 
 # Drive the summary input handler, preview copy and B callback. Skip drawing,
 # sound and sprite cleanup. The Safari list is deliberately sparse and every
@@ -998,4 +1054,65 @@ browse(regular, 55, 4, [-1] * 56, 0)
 browse(regular, 30, 2, [1, -1, 1], 2)
 browse(legend, 0, 0, [-1, 1, 1, 1, 1], 0)
 browse(legend, 3, 0, [-1, -1, -1, -1], 0)
-print("Safari Up, Down and B across both lists, holes, duplicates, rows, boundaries and unchanged party/RNG: PASS")
+passed("Safari Up, Down and B across both lists, holes, duplicates, rows, boundaries and unchanged party/RNG")
+
+# Exercise the compiled run generator with no imported save or menu input.
+# A missing Official slot (formerly Sinnoh Elite 2) used to spin in the
+# selection loop. The ARM instruction limit also catches that failure.
+def trainer_roles(index):
+    assert 1 <= index <= 287, index  # neither TRAINER_NONE nor a debug dummy
+    return struct.unpack("<II", mem(addr("gRogueTrainers") + index * 56 + 8, 8))
+
+
+def check_fresh_trainers():
+    run = addr("gRogueRun")
+    for mode in range(5):  # standard, rainbow, official, gauntlet, rainbow gauntlet
+        call("Rogue_SetConfigRange", 5, mode)
+        for region in range(9, 20):  # Rogue alone, each region, all together
+            for i in range(9, 19):
+                call("Rogue_SetConfigToggle", i, int(i == region or region == 19))
+            # Known rematches at Galar gym 8 / Elite 1 and on pool
+            # exhaustion in Kanto Rainbow. Reuse those seeds on both builds.
+            seed = {(0, 17): 2, (2, 17): 4, (1, 10): 7, (0, 16): 16}.get(
+                (mode, region), 0x1234 + region)
+            w("gRngRogueValue", seed)
+            w("gRngValue", seed)
+            call("Rogue_ChooseRivalTrainerForNewAdventure")
+            call("Rogue_ChooseBossTrainersForNewAdventure")
+            bosses = struct.unpack("<14H", mem(run + 844, 28))
+            assert bosses[-1] == r(run + 1110, 2)
+            assert all(a != b for a, b in zip(bosses, bosses[1:])), (mode, region, bosses)
+            for position, trainer in enumerate(bosses):
+                classes, flags = trainer_roles(trainer)
+                assert flags & (2 if position == 13 else 1), (mode, region, position, trainer)
+                if 10 <= region <= 18:
+                    assert flags & (1 << (region - 4)), (mode, region, position, trainer)
+                if position < 13 and mode in (0, 2, 3):
+                    category = 0xff if position < 8 else 0xf00 if position < 12 else 0x1000
+                    assert classes & category, (mode, region, position, trainer)
+                    if mode == 2:
+                        assert classes & (1 << position), (region, position, trainer)
+            if region == 10 and mode in (0, 2, 3):
+                assert set(bosses[:8]) == set(range(6, 14))
+                assert set(bosses[8:12]) == {2, 3, 4, 5}  # Lance belongs here
+    # Kanto and Johto both use Rocket. The other three teams have separate flags.
+    call("Rogue_SetConfigRange", 5, 0)
+    for team in range(5):
+        w(run + 1114, team, 2)
+        group = 1 << max(0, team - 1)
+        call("Rogue_ChooseTeamBossTrainerForNewAdventure")
+        classes, flags = trainer_roles(r(run + 1112, 2))
+        assert flags & 16 and classes & group
+        for kind, role in (("Spectator", 4), ("Route", 4), ("TeamHideout", 8)):
+            call("Rogue_Choose" + kind + "Trainers", 0x03007000, 19)
+            for trainer in struct.unpack("<19H", mem(0x03007000, 38)):
+                classes, flags = trainer_roles(trainer)
+                assert flags & role
+                allowed = {"Spectator": (0,), "Route": (0, group), "TeamHideout": (group,)}
+                assert classes & 15 in allowed[kind], (kind, team, trainer)
+
+
+call("SaveBlockRogue_ClearData")
+call("FlagClear", 0x20)
+check_fresh_trainers()
+passed("55 fresh schedules across five modes, plus spectators, routes and hideouts")

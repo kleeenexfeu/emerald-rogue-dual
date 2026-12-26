@@ -3,6 +3,9 @@
 #include "constants/layouts.h"
 
 #include "berry.h"
+#include "event_data.h"
+#include "constants/flags.h"
+#include "constants/vars.h"
 #include "load_save.h"
 #include "item.h"
 #include "money.h"
@@ -18,6 +21,7 @@
 #include "rogue_multiplayer.h"
 #include "rogue_ridemon.h"
 #include "rogue_save.h"
+#include "rogue_baked.h"
 
 // This is an in-place, versioned image. sizeof includes compiler padding,
 // every nested array and the complete hub map (including statueLevel).
@@ -144,10 +148,84 @@ u16 SaveBlockRogue_GetVersionId()
     return SaveBlockRogue_GetVersionIdFor(gSaveBlockRogue.header.version);
 }
 
+// The first Debug builds inserted two test trainers before every real
+// trainer. A run can cross builds, so hasDebug only describes the last
+// writer. The evil team leader is selected once, even in gauntlet mode.
+// Its four possible IDs never overlap their legacy counterparts. Confirm
+// the rival independently before converting anything in a live adventure.
+#define OLD_DEBUG_TRAINER_SHIFT 2
+static bool8 TrainerHasRole(u16 id, u32 role)
+{
+    return id < gRogueTrainerCount && (gRogueTrainers[id].trainerFlags & role) != 0;
+}
+
+static u16 FromOldDebugTrainer(u16 id)
+{
+    // Zero means no trainer. Preserve sentinels and unrecognised values.
+    if (id > OLD_DEBUG_TRAINER_SHIFT && id - OLD_DEBUG_TRAINER_SHIFT < gRogueTrainerCount)
+        return id - OLD_DEBUG_TRAINER_SHIFT;
+    return id;
+}
+
+static void RestoreStableTrainerIds(void)
+{
+    u16 i;
+    u16 leader = gRogueRun.teamBossTrainerNum;
+    u16 rival = gRogueRun.rivalTrainerNum;
+    u16 last = gRogueTrainerCount - 1;
+
+    // A valid leader wins immediately, even if the last writer was Debug.
+    // This guard also makes loading a converted save a second time safe.
+    if (!Rogue_IsRunActive() || TrainerHasRole(leader, TRAINER_FLAG_CLASS_TEAM_BOSS)
+        || !TrainerHasRole(FromOldDebugTrainer(leader), TRAINER_FLAG_CLASS_TEAM_BOSS)
+        || !TrainerHasRole(FromOldDebugTrainer(rival), TRAINER_FLAG_CLASS_RIVAL))
+        return;
+
+    // The schedule and spawned NPCs store separate copies. Translate
+    // both or the opponent and the spectators can disagree after a reload.
+    gRogueRun.teamBossTrainerNum = FromOldDebugTrainer(leader);
+    gRogueRun.rivalTrainerNum = FromOldDebugTrainer(rival);
+    for (i = 0; i < ARRAY_COUNT(gRogueRun.bossTrainerNums); ++i)
+        gRogueRun.bossTrainerNums[i] = FromOldDebugTrainer(gRogueRun.bossTrainerNums[i]);
+    for (i = 0; i < ARRAY_COUNT(gRogueRun.dynamicTrainerNums); ++i)
+        gRogueRun.dynamicTrainerNums[i] = FromOldDebugTrainer(gRogueRun.dynamicTrainerNums[i]);
+
+    // Other rooms use the same union and script variable for species,
+    // items or other data. Never adjust those as though they were IDs.
+    if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_MINIBOSS)
+    {
+        u16 id = VarGet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA);
+        if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS)
+            gRogueAdvPath.currentRoomParams.perType.boss.trainerNum = FromOldDebugTrainer(gRogueAdvPath.currentRoomParams.perType.boss.trainerNum);
+        else
+            gRogueAdvPath.currentRoomParams.perType.miniboss.trainerNum = FromOldDebugTrainer(gRogueAdvPath.currentRoomParams.perType.miniboss.trainerNum);
+        VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA, FromOldDebugTrainer(id));
+    }
+
+    // Move defeated-trainer flags down in ascending order, before a lower
+    // destination can overwrite a source. The rest of the flag bank is
+    // unrelated to this table. No flash writes occur during migration.
+#ifdef ROGUE_DEBUG
+    last -= OLD_DEBUG_TRAINER_SHIFT; // the two debug entries now come last
+#endif
+    for (i = 1; i <= last; ++i)
+    {
+        if (FlagGet(TRAINER_FLAGS_START + i + OLD_DEBUG_TRAINER_SHIFT))
+            FlagSet(TRAINER_FLAGS_START + i);
+        else
+            FlagClear(TRAINER_FLAGS_START + i);
+    }
+    for (; i <= last + OLD_DEBUG_TRAINER_SHIFT; ++i)
+        FlagClear(TRAINER_FLAGS_START + i);
+}
+
 void SaveBlockRogue_OnSaveLoaded()
 {
     RAND_TYPE startSeed = gRngRogueValue;
 
+    // Regenerating the path below reads the saved boss list, so convert
+    // before the first lookup. Saving is still controlled by the usual game flow.
+    RestoreStableTrainerIds();
     Rogue_NotifySaveLoaded();
 
     if(Rogue_IsRunActive() && Rogue_GetCurrentDifficulty() < ROGUE_MAX_BOSS_COUNT)
@@ -219,114 +297,195 @@ void SaveBlockRogue_SaveHubStates()
     }
 }
 
-// Transfer a real, saved unlock without copying the run's moves or other data.
-// Kleen | If the Pokemon evolved during the run, the hub still has its original species.
-// Carry the unlock back but rebuild that species' trait. For unchanged species keep the
-// exact unlocked ID.
-static void PreserveRunMonInnate(struct Pokemon *original, struct Pokemon *current)
+// A hub partner can move between party and daycare repeatedly. Look in
+// both collections on each side of the snapshot and match each identity
+// once. Slot order and species can change during an adventure.
+#define TRAINING_SLOT_COUNT (PARTY_SIZE + DAYCARE_SLOT_COUNT)
+static struct BoxPokemon *TrainingBox(u8 index, bool8 hub)
 {
-    // All-innates mode grants an effective innate without setting this flag.
-    if(!GetMonData(current, MON_DATA_INNATE_ACTIVE, NULL)
-        || GetMonData(original, MON_DATA_INNATE_ACTIVE, NULL))
-        return;
+    struct HubReturnSave *snapshot = &gSaveBlockRogue.hubReturn;
+    if (index < PARTY_SIZE)
+        return hub ? &snapshot->playerParty[index].box : &gPlayerParty[index].box;
 
-    if(GetMonData(current, MON_DATA_SPECIES, NULL) == GetMonData(original, MON_DATA_SPECIES, NULL))
-    {
-        // For the same species, preserve the exact saved ID (including custom innates).
-        original->box.traits.innate = current->box.traits.innate;
-        original->box.innateActive = TRUE;
-    }
-    else
-    {
-        // The hub restores the original species. Reconstruct its own innate,
-        // not the innate of a temporary evolution or form.
-        RestoreBoxMonInnate(&original->box);
-    }
+    index -= PARTY_SIZE;
+    return hub ? &snapshot->daycarePokemon[index].box : Rogue_GetDaycareBoxMon(index);
 }
 
-// Commit the unlock when the player uses an Innate Patch in an adventure.
-// A later faint, release, or trade cannot erase it from the hub snapshot.
-// Match by personality and original trainer to follow party reordering.
+static bool8 SamePartner(const struct BoxPokemon *a, const struct BoxPokemon *b)
+{
+    return a->species && b->species && a->personality == b->personality && a->otId == b->otId;
+}
+
+static void PreserveRunMonInnate(struct BoxPokemon *original, const struct BoxPokemon *current)
+{
+    // All-innates mode does not set the permanent activation bit.
+    if (!current->innateActive || original->innateActive)
+        return;
+    if (current->species == original->species)
+    {
+        original->traits.innate = current->traits.innate;
+        original->innateActive = TRUE;
+    }
+    else
+        RestoreBoxMonInnate(original);
+}
+
 void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *current)
 {
-    struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
-    u8 i;
-
-    if(!Rogue_IsRunActive() || !GetMonData(current, MON_DATA_INNATE_ACTIVE, NULL)
-        || GetMonData(current, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+    // Commit at Patch use because the withdrawn mon might subsequently
+    // faint, be released or be traded before the end-of-run pass.
+    if (!Rogue_IsRunActive() || !current->box.innateActive)
         return;
-
-    for(i = 0; i < PARTY_SIZE; ++i)
+    for (u8 i = 0; i < TRAINING_SLOT_COUNT; i++)
     {
-        struct Pokemon *original = &hub->playerParty[i];
-
-        if(GetMonData(original, MON_DATA_SPECIES, NULL) != SPECIES_NONE
-            && GetMonData(original, MON_DATA_PERSONALITY, NULL) == GetMonData(current, MON_DATA_PERSONALITY, NULL)
-            && GetMonData(original, MON_DATA_OT_ID, NULL) == GetMonData(current, MON_DATA_OT_ID, NULL))
+        struct BoxPokemon *original = TrainingBox(i, TRUE);
+        if (SamePartner(original, &current->box))
         {
-            PreserveRunMonInnate(original, current);
-            break;
+            PreserveRunMonInnate(original, &current->box);
+            return;
         }
     }
 }
 
-// Preserve permanent training gains for original party members before restoring the hub.
-// Match identity rather than party slot or species, since the party can be reordered
-// and Pokemon can evolve during an adventure. Nature is stored separately from personality.
-// Kleen | Party order can change during an adventure. Match each returning mon once, keep
-// improvements to individual IVs and the chosen nature, then recalculate stats on the
-// original hub Pokemon.
-static void PreserveRunPartyTraining(void)
+// Copy permanent individual changes, never an entire run record. Normal
+// level gains, equipment, in-battle state and temporary evolutions belong
+// to the adventure. The hub still owns the original level and inventory.
+static void KeepPartnerData(u8 index, struct BoxPokemon *current)
 {
-    struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
-    static const u8 ivFields[] = {
-        MON_DATA_HP_IV, MON_DATA_ATK_IV, MON_DATA_DEF_IV,
-        MON_DATA_SPEED_IV, MON_DATA_SPATK_IV, MON_DATA_SPDEF_IV,
-    };
-    u8 i, j, k;
-    bool8 matched[PARTY_SIZE] = {FALSE};
-
-    for(i = 0; i < PARTY_SIZE; ++i)
+    struct BoxPokemon *original = TrainingBox(index, TRUE);
+    for (u8 k = 0; k < NUM_STATS; k++)
     {
-        struct Pokemon *original = &hub->playerParty[i];
-        if(GetMonData(original, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+        u8 iv = GetBoxMonData(current, MON_DATA_HP_IV + k, NULL);
+        if (iv > GetBoxMonData(original, MON_DATA_HP_IV + k, NULL))
+            SetBoxMonData(original, MON_DATA_HP_IV + k, &iv);
+    }
+    original->nature = current->nature;
+    original->customHp = current->customHp;
+    original->customAtk = current->customAtk;
+    original->customDef = current->customDef;
+    original->customSpeed = current->customSpeed;
+    original->customSpAtk = current->customSpAtk;
+    original->customSpDef = current->customSpDef;
+    original->customType1 = current->customType1;
+    original->customType2 = current->customType2;
+
+    // A species default follows the restored hub species. A custom
+    // innate, including a locked one, belongs to the individual.
+    u16 savedInnate = original->traits.innate;
+    bool8 hadCustom = original->traits.customInnate;
+    original->traits = current->traits;
+    if (!current->traits.customInnate && original->species != current->species)
+    {
+        original->traits.innate = savedInnate;
+        if (hadCustom && original->innateActive)
+            RestoreBoxMonInnate(original);
+        else if (!original->innateActive)
+            original->traits.innate = 0;
+    }
+    PreserveRunMonInnate(original, current);
+    if (index < PARTY_SIZE)
+        CalculateMonStats(&gSaveBlockRogue.hubReturn.playerParty[index]);
+}
+
+// Imported partners are excluded from Safari. Preserve their training
+// before release or fainting removes the last live copy from both lists.
+void SaveBlockRogue_RecordRunDeparture(struct Pokemon *mon)
+{
+    if (!Rogue_IsRunActive() || mon->box.isEgg || !mon->rogueExtraData.isSafariIllegal)
+        return;
+    for (u8 i = 0; i < TRAINING_SLOT_COUNT; ++i)
+        if (SamePartner(TrainingBox(i, TRUE), &mon->box))
+        {
+            KeepPartnerData(i, &mon->box);
+            return;
+        }
+}
+
+// An explicit editor change is different from automatic level-ups, EV
+// training, evolution or learning a move normally. Commit only edits at
+// Apply, while the before/after pair still exists. Do not copy items into
+// the hub bag or make a battle-only form permanent.
+void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pokemon *after)
+{
+    const struct BoxPokemon *old = &before->box, *now = &after->box;
+    if (!Rogue_IsRunActive() || old->isEgg || !SamePartner(old, now))
+        return;
+    for (u8 i = 0; i < TRAINING_SLOT_COUNT; ++i)
+    {
+        struct BoxPokemon *home = TrainingBox(i, TRUE);
+        if (!SamePartner(home, old))
             continue;
 
-        for(j = 0; j < PARTY_SIZE; ++j)
+        if (old->species != now->species)
         {
-            struct Pokemon *current = &gPlayerParty[j];
-            bool8 changed = FALSE;
-            u8 nature;
+            home->species = now->species;
+            memcpy(home->nickname, now->nickname, sizeof(home->nickname));
+        }
+        if (before->level != after->level)
+            home->experience = Rogue_ModifyExperienceTables(gSpeciesInfo[home->species].growthRate, after->level);
+        if (old->species != now->species || old->innateActive != now->innateActive ||
+            old->traits.customInnate != now->traits.customInnate || old->traits.innate != now->traits.innate)
+        {
+            home->innateActive = now->innateActive;
+            home->traits.innate = now->traits.innate;
+            home->traits.customInnate = now->traits.customInnate;
+            if (home->innateActive && !home->traits.customInnate && home->species != now->species)
+                RestoreBoxMonInnate(home);
+        }
+        // EVs have a shared 510-point cap. Treat an edited spread as one
+        // change instead of mixing it with a different six-stat hub spread.
+        if (old->hpEV != now->hpEV || old->attackEV != now->attackEV ||
+            old->defenseEV != now->defenseEV || old->speedEV != now->speedEV ||
+            old->spAttackEV != now->spAttackEV || old->spDefenseEV != now->spDefenseEV)
+        {
+            home->hpEV = now->hpEV;
+            home->attackEV = now->attackEV;
+            home->defenseEV = now->defenseEV;
+            home->speedEV = now->speedEV;
+            home->spAttackEV = now->spAttackEV;
+            home->spDefenseEV = now->spDefenseEV;
+        }
+        // Never edit the hub move slots, PP or PP Ups from a run. Even a
+        // Unique may deliberately have left its permanent moves unequipped.
+#define KEEP_EDIT(field) if (old->field != now->field) home->field = now->field
+        KEEP_EDIT(hpIV);
+        KEEP_EDIT(attackIV);
+        KEEP_EDIT(defenseIV);
+        KEEP_EDIT(speedIV);
+        KEEP_EDIT(spAttackIV);
+        KEEP_EDIT(spDefenseIV);
+        KEEP_EDIT(isShiny);
+        KEEP_EDIT(genderFlag);
+        KEEP_EDIT(abilityNum);
+        KEEP_EDIT(friendship);
+        KEEP_EDIT(pokeball);
+        KEEP_EDIT(teraType);
+        KEEP_EDIT(gigantamaxFactor);
+        KEEP_EDIT(metLevel);
+        KEEP_EDIT(markings);
+#undef KEEP_EDIT
+        // Use the same custom data path even when the edited Pokémon is
+        // released or traded away immediately afterwards.
+        KeepPartnerData(i, (struct BoxPokemon *)now);
+        return;
+    }
+}
 
-            if(matched[j] || GetMonData(current, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+static void PreserveRunPartyTraining(void)
+{
+    bool8 matched[TRAINING_SLOT_COUNT] = {FALSE};
+    for (u8 i = 0; i < TRAINING_SLOT_COUNT; i++)
+    {
+        struct BoxPokemon *original = TrainingBox(i, TRUE);
+        if (!original->species || original->isEgg)
+            continue;
+        for (u8 j = 0; j < TRAINING_SLOT_COUNT; j++)
+        {
+            struct BoxPokemon *current = TrainingBox(j, FALSE);
+            if (matched[j] || !SamePartner(original, current))
                 continue;
-            if(GetMonData(original, MON_DATA_PERSONALITY, NULL) != GetMonData(current, MON_DATA_PERSONALITY, NULL)
-                || GetMonData(original, MON_DATA_OT_ID, NULL) != GetMonData(current, MON_DATA_OT_ID, NULL))
-                continue;
-
             matched[j] = TRUE;
-            for(k = 0; k < ARRAY_COUNT(ivFields); ++k)
-            {
-                u8 iv = GetMonData(current, ivFields[k], NULL);
-                if(iv > GetMonData(original, ivFields[k], NULL))
-                {
-                    SetMonData(original, ivFields[k], &iv);
-                    changed = TRUE;
-                }
-            }
-
-            nature = GetNature(current);
-            if(nature != GetNature(original))
-            {
-                SetMonData(original, MON_DATA_NATURE, &nature);
-                changed = TRUE;
-            }
-
-            PreserveRunMonInnate(original, current);
-
-            // Recalculate using the original hub species, level and EVs.
-            if(changed)
-                CalculateMonStats(original);
+            KeepPartnerData(i, current);
             break;
         }
     }

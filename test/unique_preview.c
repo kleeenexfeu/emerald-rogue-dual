@@ -1,0 +1,72 @@
+#include "global.h"
+#include "battle.h"
+#include "constants/abilities.h"
+#include "test/test.h"
+#include "rogue_gifts.h"
+#include "rogue_hub.h"
+#include "rogue_save.h"
+#include "event_data.h"
+
+#define TRACKED_ID(first, second) (OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON \
+                                   | (first) | ((second) << 10) | (MOVE_METRONOME << 20))
+
+static void CheckTrackedTypes(u32 id, u8 flags, u8 expectedFlags, u8 first, u8 second)
+{
+    struct Pokemon *mon = &gEnemyParty[0];
+    struct UniqueTraits traits = {
+        .innate = ABILITY_PIXILATE, .customInnate = TRUE, .types = flags,
+        .stats = (1 << STAT_DEF) | (1 << STAT_SPATK), .rarity = UNIQUE_RARITY_EPIC,
+    };
+
+    // Exercise both the preview's interpretation and creation from an old tracker roll.
+    EXPECT_EQ(RogueGift_ResolveTypeFlags(id, flags), expectedFlags);
+    RogueGift_CreateWithTraits(id, traits, mon, SPECIES_LARVITAR, 25, 31);
+    EXPECT_EQ((u32)mon->box.traits.types, expectedFlags);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), first);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), second);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_TYPE1, NULL), (expectedFlags & 1) ? F_DYNAMIC_TYPE_SET | first : 0);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_TYPE2, NULL), (expectedFlags & 2) ? F_DYNAMIC_TYPE_SET | second : 0);
+    EXPECT_EQ(mon->box.otId, id);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_INNATE_ID, NULL), ABILITY_PIXILATE);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_DEF, NULL), 3);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_SPATK, NULL), 3);
+}
+
+TEST("Unique preview and encounter keep Larvitar's Ground type for two Ghost rolls")
+{
+    CheckTrackedTypes(TRACKED_ID(MOVE_POLTERGEIST, MOVE_RAGE_FIST), 3, 1, TYPE_GHOST, TYPE_GROUND);
+}
+
+TEST("Unique preview respects independent single-slot choices and no change")
+{
+    u32 id = TRACKED_ID(MOVE_POLTERGEIST, MOVE_RAGE_FIST);
+    CheckTrackedTypes(id, 0, 0, TYPE_ROCK, TYPE_GROUND);
+    CheckTrackedTypes(id, 1, 1, TYPE_GHOST, TYPE_GROUND);
+    CheckTrackedTypes(id, 2, 2, TYPE_ROCK, TYPE_GHOST);
+}
+
+TEST("Unique preview keeps distinct types and a real Normal type override")
+{
+    CheckTrackedTypes(TRACKED_ID(MOVE_SURF, MOVE_THUNDERBOLT), 3, 3, TYPE_WATER, TYPE_ELECTRIC);
+    CheckTrackedTypes(TRACKED_ID(MOVE_TACKLE, MOVE_SCRATCH), 3, 1, TYPE_NORMAL, TYPE_GROUND);
+}
+
+TEST("Unique preview shortcut requires both the lab upgrade and meeting Bill")
+{
+    // Test both orders, including older saves with the building already
+    // purchased but Bill's introduction still pending.
+    SaveBlockRogue_ClearData();
+    FlagClear(FLAG_ROGUE_MET_BILL);
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB, FALSE);
+    EXPECT(!RogueGift_CanConsultUniquePC());
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB, TRUE);
+    EXPECT(!RogueGift_CanConsultUniquePC());
+    FlagSet(FLAG_ROGUE_MET_BILL);
+    EXPECT(RogueGift_CanConsultUniquePC());
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    EXPECT(RogueGift_CanConsultUniquePC());
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB, FALSE);
+    EXPECT(!RogueGift_CanConsultUniquePC());
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    FlagClear(FLAG_ROGUE_MET_BILL);
+}

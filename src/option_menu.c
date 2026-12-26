@@ -1,4 +1,5 @@
 #include "global.h"
+#include "development.h"
 #include "battle_tweaks.h"
 #include "innate_options.h"
 #include "option_menu.h"
@@ -63,6 +64,8 @@ enum
     MENUITEM_ILLUSION_BOOST,
     MENUITEM_SPEED_BALL,
     MENUITEM_CANCEL,
+    MENUITEM_MENU_DEV,
+    MENUITEM_DEV_DEBUG,
 };
 
 enum
@@ -74,6 +77,7 @@ enum
     SUBMENUITEM_AUDIO,
     SUBMENUITEM_CHEATS,
     SUBMENUITEM_TWEAKS,
+    SUBMENUITEM_DEV,
     SUBMENUITEM_COUNT,
 };
 
@@ -84,8 +88,8 @@ enum
     WIN_OPTIONS
 };
 
-#define MAX_MENUITEM_COUNT 7
-#define YPOS_SPACING      16
+#define MAX_MENUITEM_COUNT 8
+#define YPOS_SPACING      ((ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU) ? 14 : 16)
 
 extern const u8 gText_16Spaces[];
 extern const u8 gText_32Spaces[];
@@ -163,6 +167,11 @@ struct MenuEntries
     const u8 menuOptions[MAX_MENUITEM_COUNT];
 };
 
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+// Match the Start entry, then name the switch after what it shows.
+static const u8 sText_DebugMenu[] = _("Debug");
+static const u8 sText_StartOption[] = _("Start option");
+#endif
 static const u8 sText_Tweaks[] = _("Tweaks");
 static const u8 sText_IllusionBoost[] = _("Illusion +30%");
 static const u8 sText_SpeedBall[] = _("Speed Electro Ball");
@@ -233,6 +242,10 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = NicknameMode_ProcessInput,
         .drawChoices = NicknameMode_DrawChoices
     },
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+    [MENUITEM_MENU_DEV] = { .itemName = sText_DebugMenu, .processInput = Empty_ProcessInput, .drawChoices = Empty_DrawChoices },
+    [MENUITEM_DEV_DEBUG] = { .itemName = sText_StartOption, .processInput = Toggle_ProcessInput, .drawChoices = OnOff_DrawChoices },
+#endif
     [MENUITEM_MENU_TWEAKS] =
     {
         .itemName = sText_Tweaks,
@@ -362,6 +375,9 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_MENU_AUDIO,
             MENUITEM_MENU_TWEAKS,
             MENUITEM_MENU_CHEATS,
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+            MENUITEM_MENU_DEV,
+#endif
             MENUITEM_CANCEL
         }
     },
@@ -376,6 +392,17 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_CANCEL
         }
     },
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+    [SUBMENUITEM_DEV] =
+    {
+        .titleName = sText_DebugMenu,
+        .menuOptions =
+        {
+            MENUITEM_DEV_DEBUG,
+            MENUITEM_CANCEL
+        }
+    },
+#endif
     [SUBMENUITEM_TWEAKS] =
     {
         .titleName = sText_Tweaks,
@@ -528,8 +555,9 @@ void CB2_InitOptionMenu(void)
         DeactivateAllTextPrinters();
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
-        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0);
-        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1 | WINOUT_WIN01_CLR);
+        // WIN0 follows the cursor. Only shade that row, leaving the rest of the panel white.
+        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_CLR);
+        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_DARKEN);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 4);
@@ -639,6 +667,12 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             submenuChanged = TRUE;
             break;
 
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+        case MENUITEM_MENU_DEV:
+            submenuSelection = SUBMENUITEM_DEV;
+            submenuChanged = TRUE;
+            break;
+#endif
         case MENUITEM_MENU_TWEAKS:
             submenuSelection = SUBMENUITEM_TWEAKS;
             submenuChanged = TRUE;
@@ -655,42 +689,23 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             break;
         }
     }
-    else if (JOY_NEW(DPAD_UP | L_BUTTON))
+    else if (JOY_NEW(DPAD_UP | DPAD_DOWN | L_BUTTON | R_BUTTON))
     {
-        u8 i;
-        u8 repeatAmount = JOY_REPEAT(L_BUTTON) ? QUICK_JUMP_AMOUNT : 1;
-        
-        for(i = 0; i < repeatAmount; ++i)
-        {
-            if(menuSelection == 0)
-            {
-                menuSelection = 0;
-                break;
-            }
-            else
-                menuSelection--;
-        }
+        u8 last = 0;
+        // Cancel is the last selectable row. Its index differs by submenu
+        // and by build because the debug settings are optional.
+        while (last + 1 < MAX_MENUITEM_COUNT && sOptionMenuEntries[submenuSelection].menuOptions[last] != MENUITEM_CANCEL)
+            last++;
 
-        HighlightOptionMenuItem(menuSelection);
-        gTasks[taskId].data[TD_MENUSELECTION] = menuSelection;
-    }
-    else if (JOY_NEW(DPAD_DOWN | R_BUTTON))
-    {
-        u8 i;
-        u8 repeatAmount = JOY_REPEAT(R_BUTTON) ? QUICK_JUMP_AMOUNT : 1;
-        
-        for(i = 0; i < repeatAmount; ++i)
-        {
-            if(menuItem == MENUITEM_CANCEL)
-            {
-                break;
-            }
-            else
-            {
-                menuSelection++;
-                menuItem = sOptionMenuEntries[submenuSelection].menuOptions[menuSelection];
-            }
-        }
+        // Wrap single D-pad steps. Shoulder jumps still stop at the ends.
+        if (JOY_NEW(DPAD_UP))
+            menuSelection = menuSelection == 0 ? last : menuSelection - 1;
+        else if (JOY_NEW(DPAD_DOWN))
+            menuSelection = menuSelection == last ? 0 : menuSelection + 1;
+        else if (JOY_NEW(L_BUTTON))
+            menuSelection = menuSelection > QUICK_JUMP_AMOUNT ? menuSelection - QUICK_JUMP_AMOUNT : 0;
+        else
+            menuSelection = min(menuSelection + QUICK_JUMP_AMOUNT, last);
 
         HighlightOptionMenuItem(menuSelection);
         gTasks[taskId].data[TD_MENUSELECTION] = menuSelection;
@@ -758,7 +773,7 @@ static void Task_OptionMenuFadeOut(u8 taskId)
 static void HighlightOptionMenuItem(u8 index)
 {
     SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(16, DISPLAY_WIDTH - 16));
-    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(index * 16 + 40, index * 16 + 56));
+    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(index * YPOS_SPACING + 40, (index + 1) * YPOS_SPACING + 40));
 }
 
 static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
@@ -1269,6 +1284,10 @@ static u8 GetMenuItemValue(u8 menuItem)
     case MENUITEM_NICKNAME_MODE:
         return gSaveBlockPlayerPtr->optionsNicknameMode;
 
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+    case MENUITEM_DEV_DEBUG:
+        return DebugMenuEnabled();
+#endif
     case MENUITEM_ALL_INNATES:
         return AllInnatesEnabled();
     case MENUITEM_ILLUSION_BOOST:
@@ -1345,6 +1364,11 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         gSaveBlockPlayerPtr->optionsNicknameMode = value;
         break;
 
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+    case MENUITEM_DEV_DEBUG:
+        DebugSetMenuEnabled(value);
+        break;
+#endif
     case MENUITEM_ALL_INNATES:
         SetAllInnatesEnabled(value);
         break;

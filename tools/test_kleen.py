@@ -1,6 +1,7 @@
 """Kleen 2.1 regression tests, run from source after building the release ROM."""
 import math
 from pathlib import Path
+from rogue_test_report import passed
 
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 
@@ -72,7 +73,7 @@ w(storage + 0xD0B, 0)
 choose(down, a, down, down, down, a)
 assert call("GetMonData", sym["gPlayerParty"], marks, 0) == 2
 assert call("GetCurrentBoxMonData", 29, marks) == 4
-print("PC Mark menu, OK, B, Cancel, party and final box slot passed.")
+passed("PC Mark menu, OK, B, Cancel, party and final box slot.")
 
 # Keep the real Enigma Berry distinct from the obsolete event placeholder.
 assert call("ItemId_GetHoldEffect", 585) == 97
@@ -83,7 +84,7 @@ for item in (592, 708, 711, 712, 713, 733):
         assert call("GetItemIconPicOrPalette", item, which) == call("GetItemIconPicOrPalette", 0, which)
 assert call("GetFlavorRelationByPersonality", 1, 0) == 1
 assert call("GetFlavorRelationByPersonality", 1, 4) & 255 == 255
-print("Retired items and nature preferences passed.")
+passed("Retired items and nature preferences.")
 
 # Control the RNG and skip animations. Use the real capture command and options.
 stub("Sqrt", lambda: math.isqrt(U.reg_read(UC_ARM_REG_R0)))
@@ -122,7 +123,7 @@ throw(0, 1, "SuccessBallThrow")
 call("FlagClear", 0x21)
 roll = 0
 throw(0, 1, "SuccessBallThrow")
-print("Default ON, normal success/failure, guaranteed capture, Master Ball, trainer, tutorial and Safari passed.")
+passed("Default ON, normal success/failure, guaranteed capture, Master Ball, trainer, tutorial and Safari.")
 
 # Exercise summary extraction and the strings passed to the actual text printer.
 init()
@@ -167,7 +168,7 @@ for rarity in (None, 0, 1, 2):
     else:
         assert text_at(call("RogueGift_GetRarityName", rarity)) in printed, printed
         assert player_name not in printed
-print("Player name and saved Unique rarity labels in the summary passed.")
+passed("Player name and saved Unique rarity labels in the summary.")
 
 # These use the actual menu write path and difficulty presets. The party is
 # synthetic, so no adventure, quest or inventory rewards are needed here.
@@ -212,7 +213,7 @@ for difficulty in (2, 3):
     change_hp(first, 0)
     call("RemoveAnyFaintedMons", 0)
     assert party_stat(first, "SPECIES") == S("SQUIRTLE") and not party_stat(second, "SPECIES")
-print("Hard and Brutal keep their presets and reward levels. Release, keep and healing passed.")
+passed("Hard and Brutal keep their presets and reward levels. Release, keep and healing.")
 
 # Verify the compiled dispatcher, since removing a C file can otherwise leave
 # a script special pointing at the retired fallback without a linker failure.
@@ -224,4 +225,4 @@ for name in ("BufferMonNickname", "ChangePlayerNickname", "ChangePokemonHubName"
     assert ptr == (exports[name] | 1), name
 assert "ChangePokemonNicknameFromPartyMenu" in exports
 assert "HomePerStepCallback" in sym
-print("Hub, player, party and PC naming callbacks remain connected.")
+passed("Hub, player, party and PC naming callbacks remain connected.")

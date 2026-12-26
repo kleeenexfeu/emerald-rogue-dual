@@ -4,6 +4,7 @@ Use real trainer data, level rules, species queries, movesets and the RNG.
 Only the settings menu is replaced with a chosen trainer difficulty.
 """
 from pathlib import Path
+from rogue_test_report import passed
 
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 
@@ -95,7 +96,7 @@ check_solo(rival, 0, 2)
 check_solo(rival, 0, 3, 2)
 check_solo(rival, 0, 5, 3)
 check_solo(sim, 3, 3)
-print("Solo trainers, bosses, rivals and simulator passed in singles and doubles.")
+passed("Solo trainers, bosses, rivals and simulator passed in singles and doubles.")
 
 # The in-game partner flag can represent two allies against ONE trainer.
 setup(3, DOUBLE | TWO | PARTNER, boss, 0xFFFF)
@@ -132,7 +133,7 @@ for a in (1, 2, 3):
         assert list(map(bool, slots)) == [i < n for n in (na, nb) for i in range(3)]
         assert call("CalculateEnemyPartyCount") == na + nb == a + b + extra
         assert r("gEnemyPartyCount") % 2 == 0
-print("All nine paired sizes passed, including 1+1, 1+3, 2+3 and 3+2.")
+passed("All nine paired sizes passed, including 1+1, 1+3, 2+3 and 3+2.")
 
 # The final quest can replace the boss's generated six with the player's
 # original team. Verify that only the opponent gets a newly generated slot.
@@ -156,4 +157,4 @@ generate(boss)
 assert party()[:3] == original[:3] and party()[3] and not any(party()[4:])
 assert call("CalculateEnemyPartyCount") == 4
 assert party(sym["sTemporaryPlayerParty"]) == original
-print("The final quest's swapped party is even and the saved player team is intact.")
+passed("The final quest's swapped party is even and the saved player team is intact.")

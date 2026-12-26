@@ -1,6 +1,7 @@
 """Run from the project root after make, with the dual-ability test dependencies."""
 
 from pathlib import Path
+from rogue_test_report import passed
 
 # Reuse the compiled-ROM harness without launching its unrelated scenario suite.
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
@@ -16,6 +17,7 @@ for name, ptr in [
     width = call("GetStringWidth", 1, ptr, 0)
     assert width <= (104 if name == "Name" else 144)
     print(name, width, "px")
+passed("Dialga name and description widths")
 for form in ("DIALGA", "DIALGA_ORIGIN"):
     init()
     call("InitHeap", 0x2019000, 0x10000)
@@ -30,7 +32,7 @@ for form in ("DIALGA", "DIALGA_ORIGIN"):
     w("sSpeciesInnates", A("BATTLE_ARMOR"), 2, S(form) * 2)
     assert not call("UnlockMonInnate", p, A("BATTLE_ARMOR"))
     assert call("GetMonData", p, 79, 0) == A("DAZZLING")
-print("Both forms, ability slots and saved innate stability passed")
+passed("Both forms, ability slots and saved innate stability")
 
 
 def reset():
@@ -69,6 +71,7 @@ entry = sym["gBattleMoves"] + 28 * roar
 print("Move data", U.mem_read(entry, 28).hex())
 assert r(entry, 2) == 0 and list(U.mem_read(entry + 2, 4)) == [130, dragon, 100, 5]
 assert call("GetBattlerMoveTargetType", 0, roar) == 8
+passed("Roar of Time move data and spread targeting")
 for speed, expected in ((149, 0), (151, 1)):
     w("gBattleMons", speed, 2, 102)
     assert call("GetWhichBattlerFaster", 0, 1, 0) == expected
@@ -86,7 +89,7 @@ w("gBattleMons", M("QUICK_ATTACK"), 2, 108)
 assert call("GetWhichBattlerFaster", 0, 1, 0) == 1
 assert call("GetMoveOrderSpeed", 101, roar) == 151
 assert call("GetMoveOrderSpeed", 101, M("ABSOLUTE_ZERO")) == 121
-print("Move order, Trick Room, priority, end of turn and actual Speed passed")
+passed("Move order, Trick Room, priority, end of turn and actual Speed")
 
 for func in ("CalcTypeEffectivenessMultiplier", "CalcTypeEffectivenessMultiplierForUI"):
     reset()
@@ -100,7 +103,7 @@ for func in ("CalcTypeEffectivenessMultiplier", "CalcTypeEffectivenessMultiplier
     assert r("gLastUsedAbility", 2) == path
     assert call(func, M("HELPING_HAND"), 0, 2, 0, path, 0) == 4096
     assert call(func, M("EARTHQUAKE"), 4, 0, 2, 0, 0) != 0
-print("Fairy combinations, preview, Wonder Guard, holder-only Telepathy passed")
+passed("Fairy combinations, preview, Wonder Guard, holder-only Telepathy")
 
 reset()
 for check in (
@@ -142,7 +145,7 @@ for attacker in (0, 1):
     invoke()
     assert call("GetBattlerAbility", 0) == path
     assert call("GetBattlerAbility", 1) == A("LIMBER")
-print("Suppression, swap, replacement, Mold Breaker and Transform passed")
+passed("Suppression, swap, replacement, Mold Breaker and Transform")
 
 for target in (0, 2):
     reset()
@@ -152,7 +155,7 @@ for target in (0, 2):
     w("gBattleMons", M("QUICK_ATTACK"), 2, 108)
     assert call("AbilityBattleEffects", 2, target, 0, 0, M("QUICK_ATTACK"))
     assert r("gLastUsedAbility", 2) == A("DAZZLING")
-print("Dazzling blocks priority against holder and partner")
+passed("Dazzling blocks priority against holder and partner")
 
 
 def accuracy(
@@ -189,8 +192,8 @@ assert accuracy(2, 3, 2, inactive=True)[1] != 123
 for mask in (64, 128, 1 << 18, 1 << 24):
     assert not accuracy(2, 3, 2, hidden=mask)[0]
 assert not accuracy(2, 3, 2, protect=True)[0]
-print(
-    "Live per-target accuracy checks, both sides, fainting, Protect and hiding passed"
+passed(
+    "Live per-target accuracy checks, both sides, fainting, Protect and hiding"
 )
 
 
@@ -263,7 +266,7 @@ for scenario in (
     "Substitute",
 ):
     spread(scenario)
-print("Spread damage, PP, turn reordering and conditional Quash passed")
+    passed("Roar of Time spread damage, PP and Quash -", scenario)
 
 # OHKO accuracy is rolled by a separate command. A guaranteed roll must
 # still fail if the target has a higher level or Sturdy.
@@ -280,4 +283,4 @@ for level, sturdy, lands in ((50, False, True), (51, False, False), (50, True, F
     w(0x202C000, 0x93)
     invoke()
     assert (r("gBattleMoveDamage", 4) == 500) == lands
-print("OHKO level and Sturdy restrictions passed")
+passed("OHKO level and Sturdy restrictions")

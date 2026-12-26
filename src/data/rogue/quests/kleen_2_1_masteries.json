@@ -1,0 +1,498 @@
+{
+    "condition": "",
+    "defaults":
+    {
+        "name": "%MON_SPECIES% Mastery",
+        "description": "Enter the Hall of Fame with a Pokémon from the %MON_SPECIES% line in your party.",
+        "display_group": "mon_masteries",
+        "flags": 
+        [
+            "MON_MASTERY_DEFAULT",
+            "ACTIVE_IN_RUN"
+        ],
+        "triggers":
+        [
+            {
+                "on": [ "ENTER_HALL_OF_FAME" ],
+                "condition": "SpeciesMasteryComplete",
+                "template_params": [ "MON_SPECIES" ],
+                "pass": "SUCCESS",
+                "fail": "FAIL"
+            }
+        ]
+    },
+    "quest_groups":
+    {
+        "default_group":
+        [
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "PICHU_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_CLEFFA"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_CLEFABLITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "MACHOP_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_BELLSPROUT"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_VICTREEBELITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "KRABBY_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_STARYU"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_STARMINITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "SNORLAX_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_DRATINI"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_DRAGONINITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "MEW_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_CHIKORITA"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_MEGANIUMITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "MEW_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_TOTODILE"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_FERALIGITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "HERACROSS_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_SKARMORY"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_SKARMORITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "SHUPPET_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_CHINGLING"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_CHIMECHITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "DEOXYS_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_STARLY"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_STARAPTITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "PALKIA_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_HEATRAN"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "#if": "KLEEN_PREVIEW_MEGAS", "shop_item": "ITEM_HEATRANITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "GIRATINA_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_DARKRAI"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "#if": "KLEEN_PREVIEW_MEGAS", "shop_item": "ITEM_DARKRANITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "ARCEUS_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_TEPIG"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_EMBOARITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "ARCEUS_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_DRILBUR"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_EXCADRITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "AUDINO_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_VENIPEDE"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_SCOLIPITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "AUDINO_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_SCRAGGY"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_SCRAFTINITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "TRUBBISH_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_TYNAMO"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_EELEKTROSSITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "TRUBBISH_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_LITWICK"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_CHANDELURITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "TRUBBISH_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_GOLETT"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_GOLURKITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "GENESECT_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_CHESPIN"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_CHESNAUGHTITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "GENESECT_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_FENNEKIN"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_DELPHOXITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_LITLEO"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_PYROARITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_FLABEBE"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_FLOETTITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_ESPURR"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_MEOWSTICITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_INKAY"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_MALAMARITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_BINACLE"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_BARBARACITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_SKRELP"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_DRAGALGITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "FROAKIE_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_HAWLUCHA"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_HAWLUCHANITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "ROCKRUFF_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_CRABRAWLER"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_CRABOMINITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "ROCKRUFF_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_WIMPOD"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "#if": "KLEEN_PREVIEW_MEGAS", "shop_item": "ITEM_GOLISOPITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "SILVALLY_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_DRAMPA"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_DRAMPANITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "MARSHADOW_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_ZERAORA"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "#if": "KLEEN_PREVIEW_MEGAS", "shop_item": "ITEM_ZERAORITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "MILCERY_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_FALINKS"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_FALINKSITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "KUBFU_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_CAPSAKID"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_SCOVILLAINITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "KUBFU_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_GLIMMET"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "shop_item": "ITEM_GLIMMORANITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "KUBFU_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_TATSUGIRI"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "#if": "KLEEN_PREVIEW_MEGAS", "shop_item": "ITEM_TATSUGIRINITE" }
+                ]
+            },
+            {
+                "#if": "defined(ROGUE_EXPANSION)",
+                "display_after": "KUBFU_MASTERY",
+                "template_params":
+                {
+                    "MON_SPECIES": "SPECIES_FRIGIBAX"
+                },
+                "rewards":
+                [
+                    { "money": "QUEST_REWARD_SMALL_MONEY" },
+                    { "#if": "KLEEN_PREVIEW_MEGAS", "shop_item": "ITEM_BAXCALIBRITE" }
+                ]
+            }
+        ]
+    }
+}

@@ -8,14 +8,68 @@ Use **Y** for eight Python suites running compiled ARM code in Unicorn. Use **A*
 | `test_double_trainer_parties.py` | Single and paired trainers, team size and party restoration |
 | `test_dual_abilities.py` | Trait assignment, activation, suppression, forms, damage and options |
 | `test_kleen.py` | PC markings, item IDs, catch checks, fainted allies, rewards and naming dispatch |
-| `test_kleen_ui.py` | Five battle buttons, 34 Dex lists and masks, nine National orders, grid limits, window layout, name widths, learnsets and background size |
+| `test_kleen_ui.py` | Five battle buttons, 34 Dex lists and masks, nine National orders and eligibility filters, Mega and Transform palettes, grid limits, window layout, name widths, learnsets and background size |
 | `test_shell_bell.py` | Healing from actual damage, spread and repeated hits, Quash targeting |
 | `test_summary_scroll.py` | Both ability rows, move descriptions, wrapping and scroll bounds |
 | `test_unique_save.py` | v9 format, v8 rejection, PC limits, quicksave, interrupted writes, custom catches, release and replacement through Safari recapture, Safari scrolling, Rogue EXP, market blenders and field Pokéblocks |
 
+## Reading the results
+
+Use the updated Windows launcher beside `kit` and extract the matching tools into the Linux source tree. The last table shows Python / ARM results in both test modes. In **A** mode, mGBA prints its own C totals directly above it. A C failure still makes the build command return an error even if every Python check passes.
+
+Each named check reports once after its assertions finish. A check can cover many species or frames. Diagnostics and the eight script exit codes do not add extra passes. The Debug viewer adds two checks when both preview functions are available.
+
+| Result | Meaning |
+| --- | --- |
+| Green **PASSED** | A named check finished successfully. |
+| Red **FAILED** | A suite stopped on an unexpected assertion or error. Its previous results are retained. The next suite still runs. |
+| Yellow **TO_DO** | A named test remains to be written. |
+| Yellow **KNOWN_FAILING** | The marked check failed with its expected assertion message. |
+| Blue **TOTAL** | Sum of the four rows. Checks after a script stops are excluded. |
+
+### Adding a Python check
+
+Write the assertions before calling `passed`. Keep cases with shared state in the same suite. A direct run such as `python3 tools/test_kleen_ui.py` also prints named results. Build.cmd discovers files matching `tools/test_*.py` and collects status records separately from diagnostic text. A suite with no records still reports its exit status.
+
+```python
+from rogue_test_report import passed, to_do, known_failing
+
+assert current == expected
+passed("The loaded party matches the saved party")
+
+# Only declare a pending check when the coverage is actually missing.
+to_do("Cover a second fixture")
+
+# Keep setup outside the marker and give the expected assertion a unique message.
+with known_failing("Tracked regression", "unexpected slot after reload"):
+    assert loaded_slot == saved_slot, "unexpected slot after reload"
+```
+
+These examples are illustrative. No pending results are inserted into the real runs. A different assertion, an exception or an unexpected pass of a marked case fails the suite. Remove the marker when the fix lands and add a regular `passed` call after the assertion.
+
 ## C tests
 
-This build registers 1,458 C tests, including 19 overworld tests, four ledge tests, five mastery tests and 18 battle and interface tests added since [the Paradox and Mega update](Paradox-and-Megas.md). A parameterized test can run several scenarios under one name. Use **Build.cmd → A** to run them with all eight ARM suites.
+The current Debug build registers 1,504 C tests and Standard registers 1,483. A single test name can include multiple scenarios. Use **Build.cmd → A → D** to run them with all eight ARM suites. See [Development](Development.md) for reproduction steps and animation coverage.
+
+### Day Care and native debug commands
+
+Run `make -j8 RELEASE=0 check TESTS='Daycare'` to exercise the production reward, swap, snapshot and egg delivery paths. The standard build runs 12 of these tests. The debug build also tests the Pokédex rebuild. `TESTS='Debug'` includes the native gift constructor, cursor limits and menu access tests.
+
+Use a separate save copy for the following checks. Leave a gap between two residents, select the third slot by phone, then repeat at the attendant. Cancel first and check the phone charge. Repeat with a full party and with a single partner. Save after moving Pokémon, restart with Continue and check identities in all three slots. Repeat with Fresh Start and verify the residents are back at the hub. Try collecting a ready egg with both destinations full, then make room and retry.
+
+In the native Give menu, cancel individually at species, level, shiny, nature, ability, all six IVs and all four moves. The party must remain unchanged after each cancellation. For the final gift, choose shiny Bulbasaur, step once past Overgrow and select Spit Up in move one. Confirm a shiny Pokémon with Chlorophyll and the chosen move. Under Flags & Vars, test both Pokédex actions on a disposable save and reopen the menu. Leave assertions enabled throughout.
+
+In the live inspector, enter and exit all 17 tabs. Edit only a stat stage on a transformed battler. Reopen the party and verify its original moves and PP. Try Sure Hit with Perish Song active. The two conditions must remain independent. Check Recharge, Torment, four-digit item IDs and the two-layer Toxic Spikes limit.
+
+### Run customization
+
+Run `make -j8 RELEASE=0 check TESTS='Run customization'`. The tests use an ordinary catch with all six bonuses, a Unique with an edited recipe, a legacy entry and an imported partner edited through the real Apply action. Verify release, decline, party, daycare, clearing and compacting both Safari ranges, and rejection of a draft with a move gap. Check that the hub party and daycare restore their exact move order, PP and PP Ups even if a permanent custom move was unequipped. Check that Safari prioritizes permanent moves, skips duplicates and ignores equipped moves and PP Ups from old and new records. The standard build runs the five cases independent of the party editor. The ARM suite checks additional catch routes using a different equipped moveset from the permanent move IDs and reloads both save blocks before recapture.
+
+### National Dex and Mega palettes
+
+- In the hub, press Select on the Pokédex title. Choose National and move down to the generation selector. Cycle both ways through Gen 1 to 9, including wraparound. The final numbers are 151, 251, 386, 493, 649, 721, 809, 905 and 1,025. The trainer region and the regional game lists are separate settings.
+- The ARM suite checks all 1,025 National numbers, every generation's eligibility decisions, both gender branches for each Mega palette and the shiny state stored by the Transform command. The C doubles test checks all 16 user and target combinations.
+- For a visual check, put Pokémon with opposite shiny states in different party slots. Mega Evolve and compare the final colors to the same form in the Pokédex. Repeat on the opponent's side. Have Ditto copy the other side's second battler, open the party and return. The copied colors should follow that target with Transform's usual tint. Repeat after exchanging the two shiny flags.
 
 ### Overworld Pokémon
 
@@ -36,11 +90,11 @@ For a separate in-game check, approach Zorua in the ride park with Reshiram foll
 
 Apply this incremental ZIP over the Overworld Combined update in the directory containing `Makefile`. Back up your in-game save. Rebuild with `Build.cmd`, keep the ROM and save filenames paired and start the game with **Continue**. An emulator save state can retain code or data from the earlier build.
 
-Run `make -j8 check TESTS='Kleen mastery'` for five tests in `test/kleen_masteries.c`. The table in that file maps all 47 shop rewards to their quests.
+Run `make -j8 check TESTS='Kleen mastery'` for eight tests in `test/kleen_masteries.c`. The table maps 47 reserved shop rewards. The default configuration enables 36 of them.
 
-- Claim Silvally Mastery for Legend Memory and Arceus Mastery for Legend Plate. The 45 new stones cover 49 Mega forms. Pichu Mastery unlocks both Raichu stones. Mastery controls hub purchases. Normal run item rules still apply.
-- The 34 stones available in the supplied expansion-dev source follow the same mastery lines here. That source disables 11 more stones for Zygarde, Heatran, Darkrai, Zeraora, Absol Z, Garchomp Z, Lucario Z, Golisopod, Magearna, Baxcalibur and Tatsugiri. Kleen adds mastery rewards for all 11.
-- All 198 original quest IDs remain fixed. The 36 new quests use reserved v9 save space and appear beside related entries in the Quest Book. Ten existing quests gained rewards. A previously claimed quest unlocks its new shop items automatically.
+- Claim Silvally Mastery for Legend Memory and Arceus Mastery for Legend Plate. The 34 enabled stones cover 35 Mega forms. Pichu Mastery unlocks both Raichu stones. Mastery controls hub purchases. Normal run item rules still apply.
+- The 34 stones available in the supplied expansion-dev source follow the same mastery lines here. That source disables 11 more stones for Zygarde, Heatran, Darkrai, Zeraora, Absol Z, Garchomp Z, Lucario Z, Golisopod, Magearna, Baxcalibur and Tatsugiri. Kleen reserves the same IDs in both configurations and keeps those 11 unavailable by default.
+- All 198 original quest IDs remain fixed. The 36 new quests use reserved v9 save space. Thirty appear beside related entries in the Quest Book. Six stay hidden. Ten existing quests have entries in the reward configuration. A previously claimed quest unlocks its new shop items automatically.
 - If the lifetime tracker already records a newly added mastery, collect the standard reward once at the Quest Board. The tracker stores no difficulty. Save and reload to verify the reward stays claimed. A run in progress can qualify when it reaches the Hall of Fame.
 
 Run `make -j8 check TESTS='Kleen ledge'` for four tests in `test/kleen_overworld.c`. Approach a ledge from below on a climbing mount. A blocked or occupied landing two tiles away must keep the rider in place without counting a jump. Check open ground, a waterfall and open water with and without swimming. Only open ground and water the mount can swim in should allow the climb. Check the return jump downhill.

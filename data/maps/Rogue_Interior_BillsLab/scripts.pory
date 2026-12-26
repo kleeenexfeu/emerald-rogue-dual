@@ -75,7 +75,6 @@ script Rogue_Interior_BillsLab_TalkPC
             if(var(VAR_RESULT) == YES)
             {
                 special(RogueGift_ClearDynamicCustomMons)
-                special(RogueGift_EnsureDynamicCustomMonsAreValid)
                 msgbox(format("The tracking list has been reset."))
                 break
             }
@@ -89,9 +88,25 @@ script Rogue_Interior_BillsLab_TalkPC
     release
 }
 
+// Start can be used away from a PC, so lock the field without targeting
+// an NPC. Only the physical lab PC offers the Reset command.
+script Rogue_Interior_BillsLab_ConsultFromMenu
+{
+    lockall
+    call(Rogue_Interior_BillsLab_ConsultTracking)
+    closemessage
+    releaseall
+}
+
 script Rogue_Interior_BillsLab_ConsultTracking
 {
-    special(RogueGift_EnsureDynamicCustomMonsAreValid)
+    // The run already has a tracking list. Never refill caught or expired
+    // slots or advance the encounter RNG just by looking at it.
+    if(!flag(FLAG_ROGUE_RUN_ACTIVE))
+    {
+        special(RogueGift_EnsureDynamicCustomMonsAreValid)
+    }
+    setvar(VAR_0x8005, FALSE)
     setvar(VAR_0x8004, 0)
 
     while(var(VAR_0x8004) < DYNAMIC_UNIQUE_MON_COUNT)
@@ -100,7 +115,7 @@ script Rogue_Interior_BillsLab_ConsultTracking
 
         if(var(VAR_RESULT) != SPECIES_NONE)
         {
-            showmonpic(VAR_RESULT, 2, 2)
+            setvar(VAR_0x8005, TRUE)
             playmoncry(VAR_RESULT, CRY_MODE_NORMAL)
 
             callnative(ScriptMenu_DisplayUniqueMonInfo)
@@ -120,7 +135,14 @@ script Rogue_Interior_BillsLab_ConsultTracking
         addvar(VAR_0x8004, 1)
     }
 
-    msgbox(format("That concludes the currently tracked Unique Pokémon."))
+    if(var(VAR_0x8005) == TRUE)
+    {
+        msgbox(format("That concludes the currently tracked Unique Pokémon."))
+    }
+    else
+    {
+        msgbox(format("No Unique Pokémon are currently being tracked."))
+    }
     waitmoncry
 }
 

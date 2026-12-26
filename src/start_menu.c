@@ -1,4 +1,5 @@
 #include "global.h"
+#include "development.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
@@ -53,6 +54,7 @@
 #include "rogue_controller.h"
 #include "rogue_charms.h"
 #include "rogue_hub.h"
+#include "rogue_gifts.h"
 #include "rogue_multiplayer.h"
 #include "rogue_player_customisation.h"
 #include "rogue_pokedex.h"
@@ -80,6 +82,7 @@ enum
     MENU_ACTION_QUESTS,
     MENU_ACTION_DECORATE,
     MENU_ACTION_DEBUG,
+    MENU_ACTION_UNIQUE_PC,
 };
 
 // Save status
@@ -100,7 +103,7 @@ EWRAM_DATA static u8 sBattlePyramidFloorWindowId = 0;
 EWRAM_DATA static u8 sRogueRunWindowId = 0;
 EWRAM_DATA static u8 sStartMenuCursorPos = 0;
 EWRAM_DATA static u8 sNumStartMenuActions = 0;
-EWRAM_DATA static u8 sCurrentStartMenuActions[9] = {0};
+EWRAM_DATA static u8 sCurrentStartMenuActions[12] = {0};
 EWRAM_DATA static s8 sInitStartMenuData[2] = {0};
 
 EWRAM_DATA static u8 (*sSaveDialogCallback)(void) = NULL;
@@ -114,6 +117,7 @@ static bool8 StartMenuPokedexCallback(void);
 static bool8 StartMenuPokemonCallback(void);
 static bool8 StartMenuQuestsCallback(void);
 static bool8 StartMenuDecorateCallback(void);
+static bool8 StartMenuUniquePCCallback(void);
 static bool8 StartMenuBagCallback(void);
 static bool8 StartMenuPokeNavCallback(void);
 static bool8 StartMenuPlayerNameCallback(void);
@@ -213,7 +217,8 @@ static const struct WindowTemplate sWindowTemplate_PyramidPeak = {
     .baseBlock = 0x8
 };
 
-static const u8 sText_MenuDebug[] = _("DEBUG");
+static const u8 sText_MenuUniquePC[] = _("Unique PC");
+static const u8 sText_MenuDebug[] = _("Debug");
 
 static const struct MenuAction sStartMenuItems[] =
 {
@@ -233,6 +238,7 @@ static const struct MenuAction sStartMenuItems[] =
     [MENU_ACTION_PYRAMID_BAG]     = {gText_MenuBag,     {.u8_void = StartMenuBattlePyramidBagCallback}},
     [MENU_ACTION_DEBUG]           = {sText_MenuDebug,       {.u8_void = StartMenuDebugCallback}},
     [MENU_ACTION_QUICK_SAVE]      = {gText_MenuQuickSave,   {.u8_void = StartMenuQuickSaveCallback}},
+    [MENU_ACTION_UNIQUE_PC]       = {sText_MenuUniquePC,    {.u8_void = StartMenuUniquePCCallback}},
     [MENU_ACTION_QUESTS]          = {gText_MenuQuests,      {.u8_void = StartMenuQuestsCallback}},
     [MENU_ACTION_DECORATE]        = {gText_MenuDecorate,    {.u8_void = StartMenuDecorateCallback}},
 };
@@ -352,7 +358,7 @@ static void BuildStartMenuActions(void)
     }
     else
     {
-        if (DEBUG_OVERWORLD_MENU == TRUE && DEBUG_OVERWORLD_IN_MENU == TRUE)
+        if (DEBUG_OVERWORLD_MENU == TRUE && DEBUG_OVERWORLD_IN_MENU == TRUE && DebugMenuEnabled())
             BuildDebugStartMenu();
         else
             BuildNormalStartMenu();
@@ -387,6 +393,9 @@ static void BuildNormalStartMenu(void)
         AddStartMenuAction(MENU_ACTION_QUESTS);
     }
 
+    if (RogueGift_CanConsultUniquePC())
+        AddStartMenuAction(MENU_ACTION_UNIQUE_PC);
+
     if (RogueHub_IsPlayerBaseLayout(gMapHeader.mapLayoutId) && !RogueMP_IsClient())
     {
         AddStartMenuAction(MENU_ACTION_DECORATE);
@@ -401,6 +410,10 @@ static void BuildNormalStartMenu(void)
     }
 
     AddStartMenuAction(MENU_ACTION_OPTION);
+#if DEBUG_OVERWORLD_MENU
+    if (DebugMenuEnabled())
+        AddStartMenuAction(MENU_ACTION_DEBUG);
+#endif
     //AddStartMenuAction(MENU_ACTION_EXIT);
 }
 
@@ -427,6 +440,9 @@ static void BuildRogueRunStartMenu(void)
         AddStartMenuAction(MENU_ACTION_QUESTS);
     }
 
+    if (RogueGift_CanConsultUniquePC())
+        AddStartMenuAction(MENU_ACTION_UNIQUE_PC);
+
     if (RogueHub_IsPlayerBaseLayout(gMapHeader.mapLayoutId) && !RogueMP_IsClient())
     {
         AddStartMenuAction(MENU_ACTION_DECORATE);
@@ -448,6 +464,10 @@ static void BuildRogueRunStartMenu(void)
     }
 
     AddStartMenuAction(MENU_ACTION_OPTION);
+#if DEBUG_OVERWORLD_MENU
+    if (DebugMenuEnabled())
+        AddStartMenuAction(MENU_ACTION_DEBUG);
+#endif
     AddStartMenuAction(MENU_ACTION_RETIRE_ADVENTURE);
     //AddStartMenuAction(MENU_ACTION_EXIT);
 }
@@ -462,6 +482,8 @@ static void BuildDebugStartMenu(void)
     AddStartMenuAction(MENU_ACTION_BAG);
     //if (FlagGet(FLAG_SYS_POKENAV_GET) == TRUE)
     //    AddStartMenuAction(MENU_ACTION_POKENAV);
+    if (RogueGift_CanConsultUniquePC())
+        AddStartMenuAction(MENU_ACTION_UNIQUE_PC);
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
     AddStartMenuAction(MENU_ACTION_OPTION);
@@ -613,21 +635,43 @@ static void RemoveExtraStartMenuWindows(void)
     }
 }
 
+static u8 StartMenuSpacing(void)
+{
+    // The window caps at 18 tiles (144 px). Tighten only long menus,
+    // leaving space for the final cursor on Debug + Forfeit runs.
+    if (sNumStartMenuActions <= 8)
+        return 16;
+    return 24 - sNumStartMenuActions; // 9..12 actions use 15..12 px.
+}
+
+static u8 StartMenuTop(void)
+{
+    if (sNumStartMenuActions <= 8)
+        return 9;
+    // Center the rows and keep the cursor on the same baseline as the text.
+    return (18 * 8 - sNumStartMenuActions * StartMenuSpacing()) / 2;
+}
+
+static u8 StartMenuFont(void)
+{
+    return sNumStartMenuActions >= 10 ? FONT_SMALL : FONT_NORMAL;
+}
+
 static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
 {
     s8 index = *pIndex;
+    u8 width = GetWindowAttribute(GetStartMenuWindowId(), WINDOW_WIDTH) * 8 - 8;
 
     do
     {
-        if (sStartMenuItems[sCurrentStartMenuActions[index]].func.u8_void == StartMenuPlayerNameCallback)
-        {
-            PrintPlayerNameOnWindow(GetStartMenuWindowId(), sStartMenuItems[sCurrentStartMenuActions[index]].text, 8, (index << 4) + 9);
-        }
-        else
-        {
-            StringExpandPlaceholders(gStringVar4, sStartMenuItems[sCurrentStartMenuActions[index]].text);
-            AddTextPrinterParameterized(GetStartMenuWindowId(), FONT_NORMAL, gStringVar4, 8, (index << 4) + 9, TEXT_SKIP_DRAW, NULL);
-        }
+        u8 font = StartMenuFont();
+        // Expand {PLAYER} just like the other labels. The usual player-name
+        // helper forces the tall font, which overlaps compact rows.
+        StringExpandPlaceholders(gStringVar4, sStartMenuItems[sCurrentStartMenuActions[index]].text);
+        if (GetStringWidth(font, gStringVar4, 0) > width)
+            font = font == FONT_SMALL ? FONT_SMALL_NARROW : FONT_NARROW;
+        AddTextPrinterParameterized(GetStartMenuWindowId(), font, gStringVar4, 8,
+                                    index * StartMenuSpacing() + StartMenuTop(), TEXT_SKIP_DRAW, NULL);
 
         index++;
         if (index >= sNumStartMenuActions)
@@ -672,7 +716,7 @@ static bool32 InitStartMenuStep(void)
             sInitStartMenuData[0]++;
         break;
     case 5:
-        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), FONT_NORMAL, 0, 9, 16, sNumStartMenuActions, sStartMenuCursorPos);
+        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), StartMenuFont(), 0, StartMenuTop(), StartMenuSpacing(), sNumStartMenuActions, min(sStartMenuCursorPos, sNumStartMenuActions - 1));
         CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
         return TRUE;
     }
@@ -706,6 +750,12 @@ static void CreateStartMenuTask(TaskFunc followupFunc)
 
 static bool8 FieldCB_ReturnToFieldStartMenu(void)
 {
+#if DEBUG_OVERWORLD_MENU
+    // A full-screen tool also reloads the field. Rebuild the grid directly
+    // before allocating any Start windows, so no old menu flashes through.
+    if (Debug_TryResumeGrid())
+        return TRUE;
+#endif
     if (InitStartMenuStep() == FALSE)
     {
         return FALSE;
@@ -805,6 +855,7 @@ static bool8 HandleStartMenuInput(void)
             if (gMenuCallback != StartMenuSaveCallback
                 && gMenuCallback != StartMenuExitCallback
                 && gMenuCallback != StartMenuDebugCallback
+                && gMenuCallback != StartMenuUniquePCCallback
                 && gMenuCallback != StartMenuSafariZoneRetireCallback
                 && gMenuCallback != StartMenuBattlePyramidRetireCallback
                 && gMenuCallback != StartMenuQuickSaveCallback)
@@ -893,6 +944,18 @@ static bool8 StartMenuQuestsCallback(void)
     return FALSE;
 }
 
+extern const u8 Rogue_Interior_BillsLab_ConsultFromMenu[];
+
+static bool8 StartMenuUniquePCCallback(void)
+{
+    // This is a field script. Close both Start windows before the tracker
+    // reuses their tiles, and keep the field visible throughout.
+    RemoveExtraStartMenuWindows();
+    HideStartMenu();
+    ScriptContext_SetupScript(Rogue_Interior_BillsLab_ConsultFromMenu);
+    return TRUE;
+}
+
 extern const u8 Rogue_Area_Home_DecorateFromMenu[];
 
 static bool8 StartMenuDecorateCallback(void)
@@ -966,6 +1029,7 @@ static bool8 StartMenuSaveCallback(void)
     return FALSE;
 }
 
+
 static bool8 StartMenuOptionCallback(void)
 {
     if (!gPaletteFade.active)
@@ -1021,6 +1085,7 @@ static bool8 StartMenuQuickSaveCallback(void)
     return TRUE;
 }
 
+
 static bool8 StartMenuDebugCallback(void)
 {
     RemoveExtraStartMenuWindows();
@@ -1028,7 +1093,7 @@ static bool8 StartMenuDebugCallback(void)
 
 #if DEBUG_OVERWORLD_MENU == TRUE
     FreezeObjectEvents();
-    Debug_ShowMainMenu();
+    Debug_ShowFromStart();
 #endif
 
 return TRUE;
