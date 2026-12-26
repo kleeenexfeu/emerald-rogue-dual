@@ -9,6 +9,29 @@
 
 #include "rogue_controller.h"
 
+#if TESTING
+#include "test/test.h"
+
+// Kleen | Catch the bad destination before the copy. A test ROM and a
+// playable ROM can place different data after the palette buffers, so
+// checking the current route alone cannot reliably detect this mistake.
+// The offset counts 16-bit colors, while the length counts bytes. Widen
+// before adding and allow a write that ends exactly at the buffer edge.
+// Both software buffers have the same size. This instrumentation is
+// compiled only into make check and costs no RAM or time in the game.
+static void CheckPaletteWrite(const char *operation, u16 offset, u16 size)
+{
+    u32 end = (u32)offset * sizeof(u16) + size;
+    if (end > sizeof(gPlttBufferUnfaded))
+        Test_ExitWithResult(TEST_RESULT_FAIL,
+            "%s out of bounds: color offset %d, length %d bytes, buffer %d bytes",
+            operation, offset, size, (int)sizeof(gPlttBufferUnfaded));
+}
+#define CHECK_PALETTE_WRITE(offset, size) CheckPaletteWrite(__func__, offset, size)
+#else
+#define CHECK_PALETTE_WRITE(offset, size) ((void)0)
+#endif
+
 enum
 {
     NORMAL_FADE,
@@ -86,6 +109,7 @@ static const u8 sRoundedDownGrayscaleMap[] = {
 
 void LoadCompressedPalette(const u32 *src, u16 offset, u16 size)
 {
+    CHECK_PALETTE_WRITE(offset, size);
     if(!Rogue_ModifyPaletteDecompress(src, gPaletteDecompressionBuffer))
         LZDecompressWram(src, gPaletteDecompressionBuffer);
 
@@ -95,6 +119,7 @@ void LoadCompressedPalette(const u32 *src, u16 offset, u16 size)
 
 void LoadPalette(const void *src, u16 offset, u16 size)
 {
+    CHECK_PALETTE_WRITE(offset, size);
     src = Rogue_ModifyPaletteLoad(src);
 
     CpuCopy16(src, &gPlttBufferUnfaded[offset], size);
@@ -103,6 +128,7 @@ void LoadPalette(const void *src, u16 offset, u16 size)
 
 void FillPalette(u16 value, u16 offset, u16 size)
 {
+    CHECK_PALETTE_WRITE(offset, size);
     CpuFill16(value, &gPlttBufferUnfaded[offset], size);
     CpuFill16(value, &gPlttBufferFaded[offset], size);
 }

@@ -61,6 +61,9 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
     reflectionSprite = &gSprites[id];
     reflectionSprite->callback = UpdateObjectReflectionSprite;
     reflectionSprite->oam.priority = 3;
+    // Kleen | The reflection copies its source's slot, including for a
+    // special NPC. This is why slot 11 can return to the dynamic pool.
+    // Revisit OBJ_PALSLOT_COUNT before restoring separate reflection colors.
     reflectionSprite->oam.paletteNum = sprite->oam.paletteNum;
     reflectionSprite->subpriority = sprite->subpriority;
     //reflectionSprite->oam.paletteNum = gReflectionEffectPaletteMap[reflectionSprite->oam.paletteNum];
@@ -379,8 +382,11 @@ u32 FldEff_TallGrass(void)
     s16 y = gFieldEffectArguments[1];
     u8 palette = IndexOfSpritePaletteTag(FLDEFF_PAL_TAG_GENERAL_1);
 
-    // Kleen | A failed tag lookup would be truncated to slot 15 by OAM.
-    // Skip these blades instead of borrowing the menu or another effect.
+    // Kleen | The field script calls us even when GENERAL_1 could not
+    // load. The four-bit OAM palette field would truncate 0xFF to 15,
+    // a real slot that might already hold Start icons or another effect.
+    // FieldEffectStart has registered this instance, so undo that entry
+    // if there will be no sprite callback to remove it later.
     if (palette == 0xFF)
     {
         FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
@@ -407,6 +413,8 @@ u32 FldEff_TallGrass(void)
     }
     else
     {
+        // A palette can fit even when sprite slots or tiles are full.
+        // Another grass patch might still be using the same colors.
         FieldEffectFreePaletteIfUnused(palette);
         FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
     }
@@ -1361,8 +1369,11 @@ void UpdateSandPileFieldEffect(struct Sprite *sprite)
 #undef sPrevX
 #undef sPrevY
 
-// Kleen | Rogue reuses the underwater bubble effect for wild spawns.
-// Keep the original ROM templates alive for the lifetime of each sprite.
+// Kleen | One script handles four visuals. Select the artwork before
+// acquiring colors. CreateSpriteAt retains its template pointer, so pass
+// the original ROM entry directly. A stack copy would expire on return.
+// The selected artwork can change the callback, but the active list
+// always records the script that started it, FLDEFF_BUBBLES.
 u32 FldEff_Bubbles(void)
 {
     u8 spriteId, visual, palette;
@@ -1389,8 +1400,12 @@ u32 FldEff_Bubbles(void)
         break;
     }
 
-    // The two grass colors already live in the NPC palette. Loading a
-    // splash palette here used to leave it behind after every grass spawn.
+    // A grass impact uses two colors already loaded for NPCs. Previously
+    // the script also loaded GENERAL_0, then the sprite used NPC colors.
+    // The completion callback only sees the slot in OAM and therefore
+    // could never release the unused GENERAL_0 reservation. A single
+    // grass spawn could leave the forest with one fewer free slot.
+    // Water, cave dust and bubbles really use GENERAL_0 and can share it.
     if (visual == FLDEFFOBJ_JUMP_TALL_GRASS)
         palette = PALSLOT_NPC_3;
     else
@@ -1407,6 +1422,8 @@ u32 FldEff_Bubbles(void)
                                  gFieldEffectArguments[0], gFieldEffectArguments[1] + yOffset, 0x52);
     if (spriteId == MAX_SPRITES)
     {
+        // No callback will run. Return the slot only if it is dynamic
+        // and no other sprite uses it. Remove just this spawn's entry.
         FieldEffectFreePaletteIfUnused(palette);
         FieldEffectActiveListRemove(FLDEFF_BUBBLES);
         return 0;
@@ -1417,9 +1434,11 @@ u32 FldEff_Bubbles(void)
     sprite->oam.priority = 1;
     sprite->oam.paletteNum = palette;
 
-    // Grass, splash and dust share the jump callback, which reads its
-    // cleanup ID from data[1]. Zero would clear an unrelated "!" effect
-    // and leave a stale spawn in the active list. Bubbles clean themselves.
+    // UpdateJumpImpactEffect reads the ID to remove from data[1].
+    // Leaving the default zero would dismiss a trainer's exclamation
+    // mark entry and leave this spawn registered. Use the script ID
+    // even for borrowed jump artwork. The bubble callback already
+    // passes FLDEFF_BUBBLES directly and owns its own data fields.
     if (visual != FLDEFFOBJ_BUBBLES)
         sprite->sJumpFldEff = FLDEFF_BUBBLES;
     return 0;

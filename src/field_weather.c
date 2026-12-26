@@ -161,8 +161,10 @@ void StartWeather(void)
     if (!FuncIsActiveTask(Task_WeatherMain))
     {
         u8 index = AllocSpritePalette(PALTAG_WEATHER);
-        // Kleen | Weather tasks still have to run if no color slot is
-        // available. Never turn the allocator's 0xFF into a buffer offset.
+        // Kleen | Weather requests two independent OBJ palettes. Fog
+        // uses the first, weather pictures use the second. If this pool
+        // is full, skip the fog color write but still initialize the task
+        // and fade state. Returning early here would also skip that work.
         if (index != 0xFF)
         {
             CpuCopy32(gFogPalette, &gPlttBufferUnfaded[OBJ_PLTT_ID(index)], PLTT_SIZE_4BPP);
@@ -845,7 +847,10 @@ void UpdateSpritePaletteWithWeather(u8 spritePaletteIndex)
     u16 paletteIndex = 16 + spritePaletteIndex;
     u16 i;
 
-    // Kleen | Field effects can request lighting while all slots are busy.
+    // Kleen | The argument is an OBJ slot (0..15). The combined buffer
+    // starts with 16 background palettes, hence the addition above.
+    // Reject a failed lookup before the fade branches multiply by 16
+    // and use the result as an index into either software color buffer.
     if (spritePaletteIndex >= 16)
         return;
 
@@ -897,7 +902,9 @@ static bool8 UNUSED IsFirstFrameOfWeatherFadeIn(void)
 
 void LoadCustomWeatherSpritePalette(const u16 *palette)
 {
-    // Kleen | The second weather allocation can fail independently of fog.
+    // Kleen | Fog may have taken the last available slot. Check the
+    // weather picture's own result before LoadPalette writes to RAM.
+    // The check inside UpdateSpritePaletteWithWeather would come too late.
     if (gWeatherPtr->weatherPicSpritePalIndex >= 16)
         return;
     LoadPalette(palette, OBJ_PLTT_ID(gWeatherPtr->weatherPicSpritePalIndex), PLTT_SIZE_4BPP);

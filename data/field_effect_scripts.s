@@ -94,6 +94,9 @@ gFieldEffectScript_Shadow::
 	field_eff_end
 
 gFieldEffectScript_TallGrass::
+	@ Kleen | Walking through grass uses the full blade animation.
+	@ Load GENERAL_1 here. The native handler checks that the tag exists
+	@ because the combined opcode still calls it after a failed load.
 	field_eff_loadfadedpal_callnative gSpritePalette_GeneralFieldEffect1, FldEff_TallGrass
 	field_eff_end
 
@@ -122,7 +125,9 @@ gFieldEffectScript_GroundImpactDust::
 	field_eff_end
 
 gFieldEffectScript_JumpTallGrass::
-	@ Kleen | The landing uses the permanent grass colors in NPC slot 3.
+	@ Kleen | The short landing puff uses PALSLOT_NPC_3 directly.
+	@ Loading a temporary palette here would consume a slot the sprite
+	@ never references, so its completion could not return that slot.
 	field_eff_callnative FldEff_JumpTallGrass
 	field_eff_end
 
@@ -281,7 +286,9 @@ gFieldEffectScript_SandPillar::
 	field_eff_end
 
 gFieldEffectScript_Bubbles::
-	@ Kleen | Only water, dust and bubbles need a temporary palette.
+	@ Kleen | Rogue also sends wild spawns through this script.
+	@ FldEff_Bubbles reads argument 3 before requesting any palette.
+	@ Preloading GENERAL_0 here would waste a slot on a grass spawn.
 	field_eff_callnative FldEff_Bubbles
 	field_eff_end
 

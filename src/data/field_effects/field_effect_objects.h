@@ -325,8 +325,11 @@ static const union AnimCmd *const sAnimTable_JumpTallGrass[] =
     sAnim_JumpTallGrass,
 };
 
-// Kleen | Both jump landings and wild spawns set the reserved NPC 3
-// slot directly. Reserved slots do not participate in tag lookups.
+// Kleen | TAG_NONE tells CreateSpriteAt to skip the dynamic palette
+// lookup. Its search starts above the reserved NPC slots. Both callers,
+// FldEff_JumpTallGrass and the grass path in FldEff_Bubbles, therefore
+// assign PALSLOT_NPC_3 directly before the sprite can be displayed.
+// Keep the walking grass template separate. It needs GENERAL_1.
 const struct SpriteTemplate gFieldEffectObjectTemplate_JumpTallGrass = {
     .tileTag = TAG_NONE,
     .paletteTag = TAG_NONE,

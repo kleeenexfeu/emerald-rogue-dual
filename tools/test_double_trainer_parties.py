@@ -59,8 +59,16 @@ def setup(badges, flags, a, b=0, seed=123, seed_b=24):
     w("gBattleTypeFlags", TRAINER | flags, 4)
     w("gTrainerBattleOpponent_A", a, 2)
     w("gTrainerBattleOpponent_B", b, 2)
+    # Kleen | The Start preview changed the size of the first field in
+    # gRogueLocal. Storing B's seed at the old byte offset silently gave
+    # the generator a different second team. Let the game save that seed
+    # in its own layout, then select A's independent roll for this case.
+    if (flags & TWO) and not (flags & PARTNER):
+        w("gRngRogueValue", seed_b, 4)
+        call("SetupTrainerBattleInternal", a)
+        call("Rogue_Battle_RestoreTrainerSeed")
+        assert r("gRngRogueValue", 4) == seed_b
     w("gRngRogueValue", seed, 4)
-    w("gRogueLocal", seed_b, 4, 0x34)  # rngSeedToRestore between trainers
     w("gRngValue", 0x345, 4)
     w("gRng2Value", 0x43, 4)
 

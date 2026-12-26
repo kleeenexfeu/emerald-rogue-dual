@@ -72,8 +72,11 @@
 #define FLDEFF_X_ICON                    68
 #define FLDEFF_DOUBLE_EXCL_MARK_ICON     69
 
-// Kleen | Argument 3 of FLDEFF_BUBBLES selects the spawn visual.
-// Underwater seaweed uses the original bubble animation too.
+// Kleen | FLDEFF_BUBBLES uses gFieldEffectArguments[3] to pick the
+// artwork and its palette. These values are local selectors. The active
+// effect ID stays FLDEFF_BUBBLES for all four choices, including grass.
+// Seaweed explicitly selects bubbles because the arguments are shared
+// with earlier effects and a zero value would request a grass impact.
 #define SPAWN_VISUAL_GRASS   0
 #define SPAWN_VISUAL_WATER   1
 #define SPAWN_VISUAL_CAVE    2

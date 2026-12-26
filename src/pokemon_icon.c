@@ -1613,10 +1613,17 @@ const u8 *GetMonIconWithShiny(u16 species, u32 personality, u8 gender, bool32 sh
     return GetMonIconPtr(species, personality, gender);
 }
 
-// Kleen | CreateSprite keeps the template pointer. A temporary template used
-// to point into a reused stack frame by the time Start looked up the tag,
-// occasionally turning a valid palette into 0xFF. Give each normal palette
-// its own permanent template. Only the image and callback vary per sprite.
+// Kleen | CreateSpriteAt copies some fields but stores the template
+// pointer itself. The old stack template expired on return. A later
+// palette lookup could then read another function's data as the tag,
+// even when the palette originally loaded successfully. A single mutable
+// template would also let a later icon change an earlier icon's tag.
+// Keep one immutable template per normal icon palette in ROM.
+//
+// A 32x32 icon at four bits per pixel occupies 512 bytes (16 OBJ tiles).
+// The allocator and DestroySprite both use images->size. The NULL data
+// pointer is intentional: the icon code selects and copies its own frame.
+// The sprite's normal animation must stay paused while it uses raw tiles.
 static const struct SpriteFrameImage sIconAllocation = { NULL, 32 * 32 / 2 };
 #define ICON_TEMPLATE(index) {                                    \
     .tileTag = TAG_NONE, .paletteTag = POKE_ICON_BASE_PAL_TAG + (index), \
@@ -1674,8 +1681,10 @@ u8 CreateMonIconNoPersonality(u16 species, void (*callback)(struct Sprite *), s1
                                gSpeciesInfo[species].iconPalIndex, callback, x, y, subpriority);
 }
 
-// Kleen | Reserve a separate tag after the normal icon palettes. The route
-// preview must never tint or free a field sprite's existing palette.
+// Kleen | A tag identifies an owner. The allocator chooses the physical
+// slot at runtime. Using the next tag after the normal icon table lets
+// Start coexist with a normal icon that uses the very same source colors.
+// Closing Start can then release this tag without touching the other icon.
 #define PAL_TAG_ENCOUNTER_ICON (POKE_ICON_BASE_PAL_TAG + ARRAY_COUNT(gMonIconPaletteTable))
 
 bool8 TryLoadEncounterIconPalette(u16 species)
@@ -1683,12 +1692,22 @@ bool8 TryLoadEncounterIconPalette(u16 species)
     u16 colors[16];
     const struct SpritePalette palette = { colors, PAL_TAG_ENCOUNTER_ICON };
 
+    // LoadSpritePalette normally returns an existing slot for a known
+    // tag. Refuse that case here: this call must never acquire permission
+    // to free a palette that an earlier preview still owns.
     if (IndexOfSpritePaletteTag(palette.tag) != 0xFF)
         return FALSE;
 
-    // Kleen | Tint a local copy. LoadSpritePalette checks for a free slot
-    // before writing. Using its failure value (0xFF) as a palette number
-    // would overwrite the end of gRogueRun and the current room in RAM.
+    // Kleen | The old code read back a sprite's tag and tinted the palette
+    // buffer in place. A missing tag and an exhausted pool both yield 0xFF.
+    // OBJ_PLTT_ID(0xFF) is 0x10F0 in units of u16. Valid OBJ colors occupy
+    // only 0x100..0x1FF. A 16-color write at that index reached route and
+    // level data in the affected build. The exact victim depends on linking.
+    //
+    // Read the original colors directly, tint a private copy and let
+    // LoadSpritePalette check capacity before copying all 32 bytes. That
+    // copy is synchronous, so the colors may live on the stack even though
+    // the sprite template above must outlive the function that created it.
     CpuCopy16(GetValidMonIconPalettePtr(species), colors, sizeof(colors));
     TintPalette_GrayScale2(colors, ARRAY_COUNT(colors));
     return LoadSpritePalette(&palette) != 0xFF;
@@ -1701,8 +1720,11 @@ void FreeEncounterIconPalette(void)
 
 u8 CreateEncounterIcon(u16 species, s16 x, s16 y)
 {
-    // Kleen | Preview icons display only frame zero. Keep the template and
-    // tile allocation size valid for the whole menu, including cleanup.
+    // Kleen | The preview only shows frame zero. Keep the allocation
+    // descriptor in sprite->images for the sprite's whole lifetime. Unlike
+    // an animated icon, this path can call DestroySprite directly. The
+    // queued copy below reads persistent icon pixels, never the temporary
+    // grayscale array used to load the palette.
     static const struct SpriteTemplate template =
     {
         .tileTag = TAG_NONE,

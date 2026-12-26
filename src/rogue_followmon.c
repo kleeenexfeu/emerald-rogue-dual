@@ -1075,8 +1075,12 @@ void FollowMon_OverworldCB()
                         MapGridGetElevationAt(x, y)
                     );
 
-                    // Kleen | A busy route can run out of object slots or
-                    // sprite tiles. The failure value is past the array.
+                    // Kleen | A free wild spawn slot does not guarantee
+                    // a free object event or enough sprite tiles. Those
+                    // pools can fill independently of the OBJ palettes.
+                    // On failure OBJECT_EVENTS_COUNT is past the array.
+                    // Skip the range and reflection writes in that case
+                    // and keep the normal replacement timer below.
                     if (objectEventId < OBJECT_EVENTS_COUNT)
                     {
                         gObjectEvents[objectEventId].rangeX = 8;

@@ -110,6 +110,10 @@ extern const u8 gText_RogueDebug_Y[];
 
 extern const u8 gText_TrainerName_Default[];
 
+// Kleen | Only spriteIds[0..count) belong to the open Start menu.
+// Sprite ID zero is valid, so zero-filled entries cannot indicate failure.
+// This record lives in temporary field RAM and is never part of a save.
+// Changing its size also moves later fields such as rngSeedToRestore.
 struct RouteMonPreview
 {
     u8 spriteIds[WILD_ENCOUNTER_GRASS_CAPACITY];
@@ -2888,8 +2892,10 @@ void Rogue_CreateMiniMenuExtraGFX(void)
         return;
 #endif
 
-    // Kleen | A menu may open mid-step. Keep live grass, splashes and
-    // script waits intact, even when there is no room for the preview.
+    // Kleen | Start can open halfway through a step. Clearing every
+    // field effect here used to remove sprites whose callbacks still
+    // needed to finish and could release a script waiting for an effect.
+    // Keep the field intact. The optional preview uses only free resources.
     if (gRogueAdvPath.currentRoomType != ADVPATH_ROOM_ROUTE && !GetSafariZoneFlag())
         return;
 
@@ -2904,14 +2910,19 @@ void Rogue_CreateMiniMenuExtraGFX(void)
         if (!GetSetPokedexSpeciesFlag(species, FLAG_GET_SEEN))
             species = SPECIES_NONE;
 
-        // Kleen | Every icon, including the question mark, shares the first
-        // icon's grayscale palette. Omit the preview if the field is full.
+        // The first displayed icon supplies the colors for all rows,
+        // including question marks. One free OBJ palette is sufficient
+        // regardless of the number of encounters. If none is available,
+        // Start remains usable with no icons and no cleanup to perform.
         if (i == 0 && !TryLoadEncounterIconPalette(species))
             return;
 
         spriteId = CreateEncounterIcon(species, 14 + (i % 3) * 32, yOffset + (i / 3) * 32);
         if (spriteId >= MAX_SPRITES)
         {
+            // The palette succeeded but the sprite or tile allocation
+            // failed. Roll it back now only when there are no live icons.
+            // A partial grid keeps its colors until the menu closes.
             if (!preview->count)
                 FreeEncounterIconPalette();
             break;
@@ -2924,8 +2935,11 @@ void Rogue_RemoveMiniMenuExtraGFX(void)
 {
     struct RouteMonPreview *preview = &gRogueLocal.encounterPreview;
 
-    // Kleen | Clean up only successful allocations. The available sprites
-    // and even the encounter list may have changed since opening Start.
+    // Kleen | The player may have changed terrain or the preview may
+    // have stopped halfway through the list. Recomputing encounter count
+    // or visibility here could destroy another sprite or leak our own.
+    // Remove exactly the recorded icons, then free the shared tag once.
+    // Draining count makes a second close harmless.
     if (!preview->count)
         return;
 

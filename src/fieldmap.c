@@ -13,6 +13,7 @@
 #include "pokenav.h"
 #include "script.h"
 #include "trainer_hill.h"
+#include "constants/layouts.h"
 #include "constants/rgb.h"
 #include "constants/metatile_behaviors.h"
 
@@ -383,6 +384,30 @@ u32 MapGridGetMetatileBehaviorAt(int x, int y)
 u8 MapGridGetMetatileLayerTypeAt(int x, int y)
 {
     u16 metatile = MapGridGetMetatileIdAt(x, y);
+
+    // Kleen | A wide mount on the Ride Training summit can legitimately
+    // reach the pond at the sides of the island. Its reflection sits at
+    // priority 3, in front of BG3. These four Mauville rock faces originally
+    // put solid rock on BG3 and just the narrow slope edges on BG2. The
+    // transparent parts of those edges exposed the reflection on dry rock.
+    //
+    // Draw the same rock on BG2 and its edge on BG1. The elevation-4 rider
+    // stays in front, and the water can still reflect both rider and mount.
+    // Scope this to the island's tileset use. Mountain routes share the IDs.
+    // Only the drawing layers change, leaving collision and slope movement
+    // entirely in the original map data.
+    if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_RIDE_TRAINING)
+    {
+        switch (metatile)
+        {
+        case 0x268: // Upper left and right of the slope
+        case 0x269:
+        case 0x270: // Lower left and right
+        case 0x271:
+            return METATILE_LAYER_TYPE_NORMAL;
+        }
+    }
+
     return (GetMetatileAttributesById(metatile) & METATILE_ATTR_LAYER_MASK) >> METATILE_ATTR_LAYER_SHIFT;
 }
 

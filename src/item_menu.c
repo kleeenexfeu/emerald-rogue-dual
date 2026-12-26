@@ -2713,9 +2713,12 @@ static void Task_KeyItemWheel(u8 taskId) {
     {
     case 0:
     {
-        // Kleen | The wheel can open during the same effects as Start.
-        // Leave them alive and cancel cleanly if the wheel cannot fit.
-        // A tile start of zero is valid, so check the allocated tag.
+        // Kleen | The wheel shares the field's palette and tile pools.
+        // Keep active effects and their script waits intact. The wheel
+        // needs both resources before it can create the first box. Verify
+        // the sheet by tag because tile zero is a valid starting tile.
+        // If only the palette fit, return it and undo the input lock here.
+        // The usual close path assumes that the wheel was fully created.
         if (LoadSpritePalette(&sSpritePalette_KeyItemBox) != 0xFF)
             LoadSpriteSheetByTemplate(&sSpriteTemplate_KeyItemBox, 0);
         if (IndexOfSpritePaletteTag(PAL_TAG_KEY_ITEM_WHEEL) == 0xFF

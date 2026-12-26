@@ -28,6 +28,10 @@ void FieldEffectActiveListRemove(u8 id);
 void MultiplyInvertedPaletteRGBComponents(u16 i, u8 r, u8 g, u8 b);
 void FieldEffectActiveListAdd(u8 id);
 void FieldEffectScript_LoadTiles(u8 **script);
+// Kleen | Returns an OBJ slot (0..15) or 0xFF if no slot is free.
+// Several concurrent effects can share one tag. If sprite creation
+// fails after loading, call FieldEffectFreePaletteIfUnused on that slot
+// and remove this instance from the active list, as no callback will run.
 u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette);
 void FieldEffectScript_LoadFadedPalette(u8 **script);
 void FieldEffectScript_LoadPalette(u8 **script);

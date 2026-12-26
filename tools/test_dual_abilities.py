@@ -40,16 +40,37 @@ ids = {
 abilities = {k: n[8:] for n, k in ids.items() if n.startswith("ABILITY_")}
 newrom = Path("emeraldrogue.gba").read_bytes()
 symbols = run(["arm-none-eabi-nm", "-S", "emeraldrogue.elf"]).splitlines()
-sym = {
-    e[-1]: int(e[0], 16)
-    for l in symbols
-    if len(e := l.split()) >= 3
-}
+sym = {}
+species_bytes = None
+for line in symbols:
+    fields = line.split()
+    if len(fields) >= 3:
+        sym[fields[-1]] = int(fields[0], 16)
+        if len(fields) == 4 and fields[-1] == "gSpeciesInfo":
+            species_bytes = int(fields[1], 16)
+
+# Kleen | The ROM table includes SPECIES_NONE at index zero and a final
+# SPECIES_EGG row. Derive the row size from the linked array. Adding the
+# idle pointer grew each record from 152 to 156 bytes. The old stride
+# read the wrong abilities for Palpitoad and treated an empty form as a
+# real Pokédex entry. All suites using this table need the same stride.
+assert species_bytes, "Missing gSpeciesInfo size in emeraldrogue.elf"
+species_stride, remainder = divmod(species_bytes, ids["SPECIES_EGG"] + 1)
+species_base = sym["gSpeciesInfo"] - 0x08000000
+ability_offset = 24  # struct SpeciesInfo.abilities in include/pokemon.h
+ability_slots = struct.Struct("<HHH")
+assert not remainder and species_stride % 4 == 0 and species_stride >= ability_offset + ability_slots.size, (
+    "Unexpected gSpeciesInfo layout", species_bytes, ids["SPECIES_EGG"])
+assert 0 <= species_base <= len(newrom) - species_bytes, "Species table outside ROM"
+
+# Unused form IDs have zero base HP. Read each row's own first byte
+# before accessing the three main ability slots in its common prefix.
 data = {}
 for k in range(1, ids["SPECIES_EGG"]):
-    offset = sym["gSpeciesInfo"] - 0x8000000 + k * 152
+    offset = species_base + k * species_stride
     if newrom[offset]:
-        data[k] = [x for x in struct.unpack_from("<HHH", newrom, offset + 24) if x]
+        data[k] = [x for x in ability_slots.unpack_from(newrom, offset + ability_offset) if x]
+
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -202,6 +223,11 @@ def damage(n, t=0):
 
 if __name__ == "__main__":
     init()
+    # Cross-check the computed stride with the ROM's own name accessor.
+    # The names occupy the same position in two consecutive species rows.
+    first_name = call("RoguePokedex_GetSpeciesName", 1)
+    second_name = call("RoguePokedex_GetSpeciesName", 2)
+    assert second_name - first_name == species_stride, (second_name - first_name, species_stride)
     for i, slots in data.items():
         a = call("GetSpeciesInnate", i)
         assert a and a not in slots, (i, a, slots)

@@ -20,9 +20,12 @@ void FreeMonIconPalettes(void);
 u8 CreateMonIconNoPersonality(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority);
 u8 CreateMissingMonIcon(void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u16 paletteOffset);
 void FreeMonIconPalette(u16 species);
-// Kleen | Start owns one shared palette for its whole row of icons.
-// Only create icons after a successful load. Destroy them with DestroySprite
-// and release this palette once, after the last icon is gone.
+// Kleen | Start owns one grayscale palette for the entire encounter grid.
+// A successful load gives the caller one release obligation, even when
+// the first icon fails. A failed load gives it none. Each created icon
+// owns only its tiles. Destroy those sprites with DestroySprite before
+// releasing the tag once. Normal animated party icons use a different
+// image layout and require FreeAndDestroyMonIconSprite instead.
 bool8 TryLoadEncounterIconPalette(u16 species);
 u8 CreateEncounterIcon(u16 species, s16 x, s16 y);
 void FreeEncounterIconPalette(void);

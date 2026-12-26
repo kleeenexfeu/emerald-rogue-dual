@@ -7426,7 +7426,10 @@ bool8 MovementAction_SetVisible_Step0(struct ObjectEvent *objectEvent, struct Sp
     return TRUE;
 }
 
-// MovementAction_EmoteFollowMonSpawn
+// Kleen | All four spawn actions enter the same field script. Always
+// supply the visual before FieldEffectStart runs it synchronously.
+// The choice controls whether the sprite borrows the NPC grass colors
+// or requests the shared water, dust and bubble palette.
 bool8 MovementAction_FollowMonGrassSpawn(struct ObjectEvent *objEvent)
 {
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
@@ -9131,7 +9134,9 @@ void GroundEffect_Seaweed(struct ObjectEvent *objEvent, struct Sprite *sprite)
 {
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
-    // Kleen | The previous spawn may have left any visual in argument 3.
+    // Kleen | The global arguments survive the previous effect. For
+    // example, a grass spawn leaves zero here. Select bubbles explicitly
+    // so underwater seaweed always uses the matching art and colors.
     gFieldEffectArguments[3] = SPAWN_VISUAL_BUBBLES;
     FieldEffectStart(FLDEFF_BUBBLES);
 }

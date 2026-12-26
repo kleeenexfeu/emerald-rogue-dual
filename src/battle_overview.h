@@ -1,6 +1,6 @@
 // Read-only action-menu overlay. Pause both battle callbacks while open.
-// The 20 KiB BG0 footprint is saved in the decompression scratch area
-// plus 4 KiB of heap. Render one strip at a time to fit doubles battles.
+// Kleen | The two screens share VRAM. Keep the current frame on the LCD while
+// drawing the next one in RAM. Only the VBlank callbacks publish a frame.
 #include "battle_util.h"
 #include "decompress.h"
 #include "gpu_regs.h"
@@ -27,6 +27,14 @@ struct OverviewLine
     bool8 layers;
 };
 
+// Kleen | One strip is four tile rows. The first two body strips fit the
+// 8 KiB tile workspace allocated by AllocateBattleResources. Each of the
+// remaining body strips fits one unused 4 KiB link packet buffer.
+#define OV_STRIP_BYTES (DISPLAY_TILE_WIDTH * 4 * TILE_SIZE_4BPP)
+#define OV_MAP_BYTES (DISPLAY_TILE_HEIGHT * 32 * sizeof(u16))
+STATIC_ASSERT(2 * OV_STRIP_BYTES <= 0x2000, OverviewAnimBufferTooSmall);
+STATIC_ASSERT(OV_STRIP_BYTES <= BATTLE_BUFFER_LINK_SIZE, OverviewLinkBufferTooSmall);
+
 struct BattleOverview
 {
     MainCallback battle;
@@ -34,10 +42,18 @@ struct BattleOverview
     u16 display, bg0, blend;
     u8 order[4], count, index, scroll, length;
     struct OverviewLine lines[64];
+    // The battle snapshot must survive every change of page.
     u16 palette[5 * 16];
     u32 tail[0x1000 / 4];
-    u32 strip[30 * 4 * 8];
+
+    // Stage the overview separately, including the icons' palette banks.
+    u16 colors[5 * 16];
+    u16 map[DISPLAY_TILE_HEIGHT * 32] ALIGNED(4);
+    u32 header[OV_STRIP_BYTES / 4];
 };
+
+STATIC_ASSERT(OV_MAP_BYTES + 5 * OV_STRIP_BYTES == sizeof(gDecompressionBuffer) + sizeof(((struct BattleOverview *)0)->tail),
+              OverviewSnapshotSizeMismatch);
 
 static EWRAM_DATA struct BattleOverview *sOverview = NULL;
 
@@ -248,29 +264,63 @@ static u16 OverviewSpecies(u32 b)
     return gBattleMons[b].species;
 }
 
-// BG0 map uses tiles 0..39 (20 rows of 32 entries). Pixel data follows.
-// Kleen | The screen is 240 by 160 pixels. A full window would take 19,200 bytes. Borrow
-// window 0 to draw five strips of 32 pixels each, then give the game its original window
-// back.
-static void OverviewDraw(bool32 first)
+// Kleen | Only the offline command menu can open this screen. The send and
+// receive buffers exist even offline, and the next move fills its own animation
+// tiles. Borrow only that scratch space while battle callbacks are paused.
+// Leave the animation tilemap, battler sprites and overworld map alone.
+static u8 *OverviewBodyStrip(u32 index)
+{
+    if (index < 2)
+        return gBattleAnimBgTileBuffer + index * OV_STRIP_BYTES;
+    return index == 2 ? gLinkBattleSendBuffer : gLinkBattleRecvBuffer;
+}
+
+// Kleen | SetGpuReg buffers visible-line writes. Previously, a request to
+// hide BG0 could still be pending when the first map entry (tile 40) landed
+// on battle tile zero. The battle uses that transparent tile across the field,
+// so even a single scanout of the new map produced repeated vertical bars.
+//
+// Arm this callback only after the last label and icon are ready. A 20 KiB
+// EWRAM-to-VRAM DMA takes about 41,000 cycles of the 83,776 in VBlank. If
+// another interrupt delayed us, keep the old frame and retry next VBlank.
+static bool32 OverviewCanTransfer(void)
+{
+    u16 line = REG_VCOUNT;
+    return line >= DISPLAY_HEIGHT && line < DISPLAY_HEIGHT + 8;
+}
+
+static void VBlankCB_OverviewPresent(void)
+{
+    struct BattleOverview *o = sOverview;
+    u32 i;
+    if (!OverviewCanTransfer())
+        return;
+
+    DmaCopy32(3, o->map, (void *)VRAM, OV_MAP_BYTES);
+    DmaCopy32(3, o->header, (void *)(VRAM + OV_MAP_BYTES), OV_STRIP_BYTES);
+    for (i = 0; i < 4; i++)
+        DmaCopy32(3, (u32 *)OverviewBodyStrip(i), (void *)(VRAM + OV_MAP_BYTES + (i + 1) * OV_STRIP_BYTES), OV_STRIP_BYTES);
+    DmaCopy16(3, o->colors, (void *)BG_PLTT, (o->count + 1) * 32);
+    SetGpuReg(REG_OFFSET_BG0CNT, 0);
+    SetGpuReg(REG_OFFSET_BG0HOFS, 0);
+    SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_BG0_ON);
+    SetVBlankCallback(NULL);
+}
+
+// Kleen | Point window zero at one RAM strip at a time. This keeps the usual
+// text printer and fits doubles without allocating a second full screen.
+// A VBlank during text drawing must still see the previous complete page.
+static void OverviewDraw(void)
 {
     struct BattleOverview *o = sOverview;
     struct Window saved = gWindows[0];
     u32 b = o->order[o->index], i, j, x, y, row;
-    u16 *map = (u16 *)VRAM;
-    u8 *dest = (u8 *)VRAM + 40 * 32;
     u16 species = OverviewSpecies(b);
-    u8 *strip = (u8 *)o->strip;
 
     gWindows[0].window = (struct WindowTemplate){.width = 30, .height = 4};
-    gWindows[0].tileData = strip;
-    if (first)
-    {
-        for (y = 0; y < 20; y++)
-            for (x = 0; x < 30; x++)
-                map[y * 32 + x] = 40 + y * 30 + x;
-        CpuCopy16(sOverviewColors, (void *)BG_PLTT, 32);
-    }
+    gWindows[0].tileData = (u8 *)o->header;
     FillWindowPixelBuffer(0, PIXEL_FILL(OV_HEADER));
     OverviewText(8, 1, OV_TEXT, GetSpeciesName(species));
     if (GetBattlerSide(b) == B_SIDE_PLAYER)
@@ -280,26 +330,23 @@ static void OverviewDraw(bool32 first)
 
     // Kleen | Each icon occupies four by four tiles. It has its own palette, so a
     // shiny-looking effect or a text color cannot recolor all four portraits.
-    for (i = 0; first && i < o->count; i++)
+    for (i = 0; i < o->count; i++)
     {
         u32 id = o->order[i];
         u16 sp = OverviewSpecies(id);
         const u8 *icon = GetMonIconPtr(sp, gBattleMons[id].personality, GetBattlerGender(id));
         x = 30 - 4 * (o->count - i);
-        CpuCopy16(GetValidMonIconPalettePtr(sp), (void *)(BG_PLTT + 32 * (i + 1)), 32);
+        CpuCopy16(GetValidMonIconPalettePtr(sp), &o->colors[16 * (i + 1)], 32);
         for (y = 0; y < 4; y++)
         {
-            CpuCopy32(icon + 128 * y, strip + 32 * (30 * y + x), 128);
+            CpuCopy32(icon + 128 * y, (u8 *)o->header + 32 * (30 * y + x), 128);
             for (j = 0; j < 4; j++)
-                map[y * 32 + x + j] |= (i + 1) << 12;
+                o->map[y * 32 + x + j] |= (i + 1) << 12;
         }
     }
-    // Icon pixels and palettes stay in place while the selection moves.
-    for (y = 0; y < 4; y++)
-        CpuFastCopy(strip + y * 960, dest + y * 960, (first ? 30 : 30 - 4 * o->count) * 32);
-    dest += sizeof(o->strip);
     for (row = 0; row < 8; row += 2)
     {
+        gWindows[0].tileData = OverviewBodyStrip(row / 2);
         FillWindowPixelBuffer(0, PIXEL_FILL(OV_BODY));
         OverviewRect(0, 0, 106, 32, OV_PANEL);
         OverviewRect(106, 0, 2, 32, OV_HEADER);
@@ -322,33 +369,43 @@ static void OverviewDraw(bool32 first)
             OverviewText(193, 17, OV_TEXT, COMPOUND_STRING("B"));
             OverviewText(206, 17, OV_TEXT, COMPOUND_STRING("Back"));
         }
-        CpuFastCopy(strip, dest, sizeof(o->strip));
-        dest += sizeof(o->strip);
     }
     gWindows[0] = saved;
+    SetVBlankCallback(VBlankCB_OverviewPresent);
 }
 
-// Kleen | B always comes here. Restore battle graphics and scrolling before handing control
-// back to the battle. No choice is sent to the battle engine, so the highlighted action
-// stays selected.
-static void OverviewClose(void)
+// Kleen | B has the same hazard in reverse. Keep the overview visible until
+// the complete battle tiles, palette and scroll can change together. Neither
+// transition needs a white forced-blank frame or a visible backdrop.
+static void VBlankCB_OverviewRestore(void)
 {
     struct BattleOverview *o = sOverview;
-    SetGpuReg(REG_OFFSET_DISPCNT, 0);
-    CpuFastCopy(gDecompressionBuffer, (void *)VRAM, 0x4000);
-    CpuFastCopy(o->tail, (void *)(VRAM + 0x4000), sizeof(o->tail));
-    CpuCopy16(o->palette, (void *)BG_PLTT, sizeof(o->palette));
+    if (!OverviewCanTransfer())
+        return;
+
+    DmaCopy32(3, (u32 *)gDecompressionBuffer, (void *)VRAM, sizeof(gDecompressionBuffer));
+    DmaCopy32(3, o->tail, (void *)(VRAM + sizeof(gDecompressionBuffer)), sizeof(o->tail));
+    DmaCopy16(3, o->palette, (void *)BG_PLTT, sizeof(o->palette));
     SetGpuReg(REG_OFFSET_BG0CNT, o->bg0);
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
     SetGpuReg(REG_OFFSET_BG0VOFS, gBattle_BG0_Y);
     SetGpuReg(REG_OFFSET_BLDCNT, o->blend);
     SetGpuReg(REG_OFFSET_DISPCNT, o->display);
+    SetVBlankCallback(NULL);
+}
+
+// Kleen | The IRQ only moves pixels and registers. Release memory on the
+// main thread after it has consumed the snapshot. No action was selected.
+static void OverviewFinishClose(void)
+{
+    struct BattleOverview *o = sOverview;
+    if (gMain.vblankCallback != NULL)
+        return;
     SetVBlankCallback(o->vblank);
     SetHBlankCallback(o->hblank);
     gMain.callback1 = o->battle;
     gMain.callback2 = BattleMainCB2;
     FREE_AND_SET_NULL(sOverview);
-    PlaySE(SE_SELECT);
 }
 
 // Kleen | Handle B first so it wins even when a direction is held. Left and Right wrap
@@ -356,9 +413,15 @@ static void OverviewClose(void)
 static void OverviewInput(void)
 {
     struct BattleOverview *o = sOverview;
+    // The main loop may call the new CB2 in the very frame L was pressed.
+    // Wait for the one-shot transfer before letting input reuse its buffers.
+    if (gMain.vblankCallback != NULL)
+        return;
     if (JOY_NEW(B_BUTTON))
     {
-        OverviewClose();
+        PlaySE(SE_SELECT);
+        gMain.callback2 = OverviewFinishClose;
+        SetVBlankCallback(VBlankCB_OverviewRestore);
         return;
     }
     if (JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT))
@@ -373,7 +436,7 @@ static void OverviewInput(void)
     else
         return;
     PlaySE(SE_SELECT);
-    OverviewDraw(FALSE);
+    OverviewDraw();
 }
 
 // Kleen | Take a snapshot before replacing BG0. Pause battle logic and rendering together
@@ -385,8 +448,12 @@ static void OverviewOpen(u32 battler)
     static const u8 positions[] = {B_POSITION_PLAYER_LEFT, B_POSITION_PLAYER_RIGHT,
                                    B_POSITION_OPPONENT_LEFT, B_POSITION_OPPONENT_RIGHT};
     struct BattleOverview *o;
-    u32 i;
-    if (gPaletteFade.active || IsDma3ManagerBusyWithBgCopy() || sOverview)
+    u32 i, x, y;
+    // Kleen | Keep ownership checks next to the buffers if another caller is
+    // added later. Link battles and active moves need their own workspaces.
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED)
+        || gAnimScriptActive || !gBattleAnimBgTileBuffer || !gLinkBattleSendBuffer || !gLinkBattleRecvBuffer
+        || gPaletteFade.active || IsDma3ManagerBusyWithBgCopy() || sOverview)
         return;
     o = AllocZeroed(sizeof(*o));
     if (!o)
@@ -419,18 +486,28 @@ static void OverviewOpen(u32 battler)
     gMain.callback2 = OverviewInput;
     SetVBlankCallback(NULL);
     SetHBlankCallback(NULL);
-    SetGpuReg(REG_OFFSET_DISPCNT, 0);
     // Kleen | Save the first 16 KiB in the existing scratch buffer and the last 4 KiB in
     // the menu allocation. Only the five background palettes we replace need a backup.
-    CpuFastCopy((void *)VRAM, gDecompressionBuffer, 0x4000);
-    CpuFastCopy((void *)(VRAM + 0x4000), o->tail, sizeof(o->tail));
+    CpuFastCopy((void *)VRAM, gDecompressionBuffer, sizeof(gDecompressionBuffer));
+    CpuFastCopy((void *)(VRAM + sizeof(gDecompressionBuffer)), o->tail, sizeof(o->tail));
     CpuCopy16((void *)BG_PLTT, o->palette, sizeof(o->palette));
-    SetGpuReg(REG_OFFSET_BG0CNT, 0);
-    SetGpuReg(REG_OFFSET_BG0HOFS, 0);
-    SetGpuReg(REG_OFFSET_BG0VOFS, 0);
-    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+
+    // BG0 reads its own map at the start of the character block. Its 20
+    // rows of 32 entries occupy 40 tiles before the first visible pixel.
+    for (y = 0; y < DISPLAY_TILE_HEIGHT; y++)
+        for (x = 0; x < DISPLAY_TILE_WIDTH; x++)
+            o->map[y * 32 + x] = OV_MAP_BYTES / TILE_SIZE_4BPP + y * DISPLAY_TILE_WIDTH + x;
+    CpuCopy16(sOverviewColors, o->colors, sizeof(sOverviewColors));
     OverviewEffects(o->order[o->index]);
-    OverviewDraw(TRUE);
-    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_BG0_ON);
+    OverviewDraw();
     PlaySE(SE_SELECT);
 }
+
+#if TESTING
+// Kleen | Exercise the real key binding and command controller in the test ROM.
+static void HandleInputChooseAction(u32 battler);
+void TestBattleOverviewAction(u32 battler)
+{
+    HandleInputChooseAction(battler);
+}
+#endif

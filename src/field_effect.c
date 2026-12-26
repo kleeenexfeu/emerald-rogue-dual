@@ -791,9 +791,12 @@ void FieldEffectScript_LoadTiles(u8 **script)
     (*script) += 4;
 }
 
-// Kleen | Spawns choose their visual at runtime. Use the same lighting
-// as scripted effects and return the slot so the caller can skip a visual
-// if all palettes are busy. Never pass the failure value to a color write.
+// Kleen | Scripted effects and runtime spawn visuals use the same
+// lighting path. Remember whether the tag already existed BEFORE loading:
+// a second user gets the first user's slot without reloading the raw colors.
+// Applying the time-of-day tint again would compound it on shared colors.
+// Refresh the weather on a valid slot, including a reused one. Returning
+// 0xFF lets a caller drop just its own effect when no palette is available.
 u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette)
 {
     bool8 freshLoad = IndexOfSpritePaletteTag(palette->tag) == 0xFF;
@@ -810,6 +813,9 @@ u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette)
 
 void FieldEffectScript_LoadFadedPalette(u8 **script)
 {
+    // The palette operand still occupies four bytes on failure. Advance
+    // past it so the interpreter reads the native callback or next opcode.
+    // FldEff_TallGrass checks the tag again before creating its sprite.
     LoadFadedFieldEffectPalette((const struct SpritePalette *)FieldEffectScript_ReadWord(script));
     (*script) += 4;
 }
@@ -843,8 +849,11 @@ void FieldEffectFreeGraphicsResources(struct Sprite *sprite)
     u32 paletteNum = sprite->oam.paletteNum;
     bool8 usingSheet = sprite->usingSheet;
 
-    // Kleen | DestroySprite already returns individual image tiles.
-    // Their unused sheetTileStart can point at somebody else's sheet.
+    // Kleen | Save the allocation type before DestroySprite resets it.
+    // An individually allocated image returns its own tiles there and
+    // carries a dummy sheetTileStart of zero. Tile zero can also be the
+    // start of an unrelated tagged sheet. Only a genuine sheet user may
+    // request sheet cleanup. Remove the sprite before scanning for peers.
     DestroySprite(sprite);
     if (usingSheet)
         FieldEffectFreeTilesIfUnused(sheetTileStart);
@@ -876,8 +885,11 @@ void FieldEffectFreePaletteIfUnused(u8 paletteNum)
     u8 i;
     u16 tag;
 
-    // Kleen | Grass impacts borrow a permanent NPC slot. Only temporary
-    // palettes can be returned here, and a failed lookup has no slot.
+    // Kleen | The allocator only tracks slots at or above the current
+    // reservation boundary. A grass impact borrows PALSLOT_NPC_3 and
+    // must leave it untouched. Reject 0xFF before indexing the tag array.
+    // For temporary slots, the final user releases the tag. A splash and
+    // a dust cloud can end on different frames while sharing GENERAL_0.
     if (paletteNum < gReservedSpritePaletteCount || paletteNum >= 16)
         return;
 
@@ -892,6 +904,10 @@ void FieldEffectFreePaletteIfUnused(u8 paletteNum)
     }
 }
 
+// Kleen | A menu opening is not a map reset. Each effect instance adds
+// an entry, and its own completion (or failed creation) removes one entry.
+// Clearing the whole list to make space for a menu would also cancel
+// unrelated script waits, without creating any free OBJ palette by itself.
 void FieldEffectActiveListClear(void)
 {
     u8 i;

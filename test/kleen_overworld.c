@@ -423,6 +423,77 @@ static u32 CountReflections(struct ObjectEvent *player, bool32 mount)
     return count;
 }
 
+TEST("Kleen hub reflection - Ride Training rock covers the reflection while the pond stays open")
+{
+    static const u16 ids[] = {0x268, 0x269, 0x270, 0x271};
+    static const u16 corners[] = {0, 1, 32, 33};
+    const struct MapLayout *island = GetMapLayout(LAYOUT_ROGUE_AREA_RIDE_TRAINING);
+    u16 blocks[20 * 20] = {0};
+    u16 oldId = gMapHeader.mapLayoutId;
+    struct ObjectEvent *player = AtShore(blocks);
+    u32 x, y, i, j;
+
+    // Kleen | Reproduce the north-facing rider at (7,27) on the real island.
+    // Copy the surrounding tiles into the fixture with the player at (8,8).
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_AREA_RIDE_TRAINING;
+    gMapHeader.mapLayout = island;
+    for (y = 5; y <= 13; ++y)
+        for (x = 4; x <= 12; ++x)
+            blocks[y * 20 + x] = island->map[(y + 19) * island->width + x - 1];
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    ObjectEventTurn(player, DIR_NORTH);
+    // The last uphill step still checks the slope one tile south. The
+    // two outside corners of its search reach pond water at (5,31) and (9,31).
+    player->previousCoords.x = 8;
+    player->previousCoords.y = 9;
+    player->previousElevation = player->currentElevation = 4;
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_RIDING;
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_ARCEUS, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT(Rogue_GetRideMonSprite(player) < MAX_SPRITES);
+    EXPECT(TestHasNearbyReflection(player));
+    EXPECT_EQ(CountReflections(player, TRUE), 1);
+
+    // Check the emitted background entries. The old BG2 had transparent
+    // holes around the step trim and the solid rock was behind the copy.
+    ResetFieldCamera();
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    gSaveBlockWorldPtr->pos.x = 6;
+    gSaveBlockWorldPtr->pos.y = 8;
+    for (i = 0; i < ARRAY_COUNT(ids); ++i)
+    {
+        const u16 *tiles = island->secondaryTileset->metatiles + (ids[i] - NUM_METATILES_IN_PRIMARY) * NUM_TILES_PER_METATILE;
+        u32 offset;
+        x = i & 1 ? 9 : 7;
+        y = 9 + i / 2;
+        offset = 2 * (x - 6) + 64 * (y - 8);
+        EXPECT_EQ(MapGridGetMetatileIdAt(x, y), ids[i]);
+        EXPECT_EQ(MapGridGetMetatileBehaviorAt(x, y), MB_NORMAL);
+        CurrentMapDrawMetatileAt(x, y);
+        for (j = 0; j < ARRAY_COUNT(corners); ++j)
+        {
+            EXPECT_EQ(gOverworldTilemapBuffer_Bg2[offset + corners[j]], tiles[j]);
+            EXPECT_EQ(gOverworldTilemapBuffer_Bg1[offset + corners[j]], tiles[4 + j]);
+        }
+    }
+    EXPECT_EQ(MapGridGetMetatileBehaviorAt(8, 9), MB_MUDDY_SLOPE);
+    EXPECT_EQ(MapGridGetElevationAt(8, 9), 4);
+    EXPECT_EQ(MapGridGetMetatileBehaviorAt(6, 12), MB_POND_WATER);
+    EXPECT_EQ(MapGridGetMetatileLayerTypeAt(6, 12), METATILE_LAYER_TYPE_COVERED);
+    // The same Mauville tiles are also used in a dry mountain route.
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_ROUTE_MOUNTAIN0;
+    gMapHeader.mapLayout = GetMapLayout(LAYOUT_ROGUE_ROUTE_MOUNTAIN0);
+    EXPECT_EQ(MapGridGetMetatileLayerTypeAt(7, 9), METATILE_LAYER_TYPE_COVERED);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg2);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg3);
+    gMapHeader.mapLayoutId = oldId;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
 TEST("Kleen overworld Reshiram appears beside the rider in existing water reflections")
 {
     u16 blocks[20 * 20] = {0};

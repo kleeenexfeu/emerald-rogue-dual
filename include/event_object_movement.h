@@ -20,10 +20,18 @@ enum {
     PALSLOT_NPC_3_REFLECTION,
     PALSLOT_NPC_4_REFLECTION,
     PALSLOT_NPC_SPECIAL,
-    // Kleen | Rogue reflections share the original sprite's colors. Slot
-    // 10 is still used by special NPCs and wild Pokémon. Freeing the old
-    // reflection slot 11 leaves room for both weather palettes, grass,
-    // a splash or dust cloud and the Start preview at the same time.
+    // Kleen | The normal overworld reserves slots 0..10 of the 16 OBJ
+    // palettes. The old twelfth reservation was for the special NPC's
+    // reflection. SetUpReflectionInternal copies the source paletteNum,
+    // so the reflection already uses its owner's colors. Keep slot 10
+    // for the original object and let the allocator use slot 11 again.
+    //
+    // A busy forest can now fit all five temporary palettes together:
+    // two for weather, one for walking through grass (GENERAL_1), one
+    // shared by splashes and dust (GENERAL_0), and one for Start icons.
+    // These are five requests, not fixed indices. Other effects may get
+    // there first. Each caller still needs to handle a full pool.
+    // See the 40-cycle case in test/kleen_encounter_preview.c.
     OBJ_PALSLOT_COUNT
 };
 

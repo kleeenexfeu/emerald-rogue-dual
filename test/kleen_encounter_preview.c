@@ -6,6 +6,7 @@
 #include "constants/field_effects.h"
 #include "field_effect.h"
 #include "field_player_avatar.h"
+#include "malloc.h"
 #include "palette.h"
 #include "pokemon_icon.h"
 #include "rogue_adventurepaths.h"
@@ -16,6 +17,10 @@
 #include "constants/rogue.h"
 #include "constants/rgb.h"
 
+// Kleen | Most tests reserve 15 slots to make the last allocation
+// deterministic. Occupying slot 15 forces the failure path, leaving it
+// free allows exactly one shared preview palette. The forest test below
+// uses the real overworld reservation instead of this artificial limit.
 static void InitRoutePreview(void)
 {
     FieldEffectActiveListClear();
@@ -28,8 +33,11 @@ static void InitRoutePreview(void)
 #ifdef ROGUE_DEBUG
     RogueDebug_SetConfigToggle(DEBUG_TOGGLE_INFO_PANEL, FALSE);
 #endif
-    // Kleen | Recreate the three-badge route where a grayscale write
-    // replaced the route and level offset with the packed color 0x2D6B.
+    // Kleen | Recreate the affected three-badge route. The packed gray
+    // color 0x2D6B has equal red, green and blue components (11 each).
+    // Written over these adjacent bytes on the little-endian GBA, it
+    // gave route index 0x6B and level offset 0x2D (45). Check the fields
+    // by name so a later link layout cannot invalidate the expectations.
     gRogueRun = (struct RogueRunData){
         .wildEncounters.species = { SPECIES_WHIRLIPEDE, SPECIES_SHELMET, SPECIES_JOLTIK },
         .currentDifficulty = 3, .shrineSpawnDifficulty = 12, .adventureRoomId = 4,
@@ -203,6 +211,11 @@ static void FinishSpawnVisual(struct Sprite *sprite)
     ClearSpriteCopyRequests();
 }
 
+// Kleen | Exercise the exact capacity boundary with the real allocator.
+// Eleven reserved slots plus two weather tags, walking grass and a splash
+// leave one slot for the entire grid. The order here makes the slot numbers
+// predictable. In play the tags can arrive in a different order. Reopening
+// Start must repeatedly return just its slot, preserving both active IDs.
 TEST("Kleen forest keeps both live effects and weather through 40 Start cycles")
 {
     struct Sprite *grass = &gSprites[MAX_SPRITES - 1];
@@ -282,6 +295,9 @@ TEST("Kleen wild spawns release their own effect ID without clearing a trainer a
     EndRoutePreview();
 }
 
+// The two sprites share a color tag but have separate active-list
+// entries. The first callback removes one entry and keeps the colors.
+// The second callback must release the last entry and the palette.
 TEST("Kleen concurrent water and dust share their palette until both finish")
 {
     InitRoutePreview();
@@ -374,4 +390,153 @@ TEST("Kleen ordinary icons keep their own template when Start borrows the last p
         EXPECT(!SpriteTileAllocBitmapOp(i, 2));
     CheckRoutePreview();
     EndRoutePreview();
+}
+
+// Kleen | These tests cover two different kinds of corruption. An invalid
+// offset passed to LoadPalette is caught at the write in src/palette.c.
+// A valid slot belonging to somebody else is still inside the buffer.
+// Distinct colors in both buffers expose that second mistake, even if a
+// later frame would normally hide it. Keep the snapshots off the ARM stack.
+struct PreviewPaletteSnapshot
+{
+    u16 unfaded[PLTT_BUFFER_SIZE];
+    u16 faded[PLTT_BUFFER_SIZE];
+    struct RogueRunData run;
+    struct RogueAdvPath path;
+};
+
+static struct PreviewPaletteSnapshot *SavePreviewState(void)
+{
+    struct PreviewPaletteSnapshot *saved = Alloc(sizeof(*saved));
+    u32 i;
+
+    EXPECT(saved != NULL);
+    memcpy(saved->unfaded, gPlttBufferUnfaded, sizeof(saved->unfaded));
+    memcpy(saved->faded, gPlttBufferFaded, sizeof(saved->faded));
+    memcpy(&saved->run, &gRogueRun, sizeof(saved->run));
+    memcpy(&saved->path, &gRogueAdvPath, sizeof(saved->path));
+    for (i = 0; i < PLTT_BUFFER_SIZE; ++i)
+    {
+        gPlttBufferUnfaded[i] = 0x1000 + i;
+        gPlttBufferFaded[i] = 0x5000 + i;
+    }
+    return saved;
+}
+
+static void RestorePreviewColors(struct PreviewPaletteSnapshot *saved)
+{
+    memcpy(gPlttBufferUnfaded, saved->unfaded, sizeof(saved->unfaded));
+    memcpy(gPlttBufferFaded, saved->faded, sizeof(saved->faded));
+    Free(saved);
+}
+
+static void CheckPreviewWrites(const struct PreviewPaletteSnapshot *saved, u8 slot)
+{
+    u32 i;
+
+    // Compare the entire run and map, including fields outside the old
+    // overwrite. The level check also exercises the actual calculation.
+    EXPECT_EQ(memcmp(&gRogueRun, &saved->run, sizeof(saved->run)), 0);
+    EXPECT_EQ(memcmp(&gRogueAdvPath, &saved->path, sizeof(saved->path)), 0);
+    CheckRoutePreview();
+    for (i = 0; i < PLTT_BUFFER_SIZE; ++i)
+    {
+        // 0xFF means that the preview owns no slot. Never convert that
+        // sentinel into an array index, even in a regression test.
+        if (slot < 16 && i >= OBJ_PLTT_ID(slot) && i < OBJ_PLTT_ID(slot) + 16)
+        {
+            u16 color = gPlttBufferUnfaded[i];
+            EXPECT_EQ(gPlttBufferFaded[i], color);
+            EXPECT_EQ(GET_R(color), GET_G(color));
+            EXPECT_EQ(GET_R(color), GET_B(color));
+        }
+        else
+        {
+            EXPECT_EQ(gPlttBufferUnfaded[i], 0x1000 + i);
+            EXPECT_EQ(gPlttBufferFaded[i], 0x5000 + i);
+        }
+    }
+}
+
+// Reserve all five dynamic slots with independent owners. We use the
+// existing icon tags so a preview that accidentally freed a normal icon
+// would be visible to the tag checks even if its colors stayed unchanged.
+static void FillForestPalettes(void)
+{
+    u32 i;
+    FreeAndReserveObjectSpritePalettes();
+    EXPECT_EQ(gReservedSpritePaletteCount, 11);
+    for (i = OBJ_PALSLOT_COUNT; i < 16; ++i)
+        EXPECT_EQ(AllocSpritePalette(gMonIconPaletteTable[i - OBJ_PALSLOT_COUNT].tag), i);
+    EXPECT_EQ(IndexOfSpritePaletteTag(TAG_NONE), 0xFF);
+}
+
+static void CheckForestOwners(u8 freeSlot)
+{
+    u32 i;
+    EXPECT_EQ(IndexOfSpritePaletteTag(TAG_NONE), freeSlot);
+    for (i = OBJ_PALSLOT_COUNT; i < 16; ++i)
+    {
+        u16 tag = gMonIconPaletteTable[i - OBJ_PALSLOT_COUNT].tag;
+        EXPECT_EQ(IndexOfSpritePaletteTag(tag), i == freeSlot ? 0xFF : i);
+    }
+}
+
+TEST("Kleen palette corruption - full forest leaves every color and the entire run intact")
+{
+    struct PreviewPaletteSnapshot *saved;
+    u32 i;
+
+    InitRoutePreview();
+    FillForestPalettes();
+    saved = SavePreviewState();
+
+    // Exercise repeated failures, including the 23rd opening. Check while
+    // the menu is open as well as after cleanup so neither can hide a write.
+    for (i = 0; i < 24; ++i)
+    {
+        Rogue_CreateMiniMenuExtraGFX();
+        EXPECT(!gSprites[0].inUse);
+        CheckPreviewWrites(saved, 0xFF);
+        Rogue_RemoveMiniMenuExtraGFX();
+        CheckPreviewWrites(saved, 0xFF);
+        CheckForestOwners(0xFF);
+    }
+    RestorePreviewColors(saved);
+    EndRoutePreview();
+}
+
+TEST("Kleen palette corruption - Start writes only its one free slot in every forest position")
+{
+    u32 slot, i;
+
+    // Open a hole in a different position each time. This catches a
+    // hard-coded slot 15, a one-color overrun, or a release of a peer's
+    // palette. Slot 15 also checks the exact end of the software buffers.
+    for (slot = OBJ_PALSLOT_COUNT; slot < 16; ++slot)
+    {
+        struct PreviewPaletteSnapshot *saved;
+        InitRoutePreview();
+        FillForestPalettes();
+        FreeSpritePaletteByTag(gMonIconPaletteTable[slot - OBJ_PALSLOT_COUNT].tag);
+        EXPECT_EQ(IndexOfSpritePaletteTag(TAG_NONE), slot);
+        saved = SavePreviewState();
+
+        Rogue_CreateMiniMenuExtraGFX();
+        for (i = 0; i < 3; ++i)
+        {
+            EXPECT(gSprites[i].inUse);
+            EXPECT_EQ((u32)gSprites[i].oam.paletteNum, slot);
+        }
+        EXPECT_EQ(IndexOfSpritePaletteTag(TAG_NONE), 0xFF);
+        CheckPreviewWrites(saved, slot);
+        Rogue_RemoveMiniMenuExtraGFX();
+        ClearSpriteCopyRequests();
+        // Releasing a tag returns its slot without restoring old pixels.
+        // The next owner loads its own colors when it acquires that slot.
+        CheckPreviewWrites(saved, slot);
+        CheckForestOwners(slot);
+        RestorePreviewColors(saved);
+        EndRoutePreview();
+    }
 }
