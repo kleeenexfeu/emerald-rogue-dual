@@ -17,8 +17,7 @@ script Rogue_Interior_SafariCave_InteractLegendSummon
 
     if(var(VAR_RESULT) == YES)
     {
-        // ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST
-        msgbox(format("Powerful Pokémon cries echo throughout the cave.\p20 {POKEBLOCK} can be offered in order to encounter one of these Pokemon.\pWhich Pokémon would you like to make an offering to?"))
+        msgbox(format("Powerful Pokémon cries echo throughout the cave.\pWhich Pokémon would you like to see?"))
 
         special(RogueSafari_CompactEmptyEntries)
         special(Special_SelectSafariMonInPokedex)
@@ -27,41 +26,9 @@ script Rogue_Interior_SafariCave_InteractLegendSummon
         if(var(VAR_RESULT) != ROGUE_SAFARI_TOTAL_MONS)
         {
             copyvar(VAR_SAFARI_INDEX, VAR_RESULT)
-
-            special(Rogue_BufferSafariMonInfo)
-            msgbox(format("What would you like to offer to {STR_VAR_1}?"), MSGBOX_DEFAULT)
-
-            special(Bag_ChoosePokeblock)
-            waitstate
-
-            if(var(VAR_ITEM_ID) != ITEM_NONE)
-            {
-                special(Rogue_CheckSafariMonLikesPokeblock)
-                if(var(VAR_RESULT) == YES)
-                {
-                    bufferitemnameplural(STR_VAR_2, VAR_ITEM_ID, ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST)
-                    checkitem(VAR_ITEM_ID, ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST)
-
-                    if(var(VAR_RESULT) == YES)
-                    {
-                        msgbox(format("{STR_VAR_2} were scattered near the statue…"))
-                        removeitem(VAR_ITEM_ID, ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST)
-
-                        closemessage
-                        special(Rogue_EnqueueSafariBattle)
-                        call(Rogue_Interior_SafariCave_BattleSummonMon)
-                    }
-                    else
-                    {
-                        msgbox(format("That is not enough {POKEBLOCK}.\n{STR_VAR_2} are needed in order to make an offering."))
-                    }
-                }
-                else
-                {
-                    special(Rogue_BufferSafariMonInfo)
-                    msgbox(format("{STR_VAR_1} won't like that type of {POKEBLOCK}."))
-                }
-            }
+            closemessage
+            special(Rogue_EnqueueSafariBattle)
+            call(Rogue_Interior_SafariCave_BattleSummonMon)
         }
     }
     else

@@ -5861,7 +5861,7 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
     else if (gBattleMoves[move].effect == EFFECT_TERRAIN_PULSE)
     {
         u32 terrain = GetMoveTerrain(battlerAtk, GetBattlerAbility(battlerAtk));
-        if (MoveTerrainAffects(terrain, battlerAtk, STATUS_FIELD_TERRAIN_ANY))
+        if (AttackerTerrainAffects(terrain, battlerAtk, STATUS_FIELD_TERRAIN_ANY))
         {
             if (terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
                 gBattleStruct->dynamicMoveType = TYPE_ELECTRIC | F_DYNAMIC_TYPE_SET;

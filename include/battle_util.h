@@ -156,6 +156,7 @@ u32 RunInnateEffect(u32 caseID, u32 battler);
 bool32 MoveUsesSun(u32 battler, u32 ability);
 u32 GetMoveTerrain(u32 battler, u32 ability);
 bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 flags);
+bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag);
 
 // Use the supplied primary (possibly an AI estimate) and the known species trait.
 // The switch body runs once per distinct active trait. A break exits its switch.

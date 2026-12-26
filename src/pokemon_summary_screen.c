@@ -55,6 +55,7 @@
 
 #include "rogue_baked.h"
 #include "rogue_controller.h"
+#include "rogue_safari.h"
 #include "rogue_gifts.h"
 #include "rogue_quest.h"
 
@@ -226,7 +227,10 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     u8 spriteIds[SPRITE_ARR_ID_COUNT];
     bool8 handleDeoxys;
     s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or pokemon data
-    u8 unk_filler4[6];
+    // Zero disables comparison. Keep curMonIndex on the last real party slot.
+    u8 caughtSlotPlusOne;
+    bool8 viewingCatch;
+    u8 unk_filler4[4];
     u8 splitIconSpriteId;
     struct SummaryScroll abilities[2];
     struct SummaryScroll moveScroll;
@@ -1382,6 +1386,12 @@ static void DestroySplitIcon(void)
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
+    if (sMonSummaryScreen == NULL)
+    {
+        gLastViewedMonIndex = monIndex;
+        SetMainCallback2(callback);
+        return;
+    }
     sMonSummaryScreen->moveLineWindow = WINDOW_NONE;
     sMonSummaryScreen->mode = mode;
     sMonSummaryScreen->monList.mons = mons;
@@ -1432,16 +1442,41 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     SetMainCallback2(CB2_InitSummaryScreen);
 }
 
+void ShowSafariSummary(u8 index, MainCallback callback)
+{
+    ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, NULL, 0, 0, callback);
+    if (sMonSummaryScreen != NULL)
+    {
+        // The summary owns this single preview for its entire lifetime.
+        sMonSummaryScreen->lockMonFlag = TRUE;
+        sMonSummaryScreen->handleDeoxys = TRUE;
+        sMonSummaryScreen->monList.mons = &sMonSummaryScreen->currentMon;
+        RogueSafari_CreatePreview(&sMonSummaryScreen->currentMon, index);
+    }
+}
+
+void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback)
+{
+    ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, partyIndex, gPlayerPartyCount - 1, callback);
+    if (sMonSummaryScreen != NULL)
+    {
+        sMonSummaryScreen->caughtSlotPlusOne = caughtIndex + 1;
+        sMonSummaryScreen->viewingCatch = startOnCatch;
+    }
+}
+
 void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void), u16 newMove)
 {
     ShowPokemonSummaryScreen(SUMMARY_MODE_SELECT_MOVE, mons, monIndex, maxMonIndex, callback);
-    sMonSummaryScreen->newMove = newMove;
+    if (sMonSummaryScreen != NULL)
+        sMonSummaryScreen->newMove = newMove;
 }
 
 void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
     ShowPokemonSummaryScreen(mode, mons, monIndex, maxMonIndex, callback);
-    sMonSummaryScreen->handleDeoxys = TRUE;
+    if (sMonSummaryScreen != NULL)
+        sMonSummaryScreen->handleDeoxys = TRUE;
 }
 
 static void MainCB2(void)
@@ -1681,7 +1716,16 @@ static bool8 DecompressGraphics(void)
 
 static void CopyMonToSummaryStruct(struct Pokemon *mon)
 {
-    if (!sMonSummaryScreen->isBoxMon)
+    if (sMonSummaryScreen->caughtSlotPlusOne)
+    {
+        // Use the existing display copy. Never edit either party during comparison.
+        if (sMonSummaryScreen->viewingCatch)
+            *mon = gEnemyParty[sMonSummaryScreen->caughtSlotPlusOne - 1];
+        else
+            *mon = gPlayerParty[sMonSummaryScreen->curMonIndex];
+        Rogue_CorrectMonDetails(mon, 1);
+    }
+    else if (!sMonSummaryScreen->isBoxMon)
     {
         struct Pokemon *partyMon = sMonSummaryScreen->monList.mons;
         Rogue_CorrectMonDetails(&partyMon[sMonSummaryScreen->curMonIndex], 1);
@@ -1815,7 +1859,7 @@ static void SetDefaultTilemaps(void)
 static void FreeSummaryScreen(void)
 {
     FreeAllWindowBuffers();
-    Free(sMonSummaryScreen);
+    FREE_AND_SET_NULL(sMonSummaryScreen);
 }
 
 static void BeginCloseSummaryScreen(u8 taskId)
@@ -1846,7 +1890,11 @@ static void Task_HandleInput(u8 taskId)
 {
     if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE && !gPaletteFade.active)
     {
-        if (JOY_NEW(DPAD_UP))
+        if (sMonSummaryScreen->caughtSlotPlusOne && JOY_NEW(SELECT_BUTTON))
+        {
+            ChangeSummaryPokemon(taskId, 0);
+        }
+        else if (JOY_NEW(DPAD_UP))
         {
             ChangeSummaryPokemon(taskId, -1);
         }
@@ -1915,13 +1963,54 @@ static void Task_HandleInput(u8 taskId)
     }
 }
 
+// Up/down cycle through the party and the catch. Select toggles directly
+// between the catch and the last real slot without closing this screen.
+static s8 AdvanceCatchComparison(s8 delta)
+{
+    s8 index = sMonSummaryScreen->curMonIndex;
+    s8 count = sMonSummaryScreen->maxMonIndex + 1;
+    bool8 onCatch = sMonSummaryScreen->viewingCatch;
+
+    if (delta == 0 && !onCatch)
+    {
+        sMonSummaryScreen->viewingCatch = TRUE;
+        return index;
+    }
+
+    if (onCatch && delta != 0)
+        index = delta > 0 ? -1 : count;
+    for (;;)
+    {
+        index += delta;
+        if (index < 0 || index >= count)
+        {
+            if (onCatch)
+                return -1;
+            sMonSummaryScreen->viewingCatch = TRUE;
+            return sMonSummaryScreen->curMonIndex;
+        }
+        if (GetMonData(&gPlayerParty[index], MON_DATA_SPECIES, NULL) != SPECIES_NONE
+         && (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO || !GetMonData(&gPlayerParty[index], MON_DATA_IS_EGG, NULL)))
+        {
+            sMonSummaryScreen->viewingCatch = FALSE;
+            return index;
+        }
+        if (delta == 0)
+            return -1;
+    }
+}
+
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 {
     s8 monId;
 
     if (!sMonSummaryScreen->lockMonFlag)
     {
-        if (sMonSummaryScreen->isBoxMon == TRUE)
+        if (sMonSummaryScreen->caughtSlotPlusOne)
+        {
+            monId = AdvanceCatchComparison(delta);
+        }
+        else if (sMonSummaryScreen->isBoxMon == TRUE)
         {
             if (sMonSummaryScreen->currPageIndex != PSS_PAGE_INFO)
             {
@@ -3129,7 +3218,14 @@ static void PrintNotEggInfo(void)
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     u16 dexNum = SpeciesToPokedexNum(summary->species);
 
-    if (dexNum != 0xFFFF)
+    if (sMonSummaryScreen->viewingCatch)
+    {
+        static const u8 sText_Caught[] = _("Caught");
+        PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER, sText_Caught, 0, 1, 0, IsMonShiny(mon) ? 7 : 1);
+        SetMonPicBackgroundPalette(IsMonShiny(mon));
+        PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER);
+    }
+    else if (dexNum != 0xFFFF)
     {
         u8 digitCount = (NATIONAL_DEX_COUNT > 999 && IsNationalPokedexEnabled()) ? 4 : 3; 
         StringCopy(gStringVar1, &gText_NumberClear01[0]);
@@ -3813,6 +3909,13 @@ static void BufferMonTrainerMemo(void)
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, sMemoNatureTextColor);
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, sMemoMiscTextColor);
     BufferNatureString();
+
+    if (sMonSummaryScreen->monList.mons == &sMonSummaryScreen->currentMon)
+    {
+        static const u8 safariMemo[] = _("{DYNAMIC 0}{DYNAMIC 2}{DYNAMIC 1} nature,\nwaiting in the\nSafari Area.");
+        DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, safariMemo);
+        return;
+    }
 
     if (InBattleFactory() == TRUE || InSlateportBattleTent() == TRUE || IsInGamePartnerMon() == TRUE)
     {

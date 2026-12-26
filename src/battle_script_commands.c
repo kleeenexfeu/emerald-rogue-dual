@@ -2304,6 +2304,13 @@ static void Cmd_damagecalc(void)
 
     u8 moveType;
 
+    bool32 rollFickleBeam = gCurrentMove == MOVE_FICKLE_BEAM
+        && !gBattleStruct->zmove.active
+        && gSpecialStatuses[gBattlerAttacker].parentalBondState != PARENTAL_BOND_2ND_HIT;
+
+    if (rollFickleBeam)
+        gSpecialStatuses[gBattlerAttacker].fickleBeamBoosted = RandomPercentage(RNG_FICKLE_BEAM, 30);
+
     GET_MOVE_TYPE(gCurrentMove, moveType);
     gBattleMoveDamage = CalculateMoveDamage(gCurrentMove, gBattlerAttacker, gBattlerTarget, moveType, 0, gIsCriticalHit, TRUE, TRUE);
 
@@ -2319,6 +2326,12 @@ static void Cmd_damagecalc(void)
     }
 
     gBattlescriptCurrInstr = cmd->nextInstr;
+    if (rollFickleBeam && gSpecialStatuses[gBattlerAttacker].fickleBeamBoosted
+     && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT))
+    {
+        BattleScriptPushCursor();
+        gBattlescriptCurrInstr = BattleScript_FickleBeamBoosted;
+    }
 }
 
 static void Cmd_typecalc(void)
@@ -2605,7 +2618,11 @@ static void Cmd_attackanimation(void)
             else
                 multihit = gMultiHitCounter;
 
-            BtlController_EmitMoveAnimation(gBattlerAttacker, BUFFER_A, gCurrentMove, gBattleScripting.animTurn, gBattleMovePower, gBattleMoveDamage, gBattleMons[gBattlerAttacker].friendship, &gDisableStructs[gBattlerAttacker], multihit);
+            // Pass the roll through the existing animation command, independent of damage modifiers.
+            u8 animTurn = gBattleScripting.animTurn;
+            if (gCurrentMove == MOVE_FICKLE_BEAM)
+                animTurn = !gBattleStruct->zmove.active && gSpecialStatuses[gBattlerAttacker].fickleBeamBoosted;
+            BtlController_EmitMoveAnimation(gBattlerAttacker, BUFFER_A, gCurrentMove, animTurn, gBattleMovePower, gBattleMoveDamage, gBattleMons[gBattlerAttacker].friendship, &gDisableStructs[gBattlerAttacker], multihit);
             gBattleScripting.animTurn++;
             gBattleScripting.animTargetsHit++;
             MarkBattlerForControllerExec(gBattlerAttacker);
@@ -15808,8 +15825,9 @@ static void Cmd_rogue_partyhasroom(void)
         return;
     }
 
-    // Jump to location
-    gBattlescriptCurrInstr = cmd->successInstr;
+    // Once there is room, skip both the nickname question and naming
+    // screen during runs. Keep the normal catch rewards and party handling.
+    gBattlescriptCurrInstr = Rogue_IsRunActive() ? BattleScript_GiveCaughtMonEnd : cmd->successInstr;
     return;
 }
 
@@ -15819,12 +15837,12 @@ static void Cmd_rogue_caughtmon(void)
 
     if(cmd->discarded)
     {
-        Rogue_DiscardedCaughtMon(&gEnemyParty[gBattlerPartyIndexes[gBattlerAttacker ^ BIT_SIDE]]);
+        Rogue_DiscardedCaughtMon(&gEnemyParty[gBattlerPartyIndexes[GetCatchingBattler()]]);
     }
     else
     {
         // Modify before we've decided if we're going to release this or not
-        Rogue_ModifyCaughtMon(&gEnemyParty[gBattlerPartyIndexes[gBattlerAttacker ^ BIT_SIDE]]);
+        Rogue_ModifyCaughtMon(&gEnemyParty[gBattlerPartyIndexes[GetCatchingBattler()]]);
     }
 
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -15832,7 +15850,7 @@ static void Cmd_rogue_caughtmon(void)
 
 static void Cmd_givecaughtmon(void)
 {
-    u32 customMonId = RogueGift_GetCustomMonId(&gEnemyParty[gBattlerPartyIndexes[gBattlerAttacker ^ BIT_SIDE]]);
+    u32 customMonId = RogueGift_GetCustomMonId(&gEnemyParty[gBattlerPartyIndexes[GetCatchingBattler()]]);
     u8 giveSlot;
     CMD_ARGS();
 

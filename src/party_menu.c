@@ -8,6 +8,7 @@
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
+#include "battle_script_commands.h"
 #include "bg.h"
 #include "contest.h"
 #include "data.h"
@@ -122,6 +123,7 @@ enum {
     MENU_EVOLVE,
     MENU_CYCLE_SUBMENU,
     MENU_POKEDEX,
+    MENU_NEW_CATCH,
     MENU_FIELD_MOVES,
 };
 
@@ -144,7 +146,8 @@ enum {
     ACTIONS_ROTOM_CATALOG,
     ACTIONS_ZYGARDE_CUBE,
     ACTIONS_METEORITE,
-    ACTIONS_RELEASE
+    ACTIONS_RELEASE,
+    ACTIONS_COMPARE_CATCH
 };
 
 // In CursorCb_FieldMove, field moves <= FIELD_MOVE_WATERFALL are assumed to line up with the badge flags.
@@ -496,6 +499,8 @@ static void ShiftMoveSlot(struct Pokemon *, u8, u8);
 static void BlitBitmapToPartyWindow_LeftColumn(u8, u8, u8, u8, u8, bool8);
 static void BlitBitmapToPartyWindow_RightColumn(u8, u8, u8, u8, u8, bool8);
 static void CursorCb_Summary(u8);
+static void CursorCb_NewCatch(u8);
+static bool8 CanCompareCatch(void);
 static void CursorCb_Switch(u8);
 static void CursorCb_Cancel1(u8);
 static void CursorCb_Item(u8);
@@ -2798,18 +2803,16 @@ void DisplayPartyMenuStdMessage(u32 stringId)
 
         if (stringId == PARTY_MSG_CHOOSE_MON)
         {
-            //if (gPartyMenu.action == PARTY_ACTION_CHOOSE_RELEASE)
-            //{
-            //    RogueNote: TODO - Swap out choose text?
-            //}
-
             if (sPartyMenuInternal->chooseHalf)
                 stringId = PARTY_MSG_CHOOSE_MON_AND_CONFIRM;
             else if (!ShouldUseChooseMonText())
                 stringId = PARTY_MSG_CHOOSE_MON_OR_CANCEL;
         }
         DrawStdFrameWithCustomTileAndPalette(*windowPtr, FALSE, 0x4F, 13);
-        StringExpandPlaceholders(gStringVar4, sActionStringTable[stringId]);
+        if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && CanCompareCatch())
+            StringCopy(gStringVar4, sText_CompareCatch);
+        else
+            StringExpandPlaceholders(gStringVar4, sActionStringTable[stringId]);
         AddTextPrinterParameterized(*windowPtr, FONT_NORMAL, gStringVar4, 0, 1, 0, 0);
         ScheduleBgCopyTilemapToVram(2);
     }
@@ -3163,12 +3166,50 @@ static void CursorCb_Summary(u8 taskId)
     Task_ClosePartyMenu(taskId);
 }
 
+static bool8 CanCompareCatch(void)
+{
+    return gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE
+        && gPartyMenu.action == PARTY_ACTION_CHOOSE_RELEASE
+        && gBattleScripting.monCaught;
+}
+
+static void ShowBattlePartySummary(bool8 startOnCatch)
+{
+    // Task_ClosePartyMenuAndSetCB2 restored field order before this callback.
+    UpdatePartyToBattleOrder();
+    if (CanCompareCatch())
+    {
+        u8 battler = GetCatchingBattler();
+        if (battler < gBattlersCount && gBattlerPartyIndexes[battler] < PARTY_SIZE)
+        {
+            u8 caughtIndex = gBattlerPartyIndexes[battler];
+            if (GetMonData(&gEnemyParty[caughtIndex], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+            {
+                ShowCatchComparison(gPartyMenu.slotId, caughtIndex, startOnCatch, CB2_ReturnToPartyMenuFromSummaryScreen);
+                return;
+            }
+        }
+    }
+    ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, gPartyMenu.slotId, gPlayerPartyCount - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
+}
+
+static void CB2_ShowNewCatch(void)
+{
+    ShowBattlePartySummary(TRUE);
+}
+
+static void CursorCb_NewCatch(u8 taskId)
+{
+    PlaySE(SE_SELECT);
+    sPartyMenuInternal->exitCallback = CB2_ShowNewCatch;
+    Task_ClosePartyMenu(taskId);
+}
+
 static void CB2_ShowPokemonSummaryScreen(void)
 {
     if (gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE)
     {
-        UpdatePartyToBattleOrder();
-        ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, gPartyMenu.slotId, gPlayerPartyCount - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
+        ShowBattlePartySummary(FALSE);
     }
     else
     {
@@ -7970,7 +8011,7 @@ void ChooseMonForInBattleItem(void)
 static u8 GetPartyMenuActionsTypeInBattle(struct Pokemon *mon)
 {
     if (gPartyMenu.action == PARTY_ACTION_CHOOSE_RELEASE)
-        return ACTIONS_RELEASE;
+        return CanCompareCatch() ? ACTIONS_COMPARE_CATCH : ACTIONS_RELEASE;
 
     if (GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL) != SPECIES_NONE && GetMonData(mon, MON_DATA_IS_EGG, NULL) == FALSE)
     {

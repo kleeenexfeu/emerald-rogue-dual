@@ -7,6 +7,7 @@ void RogueSafari_PushLowPriorityMon(struct Pokemon* mon);
 
 void RogueSafari_ResetSpawns();
 
+void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index);
 void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPokemon* toMon);
 void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariMon* toMon);
 

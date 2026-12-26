@@ -627,3 +627,189 @@ static void AnimDracoMeteorRock_Step(struct Sprite *sprite)
 
 	sprite->data[5]++;
 }
+
+// Fickle Beam. Use the existing gold orb and the last (gold) straight-beam
+// frame. The animation script owns the sheets. Each live particle owns only
+// its sprite and, when needed, a matrix returned by DestroyAnimSprite.
+static void FickleBeamOrb(struct Sprite *sprite);
+static void FickleBeamRay(struct Sprite *sprite);
+static void FickleBeamSpark(struct Sprite *sprite);
+
+#define FICKLE_PARTICLE(tag, func) { .tileTag = tag, .paletteTag = tag, \
+    .oam = &gOamData_AffineOff_ObjNormal_16x16, .anims = gDummySpriteAnimTable, \
+    .affineAnims = gDummySpriteAffineAnimTable, .callback = func }
+static const struct SpriteTemplate sFickleOrb = FICKLE_PARTICLE(ANIM_TAG_ORBS, FickleBeamOrb);
+static const struct SpriteTemplate sFickleRay = FICKLE_PARTICLE(ANIM_TAG_STRAIGHT_BEAM, FickleBeamRay);
+static const struct SpriteTemplate sFickleSpark = FICKLE_PARTICLE(ANIM_TAG_GOLD_STARS, FickleBeamSpark);
+#undef FICKLE_PARTICLE
+
+static struct Sprite *NewFickleParticle(const struct SpriteTemplate *template, s16 x, s16 y)
+{
+    u8 id, matrix;
+    struct Sprite *sprite;
+    if (GetSpriteTileStartByTag(template->tileTag) == 0xFFFF || IndexOfSpritePaletteTag(template->paletteTag) == 0xFF)
+        return NULL;
+    id = CreateSprite(template, x, y, template == &sFickleRay ? 3 : 2);
+    if (id == MAX_SPRITES)
+        return NULL;
+    sprite = &gSprites[id];
+    sprite->oam.priority = 1;
+    if (template != &sFickleSpark)
+    {
+        matrix = AllocOamMatrix();
+        if (matrix == 0xFF)
+        {
+            DestroySprite(sprite);
+            return NULL;
+        }
+        sprite->oam.affineMode = ST_OAM_AFFINE_DOUBLE;
+        sprite->oam.matrixNum = matrix;
+        CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
+        sprite->oam.tileNum += 8;
+    }
+    gAnimVisualTaskCount++;
+    return sprite;
+}
+
+// Six satellites spiral into firing positions around the central head.
+static void FickleBeamOrb(struct Sprite *sprite)
+{
+    s16 t = sprite->data[0]++;
+    s16 scale;
+    if (t >= sprite->data[1])
+    {
+        DestroyAnimSprite(sprite);
+        return;
+    }
+    if (sprite->data[2])
+    {
+        u8 angle = sprite->data[3] + max(0, 30 - t) * 2;
+        sprite->x2 = Cos(angle, 23);
+        sprite->y2 = Sin(angle, 23);
+    }
+    scale = (sprite->data[2] ? 340 : 208) + max(0, 15 - t) * 36 + Sin((u8)(t * 12), 32);
+    SetOamMatrix(sprite->oam.matrixNum, scale, 0, 0, scale);
+}
+
+static void FickleBeamRay(struct Sprite *sprite)
+{
+    s16 t = sprite->data[0]++;
+    if (t >= sprite->data[1])
+    {
+        DestroyAnimSprite(sprite);
+        return;
+    }
+    if (sprite->data[4])
+    {
+        // Outer beams arrive together in successive volleys.
+        s16 phase = t % 10;
+        sprite->x2 = sprite->data[2] * (2 * phase + 1) / 20;
+        sprite->y2 = sprite->data[3] * (2 * phase + 1) / 20;
+    }
+    else
+        sprite->invisible = t < sprite->data[5];
+}
+
+static void FickleBeamSpark(struct Sprite *sprite)
+{
+    s16 t = sprite->data[0]++;
+    if (t >= 18)
+    {
+        DestroyAnimSprite(sprite);
+        return;
+    }
+    sprite->x2 = Cos(sprite->data[1], 4 + t * 2);
+    sprite->y2 = Sin(sprite->data[1], 4 + t * 2) + t * t / 32;
+    if (t == 7)
+    {
+        sprite->oam.size = SPRITE_SIZE(8x8);
+        sprite->oam.tileNum += 4;
+        CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, ST_OAM_AFFINE_OFF);
+    }
+    sprite->invisible = t > 12 && (t & 1);
+}
+
+static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
+{
+    s32 dx = destX - x, dy = destY - y;
+    s32 length = Sqrt(dx * dx + dy * dy);
+    s32 segments = outer ? 1 : (length + 19) / 20;
+    s32 width = outer ? 750 : (gAnimMoveTurn ? 228 : 396);
+    s32 i;
+    if (length == 0)
+        return;
+    for (i = 0; i < segments; ++i)
+    {
+        struct Sprite *ray = NewFickleParticle(&sFickleRay, x, y);
+        if (ray == NULL)
+            break;
+        // Map the vertical strip along the attacker-to-target vector.
+        SetOamMatrix(ray->oam.matrixNum, -dy * width / length, dx * width / length,
+                     dx * 166 / length, dy * 166 / length);
+        ray->data[1] = gAnimMoveTurn ? 30 : 20;
+        ray->data[2] = dx;
+        ray->data[3] = dy;
+        ray->data[4] = outer;
+        if (!outer)
+        {
+            ray->x += dx * (2 * i + 1) / (2 * segments);
+            ray->y += dy * (2 * i + 1) / (2 * segments);
+            ray->data[5] = i * 10 / segments;
+        }
+    }
+}
+
+static void FickleBeamStep(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    s16 frame = data[0]++;
+    s16 charge = gAnimMoveTurn ? 36 : 22;
+    s16 i;
+    if (frame == 0)
+    {
+        for (i = 0; i < (gAnimMoveTurn ? 7 : 1); ++i)
+        {
+            struct Sprite *orb = NewFickleParticle(&sFickleOrb, data[1], data[2]);
+            if (orb != NULL)
+            {
+                orb->data[1] = charge + (gAnimMoveTurn ? 30 : 20);
+                orb->data[2] = i;
+                orb->data[3] = (i - 1) * 256 / 6;
+            }
+        }
+    }
+    else if (frame == charge)
+    {
+        LaunchFickleRay(data[1], data[2], data[3], data[4], FALSE);
+        if (gAnimMoveTurn)
+        {
+            for (i = 0; i < 6; ++i)
+                LaunchFickleRay(data[1] + Cos(i * 256 / 6, 23), data[2] + Sin(i * 256 / 6, 23), data[3], data[4], TRUE);
+        }
+    }
+    else if (frame == charge + 10 || (gAnimMoveTurn && frame == charge + 25))
+    {
+        s16 count = gAnimMoveTurn ? 8 : 5;
+        for (i = 0; i < count; ++i)
+        {
+            struct Sprite *spark = NewFickleParticle(&sFickleSpark, data[3], data[4]);
+            if (spark != NULL)
+                spark->data[1] = (u8)(i * 256 / count + frame);
+        }
+        if (!gAnimMoveTurn || frame == charge + 25)
+            DestroyAnimVisualTask(taskId);
+    }
+}
+
+void AnimTask_FickleBeam(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    s16 x = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_X_2);
+    s16 y = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_Y_PIC_OFFSET);
+    data[3] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2);
+    data[4] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET);
+    data[1] = x + (data[3] > x ? 13 : -13);
+    data[2] = min(90, max(28, y - 9));
+    gTasks[taskId].func = FickleBeamStep;
+    FickleBeamStep(taskId);
+}

@@ -765,6 +765,9 @@ static const u16 sUnusedData[] =
     0x0121, 0x013b, 0x000f, 0x0013, 0x0039, 0x0046, 0x0094, 0x00f9, 0x007f, 0x0123,
 };
 
+static const u8 sText_NewCatch[] = _("New Catch");
+static const u8 sText_CompareCatch[] = _("{SELECT_BUTTON} in Summary to compare");
+
 struct
 {
     const u8 *text;
@@ -772,6 +775,7 @@ struct
 } static const sCursorOptions[] =
 {
     [MENU_SUMMARY] = {gText_Summary5, CursorCb_Summary},
+    [MENU_NEW_CATCH] = {sText_NewCatch, CursorCb_NewCatch},
     [MENU_SWITCH] = {gText_Switch2, CursorCb_Switch},
     [MENU_CANCEL1] = {gText_Cancel2, CursorCb_Cancel1},
     [MENU_ITEM] = {gText_Item, CursorCb_Item},
@@ -839,6 +843,7 @@ static const u8 sPartyMenuAction_TradeSummaryCancel1[] = {MENU_TRADE1, MENU_SUMM
 static const u8 sPartyMenuAction_TradeSummaryCancel2[] = {MENU_TRADE2, MENU_SUMMARY, MENU_CANCEL1};
 static const u8 sPartyMenuAction_TakeItemTossCancel[] = {MENU_TAKE_ITEM, MENU_TOSS, MENU_CANCEL1};
 static const u8 sPartyMenuAction_ReleaseSummaryCancel[] = {MENU_RELEASE, MENU_SUMMARY, MENU_CANCEL1};
+static const u8 sPartyMenuAction_CompareCatch[] = {MENU_SUMMARY, MENU_NEW_CATCH, MENU_RELEASE, MENU_CANCEL1};
 static const u8 sPartyMenuAction_RotomCatalog[] = {MENU_CATALOG_BULB, MENU_CATALOG_OVEN, MENU_CATALOG_WASHING, MENU_CATALOG_FRIDGE, MENU_CATALOG_FAN, MENU_CATALOG_MOWER, MENU_CANCEL1};
 static const u8 sPartyMenuAction_ZygardeCube[] = {MENU_CHANGE_FORM, MENU_CHANGE_ABILITY, MENU_CANCEL1};
 static const u8 sPartyMenuAction_Meteorite[] = {MENU_METEORITE_NORMAL, MENU_METEORITE_ATTACK, MENU_METEORITE_DEFENCE, MENU_METEORITE_SPEED, MENU_CANCEL1};
@@ -863,6 +868,7 @@ static const u8 *const sPartyMenuActions[] =
     [ACTIONS_ZYGARDE_CUBE]  = sPartyMenuAction_ZygardeCube,
     [ACTIONS_METEORITE]     = sPartyMenuAction_Meteorite,
     [ACTIONS_RELEASE]       = sPartyMenuAction_ReleaseSummaryCancel,
+    [ACTIONS_COMPARE_CATCH] = sPartyMenuAction_CompareCatch,
 };
 
 static const u8 sPartyMenuActionCounts[] =
@@ -885,6 +891,7 @@ static const u8 sPartyMenuActionCounts[] =
     [ACTIONS_ZYGARDE_CUBE]  = ARRAY_COUNT(sPartyMenuAction_ZygardeCube),
     [ACTIONS_METEORITE]     = ARRAY_COUNT(sPartyMenuAction_Meteorite),
     [ACTIONS_RELEASE]       = ARRAY_COUNT(sPartyMenuAction_ReleaseSummaryCancel),
+    [ACTIONS_COMPARE_CATCH] = ARRAY_COUNT(sPartyMenuAction_CompareCatch),
 };
 
 static const u16 sFieldMoves[FIELD_MOVES_COUNT + 1] =

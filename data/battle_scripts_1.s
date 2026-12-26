@@ -3501,6 +3501,11 @@ BattleScript_EffectRound:
 	setmoveeffect MOVE_EFFECT_ROUND
 	goto BattleScript_EffectHit
 
+BattleScript_FickleBeamBoosted::
+    printstring STRINGID_FICKLEBEAMBOOSTED
+    waitmessage B_WAIT_TIME_ABSOLUTE_SHORT
+    return
+
 BattleScript_EffectHit::
 BattleScript_HitFromAtkCanceler::
 	attackcanceler

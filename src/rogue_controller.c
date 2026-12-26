@@ -7912,6 +7912,55 @@ static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
     }
 }
 
+// Both the sign/statue preview and the encounter must restore the same individual.
+static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon)
+{
+    u8 text[POKEMON_NAME_LENGTH + 1];
+    u16 eggSpecies = Rogue_GetEggSpecies(safariMon->species);
+    u8 nature = safariMon->nature;
+
+    RogueSafari_CopyFromSafariMon(safariMon, &mon->box);
+    if (eggSpecies != safariMon->species)
+    {
+        SetMonData(mon, MON_DATA_SPECIES, &eggSpecies);
+        GetMonData(mon, MON_DATA_NICKNAME, text);
+        if (StringCompareN(text, RoguePokedex_GetSpeciesName(safariMon->species), POKEMON_NAME_LENGTH) == 0)
+        {
+            StringCopy_Nickname(text, RoguePokedex_GetSpeciesName(eggSpecies));
+            SetMonData(mon, MON_DATA_NICKNAME, text);
+        }
+    }
+
+    if (safariMon->customMonLookup != 0)
+    {
+        u32 customMonId = gRogueSaveBlock->safariMonCustomIds[safariMon->customMonLookup - 1];
+        u32 abilityNum = safariMon->abilityNum;
+        ModifyExistingMonToCustomMon(customMonId, mon);
+        // Gift creation can roll a new ability and clears the innate.
+        SetMonData(mon, MON_DATA_ABILITY_NUM, &abilityNum);
+    }
+
+    if (safariMon->innateActive)
+        RestoreBoxMonInnate(&mon->box);
+    SetMonData(mon, MON_DATA_NATURE, &nature);
+    CalculateMonStats(mon);
+}
+
+void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index)
+{
+    struct RogueSafariMon *entry = &gRogueSaveBlock->safariMons[index];
+    RAND_TYPE mainRng = gRngValue;
+    RAND_TYPE altRng = gRng2Value;
+    RAND_TYPE rogueRng = gRngRogueValue;
+
+    // Do not enqueue an encounter, overwrite either party, or consume encounter rolls.
+    CreateMon(mon, entry->species, STARTER_MON_LEVEL, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    ApplySafariMon(mon, entry);
+    gRngValue = mainRng;
+    gRng2Value = altRng;
+    gRngRogueValue = rogueRng;
+}
+
 void Rogue_ModifyWildMon(struct Pokemon* mon)
 {
     gRogueLocal.wildBattleCustomMonId = 0;
@@ -7936,51 +7985,7 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
 
             AGB_ASSERT(safariMon != NULL);
             if(safariMon != NULL)
-            {
-                u8 text[POKEMON_NAME_LENGTH + 1];
-                u16 eggSpecies = Rogue_GetEggSpecies(safariMon->species);
-
-                RogueSafari_CopyFromSafariMon(safariMon, &mon->box);
-
-                // Make baby form
-                if(eggSpecies != safariMon->species)
-                {
-                    SetMonData(mon, MON_DATA_SPECIES, &eggSpecies);
-                    GetMonData(mon, MON_DATA_NICKNAME, text);
-
-                    if(StringCompareN(text, RoguePokedex_GetSpeciesName(safariMon->species), POKEMON_NAME_LENGTH) == 0)
-                    {
-                        // Doesn't have a nickname so update to match species name
-                        StringCopy_Nickname(text, RoguePokedex_GetSpeciesName(eggSpecies));
-                        SetMonData(mon, MON_DATA_NICKNAME, text);
-                    }
-                }
-
-                if(safariMon->customMonLookup != 0)
-                {
-                    u8 idx = safariMon->customMonLookup - 1;
-                    u32 customMonId = gRogueSaveBlock->safariMonCustomIds[idx];
-
-                    if(customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON)
-                    {
-                        AGB_ASSERT(customMonId & OTID_FLAG_CUSTOM_MON);
-                        AGB_ASSERT(customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON);
-                        ModifyExistingMonToCustomMon(customMonId, mon);
-                    }
-                    else
-                    {
-                        // This must be exotic
-                        ModifyExistingMonToCustomMon(customMonId, mon);
-                    }
-                }
-
-                // Recreating a unique above clears its BoxPokemon.
-                if (safariMon->innateActive)
-                    RestoreBoxMonInnate(&mon->box);
-                CalculateMonStats(mon);
-            }
-            u8 nature = safariMon->nature;
-            SetMonData(mon, MON_DATA_NATURE, &nature);
+                ApplySafariMon(mon, safariMon);
         }
     }
     else if(Rogue_IsRunActive())

@@ -51,14 +51,47 @@ script Rogue_Interior_BillsLab_TalkPC
 {
     lock
 
-    message("Booting…")
-    special(RogueGift_EnsureDynamicCustomMonsAreValid)
-
     playse(SE_PC_ON)
     waitse
 
-    msgbox(format("Welcome to the\nUnique Pokémon Tracking System.\pDisplaying actively tracked Unique Pokémon…"))
+    setvar(VAR_RESULT, 0)
+    while(var(VAR_RESULT) != MULTI_B_PRESSED)
+    {
+        message(format("Unique Pokémon Tracking System\nWhat would you like to do?"))
+        waitmessage
+        begindynamicmultichoice(2)
+        appenddynamicmultichoice("Consult", 0)
+        appenddynamicmultichoice("Reset", 1)
+        enddynamicmultichoice(20, 6, 2, TRUE)
 
+        if(var(VAR_RESULT) == 0)
+        {
+            call(Rogue_Interior_BillsLab_ConsultTracking)
+            break
+        }
+        elif(var(VAR_RESULT) == 1)
+        {
+            msgbox(format("Replace the entire list of tracked Unique Pokémon?"), MSGBOX_YESNO)
+            if(var(VAR_RESULT) == YES)
+            {
+                special(RogueGift_ClearDynamicCustomMons)
+                special(RogueGift_EnsureDynamicCustomMonsAreValid)
+                msgbox(format("The tracking list has been reset."))
+                break
+            }
+        }
+    }
+
+    closemessage
+    playse(SE_PC_OFF)
+    waitse
+
+    release
+}
+
+script Rogue_Interior_BillsLab_ConsultTracking
+{
+    special(RogueGift_EnsureDynamicCustomMonsAreValid)
     setvar(VAR_0x8004, 0)
 
     while(var(VAR_0x8004) < DYNAMIC_UNIQUE_MON_COUNT)
@@ -89,11 +122,6 @@ script Rogue_Interior_BillsLab_TalkPC
 
     msgbox(format("That concludes the currently tracked Unique Pokémon."))
     waitmoncry
-
-    playse(SE_PC_OFF)
-    waitse
-
-    release
 }
 
 script Rogue_Interior_BillsLab_MeetBillLeft

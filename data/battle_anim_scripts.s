@@ -17944,7 +17944,6 @@ Move_BLOOD_MOON::
 Move_MATCHA_GOTCHA::
 Move_IVY_CUDGEL::
 Move_TERA_STARSTORM::
-Move_FICKLE_BEAM::
 Move_THUNDERCLAP::
 Move_MIGHTY_CLEAVE::
 Move_TACHYON_CUTTER::
@@ -17955,6 +17954,41 @@ Move_MALIGNANT_CHAIN::
 	end @to do
 
 @@@@@@@@@@@@@@@@@@@@@@@ GEN 1-3 @@@@@@@@@@@@@@@@@@@@@@@
+Move_FICKLE_BEAM::
+	loadspritegfx ANIM_TAG_STRAIGHT_BEAM
+	loadspritegfx ANIM_TAG_ORBS
+	loadspritegfx ANIM_TAG_GOLD_STARS
+	choosetwoturnanim FickleBeamSingle, FickleBeamAllHeads
+FickleBeamSingle:
+	playsewithpan SE_M_CHARGE, SOUND_PAN_ATTACKER
+	createvisualtask AnimTask_FickleBeam, 2
+	delay 22
+	panse SE_M_PSYBEAM, SOUND_PAN_ATTACKER, SOUND_PAN_TARGET, 4, 0
+	delay 10
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 2, 0, 8, 1
+	playsewithpan SE_M_SWIFT, SOUND_PAN_TARGET
+	waitforvisualfinish
+	end
+FickleBeamAllHeads:
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 0, 11, RGB(5, 1, 10)
+	createvisualtask AnimTask_FickleBeam, 2
+	playsewithpan SE_M_CHARGE, SOUND_PAN_ATTACKER
+	delay 17
+	playsewithpan SE_M_HYPER_BEAM, SOUND_PAN_ATTACKER
+	delay 19
+	panse SE_M_SOLAR_BEAM, SOUND_PAN_ATTACKER, SOUND_PAN_TARGET, 5, 0
+	delay 10
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 1, 15, 1
+	playsewithpan SE_M_EXPLOSION, SOUND_PAN_TARGET
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_TARGET, 0, 0, 13, RGB(31, 26, 9)
+	delay 16
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_TARGET, 0, 13, 0, RGB(31, 26, 9)
+	waitforvisualfinish
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 0, 11, 0, RGB(5, 1, 10)
+	waitforvisualfinish
+	stopsound
+	end
+
 Move_NONE:
 Move_MIRROR_MOVE:
 Move_POUND:

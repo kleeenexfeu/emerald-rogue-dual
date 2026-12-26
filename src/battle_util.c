@@ -6776,6 +6776,24 @@ bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)
     return IsBattlerGrounded(battler);
 }
 
+// Teravolt and Trinity Core simulate Electric Terrain
+// for the user's moves, even while airborne.
+bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)
+{
+    if (!(terrain & terrainFlag))
+        return FALSE;
+
+    if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+        return FALSE;
+
+    if ((terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
+        && (BattlerHasTrait(battler, ABILITY_TERAVOLT)
+            || BattlerHasTrait(battler, ABILITY_TRINITY_CORE)))
+        return TRUE;
+
+    return IsBattlerGrounded(battler);
+}
+
 bool32 CanSleep(u32 battler)
 {
     u16 ability = GetBattlerAbility(battler);
@@ -9071,8 +9089,7 @@ static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u3
             basePower = uq4_12_multiply(basePower, UQ_4_12(1.5));
         break;
     case EFFECT_TERRAIN_PULSE:
-        if ((terrain & STATUS_FIELD_TERRAIN_ANY)
-            && IsBattlerGrounded(battlerAtk))
+        if (AttackerTerrainAffects(terrain, battlerAtk, STATUS_FIELD_TERRAIN_ANY))
             basePower *= 2;
         break;
     case EFFECT_EXPANDING_FORCE:
@@ -9088,7 +9105,7 @@ static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u3
             basePower = CalcBeatUpPower();
         break;
     case EFFECT_PSYBLADE:
-        if (MoveTerrainAffects(terrain, battlerAtk, STATUS_FIELD_ELECTRIC_TERRAIN))
+        if (AttackerTerrainAffects(terrain, battlerAtk, STATUS_FIELD_ELECTRIC_TERRAIN))
             basePower = uq4_12_multiply(basePower, UQ_4_12(1.5));
         break;
     case EFFECT_MAX_MOVE:
@@ -9097,10 +9114,6 @@ static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u3
     case EFFECT_RAGE_FIST:
         basePower += 50 * gBattleStruct->timesGotHit[GetBattlerSide(battlerAtk)][gBattlerPartyIndexes[battlerAtk]];
         basePower = (basePower > 350) ? 350 : basePower;
-        break;
-    case EFFECT_FICKLE_BEAM:
-        if (RandomPercentage(RNG_FICKLE_BEAM, 30))
-            basePower *= 2;
         break;
     case EFFECT_TERA_BLAST:
         if (IsTerastallized(battlerAtk) && GetBattlerTeraType(battlerAtk) == TYPE_STELLAR)
@@ -9140,6 +9153,16 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
     // move effect
     switch (gBattleMoves[move].effect)
     {
+    case EFFECT_FICKLE_BEAM:
+        // Estimates use the mean (104) and never consume the actual move's roll.
+        if (!gBattleStruct->zmove.active)
+        {
+            if (!updateFlags)
+                basePower = basePower * 130 / 100;
+            else if (gSpecialStatuses[battlerAtk].fickleBeamBoosted)
+                basePower *= 2;
+        }
+        break;
     case EFFECT_FACADE:
         if (gBattleMons[battlerAtk].status1 & (STATUS1_BURN | STATUS1_PSN_ANY | STATUS1_PARALYSIS | STATUS1_FROSTBITE))
             modifier = uq4_12_multiply(modifier, UQ_4_12(2.0));
@@ -9196,7 +9219,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
         modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
     if (MoveTerrainAffects(terrain, battlerDef, STATUS_FIELD_MISTY_TERRAIN) && moveType == TYPE_DRAGON)
         modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
-    if (MoveTerrainAffects(terrain, battlerAtk, STATUS_FIELD_ELECTRIC_TERRAIN) && moveType == TYPE_ELECTRIC)
+    if (AttackerTerrainAffects(terrain, battlerAtk, STATUS_FIELD_ELECTRIC_TERRAIN) && moveType == TYPE_ELECTRIC)
         modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
     if (MoveTerrainAffects(terrain, battlerAtk, STATUS_FIELD_PSYCHIC_TERRAIN) && moveType == TYPE_PSYCHIC)
         modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));

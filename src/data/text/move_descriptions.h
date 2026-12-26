@@ -3293,8 +3293,8 @@ static const u8 sTeraStarstormDescription[] = _(
     "Stellar form Terapagos.");
 
 static const u8 sFickleBeamDescription[] = _(
-    "Shoots a beam of light. Sometimes\n"
-    "twice as strong.");
+    "A beam with a 30% chance\n"
+    "to double in power.");
 
 static const u8 sBurningBulwarkDescription[] = _(
     "Evades attack, and burns\n"
