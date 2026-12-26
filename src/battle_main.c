@@ -5832,7 +5832,7 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
     }
     else if (gBattleMoves[move].effect == EFFECT_CHANGE_TYPE_ON_ITEM && holdEffect == gBattleMoves[move].argument)
     {
-        if (gBattleMons[battlerAtk].item != ITEM_LEGEND_PLATE)
+        if (gBattleMons[battlerAtk].item != ITEM_LEGEND_PLATE && gBattleMons[battlerAtk].item != ITEM_LEGEND_MEMORY)
             gBattleStruct->dynamicMoveType = ItemId_GetSecondaryId(gBattleMons[battlerAtk].item) | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_REVELATION_DANCE)

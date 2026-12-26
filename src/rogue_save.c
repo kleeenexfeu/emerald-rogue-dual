@@ -455,6 +455,55 @@ void RogueSave_SaveHubStates()
     }
 }
 
+// Transfer a real, saved unlock without copying the run's moves or other data.
+static void PreserveRunMonInnate(struct Pokemon *original, struct Pokemon *current)
+{
+    // All-innates mode grants an effective innate without setting this flag.
+    if(!GetMonData(current, MON_DATA_INNATE_ACTIVE, NULL)
+        || GetMonData(original, MON_DATA_INNATE_ACTIVE, NULL))
+        return;
+
+    if(GetMonData(current, MON_DATA_SPECIES, NULL) == GetMonData(original, MON_DATA_SPECIES, NULL))
+    {
+        // For the same species, preserve the exact saved ID (including custom innates).
+        original->box.innate0 = current->box.innate0;
+        original->box.innate1 = current->box.innate1;
+        original->box.innate2 = current->box.innate2;
+        original->box.innate3 = current->box.innate3;
+        original->box.innateActive = TRUE;
+    }
+    else
+    {
+        // The hub restores the original species. Reconstruct its own innate,
+        // not the innate of a temporary evolution or form.
+        RestoreBoxMonInnate(&original->box);
+    }
+}
+
+// Commit the unlock when the player uses an Innate Patch in an adventure.
+// A later faint, release, or trade cannot erase it from the hub snapshot.
+void RogueSave_RecordRunInnateUnlock(struct Pokemon *current)
+{
+    u8 i;
+
+    if(!Rogue_IsRunActive() || !GetMonData(current, MON_DATA_INNATE_ACTIVE, NULL)
+        || GetMonData(current, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+        return;
+
+    for(i = 0; i < PARTY_SIZE; ++i)
+    {
+        struct Pokemon *original = &sRunRestoreBlock.playerParty[i];
+
+        if(GetMonData(original, MON_DATA_SPECIES, NULL) != SPECIES_NONE
+            && GetMonData(original, MON_DATA_PERSONALITY, NULL) == GetMonData(current, MON_DATA_PERSONALITY, NULL)
+            && GetMonData(original, MON_DATA_OT_ID, NULL) == GetMonData(current, MON_DATA_OT_ID, NULL))
+        {
+            PreserveRunMonInnate(original, current);
+            break;
+        }
+    }
+}
+
 // Preserve permanent training gains for original party members before restoring the hub.
 // Match identity rather than party slot or species, since the party can be reordered
 // and Pokemon can evolve during an adventure. Nature is stored separately from personality.
@@ -502,6 +551,8 @@ static void PreserveRunPartyTraining(void)
                 SetMonData(original, MON_DATA_NATURE, &nature);
                 changed = TRUE;
             }
+
+            PreserveRunMonInnate(original, current);
 
             // Recalculate using the original hub species, level and EVs.
             if(changed)

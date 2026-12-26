@@ -3270,6 +3270,19 @@ const struct Item gItems[] =
 
 // Memories
 
+    [ITEM_LEGEND_MEMORY] =
+    {
+        .name = _("Legend Memory"),
+        .price = 1000,
+        .holdEffect = HOLD_EFFECT_MEMORY,
+        .holdEffectParam = 0,
+        .description = sLegendMemoryDesc,
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 50,
+    },
+
     [ITEM_FIRE_MEMORY] =
     {
         .name = _("Fire Memory"),

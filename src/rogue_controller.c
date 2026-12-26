@@ -1947,7 +1947,7 @@ static u8 ItemToGen(u16 item)
     if(item >= ITEM_DOUSE_DRIVE && item <= ITEM_CHILL_DRIVE)
         return 5;
 
-    if(item >= ITEM_FIRE_MEMORY && item <= ITEM_FAIRY_MEMORY)
+    if((item >= ITEM_FIRE_MEMORY && item <= ITEM_FAIRY_MEMORY) || item == ITEM_LEGEND_MEMORY)
         return 7;
 
     if(item >= ITEM_RED_NECTAR && item <= ITEM_PURPLE_NECTAR)
@@ -2455,6 +2455,11 @@ bool8 Rogue_IsItemEnabled(u16 itemId)
             return GetEvolutionItemFlag(itemId) != FALSE;
         }
 
+#ifdef ROGUE_EXPANSION
+        // Share Silvally's existing availability flag without shifting baked form-item indices.
+        if (itemId == ITEM_LEGEND_MEMORY)
+            return GetFormItemFlag(ITEM_FIRE_MEMORY);
+#endif
         if(Rogue_IsFormItem(itemId))
         {
             // Only include the active form change items
@@ -4433,6 +4438,31 @@ static void EndRogueRun(void)
 // Conditional on the original dex pool having selected a Kyurem form.
 #define KYUREM_COMPLETE_CHANCE 50
 
+#define TRACKED_LEGEND_WEIGHT 100
+
+#ifdef ROGUE_EXPANSION
+static bool8 CanRollKyuremComplete(u16 species)
+{
+    return species == SPECIES_KYUREM || species == SPECIES_KYUREM_BLACK || species == SPECIES_KYUREM_WHITE;
+}
+#endif
+
+// Only score candidates left after the map, dex, duplicate and slot filters.
+// Match the same unlocked, unexpired unique families used by TryApplyCustomMon.
+static u8 LegendaryEncounter_CalculateWeight(u16 index, u16 species, void* data)
+{
+    if (RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species))
+        return TRACKED_LEGEND_WEIGHT;
+
+#ifdef ROGUE_EXPANSION
+    // Complete can only appear through an eligible Kyurem roll. Keep the 50% split.
+    if (CanRollKyuremComplete(species) && RogueGift_TryFindEnabledDynamicCustomMonForSpecies(SPECIES_KYUREM_COMPLETE))
+        return TRACKED_LEGEND_WEIGHT;
+#endif
+
+    return 1;
+}
+
 static u16 SelectLegendarySpecies(u8 legendId)
 {
     u16 i;
@@ -4487,7 +4517,7 @@ static u16 SelectLegendarySpecies(u8 legendId)
 
     RogueWeightQuery_Begin();
     {
-        RogueWeightQuery_FillWeights(1);
+        RogueWeightQuery_CalculateWeights(LegendaryEncounter_CalculateWeight, NULL);
         if(RogueWeightQuery_HasAnyWeights())
         {
             species = RogueWeightQuery_SelectRandomFromWeights(RogueRandom());
@@ -4505,8 +4535,7 @@ static u16 SelectLegendarySpecies(u8 legendId)
 #ifdef ROGUE_EXPANSION
     // Resolve once when constructing the run. The room, follower, battle
     // and capture all read the same species, including after a reload.
-    if ((species == SPECIES_KYUREM || species == SPECIES_KYUREM_BLACK || species == SPECIES_KYUREM_WHITE)
-        && RogueRandomChance(KYUREM_COMPLETE_CHANCE, 0))
+    if (CanRollKyuremComplete(species) && RogueRandomChance(KYUREM_COMPLETE_CHANCE, 0))
         species = SPECIES_KYUREM_COMPLETE;
 #endif
 
@@ -7633,8 +7662,9 @@ static bool8 ForceRoamerMonSpawn()
 {
     if(gRogueRun.wildEncounters.roamer.species != SPECIES_NONE && gRogueRun.wildEncounters.roamerActiveThisPath)
     {
-        // % chance to force roamer to spawn, but it's only once per path at most
-        if(Random() % 100 < 7)
+        // A tracked roamer returns more often, still at most once per path.
+        u8 chance = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(gRogueRun.wildEncounters.roamer.species) ? 35 : 7;
+        if(Random() % 100 < chance)
             return TRUE;
     }
 

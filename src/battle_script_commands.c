@@ -1330,7 +1330,7 @@ bool32 ProteanTryChangeType(u32 battler, u32 ability, u32 move, u32 moveType)
     return FALSE;
 }
 
-// The same table defines the legal Judgment types and their matching forms.
+// Both signature moves use the same legal types, with separate form IDs.
 // TYPE_MYSTERY has no form, and TYPE_STELLAR is outside the table.
 static const u16 sLegendPlateForms[TYPE_FAIRY + 1] =
 {
@@ -1354,8 +1354,30 @@ static const u16 sLegendPlateForms[TYPE_FAIRY + 1] =
     [TYPE_FAIRY]    = SPECIES_ARCEUS_FAIRY,
 };
 
+static const u16 sLegendMemoryForms[TYPE_FAIRY + 1] =
+{
+    [TYPE_NORMAL]   = SPECIES_SILVALLY,
+    [TYPE_FIGHTING] = SPECIES_SILVALLY_FIGHTING,
+    [TYPE_FLYING]   = SPECIES_SILVALLY_FLYING,
+    [TYPE_POISON]   = SPECIES_SILVALLY_POISON,
+    [TYPE_GROUND]   = SPECIES_SILVALLY_GROUND,
+    [TYPE_ROCK]     = SPECIES_SILVALLY_ROCK,
+    [TYPE_BUG]      = SPECIES_SILVALLY_BUG,
+    [TYPE_GHOST]    = SPECIES_SILVALLY_GHOST,
+    [TYPE_STEEL]    = SPECIES_SILVALLY_STEEL,
+    [TYPE_FIRE]     = SPECIES_SILVALLY_FIRE,
+    [TYPE_WATER]    = SPECIES_SILVALLY_WATER,
+    [TYPE_GRASS]    = SPECIES_SILVALLY_GRASS,
+    [TYPE_ELECTRIC] = SPECIES_SILVALLY_ELECTRIC,
+    [TYPE_PSYCHIC]  = SPECIES_SILVALLY_PSYCHIC,
+    [TYPE_ICE]      = SPECIES_SILVALLY_ICE,
+    [TYPE_DRAGON]   = SPECIES_SILVALLY_DRAGON,
+    [TYPE_DARK]     = SPECIES_SILVALLY_DARK,
+    [TYPE_FAIRY]    = SPECIES_SILVALLY_FAIRY,
+};
+
 // Keep the best defensive matches in place. The write index never passes the read index.
-static u32 FilterLegendPlateTypes(u8 *types, u32 count, u32 foeType)
+static u32 FilterLegendMoveTypes(u8 *types, u32 count, u32 foeType)
 {
     u32 i, kept = 1;
     uq4_12_t best = GetTypeModifier(foeType, types[0]);
@@ -1374,7 +1396,7 @@ static u32 FilterLegendPlateTypes(u8 *types, u32 count, u32 foeType)
     return kept;
 }
 
-static u32 ChooseLegendPlateType(u32 primalWeather)
+static u32 ChooseLegendMoveType(u32 primalWeather, const u16 *forms)
 {
     u8 types[ARRAY_COUNT(sLegendPlateForms)];
     u32 type, count = 0;
@@ -1389,7 +1411,7 @@ static u32 ChooseLegendPlateType(u32 primalWeather)
     for (type = TYPE_NORMAL; type < ARRAY_COUNT(sLegendPlateForms); type++)
     {
         uq4_12_t damage;
-        if (sLegendPlateForms[type] == SPECIES_NONE)
+        if (forms[type] == SPECIES_NONE)
             continue;
 
         // I took the liberty of checking the absorbing abilities, and make P-groundon not fuck up our world. made more sense to me
@@ -1397,7 +1419,7 @@ static u32 ChooseLegendPlateType(u32 primalWeather)
          || (type == TYPE_WATER && (primalWeather & B_WEATHER_SUN_PRIMAL)))
             continue;
 
-        damage = CalcTypeEffectivenessMultiplier(MOVE_JUDGMENT, type, gBattlerAttacker, target, targetAbility, FALSE);
+        damage = CalcTypeEffectivenessMultiplier(gCurrentMove, type, gBattlerAttacker, target, targetAbility, FALSE);
         if (damage < best || AbilityBattleEffects(ABILITYEFFECT_ABSORBING, target, 0, ABILITYEFFECT_SIMULATION, type))
             continue;
 
@@ -1419,13 +1441,13 @@ static u32 ChooseLegendPlateType(u32 primalWeather)
     // Break offensive ties against the foe's first type, then its second.
     // Preserve type order and spend one RNG draw only if a real tie remains.
     if (count > 1 && foeType1 < NUMBER_OF_MON_TYPES && foeType1 != TYPE_MYSTERY)
-        count = FilterLegendPlateTypes(types, count, foeType1);
+        count = FilterLegendMoveTypes(types, count, foeType1);
     if (count > 1 && foeType2 != foeType1 && foeType2 < NUMBER_OF_MON_TYPES && foeType2 != TYPE_MYSTERY)
-        count = FilterLegendPlateTypes(types, count, foeType2);
+        count = FilterLegendMoveTypes(types, count, foeType2);
     return types[count == 1 ? 0 : Random() % count];
 }
 
-static bool32 TryArceusFormChange(u32 moveType, u32 battler)
+static bool32 TryLegendFormChange(u32 moveType, u32 battler, const u16 *forms)
 {
     u32 side = GetBattlerSide(battler);
     u32 slot = gBattlerPartyIndexes[battler];
@@ -1436,7 +1458,7 @@ static bool32 TryArceusFormChange(u32 moveType, u32 battler)
     if (gBattleStruct->changedSpecies[side][slot] == SPECIES_NONE)
         gBattleStruct->changedSpecies[side][slot] = gBattleMons[battler].species;
     BattleScriptPushCursor();
-    gBattleMons[battler].species = sLegendPlateForms[moveType];
+    gBattleMons[battler].species = forms[moveType];
     gBattlescriptCurrInstr = BattleScript_AttackerFormChange;
     return TRUE;
 }
@@ -1447,7 +1469,7 @@ static void Cmd_attackcanceler(void)
 
     s32 i, moveType;
     u32 primalWeather;
-    bool32 useLegendPlate;
+    const u16 *legendForms = NULL;
     u16 attackerAbility = GetBattlerAbility(gBattlerAttacker);
     GET_MOVE_TYPE(gCurrentMove, moveType);
 
@@ -1475,18 +1497,25 @@ static void Cmd_attackcanceler(void)
     if (AtkCanceller_UnableToUseMove(moveType))
         return;
 
-    useLegendPlate = gCurrentMove == MOVE_JUDGMENT
-        && gBattleMons[gBattlerAttacker].item == ITEM_LEGEND_PLATE
-        && !gBattleMons[gBattlerAttacker].legendPlateDone
-        && !(gBattleMons[gBattlerAttacker].status2 & STATUS2_TRANSFORMED)
-        && GET_BASE_SPECIES_ID(gBattleMons[gBattlerAttacker].species) == SPECIES_ARCEUS;
+    if (!gBattleMons[gBattlerAttacker].legendPlateDone
+     && !(gBattleMons[gBattlerAttacker].status2 & STATUS2_TRANSFORMED))
+    {
+        if (gCurrentMove == MOVE_JUDGMENT
+         && gBattleMons[gBattlerAttacker].item == ITEM_LEGEND_PLATE
+         && GET_BASE_SPECIES_ID(gBattleMons[gBattlerAttacker].species) == SPECIES_ARCEUS)
+            legendForms = sLegendPlateForms;
+        else if (gCurrentMove == MOVE_MULTI_ATTACK
+              && gBattleMons[gBattlerAttacker].item == ITEM_LEGEND_MEMORY
+              && GET_BASE_SPECIES_ID(gBattleMons[gBattlerAttacker].species) == SPECIES_SILVALLY)
+            legendForms = sLegendMemoryForms;
+    }
 
-    // Resolve weather suppression once. Legend Plate filters blocked types during selection.
+    // Resolve weather suppression once. Both items filter blocked types during selection.
     primalWeather = gBattleWeather & (B_WEATHER_RAIN_PRIMAL | B_WEATHER_SUN_PRIMAL);
     if (primalWeather && (!WEATHER_HAS_EFFECT || MoveUsesSun(gBattlerAttacker, GetBattlerAbility(gBattlerAttacker))))
         primalWeather = 0;
 
-    if (!useLegendPlate && primalWeather && gBattleMoves[gCurrentMove].power)
+    if (legendForms == NULL && primalWeather && gBattleMoves[gCurrentMove].power)
     {
         if (moveType == TYPE_FIRE && (primalWeather & B_WEATHER_RAIN_PRIMAL))
         {
@@ -1518,12 +1547,12 @@ static void Cmd_attackcanceler(void)
 
     // Parental Bond and the form-change script can both re-enter this command.
     // Choose once after Bond setup and mark the type before starting the animation.
-    if (useLegendPlate)
+    if (legendForms != NULL)
     {
-        moveType = ChooseLegendPlateType(primalWeather);
+        moveType = ChooseLegendMoveType(primalWeather, legendForms);
         gBattleStruct->dynamicMoveType = moveType | F_DYNAMIC_TYPE_SET;
         gBattleMons[gBattlerAttacker].legendPlateDone = TRUE;
-        if (TryArceusFormChange(moveType, gBattlerAttacker))
+        if (TryLegendFormChange(moveType, gBattlerAttacker, legendForms))
             return;
     }
 
@@ -14922,7 +14951,6 @@ static void Cmd_switchoutabilities(void)
 {
     CMD_ARGS(u8 battler);
 
-    u32 speciesArceus = SPECIES_ARCEUS;
     u32 battler = GetBattlerForBattleScript(cmd->battler);
     struct Pokemon *indexMon = GetBattlerPartyData(battler);
 
@@ -14933,11 +14961,15 @@ static void Cmd_switchoutabilities(void)
     // Undo dynamax here to ensure we reset the HP correctly
     UndoDynamax(battler);
 
-    // legend plate arceus reverts back to normal when switching out
+    // Adaptive forms last only until switch-out. Ordinary Plates and Memories stay fixed.
     if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
-    && gBattleMons[battler].item == ITEM_LEGEND_PLATE
-    && (GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_ARCEUS))
-        SetMonData(indexMon, MON_DATA_SPECIES, &speciesArceus);
+     && (gBattleMons[battler].item == ITEM_LEGEND_PLATE || gBattleMons[battler].item == ITEM_LEGEND_MEMORY))
+    {
+        u16 baseSpecies = GET_BASE_SPECIES_ID(gBattleMons[battler].species);
+        if ((baseSpecies == SPECIES_ARCEUS && gBattleMons[battler].item == ITEM_LEGEND_PLATE)
+         || (baseSpecies == SPECIES_SILVALLY && gBattleMons[battler].item == ITEM_LEGEND_MEMORY))
+            SetMonData(indexMon, MON_DATA_SPECIES, &baseSpecies);
+    }
 
     if (gBattleMons[battler].ability == ABILITY_NEUTRALIZING_GAS)
     {

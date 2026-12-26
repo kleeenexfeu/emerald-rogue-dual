@@ -1993,16 +1993,6 @@ static u16 ActiveInnate(struct BoxPokemon *mon)
     if (!mon->innateActive)
         return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;
     id = mon->innate0 | (mon->innate1 << 4) | (mon->innate2 << 8) | (mon->innate3 << 12);
-#ifdef ROGUE_EXPANSION
-    // Carry existing Battle Armor unlocks forward without changing the saved ID.
-    if ((mon->species == SPECIES_DIALGA || mon->species == SPECIES_DIALGA_ORIGIN)
-        && id == ABILITY_BATTLE_ARMOR && !RogueGift_GetCustomMonInnate(mon->otId))
-        return ABILITY_DAZZLING;
-    // Read pre-Trinity Core unlocks as the new default, without editing the save.
-    if (mon->species == SPECIES_KYUREM_COMPLETE && id == ABILITY_TERAVOLT
-        && !RogueGift_GetCustomMonInnate(mon->otId))
-        return ABILITY_THERMAL_MASTERY;
-#endif
     return ResolveInnateId(id);
 }
 

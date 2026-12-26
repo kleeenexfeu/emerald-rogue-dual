@@ -2637,8 +2637,8 @@ static const u8 sNaturesMadnessDescription[] = _(
     "the power of nature.");
 
 static const u8 sMultiAttackDescription[] = _(
-    "An attack that changes\n"
-    "with Memories.");
+    "Legend Memory adapts its\n"
+    "type to the foe.");
 
 static const u8 sMindBlownDescription[] = _(
     "It explodes the user's head\n"

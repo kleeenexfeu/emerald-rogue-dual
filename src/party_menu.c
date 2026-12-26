@@ -81,6 +81,7 @@
 #include "rogue_charms.h"
 #include "rogue_pokedex.h"
 #include "rogue_quest.h"
+#include "rogue_save.h"
 
 enum {
     MENU_SUMMARY,
@@ -5316,6 +5317,7 @@ void Task_AbilityPatch(u8 taskId)
                 AddBagItem(ITEM_INNATE_PATCH, 1);
                 goto noEffect;
             }
+            RogueSave_RecordRunInnateUnlock(mon);
             GetMonNickname(mon, gStringVar1);
             StringCopy(gStringVar2, gAbilityNames[tAbilityNum]);
         }

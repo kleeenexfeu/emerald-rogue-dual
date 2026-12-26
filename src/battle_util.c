@@ -11118,7 +11118,9 @@ bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId)
     // Mail can be stolen now
     if (itemId == ITEM_ENIGMA_BERRY_E_READER)
         return FALSE;
-    else if (!(gBattleMons[gBattlerAttacker].status2 & STATUS2_TRANSFORMED) && GET_BASE_SPECIES_ID(species) == SPECIES_ARCEUS && itemId == ITEM_LEGEND_PLATE)
+    else if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+          && ((itemId == ITEM_LEGEND_PLATE && GET_BASE_SPECIES_ID(species) == SPECIES_ARCEUS)
+           || (itemId == ITEM_LEGEND_MEMORY && GET_BASE_SPECIES_ID(species) == SPECIES_SILVALLY)))
         return FALSE;
     else if (DoesSpeciesUseHoldItemToChangeForm(species, itemId))
         return FALSE;

@@ -1454,6 +1454,11 @@ static const u8 sChillDriveDesc[] = _(
     "Ice-type.");
 
 // Memories
+static const u8 sLegendMemoryDesc[] = _(
+    "Lets Silvally adapt\n"
+    "its type to the foe\n"
+    "with Multi-Attack.");
+
 static const u8 sFireMemoryDesc[] = _(
     "A disc with Fire\n"
     "type data. It swaps\n"

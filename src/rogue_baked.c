@@ -1236,7 +1236,7 @@ u16 Rogue_GetPrice(u16 itemId)
         price = HELD_ITEM_MID_PRICE;
     }
 
-    if(itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY)
+    if((itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY) || itemId == ITEM_LEGEND_MEMORY)
     {
         applyDefaultHubIncrease = TRUE;
         price = HELD_ITEM_MID_PRICE;
@@ -1529,7 +1529,7 @@ void Rogue_ModifyItem(u16 itemId, struct Item* outItem)
         outItem->pocket = POCKET_STONES;
     }
 
-    if(itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY)
+    if((itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY) || itemId == ITEM_LEGEND_MEMORY)
     {
         outItem->pocket = POCKET_STONES;
     }

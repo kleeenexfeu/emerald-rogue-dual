@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle_pyramid.h"
 #include "bg.h"
+#include "decompress.h"
 #include "fieldmap.h"
 #include "fldeff.h"
 #include "fldeff_misc.h"
@@ -861,26 +862,33 @@ static bool8 SkipCopyingMetatileFromSavedMap(u16 *mapBlock, u16 mapWidth, u8 yMo
     return FALSE;
 }
 
-static void CopyTilesetToVram(struct Tileset const *tileset, u16 numTiles, u16 offset)
+static void CopyTilesetToVram(const struct Tileset *tileset, u16 capacity, u16 offset, bool8 useHeap)
 {
-    if (tileset)
-    {
-        if (!tileset->isCompressed)
-            LoadBgTiles(2, tileset->tiles, numTiles * 32, offset);
-        else
-            DecompressAndCopyTileDataToVram(2, tileset->tiles, numTiles * 32, offset, 0);
-    }
-}
+    u32 size;
+    u32 numTiles;
 
-static void CopyTilesetToVramUsingHeap(struct Tileset const *tileset, u16 numTiles, u16 offset)
-{
-    if (tileset)
-    {
-        if (!tileset->isCompressed)
-            LoadBgTiles(2, tileset->tiles, numTiles * 32, offset);
-        else
-            DecompressAndLoadBgGfxUsingHeap(2, tileset->tiles, numTiles * 32, offset, 0);
-    }
+    if (tileset == NULL || tileset->tiles == NULL)
+        return;
+
+    // A tileset may occupy only part of its VRAM bank. Never read past the
+    // raw array or the buffer allocated from the LZ header.
+    size = tileset->isCompressed ? GetDecompressedDataSize(tileset->tiles) : tileset->rawTilesSize;
+    numTiles = min(size / TILE_SIZE_4BPP, capacity);
+
+    // Queue the transparent tail first, so waiting for the tile copy also
+    // waits for the clear when switching maps without resetting VRAM.
+    if (numTiles < capacity)
+        BgDmaFill(2, 0, offset + numTiles, capacity - numTiles);
+    if (numTiles == 0)
+        return;
+
+    size = numTiles * TILE_SIZE_4BPP;
+    if (!tileset->isCompressed)
+        LoadBgTiles(2, tileset->tiles, size, offset);
+    else if (useHeap)
+        DecompressAndLoadBgGfxUsingHeap(2, tileset->tiles, size, offset, 0);
+    else
+        DecompressAndCopyTileDataToVram(2, tileset->tiles, size, offset, 0);
 }
 
 // Below two are dummied functions from FRLG, used to tint the overworld palettes for the Quest Log
@@ -921,17 +929,17 @@ static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u1
 
 void CopyPrimaryTilesetToVram(struct MapLayout const *mapLayout)
 {
-    CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0);
+    CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0, FALSE);
 }
 
 void CopySecondaryTilesetToVram(struct MapLayout const *mapLayout)
 {
-    CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY);
+    CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY, FALSE);
 }
 
 void CopySecondaryTilesetToVramUsingHeap(struct MapLayout const *mapLayout)
 {
-    CopyTilesetToVramUsingHeap(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY);
+    CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY, TRUE);
 }
 
 static void LoadPrimaryTilesetPalette(struct MapLayout const *mapLayout)
@@ -948,8 +956,8 @@ void CopyMapTilesetsToVram(struct MapLayout const *mapLayout)
 {
     if (mapLayout)
     {
-        CopyTilesetToVramUsingHeap(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0);
-        CopyTilesetToVramUsingHeap(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY);
+        CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0, TRUE);
+        CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY, TRUE);
     }
 }
 

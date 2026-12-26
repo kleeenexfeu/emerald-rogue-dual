@@ -1,6 +1,7 @@
 #ifndef ROGUE_SAVE_H
 #define ROGUE_SAVE_H
 
+struct Pokemon;
 extern struct RogueSaveBlock *gRogueSaveBlock;
 
 // The version to use for tracking/updating internal save game data
@@ -32,6 +33,7 @@ void RogueSave_OnSaveLoaded();
 
 void RogueSave_SaveHubStates();
 void RogueSave_LoadHubStates();
+void RogueSave_RecordRunInnateUnlock(struct Pokemon *mon);
 
 u16 RogueSave_GetHubBagItemIdAt(u16 index);
 u16 RogueSave_GetHubBagItemQuantityAt(u16 index);

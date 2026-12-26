@@ -1466,6 +1466,7 @@ extern const u32 gItemIconPalette_BurnDrive[];
 extern const u32 gItemIcon_ChillDrive[];
 extern const u32 gItemIconPalette_ChillDrive[];
 // Memories
+extern const u32 gItemIconPalette_LegendMemory[];
 extern const u32 gItemIcon_FireMemory[];
 extern const u32 gItemIconPalette_FireMemory[];
 extern const u32 gItemIcon_WaterMemory[];
