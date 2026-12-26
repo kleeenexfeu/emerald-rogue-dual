@@ -487,7 +487,7 @@ u32 GetPlayerTextSpeed(void)
 {
     //if (gTextFlags.forceMidTextSpeed)
     //    return OPTIONS_TEXT_SPEED_MID;
-    return gSaveBlockPlayerPtr->optionsTextSpeed;
+    return gSaveBlockPlayerPtr->optionsTextSpeed;  /* FOUR_SAVE_BLOCKS */
 }
 
 u8 GetPlayerTextSpeedDelay(void)
@@ -2009,7 +2009,7 @@ void AddTextPrinterParameterized5(u8 windowId, u8 fontId, const u8 *str, u8 left
 void PrintPlayerNameOnWindow(u8 windowId, const u8 *src, u16 x, u16 y)
 {
     int count = 0;
-    while (gSaveBlockPlayerPtr->playerName[count] != EOS)
+    while (gSaveBlockPlayerPtr->playerName[count] != EOS)  /* FOUR_SAVE_BLOCKS */
         count++;
 
     StringExpandPlaceholders(gStringVar4, src);
@@ -2143,7 +2143,7 @@ void BufferSaveMenuText(u8 textId, u8 *dest, u8 color)
     switch (textId)
     {
         case SAVE_MENU_NAME:
-            StringCopy(string, gSaveBlockPlayerPtr->playerName);
+            StringCopy(string, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
             break;
         case SAVE_MENU_CAUGHT:
             string = ConvertIntToDecimalStringN(string, RoguePokedex_CountNationalCaughtMons(FLAG_GET_CAUGHT), STR_CONV_MODE_LEFT_ALIGN, 4);

@@ -2,7 +2,7 @@
 #include "test/battle.h"
 
 
-SINGLE_BATTLE_TEST("Magic Bounce bounces back status moves")
+SINGLE_BATTLE_TEST("Magic Bounce bounces back status moves")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(gBattleMoves[MOVE_TOXIC].effect == EFFECT_TOXIC);
@@ -106,7 +106,7 @@ DOUBLE_BATTLE_TEST("Magic Bounce reflects both Skarmory and Forretress layers of
     }
 }
 
-DOUBLE_BATTLE_TEST("An innate Magic Bounce protects the side but cannot intercept Toxic aimed at a partner")
+DOUBLE_BATTLE_TEST("An innate Magic Bounce protects the side but cannot intercept Toxic aimed at a partner")  /* DUAL_ABILITY_LOGIC */
 {
     GIVEN {
         PLAYER(SPECIES_BLASTOISE);

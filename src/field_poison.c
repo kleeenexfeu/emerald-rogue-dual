@@ -22,7 +22,7 @@
 
 static bool32 IsMonValidSpecies(struct Pokemon *pokemon)
 {
-    u16 species = GetMonData(pokemon, MON_DATA_SPECIES_OR_EGG, NULL);
+    u16 species = GetMonData(pokemon, MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
     if (species == SPECIES_NONE || species == SPECIES_EGG)
         return FALSE;
 
@@ -59,7 +59,7 @@ static bool32 MonFaintedFromPoison(u8 partyIdx)
 {
     struct Pokemon *pokemon = &gPlayerParty[partyIdx];
 #if OW_POISON_DAMAGE < GEN_4
-    if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP, NULL) == 0 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)
+    if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP, NULL) == 0 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)  /* MON_DATA_ACCESS */
 #else
     if (IsMonValidSpecies(pokemon) && GetMonData(pokemon, MON_DATA_HP, NULL) == 1 && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)
 #endif
@@ -132,7 +132,7 @@ s32 DoPoisonFieldEffect(void)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL) && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)
+        if (GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL) && GetAilmentFromStatus(GetMonData(pokemon, MON_DATA_STATUS, NULL)) == AILMENT_PSN)  /* MON_DATA_ACCESS */
         {
             // Apply poison damage
             hp = GetMonData(pokemon, MON_DATA_HP, NULL);

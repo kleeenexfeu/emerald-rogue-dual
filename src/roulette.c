@@ -1143,7 +1143,7 @@ static void InitRouletteTableData(void)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        switch (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL))
+        switch (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL))  /* MON_DATA_ACCESS */
         {
         case SPECIES_SHROOMISH:
             sRoulette->partySpeciesFlags |= HAS_SHROOMISH;

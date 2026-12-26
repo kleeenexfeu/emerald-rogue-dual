@@ -47,7 +47,7 @@
 // For the first argument of ItemBattleEffects, to deteremine which block of item effects to try
 #define ITEMEFFECT_ON_SWITCH_IN                 0
 #define ITEMEFFECT_NORMAL                       1
-#define ITEMEFFECT_WHITE_HERB                   2 // After stat reactions and theft
+#define ITEMEFFECT_WHITE_HERB                   2 // After stat reactions and theft  [WHITE_HERB_TIMING]
 #define ITEMEFFECT_MOVE_END                     3
 #define ITEMEFFECT_KINGSROCK                    4
 #define ITEMEFFECT_TARGET                       5
@@ -103,7 +103,7 @@ void HandleAction_ThrowBall(void);
 bool32 IsAffectedByFollowMe(u32 battlerAtk, u32 defSide, u32 move);
 void HandleAction_UseMove(void);
 void HandleAction_Switch(void);
-bool32 IsTrainerItemBlocked(u32 user, u32 usage, u32 partySlot);
+bool32 IsTrainerItemBlocked(u32 user, u32 usage, u32 partySlot);  /* BATTLE_ITEM_CHECKS */
 void HandleAction_UseItem(void);
 bool32 TryRunFromBattle(u32 battler);
 void HandleAction_Run(void);
@@ -147,26 +147,26 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
 bool32 TryPrimalReversion(u32 battler);
 bool32 IsNeutralizingGasOnField(void);
 bool32 IsMoldBreakerTypeAbility(u32 ability);
-bool32 IsMoldBreakerAffected(u32 ability);
+bool32 IsMoldBreakerAffected(u32 ability);  /* TRAIT_SUPPRESSION */
 u32 GetBattlerAbility(u32 battler);
-bool32 TryUpdateParadoxBoosts(bool32 allowItem);
-u32 GetParadoxStat(u32 battler, u32 ability);
-u32 GetBattlerInnate(u32 battler);
-bool32 BattlerHasTrait(u32 battler, u32 ability);
-bool32 HasTraitWithAbility(u32 battler, u32 primary, u32 ability);
-u32 RunInnateEffect(u32 caseID, u32 battler);
+bool32 TryUpdateParadoxBoosts(bool32 allowItem);  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
+u32 GetParadoxStat(u32 battler, u32 ability);  /* PARADOX_BOOSTS */
+u32 GetBattlerInnate(u32 battler);  /* TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC */
+bool32 BattlerHasTrait(u32 battler, u32 ability);  /* DUAL_ABILITY_LOGIC */
+bool32 HasTraitWithAbility(u32 battler, u32 primary, u32 ability);  /* DUAL_ABILITY_LOGIC */
+u32 RunInnateEffect(u32 caseID, u32 battler);  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
 // Local conditions for move calculations. Never change the actual field.
-bool32 MoveUsesSun(u32 battler, u32 ability);
-u32 GetMoveTerrain(u32 battler, u32 ability);
-bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 flags);
-bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag);
+bool32 MoveUsesSun(u32 battler, u32 ability);  /* PERSONAL_SUN */
+u32 GetMoveTerrain(u32 battler, u32 ability);  /* PERSONAL_TERRAIN */
+bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 flags);  /* PERSONAL_TERRAIN */
+bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag);  /* PERSONAL_TERRAIN */
 
 // Use the supplied primary (possibly an AI estimate) and the known species trait.
 // The switch body runs once per distinct active trait. A break exits its switch.
 #define FOR_EACH_TRAIT(battlerId, primaryId) \
     for (u32 traitSlot = 0, traitId = (primaryId); traitSlot < 2; ++traitSlot) \
-        if (traitSlot == 0 || (traitId = GetBattlerInnate(battlerId)) != ABILITY_NONE)
-u32 IsAbilityOnSide(u32 battler, u32 ability);
+        if (traitSlot == 0 || (traitId = GetBattlerInnate(battlerId)) != ABILITY_NONE)  /* TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC */
+u32 IsAbilityOnSide(u32 battler, u32 ability);  /* DUAL_ABILITY_LOGIC */
 u32 IsAbilityOnOpposingSide(u32 battler, u32 ability);
 u32 IsAbilityOnField(u32 ability);
 u32 IsAbilityOnFieldExcept(u32 battler, u32 ability);
@@ -235,9 +235,9 @@ bool32 BlocksPrankster(u16 move, u32 battlerPrankster, u32 battlerDef, bool32 ch
 u16 GetUsedHeldItem(u32 battler);
 bool32 IsBattlerWeatherAffected(u32 battler, u32 weatherFlags);
 u32 GetBattlerMoveTargetType(u32 battler, u32 move);
-u32 GetTraitMoveType(u32 move, u32 ability, bool32 teraTypeLocked);
-u32 GetMonMoveType(struct Pokemon *mon, u32 move);
-u32 GetMonMovePower(struct Pokemon *mon, u32 move, u32 power);
+u32 GetTraitMoveType(u32 move, u32 ability, bool32 teraTypeLocked);  /* MOVE_POWER_PREVIEW */
+u32 GetMonMoveType(struct Pokemon *mon, u32 move);  /* MOVE_POWER_PREVIEW */
+u32 GetMonMovePower(struct Pokemon *mon, u32 move, u32 power);  /* MOVE_POWER_PREVIEW */
 bool32 CanTargetBattler(u32 battlerAtk, u32 battlerDef, u16 move);
 void CopyMonLevelAndBaseStatsToBattleMon(u32 battler, struct Pokemon *mon);
 void CopyMonAbilityAndTypesToBattleMon(u32 battler);
@@ -268,7 +268,7 @@ bool32 IsBattlerTerrainAffected(u32 battler, u32 terrainFlag);
 u32 GetBattlerAffectionHearts(u32 battler);
 u32 CountBattlerStatIncreases(u32 battler, bool32 countEvasionAcc);
 bool32 IsMyceliumMightOnField(void);
-void ResetTerrainAbilities(void);
+void ResetTerrainAbilities(void);  /* TERRAIN_REMOVAL */
 bool32 ChangeTypeBasedOnTerrain(u32 battler);
 void RemoveConfusionStatus(u32 battler);
 u8 GetBattlerGender(u32 battler);

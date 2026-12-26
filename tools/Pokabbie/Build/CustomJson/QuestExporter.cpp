@@ -1,11 +1,11 @@
 #include "main.h"
 
-#include <algorithm>
+#include <algorithm>  /* MASTERY_REWARDS */
 #include <functional>
 #include <sstream>
 #include <vector>
 
-enum class QuestRewardType
+enum class QuestRewardType  /* MASTERY_REWARDS */
 {
 	Pokemon,
 	Item,
@@ -140,7 +140,7 @@ struct QuestInfo
 	json groupObj;
 	json questObj;
 	int importIndex;
-	int displayIndex;
+	int displayIndex;  /* MASTERY_REWARDS */
 	std::string questId;
 	std::string preprocessorCondition;
 	std::string displayGroup;
@@ -617,7 +617,7 @@ void ExportQuestData_C(std::ofstream& fileStream, std::string const& dataPath, j
 				}
 				else
 				{
-					if (a.displayIndex != b.displayIndex)
+					if (a.displayIndex != b.displayIndex)  /* MASTERY_REWARDS */
 						return a.displayIndex < b.displayIndex;
 					return a.importIndex < b.importIndex;
 				}
@@ -1055,7 +1055,7 @@ static void GatherQuests(std::string const& dataPath, json const& rawJsonData, Q
 			// Quest ID
 			quest.questId = FormatQuestId(GetQuestName(quest));
 			quest.importIndex = counter++;
-			quest.displayIndex = quest.importIndex;
+			quest.displayIndex = quest.importIndex;  /* MASTERY_REWARDS */
 
 			// Display Group Name
 			if (quest.questObj.contains("display_group"))
@@ -1174,7 +1174,7 @@ static void GatherQuests(std::string const& dataPath, json const& rawJsonData, Q
 		}
 	}
 
-	// Appending quests keeps save IDs stable. In the quest book, group a
+	// Appending quests keeps save IDs stable. In the quest book, group a  [MASTERY_REWARDS]
 	// new entry with a named earlier quest, preserving ties in import order.
 	for (auto& quest : outQuestData.questInfo)
 	{

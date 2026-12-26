@@ -1,4 +1,4 @@
-#ifndef GUARD_LOAD_SAVE_H
+#ifndef GUARD_LOAD_SAVE_H  /* FOUR_SAVE_BLOCKS */
 #define GUARD_LOAD_SAVE_H
 
 #include "pokemon_storage_system.h"
@@ -6,10 +6,10 @@
 extern bool32 gFlashMemoryPresent;
 
 void CheckForFlashMemory(void);
-void ClearSaveBlockPlayer(void);
-void ClearSaveBlockWorld(void);
-void InitSavePointers(void);
-void ResetHeapAndRefreshSavePointers(void);
+void ClearSaveBlockPlayer(void);  /* FOUR_SAVE_BLOCKS */
+void ClearSaveBlockWorld(void);  /* FOUR_SAVE_BLOCKS */
+void InitSavePointers(void);  /* FOUR_SAVE_BLOCKS */
+void ResetHeapAndRefreshSavePointers(void);  /* FOUR_SAVE_BLOCKS */
 u32 UseContinueGameWarp(void);
 void ClearContinueGameWarpStatus(void);
 void SetContinueGameWarpStatus(void);

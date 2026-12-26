@@ -369,7 +369,7 @@ void UnmarkUsedPulseBlendPalettes(struct PulseBlend *pulseBlend, u16 pulseBlendP
     }
 }
 
-void UpdatePulseBlend(struct PulseBlend *pulseBlend)
+void UpdatePulseBlend(struct PulseBlend *pulseBlend)  /* PULSE_BLEND_RANGE */
 {
     struct PulseBlendPalette *pulseBlendPalette;
     u8 i = 0;
@@ -379,7 +379,7 @@ void UpdatePulseBlend(struct PulseBlend *pulseBlend)
         for (i = 0; i < 16; i++)
         {
             pulseBlendPalette = &pulseBlend->pulseBlendPalettes[i];
-            if ((!pulseBlendPalette->available && pulseBlendPalette->inUse) && (!gPaletteFade.active || !pulseBlendPalette->pulseBlendSettings.unk7_7))
+            if ((!pulseBlendPalette->available && pulseBlendPalette->inUse) && (!gPaletteFade.active || !pulseBlendPalette->pulseBlendSettings.unk7_7))  /* PULSE_BLEND_RANGE */
             {
                 if (--pulseBlendPalette->delayCounter == 0xFF)
                 {
@@ -388,7 +388,7 @@ void UpdatePulseBlend(struct PulseBlend *pulseBlend)
                     switch (pulseBlendPalette->pulseBlendSettings.fadeType)
                     {
                     case 0: // Fade all the way to the max blend amount, then wrap around
-                        if (pulseBlendPalette->blendCoeff++ == pulseBlendPalette->pulseBlendSettings.maxBlendCoeff)
+                        if (pulseBlendPalette->blendCoeff++ == pulseBlendPalette->pulseBlendSettings.maxBlendCoeff)  /* PULSE_BLEND_RANGE */
                         {
                             pulseBlendPalette->fadeCycleCounter++;
                             pulseBlendPalette->blendCoeff = 0;
@@ -405,7 +405,7 @@ void UpdatePulseBlend(struct PulseBlend *pulseBlend)
                         }
                         else
                         {
-                            u8 max = (pulseBlendPalette->pulseBlendSettings.maxBlendCoeff - 1) & 0xF;
+                            u8 max = (pulseBlendPalette->pulseBlendSettings.maxBlendCoeff - 1) & 0xF;  /* PULSE_BLEND_RANGE */
                             if (pulseBlendPalette->blendCoeff++ == max)
                             {
                                 pulseBlendPalette->fadeCycleCounter++;
@@ -418,7 +418,7 @@ void UpdatePulseBlend(struct PulseBlend *pulseBlend)
                         if (pulseBlendPalette->fadeDirection)
                             pulseBlendPalette->blendCoeff = 0;
                         else
-                            pulseBlendPalette->blendCoeff = pulseBlendPalette->pulseBlendSettings.maxBlendCoeff & 0xF;
+                            pulseBlendPalette->blendCoeff = pulseBlendPalette->pulseBlendSettings.maxBlendCoeff & 0xF;  /* PULSE_BLEND_RANGE */
 
                         pulseBlendPalette->fadeDirection ^= 1;
                         pulseBlendPalette->fadeCycleCounter++;

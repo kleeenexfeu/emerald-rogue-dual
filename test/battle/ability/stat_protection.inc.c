@@ -1,6 +1,6 @@
-// Shared by Clear Body, Full Metal Body and White Smoke. A stat stage
+// Shared by Clear Body, Full Metal Body and White Smoke. A stat stage  [STAT_STAGE_RULES]
 // guard must not cancel damage/speed modifiers or protect against self-drops.
-SINGLE_BATTLE_TEST(GUARD_NAME " stops opposing moves that lower each of the seven stages")
+SINGLE_BATTLE_TEST(GUARD_NAME " stops opposing moves that lower each of the seven stages")  /* STAT_STAGE_RULES */
 {
     u32 move, stat;
     PARAMETRIZE { move = MOVE_GROWL; stat = STAT_ATK; }
@@ -22,7 +22,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " stops opposing moves that lower each of the seve
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " prevents Sticky Web on entry")
+SINGLE_BATTLE_TEST(GUARD_NAME " prevents Sticky Web on entry")  /* STAT_STAGE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_WYNAUT);
@@ -39,7 +39,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " prevents Sticky Web on entry")
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " allows Superpower's self-drops")
+SINGLE_BATTLE_TEST(GUARD_NAME " allows Superpower's self-drops")  /* STAT_STAGE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Ability(GUARD_ABILITY); }
@@ -52,7 +52,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " allows Superpower's self-drops")
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " allows Iron Ball and paralysis to reverse move order")
+SINGLE_BATTLE_TEST(GUARD_NAME " allows Iron Ball and paralysis to reverse move order")  /* STAT_STAGE_RULES */
 {
     u32 item, status;
     PARAMETRIZE { item = ITEM_NONE; status = STATUS1_NONE; }
@@ -74,7 +74,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " allows Iron Ball and paralysis to reverse move o
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " allows burn to halve physical damage", s16 damage)
+SINGLE_BATTLE_TEST(GUARD_NAME " allows burn to halve physical damage", s16 damage)  /* STAT_STAGE_RULES */
 {
     u32 status;
     PARAMETRIZE { status = STATUS1_NONE; }
@@ -91,7 +91,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " allows burn to halve physical damage", s16 damag
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " receives negative stages via Baton Pass")
+SINGLE_BATTLE_TEST(GUARD_NAME " receives negative stages via Baton Pass")  /* STAT_STAGE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_WYNAUT);
@@ -106,7 +106,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " receives negative stages via Baton Pass")
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " allows Topsy-Turvy and Spectral Thief")
+SINGLE_BATTLE_TEST(GUARD_NAME " allows Topsy-Turvy and Spectral Thief")  /* SPECTRAL_THIEF_TIMING STAT_STAGE_RULES */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_TOPSY_TURVY; }
@@ -123,7 +123,7 @@ SINGLE_BATTLE_TEST(GUARD_NAME " allows Topsy-Turvy and Spectral Thief")
     }
 }
 
-SINGLE_BATTLE_TEST(GUARD_NAME " checks Mold Breaker against the correct ability")
+SINGLE_BATTLE_TEST(GUARD_NAME " checks Mold Breaker against the correct ability")  /* STAT_STAGE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Ability(GUARD_ABILITY); }

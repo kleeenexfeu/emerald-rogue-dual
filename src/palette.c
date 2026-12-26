@@ -9,7 +9,7 @@
 
 #include "rogue_controller.h"
 
-#if TESTING
+#if TESTING  /* DARKRAI_PULSE FIELD_PALETTE_LIMITS */
 #include "test/test.h"
 
 // Kleen | Catch the bad destination before the copy. A test ROM and a
@@ -19,7 +19,7 @@
 // before adding and allow a write that ends exactly at the buffer edge.
 // Both software buffers have the same size. This instrumentation is
 // compiled only into make check and costs no RAM or time in the game.
-static void CheckPaletteWrite(const char *operation, u16 offset, u16 size)
+static void CheckPaletteWrite(const char *operation, u16 offset, u16 size)  /* FIELD_PALETTE_LIMITS */
 {
     u32 end = (u32)offset * sizeof(u16) + size;
     if (end > sizeof(gPlttBufferUnfaded))
@@ -136,15 +136,15 @@ void FillPalette(u16 value, u16 offset, u16 size)
 // Kleen | One atomic request per visible battler, consumed at the next
 // transfer. Keep the two software palettes intact for status, weather,
 // switch animations and the next species to occupy this palette slot.
-static EWRAM_DATA volatile u16 sIdleGlow[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA volatile u16 sIdleGlow[MAX_BATTLERS_COUNT] = {0};  /* DARKRAI_PULSE */
 
-void QueueIdleGlow(u32 slot, u32 paletteNum, u32 amount)
+void QueueIdleGlow(u32 slot, u32 paletteNum, u32 amount)  /* DARKRAI_PULSE */
 {
     if (slot < ARRAY_COUNT(sIdleGlow) && paletteNum < 16 && amount <= 16)
         sIdleGlow[slot] = amount ? (paletteNum << 8) | amount : 0;
 }
 
-static void TransferIdleGlow(void)
+static void TransferIdleGlow(void)  /* DARKRAI_PULSE */
 {
     u32 slot;
     for (slot = 0; slot < ARRAY_COUNT(sIdleGlow); slot++)
@@ -155,7 +155,7 @@ static void TransferIdleGlow(void)
             u32 offset = OBJ_PLTT_ID(request >> 8);
             u32 scale = 16 - (request & 0xFF);
             u32 i;
-            sIdleGlow[slot] = 0;
+            sIdleGlow[slot] = 0;  /* DARKRAI_PULSE */
             if (gPaletteFade.active || gPaletteFade.bufferTransferDisabled)
                 continue;
             // Blend towards black with the same 4-bit weight as BlendPalette.
@@ -183,7 +183,7 @@ void TransferPlttBuffer(void)
         if (gPaletteFade.mode == HARDWARE_FADE && gPaletteFade.active)
             UpdateBlendRegisters();
     }
-    TransferIdleGlow();
+    TransferIdleGlow();  /* DARKRAI_PULSE */
 }
 
 u8 UpdatePaletteFade(void)

@@ -642,14 +642,14 @@ static void AnimDracoMeteorRock_Step(struct Sprite *sprite)
 // Fickle Beam. Use the existing gold orb and the last (gold) straight-beam
 // frame. The animation script owns the sheets. Each live particle owns only
 // its sprite and, when needed, a matrix returned by DestroyAnimSprite.
-static void FickleBeamOrb(struct Sprite *sprite);
-static void FickleBeamRay(struct Sprite *sprite);
-static void FickleBeamSpark(struct Sprite *sprite);
+static void FickleBeamOrb(struct Sprite *sprite);  /* FICKLE_BEAM_ROLL */
+static void FickleBeamRay(struct Sprite *sprite);  /* FICKLE_BEAM_ROLL */
+static void FickleBeamSpark(struct Sprite *sprite);  /* FICKLE_BEAM_ROLL */
 
 #define FICKLE_PARTICLE(tag, func) { .tileTag = tag, .paletteTag = tag, \
     .oam = &gOamData_AffineOff_ObjNormal_16x16, .anims = gDummySpriteAnimTable, \
     .affineAnims = gDummySpriteAffineAnimTable, .callback = func }
-static const struct SpriteTemplate sFickleOrb = FICKLE_PARTICLE(ANIM_TAG_ORBS, FickleBeamOrb);
+static const struct SpriteTemplate sFickleOrb = FICKLE_PARTICLE(ANIM_TAG_ORBS, FickleBeamOrb);  /* ANIMATION_RESOURCES FICKLE_BEAM_ROLL */
 static const struct SpriteTemplate sFickleRay = FICKLE_PARTICLE(ANIM_TAG_STRAIGHT_BEAM, FickleBeamRay);
 static const struct SpriteTemplate sFickleSpark = FICKLE_PARTICLE(ANIM_TAG_GOLD_STARS, FickleBeamSpark);
 #undef FICKLE_PARTICLE
@@ -662,7 +662,7 @@ static struct Sprite *NewFickleParticle(const struct SpriteTemplate *template, s
     struct Sprite *sprite;
     if (GetSpriteTileStartByTag(template->tileTag) == 0xFFFF || IndexOfSpritePaletteTag(template->paletteTag) == 0xFF)
         return NULL;
-    id = CreateSprite(template, x, y, template == &sFickleRay ? 3 : 2);
+    id = CreateSprite(template, x, y, template == &sFickleRay ? 3 : 2);  /* FICKLE_BEAM_ROLL */
     if (id == MAX_SPRITES)
         return NULL;
     sprite = &gSprites[id];
@@ -680,7 +680,7 @@ static struct Sprite *NewFickleParticle(const struct SpriteTemplate *template, s
         CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
         sprite->oam.tileNum += 8;
     }
-    gAnimVisualTaskCount++;
+    gAnimVisualTaskCount++;  /* ANIMATION_RESOURCES */
     return sprite;
 }
 
@@ -688,7 +688,7 @@ static struct Sprite *NewFickleParticle(const struct SpriteTemplate *template, s
 // Kleen | The central orb stays on the firing point. The six outer orbs use sine and cosine
 // to move around a circle of radius 23. Increasing the angle changes where an orb is on the
 // circle.
-static void FickleBeamOrb(struct Sprite *sprite)
+static void FickleBeamOrb(struct Sprite *sprite)  /* FICKLE_BEAM_ROLL */
 {
     s16 t = sprite->data[0]++;
     s16 scale;
@@ -712,7 +712,7 @@ static void FickleBeamOrb(struct Sprite *sprite)
 
 // Kleen | The center beam is made of fixed strips that become visible in order. The outer
 // rays move along a line and repeat the trip every ten frames.
-static void FickleBeamRay(struct Sprite *sprite)
+static void FickleBeamRay(struct Sprite *sprite)  /* FICKLE_BEAM_ROLL */
 {
     s16 t = sprite->data[0]++;
     if (t >= sprite->data[1])
@@ -734,7 +734,7 @@ static void FickleBeamRay(struct Sprite *sprite)
 // Kleen | The radius grows by two pixels per frame. Adding a squared term to Y bends the
 // trajectory downward. Shrinking the star and blinking it near the end gives the impression
 // of fading.
-static void FickleBeamSpark(struct Sprite *sprite)
+static void FickleBeamSpark(struct Sprite *sprite)  /* FICKLE_BEAM_ROLL */
 {
     s16 t = sprite->data[0]++;
     if (t >= 18)
@@ -756,7 +756,7 @@ static void FickleBeamSpark(struct Sprite *sprite)
 // Kleen | Draw a long beam using short strips. Divide the line into sections and place each
 // strip at the middle of its section. The transformation matrix rotates a vertical graphic
 // to follow the attacker-to-target direction.
-static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
+static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)  /* FICKLE_BEAM_ROLL */
 {
     s32 dx = destX - x, dy = destY - y;
     s32 length = Sqrt(dx * dx + dy * dy);
@@ -767,7 +767,7 @@ static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
         return;
     for (i = 0; i < segments; ++i)
     {
-        struct Sprite *ray = NewFickleParticle(&sFickleRay, x, y);
+        struct Sprite *ray = NewFickleParticle(&sFickleRay, x, y);  /* FICKLE_BEAM_ROLL */
         if (ray == NULL)
             break;
         // Map the vertical strip along the attacker-to-target vector.
@@ -791,7 +791,7 @@ static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
 // Kleen | The damage calculation has already chosen the version. A normal shot charges for
 // 22 frames. The boosted shot charges for 36 and adds six outer rays and a second spray of
 // sparks.
-static void FickleBeamStep(u8 taskId)
+static void FickleBeamStep(u8 taskId)  /* FICKLE_BEAM_ROLL */
 {
     s16 *data = gTasks[taskId].data;
     s16 frame = data[0]++;
@@ -801,7 +801,7 @@ static void FickleBeamStep(u8 taskId)
     {
         for (i = 0; i < (gAnimMoveTurn ? 7 : 1); ++i)
         {
-            struct Sprite *orb = NewFickleParticle(&sFickleOrb, data[1], data[2]);
+            struct Sprite *orb = NewFickleParticle(&sFickleOrb, data[1], data[2]);  /* FICKLE_BEAM_ROLL */
             if (orb != NULL)
             {
                 orb->data[1] = charge + (gAnimMoveTurn ? 30 : 20);
@@ -812,7 +812,7 @@ static void FickleBeamStep(u8 taskId)
     }
     else if (frame == charge)
     {
-        LaunchFickleRay(data[1], data[2], data[3], data[4], FALSE);
+        LaunchFickleRay(data[1], data[2], data[3], data[4], FALSE);  /* FICKLE_BEAM_ROLL */
         if (gAnimMoveTurn)
         {
             for (i = 0; i < 6; ++i)
@@ -824,7 +824,7 @@ static void FickleBeamStep(u8 taskId)
         s16 count = gAnimMoveTurn ? 8 : 5;
         for (i = 0; i < count; ++i)
         {
-            struct Sprite *spark = NewFickleParticle(&sFickleSpark, data[3], data[4]);
+            struct Sprite *spark = NewFickleParticle(&sFickleSpark, data[3], data[4]);  /* FICKLE_BEAM_ROLL */
             if (spark != NULL)
                 spark->data[1] = (u8)(i * 256 / count + frame);
         }
@@ -836,7 +836,7 @@ static void FickleBeamStep(u8 taskId)
 // Kleen | Record the firing point and destination once. Place the origin slightly toward
 // the foe so the beam appears to leave the user rather than starting in the middle of its
 // body.
-void AnimTask_FickleBeam(u8 taskId)
+void AnimTask_FickleBeam(u8 taskId)  /* FICKLE_BEAM_ROLL */
 {
     s16 *data = gTasks[taskId].data;
     s16 x = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_X_2);
@@ -846,5 +846,5 @@ void AnimTask_FickleBeam(u8 taskId)
     data[1] = x + (data[3] > x ? 13 : -13);
     data[2] = min(90, max(28, y - 9));
     gTasks[taskId].func = FickleBeamStep;
-    FickleBeamStep(taskId);
+    FickleBeamStep(taskId);  /* FICKLE_BEAM_ROLL */
 }

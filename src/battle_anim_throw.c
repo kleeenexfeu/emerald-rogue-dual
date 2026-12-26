@@ -904,7 +904,7 @@ void AnimTask_SwitchOutBallEffect(u8 taskId)
 
     spriteId = gBattlerSpriteIds[gBattleAnimAttacker];
     if (GetBattlerSide(gBattleAnimAttacker) == B_SIDE_PLAYER)
-        ball = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_POKEBALL, NULL);
+        ball = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_POKEBALL, NULL);  /* MON_DATA_ACCESS */
     else
         ball = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_POKEBALL, NULL);
 
@@ -2510,7 +2510,7 @@ void TryShinyAnimation(u8 battler, struct Pokemon *mon)
 
     if (IsBattlerSpriteVisible(battler) && IsValidForBattle(mon))
     {
-        isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
+        isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);  /* MON_DATA_ACCESS */
 
         if (isShiny)
         {

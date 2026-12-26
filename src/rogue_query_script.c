@@ -89,11 +89,11 @@ void RogueQueryScript_SetupVarsForParty(struct QueryScriptContext* context, stru
 
     for(i = 0; i < count; ++i)
     {
-        species = GetMonData(&party[i], MON_DATA_SPECIES, NULL);
+        species = GetMonData(&party[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         if(species != SPECIES_NONE)
         {
             if(includeTypeCoverage)
-                context->partyTypeFlags |= Rogue_GetMonTypeFlags(&party[i]);
+                context->partyTypeFlags |= Rogue_GetMonTypeFlags(&party[i]);  /* UNIQUE_TYPES_AND_STATS */
 
             if(RoguePokedex_IsSpeciesLegendary(species))
             {

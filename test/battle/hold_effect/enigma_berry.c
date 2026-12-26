@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* BAG_POKEBLOCKS */
 {
     ASSUME(gItems[ITEM_ENIGMA_BERRY].holdEffect == HOLD_EFFECT_ENIGMA_BERRY);
 }
 
-SINGLE_BATTLE_TEST("Enigma Berry recovers 25% of HP if hit by super effective move")
+SINGLE_BATTLE_TEST("Enigma Berry recovers 25% of HP if hit by super effective move")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WYNAUT) { MaxHP(100); HP(2); Item(ITEM_ENIGMA_BERRY); }

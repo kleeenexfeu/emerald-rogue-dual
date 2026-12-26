@@ -199,7 +199,7 @@ void ConvertInternationalContestantName(u8 *str)
     }
 }
 
-void CopyInternationalRecordName(u8 *dest, const u8 *src, int language)
+void CopyInternationalRecordName(u8 *dest, const u8 *src, int language)  /* RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY */
 {
     StringCopy(dest, src);
     ConvertInternationalString(dest, language);

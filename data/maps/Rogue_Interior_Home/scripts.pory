@@ -3,7 +3,7 @@ mapscripts Rogue_Interior_Home_MapScripts
     MAP_SCRIPT_ON_RESUME: Rogue_Interior_Home_OnResume
 }
 
-script Rogue_Interior_Home_OnResume
+script Rogue_Interior_Home_OnResume  // HUB_DECORATIONS
 {
     setstepcallback(STEP_CB_ROGUE_HOME)
 }

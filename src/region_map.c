@@ -924,7 +924,7 @@ static void InitMapBasedOnPlayerLocation(void)
     u16 xOnMap;
     struct WarpData *warp;
 
-    switch (GetMapTypeByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum))
+    switch (GetMapTypeByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum))  /* FOUR_SAVE_BLOCKS */
     {
     default:
     case MAP_TYPE_TOWN:
@@ -950,7 +950,7 @@ static void InitMapBasedOnPlayerLocation(void)
             sRegionMap->playerIsInCave = TRUE;
             mapWidth = mapHeader->mapLayout->width;
             mapHeight = mapHeader->mapLayout->height;
-            x = gSaveBlockWorldPtr->escapeWarp.x;
+            x = gSaveBlockWorldPtr->escapeWarp.x;  /* FOUR_SAVE_BLOCKS */
             y = gSaveBlockWorldPtr->escapeWarp.y;
         }
         else
@@ -976,7 +976,7 @@ static void InitMapBasedOnPlayerLocation(void)
         sRegionMap->mapSecId = gMapHeader.regionMapSectionId;
         if (sRegionMap->mapSecId != MAPSEC_DYNAMIC)
         {
-            warp = &gSaveBlockWorldPtr->escapeWarp;
+            warp = &gSaveBlockWorldPtr->escapeWarp;  /* FOUR_SAVE_BLOCKS */
             mapHeader = Overworld_GetMapHeaderByGroupAndId(warp->mapGroup, warp->mapNum);
         }
         else
@@ -1031,7 +1031,7 @@ static void InitMapBasedOnPlayerLocation(void)
     case MAPSEC_ROUTE_126:
     case MAPSEC_UNDERWATER_126:
         x = 0;
-        if (gSaveBlockWorldPtr->pos.x > 32)
+        if (gSaveBlockWorldPtr->pos.x > 32)  /* FOUR_SAVE_BLOCKS */
             x++;
         if (gSaveBlockWorldPtr->pos.x > 51)
             x++;
@@ -1379,7 +1379,7 @@ void CreateRegionMapPlayerIcon(u16 tileTag, u16 paletteTag)
         sRegionMap->playerIconSprite = NULL;
         return;
     }
-    if (gSaveBlockPlayerPtr->playerGender == FEMALE)
+    if (gSaveBlockPlayerPtr->playerGender == FEMALE)  /* FOUR_SAVE_BLOCKS */
     {
         sheet.data = sRegionMapPlayerIcon_MayGfx;
         palette.data = sRegionMapPlayerIcon_MayPal;
@@ -1504,7 +1504,7 @@ u8 *GetMapName(u8 *dest, u16 regionMapId, u16 padLength)
             }
             else
             {
-                str = StringCopyN(dest, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);
+                str = StringCopyN(dest, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);  /* FOUR_SAVE_BLOCKS */
             }
         }
         else

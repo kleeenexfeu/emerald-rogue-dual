@@ -5,7 +5,7 @@ The map contains one byte per eight-pixel tile row. A reference selects an
 already decoded frame and a small signed translation. Literal words follow
 the map. All multibyte values use GBA byte order. No image libraries needed.
 """
-import struct
+import struct  # IDLE_PLAYBACK IDLE_ASSETS
 import sys
 from pathlib import Path
 

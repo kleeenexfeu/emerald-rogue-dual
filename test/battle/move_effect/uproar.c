@@ -12,7 +12,7 @@ DOUBLE_BATTLE_TEST("Uproar status causes sleeping pokemon to wake up during an a
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WOBBUFFET) { Status1(STATUS1_SLEEP); }
         OPPONENT(SPECIES_WOBBUFFET) { Status1(STATUS1_SLEEP); }
-        OPPONENT(SPECIES_VOLTORB) { Ability(ABILITY_SOUNDPROOF); Status1(STATUS1_SLEEP); }
+        OPPONENT(SPECIES_VOLTORB) { Ability(ABILITY_SOUNDPROOF); Status1(STATUS1_SLEEP); }  /* BATTLE_TEST_COVERAGE */
     } WHEN {
         TURN { MOVE(playerLeft, MOVE_UPROAR); }
     } SCENE {

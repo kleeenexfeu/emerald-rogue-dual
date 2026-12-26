@@ -69,7 +69,7 @@ SINGLE_BATTLE_TEST("Turn order is determined by Speed if priority ties")
 
 SINGLE_BATTLE_TEST("Turn order is determined randomly if priority and Speed tie")
 {
-    PASSES_RANDOMLY(1, 2, RNG_SPEED_TIE);
+    PASSES_RANDOMLY(1, 2, RNG_SPEED_TIE);  /* BATTLE_TEST_COVERAGE */
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Speed(1); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }

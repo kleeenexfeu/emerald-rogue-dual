@@ -9,7 +9,7 @@
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
-static void AnimTask_Rollout_Step(u8 taskId);
+static void AnimTask_Rollout_Step(u8 taskId);  /* WYRMFIRE_ANIMATION */
 static void AnimRolloutParticle(struct Sprite *);
 static void AnimRockTomb(struct Sprite *);
 static void AnimRockTomb_Step(struct Sprite *sprite);

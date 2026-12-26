@@ -1512,7 +1512,7 @@ void ResetPokedex(void)
     sLastSelectedPokemon = 0;
     sPokeBallRotation = POKEBALL_ROTATION_TOP;
     gUnusedPokedexU8 = 0;
-    gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;
+    gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->pokedex.order = 0;
     gSaveBlockPlayerPtr->pokedex.nationalMagic = 0;
     gSaveBlockPlayerPtr->pokedex.unknown2 = 0;
@@ -1619,7 +1619,7 @@ void CB2_OpenPokedex(void)
         sPokedexView = AllocZeroed(sizeof(struct PokedexView));
         ResetPokedexView(sPokedexView);
         CreateTask(Task_OpenPokedexMainPage, 0);
-        sPokedexView->dexMode = gSaveBlockPlayerPtr->pokedex.mode;
+        sPokedexView->dexMode = gSaveBlockPlayerPtr->pokedex.mode;  /* FOUR_SAVE_BLOCKS */
         if (!IsNationalPokedexEnabled())
             sPokedexView->dexMode = DEX_MODE_HOENN;
         sPokedexView->dexOrder = gSaveBlockPlayerPtr->pokedex.order;
@@ -1849,7 +1849,7 @@ static void Task_ClosePokedex(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        gSaveBlockPlayerPtr->pokedex.mode = sPokedexView->dexMode;
+        gSaveBlockPlayerPtr->pokedex.mode = sPokedexView->dexMode;  /* FOUR_SAVE_BLOCKS */
         if (!IsNationalPokedexEnabled())
             gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;
         gSaveBlockPlayerPtr->pokedex.order = sPokedexView->dexOrder;
@@ -3381,7 +3381,7 @@ static void Task_HandleInfoScreenInput(u8 taskId)
         return;
     }
     if ((JOY_NEW(DPAD_LEFT)
-     || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+     || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))  /* FOUR_SAVE_BLOCKS */
      && sPokedexView->selectedScreen > 0)
     {
         sPokedexView->selectedScreen--;
@@ -3628,7 +3628,7 @@ static void Task_HandleCryScreenInput(u8 taskId)
             return;
         }
         if (JOY_NEW(DPAD_LEFT)
-         || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+         || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))  /* FOUR_SAVE_BLOCKS */
         {
             BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
             m4aMPlayContinue(&gMPlayInfo_BGM);
@@ -3726,7 +3726,7 @@ static void Task_LoadSizeScreen(u8 taskId)
             u8 string[64];
 
             StringCopy(string, gText_SizeComparedTo);
-            StringAppend(string, gSaveBlockPlayerPtr->playerName);
+            StringAppend(string, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
             PrintInfoScreenText(string, GetStringCenterAlignXOffset(FONT_NORMAL, string, DISPLAY_WIDTH), 121);
             gMain.state++;
         }
@@ -3798,7 +3798,7 @@ static void Task_HandleSizeScreenInput(u8 taskId)
         PlaySE(SE_PC_OFF);
     }
     else if (JOY_NEW(DPAD_LEFT)
-     || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+     || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))  /* FOUR_SAVE_BLOCKS */
     {
         BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
         sPokedexView->screenSwitchState = 2;
@@ -3909,7 +3909,7 @@ static void HighlightSubmenuScreenSelectBarItem(u8 a, u16 b)
 
 u8 DisplayCaughtMonDexPage(u16 species, u32 otId, u32 personality)
 {
-    u8 taskId = CreateTask(Task_DisplayCaughtMonDexPage, 0);
+    u8 taskId = CreateTask(Task_DisplayCaughtMonDexPage, 0);  /* RUN_CATCH_FLOW */
 
     gTasks[taskId].tState = 0;
     gTasks[taskId].tSpecies = species;
@@ -4229,7 +4229,7 @@ s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID)
 
 static s8 AccessSpeciesFlag(u16 species, u8 caseId, bool8 notifyQuests)
 {
-    u32 index, mask;
+    u32 index, mask;  /* NATIONAL_DEX_LISTS */
     u8 *low, *high;
     u8 prevDexStat, dexState;
     s8 retVal = 0;
@@ -4243,7 +4243,7 @@ static s8 AccessSpeciesFlag(u16 species, u8 caseId, bool8 notifyQuests)
     mask = 1u << (species % 8);
     if (index < NUM_DEX_FLAG_BYTES)
     {
-        low = &gSaveBlockWorldPtr->pokedexBitFlags1[index];
+        low = &gSaveBlockWorldPtr->pokedexBitFlags1[index];  /* FOUR_SAVE_BLOCKS */
         high = &gSaveBlockWorldPtr->pokedexBitFlags2[index];
     }
     else
@@ -4316,11 +4316,11 @@ s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
     return AccessSpeciesFlag(species, caseId, TRUE);
 }
 
-#if DEBUG_OVERWORLD_MENU
+#if DEBUG_OVERWORLD_MENU  /* DEBUG_MENU_ACCESS */
 // A wholesale debug edit can change over 1,000 entries. Recounting all
 // dex quests for each intermediate entry stalls field input for minutes.
 // Use the same flag encoding, then notify once with the complete result.
-static void RegisterDebugBox(const struct BoxPokemon *box)
+static void RegisterDebugBox(const struct BoxPokemon *box)  /* MON_DATA_ACCESS */
 {
     if (box->species && !box->isEgg)
         AccessSpeciesFlag(box->species, box->isShiny ? FLAG_SET_CAUGHT_SHINY : FLAG_SET_CAUGHT, FALSE);
@@ -4336,15 +4336,15 @@ void Debug_UpdateDexFlags(bool8 catchAll)
     }
     else
     {
-        memset(gSaveBlockWorldPtr->extraDexFlags, 0, sizeof(gSaveBlockWorldPtr->extraDexFlags));
+        memset(gSaveBlockWorldPtr->extraDexFlags, 0, sizeof(gSaveBlockWorldPtr->extraDexFlags));  /* FOUR_SAVE_BLOCKS */
         memset(gSaveBlockWorldPtr->pokedexBitFlags1, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags1));
         memset(gSaveBlockWorldPtr->pokedexBitFlags2, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags2));
         for (u8 i = 0; i < PARTY_SIZE; ++i)
             RegisterDebugBox(&gPlayerParty[i].box);
-        for (u8 i = 0; i < TOTAL_BOXES_COUNT; ++i)
+        for (u8 i = 0; i < TOTAL_BOXES_COUNT; ++i)  /* PC_BOX_EXPANSION */
             for (u8 j = 0; j < IN_BOX_COUNT; ++j)
                 RegisterDebugBox(&gSaveBlockPcPtr->boxes[i][j]);
-        for (u8 i = 0; i < DAYCARE_SLOT_COUNT; ++i)
+        for (u8 i = 0; i < DAYCARE_SLOT_COUNT; ++i)  /* DAYCARE_EXCHANGE */
             RegisterDebugBox(&gRogueProgressPtr->daycarePokemon[i].box);
     }
     RogueQuest_OnTrigger(QUEST_TRIGGER_POKEDEX_UPDATE);
@@ -4695,7 +4695,7 @@ u32 GetPokedexMonPersonality(u16 species)
     if (species == SPECIES_UNOWN || species == SPECIES_SPINDA)
     {
         if (species == SPECIES_UNOWN)
-            return gSaveBlockPlayerPtr->pokedex.unownPersonality;
+            return gSaveBlockPlayerPtr->pokedex.unownPersonality;  /* FOUR_SAVE_BLOCKS */
         else
             return gSaveBlockPlayerPtr->pokedex.spindaPersonality;
     }
@@ -5084,7 +5084,7 @@ static void Task_HandleSearchMenuInput(u8 taskId)
                 sPokedexView->pokeBallRotationBackup = POKEBALL_ROTATION_TOP;
                 sLastSelectedPokemon = 0;
                 sPokedexView->selectedPokemonBackup = 0;
-                gSaveBlockPlayerPtr->pokedex.mode = GetSearchModeSelection(taskId, SEARCH_MODE);
+                gSaveBlockPlayerPtr->pokedex.mode = GetSearchModeSelection(taskId, SEARCH_MODE);  /* FOUR_SAVE_BLOCKS */
                 if (!IsNationalPokedexEnabled())
                     gSaveBlockPlayerPtr->pokedex.mode = DEX_MODE_HOENN;
                 sPokedexView->dexModeBackup = gSaveBlockPlayerPtr->pokedex.mode;

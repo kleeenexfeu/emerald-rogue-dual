@@ -72,7 +72,7 @@
 #define FLDEFF_X_ICON                    68
 #define FLDEFF_DOUBLE_EXCL_MARK_ICON     69
 
-// Kleen | FLDEFF_BUBBLES uses gFieldEffectArguments[3] to pick the
+// Kleen | FLDEFF_BUBBLES uses gFieldEffectArguments[3] to pick the  [FIELD_EFFECT_LIFETIME]
 // artwork and its palette. These values are local selectors. The active
 // effect ID stays FLDEFF_BUBBLES for all four choices, including grass.
 // Seaweed explicitly selects bubbles because the arguments are shared

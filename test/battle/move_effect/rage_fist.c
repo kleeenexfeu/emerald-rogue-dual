@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* BATTLE_TEST_COVERAGE */
 {
     ASSUME(gBattleMoves[MOVE_RAGE_FIST].effect == EFFECT_RAGE_FIST);
     ASSUME(gBattleMoves[MOVE_RAGE_FIST].power == 50);

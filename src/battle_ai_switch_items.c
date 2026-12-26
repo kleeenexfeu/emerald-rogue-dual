@@ -23,7 +23,7 @@
 
 #include "rogue_trainers.h"
 
-// this file's functions
+// this file's functions  [AI_SWITCH_PREDICTION]
 static bool8 HasSuperEffectiveMoveAgainstOpponents(u32 battler, bool8 noRng);
 static bool8 FindMonWithFlagsAndSuperEffective(u32 battler, u16 flags, u8 moduloPercent);
 static bool8 ShouldUseItem(u32 battler);
@@ -32,13 +32,13 @@ static bool32 AI_ShouldHeal(u32 battler, u32 healAmount);
 static bool32 AI_OpponentCanFaintAiWithMod(u32 battler, u32 healAmount);
 static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *battleMon);
 
-// Party reads resolve locks, unique overrides and the global innate option.
-static bool32 PartyHasTrait(struct Pokemon *mon, u32 ability)
+// Party reads resolve locks, unique overrides and the global innate option.  [AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC]
+static bool32 PartyHasTrait(struct Pokemon *mon, u32 ability)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
 {
-    return GetMonAbility(mon) == ability || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ability;
+    return GetMonAbility(mon) == ability || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ability;  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
 }
 
-static bool32 CandidateHasTrait(const struct BattlePokemon *mon, u32 ability)
+static bool32 CandidateHasTrait(const struct BattlePokemon *mon, u32 ability)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
 {
     return mon->ability == ability || mon->innate == ability;
 }
@@ -190,7 +190,7 @@ static bool8 HasBadOdds(u32 battler)
     if (((getsOneShot && gBattleMons[opposingBattler].speed > gBattleMons[battler].speed) // If the player OHKOs and outspeeds OR OHKOs, doesn't outspeed but isn't 2HKO'd
             || (getsOneShot && gBattleMons[opposingBattler].speed <= gBattleMons[battler].speed && maxDamageDealt < gBattleMons[opposingBattler].hp / 2))
         && (gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 2 // And the current mon has at least 1/2 their HP, or 1/4 HP and Regenerator
-            || (HasTraitWithAbility(battler, aiAbility, ABILITY_REGENERATOR)
+            || (HasTraitWithAbility(battler, aiAbility, ABILITY_REGENERATOR)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
             && gBattleMons[battler].hp >= gBattleMons[battler].maxHP / 4)))
     {
         // 50% chance to stay in regardless
@@ -258,7 +258,7 @@ static bool8 ShouldSwitchIfWonderGuard(u32 battler)
 
     opposingPosition = BATTLE_OPPOSITE(GetBattlerPosition(battler));
 
-    if (!BattlerHasTrait(GetBattlerAtPosition(opposingPosition), ABILITY_WONDER_GUARD))
+    if (!BattlerHasTrait(GetBattlerAtPosition(opposingPosition), ABILITY_WONDER_GUARD))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
         return FALSE;
 
     // Check if Pokemon has a super effective move.
@@ -292,7 +292,7 @@ static bool8 ShouldSwitchIfWonderGuard(u32 battler)
 
         for (opposingBattler = GetBattlerAtPosition(opposingPosition), j = 0; j < MAX_MON_MOVES; j++)
         {
-            move = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);
+            move = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS */
             if (move != MOVE_NONE)
             {
                 if (AI_GetTypeEffectiveness(move, battler, opposingBattler) >= UQ_4_12(2.0) && Random() % 3 < 2)
@@ -380,7 +380,7 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
     // Check current mon for all absorbing abilities
     for (i = 0; i < numAbsorbingAbilities; i++)
     {
-        if (HasTraitWithAbility(battler, AI_DATA->abilities[battler], absorbingTypeAbilities[i]))
+        if (HasTraitWithAbility(battler, AI_DATA->abilities[battler], absorbingTypeAbilities[i]))  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
             return FALSE;
     }
 
@@ -408,7 +408,7 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
 
         for (j = 0; j < numAbsorbingAbilities; j++)
         {
-            if (PartyHasTrait(&party[i], absorbingTypeAbilities[j]) && (Random() & 1))
+            if (PartyHasTrait(&party[i], absorbingTypeAbilities[j]) && (Random() & 1))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
             {
                 // we found a mon.
                 *(gBattleStruct->AI_monToSwitchIntoId + battler) = i;
@@ -440,7 +440,7 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
     //Perish Song
     if (gStatuses3[battler] & STATUS3_PERISH_SONG
         && gDisableStructs[battler].perishSongTimer == 0
-        && !HasTraitWithAbility(battler, monAbility, ABILITY_SOUNDPROOF))
+        && !HasTraitWithAbility(battler, monAbility, ABILITY_SOUNDPROOF))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
         switchMon = TRUE;
 
     if (AI_THINKING_STRUCT->aiFlags & AI_FLAG_SMART_SWITCHING)
@@ -485,7 +485,7 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
                                 && i != gBattlerPartyIndexes[battler]
                                 && i != gBattlerPartyIndexes[BATTLE_PARTNER(battler)]
                                 && IsBattlerGrounded(battler)
-                                && (PartyHasTrait(&party[i], ABILITY_MISTY_SURGE)
+                                && (PartyHasTrait(&party[i], ABILITY_MISTY_SURGE)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
                                     || PartyHasTrait(&party[i], ABILITY_ELECTRIC_SURGE))) //Ally has Misty or Electric Surge
                                 {
                                     *(gBattleStruct->AI_monToSwitchIntoId + BATTLE_PARTNER(battler)) = i;
@@ -516,7 +516,7 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
 
             //Check if Active Pokemon evasion boosted and might be able to dodge until awake
             if (gBattleMons[battler].statStages[STAT_EVASION] > (DEFAULT_STAT_STAGE + 3)
-                && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_UNAWARE)
+                && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_UNAWARE)  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
                 && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_KEEN_EYE)
                 && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_MINDS_EYE)
                 && (B_ILLUMINATE_EFFECT >= GEN_9 && !HasTraitWithAbility(opposingBattler, AI_DATA->abilities[opposingBattler], ABILITY_ILLUMINATE))
@@ -604,11 +604,11 @@ static bool8 ShouldSwitchIfAbilityBenefit(u32 battler)
         ||IsNeutralizingGasOnField())
         return FALSE;
 
-    if (AI_DATA->mostSuitableMonId[battler] == PARTY_SIZE)
+    if (AI_DATA->mostSuitableMonId[battler] == PARTY_SIZE)  /* AI_SWITCH_PREDICTION */
         return FALSE;
     if (gBattleMons[battler].status1 & STATUS1_ANY)
     {
-        if (!BattlerHasTrait(battler, ABILITY_NATURAL_CURE))
+        if (!BattlerHasTrait(battler, ABILITY_NATURAL_CURE))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
             return FALSE;
         if (!(gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_FREEZE | STATUS1_TOXIC_POISON))
             && (gBattleMons[battler].hp < gBattleMons[battler].maxHP / 2 || Random() % (moduloChance * chanceReducer)))
@@ -748,7 +748,7 @@ static bool8 FindMonWithFlagsAndSuperEffective(u32 battler, u16 flags, u8 modulo
         if (IsAceMon(battler, i))
             continue;
 
-        species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL);
+        species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL);  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS */
         monAbility = GetMonAbility(&party[i]);
         CalcPartyMonTypeEffectivenessMultiplier(gLastLandedMoves[battler], species, monAbility);
         if (gMoveResultFlags & flags)
@@ -782,7 +782,7 @@ static bool32 CanMonSurviveHazardSwitchin(u32 battler)
     s32 firstId, lastId, i, j;
     struct Pokemon *party;
 
-    if (HasTraitWithAbility(battler, ability, ABILITY_REGENERATOR))
+    if (HasTraitWithAbility(battler, ability, ABILITY_REGENERATOR))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
         battlerHp = min(gBattleMons[battler].maxHP, battlerHp + gBattleMons[battler].maxHP / 3);
 
     hazardDamage = GetSwitchinHazardsDamage(battler, &gBattleMons[battler]);
@@ -1152,7 +1152,7 @@ static u32 GetBestMonTypeMatchup(struct Pokemon *party, int firstId, int lastId,
 
                 u8 atkType1 = gBattleMons[opposingBattler].type1;
                 u8 atkType2 = gBattleMons[opposingBattler].type2;
-                u8 defType1 = GetMonData(&party[i], MON_DATA_TYPE1, NULL);
+                u8 defType1 = GetMonData(&party[i], MON_DATA_TYPE1, NULL);  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS */
                 u8 defType2 = GetMonData(&party[i], MON_DATA_TYPE2, NULL);
 
                 typeEffectiveness = uq4_12_multiply(typeEffectiveness, (GetTypeModifier(atkType1, defType1)));
@@ -1177,7 +1177,7 @@ static u32 GetBestMonTypeMatchup(struct Pokemon *party, int firstId, int lastId,
         {
             for (i = 0; i < MAX_MON_MOVES; i++)
             {
-                u32 move = GetMonData(&party[bestMonId], MON_DATA_MOVE1 + i, NULL);
+                u32 move = GetMonData(&party[bestMonId], MON_DATA_MOVE1 + i, NULL);  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS */
                 if (move != MOVE_NONE && AI_GetTypeEffectiveness(move, battler, opposingBattler) >= UQ_4_12(2.0))
                     break;
             }
@@ -1215,7 +1215,7 @@ static u32 GetBestMonDmg(struct Pokemon *party, int firstId, int lastId, u8 inva
             aiMove = AI_DATA->switchinCandidate.battleMon.moves[j];
             if (aiMove != MOVE_NONE && gBattleMoves[aiMove].power != 0)
             {
-                aiMove = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);
+                aiMove = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS */
                 dmg = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, AI_DATA->switchinCandidate.battleMon, TRUE);
                 if (bestDmg < dmg)
                 {
@@ -1236,7 +1236,7 @@ static bool32 CandidateHasType(const struct BattlePokemon *mon, u32 type)
 
 static u16 CandidateItem(const struct BattlePokemon *mon)
 {
-    if ((gFieldStatuses & STATUS_FIELD_MAGIC_ROOM) || CandidateHasTrait(mon, ABILITY_KLUTZ))
+    if ((gFieldStatuses & STATUS_FIELD_MAGIC_ROOM) || CandidateHasTrait(mon, ABILITY_KLUTZ))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
         return ITEM_NONE;
     return mon->item;
 }
@@ -1246,12 +1246,12 @@ static bool32 IsMonGrounded(const struct BattlePokemon *mon)
     u32 effect = gItems[CandidateItem(mon)].holdEffect;
     if (effect == HOLD_EFFECT_IRON_BALL || (gFieldStatuses & STATUS_FIELD_GRAVITY))
         return TRUE;
-    return !CandidateHasType(mon, TYPE_FLYING) && !CandidateHasTrait(mon, ABILITY_LEVITATE) && !CandidateHasTrait(mon, ABILITY_EELEVATE)
-        && effect != HOLD_EFFECT_AIR_BALLOON;
+    return !CandidateHasType(mon, TYPE_FLYING) && !CandidateHasTrait(mon, ABILITY_LEVITATE) && !CandidateHasTrait(mon, ABILITY_EELEVATE)  /* AI_SWITCH_PREDICTION EELEVATE_EFFECT DUAL_ABILITY_LOGIC */
+        && effect != HOLD_EFFECT_AIR_BALLOON;  /* AI_SWITCH_PREDICTION HIT_ITEM_TRIGGERS */
 }
 
-// Entry damage only. Poison from Toxic Spikes starts at the end of the turn.
-static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *mon)
+// Entry damage only. Poison from Toxic Spikes starts at the end of the turn.  [AI_SWITCH_PREDICTION HAZARD_OWNERSHIP]
+static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *mon)  /* AI_SWITCH_PREDICTION */
 {
     u32 side = GetBattlerSide(battler), flags = gSideStatuses[side], damage = 0;
     if (CandidateHasTrait(mon, ABILITY_MAGIC_GUARD) || CandidateItem(mon) == ITEM_HEAVY_DUTY_BOOTS)
@@ -1272,7 +1272,7 @@ static u32 SwitchinStatus(u32 battler, const struct BattlePokemon *mon)
         || (gSideStatuses[side] & SIDE_STATUS_SAFEGUARD) || !IsMonGrounded(mon)
         || (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)
         || CandidateHasType(mon, TYPE_POISON) || CandidateHasType(mon, TYPE_STEEL)
-        || CandidateHasTrait(mon, ABILITY_IMMUNITY) || CandidateHasTrait(mon, ABILITY_COMATOSE)
+        || CandidateHasTrait(mon, ABILITY_IMMUNITY) || CandidateHasTrait(mon, ABILITY_COMATOSE)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
         || CandidateHasTrait(mon, ABILITY_PASTEL_VEIL)
         || (IsBattlerAlive(partner) && BattlerHasTrait(partner, ABILITY_PASTEL_VEIL))
         || effect == HOLD_EFFECT_HEAVY_DUTY_BOOTS || effect == HOLD_EFFECT_CURE_PSN || effect == HOLD_EFFECT_CURE_STATUS)
@@ -1298,16 +1298,16 @@ static s32 GetSwitchinWeatherImpact(const struct BattlePokemon *mon)
     if (CandidateItem(mon) == ITEM_UTILITY_UMBRELLA)
         return 0;
     if ((gBattleWeather & B_WEATHER_SUN) && !guarded)
-        return -eighth * (CandidateHasTrait(mon, ABILITY_SOLAR_POWER) + CandidateHasTrait(mon, ABILITY_DRY_SKIN));
+        return -eighth * (CandidateHasTrait(mon, ABILITY_SOLAR_POWER) + CandidateHasTrait(mon, ABILITY_DRY_SKIN));  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
     if (gBattleWeather & B_WEATHER_RAIN)
         return eighth * CandidateHasTrait(mon, ABILITY_DRY_SKIN) + chip * CandidateHasTrait(mon, ABILITY_RAIN_DISH);
     return 0;
 }
 
-static s32 SwitchinStatusLoss(const struct BattlePokemon *mon, u32 status, u32 turn)
+static s32 SwitchinStatusLoss(const struct BattlePokemon *mon, u32 status, u32 turn)  /* AI_SWITCH_PREDICTION */
 {
     s32 loss = max(1, mon->maxHP / (B_BURN_DAMAGE >= GEN_7 ? 16 : 8));
-    if ((status & (STATUS1_POISON | STATUS1_TOXIC_POISON)) && CandidateHasTrait(mon, ABILITY_POISON_HEAL))
+    if ((status & (STATUS1_POISON | STATUS1_TOXIC_POISON)) && CandidateHasTrait(mon, ABILITY_POISON_HEAL))  /* AI_SWITCH_PREDICTION POISON_HEAL_CONFLICT DUAL_ABILITY_LOGIC */
         return -max(1, mon->maxHP / 8);
     if (CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))
         return 0;
@@ -1331,12 +1331,12 @@ static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler)
     u32 status = SwitchinStatus(battler, mon), item = CandidateItem(mon), turn;
     s32 weather = GetSwitchinWeatherImpact(mon), itemImpact = 0;
     u32 duration = gWishFutureKnock.weatherDuration;
-    bool32 unnerve = AI_IsAbilityOnSide(BATTLE_OPPOSITE(battler), ABILITY_UNNERVE);
+    bool32 unnerve = AI_IsAbilityOnSide(BATTLE_OPPOSITE(battler), ABILITY_UNNERVE);  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION */
     if (hp <= 0)
         return 0;
     if (item == ITEM_LEFTOVERS || (item == ITEM_BLACK_SLUDGE && CandidateHasType(mon, TYPE_POISON)))
         itemImpact = max(1, mon->maxHP / 16);
-    else if (!CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))
+    else if (!CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
     {
         if (item == ITEM_BLACK_SLUDGE || item == ITEM_STICKY_BARB)
             itemImpact = -max(1, mon->maxHP / 8);
@@ -1363,7 +1363,7 @@ static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler)
                          || item == ITEM_MAGO_BERRY || item == ITEM_WIKI_BERRY))
                 heal = max(1, mon->maxHP / CONFUSE_BERRY_HEAL_FRACTION);
         }
-        if (heal)
+        if (heal)  /* AI_SWITCH_PREDICTION */
         {
             hp = min(mon->maxHP, hp + heal);
             item = ITEM_NONE;
@@ -1493,7 +1493,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
         InitializeSwitchinCandidate(&party[i]);
 
         // While not really invalid per say, not really wise to switch into this mon
-        if (CandidateHasTrait(&AI_DATA->switchinCandidate.battleMon, ABILITY_TRUANT) && IsTruantMonVulnerable(battler, opposingBattler))
+        if (CandidateHasTrait(&AI_DATA->switchinCandidate.battleMon, ABILITY_TRUANT) && IsTruantMonVulnerable(battler, opposingBattler))  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
             continue;
 
         // Get max number of hits for player to KO AI mon
@@ -1572,7 +1572,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 if (damageDealt > playerMonHP)
                 {
                     // If AI mon is faster and doesn't die to hazards
-                    if ((GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0) && AI_DATA->switchinCandidate.battleMon.hp > GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon))
+                    if ((GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0) && AI_DATA->switchinCandidate.battleMon.hp > GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon))  /* ABSOLUTE_ZERO_ATTACK AI_TRAIT_CHECKS AI_SWITCH_PREDICTION MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
                     {
                         // We have a revenge killer
                         revengeKillerId = i;
@@ -1594,7 +1594,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 if (damageDealt > playerMonHP / 2)
                 {
                     // If AI mon is faster
-                    if (GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0)
+                    if (GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0)  /* ABSOLUTE_ZERO_ATTACK AI_SWITCH_PREDICTION MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
                     {
                         // If AI mon can't be OHKO'd
                         if (hitsToKO > hitsToKOThreshold)
@@ -1736,7 +1736,7 @@ u8 GetMostSuitableMonToSwitchInto(u32 battler, bool32 switchAfterMonKOd)
                 || gBattlerPartyIndexes[battlerIn2] == i
                 || i == *(gBattleStruct->monToSwitchIntoId + battlerIn1)
                 || i == *(gBattleStruct->monToSwitchIntoId + battlerIn2)
-                || (PartyHasTrait(&party[i], ABILITY_TRUANT) && IsTruantMonVulnerable(battler, opposingBattler))) // While not really invalid per say, not really wise to switch into this mon.)
+                || (PartyHasTrait(&party[i], ABILITY_TRUANT) && IsTruantMonVulnerable(battler, opposingBattler))) // While not really invalid per say, not really wise to switch into this mon.)  [AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC]
             {
                 invalidMons |= gBitTable[i];
             }

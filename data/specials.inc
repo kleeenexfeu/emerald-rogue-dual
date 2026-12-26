@@ -5,13 +5,13 @@
 	.4byte \ptr
 	.endm
 
-@ Preserve original special numbers so every subsequent Rogue script still
+@ Preserve original special numbers so every subsequent Rogue script still  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 @ points to its intended function. Removed specials all report failure.
-.macro def_removed_special ptr
+.macro def_removed_special ptr  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 .global SPECIAL_\ptr
 .set SPECIAL_\ptr, __special__
 .set __special__, __special__ + 1
-    .4byte Rogue_RemovedSpecial
+    .4byte Rogue_RemovedSpecial  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 .endm
 
 .set __special__, 0
@@ -23,32 +23,32 @@ gSpecials::
 	def_special ReturnFromLinkRoom
 	def_special CleanupLinkRoomState
 	def_special ExitLinkRoom
-	def_removed_special SetPlayerSecretBase
-	def_removed_special CheckPlayerHasSecretBase
-	def_removed_special EnterSecretBase
-	def_removed_special ClearAndLeaveSecretBase
-	def_removed_special MoveOutOfSecretBase
-	def_removed_special IsCurSecretBaseOwnedByAnotherPlayer
-	def_removed_special GetCurSecretBaseRegistrationValidity
-	def_removed_special ToggleCurSecretBaseRegistry
-	def_removed_special ShowSecretBaseDecorationMenu
-	def_removed_special ShowSecretBaseRegistryMenu
-	def_removed_special PrepSecretBaseBattleFlags
-	def_removed_special GetSecretBaseOwnerAndState
-	def_removed_special InitSecretBaseDecorationSprites
+	def_removed_special SetPlayerSecretBase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckPlayerHasSecretBase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special EnterSecretBase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ClearAndLeaveSecretBase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special MoveOutOfSecretBase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special IsCurSecretBaseOwnedByAnotherPlayer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetCurSecretBaseRegistrationValidity  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ToggleCurSecretBaseRegistry  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ShowSecretBaseDecorationMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ShowSecretBaseRegistryMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special PrepSecretBaseBattleFlags  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetSecretBaseOwnerAndState  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special InitSecretBaseDecorationSprites  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special SetDecoration
 	def_special GetObjectEventLocalIdByFlag
-	def_removed_special GetSecretBaseTypeInFrontOfPlayer
-	def_removed_special SetSecretBaseOwnerGfxId
+	def_removed_special GetSecretBaseTypeInFrontOfPlayer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special SetSecretBaseOwnerGfxId  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special PutAwayDecorationIteration
-	def_removed_special EnterNewlyCreatedSecretBase
-	def_removed_special SetBattledOwnerFromResult
+	def_removed_special EnterNewlyCreatedSecretBase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special SetBattledOwnerFromResult  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special DoSecretBasePCTurnOffEffect
-	def_removed_special RecordMixingPlayerSpotTriggered
+	def_removed_special RecordMixingPlayerSpotTriggered  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special TryBattleLinkup
 	def_special TryTradeLinkup
-	def_removed_special TryRecordMixLinkup
-	def_removed_special ValidateMixingGameLanguage
+	def_removed_special TryRecordMixLinkup  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ValidateMixingGameLanguage  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special CloseLink
 	def_special ColosseumPlayerSpotTriggered
 	def_special PlayerEnteredTradeSeat
@@ -76,7 +76,7 @@ gSpecials::
 	def_special ObjectEventInteractionRemoveBerryTree
 	def_special ObjectEventInteractionWaterBerryTree
 	def_special PlayerHasBerries
-	def_removed_special Unused_BerryValidity
+	def_removed_special Unused_BerryValidity  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special GetTrainerBattleMode
 	def_special ShowTrainerIntroSpeech
 	def_special ShowTrainerCantBattleSpeech
@@ -88,20 +88,20 @@ gSpecials::
 	def_special BattleSetup_StartRematchBattle
 	def_special ShowPokemonStorageSystemPC
 	def_special HasEnoughMonsForDoubleBattle
-	def_removed_special TurnOffTVScreen
-	def_removed_special DoTVShow
-	def_removed_special DoPokeNews
-	def_removed_special GetRandomActiveShowIdx
-	def_removed_special GetSelectedTVShow
-	def_removed_special InterviewBefore
-	def_removed_special InterviewAfter
-	def_removed_special IsLeadMonNicknamedOrNotEnglish
-	def_removed_special SetContestCategoryStringVarForInterview
-	def_removed_special GetNextActiveShowIfMassOutbreak
-	def_removed_special IsTVShowAlreadyInQueue
-	def_removed_special CheckForPlayersHouseNews
-	def_removed_special GetMomOrDadStringForTVMessage
-	def_removed_special ResetTVShowState
+	def_removed_special TurnOffTVScreen  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special DoTVShow  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special DoPokeNews  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetRandomActiveShowIdx  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetSelectedTVShow  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special InterviewBefore  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special InterviewAfter  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special IsLeadMonNicknamedOrNotEnglish  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special SetContestCategoryStringVarForInterview  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetNextActiveShowIfMassOutbreak  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special IsTVShowAlreadyInQueue  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckForPlayersHouseNews  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetMomOrDadStringForTVMessage  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ResetTVShowState  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special GetContestWinnerId
 	def_special GetContestPlayerId
 	def_special GetNpcContestantLocalId
@@ -125,65 +125,65 @@ gSpecials::
 	def_special ShowEasyChatScreen
 	def_special ShowEasyChatProfile
 
-	def_removed_special Script_GetCurrentMauvilleMan
+	def_removed_special Script_GetCurrentMauvilleMan  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HasBardSongBeenChanged
+	def_removed_special HasBardSongBeenChanged  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SaveBardSongLyrics
+	def_removed_special SaveBardSongLyrics  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HasHipsterTaughtWord
+	def_removed_special HasHipsterTaughtWord  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetHipsterTaughtWord
+	def_removed_special SetHipsterTaughtWord  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HipsterTryTeachWord
+	def_removed_special HipsterTryTeachWord  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special PlayBardSong
+	def_removed_special PlayBardSong  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetMauvilleOldManObjEventGfx
+	def_removed_special SetMauvilleOldManObjEventGfx  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GenerateGiddyLine
+	def_removed_special GenerateGiddyLine  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GiddyShouldTellAnotherTale
+	def_removed_special GiddyShouldTellAnotherTale  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special StorytellerGetFreeStorySlot
+	def_removed_special StorytellerGetFreeStorySlot  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_StorytellerDisplayStory
+	def_removed_special Script_StorytellerDisplayStory  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special StorytellerStoryListMenu
+	def_removed_special StorytellerStoryListMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special StorytellerUpdateStat
+	def_removed_special StorytellerUpdateStat  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_StorytellerInitializeRandomStat
+	def_removed_special Script_StorytellerInitializeRandomStat  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HasStorytellerAlreadyRecorded
+	def_removed_special HasStorytellerAlreadyRecorded  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special TraderMenuGetDecoration
+	def_removed_special TraderMenuGetDecoration  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetTraderTradedFlag
+	def_removed_special GetTraderTradedFlag  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special DoesPlayerHaveNoDecorations
+	def_removed_special DoesPlayerHaveNoDecorations  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special IsDecorationCategoryFull
+	def_removed_special IsDecorationCategoryFull  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special TraderShowDecorationMenu
+	def_removed_special TraderShowDecorationMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special TraderDoDecorationTrade
-	def_removed_special GetSeedotSizeRecordInfo
-	def_removed_special CompareSeedotSize
-	def_removed_special GetLotadSizeRecordInfo
-	def_removed_special CompareLotadSize
-	def_removed_special TryPutNameRaterShowOnTheAir
+	def_removed_special TraderDoDecorationTrade  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetSeedotSizeRecordInfo  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CompareSeedotSize  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetLotadSizeRecordInfo  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CompareLotadSize  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special TryPutNameRaterShowOnTheAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special BufferMonNickname
 	def_special ChangePlayerNickname
 	def_special ChangePokemonHubName
 	def_special IsMonOTIDNotPlayers
 
-	def_removed_special BufferTrendyPhraseString
+	def_removed_special BufferTrendyPhraseString  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special IsTrendyPhraseBoring
+	def_removed_special IsTrendyPhraseBoring  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special BufferDeepLinkPhrase
 
-	def_removed_special GetDewfordHallPaintingNameIndex
+	def_removed_special GetDewfordHallPaintingNameIndex  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special SwapRegisteredBike
 	def_special CalculatePlayerPartyCount
 	def_special CountPartyNonEggMons
@@ -194,14 +194,14 @@ gSpecials::
 	def_special CountPlayerMuseumPaintings
 	def_special ShowContestPainting  @ Unused, redundant with showcontestpainting command
 
-	def_removed_special MauvilleGymSetDefaultBarriers
+	def_removed_special MauvilleGymSetDefaultBarriers  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special MauvilleGymPressSwitch
+	def_removed_special MauvilleGymPressSwitch  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ShowFieldMessageStringVar4
 	def_special DrawWholeMapView
 	def_special StorePlayerCoordsInVars
 
-	def_removed_special MauvilleGymDeactivatePuzzle
+	def_removed_special MauvilleGymDeactivatePuzzle  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special PetalburgGymSlideOpenRoomDoors
 	def_special PetalburgGymUnlockRoomDoors
 	def_special GetPlayerTrainerIdOnesDigit
@@ -381,7 +381,7 @@ gSpecials::
 	def_special GameShow_NextTriviaQuestion
 	def_special ReloadWarpSilent
 	def_special ReloadSafeWarp
-	def_removed_special GetFirstFreePokeblockSlot
+	def_removed_special GetFirstFreePokeblockSlot  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special DoBerryBlending
 	def_special PlayRoulette
 	def_special IsFanClubMemberFanOfPlayer
@@ -393,14 +393,14 @@ gSpecials::
 	def_special UpdateTrainerFanClubGameClear
 	def_special Script_TryGainNewFanFromCounter
 	def_special RockSmashWildEncounter
-	def_removed_special GabbyAndTyGetBattleNum
-	def_removed_special GabbyAndTyAfterInterview
-	def_removed_special GabbyAndTyBeforeInterview
-	def_removed_special DoTVShowInSearchOfTrainers
-	def_removed_special IsGabbyAndTyShowOnTheAir
-	def_removed_special GabbyAndTyGetLastQuote
-	def_removed_special GabbyAndTyGetLastBattleTrivia
-	def_removed_special GetGabbyAndTyLocalIds
+	def_removed_special GabbyAndTyGetBattleNum  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GabbyAndTyAfterInterview  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GabbyAndTyBeforeInterview  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special DoTVShowInSearchOfTrainers  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special IsGabbyAndTyShowOnTheAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GabbyAndTyGetLastQuote  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GabbyAndTyGetLastBattleTrivia  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetGabbyAndTyLocalIds  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special GetBattleOutcome
 	def_special GetDaycareMonNicknames
 	def_special GetDaycareState
@@ -417,7 +417,7 @@ gSpecials::
 	def_special ScriptHatchMon
 	def_special EggHatch
 
-	def_removed_special CheckDaycareMonReceivedMail
+	def_removed_special CheckDaycareMonReceivedMail  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ShowLinkBattleRecords
 	def_special IsEnoughForCostInVar0x8005
 	def_special SubtractMoneyFromVar0x8005
@@ -429,8 +429,8 @@ gSpecials::
 	def_special ResetSSTidalFlag
 	def_special EnterSafariMode
 	def_special ExitSafariMode
-	def_removed_special GetPokeblockFeederInFront
-	def_removed_special OpenPokeblockCaseOnFeeder
+	def_removed_special GetPokeblockFeederInFront  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special OpenPokeblockCaseOnFeeder  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special IsMirageIslandPresent
 	def_special UpdateShoalTideFlag
 	def_special InitBirchState
@@ -485,7 +485,7 @@ gSpecials::
 	def_special GetWeekCount
 	def_special RetrieveLotteryNumber
 	def_special PickLotteryCornerTicket
-	def_removed_special ShowBerryBlenderRecordWindow
+	def_removed_special ShowBerryBlenderRecordWindow  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ResetTrickHouseNuggetFlag
 	def_special SetTrickHouseNuggetFlag
 	def_special ScriptMenu_CreatePCMultichoice
@@ -519,8 +519,8 @@ gSpecials::
 	def_special RemoveCameraObject
 	def_special ShowPlayerObject
 	def_special HidePlayerObject
-	def_removed_special GetPokeblockNameByMonNature
-	def_removed_special GetSecretBaseNearbyMapName
+	def_removed_special GetPokeblockNameByMonNature  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special GetSecretBaseNearbyMapName  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special CheckRelicanthWailord
 	def_special ShouldDoBrailleRegirockEffectOld
 	def_special DoOrbEffect
@@ -544,7 +544,7 @@ gSpecials::
 	def_special DoContestHallWarp
 	def_special LoadWallyZigzagoon
 	def_special IsStarterInParty
-	def_removed_special CopyCurSecretBaseOwnerName_StrVar1
+	def_removed_special CopyCurSecretBaseOwnerName_StrVar1  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ScriptCheckFreePokemonStorageSpace
 	def_special DoSealedChamberShakingEffect_Long
 	def_special ShowDeptStoreElevatorFloorSelect
@@ -572,7 +572,7 @@ gSpecials::
 	def_special ScriptGetPartyMonSpecies
 	def_special IsSelectedMonEgg
 	def_special TryInitBattleTowerAwardManObjectEvent
-	def_removed_special MoveOutOfSecretBaseFromOutside
+	def_removed_special MoveOutOfSecretBaseFromOutside  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special LoadPlayerBag
 	def_special Script_FadeOutMapMusic
 	def_special SetPacifidlogTMReceivedDay
@@ -581,116 +581,116 @@ gSpecials::
 	def_special MonOTNameNotPlayer
 	def_special BufferLottoTicketNumber
 	def_special TryHideBattleTowerReporter
-	def_removed_special Unused_BerryLinkCheck
+	def_removed_special Unused_BerryLinkCheck  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special GenerateContestRand
 	def_special SetChampionSaveWarp
-	def_removed_special TryPutTreasureInvestigatorsOnAir
-	def_removed_special TryPutLotteryWinnerReportOnAir
-	def_removed_special TryPutTrainerFanClubOnAir
-	def_removed_special ShouldHideFanClubInterviewer
+	def_removed_special TryPutTreasureInvestigatorsOnAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special TryPutLotteryWinnerReportOnAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special TryPutTrainerFanClubOnAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ShouldHideFanClubInterviewer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ShowGlassWorkshopMenu
-	def_removed_special PutFanClubSpecialOnTheAir
-	def_removed_special IncrementDailyPlantedBerries
-	def_removed_special IncrementDailyPickedBerries
-	def_removed_special InitSecretBaseVars
-	def_removed_special CheckInteractedWithFriendsSandOrnament
-	def_removed_special DeclinedSecretBaseBattle
-	def_removed_special DrewSecretBaseBattle
-	def_removed_special WonSecretBaseBattle
-	def_removed_special LostSecretBaseBattle
-	def_removed_special CheckInteractedWithFriendsDollDecor
-	def_removed_special CheckInteractedWithFriendsCushionDecor
-	def_removed_special CheckInteractedWithFriendsFurnitureBottom
-	def_removed_special CheckInteractedWithFriendsFurnitureMiddle
-	def_removed_special CheckInteractedWithFriendsFurnitureTop
-	def_removed_special CheckInteractedWithFriendsPosterDecor
+	def_removed_special PutFanClubSpecialOnTheAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special IncrementDailyPlantedBerries  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special IncrementDailyPickedBerries  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special InitSecretBaseVars  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsSandOrnament  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special DeclinedSecretBaseBattle  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special DrewSecretBaseBattle  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special WonSecretBaseBattle  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special LostSecretBaseBattle  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsDollDecor  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsCushionDecor  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsFurnitureBottom  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsFurnitureMiddle  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsFurnitureTop  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special CheckInteractedWithFriendsPosterDecor  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetLilycoveLadyGfx
+	def_removed_special SetLilycoveLadyGfx  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_GetLilycoveLadyId
+	def_removed_special Script_GetLilycoveLadyId  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetFavorLadyState
+	def_removed_special GetFavorLadyState  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferFavorLadyRequest
+	def_removed_special BufferFavorLadyRequest  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HasAnotherPlayerGivenFavorLadyItem
+	def_removed_special HasAnotherPlayerGivenFavorLadyItem  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferFavorLadyItemName
+	def_removed_special BufferFavorLadyItemName  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferFavorLadyPlayerName
+	def_removed_special BufferFavorLadyPlayerName  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special DidFavorLadyLikeItem
+	def_removed_special DidFavorLadyLikeItem  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_FavorLadyOpenBagMenu
+	def_removed_special Script_FavorLadyOpenBagMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_DoesFavorLadyLikeItem
+	def_removed_special Script_DoesFavorLadyLikeItem  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special IsFavorLadyThresholdMet
+	def_removed_special IsFavorLadyThresholdMet  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special FavorLadyGetPrize
+	def_removed_special FavorLadyGetPrize  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetFavorLadyState_Complete
+	def_removed_special SetFavorLadyState_Complete  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetQuizLadyState
+	def_removed_special GetQuizLadyState  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetQuizAuthor
+	def_removed_special GetQuizAuthor  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special IsQuizLadyWaitingForChallenger
+	def_removed_special IsQuizLadyWaitingForChallenger  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadyShowQuizQuestion
+	def_removed_special QuizLadyShowQuizQuestion  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadyGetPlayerAnswer
+	def_removed_special QuizLadyGetPlayerAnswer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special IsQuizAnswerCorrect
+	def_removed_special IsQuizAnswerCorrect  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferQuizPrizeItem
+	def_removed_special BufferQuizPrizeItem  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetQuizLadyState_Complete
+	def_removed_special SetQuizLadyState_Complete  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferQuizAuthorNameAndCheckIfLady
+	def_removed_special BufferQuizAuthorNameAndCheckIfLady  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetQuizLadyState_GivePrize
+	def_removed_special SetQuizLadyState_GivePrize  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special ClearQuizLadyPlayerAnswer
+	def_removed_special ClearQuizLadyPlayerAnswer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_QuizLadyOpenBagMenu
+	def_removed_special Script_QuizLadyOpenBagMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special ClearQuizLadyQuestionAndAnswer
+	def_removed_special ClearQuizLadyQuestionAndAnswer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadySetCustomQuestion
+	def_removed_special QuizLadySetCustomQuestion  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadyTakePrizeForCustomQuiz
+	def_removed_special QuizLadyTakePrizeForCustomQuiz  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetMysteryGiftCardStat
+	def_removed_special GetMysteryGiftCardStat  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadyRecordCustomQuizData
+	def_removed_special QuizLadyRecordCustomQuizData  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadySetWaitingForChallenger
+	def_removed_special QuizLadySetWaitingForChallenger  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferQuizCorrectAnswer
+	def_removed_special BufferQuizCorrectAnswer  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special BufferQuizPrizeName
+	def_removed_special BufferQuizPrizeName  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special QuizLadyPickNewQuestion
+	def_removed_special QuizLadyPickNewQuestion  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special ShouldContestLadyShowGoOnAir
+	def_removed_special ShouldContestLadyShowGoOnAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HasPlayerGivenContestLadyPokeblock
+	def_removed_special HasPlayerGivenContestLadyPokeblock  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special Script_BufferContestLadyCategoryAndMonName
+	def_removed_special Script_BufferContestLadyCategoryAndMonName  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special OpenPokeblockCaseForContestLady
+	def_removed_special OpenPokeblockCaseForContestLady  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special SetContestLadyGivenPokeblock
+	def_removed_special SetContestLadyGivenPokeblock  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetContestLadyMonSpecies
+	def_removed_special GetContestLadyMonSpecies  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special GetContestLadyCategory
+	def_removed_special GetContestLadyCategory  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special PutLilycoveContestLadyShowOnTheAir
+	def_removed_special PutLilycoveContestLadyShowOnTheAir  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special CloseBattlePikeCurtain
 
-	def_removed_special CallApprenticeFunction
+	def_removed_special CallApprenticeFunction  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ShouldTryGetTrainerScript
 	def_special ShowMapNamePopup
 	def_special ShowMapNamePopup
@@ -706,15 +706,15 @@ gSpecials::
 	def_special InitUnionRoom
 	def_special BufferUnionRoomPlayerName
 
-	def_removed_special WonderNews_GetRewardInfo
-	def_removed_special ChooseMonForWirelessMinigame
+	def_removed_special WonderNews_GetRewardInfo  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ChooseMonForWirelessMinigame  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special Script_ResetUnionRoomTrade
 	def_special IsBadEggInParty
 
-	def_removed_special ValidateSavedWonderCard
+	def_removed_special ValidateSavedWonderCard  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special HasAtLeastOneBerry
-	def_removed_special IsPokemonJumpSpeciesInParty
-	def_removed_special ShowPokemonJumpRecords
+	def_removed_special IsPokemonJumpSpeciesInParty  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special ShowPokemonJumpRecords  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special OffsetCameraForBattle
 	def_special GetDeptStoreDefaultFloorChoice
 	def_special BufferVarsForIVRater
@@ -747,15 +747,15 @@ gSpecials::
 	def_special ShowFrontierExchangeCornerItemIconWindow
 	def_special CloseFrontierExchangeCornerItemIconWindow
 
-	def_removed_special DisplayBerryPowderVendorMenu
+	def_removed_special DisplayBerryPowderVendorMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special RemoveBerryPowderVendorMenu
+	def_removed_special RemoveBerryPowderVendorMenu  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special HasEnoughBerryPowder
+	def_removed_special HasEnoughBerryPowder  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special TakeBerryPowder
+	def_removed_special TakeBerryPowder  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 
-	def_removed_special PrintPlayerBerryPowderAmount
+	def_removed_special PrintPlayerBerryPowderAmount  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special ShowFrontierGamblerLookingMessage
 	def_special ShowFrontierGamblerGoMessage
 	def_special Script_DoRayquazaScene
@@ -789,7 +789,7 @@ gSpecials::
 	def_special EnableNationalPokedex
 	def_special ScriptMenu_CreateLilycoveSSTidalMultichoice
 	def_special GetLilycoveSSTidalSelection
-	def_removed_special TurnOnTVScreen
+	def_removed_special TurnOnTVScreen  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special SetMewAboveGrass
 	def_special ShouldDistributeEonTicket
 	def_special LinkRetireStatusWithBattleTowerPartner
@@ -799,10 +799,10 @@ gSpecials::
 	def_special LoopWingFlapSE
 	def_special DestroyMewEmergingGrassSprite
 
-	def_removed_special ShowBerryCrushRankings
-	def_removed_special TryBufferWaldaPhrase
-	def_removed_special DoWaldaNamingScreen
-	def_removed_special TryGetWallpaperWithWaldaPhrase
+	def_removed_special ShowBerryCrushRankings  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special TryBufferWaldaPhrase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special DoWaldaNamingScreen  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
+	def_removed_special TryGetWallpaperWithWaldaPhrase  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	def_special PlayerNotAtTrainerHillEntrance
 	def_special GetBattlePyramidHint
 	def_special LoadLinkContestPlayerPalettes

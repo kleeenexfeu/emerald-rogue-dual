@@ -292,7 +292,7 @@ void RtcCalcTimeDifference(struct SiiRtcInfo *rtc, struct Time *result, struct T
 void RtcCalcLocalTime(void)
 {
     RtcGetInfo(&sRtc);
-    RtcCalcTimeDifference(&sRtc, &gLocalTime, &gSaveBlockPlayerPtr->localTimeOffset);
+    RtcCalcTimeDifference(&sRtc, &gLocalTime, &gSaveBlockPlayerPtr->localTimeOffset);  /* FOUR_SAVE_BLOCKS */
 }
 
 bool8 IsBetweenHours(s32 hours, s32 begin, s32 end)
@@ -335,7 +335,7 @@ void RtcCalcLocalTimeOffset(s32 days, s32 hours, s32 minutes, s32 seconds)
     gLocalTime.minutes = minutes;
     gLocalTime.seconds = seconds;
     RtcGetInfo(&sRtc);
-    RtcCalcTimeDifference(&sRtc, &gSaveBlockPlayerPtr->localTimeOffset, &gLocalTime);
+    RtcCalcTimeDifference(&sRtc, &gSaveBlockPlayerPtr->localTimeOffset, &gLocalTime);  /* FOUR_SAVE_BLOCKS */
 }
 
 void CalcTimeDifference(struct Time *result, struct Time *t1, struct Time *t2)

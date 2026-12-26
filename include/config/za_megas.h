@@ -1,4 +1,4 @@
-#ifndef GUARD_CONFIG_ZA_MEGAS_H
+#ifndef GUARD_CONFIG_ZA_MEGAS_H  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
 #define GUARD_CONFIG_ZA_MEGAS_H
 
 #include "constants/items.h"
@@ -8,7 +8,7 @@
 // Both builds use identical item, species and quest IDs.
 #define KLEEN_PREVIEW_MEGAS 0
 
-static inline bool8 IsDeferredMegaStone(u16 item)
+static inline bool8 IsDeferredMegaStone(u16 item)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
 {
 #if defined(ROGUE_EXPANSION) && !KLEEN_PREVIEW_MEGAS
     switch (item)
@@ -32,12 +32,12 @@ static inline bool8 IsDeferredMegaStone(u16 item)
 
 // Check the target directly. Some entries in a Dex family (Zygarde,
 // Magearna, Tatsugiri) are reached through a different base form.
-static inline bool8 IsDeferredMegaForm(u16 species)
+static inline bool8 IsDeferredMegaForm(u16 species)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
 {
 #if defined(ROGUE_EXPANSION) && !KLEEN_PREVIEW_MEGAS
     switch (species)
     {
-    case SPECIES_ZYGARDE_MEGA:
+    case SPECIES_ZYGARDE_MEGA:  /* NIHIL_LIGHT_REPLACEMENT */
     case SPECIES_HEATRAN_MEGA:
     case SPECIES_DARKRAI_MEGA:
     case SPECIES_ZERAORA_MEGA:

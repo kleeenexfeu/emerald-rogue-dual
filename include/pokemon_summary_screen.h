@@ -6,8 +6,8 @@
 extern u8 gLastViewedMonIndex;
 
 extern const u8 *const gMoveDescriptionPointers[];
-const u8 *GetDisplayedMoveDescription(u16 move);
-u32 GetDisplayedMovePower(u16 move);
+const u8 *GetDisplayedMoveDescription(u16 move);  /* MOVE_POWER_PREVIEW */
+u32 GetDisplayedMovePower(u16 move);  /* MOVE_POWER_PREVIEW */
 extern const u8 gNotDoneYetDescription[];
 extern const u8 *const gNatureNamePointers[];
 extern const struct SpriteTemplate gSpriteTemplate_MoveTypes;
@@ -15,8 +15,8 @@ extern const struct CompressedSpriteSheet gSpriteSheet_MoveTypes;
 
 void DrawSummaryTypeIconsInWindow(u8 windowId, u8 type1, u8 type2, u8 y);
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void));
-void ShowSafariSummary(u8 index, MainCallback callback);
-void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback);
+void ShowSafariSummary(u8 index, MainCallback callback);  /* SAFARI_SELECTION */
+void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback);  /* CATCH_COMPARISON */
 void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void), u16 newMove);
 void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void));
 u8 GetMoveSlotToReplace(void);

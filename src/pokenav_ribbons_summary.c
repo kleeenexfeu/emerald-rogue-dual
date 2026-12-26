@@ -410,7 +410,7 @@ static void GetMonSpeciesPersonalityOtId(u16 *species, u32 *personality, u32 *ot
     if (monInfo->boxId == TOTAL_BOXES_COUNT)
     {
         // Get info for party mon
-        struct Pokemon *mon = &gPlayerParty[monInfo->monId];
+        struct Pokemon *mon = &gPlayerParty[monInfo->monId];  /* MON_DATA_ACCESS */
         *species = GetMonData(mon, MON_DATA_SPECIES, NULL);
         *personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
         *otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
@@ -434,7 +434,7 @@ static u32 GetCurrMonRibbonCount(void)
     struct PokenavMonListItem *monInfo = &mons->monData[mons->currIndex];
 
     if (monInfo->boxId == TOTAL_BOXES_COUNT)
-        return GetMonData(&gPlayerParty[monInfo->monId], MON_DATA_RIBBON_COUNT, NULL);
+        return GetMonData(&gPlayerParty[monInfo->monId], MON_DATA_RIBBON_COUNT, NULL);  /* MON_DATA_ACCESS */
     else
         return GetBoxMonDataAt(monInfo->boxId, monInfo->monId, MON_DATA_RIBBON_COUNT);
 }
@@ -834,7 +834,7 @@ static void PrintRibbonNameAndDescription(struct Pokenav_RibbonsSummaryMenu *men
         // ribbonId here is one of the 'gift' ribbon slots, used to read
         // its actual value from giftRibbons to determine which specific
         // gift ribbon it is
-        ribbonId = gSaveBlockWorldPtr->giftRibbons[ribbonId - FIRST_GIFT_RIBBON];
+        ribbonId = gSaveBlockWorldPtr->giftRibbons[ribbonId - FIRST_GIFT_RIBBON];  /* FOUR_SAVE_BLOCKS */
 
         // If 0, this gift ribbon slot is unoccupied
         if (ribbonId == 0)

@@ -22,7 +22,7 @@
 #include "constants/rogue.h"
 #include "constants/rogue_hub.h"
 
-static void PlacePlayerOnFoot(void)
+static void PlacePlayerOnFoot(void)  /* RIDE_WARP */
 {
     ResetTasks();
     ResetSpriteData();
@@ -61,7 +61,7 @@ static void SetupHub(u16 *blocks)
     PlacePlayerOnFoot();
 }
 
-static void CallGoldWhistle(void)
+static void CallGoldWhistle(void)  /* REGISTERED_WHISTLE */
 {
     u32 tick;
     EXPECT(UseRegisteredKeyItemOnField());
@@ -112,7 +112,7 @@ static void MapFrame(u16 keys)
 }
 
 // Kleen | Drive the actual Town Map fade, cursor and exit tasks. Stop just
-// before CB2_LoadMap rebuilds the field so a fresh whistle cannot hide a
+// before CB2_LoadMap rebuilds the field so a fresh whistle cannot hide a  [REGISTERED_WHISTLE]
 // missed landing on the departure map.
 static void VisitMap(u16 exitKey)
 {
@@ -140,7 +140,7 @@ static void VisitMap(u16 exitKey)
     UnlockPlayerFieldControls();
 }
 
-TEST("Kleen ride warp - Town Map teleport lands before the next Gold Whistle")
+TEST("Kleen ride warp - Town Map teleport lands before the next Gold Whistle")  /* RIDE_WARP REGISTERED_WHISTLE */
 {
     u16 blocks[20 * 20] = {0};
     SetupHub(blocks);
@@ -155,7 +155,7 @@ TEST("Kleen ride warp - Town Map teleport lands before the next Gold Whistle")
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen ride warp - cancelling the Town Map keeps the same hover")
+TEST("Kleen ride warp - cancelling the Town Map keeps the same hover")  /* RIDE_WARP */
 {
     u16 blocks[20 * 20] = {0};
     u32 height;
@@ -171,7 +171,7 @@ TEST("Kleen ride warp - cancelling the Town Map keeps the same hover")
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen ride warp - a fresh whistle clears leftover descent from an older save")
+TEST("Kleen ride warp - a fresh whistle clears leftover descent from an older save")  /* RIDE_WARP REGISTERED_WHISTLE */
 {
     u16 blocks[20 * 20] = {0};
     SetupHub(blocks);
@@ -183,7 +183,7 @@ TEST("Kleen ride warp - a fresh whistle clears leftover descent from an older sa
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen ride warp - an intentional mounted reload and a refused dismount keep flight")
+TEST("Kleen ride warp - an intentional mounted reload and a refused dismount keep flight")  /* RIDE_WARP */
 {
     u16 blocks[20 * 20] = {0};
     u32 height;
@@ -201,7 +201,7 @@ TEST("Kleen ride warp - an intentional mounted reload and a refused dismount kee
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen ride warp - a forced dismount before a scripted warp leaves no saved flight")
+TEST("Kleen ride warp - a forced dismount before a scripted warp leaves no saved flight")  /* RIDE_WARP */
 {
     u16 blocks[20 * 20] = {0};
     SetupHub(blocks);

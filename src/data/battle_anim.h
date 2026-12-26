@@ -1,4 +1,4 @@
-const struct OamData gOamData_AffineOff_ObjNormal_8x8 =
+const struct OamData gOamData_AffineOff_ObjNormal_8x8 =  /* ANIMATION_RESOURCES */
 {
     .y = 0,
     .affineMode = ST_OAM_AFFINE_OFF,
@@ -1524,7 +1524,7 @@ const struct CompressedSpritePalette gBattleAnimPaletteTable[] =
     {gBattleAnimSpritePal_Glass2, ANIM_TAG_GLASS_2},
     {gBattleAnimSpritePal_PinkHeart2, ANIM_TAG_PINK_HEART_2},
     {gBattleAnimSpritePal_SapDrip, ANIM_TAG_SAP_DRIP},
-    {gBattleAnimSpritePal_SapDrip2, ANIM_TAG_SAP_DRIP_2},
+    {gBattleAnimSpritePal_SapDrip2, ANIM_TAG_SAP_DRIP_2},  /* ANIMATION_RESOURCES */
     {gBattleAnimSpritePal_Sparkle1, ANIM_TAG_SPARKLE_1},
     {gBattleAnimSpritePal_Sparkle2, ANIM_TAG_SPARKLE_2},
     {gBattleAnimSpritePal_HumanoidFoot, ANIM_TAG_HUMANOID_FOOT},

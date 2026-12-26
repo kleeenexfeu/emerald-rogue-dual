@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* DISGUISE_DEFENDER */
 {
     ASSUME(gBattleMoves[MOVE_AERIAL_ACE].split == SPLIT_PHYSICAL);
 }
 
-SINGLE_BATTLE_TEST("Disguised Mimikyu will lose 1/8 of its max HP upon changing to its busted form")
+SINGLE_BATTLE_TEST("Disguised Mimikyu will lose 1/8 of its max HP upon changing to its busted form")  /* BATTLE_TEST_COVERAGE */
 {
     s16 disguiseDamage;
 
@@ -123,7 +123,7 @@ SINGLE_BATTLE_TEST("Disguised Mimikyu takes damage from Rough Skin without break
 }
 // A status heal and the HP cost of a substitute use the same HP commands
 // as an incoming hit. Neither should consume the next hit's protection.
-SINGLE_BATTLE_TEST("Disguise survives Recover, Heal Pulse and creating a Substitute")
+SINGLE_BATTLE_TEST("Disguise survives Recover, Heal Pulse and creating a Substitute")  /* DISGUISE_DEFENDER */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_RECOVER; }
@@ -149,7 +149,7 @@ SINGLE_BATTLE_TEST("Disguise survives Recover, Heal Pulse and creating a Substit
     }
 }
 
-SINGLE_BATTLE_TEST("Disguise survives Drain Punch healing and Liquid Ooze damage")
+SINGLE_BATTLE_TEST("Disguise survives Drain Punch healing and Liquid Ooze damage")  /* DISGUISE_DEFENDER */
 {
     u32 ability;
     PARAMETRIZE { ability = ABILITY_STICKY_HOLD; }
@@ -175,7 +175,7 @@ SINGLE_BATTLE_TEST("Disguise survives Drain Punch healing and Liquid Ooze damage
     }
 }
 
-SINGLE_BATTLE_TEST("Disguise still breaks on the first direct hit after Drain Punch")
+SINGLE_BATTLE_TEST("Disguise still breaks on the first direct hit after Drain Punch")  /* DISGUISE_DEFENDER */
 {
     GIVEN {
         PLAYER(SPECIES_MIMIKYU_DISGUISED) { Ability(ABILITY_DISGUISE); MaxHP(400); HP(200); }

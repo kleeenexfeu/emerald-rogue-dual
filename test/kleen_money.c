@@ -9,7 +9,7 @@
 #include "text.h"
 #include "window.h"
 
-// Kleen: drain the same requests that VBlank handles. Checking only the
+// Kleen: drain the same requests that VBlank handles. Checking only the  [VENDING_BALANCE]
 // window in EWRAM misses stale map entries still visible on the screen.
 static void FlushMoneyDisplay(void)
 {
@@ -30,7 +30,7 @@ static void SetupMoneyDisplay(void)
     SetDefaultFontsPointer();
 }
 
-TEST("Kleen vending machine removes the balance and border before the reward reuses the window")
+TEST("Kleen vending machine removes the balance and border before the reward reuses the window")  /* VENDING_BALANCE */
 {
     volatile u16 *map = (volatile u16 *)BG_SCREEN_ADDR(31);
     u32 x, y;
@@ -53,7 +53,7 @@ TEST("Kleen vending machine removes the balance and border before the reward reu
     for (y = 0; y < 4; ++y)
         for (x = 0; x < 12; ++x)
             EXPECT_EQ(map[y * 32 + x] & 0x3FF, 0);
-    // The vending script also reaches the common close after giving the
+    // The vending script also reaches the common close after giving the  [VENDING_BALANCE]
     // item. Neither a late update nor that close may touch the new owners.
     label = CreateInvisibleSpriteWithCallback(SpriteCallbackDummy);
     EXPECT(label < MAX_SPRITES);
@@ -67,7 +67,7 @@ TEST("Kleen vending machine removes the balance and border before the reward reu
     ResetSpriteData();
 }
 
-TEST("Kleen vending updates match fresh balances even when the digit count drops")
+TEST("Kleen vending updates match fresh balances even when the digit count drops")  /* VENDING_BALANCE */
 {
     u32 i;
     const u32 before[] = {1000, 10000, 100000, 999999};
@@ -92,7 +92,7 @@ TEST("Kleen vending updates match fresh balances even when the digit count drops
     ResetSpriteData();
 }
 
-TEST("Kleen vending with no free sprite slot leaves the balance readable and all sprites intact")
+TEST("Kleen vending with no free sprite slot leaves the balance readable and all sprites intact")  /* VENDING_BALANCE */
 {
     u32 i;
     SetupMoneyDisplay();

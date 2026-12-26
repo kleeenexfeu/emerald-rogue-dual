@@ -108,7 +108,7 @@ bool32 HasMoveWithLowAccuracy(u32 battlerAtk, u32 battlerDef, u32 accCheck, bool
 bool32 IsAromaVeilProtectedMove(u32 move);
 bool32 IsNonVolatileStatusMoveEffect(u32 moveEffect);
 bool32 IsStatLoweringMoveEffect(u32 moveEffect);
-bool32 IsMoveRedirectionPrevented(u32 battlerAtk, u32 move, u32 atkAbility);
+bool32 IsMoveRedirectionPrevented(u32 battlerAtk, u32 move, u32 atkAbility);  /* MOVE_TARGET_RESOLUTION */
 bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move);
 bool32 IsHazardMoveEffect(u32 moveEffect);
 bool32 IsEncoreEncouragedEffect(u32 moveEffect);

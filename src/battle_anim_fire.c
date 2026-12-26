@@ -8,7 +8,7 @@
 #include "task.h"
 #include "trig.h"
 
-static void AnimFireSpiralInward(struct Sprite *);
+static void AnimFireSpiralInward(struct Sprite *);  /* WYRMFIRE_ANIMATION */
 static void AnimLargeFlame(struct Sprite *);
 static void AnimLargeFlame_Step(struct Sprite *);
 static void AnimUnusedSmallEmber(struct Sprite *);

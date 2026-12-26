@@ -1,4 +1,4 @@
-#ifndef GUARD_TEST_RUNNER_H
+#ifndef GUARD_TEST_RUNNER_H  /* BUILD_WORKFLOW BATTLE_TEST_COVERAGE */
 #define GUARD_TEST_RUNNER_H
 
 extern const bool8 gTestRunnerEnabled;
@@ -24,7 +24,7 @@ void TestRunner_Battle_HandleTurnTimeout(void);
 void TestRunner_Battle_CheckBattleRecordActionType(u32 battlerId, u32 recordIndex, u32 actionType);
 
 struct Pokemon;
-u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat);
+u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat);  /* BATTLE_TEST_COVERAGE */
 u32 TestRunner_Battle_GetForcedAbility(u32 side, u32 partyIndex);
 
 void TestRunner_HandleAssertion(const char *fmt, ...);

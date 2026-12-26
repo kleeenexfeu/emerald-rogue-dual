@@ -21,7 +21,7 @@
 #include "rogue_controller.h"
 #include "rogue_timeofday.h"
 
-#define DROUGHT_COLOR_INDEX(color) ((((color) >> 1) & 0xF) | (((color) >> 2) & 0xF0) | (((color) >> 3) & 0xF00))
+#define DROUGHT_COLOR_INDEX(color) ((((color) >> 1) & 0xF) | (((color) >> 2) & 0xF0) | (((color) >> 3) & 0xF00))  /* FIELD_PALETTE_LIMITS */
 
 enum
 {

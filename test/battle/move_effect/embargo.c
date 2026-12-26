@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* BATTLE_ITEM_CHECKS */
 {
     ASSUME(gBattleMoves[MOVE_EMBARGO].effect == EFFECT_EMBARGO);
 }
 
-SINGLE_BATTLE_TEST("Embargo blocks the effect of an affected Pokémon's held item")
+SINGLE_BATTLE_TEST("Embargo blocks the effect of an affected Pokémon's held item")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(gItems[ITEM_FOCUS_SASH].holdEffect == HOLD_EFFECT_FOCUS_SASH);
@@ -46,7 +46,7 @@ SINGLE_BATTLE_TEST("Embargo blocks an affected Pokémon's trainer from using ite
 
 // Rogue awards no per-KO EVs. Power Weight must not leak vanilla EVs
 // into either branch, even though its Speed modifier is suppressible.
-WILD_BATTLE_TEST("Embargo and Power Weight keep Rogue's zero wild EV reward")
+WILD_BATTLE_TEST("Embargo and Power Weight keep Rogue's zero wild EV reward")  /* BATTLE_ITEM_CHECKS */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_SPLASH; }
@@ -83,7 +83,7 @@ SINGLE_BATTLE_TEST("Embargo negates a held item's Speed reduction")
     }
 }
 
-SINGLE_BATTLE_TEST("Embargo blocks X Accuracy and leaves Soothe Bell friendship unchanged")
+SINGLE_BATTLE_TEST("Embargo blocks X Accuracy and leaves Soothe Bell friendship unchanged")  /* BATTLE_ITEM_CHECKS */
 {
     bool32 embargo;
     PARAMETRIZE { embargo = FALSE; }
@@ -236,7 +236,7 @@ SINGLE_BATTLE_TEST("Embargo disables the effect of the Plate items on the move J
     }
 }
 
-SINGLE_BATTLE_TEST("Embargo leaves Fairy Arceus without STAB on Normal Judgment", s16 damage)
+SINGLE_BATTLE_TEST("Embargo leaves Fairy Arceus without STAB on Normal Judgment", s16 damage)  /* BATTLE_ITEM_CHECKS */
 {
     u32 heldItem;
 
@@ -372,7 +372,7 @@ SINGLE_BATTLE_TEST("Embargo doesn't prevent Primal Reversion")
     }
 }
 
-SINGLE_BATTLE_TEST("Embargo lets the holder activate a Z-Move")
+SINGLE_BATTLE_TEST("Embargo lets the holder activate a Z-Move")  /* BATTLE_ITEM_CHECKS POWERED_MOVE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -386,7 +386,7 @@ SINGLE_BATTLE_TEST("Embargo lets the holder activate a Z-Move")
     }
 }
 
-SINGLE_BATTLE_TEST("Embargo leaves Amulet Coin prize money doubled")
+SINGLE_BATTLE_TEST("Embargo leaves Amulet Coin prize money doubled")  /* BATTLE_ITEM_CHECKS */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_AMULET_COIN); }

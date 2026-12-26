@@ -21,7 +21,7 @@ void ReloadSave(void)
     REG_IME = imeBackup;
     gMain.inBattle = FALSE;
     gMain.nativeSpeedUpActive = FALSE;
-    InitSavePointers();
+    InitSavePointers();  /* FOUR_SAVE_BLOCKS */
     ResetMenuAndMonGlobals();
     Save_ResetSaveCounters();
     LoadGameSave(SAVE_NORMAL);

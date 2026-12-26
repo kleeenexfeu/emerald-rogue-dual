@@ -83,7 +83,7 @@ void ClearSelectedPartyOrder(void);
 void ChooseMonForTradingBoard(u8 menuType, MainCallback callback);
 void ChooseMonForMoveTutor(void);
 void OpenPartyMenuInBattle(u8 partyAction);
-bool32 CanRestoreBattlePP(struct Pokemon *mon, u16 itemId, u32 selectedMove);
+bool32 CanRestoreBattlePP(struct Pokemon *mon, u16 itemId, u32 selectedMove);  /* BATTLE_ITEM_CHECKS */
 void ChooseMonForInBattleItem(void);
 void BufferBattlePartyCurrentOrder(void);
 void BufferBattlePartyCurrentOrderBySide(u8 battlerId, u8 flankId);

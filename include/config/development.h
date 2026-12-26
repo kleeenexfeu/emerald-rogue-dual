@@ -1,4 +1,4 @@
-#ifndef GUARD_CONFIG_DEVELOPMENT_H
+#ifndef GUARD_CONFIG_DEVELOPMENT_H  /* DEBUG_MENU_ACCESS PARTY_EDITING ANIMATION_LAB_CONTROLS */
 #define GUARD_CONFIG_DEVELOPMENT_H
 
 // One build choice for the original debug tools and the two Kleen tools.

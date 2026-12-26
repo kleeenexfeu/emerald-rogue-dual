@@ -968,7 +968,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         ICON(Crabominable, 2),
         .footprint = gMonFootprint_Crabominable,
         LEARNSETS(Crabominable),
-        .formSpeciesIdTable = sCrabominableFormSpeciesIdTable,
+        .formSpeciesIdTable = sCrabominableFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sCrabominableFormChangeTable,
     },
 #endif //P_FAMILY_CRABRAWLER
@@ -2532,7 +2532,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         ICON(Golisopod, 2),
         .footprint = gMonFootprint_Golisopod,
         LEARNSETS(Golisopod),
-        .formSpeciesIdTable = sGolisopodFormSpeciesIdTable,
+        .formSpeciesIdTable = sGolisopodFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sGolisopodFormChangeTable,
     },
 #endif //P_FAMILY_WIMPOD
@@ -3216,7 +3216,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         ICON(Drampa, 0),
         .footprint = gMonFootprint_Drampa,
         LEARNSETS(Drampa),
-        .formSpeciesIdTable = sDrampaFormSpeciesIdTable,
+        .formSpeciesIdTable = sDrampaFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sDrampaFormChangeTable,
     },
 #endif //P_FAMILY_DRAMPA
@@ -4405,7 +4405,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
             "than 500 years ago, can understand human\n"
             "speech but cannot itself speak. Its true\n"
             "self is its Soul-Heart, an artificial soul."),
-        .formChangeTable = sMagearnaFormChangeTable,
+        .formChangeTable = sMagearnaFormChangeTable,  /* MEGA_ROSTER */
     },
     [SPECIES_MAGEARNA_ORIGINAL_COLOR] =
     {
@@ -4416,7 +4416,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
             "years ago. Its body is nothing more\n"
             "than a container-its artificial heart\n"
             "is the actual life-form."),
-        .formChangeTable = sMagearnaOriginalColorFormChangeTable,
+        .formChangeTable = sMagearnaOriginalColorFormChangeTable,  /* MEGA_ROSTER */
     },
 #endif //P_FAMILY_MAGEARNA
 
@@ -4717,7 +4717,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         ICON(Zeraora, 0),
         .footprint = gMonFootprint_Zeraora,
         LEARNSETS(Zeraora),
-        .formSpeciesIdTable = sZeraoraFormSpeciesIdTable,
+        .formSpeciesIdTable = sZeraoraFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sZeraoraFormChangeTable,
     },
 #endif //P_FAMILY_ZERAORA

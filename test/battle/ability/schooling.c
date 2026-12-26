@@ -12,7 +12,7 @@ SINGLE_BATTLE_TEST("Schooling switches Level 20+ Wishiwashi's form when HP is 25
         PLAYER(SPECIES_WISHIWASHI_SOLO)
         {
             Level(level);
-            HP(GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL) / 2);
+            HP(GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL) / 2);  /* BATTLE_TEST_COVERAGE */
             Ability(ABILITY_SCHOOLING);
         }
         OPPONENT(SPECIES_WOBBUFFET);

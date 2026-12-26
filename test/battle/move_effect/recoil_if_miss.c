@@ -14,7 +14,7 @@ SINGLE_BATTLE_TEST("Jump Kick has 50% recoil on miss")
     } WHEN {
         TURN { MOVE(player, MOVE_JUMP_KICK, hit: FALSE); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);  /* BATTLE_TEST_COVERAGE */
         MESSAGE("Wobbuffet used Jump Kick!");
         MESSAGE("Wobbuffet's attack missed!");
         MESSAGE("Wobbuffet kept going and crashed!");

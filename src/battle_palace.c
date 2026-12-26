@@ -83,7 +83,7 @@ void CallBattlePalaceFunction(void)
 
 static void InitPalaceChallenge(void)
 {
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
 
     gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
@@ -105,7 +105,7 @@ static void GetPalaceData(void)
     switch (gSpecialVar_0x8005)
     {
     case PALACE_DATA_PRIZE:
-        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.palacePrize;
+        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.palacePrize;  /* FOUR_SAVE_BLOCKS */
         break;
     case PALACE_DATA_WIN_STREAK:
         gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.palaceWinStreaks[battleMode][lvlMode];
@@ -127,7 +127,7 @@ static void SetPalaceData(void)
         gSaveBlockPlayerPtr->frontier.palacePrize = gSpecialVar_0x8006;
         break;
     case PALACE_DATA_WIN_STREAK:
-        gSaveBlockPlayerPtr->frontier.palaceWinStreaks[battleMode][lvlMode] = gSpecialVar_0x8006;
+        gSaveBlockPlayerPtr->frontier.palaceWinStreaks[battleMode][lvlMode] = gSpecialVar_0x8006;  /* FOUR_SAVE_BLOCKS */
         break;
     case PALACE_DATA_WIN_STREAK_ACTIVE:
         if (gSpecialVar_0x8006)
@@ -165,7 +165,7 @@ static void BufferOpponentIntroSpeech(void)
 
 static void IncrementPalaceStreak(void)
 {
-    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
 
     if (gSaveBlockPlayerPtr->frontier.palaceWinStreaks[battleMode][lvlMode] < MAX_STREAK)
@@ -189,7 +189,7 @@ static void SavePalaceChallenge(void)
 static void SetRandomPalacePrize(void)
 {
     u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
 
     if (gSaveBlockPlayerPtr->frontier.palaceWinStreaks[battleMode][lvlMode] > 41)
         gSaveBlockPlayerPtr->frontier.palacePrize = sBattlePalaceLatePrizes[Random() % ARRAY_COUNT(sBattlePalaceLatePrizes)];

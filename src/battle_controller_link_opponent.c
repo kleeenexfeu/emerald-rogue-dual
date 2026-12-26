@@ -266,7 +266,7 @@ static void Intro_TryShinyAnimShowHealthbox(u32 battler)
             if (IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_MULTI))
             {
                 DestroySprite(&gSprites[gBattleControllerData[BATTLE_PARTNER(battler)]]);
-                SetBattlerShadowSpriteCallback(BATTLE_PARTNER(battler), GetMonData(&gEnemyParty[gBattlerPartyIndexes[BATTLE_PARTNER(battler)]], MON_DATA_SPECIES, NULL));
+                SetBattlerShadowSpriteCallback(BATTLE_PARTNER(battler), GetMonData(&gEnemyParty[gBattlerPartyIndexes[BATTLE_PARTNER(battler)]], MON_DATA_SPECIES, NULL));  /* MON_DATA_ACCESS */
             }
 
 
@@ -359,7 +359,7 @@ static void SwitchIn_TryShinyAnim(u32 battler)
         && !gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive)
     {
         DestroySprite(&gSprites[gBattleControllerData[battler]]);
-        SetBattlerShadowSpriteCallback(battler, GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL));
+        SetBattlerShadowSpriteCallback(battler, GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL));  /* MON_DATA_ACCESS */
         gBattlerControllerFuncs[battler] = SwitchIn_ShowHealthbox;
     }
 }
@@ -530,7 +530,7 @@ static void LinkOpponentHandleEndLinkBattle(u32 battler)
     else
         gBattleOutcome = gBattleResources->bufferA[battler][1] ^ B_OUTCOME_DREW;
 
-    gSaveBlockPlayerPtr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
+    gSaveBlockPlayerPtr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];  /* FOUR_SAVE_BLOCKS */
     FadeOutMapMusic(5);
     BeginFastPaletteFade(3);
     LinkOpponentBufferExecCompleted(battler);

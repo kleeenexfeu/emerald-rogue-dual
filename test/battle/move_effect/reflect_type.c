@@ -183,7 +183,7 @@ SINGLE_BATTLE_TEST("Reflect Type defaults to Normal type for the user's type1 an
     }
 }
 
-SINGLE_BATTLE_TEST("Reflect Type copies a target's Tera type but fails for a Tera user")
+SINGLE_BATTLE_TEST("Reflect Type copies a target's Tera type but fails for a Tera user")  /* BATTLE_TEST_COVERAGE */
 {
     bool32 user;
     PARAMETRIZE { user = FALSE; }

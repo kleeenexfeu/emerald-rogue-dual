@@ -7,7 +7,7 @@ const VAR_SAFARI_INDEX = VAR_0x8008
 
 mapscripts Rogue_Interior_SafariCave_MapScripts {}
 
-script Rogue_Interior_SafariCave_InteractLegendSummon
+script Rogue_Interior_SafariCave_InteractLegendSummon  // SAFARI_SELECTION
 {
     lock
 

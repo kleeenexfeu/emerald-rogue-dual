@@ -32,7 +32,7 @@ gBattlescriptsForSafariActions::
 	.4byte BattleScript_ActionGetNear
 	.4byte BattleScript_ActionWallyThrow
 
-BattleScript_ItemEnd::
+BattleScript_ItemEnd::  @ SAFARI_SELECTION
 	end
 
 BattleScript_UseItemMessage:
@@ -170,7 +170,7 @@ BattleScript_TryPrintCaughtMonInfo:
     waitstate
     setbyte gBattleCommunication, 0
     displaydexinfo
-@ Kleen | A free party slot and a full party take different paths. The full-party branch
+@ Kleen | A free party slot and a full party take different paths. The full-party branch  @ RUN_CATCH_FLOW
 @ still lets the player choose who stays before the run skips nicknaming.
 BattleScript_TryAddCaughtMon::
     rogue_caughtmon 0
@@ -180,7 +180,7 @@ BattleScript_GiveMonPartySizeContinue::
     rogue_partyhasroom BattleScript_TryNicknameCaughtMon
     rogue_caughtmon 1
     goto BattleScript_SuccessBallThrowEnd
-@ Kleen | The run shortcut bypasses the naming prompt. Keep the ordinary path available
+@ Kleen | The run shortcut bypasses the naming prompt. Keep the ordinary path available  @ RUN_CATCH_FLOW
 @ outside a run.
 BattleScript_TryNicknameCaughtMon::
     printstring STRINGID_GIVENICKNAMECAPTURED
@@ -191,7 +191,7 @@ BattleScript_TryNicknameCaughtMon::
     printfromtable gCaughtMonStringIds
     waitmessage B_WAIT_TIME_LONG
     goto BattleScript_SuccessBallThrowEnd
-@ Kleen | The paths meet here after the decision. Finish the catch without asking the
+@ Kleen | The paths meet here after the decision. Finish the catch without asking the  @ RUN_CATCH_FLOW
 @ player to choose again.
 BattleScript_GiveCaughtMonEnd::
     givecaughtmon

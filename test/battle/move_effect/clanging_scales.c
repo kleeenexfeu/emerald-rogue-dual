@@ -2,7 +2,7 @@
 #include "battle_scripts.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* BATTLE_TEST_COVERAGE */
 {
     ASSUME(gBattleMoves[MOVE_CLANGING_SCALES].effect == EFFECT_HIT);
     ASSUME(gBattleMoves[MOVE_CLANGING_SCALES].argument2 == BattleScript_EffectClangingScales);

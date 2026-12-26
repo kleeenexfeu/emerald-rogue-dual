@@ -44,7 +44,7 @@ SINGLE_BATTLE_TEST("Safety Goggles blocks damage from Sandstorm")
     }
 }
 
-SINGLE_BATTLE_TEST("Safety Goggles blocks Effect Spore on contact")
+SINGLE_BATTLE_TEST("Safety Goggles blocks Effect Spore on contact")  /* BATTLE_TEST_COVERAGE */
 {
     bool32 guarded;
     PARAMETRIZE { guarded = FALSE; }

@@ -21,7 +21,7 @@ SINGLE_BATTLE_TEST("Sheer Force boosts power, but removes secondary effects of m
     }
 
     GIVEN {
-        PLAYER(SPECIES_TAUROS) {
+        PLAYER(SPECIES_TAUROS) {  /* BATTLE_TEST_COVERAGE */
             Ability(ability);
             Status1(move == MOVE_SNORE ? STATUS1_SLEEP : STATUS1_NONE);
             // Equalize the attacking stat. Sheer Force removes the +1 charge boost.

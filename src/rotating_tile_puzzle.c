@@ -108,7 +108,7 @@ void FreeRotatingTilePuzzle(void)
 u16 MoveRotatingTileObjects(u8 puzzleNumber)
 {
     u8 i;
-    struct ObjectEventTemplate *objectEvents = gSaveBlockWorldPtr->objectEventTemplates;
+    struct ObjectEventTemplate *objectEvents = gSaveBlockWorldPtr->objectEventTemplates;  /* FOUR_SAVE_BLOCKS */
     u16 localId = 0;
 
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
@@ -170,7 +170,7 @@ u16 MoveRotatingTileObjects(u8 puzzleNumber)
 
             objectEvents[i].x += x;
             objectEvents[i].y += y;
-            if (GetObjectEventIdByLocalIdAndMap(objectEvents[i].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup) != OBJECT_EVENTS_COUNT)
+            if (GetObjectEventIdByLocalIdAndMap(objectEvents[i].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup) != OBJECT_EVENTS_COUNT)  /* FOUR_SAVE_BLOCKS */
             {
                 SaveRotatingTileObject(i, puzzleTileNum);
                 localId = objectEvents[i].localId;
@@ -201,7 +201,7 @@ void TurnRotatingTileObjects(void)
     else
         puzzleTileStart = METATILE_TrickHousePuzzle_Arrow_YellowOnWhite_Right;
 
-    objectEvents = gSaveBlockWorldPtr->objectEventTemplates;
+    objectEvents = gSaveBlockWorldPtr->objectEventTemplates;  /* FOUR_SAVE_BLOCKS */
     for (i = 0; i < sRotatingTilePuzzle->numObjects; i++)
     {
         s32 rotation;
@@ -237,7 +237,7 @@ void TurnRotatingTileObjects(void)
                 rotation = ROTATE_NONE;
         }
 
-        objectEventId = GetObjectEventIdByLocalIdAndMap(objectEvents[sRotatingTilePuzzle->objects[i].eventTemplateId].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+        objectEventId = GetObjectEventIdByLocalIdAndMap(objectEvents[sRotatingTilePuzzle->objects[i].eventTemplateId].localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
         if (objectEventId != OBJECT_EVENTS_COUNT)
         {
             const u8 *movementScript;
@@ -266,7 +266,7 @@ void TurnRotatingTileObjects(void)
                     continue;
                 }
                 ScriptMovement_StartObjectMovementScript(objectEvents[sRotatingTilePuzzle->objects[i].eventTemplateId].localId,
-                                                         gSaveBlockWorldPtr->location.mapNum,
+                                                         gSaveBlockWorldPtr->location.mapNum,  /* FOUR_SAVE_BLOCKS */
                                                          gSaveBlockWorldPtr->location.mapGroup,
                                                          movementScript);
             }
@@ -295,7 +295,7 @@ void TurnRotatingTileObjects(void)
                     continue;
                 }
                 ScriptMovement_StartObjectMovementScript(objectEvents[sRotatingTilePuzzle->objects[i].eventTemplateId].localId,
-                                                         gSaveBlockWorldPtr->location.mapNum,
+                                                         gSaveBlockWorldPtr->location.mapNum,  /* FOUR_SAVE_BLOCKS */
                                                          gSaveBlockWorldPtr->location.mapGroup,
                                                          movementScript);
             }
@@ -317,7 +317,7 @@ static void TurnUnsavedRotatingTileObject(u8 eventTemplateId, u8 puzzleTileNum)
     s32 rotation;
     s32 puzzleTileStart;
     u16 movementType;
-    struct ObjectEventTemplate *objectEvents = gSaveBlockWorldPtr->objectEventTemplates;
+    struct ObjectEventTemplate *objectEvents = gSaveBlockWorldPtr->objectEventTemplates;  /* FOUR_SAVE_BLOCKS */
     s16 x = objectEvents[eventTemplateId].x + MAP_OFFSET;
     s16 y = objectEvents[eventTemplateId].y + MAP_OFFSET;
     u16 metatile = MapGridGetMetatileIdAt(x, y);

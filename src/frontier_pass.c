@@ -624,8 +624,8 @@ static u32 AllocateFrontierPassData(void (*callback)(void))
         sPassData->cursorY = 48;
     }
 
-    sPassData->battlePoints = gSaveBlockPlayerPtr->frontier.battlePoints;
-    sPassData->hasBattleRecord = FALSE; // No replay sector in Rogue.
+    sPassData->battlePoints = gSaveBlockPlayerPtr->frontier.battlePoints;  /* FOUR_SAVE_BLOCKS */
+    sPassData->hasBattleRecord = FALSE; // No replay sector in Rogue.  [RETIRED_SYSTEMS]
     sPassData->areaToShow = CURSOR_AREA_NOTHING;
     sPassData->trainerStars = CountPlayerTrainerStars();
     for (i = 0; i < NUM_FRONTIER_FACILITIES; i++)

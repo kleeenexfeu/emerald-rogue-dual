@@ -1,4 +1,4 @@
-// Shared usage statistics and generation directory. Included from data.c.
+// Shared usage statistics and generation directory. Included from data.c.  [GENERATION_LEARNSETS]
 // Edit move pools and species mappings in rogue_pokemon_profiles/gen_N.h.
 // First declare every pool so aliases can reference data from another generation.
 // Then populate the single species-indexed table used by the rest of the game.
@@ -505,7 +505,7 @@ u16 const gRoguePokemonMoveUsages[MOVES_COUNT] =
 	[MOVE_GUILLOTINE] = 2,
 	[MOVE_FISSURE] = 1,
 	[MOVE_SACRED_SWORD] = 12,
-	[MOVE_ROAR_OF_TIME] = 1,
+	[MOVE_ROAR_OF_TIME] = 1,  /* ROAR_OF_TIME_ATTACK */
 	[MOVE_SPACIAL_REND] = 2,
 	[MOVE_MAGMA_STORM] = 1,
 	[MOVE_CRUSH_GRIP] = 1,
@@ -691,7 +691,7 @@ u16 const gRoguePokemonMoveUsages[MOVES_COUNT] =
 	[MOVE_TACHYON_CUTTER] = 1,
 	[MOVE_TERA_STARSTORM] = 1,
 	[MOVE_MALIGNANT_CHAIN] = 1,
-	[MOVE_ABSOLUTE_ZERO] = 1,
+	[MOVE_ABSOLUTE_ZERO] = 1,  /* ABSOLUTE_ZERO_ATTACK */
 	[MOVE_DEFENSE_CURL] = 1,
 };
 
@@ -1361,7 +1361,7 @@ u16 const gRoguePokemonHeldItemUsages[ITEMS_COUNT] =
 #include "rogue_pokemon_profiles/gen_8.h"
 #include "rogue_pokemon_profiles/gen_9.h"
 
-#define ROGUE_PROFILE_INDEX
+#define ROGUE_PROFILE_INDEX  /* GENERATION_LEARNSETS */
 struct RoguePokemonProfile const gRoguePokemonProfiles[NUM_SPECIES] =
 {
 #include "rogue_pokemon_profiles/gen_1.h"
@@ -1372,9 +1372,9 @@ struct RoguePokemonProfile const gRoguePokemonProfiles[NUM_SPECIES] =
 #include "rogue_pokemon_profiles/gen_6.h"
 #include "rogue_pokemon_profiles/gen_7.h"
 #include "rogue_pokemon_profiles/gen_8.h"
-#include "rogue_pokemon_profiles/za_megas.h"
+#include "rogue_pokemon_profiles/za_megas.h"  /* MEGA_ROSTER GENERATION_LEARNSETS */
 #include "rogue_pokemon_profiles/gen_9.h"
 };
-#undef ROGUE_PROFILE_INDEX
+#undef ROGUE_PROFILE_INDEX  /* GENERATION_LEARNSETS */
 
 #endif

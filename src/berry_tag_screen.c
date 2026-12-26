@@ -349,7 +349,7 @@ static bool8 LoadBerryTagGfx(void)
         break;
     case 3:
         // Palette of the bg tiles changes depending on the player's gender
-        if (gSaveBlockPlayerPtr->playerGender == MALE)
+        if (gSaveBlockPlayerPtr->playerGender == MALE)  /* FOUR_SAVE_BLOCKS */
         {
             for (i = 0; i < ARRAY_COUNT(sBerryTag->tilemapBuffers[1]); i++)
                 sBerryTag->tilemapBuffers[1][i] = (4 << 12) | BG_TILE;

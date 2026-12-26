@@ -113,7 +113,7 @@ bool32 CanTerastallize(u32 battler)
 u32 GetBattlerTeraType(u32 battler)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[gBattlerPartyIndexes[battler]];
-    return GetMonData(mon, MON_DATA_TERA_TYPE, NULL);
+    return GetMonData(mon, MON_DATA_TERA_TYPE, NULL);  /* MON_DATA_ACCESS */
 }
 
 // Returns whether a battler is terastallized.
@@ -144,7 +144,7 @@ bool32 IsTypeStellarBoosted(u32 battler, u32 type)
 uq4_12_t GetTeraMultiplier(u32 battler, u32 type)
 {
     u32 teraType = GetBattlerTeraType(battler);
-    bool32 hasAdaptability = (BattlerHasTrait(battler, ABILITY_ADAPTABILITY));
+    bool32 hasAdaptability = (BattlerHasTrait(battler, ABILITY_ADAPTABILITY));  /* DUAL_ABILITY_LOGIC */
 
     // Safety check.
     if (!IsTerastallized(battler))
@@ -313,7 +313,7 @@ void CreateTeraTriggerSprite(u8 battler, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battler]].x - SINGLES_TERA_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battler]].y - SINGLES_TERA_TRIGGER_POS_Y_DIFF, 0);
     }
-    if (gBattleStruct->tera.triggerSpriteId >= MAX_SPRITES)
+    if (gBattleStruct->tera.triggerSpriteId >= MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
     {
         DestroyTeraTriggerSprite();
         return;
@@ -326,7 +326,7 @@ void CreateTeraTriggerSprite(u8 battler, u8 palId)
 
 static void SpriteCb_TeraTrigger(struct Sprite *sprite)
 {
-    if (UpdateBattleTriggerSlide(sprite, FALSE))
+    if (UpdateBattleTriggerSlide(sprite, FALSE))  /* BATTLE_BUTTON_SLIDE */
         DestroyTeraTriggerSprite();
 }
 
@@ -342,7 +342,7 @@ bool32 IsTeraTriggerSpriteActive(void)
 
 void HideTeraTriggerSprite(void)
 {
-    if (gBattleStruct->tera.triggerSpriteId < MAX_SPRITES)
+    if (gBattleStruct->tera.triggerSpriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
     {
         ChangeTeraTriggerSprite(gBattleStruct->tera.triggerSpriteId, 0);
         gSprites[gBattleStruct->tera.triggerSpriteId].tHide = TRUE;
@@ -353,7 +353,7 @@ void DestroyTeraTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_TERA_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_TERA_TRIGGER_TILE);
-    if (gBattleStruct->tera.triggerSpriteId < MAX_SPRITES)
+    if (gBattleStruct->tera.triggerSpriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         DestroySprite(&gSprites[gBattleStruct->tera.triggerSpriteId]);
     gBattleStruct->tera.triggerSpriteId = 0xFF;
 }

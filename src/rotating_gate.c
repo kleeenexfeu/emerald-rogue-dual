@@ -694,7 +694,7 @@ static void RotatingGate_CreateGatesWithinViewport(s16 deltaX, s16 deltaY)
 
     // Calculate the bounding box of the camera
     // Same as RotatingGate_DestroyGatesOutsideViewport
-    s16 x = gSaveBlockWorldPtr->pos.x - 2;
+    s16 x = gSaveBlockWorldPtr->pos.x - 2;  /* FOUR_SAVE_BLOCKS */
     s16 x2 = gSaveBlockWorldPtr->pos.x + MAP_OFFSET_W + 2;
     s16 y = gSaveBlockWorldPtr->pos.y - 2;
     s16 y2 = gSaveBlockWorldPtr->pos.y + MAP_OFFSET_H;
@@ -811,7 +811,7 @@ static void RotatingGate_DestroyGatesOutsideViewport(void)
     s32 i;
 
     // Same as RotatingGate_CreateGatesWithinViewport
-    s16 x = gSaveBlockWorldPtr->pos.x - 2;
+    s16 x = gSaveBlockWorldPtr->pos.x - 2;  /* FOUR_SAVE_BLOCKS */
     s16 x2 = gSaveBlockWorldPtr->pos.x + MAP_OFFSET_W + 2;
     s16 y = gSaveBlockWorldPtr->pos.y - 2;
     s16 y2 = gSaveBlockWorldPtr->pos.y + MAP_OFFSET_H;

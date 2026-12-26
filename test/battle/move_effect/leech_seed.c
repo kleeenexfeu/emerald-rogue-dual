@@ -21,7 +21,7 @@ SINGLE_BATTLE_TEST("Leech Seed doesn't affect Grass-type Pokémon")
     }
 }
 
-SINGLE_BATTLE_TEST("Leech Seed drains one eighth every turn and cannot be applied twice")
+SINGLE_BATTLE_TEST("Leech Seed drains one eighth every turn and cannot be applied twice")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { MaxHP(160); HP(80); }

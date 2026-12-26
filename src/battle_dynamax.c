@@ -167,7 +167,7 @@ bool32 IsGigantamaxed(u16 battlerId)
 // Applies the HP Multiplier for Dynamaxed Pokemon and Raid Bosses.
 void ApplyDynamaxHPMultiplier(u32 battler, struct Pokemon* mon)
 {
-    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA)
+    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA)  /* MON_DATA_ACCESS */
         return;
     else
     {
@@ -237,7 +237,7 @@ void UndoDynamax(u16 battlerId)
     {
         struct Pokemon *mon = (side == B_SIDE_PLAYER) ? &gPlayerParty[monId] : &gEnemyParty[monId];
         u16 mult = UQ_4_12(1.0/1.5); // placeholder
-        gBattleMons[battlerId].hp = UQ_4_12_TO_INT((GetMonData(mon, MON_DATA_HP, NULL) * mult + 1) + UQ_4_12_ROUND); // round up
+        gBattleMons[battlerId].hp = UQ_4_12_TO_INT((GetMonData(mon, MON_DATA_HP, NULL) * mult + 1) + UQ_4_12_ROUND); // round up  [MON_DATA_ACCESS]
         SetMonData(mon, MON_DATA_HP, &gBattleMons[battlerId].hp);
         CalculateMonStats(mon);
     }
@@ -292,7 +292,7 @@ bool32 ShouldUseMaxMove(u16 battlerId, u16 baseMove)
     return IsDynamaxed(battlerId) || gBattleStruct->dynamax.toDynamax & gBitTable[battlerId];
 }
 
-u16 GetTypeBasedMaxMove(u16 battlerId, u16 type)
+u16 GetTypeBasedMaxMove(u16 battlerId, u16 type)  /* POWERED_MOVE_RULES */
 {
     // Gigantamax check
     u32 i;
@@ -338,7 +338,7 @@ u16 GetMaxMove(u16 battlerId, u16 baseMove)
     }
     else if (gBattleStruct->dynamicMoveType)
     {
-        move = GetTypeBasedMaxMove(battlerId, gBattleStruct->dynamicMoveType & DYNAMIC_TYPE_MASK);
+        move = GetTypeBasedMaxMove(battlerId, gBattleStruct->dynamicMoveType & DYNAMIC_TYPE_MASK);  /* UNIQUE_TYPES_AND_STATS */
         gBattleStruct->dynamax.splits[battlerId] = gBattleMoves[baseMove].split;
     }
     else
@@ -1056,7 +1056,7 @@ void BS_DamageNonTypes(void)
     if (gSideTimers[side].damageNonTypesTimer
         && !IS_BATTLER_OF_TYPE(gBattlerAttacker, gSideTimers[side].damageNonTypesType)
         && IsBattlerAlive(gBattlerAttacker)
-        && !BattlerHasTrait(gBattlerAttacker, ABILITY_MAGIC_GUARD))
+        && !BattlerHasTrait(gBattlerAttacker, ABILITY_MAGIC_GUARD))  /* DUAL_ABILITY_LOGIC */
     {
         gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerAttacker) / 6;
         if (gBattleMoveDamage == 0)
@@ -1205,7 +1205,7 @@ void CreateDynamaxTriggerSprite(u8 battlerId, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battlerId]].x - SINGLES_DYNAMAX_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battlerId]].y - SINGLES_DYNAMAX_TRIGGER_POS_Y_DIFF, 0);
     }
-    if (gBattleStruct->dynamax.triggerSpriteId >= MAX_SPRITES)
+    if (gBattleStruct->dynamax.triggerSpriteId >= MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
     {
         DestroyDynamaxTriggerSprite();
         return;
@@ -1218,7 +1218,7 @@ void CreateDynamaxTriggerSprite(u8 battlerId, u8 palId)
 
 static void SpriteCb_DynamaxTrigger(struct Sprite *sprite)
 {
-    if (UpdateBattleTriggerSlide(sprite, FALSE))
+    if (UpdateBattleTriggerSlide(sprite, FALSE))  /* BATTLE_BUTTON_SLIDE */
         DestroyDynamaxTriggerSprite();
 }
 
@@ -1244,7 +1244,7 @@ void DestroyDynamaxTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_DYNAMAX_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_DYNAMAX_TRIGGER_TILE);
-    if (gBattleStruct->dynamax.triggerSpriteId < MAX_SPRITES)
+    if (gBattleStruct->dynamax.triggerSpriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         DestroySprite(&gSprites[gBattleStruct->dynamax.triggerSpriteId]);
     gBattleStruct->dynamax.triggerSpriteId = 0xFF;
 }

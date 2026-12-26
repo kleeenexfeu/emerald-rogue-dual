@@ -1059,7 +1059,7 @@ const struct SpriteTemplate gGlaciateSmokeTemplate =
 };
 
 //blue flare
-// Only the rendered tiles, palette and Y position change. Keep the
+// Only the rendered tiles, palette and Y position change. Keep the  [WYRMFIRE_EFFECT WYRMFIRE_ANIMATION]
 // actual battler, party data and animation frame buffers untouched.
 struct WyrmfireImage
 {
@@ -1072,7 +1072,7 @@ static EWRAM_DATA struct WyrmfireImage *sWyrmfireImage = NULL;
 
 // Kleen | This list controls the cosmetic Mega X reveal only. Other species can still
 // execute Wyrmfire, play its flames and set the side effect.
-static bool32 IsWyrmfireUser(u16 species)
+static bool32 IsWyrmfireUser(u16 species)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     return species == SPECIES_CHARMANDER || species == SPECIES_CHARMELEON
         || species == SPECIES_CHARIZARD || species == SPECIES_CHARIZARD_MEGA_X
@@ -1082,7 +1082,7 @@ static bool32 IsWyrmfireUser(u16 species)
 // Kleen | The same sprite stays in its original slot throughout. Save the exact picture,
 // colors and height on entry. Restore that snapshot on exit so a shiny or alternate form
 // comes back correctly.
-static void WyrmfireSwap(bool32 restore)
+static void WyrmfireSwap(bool32 restore)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     u32 battler = gBattleAnimAttacker;
     u32 species = gBattleMons[battler].species;
@@ -1094,7 +1094,7 @@ static void WyrmfireSwap(bool32 restore)
 
     if (restore)
     {
-        if (sWyrmfireImage != NULL)
+        if (sWyrmfireImage != NULL)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
         {
             CpuCopy32(sWyrmfireImage->tiles, tiles, MON_PIC_SIZE);
             LoadPalette(sWyrmfireImage->palette, pal, PLTT_SIZE_4BPP);
@@ -1106,8 +1106,8 @@ static void WyrmfireSwap(bool32 restore)
 
     // A copied move still plays normally. Require both the underlying
     // party member and its current battle form to be in the starter line.
-    if (!IsWyrmfireUser(species)
-        || !IsWyrmfireUser(GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL))
+    if (!IsWyrmfireUser(species)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
+        || !IsWyrmfireUser(GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL))  /* MON_DATA_ACCESS WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
         || species == SPECIES_CHARIZARD_MEGA_X)
         return;
 
@@ -1119,14 +1119,14 @@ static void WyrmfireSwap(bool32 restore)
     CpuCopy32(tiles, sWyrmfireImage->tiles, MON_PIC_SIZE);
     // Kleen | The screen is black at this point. Save the unfaded colors or the restored
     // Charizard could stay black after the move.
-    CpuCopy16(&gPlttBufferUnfaded[pal], sWyrmfireImage->palette, PLTT_SIZE_4BPP);
+    CpuCopy16(&gPlttBufferUnfaded[pal], sWyrmfireImage->palette, PLTT_SIZE_4BPP);  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
     sWyrmfireImage->y = sprite->y;
     species = SPECIES_CHARIZARD_MEGA_X;
     // Kleen | The player sees their own Pokemon from behind. A foe uses the front picture.
     // Mega X has its own vertical alignment, so update Y along with the tiles.
     LZ77UnCompWram(back ? gSpeciesInfo[species].backPic : gSpeciesInfo[species].frontPic, gDecompressionBuffer);
     CpuCopy32(gDecompressionBuffer, tiles, MON_PIC_SIZE);
-    LoadCompressedPalette(GetIndividualMonPalette(&party[gBattlerPartyIndexes[battler]].box, species, GetBattlerGender(battler),
+    LoadCompressedPalette(GetIndividualMonPalette(&party[gBattlerPartyIndexes[battler]].box, species, GetBattlerGender(battler),  /* UNIQUE_COLORS WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
                           IsMonShiny(&party[gBattlerPartyIndexes[battler]])), pal, PLTT_SIZE_4BPP);
     sprite->y = GetBattlerSpriteFinal_Y(battler, species, FALSE);
 }
@@ -1135,7 +1135,7 @@ static void WyrmfireSwap(bool32 restore)
 // swap, then reveal the battlers against a dim field on the first pass.
 // Kleen | The script starts this task twice. The first pass reveals Mega X against a dim
 // field. The second pass restores the original user and the full brightness of the scene.
-static void WyrmfireFadeStep(u8 taskId)
+static void WyrmfireFadeStep(u8 taskId)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     s16 *data = gTasks[taskId].data;
     s16 frame = ++data[0];
@@ -1149,7 +1149,7 @@ static void WyrmfireFadeStep(u8 taskId)
     // Kleen | Replace the tiles halfway through the black interval. Blend level 16 covers
     // everything, including the text box. Level 0 restores the palette.
     if (frame == TOTAL / 2 && !IsContest())
-        WyrmfireSwap(data[1]);
+        WyrmfireSwap(data[1]);  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
     BlendPalettes(0xFFFFFFFF, blend, 0);
     if (!data[1] && frame > FADE + HOLD)
         BlendPalettes(0xFFFF, 8 + blend / 2, 0);
@@ -1159,7 +1159,7 @@ static void WyrmfireFadeStep(u8 taskId)
 
 // Kleen | Argument 0 is the direction. Zero means reveal and one means restore. Copy it
 // into task data now because later animation commands reuse the shared argument array.
-void AnimTask_WyrmfireFade(u8 taskId)
+void AnimTask_WyrmfireFade(u8 taskId)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     gTasks[taskId].data[1] = gBattleAnimArgs[0];
     gTasks[taskId].func = WyrmfireFadeStep;
@@ -1167,10 +1167,10 @@ void AnimTask_WyrmfireFade(u8 taskId)
 
 // Kleen | Use the midpoint only for the main Wyrmfire animation when the other foe is alive
 // and visible. A residual swirl belongs to the individual taking damage.
-static bool32 WyrmfirePair(void)
+static bool32 WyrmfirePair(void)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     u32 partner = BATTLE_PARTNER(gBattleAnimTarget);
-    return gAnimMoveIndex == MOVE_WYRMFIRE && !IsContest() && IsDoubleBattle()
+    return gAnimMoveIndex == MOVE_WYRMFIRE && !IsContest() && IsDoubleBattle()  /* WYRMFIRE_EFFECT */
         && IsBattlerAlive(partner) && IsBattlerSpriteVisible(partner);
 }
 
@@ -1179,12 +1179,12 @@ static bool32 WyrmfirePair(void)
 // Kleen | The original needle callback aims between both doubles slots. If only one foe
 // remains, move the start and destination by the same amount to preserve the original
 // trajectory.
-static void WyrmfireJab(struct Sprite *sprite)
+static void WyrmfireJab(struct Sprite *sprite)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     AnimNeedleArmSpike(sprite);
-    if (gAnimMoveIndex == MOVE_WYRMFIRE && IsDoubleBattle() && !IsContest() && !WyrmfirePair())
+    if (gAnimMoveIndex == MOVE_WYRMFIRE && IsDoubleBattle() && !IsContest() && !WyrmfirePair())  /* WYRMFIRE_EFFECT */
     {
-        s16 dx = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2) - sprite->data[5];
+        s16 dx = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2) - sprite->data[5];  /* SPREAD_POSITIONING WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
         s16 dy = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET) - sprite->data[6];
         sprite->x += dx;
         sprite->y += dy;
@@ -1199,22 +1199,22 @@ static void WyrmfireJab(struct Sprite *sprite)
 
 // Kleen | Let the original vortex choose its speed, radius and lifetime. Move the center
 // afterward and reapply the height offset so the spiral still rises from below the targets.
-static void WyrmfireVortex(struct Sprite *sprite)
+static void WyrmfireVortex(struct Sprite *sprite)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     AnimParticleInVortex(sprite);
     if (WyrmfirePair())
     {
-        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);
+        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);  /* SPREAD_POSITIONING WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
         sprite->y += gBattleAnimArgs[1];
     }
 }
 
 // Kleen | Move the origin before AnimFireSpread calculates the outward motion. All seven
 // embers then leave the same midpoint.
-static void WyrmfireBurst(struct Sprite *sprite)
+static void WyrmfireBurst(struct Sprite *sprite)  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 {
     if (WyrmfirePair())
-        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);
+        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);  /* SPREAD_POSITIONING WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
     AnimFireSpread(sprite);
 }
 
@@ -1226,7 +1226,7 @@ const struct SpriteTemplate gBlueFlareFlameJabTemplate =
     .anims = gAnims_FlamethrowerFlame,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = WyrmfireJab
+    .callback = WyrmfireJab  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 };
 
 const struct SpriteTemplate gBlueFlareFlameSwirlTemplate =
@@ -1237,7 +1237,7 @@ const struct SpriteTemplate gBlueFlareFlameSwirlTemplate =
     .anims = gAnims_FlamethrowerFlame,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = WyrmfireVortex
+    .callback = WyrmfireVortex  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 };
 
 const struct SpriteTemplate gBlueFlareBurnTemplate =
@@ -1248,11 +1248,11 @@ const struct SpriteTemplate gBlueFlareBurnTemplate =
     .anims = gAnims_FlamethrowerFlame,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = WyrmfireBurst
+    .callback = WyrmfireBurst  /* WYRMFIRE_EFFECT WYRMFIRE_ANIMATION */
 };
 
 //freeze shock
-const struct SpriteTemplate gFreezeShockCircleTemplate =
+const struct SpriteTemplate gFreezeShockCircleTemplate =  /* ICE_CHARGE_MOVES CHARGE_ANIMATION */
 {
     .tileTag = ANIM_TAG_CIRCLE_OF_LIGHT,
     .paletteTag = ANIM_TAG_CIRCLE_OF_LIGHT,
@@ -1263,7 +1263,7 @@ const struct SpriteTemplate gFreezeShockCircleTemplate =
     .callback = AnimGrowingShockWaveOrb
 };
 
-const struct SpriteTemplate gFreezeShockIceBallTemplate =
+const struct SpriteTemplate gFreezeShockIceBallTemplate =  /* ICE_CHARGE_MOVES CHARGE_ANIMATION */
 {
     .tileTag = ANIM_TAG_ICE_CHUNK,
     .paletteTag = ANIM_TAG_ICE_CHUNK,
@@ -1275,7 +1275,7 @@ const struct SpriteTemplate gFreezeShockIceBallTemplate =
 };
 
 //ice burn
-const struct SpriteTemplate gIceBurnSmokeTemplate =
+const struct SpriteTemplate gIceBurnSmokeTemplate =  /* ICE_CHARGE_MOVES CHARGE_ANIMATION */
 {
     .tileTag = ANIM_TAG_BLACK_SMOKE,
     .paletteTag = ANIM_TAG_ICE_CHUNK,
@@ -8610,7 +8610,7 @@ void AnimTask_GetTimeOfDay(u8 taskId)
 
 void AnimTask_GetLycanrocForm(u8 taskId)
 {
-    if (GetMonData(GetIllusionMonPtr(gBattleAnimAttacker), MON_DATA_SPECIES, NULL) == SPECIES_LYCANROC_MIDNIGHT)
+    if (GetMonData(GetIllusionMonPtr(gBattleAnimAttacker), MON_DATA_SPECIES, NULL) == SPECIES_LYCANROC_MIDNIGHT)  /* MON_DATA_ACCESS */
         gBattleAnimArgs[0] = 1;
     else
         gBattleAnimArgs[0] = 0;

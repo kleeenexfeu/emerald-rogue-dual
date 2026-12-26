@@ -379,7 +379,7 @@ static void DoStandardWildBattle(bool32 isDouble)
     if(Rogue_IsBattleAlphaMon(species))
         gBattleTypeFlags |= BATTLE_TYPE_ALPHA_MON;
 
-    if(Rogue_IsBattleRoamerMon(species))
+    if(Rogue_IsBattleRoamerMon(species))  /* ROAMER_FLEE_RULES */
         gBattleTypeFlags |= BATTLE_TYPE_ROAMER;
 
     CreateBattleStartTask(GetWildBattleTransition(), 0);
@@ -507,7 +507,7 @@ void BattleSetup_StartLatiBattle(void)
     TryUpdateGymLeaderRematchFromWild();
 }
 
-void BattleSetup_StartLegendaryBattle(void)
+void BattleSetup_StartLegendaryBattle(void)  /* FUSED_KYUREM COMPLETE_KYUREM */
 {
     u16 species;
     LockPlayerFieldControls();
@@ -667,7 +667,7 @@ void StartRegiBattle(void)
     gMain.savedCallback = CB2_EndScriptedWildBattle;
     gBattleTypeFlags = BATTLE_TYPE_LEGENDARY;
 
-    species = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);
+    species = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     switch (species)
     {
     case SPECIES_REGIROCK:
@@ -698,7 +698,7 @@ static void DowngradeBadPoison(void)
         return;
     for(i = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SANITY_HAS_SPECIES, NULL) && GetMonData(&gPlayerParty[i], MON_DATA_STATUS, NULL) == STATUS1_TOXIC_POISON)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SANITY_HAS_SPECIES, NULL) && GetMonData(&gPlayerParty[i], MON_DATA_STATUS, NULL) == STATUS1_TOXIC_POISON)  /* MON_DATA_ACCESS */
             SetMonData(&gPlayerParty[i], MON_DATA_STATUS, &status);
     }
 }
@@ -833,7 +833,7 @@ static u16 GetSumOfPlayerPartyLevel(u8 numMons)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        u32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);
+        u32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
 
         if (species != SPECIES_EGG && species != SPECIES_NONE && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) != 0)
         {
@@ -867,7 +867,7 @@ static u8 GetSumOfEnemyPartyLevel(u16 opponentId, u8 numMons)
 
 u8 GetWildBattleTransition(void)
 {
-    u8 enemyLevel = GetMonData(&gEnemyParty[0], MON_DATA_LEVEL, NULL);
+    u8 enemyLevel = GetMonData(&gEnemyParty[0], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
     u8 playerLevel = GetSumOfPlayerPartyLevel(1);
 
     // RogueNote: Force wild battle transition
@@ -980,7 +980,7 @@ u8 GetTrainerBattleTransition(void)
 u8 GetSpecialBattleTransition(s32 id)
 {
     u16 var;
-    u8 enemyLevel = GetMonData(&gEnemyParty[0], MON_DATA_LEVEL, NULL);
+    u8 enemyLevel = GetMonData(&gEnemyParty[0], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
     u8 playerLevel = GetSumOfPlayerPartyLevel(1);
 
     if (enemyLevel < playerLevel)
@@ -1018,7 +1018,7 @@ u8 GetSpecialBattleTransition(s32 id)
             return RANDOM_TRANSITION(sBattleTransitionTable_BattleFrontier);
     }
 
-    var = gSaveBlockPlayerPtr->frontier.trainerIds[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum * 2 + 0]
+    var = gSaveBlockPlayerPtr->frontier.trainerIds[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum * 2 + 0]  /* FOUR_SAVE_BLOCKS */
         + gSaveBlockPlayerPtr->frontier.trainerIds[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum * 2 + 1];
 
     return sBattleTransitionTable_BattleFrontier[var % ARRAY_COUNT(sBattleTransitionTable_BattleFrontier)];
@@ -1219,7 +1219,7 @@ void SetMapVarsToTrainer(void)
     if (sTrainerObjectEventLocalId != 0)
     {
         gSpecialVar_LastTalked = sTrainerObjectEventLocalId;
-        gSelectedObjectEvent = GetObjectEventIdByLocalIdAndMap(sTrainerObjectEventLocalId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+        gSelectedObjectEvent = GetObjectEventIdByLocalIdAndMap(sTrainerObjectEventLocalId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
     }
 }
 
@@ -1577,7 +1577,7 @@ static void SaveChangesToPlayerParty(void)
     {
         if ((participatedPokemon >> i & 1) == 1)
         {
-            gSaveBlockWorldPtr->playerParty[i] = gPlayerParty[j];
+            gSaveBlockWorldPtr->playerParty[i] = gPlayerParty[j];  /* FOUR_SAVE_BLOCKS */
             j++;
         }
     }

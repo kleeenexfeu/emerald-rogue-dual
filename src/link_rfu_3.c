@@ -661,7 +661,7 @@ void InitHostRfuGameData(struct RfuGameData *data, u8 activity, bool32 startedAc
     s32 i;
 
     for (i = 0; i < (s32)ARRAY_COUNT(data->compatibility.playerTrainerId); i++)
-        data->compatibility.playerTrainerId[i] = gSaveBlockPlayerPtr->playerTrainerId[i];
+        data->compatibility.playerTrainerId[i] = gSaveBlockPlayerPtr->playerTrainerId[i];  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < RFU_CHILD_MAX; i++)
     {
@@ -912,7 +912,7 @@ void SaveLinkTrainerNames(void)
         s32 j;
         s32 nextSpace;
         s32 connectedTrainerRecordIndices[MAX_RFU_PLAYERS];
-        struct TrainerNameRecord *newRecords = AllocZeroed(sizeof(gSaveBlockWorldPtr->trainerNameRecords));
+        struct TrainerNameRecord *newRecords = AllocZeroed(sizeof(gSaveBlockWorldPtr->trainerNameRecords));  /* FOUR_SAVE_BLOCKS */
 
         // Check if we already have a record saved for connected trainers.
         for (i = 0; i < GetLinkPlayerCount(); i++)
@@ -935,7 +935,7 @@ void SaveLinkTrainerNames(void)
 
                 // If we already had a record for this trainer, wipe it so that the next step doesn't duplicate it.
                 if (connectedTrainerRecordIndices[i] >= 0)
-                    memset(gSaveBlockWorldPtr->trainerNameRecords[connectedTrainerRecordIndices[i]].trainerName, 0, PLAYER_NAME_LENGTH + 1);
+                    memset(gSaveBlockWorldPtr->trainerNameRecords[connectedTrainerRecordIndices[i]].trainerName, 0, PLAYER_NAME_LENGTH + 1);  /* FOUR_SAVE_BLOCKS */
                 nextSpace++;
             }
         }
@@ -962,7 +962,7 @@ bool32 PlayerHasMetTrainerBefore(u16 id, u8 *name)
 {
     s32 i;
 
-    for (i = 0; i < (int)ARRAY_COUNT(gSaveBlockWorldPtr->trainerNameRecords); i++)
+    for (i = 0; i < (int)ARRAY_COUNT(gSaveBlockWorldPtr->trainerNameRecords); i++)  /* FOUR_SAVE_BLOCKS */
     {
         if (StringCompare(gSaveBlockWorldPtr->trainerNameRecords[i].trainerName, name) == 0 && gSaveBlockWorldPtr->trainerNameRecords[i].trainerId == id)
             return TRUE;

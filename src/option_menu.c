@@ -56,9 +56,9 @@ enum
     MENUITEM_SOUND_LOW_HEALTH,
     MENUITEM_BUTTONMODE,
     MENUITEM_FRAMETYPE,
-    MENUITEM_ALL_INNATES,
-    MENUITEM_ALWAYS_CATCH,
-    MENUITEM_KEEP_FAINTED,
+    MENUITEM_ALL_INNATES,  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
+    MENUITEM_ALWAYS_CATCH,  /* GUARANTEED_CATCH */
+    MENUITEM_KEEP_FAINTED,  /* KEEP_FAINTED_RULES */
     MENUITEM_MENU_CHEATS,
     MENUITEM_MENU_TWEAKS,
     MENUITEM_ILLUSION_BOOST,
@@ -89,7 +89,7 @@ enum
 };
 
 #define MAX_MENUITEM_COUNT 8
-#define YPOS_SPACING      ((ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU) ? 14 : 16)
+#define YPOS_SPACING      ((ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU) ? 14 : 16)  /* DEBUG_MENU_ACCESS */
 
 extern const u8 gText_16Spaces[];
 extern const u8 gText_32Spaces[];
@@ -167,18 +167,18 @@ struct MenuEntries
     const u8 menuOptions[MAX_MENUITEM_COUNT];
 };
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
 // Match the Start entry, then name the switch after what it shows.
 static const u8 sText_DebugMenu[] = _("Debug");
 static const u8 sText_StartOption[] = _("Start option");
 #endif
 static const u8 sText_Tweaks[] = _("Tweaks");
-static const u8 sText_IllusionBoost[] = _("Illusion +30%");
-static const u8 sText_SpeedBall[] = _("Speed Electro Ball");
+static const u8 sText_IllusionBoost[] = _("Illusion +30%");  /* ILLUSION_POWER */
+static const u8 sText_SpeedBall[] = _("Speed Electro Ball");  /* ELECTRO_BALL_TWEAK */
 static const u8 sText_Cheats[] = _("Cheats");
-static const u8 sText_KeepFainted[] = _("Keep Fainted");
-static const u8 sText_AlwaysCatch[] = _("100% Catch");
-static const u8 sText_AllInnates[] = _("All Innates");
+static const u8 sText_KeepFainted[] = _("Keep Fainted");  /* KEEP_FAINTED_RULES */
+static const u8 sText_AlwaysCatch[] = _("100% Catch");  /* GUARANTEED_CATCH */
+static const u8 sText_AllInnates[] = _("All Innates");  /* GLOBAL_INNATES */
 
 static const struct MenuEntry sOptionMenuItems[] =
 {
@@ -242,7 +242,7 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = NicknameMode_ProcessInput,
         .drawChoices = NicknameMode_DrawChoices
     },
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
     [MENUITEM_MENU_DEV] = { .itemName = sText_DebugMenu, .processInput = Empty_ProcessInput, .drawChoices = Empty_DrawChoices },
     [MENUITEM_DEV_DEBUG] = { .itemName = sText_StartOption, .processInput = Toggle_ProcessInput, .drawChoices = OnOff_DrawChoices },
 #endif
@@ -270,19 +270,19 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = Empty_ProcessInput,
         .drawChoices = Empty_DrawChoices
     },
-    [MENUITEM_KEEP_FAINTED] =
+    [MENUITEM_KEEP_FAINTED] =  /* KEEP_FAINTED_RULES */
     {
         .itemName = sText_KeepFainted,
         .processInput = Toggle_ProcessInput,
         .drawChoices = OnOff_DrawChoices
     },
-    [MENUITEM_ALWAYS_CATCH] =
+    [MENUITEM_ALWAYS_CATCH] =  /* GUARANTEED_CATCH */
     {
         .itemName = sText_AlwaysCatch,
         .processInput = Toggle_ProcessInput,
         .drawChoices = OnOff_DrawChoices
     },
-    [MENUITEM_ALL_INNATES] =
+    [MENUITEM_ALL_INNATES] =  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
     {
         .itemName = sText_AllInnates,
         .processInput = Toggle_ProcessInput,
@@ -375,7 +375,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_MENU_AUDIO,
             MENUITEM_MENU_TWEAKS,
             MENUITEM_MENU_CHEATS,
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
             MENUITEM_MENU_DEV,
 #endif
             MENUITEM_CANCEL
@@ -392,7 +392,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_CANCEL
         }
     },
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
     [SUBMENUITEM_DEV] =
     {
         .titleName = sText_DebugMenu,
@@ -418,9 +418,9 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
         .titleName = sText_Cheats,
         .menuOptions =
         {
-            MENUITEM_ALL_INNATES,
-            MENUITEM_ALWAYS_CATCH,
-            MENUITEM_KEEP_FAINTED,
+            MENUITEM_ALL_INNATES,  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
+            MENUITEM_ALWAYS_CATCH,  /* GUARANTEED_CATCH */
+            MENUITEM_KEEP_FAINTED,  /* KEEP_FAINTED_RULES */
             MENUITEM_CANCEL
         }
     },
@@ -573,7 +573,7 @@ void CB2_InitOptionMenu(void)
         gMain.state++;
         break;
     case 3:
-        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, 0x1A2);
+        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, 0x1A2);  /* FOUR_SAVE_BLOCKS */
         gMain.state++;
         break;
     case 4:
@@ -666,7 +666,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             submenuChanged = TRUE;
             break;
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
         case MENUITEM_MENU_DEV:
             submenuSelection = SUBMENUITEM_DEV;
             submenuChanged = TRUE;
@@ -1266,7 +1266,7 @@ static u8 GetMenuItemValue(u8 menuItem)
     switch (menuItem)
     {
     case MENUITEM_TEXTSPEED:
-        return gSaveBlockPlayerPtr->optionsTextSpeed;
+        return gSaveBlockPlayerPtr->optionsTextSpeed;  /* FOUR_SAVE_BLOCKS */
         
     case MENUITEM_BATTLESCENE_WILD_BATTLES:
         return gSaveBlockPlayerPtr->optionsWildBattleScene;
@@ -1283,19 +1283,19 @@ static u8 GetMenuItemValue(u8 menuItem)
     case MENUITEM_NICKNAME_MODE:
         return gSaveBlockPlayerPtr->optionsNicknameMode;
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
     case MENUITEM_DEV_DEBUG:
         return DebugMenuEnabled();
 #endif
-    case MENUITEM_ALL_INNATES:
-        return AllInnatesEnabled();
+    case MENUITEM_ALL_INNATES:  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
+        return AllInnatesEnabled();  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
     case MENUITEM_ILLUSION_BOOST:
-        return BattleTweakEnabled(TWEAK_ILLUSION_BOOST);
+        return BattleTweakEnabled(TWEAK_ILLUSION_BOOST);  /* ILLUSION_POWER */
     case MENUITEM_SPEED_BALL:
-        return BattleTweakEnabled(TWEAK_SPEED_BALL);
-    case MENUITEM_KEEP_FAINTED:
-        return gSaveBlockPlayerPtr->optionsKeepFainted;
-    case MENUITEM_ALWAYS_CATCH:
+        return BattleTweakEnabled(TWEAK_SPEED_BALL);  /* ELECTRO_BALL_TWEAK */
+    case MENUITEM_KEEP_FAINTED:  /* KEEP_FAINTED_RULES */
+        return gSaveBlockPlayerPtr->optionsKeepFainted;  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
+    case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */
         return gSaveBlockPlayerPtr->optionsAlwaysCatch;
 
     case MENUITEM_TIME_OF_DAY:
@@ -1317,7 +1317,7 @@ static u8 GetMenuItemValue(u8 menuItem)
         return gSaveBlockPlayerPtr->optionsSoundChannelBGM;
 
     case MENUITEM_SOUND_CHANNEL_SE:
-        return gSaveBlockPlayerPtr->optionsSoundChannelSE;
+        return gSaveBlockPlayerPtr->optionsSoundChannelSE;  /* FOUR_SAVE_BLOCKS */
 
     case MENUITEM_SOUND_CHANNEL_BATTLE_SE:
         return gSaveBlockPlayerPtr->optionsSoundChannelBattleSE;
@@ -1340,7 +1340,7 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
     switch (menuItem)
     {
     case MENUITEM_TEXTSPEED:
-        gSaveBlockPlayerPtr->optionsTextSpeed = value;
+        gSaveBlockPlayerPtr->optionsTextSpeed = value;  /* FOUR_SAVE_BLOCKS */
         break;
 
     case MENUITEM_BATTLESCENE_WILD_BATTLES:
@@ -1363,25 +1363,25 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         gSaveBlockPlayerPtr->optionsNicknameMode = value;
         break;
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)
+#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
     case MENUITEM_DEV_DEBUG:
         DebugSetMenuEnabled(value);
         break;
 #endif
-    case MENUITEM_ALL_INNATES:
+    case MENUITEM_ALL_INNATES:  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
         SetAllInnatesEnabled(value);
         break;
     // Profile preferences stay outside the run preset and reward calculation.
     case MENUITEM_ILLUSION_BOOST:
-        SetBattleTweak(TWEAK_ILLUSION_BOOST, value);
+        SetBattleTweak(TWEAK_ILLUSION_BOOST, value);  /* ILLUSION_POWER */
         break;
     case MENUITEM_SPEED_BALL:
-        SetBattleTweak(TWEAK_SPEED_BALL, value);
+        SetBattleTweak(TWEAK_SPEED_BALL, value);  /* ELECTRO_BALL_TWEAK */
         break;
-    case MENUITEM_KEEP_FAINTED:
-        gSaveBlockPlayerPtr->optionsKeepFainted = !!value;
+    case MENUITEM_KEEP_FAINTED:  /* KEEP_FAINTED_RULES */
+        gSaveBlockPlayerPtr->optionsKeepFainted = !!value;  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
         break;
-    case MENUITEM_ALWAYS_CATCH:
+    case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */
         gSaveBlockPlayerPtr->optionsAlwaysCatch = !!value;
         break;
 
@@ -1402,7 +1402,7 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         break;
 
     case MENUITEM_POPUP_SOUND:
-        gSaveBlockPlayerPtr->optionsPopupSoundOff = value;
+        gSaveBlockPlayerPtr->optionsPopupSoundOff = value;  /* FOUR_SAVE_BLOCKS */
         break;
         
     case MENUITEM_SOUND_CHANNEL_BGM:
@@ -1426,7 +1426,7 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         break;
 
     case MENUITEM_SOUND_CHANNEL_BATTLE_SE:
-        gSaveBlockPlayerPtr->optionsSoundChannelBattleSE = value;
+        gSaveBlockPlayerPtr->optionsSoundChannelBattleSE = value;  /* FOUR_SAVE_BLOCKS */
         m4aMPlayVolumeControl(&gMPlayInfo_SE1, TRACKS_ALL, 256);
         m4aMPlayVolumeControl(&gMPlayInfo_SE2, TRACKS_ALL, 256);
         m4aMPlayVolumeControl(&gMPlayInfo_SE3, TRACKS_ALL, 256);

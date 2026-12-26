@@ -435,10 +435,10 @@
 #define EFFECT_TERA_STARSTORM               429
 #define EFFECT_ELECTRO_SHOT                 430
 
-#define EFFECT_ICE_BURN                     431
+#define EFFECT_ICE_BURN                     431  /* ICE_CHARGE_MOVES */
 #define EFFECT_FREEZE_SHOCK                 432
 
-#define EFFECT_ABSOLUTE_ZERO                433
+#define EFFECT_ABSOLUTE_ZERO                433  /* ABSOLUTE_ZERO_ATTACK */
 
 #define NUM_BATTLE_MOVE_EFFECTS             434
 

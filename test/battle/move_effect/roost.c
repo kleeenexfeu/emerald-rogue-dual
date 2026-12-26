@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* ROOST_TYPES */
 {
     ASSUME(gBattleMoves[MOVE_ROOST].effect == EFFECT_ROOST);
     ASSUME(gSpeciesInfo[SPECIES_WOBBUFFET].types[0] != TYPE_FLYING);
@@ -27,7 +27,7 @@ ASSUMPTIONS
     ASSUME(gBattleMoves[MOVE_DISARMING_VOICE].type == TYPE_FAIRY);
 }
 
-SINGLE_BATTLE_TEST("Roost fails when user is at full HP")
+SINGLE_BATTLE_TEST("Roost fails when user is at full HP")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -438,7 +438,7 @@ SINGLE_BATTLE_TEST("Roost does not suppress the ungrounded effect of Telekinesis
 // Transform does not copy the Roost "status" either.
 // Probably better as a Transform test.
 
-SINGLE_BATTLE_TEST("Transform during Roost copies Flying without copying the suppression")
+SINGLE_BATTLE_TEST("Transform during Roost copies Flying without copying the suppression")  /* ROOST_TYPES */
 {
     GIVEN {
         PLAYER(SPECIES_PIDGEY) { HP(1); Speed(90); }

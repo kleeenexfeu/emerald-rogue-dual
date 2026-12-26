@@ -3,9 +3,9 @@
 #include "battle_util.h"
 #include "battle_main.h"
 
-#define LEFT B_POSITION_PLAYER_LEFT
+#define LEFT B_POSITION_PLAYER_LEFT  /* BOOSTER_HANDOFF */
 
-SINGLE_BATTLE_TEST("Booster Energy activates once before turn one and changes move order")
+SINGLE_BATTLE_TEST("Booster Energy activates once before turn one and changes move order")  /* BOOSTER_HANDOFF */
 {
     u32 ability;
     PARAMETRIZE { ability = ABILITY_PROTOSYNTHESIS; }
@@ -29,7 +29,7 @@ SINGLE_BATTLE_TEST("Booster Energy activates once before turn one and changes mo
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy waits for slower field setters and stays held")
+SINGLE_BATTLE_TEST("Booster Energy waits for slower field setters and stays held")  /* BOOSTER_HANDOFF */
 {
     u32 ability, setter;
     PARAMETRIZE { ability = ABILITY_PROTOSYNTHESIS; setter = ABILITY_DROUGHT; }
@@ -49,7 +49,7 @@ SINGLE_BATTLE_TEST("Booster Energy waits for slower field setters and stays held
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy takes over when a field expires or is replaced")
+SINGLE_BATTLE_TEST("Booster Energy takes over when a field expires or is replaced")  /* BOOSTER_HANDOFF */
 {
     u32 ability, setter, move, turns;
     PARAMETRIZE { ability = ABILITY_PROTOSYNTHESIS; setter = ABILITY_DROUGHT; move = MOVE_RAIN_DANCE; }
@@ -80,7 +80,7 @@ SINGLE_BATTLE_TEST("Booster Energy takes over when a field expires or is replace
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy does not transfer its boost to the next occupant or survive switching")
+SINGLE_BATTLE_TEST("Booster Energy does not transfer its boost to the next occupant or survive switching")  /* BOOSTER_HANDOFF */
 {
     GIVEN {
         PLAYER(SPECIES_IRON_BUNDLE) { Speed(400); Ability(ABILITY_QUARK_DRIVE); Item(ITEM_BOOSTER_ENERGY); }
@@ -98,9 +98,9 @@ SINGLE_BATTLE_TEST("Booster Energy does not transfer its boost to the next occup
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy is inert without an eligible ability or while Klutz blocks it")
+SINGLE_BATTLE_TEST("Booster Energy is inert without an eligible ability or while Klutz blocks it")  /* BOOSTER_HANDOFF */
 {
-    u32 innate;
+    u32 innate;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { innate = ABILITY_NONE; }
     PARAMETRIZE { innate = ABILITY_PROTOSYNTHESIS; }
     GIVEN {
@@ -118,7 +118,7 @@ SINGLE_BATTLE_TEST("Booster Energy is inert without an eligible ability or while
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy respects Magic Room on switch-in and triggers when it ends")
+SINGLE_BATTLE_TEST("Booster Energy respects Magic Room on switch-in and triggers when it ends")  /* BOOSTER_HANDOFF */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -138,7 +138,7 @@ SINGLE_BATTLE_TEST("Booster Energy respects Magic Room on switch-in and triggers
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy snapshots staged stats once and gives ties to Sp. Atk before Speed")
+SINGLE_BATTLE_TEST("Booster Energy snapshots staged stats once and gives ties to Sp. Atk before Speed")  /* BOOSTER_HANDOFF */
 {
     u32 ability, move;
     PARAMETRIZE { ability = ABILITY_PROTOSYNTHESIS; move = MOVE_SUNNY_DAY; }
@@ -157,7 +157,7 @@ SINGLE_BATTLE_TEST("Booster Energy snapshots staged stats once and gives ties to
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy field activation ignores Umbrella but respects Cloud Nine")
+SINGLE_BATTLE_TEST("Booster Energy field activation ignores Umbrella but respects Cloud Nine")  /* BOOSTER_HANDOFF */
 {
     u32 ability;
     PARAMETRIZE { ability = ABILITY_CLOUD_NINE; }
@@ -178,7 +178,7 @@ SINGLE_BATTLE_TEST("Booster Energy field activation ignores Umbrella but respect
     }
 }
 
-DOUBLE_BATTLE_TEST("Booster Energy serializes both partners and reports the correct innate")
+DOUBLE_BATTLE_TEST("Booster Energy serializes both partners and reports the correct innate")  /* BOOSTER_HANDOFF DUAL_ABILITY_LOGIC */
 {
     GIVEN {
         PLAYER(SPECIES_ABRA) { Speed(400); Innate(ABILITY_QUARK_DRIVE); Item(ITEM_BOOSTER_ENERGY); }
@@ -198,7 +198,7 @@ DOUBLE_BATTLE_TEST("Booster Energy serializes both partners and reports the corr
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy does not activate a copied ability after Transform")
+SINGLE_BATTLE_TEST("Booster Energy does not activate a copied ability after Transform")  /* BOOSTER_HANDOFF */
 {
     GIVEN {
         PLAYER(SPECIES_DITTO) { Ability(ABILITY_LIMBER); Item(ITEM_BOOSTER_ENERGY); }
@@ -215,7 +215,7 @@ SINGLE_BATTLE_TEST("Booster Energy does not activate a copied ability after Tran
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy activates when Defog, Ice Spinner or Steel Roller removes Electric Terrain against a flying target")
+SINGLE_BATTLE_TEST("Booster Energy activates when Defog, Ice Spinner or Steel Roller removes Electric Terrain against a flying target")  /* BOOSTER_HANDOFF TERRAIN_REMOVAL */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_DEFOG; }
@@ -238,7 +238,7 @@ SINGLE_BATTLE_TEST("Booster Energy activates when Defog, Ice Spinner or Steel Ro
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy terrain checks reset Mimicry on replacement and removal")
+SINGLE_BATTLE_TEST("Booster Energy terrain checks reset Mimicry on replacement and removal")  /* BOOSTER_HANDOFF TERRAIN_REMOVAL */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_CELEBRATE; }
@@ -259,7 +259,7 @@ SINGLE_BATTLE_TEST("Booster Energy terrain checks reset Mimicry on replacement a
     }
 }
 
-SINGLE_BATTLE_TEST("Booster Energy waits for Defog animation even when Substitute blocks the stat drop")
+SINGLE_BATTLE_TEST("Booster Energy waits for Defog animation even when Substitute blocks the stat drop")  /* BOOSTER_HANDOFF TERRAIN_REMOVAL */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Speed(100); Ability(ABILITY_QUARK_DRIVE); Item(ITEM_BOOSTER_ENERGY); }

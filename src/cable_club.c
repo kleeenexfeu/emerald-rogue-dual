@@ -588,7 +588,7 @@ void TryBattleLinkup(void)
         break;
     case USING_BATTLE_TOWER:
         minPlayers = 2;
-        if (gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_50)
+        if (gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_50)  /* FOUR_SAVE_BLOCKS */
             gLinkType = LINKTYPE_BATTLE_TOWER_50;
         else
             gLinkType = LINKTYPE_BATTLE_TOWER_OPEN;
@@ -650,7 +650,7 @@ u8 CreateTask_ReestablishCableClubLink(void)
         gLinkType = LINKTYPE_MULTI_BATTLE;
         break;
     case USING_BATTLE_TOWER:
-        if (gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_50)
+        if (gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_50)  /* FOUR_SAVE_BLOCKS */
             gLinkType = LINKTYPE_BATTLE_TOWER_50;
         else
             gLinkType = LINKTYPE_BATTLE_TOWER_OPEN;
@@ -1106,7 +1106,7 @@ void Script_ShowTrainerCard(void)
 // These are here because I'm lazy, no other reason :)
 void Script_ChangePlayerGender(void)
 {
-    //gSaveBlockPlayerPtr->playerGender = gSpecialVar_0x8006;
+    //gSaveBlockPlayerPtr->playerGender = gSpecialVar_0x8006;  [FOUR_SAVE_BLOCKS]
 }
 
 void Script_ChangePlayerStyle0(void)

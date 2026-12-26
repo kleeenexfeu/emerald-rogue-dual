@@ -6,7 +6,7 @@
 #include "sprite.h"
 #include "data.h"
 
-#define POKE_ICON_BASE_PAL_TAG 56000
+#define POKE_ICON_BASE_PAL_TAG 56000  /* START_MENU_ICONS */
 
 extern const u8 gMonIcon_QuestionMark[];
 
@@ -1604,7 +1604,7 @@ u8 CreateMonIcon(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u
 const u8 *GetMonIconWithShiny(u16 species, u32 personality, u8 gender, bool32 shiny)
 {
     extern const u8 *const gZaShinyIcons[];
-    if (shiny && species >= SPECIES_CLEFABLE_MEGA && species <= SPECIES_GLIMMORA_MEGA)
+    if (shiny && species >= SPECIES_CLEFABLE_MEGA && species <= SPECIES_GLIMMORA_MEGA)  /* MEGA_ROSTER */
     {
         const u8 *icon = gZaShinyIcons[species - SPECIES_CLEFABLE_MEGA];
         if (icon != NULL)
@@ -1687,7 +1687,7 @@ u8 CreateMonIconNoPersonality(u16 species, void (*callback)(struct Sprite *), s1
 // Closing Start can then release this tag without touching the other icon.
 #define PAL_TAG_ENCOUNTER_ICON (POKE_ICON_BASE_PAL_TAG + ARRAY_COUNT(gMonIconPaletteTable))
 
-bool8 TryLoadEncounterIconPalette(u16 species)
+bool8 TryLoadEncounterIconPalette(u16 species)  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 {
     u16 colors[16];
     const struct SpritePalette palette = { colors, PAL_TAG_ENCOUNTER_ICON };
@@ -1713,12 +1713,12 @@ bool8 TryLoadEncounterIconPalette(u16 species)
     return LoadSpritePalette(&palette) != 0xFF;
 }
 
-void FreeEncounterIconPalette(void)
+void FreeEncounterIconPalette(void)  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 {
     FreeSpritePaletteByTag(PAL_TAG_ENCOUNTER_ICON);
 }
 
-u8 CreateEncounterIcon(u16 species, s16 x, s16 y)
+u8 CreateEncounterIcon(u16 species, s16 x, s16 y)  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 {
     // Kleen | The preview only shows frame zero. Keep the allocation
     // descriptor in sprite->images for the sprite's whole lifetime. Unlike

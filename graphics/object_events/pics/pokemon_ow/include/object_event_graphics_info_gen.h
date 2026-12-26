@@ -1,4 +1,4 @@
-static const struct SpriteFrameImage sPicTable_Mon_none[] = {
+static const struct SpriteFrameImage sPicTable_Mon_none[] = {  /* FUSED_KYUREM COMPLETE_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_none, 4, 4, 0),
     overworld_frame(gObjectEventPic_Overworld_none, 4, 4, 1),
     overworld_frame(gObjectEventPic_Overworld_none, 4, 4, 2),
@@ -8086,7 +8086,7 @@ static const struct SpriteFrameImage sPicTable_Mon_tornadus[] = {
     overworld_frame(gObjectEventPic_Overworld_tornadus, 4, 4, 5),
 };
 
-static const struct SpriteFrameImage sPicTable_Mon_tornadus_therian[] = {
+static const struct SpriteFrameImage sPicTable_Mon_tornadus_therian[] = {  /* FUSED_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_tornadus_therian, 8, 8, 0),
     overworld_frame(gObjectEventPic_Overworld_tornadus_therian, 8, 8, 1),
     overworld_frame(gObjectEventPic_Overworld_tornadus_therian, 8, 8, 2),
@@ -8110,7 +8110,7 @@ static const struct SpriteFrameImage sPicTable_Mon_thundurus[] = {
     overworld_frame(gObjectEventPic_Overworld_thundurus, 4, 4, 5),
 };
 
-static const struct SpriteFrameImage sPicTable_Mon_thundurus_therian[] = {
+static const struct SpriteFrameImage sPicTable_Mon_thundurus_therian[] = {  /* FUSED_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_thundurus_therian, 8, 8, 0),
     overworld_frame(gObjectEventPic_Overworld_thundurus_therian, 8, 8, 1),
     overworld_frame(gObjectEventPic_Overworld_thundurus_therian, 8, 8, 2),
@@ -8134,7 +8134,7 @@ static const struct SpriteFrameImage sPicTable_Mon_landorus[] = {
     overworld_frame(gObjectEventPic_Overworld_landorus, 4, 4, 5),
 };
 
-static const struct SpriteFrameImage sPicTable_Mon_landorus_therian[] = {
+static const struct SpriteFrameImage sPicTable_Mon_landorus_therian[] = {  /* FUSED_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_landorus_therian, 4, 4, 0),
     overworld_frame(gObjectEventPic_Overworld_landorus_therian, 4, 4, 1),
     overworld_frame(gObjectEventPic_Overworld_landorus_therian, 4, 4, 2),
@@ -8362,7 +8362,7 @@ static const struct SpriteFrameImage sPicTable_Mon_kyurem[] = {
     overworld_frame(gObjectEventPic_Overworld_kyurem, 8, 8, 5),
 };
 
-static const struct SpriteFrameImage sPicTable_Mon_kyurem_white[] = {
+static const struct SpriteFrameImage sPicTable_Mon_kyurem_white[] = {  /* FUSED_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_kyurem_white, 4, 4, 0),
     overworld_frame(gObjectEventPic_Overworld_kyurem_white, 4, 4, 1),
     overworld_frame(gObjectEventPic_Overworld_kyurem_white, 4, 4, 2),
@@ -8373,7 +8373,7 @@ static const struct SpriteFrameImage sPicTable_Mon_kyurem_white[] = {
     overworld_frame(gObjectEventPic_Overworld_kyurem_white, 4, 4, 2),
     overworld_frame(gObjectEventPic_Overworld_kyurem_white, 4, 4, 5),
 };
-static const struct SpriteFrameImage sPicTable_Mon_kyurem_complete[] = {
+static const struct SpriteFrameImage sPicTable_Mon_kyurem_complete[] = {  /* COMPLETE_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_kyurem_complete, 4, 4, 0),
     overworld_frame(gObjectEventPic_Overworld_kyurem_complete, 4, 4, 1),
     overworld_frame(gObjectEventPic_Overworld_kyurem_complete, 4, 4, 2),
@@ -8385,7 +8385,7 @@ static const struct SpriteFrameImage sPicTable_Mon_kyurem_complete[] = {
     overworld_frame(gObjectEventPic_Overworld_kyurem_complete, 4, 4, 5),
 };
 
-static const struct SpriteFrameImage sPicTable_Mon_kyurem_black[] = {
+static const struct SpriteFrameImage sPicTable_Mon_kyurem_black[] = {  /* FUSED_KYUREM */
     overworld_frame(gObjectEventPic_Overworld_kyurem_black, 4, 4, 0),
     overworld_frame(gObjectEventPic_Overworld_kyurem_black, 4, 4, 1),
     overworld_frame(gObjectEventPic_Overworld_kyurem_black, 4, 4, 2),
@@ -14869,7 +14869,7 @@ const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_terrakion = {T
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_virizion = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_virizion, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_tornadus = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_tornadus, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_thundurus = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_thundurus, gDummySpriteAffineAnimTable};
-const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_landorus_therian = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_landorus, gDummySpriteAffineAnimTable};
+const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_landorus_therian = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_landorus, gDummySpriteAffineAnimTable};  /* FUSED_KYUREM */
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_tornadus_therian = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 2048, 64, 64, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_64x64, sOamTables_64x64, sAnimTable_GenericOverworldMon, sPicTable_Mon_tornadus_therian, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_thundurus_therian = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 2048, 64, 64, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_64x64, sOamTables_64x64, sAnimTable_GenericOverworldMon, sPicTable_Mon_thundurus_therian, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_landorus = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_landorus, gDummySpriteAffineAnimTable};
@@ -14891,8 +14891,8 @@ const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_jellicent = {T
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_zekrom = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 2048, 64, 64, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_64x64, sOamTables_64x64, sAnimTable_GenericOverworldMon, sPicTable_Mon_zekrom, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_ferroseed = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_ferroseed, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_kyurem = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 2048, 64, 64, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_64x64, sOamTables_64x64, sAnimTable_GenericOverworldMon, sPicTable_Mon_kyurem, gDummySpriteAffineAnimTable};
-const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_kyurem_white = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_kyurem_white, gDummySpriteAffineAnimTable};
-const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_kyurem_complete = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_kyurem_complete, gDummySpriteAffineAnimTable};
+const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_kyurem_white = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_kyurem_white, gDummySpriteAffineAnimTable};  /* FUSED_KYUREM */
+const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_kyurem_complete = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_kyurem_complete, gDummySpriteAffineAnimTable};  /* COMPLETE_KYUREM */
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_kyurem_black = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_kyurem_black, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_ferrothorn = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 2048, 64, 64, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_64x64, sOamTables_64x64, sAnimTable_GenericOverworldMon, sPicTable_Mon_ferrothorn, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Mon_elgyem = {TAG_NONE, OBJ_EVENT_PAL_TAG_FOLLOW_MON_0, OBJ_EVENT_PAL_TAG_NONE, 512, 32, 32, 10, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_32x32, sOamTables_32x32, sAnimTable_GenericOverworldMon, sPicTable_Mon_elgyem, gDummySpriteAffineAnimTable};
@@ -19435,7 +19435,7 @@ const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES] = {
 		.normalPal = gObjectEventPal_Overworld_landorus,
 		.shinyPal = gObjectEventPal_Overworld_landorus_shiny,
 	},
-	[SPECIES_TORNADUS_THERIAN] =
+	[SPECIES_TORNADUS_THERIAN] =  /* FUSED_KYUREM */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_tornadus_therian,
 		.normalPal = gObjectEventPal_Overworld_tornadus_therian,
@@ -19445,7 +19445,7 @@ const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES] = {
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_thundurus_therian,
 		.normalPal = gObjectEventPal_Overworld_thundurus_therian,
-		.shinyPal = gObjectEventPal_Overworld_thundurus_therian_shiny,
+		.shinyPal = gObjectEventPal_Overworld_thundurus_therian_shiny,  /* FUSED_KYUREM */
 	},
 	[SPECIES_LANDORUS_THERIAN] =
 	{
@@ -19561,13 +19561,13 @@ const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES] = {
 		.normalPal = gObjectEventPal_Overworld_kyurem,
 		.shinyPal = gObjectEventPal_Overworld_kyurem_shiny,
 	},
-	[SPECIES_KYUREM_WHITE] =
+	[SPECIES_KYUREM_WHITE] =  /* FUSED_KYUREM */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_kyurem_white,
 		.normalPal = gObjectEventPal_Overworld_kyurem_white,
 		.shinyPal = gObjectEventPal_Overworld_kyurem_white_shiny,
 	},
-	[SPECIES_CLEFABLE_MEGA] =
+	[SPECIES_CLEFABLE_MEGA] =  /* MEGA_ROSTER */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_clefable,
 		.normalPal = gObjectEventPal_Overworld_clefable,
@@ -19705,7 +19705,7 @@ const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES] = {
 		.normalPal = gObjectEventPal_Overworld_barbaracle,
 		.shinyPal = gObjectEventPal_Overworld_barbaracle_shiny,
 	},
-	[SPECIES_ZYGARDE_MEGA] =
+	[SPECIES_ZYGARDE_MEGA] =  /* NIHIL_LIGHT_REPLACEMENT */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_zygarde_complete,
 		.normalPal = gObjectEventPal_Overworld_zygarde_complete,
@@ -19855,19 +19855,19 @@ const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES] = {
 		.normalPal = gObjectEventPal_Overworld_tatsugiri_stretchy,
 		.shinyPal = gObjectEventPal_Overworld_tatsugiri_stretchy_shiny,
 	},
-	[SPECIES_GLIMMORA_MEGA] =
+	[SPECIES_GLIMMORA_MEGA] =  /* MEGA_ROSTER */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_glimmora,
 		.normalPal = gObjectEventPal_Overworld_glimmora,
 		.shinyPal = gObjectEventPal_Overworld_glimmora_shiny,
 	},
-	[SPECIES_KYUREM_COMPLETE] =
+	[SPECIES_KYUREM_COMPLETE] =  /* COMPLETE_KYUREM */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_kyurem_complete,
 		.normalPal = gObjectEventPal_Overworld_kyurem_complete,
 		.shinyPal = gObjectEventPal_Overworld_kyurem_complete_shiny,
 	},
-	[SPECIES_KYUREM_BLACK] =
+	[SPECIES_KYUREM_BLACK] =  /* FUSED_KYUREM */
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_kyurem_black,
 		.normalPal = gObjectEventPal_Overworld_kyurem_black,

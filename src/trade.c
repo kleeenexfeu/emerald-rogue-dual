@@ -544,7 +544,7 @@ static void CB2_CreateTradeMenu(void)
         for (i = 0; i < sTradeMenu->partyCounts[TRADE_PLAYER]; i++)
         {
             struct Pokemon *mon = &gPlayerParty[i];
-            sTradeMenu->partySpriteIds[TRADE_PLAYER][i] = CreateMonIcon(GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL),
+            sTradeMenu->partySpriteIds[TRADE_PLAYER][i] = CreateMonIcon(GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL),  /* MON_DATA_ACCESS */
                                                          SpriteCB_MonIcon,
                                                          (sTradeMonSpriteCoords[i][0] * 8) + 14,
                                                          (sTradeMonSpriteCoords[i][1] * 8) - 12,
@@ -576,7 +576,7 @@ static void CB2_CreateTradeMenu(void)
         gMain.state++;
         break;
     case 10:
-        DrawTextWindowAndBufferTiles(gSaveBlockPlayerPtr->playerName, sMenuTextTileBuffers[GFXTAG_PLAYER_NAME_L], 0, 0, 3);
+        DrawTextWindowAndBufferTiles(gSaveBlockPlayerPtr->playerName, sMenuTextTileBuffers[GFXTAG_PLAYER_NAME_L], 0, 0, 3);  /* FOUR_SAVE_BLOCKS */
         id = GetMultiplayerId();
         DrawTextWindowAndBufferTiles(gLinkPlayers[id ^ 1].name, sMenuTextTileBuffers[GFXTAG_PARTNER_NAME_L], 0, 0, 3);
         DrawTextWindowAndBufferTiles(sActionTexts[TEXT_CANCEL], sMenuTextTileBuffers[GFXTAG_CANCEL_L], 0, 0, 2);
@@ -740,7 +740,7 @@ static void CB2_ReturnToTradeMenu(void)
                                                          (sTradeMonSpriteCoords[i][0] * 8) + 14,
                                                          (sTradeMonSpriteCoords[i][1] * 8) - 12,
                                                          1,
-                                                         GetMonData(mon, MON_DATA_PERSONALITY, NULL),
+                                                         GetMonData(mon, MON_DATA_PERSONALITY, NULL),  /* MON_DATA_ACCESS */
                                                          GetMonGender(mon));
         }
 
@@ -767,7 +767,7 @@ static void CB2_ReturnToTradeMenu(void)
         gMain.state++;
         break;
     case 10:
-        DrawTextWindowAndBufferTiles(gSaveBlockPlayerPtr->playerName, sMenuTextTileBuffers[GFXTAG_PLAYER_NAME_L], 0, 0, 3);
+        DrawTextWindowAndBufferTiles(gSaveBlockPlayerPtr->playerName, sMenuTextTileBuffers[GFXTAG_PLAYER_NAME_L], 0, 0, 3);  /* FOUR_SAVE_BLOCKS */
         id = GetMultiplayerId();
         DrawTextWindowAndBufferTiles(gLinkPlayers[id ^ 1].name, sMenuTextTileBuffers[GFXTAG_PARTNER_NAME_L], 0, 0, 3);
         DrawTextWindowAndBufferTiles(sActionTexts[TEXT_CANCEL], sMenuTextTileBuffers[GFXTAG_CANCEL_L], 0, 0, 2);
@@ -1103,7 +1103,7 @@ static bool8 BufferTradeParties(void)
         }
         break;
     case 13:
-        memset(gBlockSendBuffer, 0, TRADE_RESERVED_PACKET_BYTES);
+        memset(gBlockSendBuffer, 0, TRADE_RESERVED_PACKET_BYTES);  /* RETIRED_SYSTEMS */
         sTradeMenu->bufferPartyState++;
         break;
     case 15:
@@ -1119,7 +1119,7 @@ static bool8 BufferTradeParties(void)
         }
         break;
     case 17:
-        Trade_Memcpy(gBlockSendBuffer, gSaveBlockWorldPtr->giftRibbons, sizeof(sTradeMenu->giftRibbons));
+        Trade_Memcpy(gBlockSendBuffer, gSaveBlockWorldPtr->giftRibbons, sizeof(sTradeMenu->giftRibbons));  /* FOUR_SAVE_BLOCKS */
         sTradeMenu->bufferPartyState++;
         break;
     case 19:
@@ -1139,7 +1139,7 @@ static bool8 BufferTradeParties(void)
         for (i = 0, mon = gEnemyParty; i < PARTY_SIZE; mon++, i++)
         {
             u8 name[POKEMON_NAME_LENGTH + 1];
-            u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+            u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
             if (species != SPECIES_NONE)
             {
@@ -1551,7 +1551,7 @@ static u8 CheckValidityOfTradeMons(u8 *aliveMons, u8 playerPartyCount, u8 player
             hasLiveMon += aliveMons[i];
     }
     partnerMonIdx %= PARTY_SIZE;
-    partnerSpecies = GetMonData(&gEnemyParty[partnerMonIdx], MON_DATA_SPECIES, NULL);
+    partnerSpecies = GetMonData(&gEnemyParty[partnerMonIdx], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
     // Can't trade specific species
     if (gSpeciesInfo[partnerSpecies].cannotBeTraded)
@@ -2272,7 +2272,7 @@ static void ComputePartyTradeableFlags(u8 whichParty)
     case TRADE_PLAYER:
         for (i = 0; i < sTradeMenu->partyCounts[whichParty]; i++)
         {
-            if (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) == TRUE)
+            if (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) == TRUE)  /* MON_DATA_ACCESS */
             {
                 sTradeMenu->isLiveMon[whichParty][i] = FALSE;
                 sTradeMenu->isEgg[whichParty][i] = TRUE;
@@ -2297,7 +2297,7 @@ static void ComputePartyTradeableFlags(u8 whichParty)
                 sTradeMenu->isLiveMon[whichParty][i] = FALSE;
                 sTradeMenu->isEgg[whichParty][i] = TRUE;
             }
-            else if (GetMonData(&gEnemyParty[i], MON_DATA_HP, NULL) == 0)
+            else if (GetMonData(&gEnemyParty[i], MON_DATA_HP, NULL) == 0)  /* MON_DATA_ACCESS */
             {
                 sTradeMenu->isLiveMon[whichParty][i] = FALSE;
                 sTradeMenu->isEgg[whichParty][i] = FALSE;
@@ -2321,7 +2321,7 @@ static void ComputePartyHPBarLevels(u8 whichParty)
     case TRADE_PLAYER:
         for (i = 0; i < sTradeMenu->partyCounts[TRADE_PLAYER]; i++)
         {
-            curHp = GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL);
+            curHp = GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
             maxHp = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP, NULL);
             sTradeMenu->hpBarLevels[TRADE_PLAYER][i] = GetHPBarLevel(curHp, maxHp);
         }
@@ -2354,7 +2354,7 @@ static void SaveTradeGiftRibbons(void)
 
     for (i = 0; i < (int)ARRAY_COUNT(sTradeMenu->giftRibbons); i++)
     {
-        if (gSaveBlockWorldPtr->giftRibbons[i] == 0 && sTradeMenu->giftRibbons[i] != 0)
+        if (gSaveBlockWorldPtr->giftRibbons[i] == 0 && sTradeMenu->giftRibbons[i] != 0)  /* FOUR_SAVE_BLOCKS */
         {
             if (sTradeMenu->giftRibbons[i] < MAX_GIFT_RIBBON)
                 gSaveBlockWorldPtr->giftRibbons[i] = sTradeMenu->giftRibbons[i];
@@ -2371,7 +2371,7 @@ static u32 CanTradeSelectedMon(struct Pokemon *playerParty, int partyCount, int 
 
     for (i = 0; i < partyCount; i++)
     {
-        species2[i] = GetMonData(&playerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);
+        species2[i] = GetMonData(&playerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
         species[i] = GetMonData(&playerParty[i], MON_DATA_SPECIES, NULL);
     }
 
@@ -2558,7 +2558,7 @@ int CanSpinTradeMon(struct Pokemon *mon, u16 monIdx)
     // Make Eggs not count for numMonsLeft
     for (i = 0; i < gPlayerPartyCount; i++)
     {
-        speciesArray[i] = GetMonData(&mon[i], MON_DATA_SPECIES_OR_EGG, NULL);
+        speciesArray[i] = GetMonData(&mon[i], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
         if (speciesArray[i] == SPECIES_EGG)
             speciesArray[i] = SPECIES_NONE;
     }
@@ -2765,7 +2765,7 @@ static void LoadTradeMonPic(u8 whichParty, u8 state)
         mon = &gEnemyParty[gSelectedTradeMonPositions[TRADE_PARTNER] % PARTY_SIZE];
         pos = B_POSITION_OPPONENT_RIGHT;
     }
-    species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+    species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
 
     switch (state)
     {
@@ -2966,11 +2966,11 @@ static void CB2_InitInGameTrade(void)
     case 0:
         gSelectedTradeMonPositions[TRADE_PLAYER] = gSpecialVar_0x8005;
         gSelectedTradeMonPositions[TRADE_PARTNER] = PARTY_SIZE;
-        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);
-        GetMonData(&gEnemyParty[0], MON_DATA_OT_NAME, otName);
+        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
+        GetMonData(&gEnemyParty[0], MON_DATA_OT_NAME, otName);  /* TRAINER_NAME_STORAGE */
         StringCopy(gLinkPlayers[1].name, otName);
         gLinkPlayers[0].language = GAME_LANGUAGE;
-        gLinkPlayers[1].language = GetMonData(&gEnemyParty[0], MON_DATA_LANGUAGE, NULL);
+        gLinkPlayers[1].language = GetMonData(&gEnemyParty[0], MON_DATA_LANGUAGE, NULL);  /* MON_DATA_ACCESS */
         sTradeAnim = AllocZeroed(sizeof(*sTradeAnim));
         AllocateMonSpritesGfx();
         ResetTasks();
@@ -3044,7 +3044,7 @@ static void UpdatePokedexForReceivedMon(u8 partyIdx)
 {
     struct Pokemon *mon = &gPlayerParty[partyIdx];
 
-    if (!GetMonData(mon, MON_DATA_IS_EGG, NULL))
+    if (!GetMonData(mon, MON_DATA_IS_EGG, NULL))  /* MON_DATA_ACCESS */
     {
         u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
         u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
@@ -3079,7 +3079,7 @@ static void TradeMons(u8 playerPartyIdx, u8 partnerPartyIdx)
     // By default, a Pokemon received from a trade will have 70 Friendship.
     // Eggs use Friendship to track egg cycles, so don't set this on Eggs.
     friendship = 70;
-    if (!GetMonData(playerMon, MON_DATA_IS_EGG, NULL))
+    if (!GetMonData(playerMon, MON_DATA_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         SetMonData(playerMon, MON_DATA_FRIENDSHIP, &friendship);
 
 
@@ -4507,7 +4507,7 @@ static void BufferInGameTradeMonName(void)
 static void CreateInGameTradePokemonInternal(u8 whichPlayerMon, u8 whichInGameTrade)
 {
     // Should already be calculated at this point, so just update info we need
-    u8 metLocation = GetMonData(&gEnemyParty[0], MON_DATA_MET_LOCATION, NULL);
+    u8 metLocation = GetMonData(&gEnemyParty[0], MON_DATA_MET_LOCATION, NULL);  /* MON_DATA_ACCESS */
     
     if(metLocation == MAPSEC_POKEMON_HUB)
         metLocation = MAPSEC_OTHER_POKEMON_HUB;

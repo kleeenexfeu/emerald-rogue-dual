@@ -203,7 +203,7 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectMagicCoat               @ EFFECT_MAGIC_COAT
 	.4byte BattleScript_EffectRecycle                 @ EFFECT_RECYCLE
 	.4byte BattleScript_EffectHit                     @ EFFECT_REVENGE
-	.4byte BattleScript_EffectBrickBreak              @ EFFECT_BRICK_BREAK
+	.4byte BattleScript_EffectBrickBreak              @ EFFECT_BRICK_BREAK  @ SCREEN_REDUCTION
 	.4byte BattleScript_EffectYawn                    @ EFFECT_YAWN
 	.4byte BattleScript_EffectKnockOff                @ EFFECT_KNOCK_OFF
 	.4byte BattleScript_EffectEndeavor                @ EFFECT_ENDEAVOR
@@ -322,7 +322,7 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectHit                     @ EFFECT_CHANGE_TYPE_ON_ITEM
 	.4byte BattleScript_EffectAutotomize              @ EFFECT_AUTOTOMIZE
 	.4byte BattleScript_EffectCopycat                 @ EFFECT_COPYCAT
-	.4byte BattleScript_EffectDefog                   @ EFFECT_DEFOG
+	.4byte BattleScript_EffectDefog                   @ EFFECT_DEFOG  @ TERRAIN_REMOVAL
 	.4byte BattleScript_EffectHitEnemyHealAlly        @ EFFECT_HIT_ENEMY_HEAL_ALLY
 	.4byte BattleScript_EffectSmackDown               @ EFFECT_SMACK_DOWN
 	.4byte BattleScript_EffectSynchronoise            @ EFFECT_SYNCHRONOISE
@@ -346,8 +346,8 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectPowder                  @ EFFECT_POWDER
 	.4byte BattleScript_EffectSpAtkUpHit              @ EFFECT_SP_ATTACK_UP_HIT
 	.4byte BattleScript_EffectHit                     @ EFFECT_BELCH
-	.4byte BattleScript_EffectPartingShot             @ EFFECT_PARTING_SHOT
-	.4byte BattleScript_EffectSpectralThief           @ EFFECT_SPECTRAL_THIEF
+	.4byte BattleScript_EffectPartingShot             @ EFFECT_PARTING_SHOT  @ DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS
+	.4byte BattleScript_EffectSpectralThief           @ EFFECT_SPECTRAL_THIEF  @ SPECTRAL_THIEF_TIMING
 	.4byte BattleScript_EffectVCreate                 @ EFFECT_V_CREATE
 	.4byte BattleScript_EffectMatBlock                @ EFFECT_MAT_BLOCK
 	.4byte BattleScript_EffectHit                     @ EFFECT_STOMPING_TANTRUM
@@ -441,7 +441,7 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectSyrupBomb               @ EFFECT_SYRUP_BOMB
 	.4byte BattleScript_EffectMaxMove                 @ EFFECT_MAX_MOVE
 	.4byte BattleScript_EffectGlaiveRush              @ EFFECT_GLAIVE_RUSH
-	.4byte BattleScript_EffectBrickBreak              @ EFFECT_RAGING_BULL
+	.4byte BattleScript_EffectBrickBreak              @ EFFECT_RAGING_BULL  @ SCREEN_REDUCTION
 	.4byte BattleScript_EffectHit                     @ EFFECT_RAGE_FIST
 	.4byte BattleScript_EffectDoodle                  @ EFFECT_DOODLE
 	.4byte BattleScript_EffectFilletAway              @ EFFECT_FILLET_AWAY
@@ -457,14 +457,14 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectTeraBlast               @ EFFECT_TERA_BLAST
 	.4byte BattleScript_EffectPhotonGeyser            @ EFFECT_TERA_STARSTORM
 	.4byte BattleScript_EffectElectroShot             @ EFFECT_ELECTRO_SHOT
-	.4byte BattleScript_EffectIceBurn                @ EFFECT_ICE_BURN
-	.4byte BattleScript_EffectFreezeShock            @ EFFECT_FREEZE_SHOCK
-	.4byte BattleScript_EffectAbsoluteZero           @ EFFECT_ABSOLUTE_ZERO
+	.4byte BattleScript_EffectIceBurn                @ EFFECT_ICE_BURN  @ ICE_CHARGE_MOVES PERSONAL_SUN
+	.4byte BattleScript_EffectFreezeShock            @ EFFECT_FREEZE_SHOCK  @ ICE_CHARGE_MOVES PERSONAL_TERRAIN
+	.4byte BattleScript_EffectAbsoluteZero           @ EFFECT_ABSOLUTE_ZERO  @ ABSOLUTE_ZERO_ATTACK
 
 @ Kleen | BS_AbsoluteZeroBreak reports what it removed. Bit 0 represents guards and bit 1
 @ represents screens. The script can show both messages before continuing into the usual
 @ damage calculation.
-BattleScript_EffectAbsoluteZero::
+BattleScript_EffectAbsoluteZero::  @ ABSOLUTE_ZERO_ATTACK
 	setphotongeysercategory
 	attackcanceler
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
@@ -474,7 +474,7 @@ BattleScript_EffectAbsoluteZero::
 	jumpifbyte CMP_NO_COMMON_BITS, cMULTISTRING_CHOOSER, 1, BattleScript_AbsoluteZeroScreens
 	printstring STRINGID_BROKETHROUGHPROTECTION
 	waitmessage B_WAIT_TIME_LONG
-BattleScript_AbsoluteZeroScreens:
+BattleScript_AbsoluteZeroScreens:  @ ABSOLUTE_ZERO_ATTACK
 	jumpifbyte CMP_NO_COMMON_BITS, cMULTISTRING_CHOOSER, 2, BattleScript_HitFromCritCalc
 	printstring STRINGID_THEWALLSHATTERED
 	waitmessage B_WAIT_TIME_LONG
@@ -574,7 +574,7 @@ BattleScript_EffectTidyUp::
 BattleScript_EffectTidyUpDoMoveAnimation::
 	attackanimation
 	waitanimation
-	@ Removal messages borrow the attacker for the side and target for the doll.
+	@ Removal messages borrow the attacker for the side and target for the doll.  @ TIDY_UP_CLEANUP
 	copybyte gEffectBattler, gBattlerAttacker
 	copybyte sSAVED_BATTLER, gBattlerTarget
 	trytidyup TRUE, NULL
@@ -712,7 +712,7 @@ BattleScript_CheckPrimalWeather:
 	jumpifhalfword CMP_COMMON_BITS, gBattleWeather, B_WEATHER_STRONG_WINDS, BattleScript_MysteriousAirCurrentBlowsOn
 	return
 
-BattleScript_MoveSwitch:
+BattleScript_MoveSwitch:  @ PARTING_SHOT_REACTIONS PIVOT_FAINT_CHECK
 	jumpifbattletype BATTLE_TYPE_ARENA, BattleScript_MoveSwitchEnd
 	jumpifcantswitch SWITCH_IGNORE_ESCAPE_PREVENTION | BS_ATTACKER, BattleScript_MoveSwitchEnd
 	printstring STRINGID_PKMNWENTBACK
@@ -774,10 +774,10 @@ BattleScript_EffectCombinedPledge_Fire::
 @ Kleen | For this end-of-turn script the attacker slot identifies the Pokemon taking chip
 @ damage. Center the swirl on that occupant and reuse the ordinary turn-damage routine for
 @ the HP bar.
-BattleScript_WyrmfireDamage::
+BattleScript_WyrmfireDamage::  @ WYRMFIRE_EFFECT
 	printstring STRINGID_WYRMFIREHURT
 	waitmessage B_WAIT_TIME_SHORT
-	playanimation BS_ATTACKER, B_ANIM_WYRMFIRE, NULL
+	playanimation BS_ATTACKER, B_ANIM_WYRMFIRE, NULL  @ WYRMFIRE_EFFECT WYRMFIRE_ANIMATION
 	waitanimation
 	goto BattleScript_DoTurnDmg
 
@@ -1250,7 +1250,7 @@ BattleScript_EffectElectroShot::
 	goto BattleScript_TwoTurnMovesSecondTurn
 
 BattleScript_FirstChargingTurnElectroShot::
-	@ Announce before charging, including instant attacks in rain or with a Herb.
+	@ Announce before charging, including instant attacks in rain or with a Herb.  @ CHARGE_ANIMATION
 	attackcanceler
 	flushtextbox
 	ppreduce
@@ -1269,25 +1269,25 @@ BattleScript_FirstChargingTurnElectroShot::
 
 @ Kyurem signature moves: charge and boost once, then release normally.
 @ Field shortcuts precede Power Herb so the item is not wasted.
-@ Kleen | Ice Burn raises Special Attack on its charge step. The sun shortcut lets that
+@ Kleen | Ice Burn raises Special Attack on its charge step. The sun shortcut lets that  @ ICE_CHARGE_MOVES
 @ boost and the hit happen during the same action.
-BattleScript_EffectIceBurn::
-	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_TwoTurnMovesSecondTurn
+BattleScript_EffectIceBurn::  @ ICE_CHARGE_MOVES PERSONAL_SUN
+	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_TwoTurnMovesSecondTurn  @ RAMPAGE_INTERRUPTION
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING, BattleScript_TwoTurnMovesSecondTurn
-	setbyte sTWOTURN_STRINGID, B_MSG_TURN1_ICE_BURN
-	call BattleScriptFirstChargingTurn
+	setbyte sTWOTURN_STRINGID, B_MSG_TURN1_ICE_BURN  @ ICE_CHARGE_MOVES
+	call BattleScriptFirstChargingTurn  @ ICE_CHARGE_MOVES CHARGE_ANIMATION
 	setmoveeffect MOVE_EFFECT_SP_ATK_PLUS_1 | MOVE_EFFECT_AFFECTS_USER
 	seteffectsecondary
 	jumpifweatheraffected BS_ATTACKER, B_WEATHER_SUN, BattleScript_TwoTurnMovesSecondTurn
 	goto BattleScript_KyuremPowerHerb
 
-@ Kleen | Freeze Shock uses the physical Attack boost. Electric Terrain is its shortcut to
+@ Kleen | Freeze Shock uses the physical Attack boost. Electric Terrain is its shortcut to  @ ICE_CHARGE_MOVES
 @ the hit, including terrain supplied for the move by Teravolt.
-BattleScript_EffectFreezeShock::
-	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_TwoTurnMovesSecondTurn
+BattleScript_EffectFreezeShock::  @ ICE_CHARGE_MOVES PERSONAL_TERRAIN
+	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_TwoTurnMovesSecondTurn  @ RAMPAGE_INTERRUPTION
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING, BattleScript_TwoTurnMovesSecondTurn
-	setbyte sTWOTURN_STRINGID, B_MSG_TURN1_FREEZE_SHOCK
-	call BattleScriptFirstChargingTurn
+	setbyte sTWOTURN_STRINGID, B_MSG_TURN1_FREEZE_SHOCK  @ ICE_CHARGE_MOVES
+	call BattleScriptFirstChargingTurn  @ ICE_CHARGE_MOVES CHARGE_ANIMATION
 	setmoveeffect MOVE_EFFECT_ATK_PLUS_1 | MOVE_EFFECT_AFFECTS_USER
 	seteffectsecondary
 	jumpifterrainaffected BS_ATTACKER, STATUS_FIELD_ELECTRIC_TERRAIN, BattleScript_TwoTurnMovesSecondTurn
@@ -1421,7 +1421,7 @@ BattleScript_FlingLightBall:
 	goto BattleScript_FlingEnd
 BattleScript_FlingMentalHerb:
 	curecertainstatuses BS_TARGET
-	swapattackerwithtarget
+	swapattackerwithtarget  @ SCRIPT_BATTLER_RESTORE
 	playanimation BS_ATTACKER, B_ANIM_HELD_ITEM_EFFECT, NULL
 	printfromtable gMentalHerbCureStringIds
 	waitmessage B_WAIT_TIME_LONG
@@ -1736,7 +1736,7 @@ BattleScript_EffectJungleHealing:
 	jumpifteamhealthy BS_ATTACKER, BattleScript_ButItFailed
 	attackanimation
 	waitanimation
-	savetarget
+	savetarget  @ SCRIPT_BATTLER_RESTORE
 	copybyte gBattlerTarget, gBattlerAttacker
 JungleHealing_RestoreTargetHealth:
 	tryhealquarterhealth BS_TARGET, BattleScript_JungleHealing_TryCureStatus
@@ -1752,7 +1752,7 @@ BattleScript_JungleHealing_TryCureStatus:
 BattleScript_JungleHealingCureStatus:
 	curestatus BS_TARGET
 	updatestatusicon BS_TARGET
-	swapattackerwithtarget
+	swapattackerwithtarget  @ SCRIPT_BATTLER_RESTORE
 	printstring STRINGID_PKMNSTATUSNORMAL
 	waitmessage B_WAIT_TIME_LONG
 	swapattackerwithtarget
@@ -1760,7 +1760,7 @@ BattleScript_JungleHealingTryRestoreAlly:
 	jumpifbytenotequal gBattlerTarget, gBattlerAttacker, BattleScript_JungleHealingDone
 	jumpifnoally BS_ATTACKER, BattleScript_JungleHealingDone
 	setallytonexttarget JungleHealing_RestoreTargetHealth
-BattleScript_JungleHealingDone:
+BattleScript_JungleHealingDone:  @ SCRIPT_BATTLER_RESTORE
 	restoretarget
 	goto BattleScript_MoveEnd
 
@@ -2012,12 +2012,12 @@ BattleScript_SpectralThiefSteal::
 	spectralthiefprintstats
 	goto BattleScript_HitFromDamageCalc
 
-BattleScript_EffectSpectralThief:
+BattleScript_EffectSpectralThief:  @ SPECTRAL_THIEF_TIMING
 	@ The hit path checks accuracy and steals boosts before calculating damage.
 	setmoveeffect MOVE_EFFECT_SPECTRAL_THIEF
 	goto BattleScript_EffectHit
 
-BattleScript_EffectPartingShot::
+BattleScript_EffectPartingShot::  @ DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS
 	@ Resolve each drop separately. Defiant and Competitive can both respond
 	@ to each one. Process copies before the user leaves the field.
 	attackcanceler
@@ -2025,7 +2025,7 @@ BattleScript_EffectPartingShot::
 	ppreduce
 	jumpifstat BS_TARGET, CMP_GREATER_THAN, STAT_ATK, MIN_STAT_STAGE, BattleScript_EffectPartingShotTryAtk
 	jumpifstat BS_TARGET, CMP_EQUAL, STAT_SPATK, MIN_STAT_STAGE, BattleScript_CantLowerMultipleStats
-BattleScript_EffectPartingShotTryAtk:
+BattleScript_EffectPartingShotTryAtk:  @ DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackanimation
 	waitanimation
@@ -2036,13 +2036,13 @@ BattleScript_EffectPartingShotTryAtk:
 	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_EffectPartingShotTrySpAtk
 	printfromtable gStatDownStringIds
 	waitmessage B_WAIT_TIME_LONG
-BattleScript_EffectPartingShotTrySpAtk:
+BattleScript_EffectPartingShotTrySpAtk:  @ DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS
 	playstatchangeanimation BS_TARGET, BIT_SPATK, STAT_CHANGE_NEGATIVE
 	setstatchanger STAT_SPATK, 1, TRUE
 	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_EffectPartingShotSwitch
 	printfromtable gStatDownStringIds
 	waitmessage B_WAIT_TIME_LONG
-BattleScript_EffectPartingShotSwitch:
+BattleScript_EffectPartingShotSwitch:  @ DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS
 	moveendall
 	goto BattleScript_MoveSwitch
 BattleScript_PartingShotEnd:
@@ -2279,7 +2279,7 @@ BattleScript_RototillerMoveTargetEnd:
 	moveendto MOVEEND_NEXT_TARGET
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_RototillerLoop
-	restoretarget
+	restoretarget  @ SCRIPT_BATTLER_RESTORE
 	end
 
 BattleScript_RototillerCantRaiseMultipleStats:
@@ -2427,14 +2427,14 @@ BattleScript_EffectHitEnemyHealAlly:
 	jumpiftargetally BattleScript_EffectHealPulse
 	goto BattleScript_EffectHit
 
-BattleScript_EffectDefog:
+BattleScript_EffectDefog:  @ TERRAIN_REMOVAL
 	setstatchanger STAT_EVASION, 1, TRUE
 	attackcanceler
 	jumpifsubstituteblocks BattleScript_DefogIfCanClearHazards
 	jumpifstat BS_TARGET, CMP_NOT_EQUAL, STAT_EVASION, MIN_STAT_STAGE, BattleScript_DefogWorks
-BattleScript_DefogIfCanClearHazards:
+BattleScript_DefogIfCanClearHazards:  @ TERRAIN_REMOVAL
 	trydefog FALSE, BattleScript_FailedFromAtkString
-BattleScript_DefogWorks:
+BattleScript_DefogWorks:  @ TERRAIN_REMOVAL
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
 	ppreduce
@@ -2444,20 +2444,20 @@ BattleScript_DefogWorks:
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_FELL_EMPTY, BattleScript_DefogTryHazardsWithAnim
 	pause B_WAIT_TIME_SHORT
 	goto BattleScript_DefogPrintString
-BattleScript_DefogDoAnim::
+BattleScript_DefogDoAnim::  @ TERRAIN_REMOVAL
 	attackanimation
 	waitanimation
 	setgraphicalstatchangevalues
 	playanimation BS_TARGET, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
-BattleScript_DefogPrintString::
+BattleScript_DefogPrintString::  @ TERRAIN_REMOVAL
 	printfromtable gStatDownStringIds
 	waitmessage B_WAIT_TIME_LONG
-BattleScript_DefogTryHazards::
+BattleScript_DefogTryHazards::  @ TERRAIN_REMOVAL
 	copybyte gEffectBattler, gBattlerAttacker
 	trydefog TRUE, NULL
 	copybyte gBattlerAttacker, gEffectBattler
 	goto BattleScript_MoveEnd
-BattleScript_DefogTryHazardsWithAnim:
+BattleScript_DefogTryHazardsWithAnim:  @ TERRAIN_REMOVAL
 	attackanimation
 	waitanimation
 	goto BattleScript_DefogTryHazards
@@ -3042,7 +3042,7 @@ BattleScript_EffectQuash:
 
 @ Kleen | This message runs after the turn order has been changed. The pending-action check
 @ in C keeps a foe that already acted from getting a second action.
-BattleScript_RoarOfTimeQuash::
+BattleScript_RoarOfTimeQuash::  @ ROAR_OF_TIME_ATTACK
 	printstring STRINGID_QUASHSUCCESS
 	waitmessage B_WAIT_TIME_LONG
 	return
@@ -3506,7 +3506,7 @@ BattleScript_EffectThroatChop:
 	setmoveeffect MOVE_EFFECT_THROAT_CHOP | MOVE_EFFECT_CERTAIN
 	goto BattleScript_EffectHit
 
-BattleScript_EffectHitEscape:
+BattleScript_EffectHitEscape:  @ PIVOT_FAINT_CHECK
 	call BattleScript_EffectHit_Ret
 	jumpifmovehadnoeffect BattleScript_MoveEnd
 	jumpifability BS_TARGET, ABILITY_GUARD_DOG, BattleScript_MoveEnd
@@ -3514,14 +3514,14 @@ BattleScript_EffectHitEscape:
 	tryfaintmon BS_TARGET
 	moveendto MOVEEND_ATTACKER_VISIBLE
 	moveendfrom MOVEEND_TARGET_VISIBLE
-	@ Life Orb or contact damage can KO the user during move-end. Let
+	@ Life Orb or contact damage can KO the user during move-end. Let  @ PIVOT_FAINT_CHECK
 	@ normal faint handling replace it instead of recalling a dead sprite.
-	jumpifhasnohp BS_ATTACKER, BattleScript_HitEscapeEnd
-	jumpifbattleend BattleScript_HitEscapeEnd
-	jumpifbyte CMP_NOT_EQUAL gBattleOutcome 0, BattleScript_HitEscapeEnd
+	jumpifhasnohp BS_ATTACKER, BattleScript_HitEscapeEnd  @ PIVOT_FAINT_CHECK
+	jumpifbattleend BattleScript_HitEscapeEnd  @ PIVOT_FAINT_CHECK
+	jumpifbyte CMP_NOT_EQUAL gBattleOutcome 0, BattleScript_HitEscapeEnd  @ PIVOT_FAINT_CHECK
 	jumpifemergencyexited BS_TARGET, BattleScript_HitEscapeEnd
 	goto BattleScript_MoveSwitch
-BattleScript_HitEscapeEnd:
+BattleScript_HitEscapeEnd:  @ PIVOT_FAINT_CHECK
 	end
 
 BattleScript_EffectPlaceholder:
@@ -3538,7 +3538,7 @@ BattleScript_EffectRound:
 
 @ Kleen | The power decision has already been made. Announce the all-heads result here so
 @ the message, animation and damage refer to the same roll.
-BattleScript_FickleBeamBoosted::
+BattleScript_FickleBeamBoosted::  @ FICKLE_BEAM_ROLL
     printstring STRINGID_FICKLEBEAMBOOSTED
     waitmessage B_WAIT_TIME_ABSOLUTE_SHORT
     return
@@ -4075,7 +4075,7 @@ BattleScript_MirrorArmorReflect::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp
 BattleScript_MirrorArmorReflectStatLoss:
-@ The reflected drop would hit the original attacker, not the Mirror Armor holder.
+@ The reflected drop would hit the original attacker, not the Mirror Armor holder.  @ HAZARD_OWNERSHIP
 	jumpifstatus2 BS_ATTACKER, STATUS2_SUBSTITUTE, BattleScript_MirrorArmorReflectEnd
 	statbuffchange MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_MIRROR_ARMOR | STAT_CHANGE_NOT_PROTECT_AFFECTED | STAT_CHANGE_ALLOW_PTR, BattleScript_MirrorArmorReflectEnd
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_DECREASE, BattleScript_MirrorArmorReflectAnim
@@ -4090,7 +4090,7 @@ BattleScript_MirrorArmorReflectEnd:
 	return
 
 BattleScript_MirrorArmorReflectWontFall:
-	swapattackerwithtarget   @ STRINGID_STATSWONTDECREASE uses target
+	swapattackerwithtarget   @ STRINGID_STATSWONTDECREASE uses target  @ HAZARD_OWNERSHIP SCRIPT_BATTLER_RESTORE
 	printfromtable gStatDownStringIds
 	waitmessage B_WAIT_TIME_LONG
 	swapattackerwithtarget
@@ -4101,9 +4101,9 @@ BattleScript_MirrorArmorReflectStickyWeb:
 	call BattleScript_AbilityPopUp
 	copybyte sSAVED_BATTLER, gBattlerAttacker
 	setattackertostickywebuser
-	jumpifbyteequal gBattlerAttacker, gBattlerTarget, BattleScript_MirrorArmorWebDone
+	jumpifbyteequal gBattlerAttacker, gBattlerTarget, BattleScript_MirrorArmorWebDone  @ HAZARD_OWNERSHIP
 	call BattleScript_MirrorArmorReflectStatLoss
-BattleScript_MirrorArmorWebDone:
+BattleScript_MirrorArmorWebDone:  @ HAZARD_OWNERSHIP
 	copybyte gBattlerAttacker, sSAVED_BATTLER
 	goto BattleScript_StickyWebOnSwitchInEnd
 
@@ -4725,7 +4725,7 @@ BattleScript_EffectAccuracyDownHit::
 	goto BattleScript_EffectHit
 
 BattleScript_PowerHerbActivation:
-	@ Charging already played a move animation. Let spread moves like Razor Wind
+	@ Charging already played a move animation. Let spread moves like Razor Wind  @ CHARGE_ANIMATION
 	@ play the strike once, before the next target reuses that animation.
 	setbyte sB_ANIM_TARGETS_HIT, 0
 	playanimation BS_ATTACKER, B_ANIM_HELD_ITEM_EFFECT
@@ -5323,7 +5323,7 @@ BattleScript_EffectPerishSong::
 	waitanimation
 	printstring STRINGID_FAINTINTHREE
 	waitmessage B_WAIT_TIME_LONG
-	savetarget
+	savetarget  @ SCRIPT_BATTLER_RESTORE
 	setbyte gBattlerTarget, 0
 BattleScript_PerishSongLoop::
 	jumpifabsent BS_TARGET, BattleScript_PerishSongLoopIncrement
@@ -6332,7 +6332,7 @@ BattleScript_EffectRecycle::
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_MoveEnd
 
-BattleScript_EffectBrickBreak::
+BattleScript_EffectBrickBreak::  @ SCREEN_REDUCTION
 	attackcanceler
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
@@ -6496,7 +6496,7 @@ BattleScript_EffectTeeterDance::
 	attackcanceler
 	attackstring
 	ppreduce
-	savetarget
+	savetarget  @ SCRIPT_BATTLER_RESTORE
 	setbyte gBattlerTarget, 0
 BattleScript_TeeterDanceLoop::
 	jumpifabsent BS_TARGET, BattleScript_TeeterDanceLoopIncrement
@@ -6519,7 +6519,7 @@ BattleScript_TeeterDanceDoMoveEndIncrement::
 BattleScript_TeeterDanceLoopIncrement::
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_TeeterDanceLoop
-	restoretarget
+	restoretarget  @ SCRIPT_BATTLER_RESTORE
 	end
 
 BattleScript_TeeterDanceOwnTempoPrevents::
@@ -7279,14 +7279,14 @@ BattleScript_WonderRoomEnds::
 BattleScript_MagicRoomEnds::
 	printstring STRINGID_MAGICROOMENDS
 	waitmessage B_WAIT_TIME_LONG
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS
 	end2
 
 BattleScript_TerrainEnds_Ret::
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
 	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS TERRAIN_REMOVAL
 	return
 
 BattleScript_TerrainEnds::
@@ -7605,7 +7605,7 @@ BattleScript_StickyWebOnSwitchInPrintStatMsg:
 	printfromtable gStatDownStringIds
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_StickyWebOnSwitchInEnd:
-	setbyte sSTICKY_WEB_STAT_DROP, 0
+	setbyte sSTICKY_WEB_STAT_DROP, 0  @ HAZARD_OWNERSHIP
 	restoretarget
 	return
 
@@ -7703,11 +7703,11 @@ BattleScript_SeedSowerActivates::
 	call BattleScript_ActivateTerrainEffects
 	return
 
-@ The holder is the defender. Its own drops must not trigger Defiant or
+@ The holder is the defender. Its own drops must not trigger Defiant or  @ DROP_REACTIONS
 @ Mirror Armor, and the original attacker must survive all five changes.
 .macro angershellstat stat:req, lower:req, next:req
 	setstatchanger \stat, 1, \lower
-	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, \next
+	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, \next  @ STAT_STAGE_RULES
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_INCREASE, \next
 	setgraphicalstatchangevalues
 	playanimation BS_TARGET, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
@@ -7722,7 +7722,7 @@ BattleScript_SeedSowerActivates::
 BattleScript_AngerShellActivates::
 	call BattleScript_AbilityPopUp
 	setbyte sSTAT_ANIM_PLAYED, FALSE
-	angershellstat STAT_DEF, TRUE, BattleScript_AngerShellTrySpDef
+	angershellstat STAT_DEF, TRUE, BattleScript_AngerShellTrySpDef  @ SCRIPT_BATTLER_RESTORE
 BattleScript_AngerShellTrySpDef:
 	angershellstat STAT_SPDEF, TRUE, BattleScript_AngerShellTryAttack
 BattleScript_AngerShellTryAttack:
@@ -7746,12 +7746,12 @@ BattleScript_WindPowerActivates_Ret:
 BattleScript_ToxicDebrisActivates::
 	call BattleScript_AbilityPopUp
 	pause B_WAIT_TIME_SHORT
-	copybyte gBattlerTarget, gEffectBattler
+	copybyte gBattlerTarget, gEffectBattler  @ HAZARD_OWNERSHIP
 	settoxicspikes BattleScript_ToxicDebrisRet
 	printstring STRINGID_POISONSPIKESSCATTERED
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_ToxicDebrisRet:
-	copybyte gBattlerTarget, gBattlerAbility
+	copybyte gBattlerTarget, gBattlerAbility  @ HAZARD_OWNERSHIP TRIGGERED_ABILITY_NAME
 	return
 
 BattleScript_EarthEaterActivates::
@@ -7847,27 +7847,27 @@ BattleScript_SteelsurgeFree::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_SpikesDefog::
+BattleScript_SpikesDefog::  @ TERRAIN_REMOVAL
 	printstring STRINGID_SPIKESDISAPPEAREDFROMTEAM
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_ToxicSpikesDefog::
+BattleScript_ToxicSpikesDefog::  @ TERRAIN_REMOVAL
 	printstring STRINGID_TOXICSPIKESDISAPPEAREDFROMTEAM
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_StickyWebDefog::
+BattleScript_StickyWebDefog::  @ TERRAIN_REMOVAL
 	printstring STRINGID_STICKYWEBDISAPPEAREDFROMTEAM
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_StealthRockDefog::
+BattleScript_StealthRockDefog::  @ TERRAIN_REMOVAL
 	printstring STRINGID_STEALTHROCKDISAPPEAREDFROMTEAM
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_SteelsurgeDefog::
+BattleScript_SteelsurgeDefog::  @ TERRAIN_REMOVAL
 	printstring STRINGID_SHARPSTEELDISAPPEAREDFROMTEAM
 	waitmessage B_WAIT_TIME_LONG
 	return
@@ -8429,7 +8429,7 @@ BattleScript_CottonDownActivates::
 	swapattackerwithtarget
 	setbyte gBattlerTarget, 0
 BattleScript_CottonDownLoop:
-	jumpifabsent BS_TARGET, BattleScript_CottonDownLoopIncrement
+	jumpifabsent BS_TARGET, BattleScript_CottonDownLoopIncrement  @ SCRIPT_BATTLER_RESTORE
 	jumpifhasnohp BS_TARGET, BattleScript_CottonDownLoopIncrement
 	setstatchanger STAT_SPEED, 1, TRUE
 	jumpifbyteequal gBattlerTarget, gBattlerAttacker, BattleScript_CottonDownLoopIncrement
@@ -8446,7 +8446,7 @@ BattleScript_CottonDownLoopIncrement:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_CottonDownLoop
 BattleScript_CottonDownReturn:
-	copybyte gBattlerTarget, sSAVED_BATTLER
+	copybyte gBattlerTarget, sSAVED_BATTLER  @ SCRIPT_BATTLER_RESTORE
 	swapattackerwithtarget
 	return
 
@@ -8751,7 +8751,7 @@ BattleScript_YawnEnd:
 BattleScript_EmbargoEndTurn::
 	printstring STRINGID_EMBARGOENDS
 	waitmessage B_WAIT_TIME_LONG
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF BATTLE_ITEM_CHECKS PARADOX_BOOSTS
 	end2
 
 BattleScript_TelekinesisEndTurn::
@@ -8872,7 +8872,7 @@ BattleScript_BothDefenderStats::
 	@ Fixed reaction order for both slot assignments. Each popup names the
 	@ effect being applied, even when it came from the active innate.
 	call BattleScript_AbilityRaisesDefenderStat
-	sethword gLastUsedAbility, ABILITY_COMPETITIVE
+	sethword gLastUsedAbility, ABILITY_COMPETITIVE  @ DROP_REACTIONS TRIGGERED_ABILITY_NAME
 	setstatchanger STAT_SPATK, 2, FALSE
 	@ Fall through. Reuse this return frame for the second effect.
 BattleScript_AbilityRaisesDefenderStat::
@@ -9007,7 +9007,7 @@ BattleScript_CheekPouchActivates::
 
 BattleScript_PickupActivates::
 	waitstate
-	call BattleScript_AbilityPopUp
+	call BattleScript_AbilityPopUp  @ TRIGGERED_ABILITY_NAME
 	printstring STRINGID_XFOUNDONEY
 	waitmessage B_WAIT_TIME_LONG
 	end3
@@ -9080,7 +9080,7 @@ BattleScript_ActivateWeatherAbilities_Increment:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_ActivateWeatherAbilities_Loop
 	restoretarget
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS
 	return
 
 BattleScript_TryAdrenalineOrb:
@@ -9127,7 +9127,7 @@ BattleScript_IntimidateLoopIncrement:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_IntimidateLoop
 BattleScript_IntimidateEnd:
-	callnative BS_TryWhiteHerbs
+	callnative BS_TryWhiteHerbs  @ WHITE_HERB_TIMING
 	copybyte sBATTLER, gBattlerAttacker
 	destroyabilitypopup
 	copybyte gBattlerTarget, sSAVED_BATTLER
@@ -9240,13 +9240,13 @@ BattleScript_DeltaStreamActivates::
 	printstring STRINGID_MYSTERIOUSAIRCURRENT
 	waitstate
 	playanimation BS_ATTACKER, B_ANIM_STRONG_WINDS
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS
 	end3
 
-BattleScript_BoosterEnergyActivates::
+BattleScript_BoosterEnergyActivates::  @ BOOSTER_HANDOFF
 	playanimation BS_SCRIPTING, B_ANIM_HELD_ITEM_EFFECT
 	waitanimation
-	call BattleScript_AbilityPopUp
+	call BattleScript_AbilityPopUp  @ TRIGGERED_ABILITY_NAME
 	printstring STRINGID_BOOSTERENERGYACTIVATED
 	waitmessage B_WAIT_TIME_MED
 	printstring STRINGID_STATWASHEIGHTENED
@@ -9351,7 +9351,7 @@ BattleScript_ActivateTerrainEffects_Increment:
 	addbyte gBattlerTarget, 0x1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_ActivateTerrainSeed
 	restoretarget
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS TERRAIN_REMOVAL
 	return
 
 BattleScript_ElectricSurgeActivates::
@@ -9391,7 +9391,7 @@ BattleScript_PsychicSurgeActivates::
 	end3
 
 BattleScript_BadDreamsActivates::
-	savetarget
+	savetarget  @ SCRIPT_BATTLER_RESTORE
 	setbyte gBattlerTarget, 0
 BattleScript_BadDreamsLoop:
 	jumpifabsent BS_TARGET, BattleScript_BadDreamsIncrement
@@ -9418,7 +9418,7 @@ BattleScript_BadDreamsIncrement:
 	destroyabilitypopup
 	pause 15
 BattleScript_BadDreamsEnd:
-	restoretarget
+	restoretarget  @ SCRIPT_BATTLER_RESTORE
 	end3
 BattleScript_BadDreams_ShowPopUp:
 	copybyte gBattlerAbility, gBattlerAttacker
@@ -9734,7 +9734,7 @@ BattleScript_ScriptingAbilityStatRaise::
 BattleScript_WeakArmorActivates::
 	call BattleScript_AbilityPopUp
 	setstatchanger STAT_DEF, 1, TRUE
-	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, BattleScript_WeakArmorActivatesSpeed
+	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, BattleScript_WeakArmorActivatesSpeed  @ DROP_REACTIONS STAT_STAGE_RULES
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_DECREASE, BattleScript_WeakArmorDefAnim
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_FELL_EMPTY, BattleScript_WeakArmorActivatesSpeed
 	pause B_WAIT_TIME_SHORTEST
@@ -9753,7 +9753,7 @@ BattleScript_WeakArmorActivatesSpeed:
 .else
 	setstatchanger STAT_SPEED, 1, FALSE
 .endif
-	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, BattleScript_WeakArmorActivatesEnd
+	statbuffchange STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_OWN_TRAIT, BattleScript_WeakArmorActivatesEnd  @ DROP_REACTIONS STAT_STAGE_RULES
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_INCREASE, BattleScript_WeakArmorSpeedAnim
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_ROSE_EMPTY, BattleScript_WeakArmorActivatesEnd
 	pause B_WAIT_TIME_SHORTEST
@@ -9915,12 +9915,12 @@ BattleScript_CuteCharmActivates::
 	call BattleScript_TryDestinyKnotTarget
 	return
 
-BattleScript_GooeyActivates::
+BattleScript_GooeyActivates::  @ GOOEY_TARGET_RESTORE SCRIPT_BATTLER_RESTORE
 	waitstate
 	call BattleScript_AbilityPopUp
-	swapattackerwithtarget  @ for defiant, mirror armor
-	seteffectsecondary
-	swapattackerwithtarget @ kleen: restore the target/attacker, for knock off and I imagine others 
+	swapattackerwithtarget  @ for defiant, mirror armor  @ GOOEY_TARGET_RESTORE SCRIPT_BATTLER_RESTORE
+	seteffectsecondary  @ GOOEY_TARGET_RESTORE SCRIPT_BATTLER_RESTORE
+	swapattackerwithtarget @ kleen: restore the target/attacker, for knock off and I imagine others   @ GOOEY_TARGET_RESTORE SCRIPT_BATTLER_RESTORE
 	return
 
 BattleScript_AbilityStatusEffect::
@@ -10585,7 +10585,7 @@ BattleScript_ActivateTeraformZero_RemoveTerrain:
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_ActivateTeraformZero_End:
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS
 	end3
 
 BattleScript_QuickClawActivation::
@@ -10777,7 +10777,7 @@ BattleScript_EffectHitSetRemoveTerrain:
 	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS TERRAIN_REMOVAL
 BattleScript_TryFaint:
 	tryfaintmon BS_TARGET
 	goto BattleScript_MoveEnd
@@ -10804,7 +10804,7 @@ BattleScript_RemoveTerrain_Cont:
 	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS TERRAIN_REMOVAL
 	tryfaintmon BS_TARGET
 	goto BattleScript_MoveEnd
 
@@ -10845,7 +10845,7 @@ BattleScript_RedCardActivates::
 	forcerandomswitch BattleScript_RedCardEnd
 	@ changes the current battle script. the rest happens in BattleScript_RoarSuccessSwitch_Ret, if switch is successful
 BattleScript_RedCardEnd:
-	swapattackerwithtarget
+	swapattackerwithtarget  @ SCRIPT_BATTLER_RESTORE
 	restoretarget
 	setbyte sSWITCH_CASE, B_SWITCH_NORMAL
 	return
@@ -10858,7 +10858,7 @@ BattleScript_RedCardSuctionCups:
 	printstring STRINGID_PKMNANCHORSITSELFWITH
 	waitmessage B_WAIT_TIME_LONG
 	removeitem BS_SCRIPTING
-	goto BattleScript_RedCardEnd
+	goto BattleScript_RedCardEnd  @ SCRIPT_BATTLER_RESTORE
 BattleScript_RedCardDynamaxed:
 	printstring STRINGID_MOVEBLOCKEDBYDYNAMAX
 	waitmessage B_WAIT_TIME_LONG
@@ -10973,7 +10973,7 @@ BattleScript_NeutralizingGasExitsLoop:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_NeutralizingGasExitsLoop
 	restoretarget
-	callnative BS_UpdateParadoxBoosts
+	callnative BS_UpdateParadoxBoosts  @ BOOSTER_HANDOFF PARADOX_BOOSTS
 	return
 
 BattleScript_MagicianActivates::
@@ -11000,11 +11000,11 @@ BattleScript_TargetAbilityStatRaiseRet_End:
 	return
 
 @@@ MAX MOVES @@@
-BattleScript_EffectMaxMove::
+BattleScript_EffectMaxMove::  @ MAX_MOVE_ABSORPTION POWERED_MOVE_RULES
 	attackcanceler
 	@ Max Moves already have zero accuracy (always hit). Use the normal
 	@ path so Flash Fire, Water Absorb and other immunities still run.
-	accuracycheck BattleScript_ButItFailed, ACC_CURR_MOVE
+	accuracycheck BattleScript_ButItFailed, ACC_CURR_MOVE  @ MAX_MOVE_ABSORPTION POWERED_MOVE_RULES
 	attackstring
 	ppreduce
 	critcalc

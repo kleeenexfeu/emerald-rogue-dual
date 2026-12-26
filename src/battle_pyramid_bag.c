@@ -600,7 +600,7 @@ static bool8 LoadPyramidBagGfx(void)
 static void SetBagItemsListTemplate(void)
 {
     u16 i;
-    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < gPyramidBagMenu->listMenuCount - 1; i++)
     {
@@ -642,7 +642,7 @@ static void BagCursorMoved(s32 itemIndex, bool8 onInit, struct ListMenu *list)
     {
         FreeItemIconSpriteByAltId(gPyramidBagMenu->isAltIcon ^ 1);
         if (itemIndex != LIST_CANCEL)
-            ShowItemIcon(gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode][itemIndex], gPyramidBagMenu->isAltIcon);
+            ShowItemIcon(gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode][itemIndex], gPyramidBagMenu->isAltIcon);  /* FOUR_SAVE_BLOCKS */
         else
             ShowItemIcon(ITEM_LIST_END, gPyramidBagMenu->isAltIcon); // Show exit arrow if on Cancel
         gPyramidBagMenu->isAltIcon ^= 1;
@@ -667,7 +667,7 @@ static void PrintItemQuantity(u8 windowId, u32 itemIndex, u8 y)
     }
 
     ConvertIntToDecimalStringN(gStringVar1,
-                               gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode][itemIndex],
+                               gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode][itemIndex],  /* FOUR_SAVE_BLOCKS */
                                STR_CONV_MODE_RIGHT_ALIGN,
                                2);
     StringExpandPlaceholders(gStringVar4, gText_xVar1);
@@ -725,7 +725,7 @@ static void CreatePyramidBagInputTask(void)
 static void SwapItems(u8 id1, u8 id2)
 {
     u16 temp;
-    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];  /* FOUR_SAVE_BLOCKS */
     u8 *quantities = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode];
 
     SWAP(itemIds[id1], itemIds[id2], temp);
@@ -768,7 +768,7 @@ static void MovePyramidBagItemSlotInList(u8 from, u8 to)
 static void CompactItems(void)
 {
     u8 i, j;
-    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];  /* FOUR_SAVE_BLOCKS */
     u8 *quantities = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode];
 
     for (i = 0; i < PYRAMID_BAG_ITEMS_COUNT; i++)
@@ -792,7 +792,7 @@ static void CompactItems(void)
 void UpdatePyramidBagList(void)
 {
     u16 i;
-    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];
+    u16 *itemIds = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode];  /* FOUR_SAVE_BLOCKS */
 
     CompactItems();
     gPyramidBagMenu->listMenuCount = 0;
@@ -914,7 +914,7 @@ static void Task_HandlePyramidBagInput(u8 taskId)
             break;
         default:
             PlaySE(SE_SELECT);
-            gSpecialVar_ItemId = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode][listId];
+            gSpecialVar_ItemId = gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode][listId];  /* FOUR_SAVE_BLOCKS */
             tListPos = listId;
             tQuantity = gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode][listId];
             if (gPyramidBagMenuState.location == PYRAMIDBAG_LOC_PARTY)
@@ -1312,7 +1312,7 @@ static void Task_BeginItemSwap(u8 taskId)
     tListPos = gPyramidBagMenuState.scrollPosition + gPyramidBagMenuState.cursorPosition;
     gPyramidBagMenu->toSwapPos = tListPos;
     ListMenuSetUnkIndicatorsStructField(tListTaskId, 0x10, 1);
-    CopyItemName(gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode][tListPos], gStringVar1);
+    CopyItemName(gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode][tListPos], gStringVar1);  /* FOUR_SAVE_BLOCKS */
     StringExpandPlaceholders(gStringVar4, gText_MoveVar1Where);
     FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
     PyramidBagPrint(WIN_INFO, gStringVar4, 3, 0, 0, 1, 0, COLORID_DARK_GRAY);
@@ -1407,11 +1407,11 @@ void TryStoreHeldItemsInPyramidBag(void)
     u8 *newQuantities = Alloc(PYRAMID_BAG_ITEMS_COUNT * sizeof(*newQuantities));
     u16 heldItem;
 
-    memcpy(newItems, gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode], PYRAMID_BAG_ITEMS_COUNT * sizeof(*newItems));
+    memcpy(newItems, gSaveBlockPlayerPtr->frontier.pyramidBag.itemId[gSaveBlockPlayerPtr->frontier.lvlMode], PYRAMID_BAG_ITEMS_COUNT * sizeof(*newItems));  /* FOUR_SAVE_BLOCKS */
     memcpy(newQuantities, gSaveBlockPlayerPtr->frontier.pyramidBag.quantity[gSaveBlockPlayerPtr->frontier.lvlMode], PYRAMID_BAG_ITEMS_COUNT * sizeof(*newQuantities));
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
-        heldItem = GetMonData(&party[i], MON_DATA_HELD_ITEM, NULL);
+        heldItem = GetMonData(&party[i], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
         if (heldItem != ITEM_NONE && !AddBagItem(heldItem, 1))
         {
             // Cant store party held items in pyramid bag because bag is full
@@ -1538,7 +1538,7 @@ static void LoadPyramidBagPalette(void)
     u16 *palPtr = Alloc(2 * PLTT_SIZE_4BPP);
 
     LZDecompressWram(gBattlePyramidBag_Pal, palPtr);
-    spritePalette.data = palPtr + PLTT_ID(gSaveBlockPlayerPtr->frontier.lvlMode);
+    spritePalette.data = palPtr + PLTT_ID(gSaveBlockPlayerPtr->frontier.lvlMode);  /* FOUR_SAVE_BLOCKS */
     spritePalette.tag = TAG_PYRAMID_BAG;
     LoadSpritePalette(&spritePalette);
     Free(palPtr);

@@ -16,7 +16,7 @@
 
 #include "rogue_controller.h"
 
-EWRAM_DATA static u8 sCurrentAbnormalWeather = 0;
+EWRAM_DATA static u8 sCurrentAbnormalWeather = 0;  /* RAIN_SPRITE_LIMITS */
 EWRAM_DATA static u16 sUnusedWeatherRelated = 0;
 
 const u16 gCloudsWeatherPalette[] = INCBIN_U16("graphics/weather/cloud.gbapal");
@@ -665,7 +665,7 @@ static void InitRainSpriteMovement(struct Sprite *sprite, u16 val)
 
 static void LoadRainSpriteSheet(void)
 {
-    // Rain, thunderstorms and downpours retain the same drops between
+    // Rain, thunderstorms and downpours retain the same drops between  [RAIN_SPRITE_LIMITS]
     // transitions. Loading their shared sheet again leaks 48 OBJ tiles.
     if (GetSpriteTileStartByTag(GFXTAG_RAIN) == TAG_NONE)
         LoadSpriteSheet(&sRainSpriteSheet);
@@ -676,7 +676,7 @@ static bool8 CreateRainSprite(void)
     u8 spriteIndex;
     u8 spriteId;
 
-    // A missing sheet would otherwise give the sprite tile number 0xFFFF.
+    // A missing sheet would otherwise give the sprite tile number 0xFFFF.  [RAIN_SPRITE_LIMITS]
     if (gWeatherPtr->rainSpriteCount == MAX_RAIN_SPRITES
         || GetSpriteTileStartByTag(GFXTAG_RAIN) == TAG_NONE)
         return FALSE;
@@ -696,7 +696,7 @@ static bool8 CreateRainSprite(void)
         InitRainSpriteMovement(&gSprites[spriteId], spriteIndex * 9);
         gSprites[spriteId].invisible = TRUE;
         gWeatherPtr->sprites.s1.rainSprites[spriteIndex] = &gSprites[spriteId];
-        ++gWeatherPtr->rainSpriteCount;
+        ++gWeatherPtr->rainSpriteCount;  /* RAIN_SPRITE_LIMITS */
     }
 
     // Only the contiguous prefix of allocated sprites may be animated.
@@ -723,7 +723,7 @@ static bool8 CreateRainSprite(void)
 
 static bool8 UpdateVisibleRainSprites(void)
 {
-    u8 target = min(gWeatherPtr->targetRainSpriteCount, gWeatherPtr->rainSpriteCount);
+    u8 target = min(gWeatherPtr->targetRainSpriteCount, gWeatherPtr->rainSpriteCount);  /* RAIN_SPRITE_LIMITS */
     if (gWeatherPtr->curRainSpriteIndex == target)
         return FALSE;
 
@@ -2808,7 +2808,7 @@ static void UpdateRainCounter(u8, u8);
 
 void SetSavedWeather(u32 weather)
 {
-    u8 oldWeather = gSaveBlockWorldPtr->weather;
+    u8 oldWeather = gSaveBlockWorldPtr->weather;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockWorldPtr->weather = TranslateWeatherNum(weather);
     UpdateRainCounter(gSaveBlockWorldPtr->weather, oldWeather);
 }
@@ -2913,7 +2913,7 @@ static u8 TranslateWeatherNum(u8 weather)
     case WEATHER_UNDERWATER_BUBBLES: return WEATHER_UNDERWATER_BUBBLES;
     case WEATHER_ABNORMAL:           return WEATHER_ABNORMAL;
     case WEATHER_LEAVES:             return WEATHER_LEAVES;
-    case WEATHER_ROUTE119_CYCLE:     return sWeatherCycleRoute119[gSaveBlockWorldPtr->weatherCycleStage];
+    case WEATHER_ROUTE119_CYCLE:     return sWeatherCycleRoute119[gSaveBlockWorldPtr->weatherCycleStage];  /* FOUR_SAVE_BLOCKS */
     case WEATHER_ROUTE123_CYCLE:     return sWeatherCycleRoute123[gSaveBlockWorldPtr->weatherCycleStage];
     default:                         return WEATHER_NONE;
     }

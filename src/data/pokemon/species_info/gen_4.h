@@ -38,7 +38,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 20,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleTurtwigFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleTurtwigBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -91,7 +91,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 9,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleGrotleFront, IDLE_BACK_AND_FORTH(8) },
             .back = { .sheet = sIdleGrotleBack, IDLE_BACK_AND_FORTH(9) },
         )
@@ -195,7 +195,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 15,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleChimcharFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleChimcharBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -249,7 +249,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 9,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleMonfernoFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleMonfernoBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -356,7 +356,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 17,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdlePiplupFront, IDLE_BACK_AND_FORTH(10) },
             .back = { .sheet = sIdlePiplupBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -412,7 +412,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 10,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdlePrinplupFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdlePrinplupBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -517,7 +517,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleStarlyFront, IDLE_BACK_AND_FORTH(9) },
             .back = { .sheet = sIdleStarlyBack, IDLE_BACK_AND_FORTH(9) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleStarlyFrontFemale, IDLE_FORWARD_LOOP(12)),
@@ -573,7 +573,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleStaraviaFront, IDLE_FORWARD_LOOP(14) },
             .back = { .sheet = sIdleStaraviaBack, IDLE_FORWARD_LOOP(15) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleStaraviaFrontFemale, IDLE_FORWARD_LOOP(14)),
@@ -629,7 +629,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleStaraptorFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleStaraptorBack, IDLE_BACK_AND_FORTH(7) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleStaraptorFrontFemale, IDLE_BACK_AND_FORTH(11)),
@@ -646,7 +646,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         ICON(Staraptor, 0),
         .footprint = gMonFootprint_Staraptor,
         LEARNSETS(Staraptor),
-        .formSpeciesIdTable = sStaraptorFormSpeciesIdTable,
+        .formSpeciesIdTable = sStaraptorFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sStaraptorFormChangeTable,
     },
 #endif //P_FAMILY_STARLY
@@ -686,7 +686,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 16,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBidoofFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleBidoofBack, IDLE_FORWARD_LOOP(15) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleBidoofFrontFemale, IDLE_BACK_AND_FORTH(11)),
@@ -742,7 +742,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 8,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .back = { .sheet = sIdleBibarelBack, IDLE_BACK_AND_FORTH(11) },
         )
         FRONT_PIC(Bibarel, 56, 48),
@@ -796,7 +796,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 17,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleKricketotFront, IDLE_FORWARD_LOOP(14) },
             .back = { .sheet = sIdleKricketotBack, IDLE_BACK_AND_FORTH(7) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleKricketotFrontFemale, IDLE_FORWARD_LOOP(14)),
@@ -853,7 +853,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 8,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleKricketuneFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleKricketuneBack, IDLE_BACK_AND_FORTH(11) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleKricketuneFrontFemale, IDLE_BACK_AND_FORTH(11)),
@@ -910,7 +910,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 17,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleShinxFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleShinxBack, IDLE_BACK_AND_FORTH(11) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleShinxFrontFemale, IDLE_BACK_AND_FORTH(7)),
@@ -966,7 +966,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 10,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleLuxioFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleLuxioBack, IDLE_BACK_AND_FORTH(7) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleLuxioFrontFemale, IDLE_BACK_AND_FORTH(7)),
@@ -1073,7 +1073,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 10,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleCranidosFront, IDLE_BACK_AND_FORTH(10) },
             .back = { .sheet = sIdleCranidosBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1174,7 +1174,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 16,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleShieldonFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleShieldonBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1286,7 +1286,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "will immediately repair it with whatever is\n"
             "near at hand. The Pokémon within the cloak\n"
             "is scrawny and vulnerable to the cold."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBurmyPlantCloakFront, IDLE_BACK_AND_FORTH(8) },
             .back = { .sheet = sIdleBurmyPlantCloakBack, IDLE_BACK_AND_FORTH(8) },
         )
@@ -1309,7 +1309,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "and silk it spits out. This earthen cloak\n"
             "is ruined by wind and rain, so the Pokémon\n"
             "hides away in caves and other such places."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBurmySandyCloakFront, IDLE_BACK_AND_FORTH(8) },
             .back = { .sheet = sIdleBurmySandyCloakBack, IDLE_BACK_AND_FORTH(8) },
         )
@@ -1332,7 +1332,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "materials, Burmy will create its cloak\n"
             "using dust and refuse. The cloak seems to\n"
             "be more comfortable than one would think."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBurmyTrashCloakFront, IDLE_BACK_AND_FORTH(8) },
             .back = { .sheet = sIdleBurmyTrashCloakBack, IDLE_BACK_AND_FORTH(8) },
         )
@@ -1390,7 +1390,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "on where Burmy evolved. The materials\n"
             "on hand become a part of its body.\n"
             "The cloak is never shed."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleWormadamPlantCloakFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleWormadamPlantCloakBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1420,7 +1420,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "no problem repelling a Starly's pecking.\n"
             "It is said that a Wormadam that evolves\n"
             "on a cold day will have a thicker cloak."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleWormadamSandyCloakFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleWormadamSandyCloakBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1451,7 +1451,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "the scenery enough to be inconspicuous.\n"
             "This seems to be the perfect way for it to\n"
             "evade the detection of predators."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleWormadamTrashCloakFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleWormadamTrashCloakBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1551,8 +1551,8 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
-            .front = { .sheet = sIdleCombeeFront, IDLE_BACK_AND_FORTH(3), .path = IDLE_U_SHAPE },
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = { .sheet = sIdleCombeeFront, IDLE_BACK_AND_FORTH(3), .path = IDLE_U_SHAPE },  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
             .back = { .sheet = sIdleCombeeBack, IDLE_BACK_AND_FORTH(3), .path = IDLE_U_SHAPE },
             .followShadow = TRUE,
         )
@@ -1608,7 +1608,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleVespiquenFront, IDLE_FORWARD_LOOP(8) },
             .back = { .sheet = sIdleVespiquenBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1662,7 +1662,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 16,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdlePachirisuFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdlePachirisuBack, IDLE_BACK_AND_FORTH(11) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdlePachirisuFrontFemale, IDLE_BACK_AND_FORTH(11)),
@@ -1717,7 +1717,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBuizelFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleBuizelBack, IDLE_BACK_AND_FORTH(11) },
             .backFemale = IDLE_VARIANT(.sheet = sIdleBuizelBackFemale, IDLE_BACK_AND_FORTH(11)),
@@ -1822,7 +1822,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleCherubiFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleCherubiBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -1882,7 +1882,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "quiver. A rich array of Pokémon can be\n"
             "found gathered around it, drawn by the\n"
             "scent exuded from Cherrim's folded petals."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleCherrimOvercastFront, IDLE_BACK_AND_FORTH(10) },
             .back = { .sheet = sIdleCherrimOvercastBack, IDLE_BACK_AND_FORTH(10) },
         )
@@ -1906,7 +1906,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "Its faint scent entices bug Pokémon to it.\n"
             "It immediately closes its petals and\n"
             "becomes immobile once the sun hides."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleCherrimSunshineFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleCherrimSunshineBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -1966,7 +1966,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "While harmless, the fluid is awfully sticky.\n"
             "Apparently, there are more West Sea\n"
             "Shellos now than there were in the past."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleShellosWestSeaFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleShellosWestSeaBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -1988,7 +1988,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "of time on land until their skin dries out.\n"
             "One theory suggests that living in cold\n"
             "seas causes Shellos to take on this form."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleShellosEastSeaFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleShellosEastSeaBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -2044,7 +2044,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "eat sand for nourishment. Should one\n"
             "Gastrodon encounter another of a\n"
             "different color, a fierce battle will ensue."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleGastrodonWestSeaFront, IDLE_BACK_AND_FORTH(10) },
             .back = { .sheet = sIdleGastrodonWestSeaBack, IDLE_BACK_AND_FORTH(10) },
         )
@@ -2065,7 +2065,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "They normally live in rocky seashores, but\n"
             "when cloudy or rainy, they can sometimes\n"
             "be found on mountains, far from the sea."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleGastrodonEastSeaFront, IDLE_FORWARD_LOOP(15) },
             .back = { .sheet = sIdleGastrodonEastSeaBack, IDLE_FORWARD_LOOP(15) },
         )
@@ -2113,8 +2113,8 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
-            .front = { .sheet = sIdleDrifloonFront, IDLE_FORWARD_LOOP(12), .path = IDLE_FIGURE_EIGHT },
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = { .sheet = sIdleDrifloonFront, IDLE_FORWARD_LOOP(12), .path = IDLE_FIGURE_EIGHT },  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
             .back = { .sheet = sIdleDrifloonBack, IDLE_FORWARD_LOOP(12), .path = IDLE_FIGURE_EIGHT },
         )
         FRONT_PIC(Drifloon, 32, 64),
@@ -2166,7 +2166,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleDrifblimFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleDrifblimBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -2220,7 +2220,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 16,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBunearyFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleBunearyBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -2279,7 +2279,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleLopunnyFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleLopunnyBack, IDLE_BACK_AND_FORTH(8) },
         )
@@ -2368,7 +2368,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleGlameowFront, IDLE_BACK_AND_FORTH(9) },
             .back = { .sheet = sIdleGlameowBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -2420,7 +2420,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 7,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdlePuruglyFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdlePuruglyBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -2473,7 +2473,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 17,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleStunkyFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleStunkyBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -2575,7 +2575,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleBronzorFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleBronzorBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -2630,8 +2630,8 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 3,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
-            .front = { .playback = IDLE_COORDINATES_ONLY, .path = IDLE_U_SHAPE },
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = { .playback = IDLE_COORDINATES_ONLY, .path = IDLE_U_SHAPE },  /* IDLE_MOTION_PATHS */
             .back = { .playback = IDLE_COORDINATES_ONLY, .path = IDLE_U_SHAPE },
             .followShadow = TRUE,
         )
@@ -2686,7 +2686,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 15,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleChatotFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleChatotBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -2740,7 +2740,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 7,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleSpiritombFront, IDLE_FORWARD_LOOP(9) },
             .back = { .sheet = sIdleSpiritombBack, IDLE_FORWARD_LOOP(9) },
         )
@@ -2793,7 +2793,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleGibleFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleGibleBack, IDLE_FORWARD_LOOP(15) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleGibleFrontFemale, IDLE_BACK_AND_FORTH(11)),
@@ -2985,7 +2985,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleRioluFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleRioluBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -3045,7 +3045,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleLucarioFront, IDLE_FORWARD_LOOP(14) },
         )
         FRONT_PIC(Lucario, 48, 64),
@@ -3132,7 +3132,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 11,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleHippopotasFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleHippopotasBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -3242,7 +3242,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 257,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleSkorupiFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleSkorupiBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -3345,7 +3345,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleCroagunkFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleCroagunkBack, IDLE_BACK_AND_FORTH(10) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleCroagunkFrontFemale, IDLE_BACK_AND_FORTH(7)),
@@ -3402,7 +3402,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 3,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleToxicroakFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleToxicroakBack, IDLE_BACK_AND_FORTH(7) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleToxicroakFrontFemale, IDLE_BACK_AND_FORTH(7)),
@@ -3509,7 +3509,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleFinneonFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleFinneonBack, IDLE_BACK_AND_FORTH(7) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleFinneonFrontFemale, IDLE_BACK_AND_FORTH(11)),
@@ -3565,7 +3565,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleLumineonFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleLumineonBack, IDLE_BACK_AND_FORTH(7) },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleLumineonFrontFemale, IDLE_BACK_AND_FORTH(7)),
@@ -3775,7 +3775,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "to surprise others. One boy's invention led\n"
             "to the development of many machines that\n"
             "can use of Rotom's unique capabilities."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleRotomFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleRotomBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -3810,7 +3810,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "working properly, then the Rotom inhabiting\n"
             "it will become lethargic. It will gleefully\n"
             "burn your favorite outfit in mischief."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleRotomHeatFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleRotomHeatBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -3904,7 +3904,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
             "the development of the Rotom Dex. It will\n"
             "mow down grass and flowers, then swagger\n"
             "around with pride at its accomplishments."),
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .back = { .sheet = sIdleRotomMowBack, IDLE_BACK_AND_FORTH(7) },
         )
         FRONT_PIC(RotomMow, 56, 64),
@@ -3957,7 +3957,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleUxieFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleUxieBack, IDLE_BACK_AND_FORTH(8) },
         )
@@ -4066,7 +4066,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleAzelfFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdleAzelfBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -4108,7 +4108,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .formChangeTable = sDialgaFormChangeTable,                                      \
         .isLegendary = TRUE
 
-    [SPECIES_DIALGA] =
+    [SPECIES_DIALGA] =  /* FORESEEN_ACCURACY ALLY_PRIORITY_GUARD */
     {
         DIALGA_MISC_INFO,
         .baseHP        = 100,
@@ -4139,7 +4139,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         ICON(Dialga, 2),
     },
 
-    [SPECIES_DIALGA_ORIGIN] =
+    [SPECIES_DIALGA_ORIGIN] =  /* FORESEEN_ACCURACY ALLY_PRIORITY_GUARD */
     {
         DIALGA_MISC_INFO,
         .baseHP        = 100,
@@ -4304,7 +4304,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         ICON(Heatran, 0),
         .footprint = gMonFootprint_Heatran,
         LEARNSETS(Heatran),
-        .formSpeciesIdTable = sHeatranFormSpeciesIdTable,
+        .formSpeciesIdTable = sHeatranFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sHeatranFormChangeTable,
     },
 #endif //P_FAMILY_HEATRAN
@@ -4534,7 +4534,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 12,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdlePhioneFront, IDLE_BACK_AND_FORTH(7) },
             .back = { .sheet = sIdlePhioneBack, IDLE_BACK_AND_FORTH(7) },
         )
@@ -4587,7 +4587,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 13,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleManaphyFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleManaphyBack, IDLE_BACK_AND_FORTH(11) },
         )
@@ -4643,14 +4643,14 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 2,
         .trainerScale = 271,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = {
                 .sheet = sIdleDarkraiFront,
-                IDLE_TIMELINE(sIdleDarkraiFinish,
+                IDLE_TIMELINE(sIdleDarkraiFinish,  /* IDLE_PLAYBACK IDLE_ASSETS */
                     {1, 10}, {2, 9}, {3, 10}, {4, 9}),
             },
             .back = { .sheet = sIdleDarkraiBack, IDLE_FORWARD_LOOP(9) },
-            .periodicAnimation = ANIM_GLOW_BLACK,
+            .periodicAnimation = ANIM_GLOW_BLACK,  /* DARKRAI_PULSE */
             .periodicAnimationInterval = 400,
         )
         FRONT_PIC(Darkrai, 64, 64),
@@ -4665,7 +4665,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         ICON(Darkrai, 0),
         .footprint = gMonFootprint_Darkrai,
         LEARNSETS(Darkrai),
-        .formSpeciesIdTable = sDarkraiFormSpeciesIdTable,
+        .formSpeciesIdTable = sDarkraiFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sDarkraiFormChangeTable,
     },
 #endif //P_FAMILY_DARKRAI
@@ -4714,7 +4714,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 24,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleShayminLandFront, IDLE_BACK_AND_FORTH(11) },
             .back = { .sheet = sIdleShayminLandBack, IDLE_FORWARD_LOOP(12) },
         )
@@ -4754,7 +4754,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .pokemonOffset = 24,
         .trainerScale = 256,
         .trainerOffset = 0,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleShayminSkyFront, IDLE_BACK_AND_FORTH(8) },
             .back = { .sheet = sIdleShayminSkyBack, IDLE_BACK_AND_FORTH(10) },
         )
@@ -4820,10 +4820,10 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
     }
 
     [SPECIES_ARCEUS_NORMAL] = ARCEUS_SPECIES_INFO(TYPE_NORMAL, Normal,
-        BATTLE_IDLE(
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = {
                 .sheet = sIdleArceusFront,
-                IDLE_TIMELINE(sIdleArceusFinish,
+                IDLE_TIMELINE(sIdleArceusFinish,  /* IDLE_PLAYBACK IDLE_ASSETS */
                     {1, 18}, {2, 9}, {3, 10}, {4, 15}, {3, 10}, {2, 9}),
             },
             .back = { .sheet = sIdleArceusBack, IDLE_BACK_AND_FORTH(10) },

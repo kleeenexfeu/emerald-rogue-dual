@@ -19,7 +19,7 @@ void InitTimeBasedEvents(void)
 {
     FlagSet(FLAG_SYS_CLOCK_SET);
     RtcCalcLocalTime();
-    gSaveBlockPlayerPtr->lastBerryTreeUpdate = gLocalTime;
+    gSaveBlockPlayerPtr->lastBerryTreeUpdate = gLocalTime;  /* FOUR_SAVE_BLOCKS */
     VarSet(VAR_DAYS, gLocalTime.days);
 }
 
@@ -56,7 +56,7 @@ static void UpdatePerMinute(struct Time *localTime)
     struct Time difference;
     int minutes;
 
-    CalcTimeDifference(&difference, &gSaveBlockPlayerPtr->lastBerryTreeUpdate, localTime);
+    CalcTimeDifference(&difference, &gSaveBlockPlayerPtr->lastBerryTreeUpdate, localTime);  /* FOUR_SAVE_BLOCKS */
     minutes = 24 * 60 * difference.days + 60 * difference.hours + difference.minutes;
     if (minutes != 0)
     {

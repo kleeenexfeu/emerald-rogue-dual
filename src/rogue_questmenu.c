@@ -982,7 +982,7 @@ static void HandleInput_FrontPage(u8 taskId)
 static void Draw_FrontPage()
 {
     u8 const color[3] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
-    u16 trainerId = (gSaveBlockPlayerPtr->playerTrainerId[1] << 8) | gSaveBlockPlayerPtr->playerTrainerId[0];
+    u16 trainerId = (gSaveBlockPlayerPtr->playerTrainerId[1] << 8) | gSaveBlockPlayerPtr->playerTrainerId[0];  /* FOUR_SAVE_BLOCKS */
 
     FillWindowPixelBuffer(WIN_RIGHT_PAGE, PIXEL_FILL(0));
 

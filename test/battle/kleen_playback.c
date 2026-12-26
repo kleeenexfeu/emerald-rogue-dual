@@ -6,7 +6,7 @@
 // miss errors in crystal checks, Dynamax selection and G-Max eligibility.
 // The regular runner checks event order. Run the same filtered test ELF
 // without the headless flag to execute the sprite and sound tasks as well.
-SINGLE_BATTLE_TEST("Kleen playback converts the selected move to the correct Z animation")
+SINGLE_BATTLE_TEST("Kleen playback converts the selected move to the correct Z animation")  /* BATTLE_TEST_COVERAGE */
 {
     u32 species, crystal, move, animation;
     PARAMETRIZE { species = SPECIES_TAUROS; crystal = ITEM_NORMALIUM_Z; move = MOVE_TACKLE; animation = MOVE_BREAKNECK_BLITZ; }
@@ -28,7 +28,7 @@ SINGLE_BATTLE_TEST("Kleen playback converts the selected move to the correct Z a
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen playback converts four attacks to ordinary Max animations")
+SINGLE_BATTLE_TEST("Kleen playback converts four attacks to ordinary Max animations")  /* POWERED_MOVE_RULES */
 {
     u32 move, animation;
     PARAMETRIZE { move = MOVE_AERIAL_ACE; animation = MOVE_MAX_AIRSTREAM; }
@@ -46,7 +46,7 @@ SINGLE_BATTLE_TEST("Kleen playback converts four attacks to ordinary Max animati
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen playback converts four signature attacks to G-Max animations")
+SINGLE_BATTLE_TEST("Kleen playback converts four signature attacks to G-Max animations")  /* POWERED_MOVE_RULES */
 {
     u32 species, move, animation;
     PARAMETRIZE { species = SPECIES_CHARIZARD; move = MOVE_FLAMETHROWER; animation = MOVE_G_MAX_WILDFIRE; }
@@ -64,12 +64,12 @@ SINGLE_BATTLE_TEST("Kleen playback converts four signature attacks to G-Max anim
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen playback regular moves keep their own animation IDs")
+SINGLE_BATTLE_TEST("Kleen playback regular moves keep their own animation IDs")  /* BATTLE_TEST_COVERAGE */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_SACRED_SWORD; }
     PARAMETRIZE { move = MOVE_CORE_ENFORCER; }
-    PARAMETRIZE { move = MOVE_SWIRLING_BLADE; }
+    PARAMETRIZE { move = MOVE_SWIRLING_BLADE; }  /* SWIRLING_BLADE_MOVE */
     PARAMETRIZE { move = MOVE_THUNDERBOLT; }
     GIVEN {
         PLAYER(SPECIES_DRAGONITE);
@@ -82,11 +82,11 @@ SINGLE_BATTLE_TEST("Kleen playback regular moves keep their own animation IDs")
     }
 }
 
-DOUBLE_BATTLE_TEST("Kleen playback spread animations damage both opposing slots")
+DOUBLE_BATTLE_TEST("Kleen playback spread animations damage both opposing slots")  /* BATTLE_TEST_COVERAGE */
 {
     u32 move;
-    PARAMETRIZE { move = MOVE_ROAR_OF_TIME; }
-    PARAMETRIZE { move = MOVE_ABSOLUTE_ZERO; }
+    PARAMETRIZE { move = MOVE_ROAR_OF_TIME; }  /* ROAR_OF_TIME_ATTACK */
+    PARAMETRIZE { move = MOVE_ABSOLUTE_ZERO; }  /* ABSOLUTE_ZERO_ATTACK */
     GIVEN {
         PLAYER(SPECIES_DIALGA);
         PLAYER(SPECIES_KYUREM);

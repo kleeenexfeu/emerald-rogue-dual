@@ -115,7 +115,7 @@ Debug_EventScript_Script_7::
 Debug_EventScript_Script_8::
     end
 
-Debug_CheckSaveBlock::
+Debug_CheckSaveBlock::  @ DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS
     callnative CheckSaveBlockPlayerSize
     msgbox Debug_SaveBlockPlayerSize, MSGBOX_DEFAULT
     callnative CheckSaveBlockWorldSize
@@ -127,7 +127,7 @@ Debug_CheckSaveBlock::
     release
     end
 
-Debug_SaveBlockPlayerSize::
+Debug_SaveBlockPlayerSize::  @ DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS
     .string "Player save: {STR_VAR_1}/{STR_VAR_2} B.\n"
     .string "Free space: {STR_VAR_3} B.$"
 
@@ -139,7 +139,7 @@ Debug_SaveBlockPcSize::
     .string "PC save: {STR_VAR_1}/{STR_VAR_2} B.\n"
     .string "Free space: {STR_VAR_3} B.$"
 
-Debug_SaveBlockRogueSize::
+Debug_SaveBlockRogueSize::  @ DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS
     .string "Rogue save: {STR_VAR_1}/{STR_VAR_2} B.\n"
     .string "Free space: {STR_VAR_3} B.$"
 

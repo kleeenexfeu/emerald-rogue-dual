@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* WHITE_HERB_TIMING */
 {
     ASSUME(gItems[ITEM_WHITE_HERB].holdEffect == HOLD_EFFECT_RESTORE_STATS);
 }
 
-SINGLE_BATTLE_TEST("White Herb restores stats when they're lowered")
+SINGLE_BATTLE_TEST("White Herb restores stats when they're lowered")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(gBattleMoves[MOVE_LEER].effect == EFFECT_DEFENSE_DOWN);
@@ -123,7 +123,7 @@ SINGLE_BATTLE_TEST("White Herb restores stats after all hits of a multi hit move
     }
 }
 
-SINGLE_BATTLE_TEST("White Herb is lost before it can undo Weak Armor")
+SINGLE_BATTLE_TEST("White Herb is lost before it can undo Weak Armor")  /* WHITE_HERB_TIMING */
 {
     u32 move, ability;
     PARAMETRIZE { move = MOVE_THIEF; ability = ABILITY_NONE; }
@@ -148,7 +148,7 @@ SINGLE_BATTLE_TEST("White Herb is lost before it can undo Weak Armor")
     }
 }
 
-SINGLE_BATTLE_TEST("Pickpocket steals White Herb after a contact move lowers the attacker's stats")
+SINGLE_BATTLE_TEST("Pickpocket steals White Herb after a contact move lowers the attacker's stats")  /* WHITE_HERB_TIMING */
 {
     GIVEN {
         // Leaf Storm makes no contact. Use a bulky defender and non-STAB Superpower.
@@ -167,7 +167,7 @@ SINGLE_BATTLE_TEST("Pickpocket steals White Herb after a contact move lowers the
     }
 }
 
-SINGLE_BATTLE_TEST("White Herb checks for negative stages after Defiant or Competitive")
+SINGLE_BATTLE_TEST("White Herb checks for negative stages after Defiant or Competitive")  /* DROP_REACTIONS WHITE_HERB_TIMING */
 {
     u32 ability;
     PARAMETRIZE { ability = ABILITY_COMPETITIVE; }
@@ -185,7 +185,7 @@ SINGLE_BATTLE_TEST("White Herb checks for negative stages after Defiant or Compe
         else
             NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, player);
     } THEN {
-        // Defiant leaves Attack at +1. Competitive leaves a -1 for the Herb to clear.
+        // Defiant leaves Attack at +1. Competitive leaves a -1 for the Herb to clear.  [DROP_REACTIONS]
         EXPECT_EQ(player->item, ability == ABILITY_DEFIANT ? ITEM_WHITE_HERB : ITEM_NONE);
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + (ability == ABILITY_DEFIANT));
         EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + (ability == ABILITY_COMPETITIVE ? 2 : 0));

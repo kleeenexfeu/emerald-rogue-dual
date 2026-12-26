@@ -45,7 +45,7 @@ SINGLE_BATTLE_TEST("Sap Sipper increases Attack by one stage when hit by a Grass
 SINGLE_BATTLE_TEST("Sap Sipper does not increase Attack if already maxed")
 {
     GIVEN {
-        PLAYER(SPECIES_MARILL) { Ability(ABILITY_SAP_SIPPER); Speed(2); }
+        PLAYER(SPECIES_MARILL) { Ability(ABILITY_SAP_SIPPER); Speed(2); }  /* BATTLE_TEST_COVERAGE */
         OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
     } WHEN {
         TURN { MOVE(player, MOVE_BELLY_DRUM); MOVE(opponent, MOVE_VINE_WHIP); }

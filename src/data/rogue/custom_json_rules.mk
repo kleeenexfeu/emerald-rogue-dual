@@ -1,4 +1,4 @@
-# JSON files are run through customjson, which is a Pokabbie specific tool that converts JSON data to an output file
+# JSON files are run through customjson, which is a Pokabbie specific tool that converts JSON data to an output file  BUILD_WORKFLOW MASTERY_REWARDS
 
 AUTO_GEN_TARGETS += $(DATA_SRC_SUBDIR)/rogue/*.h
 AUTO_GEN_TARGETS += include/constants/generated/*.h
@@ -39,7 +39,7 @@ $(DATA_SRC_SUBDIR)/rogue/decorations.h: $(DATA_SRC_SUBDIR)/rogue/decorations.jso
 
 include/constants/generated/decorations.h: $(DATA_SRC_SUBDIR)/rogue/decorations.json $(DATA_SRC_SUBDIR)/rogue/decorations/*.json
 	$(CUSTOMJSON) decoration_h $(DATA_SRC_SUBDIR)/rogue/decorations.json $@
-# Quest IDs are compiled into the menu, reward loop and shop filters. Rebuild
+# Quest IDs are compiled into the menu, reward loop and shop filters. Rebuild  BUILD_WORKFLOW PREVIEW_ONLY_MEGAS MASTERY_REWARDS MEGA_ROSTER
 # those consumers even for incremental builds without header scanning.
 ifeq ($(NODEP),1)
 $(addprefix $(C_BUILDDIR)/,development.o development_anim.o rogue_baked.o rogue_controller.o rogue_pokedex.o rogue_quest.o) $(TEST_BUILDDIR)/development.o $(TEST_BUILDDIR)/kleen_masteries.o $(TEST_BUILDDIR)/battle/form_change/za_mega.o: include/config/za_megas.h

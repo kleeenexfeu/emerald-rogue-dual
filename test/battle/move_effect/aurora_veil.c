@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* SCREEN_REDUCTION */
 {
     ASSUME(gBattleMoves[MOVE_AURORA_VEIL].effect == EFFECT_AURORA_VEIL);
 }
 
-SINGLE_BATTLE_TEST("Aurora Veil can only be used in Hail and Snow")
+SINGLE_BATTLE_TEST("Aurora Veil can only be used in Hail and Snow")  /* BATTLE_TEST_COVERAGE */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_CELEBRATE; }
@@ -25,7 +25,7 @@ SINGLE_BATTLE_TEST("Aurora Veil can only be used in Hail and Snow")
     }
 }
 
-SINGLE_BATTLE_TEST("Aurora Veil halves physical and special damage without stacking with other screens", s16 damage)
+SINGLE_BATTLE_TEST("Aurora Veil halves physical and special damage without stacking with other screens", s16 damage)  /* SCREEN_REDUCTION */
 {
     u32 veil, screen, move;
     PARAMETRIZE { veil = MOVE_CELEBRATE; screen = MOVE_CELEBRATE; move = MOVE_STRENGTH; }
@@ -53,7 +53,7 @@ SINGLE_BATTLE_TEST("Aurora Veil halves physical and special damage without stack
     }
 }
 
-DOUBLE_BATTLE_TEST("Aurora Veil protects a partner for one third of the damage", s16 damage)
+DOUBLE_BATTLE_TEST("Aurora Veil protects a partner for one third of the damage", s16 damage)  /* SCREEN_REDUCTION */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_CELEBRATE; }
@@ -73,7 +73,7 @@ DOUBLE_BATTLE_TEST("Aurora Veil protects a partner for one third of the damage",
     }
 }
 
-SINGLE_BATTLE_TEST("Critical hits, fixed damage and confusion bypass Aurora Veil", s16 damage)
+SINGLE_BATTLE_TEST("Critical hits, fixed damage and confusion bypass Aurora Veil", s16 damage)  /* SCREEN_REDUCTION */
 {
     u32 veil, attack;
     PARAMETRIZE { veil = MOVE_CELEBRATE; attack = MOVE_TACKLE; }

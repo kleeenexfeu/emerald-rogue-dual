@@ -27,6 +27,6 @@ SINGLE_BATTLE_TEST("White Smoke prevents intimidate")
 }
 
 
-#define GUARD_ABILITY ABILITY_WHITE_SMOKE
+#define GUARD_ABILITY ABILITY_WHITE_SMOKE  /* BATTLE_TEST_COVERAGE */
 #define GUARD_NAME "White Smoke"
 #include "stat_protection.inc.c"

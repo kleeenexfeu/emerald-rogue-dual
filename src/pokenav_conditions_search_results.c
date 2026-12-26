@@ -269,7 +269,7 @@ static u32 BuildPartyMonSearchResults(s32 state)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         struct Pokemon *pokemon = &gPlayerParty[i];
-        if (!GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL))
+        if (!GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS */
             return LT_INC_AND_CONTINUE;
         if (!GetMonData(pokemon, MON_DATA_SANITY_IS_EGG, NULL))
         {

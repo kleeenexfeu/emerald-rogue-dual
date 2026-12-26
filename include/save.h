@@ -1,4 +1,4 @@
-#ifndef GUARD_SAVE_H
+#ifndef GUARD_SAVE_H  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
 #define GUARD_SAVE_H
 
 // A physical flash sector holds 4 KiB. Only the data portion belongs to the
@@ -18,7 +18,7 @@
 #define SAVE_WORLD_FIRST     (SAVE_PLAYER_FIRST + SAVE_PLAYER_SECTORS)
 #define SAVE_PC_FIRST        (SAVE_WORLD_FIRST + SAVE_WORLD_SECTORS)
 #define SAVE_ROGUE_FIRST     (SAVE_PC_FIRST + SAVE_PC_SECTORS)
-#define NUM_SECTORS_PER_SLOT (SAVE_ROGUE_FIRST + SAVE_ROGUE_SECTORS)
+#define NUM_SECTORS_PER_SLOT (SAVE_ROGUE_FIRST + SAVE_ROGUE_SECTORS)  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
 
 #define SAVE_PLAYER_BYTES    (SAVE_PLAYER_SECTORS * SECTOR_DATA_SIZE)
 #define SAVE_WORLD_BYTES     (SAVE_WORLD_SECTORS * SECTOR_DATA_SIZE)
@@ -28,7 +28,7 @@
 // Physical flash. Preserve the Hall of Fame at 28–29. Each rotating slot
 // uses its original fourteen positions plus one former special sector.
 #define NUM_SAVE_SLOTS       2
-#define SLOT_BASE_SECTORS    14
+#define SLOT_BASE_SECTORS    14  /* FLASH_RECOVERY */
 #define SECTOR_ID_HOF_1      (NUM_SAVE_SLOTS * SLOT_BASE_SECTORS)
 #define SECTOR_ID_HOF_2      (SECTOR_ID_HOF_1 + 1)
 #define NUM_HOF_SECTORS      2
@@ -101,8 +101,8 @@ bool8 LinkFullSave_Init(void);
 bool8 LinkFullSave_WriteSector(void);
 bool8 LinkFullSave_ReplaceLastSector(void);
 bool8 LinkFullSave_SetLastSectorSignature(void);
-bool8 BeginIncrementalSave(void);
-bool8 ContinueIncrementalSave(void);
+bool8 BeginIncrementalSave(void);  /* FLASH_RECOVERY */
+bool8 ContinueIncrementalSave(void);  /* FLASH_RECOVERY */
 u8 LoadGameSave(u8 saveType);
 void Task_LinkFullSave(u8 taskId);
 

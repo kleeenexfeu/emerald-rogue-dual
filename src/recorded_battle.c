@@ -133,7 +133,7 @@ void RecordedBattle_SetTrainerInfo(void)
     else
     {
         // Local battle, just record own info
-        sPlayers[0].trainerId = (gSaveBlockPlayerPtr->playerTrainerId[0])
+        sPlayers[0].trainerId = (gSaveBlockPlayerPtr->playerTrainerId[0])  /* FOUR_SAVE_BLOCKS */
                               | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8)
                               | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16)
                               | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);
@@ -310,7 +310,7 @@ void SetVariablesForRecordedBattle(struct RecordedBattleSave *src)
     for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
         sEasyChatSpeech[i] = src->easyChatSpeech[i];
 
-    gSaveBlockPlayerPtr->frontier.lvlMode = src->lvlMode;
+    gSaveBlockPlayerPtr->frontier.lvlMode = src->lvlMode;  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < MAX_BATTLERS_COUNT; i++)
         for (j = 0; j < BATTLER_RECORD_SIZE; j++)

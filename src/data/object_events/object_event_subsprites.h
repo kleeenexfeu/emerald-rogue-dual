@@ -476,7 +476,7 @@ static const struct Subsprite sOamTable_64x64_2[] = {
 // A 64x64 frame is stored eight tiles per row in 1D OBJ memory. The
 // GBA has no 64x16 OBJ, so split the lower half into pairs of 32x8 strips.
 // This keeps the original row stride for both facing directions and puts
-// only the last 16 pixels behind the grass, as in the 32x32 tables.
+// only the last 16 pixels behind the grass, as in the 32x32 tables.  [LARGE_FOLLOWERS]
 #define LARGE_MON_ROW(yOffset, tile, prio) \
     { -32, yOffset, SPRITE_SHAPE(32x8), SPRITE_SIZE(32x8), tile,     prio }, \
     {   0, yOffset, SPRITE_SHAPE(32x8), SPRITE_SIZE(32x8), tile + 4, prio }
@@ -486,7 +486,7 @@ static const struct Subsprite sOamTable_64x64_3[] = {
     LARGE_MON_ROW( 0, 32, 2),
     LARGE_MON_ROW( 8, 40, 2),
     LARGE_MON_ROW(16, 48, 3),
-    LARGE_MON_ROW(24, 56, 3),
+    LARGE_MON_ROW(24, 56, 3),  /* LARGE_FOLLOWERS */
 };
 
 static const struct Subsprite sOamTable_64x64_4[] = {
@@ -497,7 +497,7 @@ static const struct Subsprite sOamTable_64x64_4[] = {
     LARGE_MON_ROW(24, 56, 3),
 };
 
-#undef LARGE_MON_ROW
+#undef LARGE_MON_ROW  /* LARGE_FOLLOWERS */
 
 static const struct SubspriteTable sOamTables_64x64[] = {
     {},

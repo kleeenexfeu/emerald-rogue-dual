@@ -13,7 +13,7 @@
 #include "rogue.h"
 #include "rogue_quest.h"
 
-EWRAM_DATA static u8 sMoneyBoxWindowId = WINDOW_NONE;
+EWRAM_DATA static u8 sMoneyBoxWindowId = WINDOW_NONE;  /* VENDING_BALANCE */
 EWRAM_DATA static u8 sMoneyLabelSpriteId = SPRITE_NONE;
 
 #define MONEY_LABEL_TAG 0x2722
@@ -72,10 +72,10 @@ static const struct CompressedSpritePalette sSpritePalette_MoneyLabel =
 
 u32 GetMoney(u32 *moneyPtr)
 {
-    return *moneyPtr ^ gSaveBlockPlayerPtr->encryptionKey;
+    return *moneyPtr ^ gSaveBlockPlayerPtr->encryptionKey;  /* FOUR_SAVE_BLOCKS */
 }
 
-void SetMoney(u32 *moneyPtr, u32 newValue)
+void SetMoney(u32 *moneyPtr, u32 newValue)  /* FOUR_SAVE_BLOCKS */
 {
     *moneyPtr = gSaveBlockPlayerPtr->encryptionKey ^ newValue;
 }
@@ -123,7 +123,7 @@ void RemoveMoney(u32 *moneyPtr, u32 toSub)
 
 bool8 IsEnoughForCostInVar0x8005(void)
 {
-    return IsEnoughMoney(&gSaveBlockWorldPtr->money, gSpecialVar_0x8005);
+    return IsEnoughMoney(&gSaveBlockWorldPtr->money, gSpecialVar_0x8005);  /* FOUR_SAVE_BLOCKS */
 }
 
 void SubtractMoneyFromVar0x8005(void)
@@ -176,9 +176,9 @@ void PrintMoneyAmountInMoneyBoxWithBorderCustom(u8 windowId, u16 tileStart, u8 p
     PrintMoneyAmountInMoneyBoxCustom(windowId, amount, 0, expandStr);
 }
 
-// Kleen: the vending script closes before giveitem, then reaches a
+// Kleen: the vending script closes before giveitem, then reaches a  [VENDING_BALANCE]
 // common hide after the reward. A closed box must never touch a reused ID.
-static bool32 MoneyBoxIsOpen(void)
+static bool32 MoneyBoxIsOpen(void)  /* VENDING_BALANCE */
 {
     if (sMoneyBoxWindowId < WINDOWS_MAX)
     {
@@ -191,7 +191,7 @@ static bool32 MoneyBoxIsOpen(void)
 
 void ChangeAmountInMoneyBox(int amount)
 {
-    if (!MoneyBoxIsOpen())
+    if (!MoneyBoxIsOpen())  /* VENDING_BALANCE */
         return;
     FillWindowPixelBuffer(sMoneyBoxWindowId, PIXEL_FILL(1));
     PrintMoneyAmountInMoneyBox(sMoneyBoxWindowId, amount, 0);
@@ -201,7 +201,7 @@ void DrawMoneyBox(int amount, u8 x, u8 y)
 {
     struct WindowTemplate template;
 
-    if (MoneyBoxIsOpen())
+    if (MoneyBoxIsOpen())  /* VENDING_BALANCE */
         HideMoneyBox();
     SetWindowTemplateFields(&template, 0, x + 1, y + 1, 10, 2, 15, 8);
     sMoneyBoxWindowId = AddWindow(&template);
@@ -216,7 +216,7 @@ void DrawMoneyBox(int amount, u8 x, u8 y)
 
 void HideMoneyBox(void)
 {
-    if (!MoneyBoxIsOpen())
+    if (!MoneyBoxIsOpen())  /* VENDING_BALANCE */
         return;
     RemoveMoneyLabelObject();
     ClearStdWindowAndFrameToTransparent(sMoneyBoxWindowId, FALSE);
@@ -236,7 +236,7 @@ void AddMoneyLabelObject(u16 x, u16 y)
     if (GetSpriteTileStartByTag(MONEY_LABEL_TAG) == TAG_NONE)
         return;
     LoadCompressedSpritePalette(&sSpritePalette_MoneyLabel);
-    if (IndexOfSpritePaletteTag(MONEY_LABEL_TAG) != 0xFF)
+    if (IndexOfSpritePaletteTag(MONEY_LABEL_TAG) != 0xFF)  /* VENDING_BALANCE */
         sMoneyLabelSpriteId = CreateSprite(&sSpriteTemplate_MoneyLabel, x, y, 0);
     if (sMoneyLabelSpriteId >= MAX_SPRITES)
     {
@@ -248,7 +248,7 @@ void AddMoneyLabelObject(u16 x, u16 y)
 
 void RemoveMoneyLabelObject(void)
 {
-    if (sMoneyLabelSpriteId < MAX_SPRITES && gSprites[sMoneyLabelSpriteId].inUse
+    if (sMoneyLabelSpriteId < MAX_SPRITES && gSprites[sMoneyLabelSpriteId].inUse  /* VENDING_BALANCE */
      && gSprites[sMoneyLabelSpriteId].template == &sSpriteTemplate_MoneyLabel)
         DestroySpriteAndFreeResources(&gSprites[sMoneyLabelSpriteId]);
     sMoneyLabelSpriteId = SPRITE_NONE;

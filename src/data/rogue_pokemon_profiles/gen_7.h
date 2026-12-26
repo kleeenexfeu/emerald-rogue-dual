@@ -1,4 +1,4 @@
-// Generation 7. Forms follow pokemon/species_info/gen_7.h.
+// Generation 7. Forms follow pokemon/species_info/gen_7.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -26453,7 +26453,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_NECROZMA
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_ROWLET] = 
+	[SPECIES_ROWLET] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_ROWLET,
 		.tutorMoves = sTutorMoves_SPECIES_ROWLET,

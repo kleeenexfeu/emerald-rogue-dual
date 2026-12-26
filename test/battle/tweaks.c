@@ -11,7 +11,7 @@ static s32 ElectricDamage(u32 move)
                                TYPE_ELECTRIC, 0, FALSE, FALSE, FALSE);
 }
 
-SINGLE_BATTLE_TEST("Tweaks: classic Electro Ball changes power at each whole Speed ratio")
+SINGLE_BATTLE_TEST("Tweaks: classic Electro Ball changes power at each whole Speed ratio")  /* ELECTRO_BALL_TWEAK */
 {
     u32 speed, power;
     PARAMETRIZE { speed =  99; power =  40; }
@@ -39,7 +39,7 @@ SINGLE_BATTLE_TEST("Tweaks: classic Electro Ball changes power at each whole Spe
     }
 }
 
-SINGLE_BATTLE_TEST("Tweaks: Electro Ball uses Speed stages as attack or to choose classic power")
+SINGLE_BATTLE_TEST("Tweaks: Electro Ball uses Speed stages as attack or to choose classic power")  /* ELECTRO_BALL_TWEAK */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Speed(100); SpAttack(50); }
@@ -69,7 +69,7 @@ SINGLE_BATTLE_TEST("Tweaks: Electro Ball uses Speed stages as attack or to choos
     }
 }
 
-SINGLE_BATTLE_TEST("Tweaks: disabling the Illusion bonus leaves the disguise intact")
+SINGLE_BATTLE_TEST("Tweaks: disabling the Illusion bonus leaves the disguise intact")  /* DISGUISE_DEFENDER ILLUSION_POWER */
 {
     GIVEN {
         PLAYER(SPECIES_ZOROARK) { Ability(ABILITY_ILLUSION); }

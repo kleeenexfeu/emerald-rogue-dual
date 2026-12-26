@@ -35,7 +35,7 @@
 
 #include "data/script_menu.h"
 
-static EWRAM_DATA u8 sProcessInputDelay = 0;
+static EWRAM_DATA u8 sProcessInputDelay = 0;  /* UNIQUE_PC_MENU */
 
 static u8 sLilycoveSSTidalSelections[SSTIDAL_SELECTION_COUNT];
 
@@ -114,7 +114,7 @@ static u16 UNUSED GetLengthWithExpandedPlayerName(const u8 *str)
             str++;
             if (*str == PLACEHOLDER_ID_PLAYER)
             {
-                length += StringLength(gSaveBlockPlayerPtr->playerName);
+                length += StringLength(gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
                 str++;
             }
         }
@@ -607,10 +607,10 @@ static void Task_PokemonPicWindow(u8 taskId)
         task->tState++;
         break;
     case 1:
-        // CreateTask zeroes unused data. Only Unique portraits opt in.
+        // CreateTask zeroes unused data. Only Unique portraits opt in.  [UNIQUE_PC_MENU]
         if (task->data[6])
         {
-            struct BattlerIdle idle;
+            struct BattlerIdle idle;  /* IDLE_PLAYBACK UNIQUE_PC_MENU */
             memcpy(&idle, &task->data[6], sizeof(idle));
             UpdateMenuMonIdle(&idle, &gSprites[task->tMonSpriteId], TRUE, FALSE);
             memcpy(&task->data[6], &idle, sizeof(idle));
@@ -627,7 +627,7 @@ static void Task_PokemonPicWindow(u8 taskId)
     }
 }
 
-// Bill's Lab has a taller portrait with a row of type icons. Keep the
+// Bill's Lab has a taller portrait with a row of type icons. Keep the  [UNIQUE_PC_MENU]
 // standard 8x8 picture and its cleanup task for every other script.
 #define UNIQUE_PIC_WIDTH 9
 #define UNIQUE_PIC_HEIGHT 12
@@ -635,12 +635,12 @@ static void Task_PokemonPicWindow(u8 taskId)
 #define UNIQUE_INFO_HEIGHT 12
 #define UNIQUE_ROWS 6
 
-static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)
+static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)  /* UNIQUE_PC_MENU */
 {
     u8 types[2];
     for (u8 i = 0; i < 2; ++i)
     {
-        u8 type = (entry->traits.types & (1 << i)) ? RogueGift_MoveType(entry->customMonId, i) : TYPE_NONE;
+        u8 type = (entry->traits.types & (1 << i)) ? RogueGift_MoveType(entry->customMonId, i) : TYPE_NONE;  /* UNIQUE_IDENTITY */
         if (type == TYPE_NONE)
             type = gSpeciesInfo[entry->species].types[i];
         types[i] = type < NUMBER_OF_MON_TYPES ? type : TYPE_MYSTERY;
@@ -656,7 +656,7 @@ static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)
 
 // Keep the details usable on crowded maps. The picture needs one sprite,
 // one private palette and 64 consecutive tiles, regardless of pose count.
-static bool32 CanShowUniquePortrait(u16 species)
+static bool32 CanShowUniquePortrait(u16 species)  /* UNIQUE_PC_MENU */
 {
     u32 i, consecutive = 0;
     const struct MemBlock *block = HeapHead();
@@ -682,7 +682,7 @@ static bool32 CanShowUniquePortrait(u16 species)
     do
     {
         if (!block->allocated && block->size >= MON_PIC_SIZE * BATTLER_PIC_FRAMES
-          + (UNIQUE_PIC_WIDTH * UNIQUE_PIC_HEIGHT + UNIQUE_INFO_WIDTH * UNIQUE_INFO_HEIGHT)
+          + (UNIQUE_PIC_WIDTH * UNIQUE_PIC_HEIGHT + UNIQUE_INFO_WIDTH * UNIQUE_INFO_HEIGHT)  /* UNIQUE_PC_MENU */
           * TILE_SIZE_4BPP + 256)
             return TRUE;
         block = block->next;
@@ -690,7 +690,7 @@ static bool32 CanShowUniquePortrait(u16 species)
     return FALSE;
 }
 
-static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const struct UniqueMon *unique)
+static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const struct UniqueMon *unique)  /* UNIQUE_PC_MENU */
 {
     u8 width = unique ? UNIQUE_PIC_WIDTH : 8;
     u8 height = unique ? UNIQUE_PIC_HEIGHT : 8;
@@ -726,15 +726,15 @@ static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const str
         u16 pal[16];
         u16 offset = OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum);
         memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
-        if (RogueGift_TintPalette(unique->customMonId, unique->traits.types, FALSE, pal))
+        if (RogueGift_TintPalette(unique->customMonId, unique->traits.types, FALSE, pal))  /* UNIQUE_COLORS UNIQUE_IDENTITY */
             LoadPalette(pal, offset, sizeof(pal));
-        DrawUniqueTypes(windowId, unique);
+        DrawUniqueTypes(windowId, unique);  /* UNIQUE_PC_MENU */
 
         // CreatePicSprite uses max(mon, trainer) for the frame count and size.
         // Leave the picture static if its backing store ever gets smaller.
         if (MAX_TRAINER_PIC_FRAMES >= BATTLER_PIC_FRAMES && TRAINER_PIC_SIZE == MON_PIC_SIZE)
         {
-            struct BattlerIdle idle;
+            struct BattlerIdle idle;  /* IDLE_PLAYBACK UNIQUE_PC_MENU */
             InitMonIdle(&idle, (u32 *)gSprites[spriteId].images[0].data,
                         species, GetGenderForSpecies(species, 0), TRUE, 0x8000);
             memcpy(&gTasks[taskId].data[6], &idle, sizeof(idle));
@@ -842,7 +842,7 @@ static void CreateStartMenuForPokenavTutorial(void)
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionPokemon, 8, 25, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionBag, 8, 41, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionPokenav, 8, 57, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(windowId, FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 8, 73, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(windowId, FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 8, 73, TEXT_SKIP_DRAW, NULL);  /* FOUR_SAVE_BLOCKS */
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionSave, 8, 89, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionOption, 8, 105, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionExit, 8, 121, TEXT_SKIP_DRAW, NULL);
@@ -1087,8 +1087,8 @@ void ScriptMenu_DisplayTextInWindow(const u8* str, u8 x, u8 y, u8 width, u8 heig
 
 static u8 const sText_UniqueMonTitle[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR BLUE}({STR_VAR_2})");
 static u8 const sText_UniqueMonTitleRare[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR RED}({STR_VAR_2})");
-static u8 const sText_UniqueMonAbility[] = _("Ability  {COLOR GREEN}{STR_VAR_1}");
-static u8 const sText_UniqueMonInnate[] = _("Innate  {COLOR LIGHT_GRAY}{STR_VAR_1}");
+static u8 const sText_UniqueMonAbility[] = _("Ability  {COLOR GREEN}{STR_VAR_1}");  /* UNIQUE_PC_MENU */
+static u8 const sText_UniqueMonInnate[] = _("Innate  {COLOR LIGHT_GRAY}{STR_VAR_1}");  /* DUAL_ABILITY_LOGIC UNIQUE_PC_MENU */
 static u8 const sText_UniqueMonInnateGlobal[] = _("Innate  {COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_UniqueMonMove[] = _(" - {STR_VAR_1}");
 
@@ -1105,17 +1105,17 @@ static const u8 *const sUniqueStats[] = {sUniqueHP, sUniqueAtk, sUniqueDef, sUni
 
 static void PrintUniqueRow(u8 windowId, u8 y)
 {
-    u8 font = GetStringWidth(FONT_SMALL, gStringVar4, 0) <= UNIQUE_INFO_WIDTH * 8 - 6 ? FONT_SMALL : FONT_SMALL_NARROW;
+    u8 font = GetStringWidth(FONT_SMALL, gStringVar4, 0) <= UNIQUE_INFO_WIDTH * 8 - 6 ? FONT_SMALL : FONT_SMALL_NARROW;  /* UNIQUE_PC_MENU */
     AddTextPrinterParameterized(windowId, font, gStringVar4, 3, y, TEXT_SKIP_DRAW, NULL);
 }
 
-static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)
+static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)  /* UNIQUE_PC_MENU */
 {
-    struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);
-    u32 id = entry->customMonId;
-    struct UniqueTraits traits = entry->traits;
-    bool8 dynamic = (id & OTID_FLAG_DYNAMIC_CUSTOM_MON) != 0;
-    u8 rarity = dynamic ? traits.rarity : RogueGift_GetCustomMonRarity(id);
+    struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
+    u32 id = entry->customMonId;  /* UNIQUE_IDENTITY */
+    struct UniqueTraits traits = entry->traits;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    bool8 dynamic = (id & OTID_FLAG_DYNAMIC_CUSTOM_MON) != 0;  /* DYNAMIC_MON_POOLS */
+    u8 rarity = dynamic ? traits.rarity : RogueGift_GetCustomMonRarity(id);  /* UNIQUE_RARITY_ROLLS */
     u8 moveCount = RogueGift_GetCustomMonMoveCount(id);
     u8 i, row = 0;
     u8 rows, stride, y, pages, titleFont;
@@ -1124,7 +1124,7 @@ static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)
         traits.ability = RogueGift_GetCustomMonAbility(id, 0);
 
     // Keep traits visible when paging through long Exotic move lists.
-    u8 traitsCount = !!traits.ability + !!(traits.customInnate && traits.innate) + !!traits.stats;
+    u8 traitsCount = !!traits.ability + !!(traits.customInnate && traits.innate) + !!traits.stats;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     u8 capacity = UNIQUE_ROWS - traitsCount;
     pages = max(1, (moveCount + capacity - 1) / capacity);
     u8 first = page * capacity;
@@ -1152,10 +1152,10 @@ static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)
         StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
         PrintUniqueRow(windowId, y + stride * row++);
     }
-    if (traits.customInnate && traits.innate)
+    if (traits.customInnate && traits.innate)  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     {
         StringCopy(gStringVar1, gAbilityNames[traits.innate]);
-        StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);
+        StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC UNIQUE_PC_MENU */
         PrintUniqueRow(windowId, y + stride * row++);
     }
     if (traits.stats)
@@ -1171,7 +1171,7 @@ static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)
     }
     for (i = first; i < end; i++)
     {
-        StringCopy(gStringVar1, gMoveNames[RogueGift_GetCustomMonMove(id, i)]);
+        StringCopy(gStringVar1, gMoveNames[RogueGift_GetCustomMonMove(id, i)]);  /* DYNAMIC_MON_POOLS */
         StringExpandPlaceholders(gStringVar4, sText_UniqueMonMove);
         PrintUniqueRow(windowId, y + stride * row++);
     }
@@ -1179,7 +1179,7 @@ static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)
     return pages;
 }
 
-static void Task_UniqueMonInfoInput(u8 taskId)
+static void Task_UniqueMonInfoInput(u8 taskId)  /* UNIQUE_PC_MENU */
 {
     s16 *data = gTasks[taskId].data;
     if (JOY_NEW(DPAD_LEFT) && data[1] > 0)
@@ -1190,9 +1190,9 @@ static void Task_UniqueMonInfoInput(u8 taskId)
         Task_DisplayTextInWindowInput(taskId);
 }
 
-void ScriptMenu_DisplayUniqueMonInfo(void)
+void ScriptMenu_DisplayUniqueMonInfo(void)  /* UNIQUE_PC_MENU */
 {
-    struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);
+    struct UniqueMon *entry = RogueGift_GetDynamicUniqueMon(gSpecialVar_0x8004);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
     u8 windowId, taskId;
 
     // Portrait tiles 100-207, details 208-387, dialogue starts at 404.
@@ -1203,9 +1203,9 @@ void ScriptMenu_DisplayUniqueMonInfo(void)
         ScriptContext_Enable();
         return;
     }
-    preview.traits.types = RogueGift_ResolveTypeFlags(preview.customMonId, preview.traits.types);
+    preview.traits.types = RogueGift_ResolveTypeFlags(preview.customMonId, preview.traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     ShowPokemonPic(preview.species, 1, 0, FALSE, &preview);
-    windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, UNIQUE_INFO_WIDTH, UNIQUE_INFO_HEIGHT,
+    windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, UNIQUE_INFO_WIDTH, UNIQUE_INFO_HEIGHT,  /* UNIQUE_PC_MENU */
                                                        UNIQUE_PIC_WIDTH * UNIQUE_PIC_HEIGHT);
     taskId = CreateTask(Task_UniqueMonInfoInput, 0);
     gTasks[taskId].data[0] = windowId;
@@ -1259,7 +1259,7 @@ static void PrintRecommendedMonSetToWindow(u8 windowId, struct Pokemon* mon, str
         else
         {
             StringCopyN(gStringVar1, ItemId_GetName(preset->heldItem), ITEM_NAME_LENGTH);
-            StringExpandPlaceholders(gStringVar4, GetMonData(mon, MON_DATA_HELD_ITEM, NULL) == preset->heldItem ? sText_PresetMonItem_Has : sText_PresetMonItem_Missing);
+            StringExpandPlaceholders(gStringVar4, GetMonData(mon, MON_DATA_HELD_ITEM, NULL) == preset->heldItem ? sText_PresetMonItem_Has : sText_PresetMonItem_Missing);  /* MON_DATA_ACCESS */
             AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
         }
 
@@ -1349,12 +1349,12 @@ static u32 CalculatePresetDisplayScore(struct Pokemon* mon, struct RoguePokemonC
         score += 6;
 #endif
 
-    temp = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
+    temp = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
     if(temp == preset->heldItem)
         score += 1;
 
 #ifdef ROGUE_EXPANSION
-    if(IS_MEGA_STONE(temp) && !IsMegaEvolutionEnabled())
+    if(IS_MEGA_STONE(temp) && !IsMegaEvolutionEnabled())  /* MEGA_ROSTER */
     {
         return 1;
     }

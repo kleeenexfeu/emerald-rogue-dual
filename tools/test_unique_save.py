@@ -2,9 +2,9 @@
 BIOS primitives and an in-memory flash chip. Never opens a real save file.
 """
 
-import re, subprocess, struct
+import re, subprocess, struct  # FOUR_SAVE_BLOCKS
 from pathlib import Path
-from rogue_test_report import passed
+from rogue_test_report import passed  # BUILD_WORKFLOW
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -523,7 +523,7 @@ def load(status, counter):
 
 load(1, 2)
 original = [bytes(x) for x in flash]
-# Old sector signatures must never let a v8 PC load with the v9 offsets.
+# Old sector signatures must never let a v8 PC load with the v9 offsets.  # FLASH_RECOVERY
 for slot in slots:
     for i in slot:
         struct.pack_into("<I", flash[i], 4088, 0x8012068)
@@ -531,7 +531,7 @@ assert call("LoadGameSave", 0) == 0
 for i, data in enumerate(original):
     flash[i][:] = data
 load(1, 2)
-passed("Rejected old v8 signatures and restored the saved catch option")
+passed("Rejected old v8 signatures and restored the saved catch option")  # RUN_CATCH_FLOW
 for offset, mask in [(12, 1), (4084, 255), (4086, 1), (4088, 1), (4092, 2)]:
     flash[0][offset] ^= mask
     load(255, 1)
@@ -540,7 +540,7 @@ for offset, mask in [(12, 1), (4084, 255), (4086, 1), (4088, 1), (4092, 2)]:
 flash[0][:] = flash[1]
 load(255, 1)
 flash[0][:] = original[0]
-# A bad version with a recomputed valid sector checksum must still be rejected.
+# A bad version with a recomputed valid sector checksum must still be rejected.  # FLASH_RECOVERY
 bad = next(flash[i] for i in slots[0] if flash[i][:4] == b"ROG9")
 bad[bad.index(b"ROG9") + 4] ^= 1
 total = sum(struct.unpack("<1021I", bad[:4084])) & 0xFFFFFFFF
@@ -575,7 +575,7 @@ for i in order[:-1]:
     load(255, 2)
 flash[order[-1]][:] = third[order[-1]]
 load(1, 3)
-passed("All 14 interrupted write positions and missing slot extension")
+passed("All 14 interrupted write positions and missing slot extension")  # FLASH_RECOVERY FOUR_SAVE_BLOCKS
 
 # With an odd number of positions each slot visits every rotation over 30 saves.
 hof = bytes((n * 17 + 7) % 256 for n in range(2 * 4084))
@@ -640,7 +640,7 @@ for room, encounter in ((15, 7), (4, 7), (3, 643)):  # boss, miniboss, legendary
         restore_original()
         call("FlagSet", 0x20)
         call("Rogue_SetCurrentDifficulty", 5)
-        # ARM layout of the persisted schedule, spectators, rival and team boss.
+        # ARM layout of the persisted schedule, spectators, rival and team boss.  # TRAINER_ID_STABILITY
         trainers = {844 + 5 * 2: 7, 1014: 172, 1048: 175, 1110: 14, 1112: 201}
         for offset, trainer in trainers.items():
             w(run_base + offset, trainer + shift, 2)
@@ -663,9 +663,9 @@ for room, encounter in ((15, 7), (4, 7), (3, 643)):  # boss, miniboss, legendary
             assert r(path_base + 4, 2) == call("VarGet", 0x40CE) == encounter
             assert call("VarGet", 0x4010) == 326
             assert [call("FlagGet", 0x500 + i) for i in (173, 175, 177)] == [0, 1, 0]
-passed("Stable and legacy Debug trainer IDs, room data and flags across two loads")
+passed("Stable and legacy Debug trainer IDs, room data and flags across two loads")  # TRAINER_ID_STABILITY
 
-# Exercise the real quicksave menu and first-input callbacks. Skip window
+# Exercise the real quicksave menu and first-input callbacks. Skip window  # FLASH_RECOVERY FOUR_SAVE_BLOCKS
 # rendering and observe which script would run. Drive the normal/forced
 # saves from Python at the same points as Rogue_Manager.pory.
 scripts = []
@@ -700,7 +700,7 @@ for counter, valid in ((3, 1), (4, 0)):
         # The script forces a save after consuming the one-use flag.
         w("gRngRogueValue", 400)
         assert call("TrySavingData", 0) == 1
-passed("Quicksave menu, restore at badge 4, forced save and second load rejected")
+passed("Quicksave menu, restore at badge 4, forced save and second load rejected")  # FLASH_RECOVERY
 
 # An overwrite may erase the two Hall of Fame sectors. It must leave the
 # opposite slot's extension untouched even though it follows them physically.
@@ -733,7 +733,7 @@ U.mem_write(addr("gRogueRun"), bytes(syms["gRogueRun"][1]))
 room_type = addr("gRogueAdvPath") + 0x22C
 encounters = addr("gRogueRun") + 12
 grass, shiny, fire = 827 + 31, 827 + 38, 827 + 29
-# Award real bag items from the results state of each Market blender.
+# Award real bag items from the results state of each Market blender.  # BAG_POKEBLOCKS
 # Skip window drawing and queuing the item popup.
 for name in ("ClearStdWindowAndFrameToTransparent", "PutWindowTilemap",
              "CopyWindowToVram", "Rogue_PushPopup_AddItem"):
@@ -754,7 +754,7 @@ for flag, berries, reward in (("FlagSet", 20, 10), ("FlagClear", 70, 30)):
     call("PrintBlendingResults")
     assert not call("GetItemCountInBag", durin)
     assert call("GetItemCountInBag", grass) == before + reward
-passed("Novice and Master blenders converted Durin Berries into bag items")
+passed("Novice and Master blenders converted Durin Berries into bag items")  # BAG_POKEBLOCKS
 
 ctx = 0x3006100
 
@@ -920,7 +920,7 @@ def check_catch_route(route, active, outcome, badges):
     call("Rogue_Safari_EndWildBattle")
     assert not (r(rb + 528 + idx * 32, 2) & 2047)
     check_restored(mon)
-    passed("Capture through Safari recapture:", route, "active", active)
+    passed("Capture through Safari recapture:", route, "active", active)  # SAFARI_RETENTION SAFARI_RECONSTRUCTION
 
 
 for path, result, badges in [("discard", 9, 0), ("release", 9, 3), ("replace", 9, 3),
@@ -948,7 +948,7 @@ for slot, gift in enumerate(ids):
     call("RogueSafari_CreatePreview", preview, slot)
     assert get(preview, "OT_ID") == gift
     assert get(preview, "CUSTOM_ABILITY") == 311 and get(preview, "INNATE_ID") == 270
-passed("60 custom catches, two removals and Safari compaction")
+passed("60 custom catches, two removals and Safari compaction")  # SAFARI_RECONSTRUCTION SAFARI_SELECTION UNIQUE_IDENTITY
 
 # Compare the release ROM's award to Rogue's own linear scale. At the boss
 # cap, Overlevel grants 34% of one 300-point step, irrespective of vanilla EXP.
@@ -980,7 +980,7 @@ for badges in (0, 4, 8):
 passed("Rogue EXP scale, catch-up, boss cap, Overlevel and hub at badges 0, 4 and 8")
 
 # Drive the summary input handler, preview copy and B callback. Skip drawing,
-# sound and sprite cleanup. The Safari list is deliberately sparse and every
+# sound and sprite cleanup. The Safari list is deliberately sparse and every  # SAFARI_SELECTION
 # entry in a group has the same species, but a different custom gift ID.
 def stub_ui(uc, pc, size, data):
     uc.reg_write(UC_ARM_REG_R0, 0)
@@ -1054,7 +1054,7 @@ browse(regular, 55, 4, [-1] * 56, 0)
 browse(regular, 30, 2, [1, -1, 1], 2)
 browse(legend, 0, 0, [-1, 1, 1, 1, 1], 0)
 browse(legend, 3, 0, [-1, -1, -1, -1], 0)
-passed("Safari Up, Down and B across both lists, holes, duplicates, rows, boundaries and unchanged party/RNG")
+passed("Safari Up, Down and B across both lists, holes, duplicates, rows, boundaries and unchanged party/RNG")  # SAFARI_RETENTION SAFARI_SELECTION
 
 # Exercise the compiled run generator with no imported save or menu input.
 # A missing Official slot (formerly Sinnoh Elite 2) used to spin in the
@@ -1115,4 +1115,4 @@ def check_fresh_trainers():
 call("SaveBlockRogue_ClearData")
 call("FlagClear", 0x20)
 check_fresh_trainers()
-passed("55 fresh schedules across five modes, plus spectators, routes and hideouts")
+passed("55 fresh schedules across five modes, plus spectators, routes and hideouts")  # TRAINER_ID_STABILITY

@@ -269,7 +269,7 @@ SINGLE_BATTLE_TEST("Forecast transforms Castform back to normal under Air Lock")
     GIVEN {
         PLAYER(SPECIES_CASTFORM_NORMAL) { Ability(ABILITY_FORECAST); }
         OPPONENT(SPECIES_WOBBUFFET);
-        OPPONENT(SPECIES_RAYQUAZA) { Ability(ABILITY_AIR_LOCK); }
+        OPPONENT(SPECIES_RAYQUAZA) { Ability(ABILITY_AIR_LOCK); }  /* BATTLE_TEST_COVERAGE */
     } WHEN {
         TURN { MOVE(player, MOVE_RAIN_DANCE); }
         TURN { SWITCH(opponent, 1); }

@@ -6,7 +6,7 @@ changes. A generator export can lack manually added species or custom moves.
 The normal build reads the checked-in generation headers directly.
 """
 
-import argparse
+import argparse  # GENERATION_LEARNSETS
 from pathlib import Path
 import re
 

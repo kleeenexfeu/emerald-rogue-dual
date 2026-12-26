@@ -6,7 +6,7 @@ ASSUMPTIONS
     ASSUME(gBattleMoves[MOVE_SHEER_COLD].effect == EFFECT_OHKO);
 }
 
-SINGLE_BATTLE_TEST("Sheer Cold doesn't affect Ice-type Pokémon")
+SINGLE_BATTLE_TEST("Sheer Cold doesn't affect Ice-type Pokémon")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(B_SHEER_COLD_IMMUNITY >= GEN_7);
@@ -21,7 +21,7 @@ SINGLE_BATTLE_TEST("Sheer Cold doesn't affect Ice-type Pokémon")
     }
 }
 
-SINGLE_BATTLE_TEST("Fissure ignores Defense but cannot KO a higher-level target")
+SINGLE_BATTLE_TEST("Fissure ignores Defense but cannot KO a higher-level target")  /* OHKO_ACCURACY_RULES */
 {
     u32 level;
     PARAMETRIZE { level = 50; }
@@ -36,7 +36,7 @@ SINGLE_BATTLE_TEST("Fissure ignores Defense but cannot KO a higher-level target"
     }
 }
 
-SINGLE_BATTLE_TEST("Fissure adds a point per level and ignores Gravity, Wide Lens and Compound Eyes")
+SINGLE_BATTLE_TEST("Fissure adds a point per level and ignores Gravity, Wide Lens and Compound Eyes")  /* OHKO_ACCURACY_RULES */
 {
     u32 level, ability, item, setup;
     PARAMETRIZE { level = 50; ability = ABILITY_NONE; item = ITEM_NONE; setup = MOVE_SPLASH; }

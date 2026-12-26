@@ -4977,7 +4977,7 @@ void AnimTask_CycleMagicalLeafPal(u8 taskId)
         DestroyAnimVisualTask(taskId);
 }
 
-// Kleen | Blue Flare borrows this movement for embers that converge on a target. The
+// Kleen | Blue Flare borrows this movement for embers that converge on a target. The  [WYRMFIRE_ANIMATION]
 // offsets place each ember around a circle. The callback then gives it enough speed to
 // reach the center in the requested number of frames.
 void AnimNeedleArmSpike(struct Sprite *sprite)
@@ -5050,7 +5050,7 @@ void AnimNeedleArmSpike(struct Sprite *sprite)
     }
 }
 
-// Kleen | Add the stored velocity every frame. Shifting right by four discards the
+// Kleen | Add the stored velocity every frame. Shifting right by four discards the  [WYRMFIRE_ANIMATION]
 // fractional part for drawing, while the next frame still remembers it. Slow diagonal paths
 // can therefore move less than one pixel per frame.
 void AnimNeedleArmSpike_Step(struct Sprite *sprite)

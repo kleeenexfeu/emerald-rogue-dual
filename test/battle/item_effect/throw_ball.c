@@ -3,7 +3,7 @@
 #include "item_use.h"
 #include "event_data.h"
 
-DOUBLE_BATTLE_TEST("Two wild opponents prevent throwing a ball until one faints")
+DOUBLE_BATTLE_TEST("Two wild opponents prevent throwing a ball until one faints")  /* GUARANTEED_CATCH */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -20,7 +20,7 @@ DOUBLE_BATTLE_TEST("Two wild opponents prevent throwing a ball until one faints"
     }
 }
 
-SINGLE_BATTLE_TEST("A full party can still catch into the last free PC slot")
+SINGLE_BATTLE_TEST("A full party can still catch into the last free PC slot")  /* PC_BOX_EXPANSION RUN_CATCH_FLOW CATCH_COMPARISON GUARANTEED_CATCH */
 {
     u32 box, slot;
     GIVEN {
@@ -45,7 +45,7 @@ SINGLE_BATTLE_TEST("A full party can still catch into the last free PC slot")
     }
 }
 
-SINGLE_BATTLE_TEST("Balls cannot target a wild Pokemon during Fly, Dig or Dive")
+SINGLE_BATTLE_TEST("Balls cannot target a wild Pokemon during Fly, Dig or Dive")  /* GUARANTEED_CATCH */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_FLY; }
@@ -71,7 +71,7 @@ SINGLE_BATTLE_TEST("The optional no-catching flag blocks balls only while set")
         TURN {}
     } THEN {
         gBattleTypeFlags &= ~BATTLE_TYPE_TRAINER;
-        // Rogue leaves B_FLAG_NO_CATCHING at zero. Exercise both configurations.
+        // Rogue leaves B_FLAG_NO_CATCHING at zero. Exercise both configurations.  [GUARANTEED_CATCH]
         FlagSet(FLAG_TEMP_1F);
         EXPECT_EQ(GetBallThrowableState(FLAG_TEMP_1F), BALL_THROW_UNABLE_DISABLED_FLAG);
         EXPECT_EQ(GetBallThrowableState(0), BALL_THROW_ABLE);

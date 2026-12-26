@@ -141,7 +141,7 @@ void FieldGetPlayerInput(struct FieldInput *input, u16 newKeys, u16 heldKeys)
 
 #if DEBUG_OVERWORLD_MENU == TRUE && DEBUG_OVERWORLD_IN_MENU == FALSE
     // Leave Start untouched when the debug menu is switched off.
-    if ((heldKeys & DEBUG_OVERWORLD_HELD_KEYS) && input->DEBUG_OVERWORLD_TRIGGER_EVENT && DebugMenuEnabled())
+    if ((heldKeys & DEBUG_OVERWORLD_HELD_KEYS) && input->DEBUG_OVERWORLD_TRIGGER_EVENT && DebugMenuEnabled())  /* DEBUG_MENU_ACCESS */
     {
         input->input_field_1_2 = TRUE;
         input->DEBUG_OVERWORLD_TRIGGER_EVENT = FALSE;
@@ -202,7 +202,7 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
         if (TryArrowWarp(&position, metatileBehavior, playerDirection) == TRUE)
         {
             if(gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_RIDING)
-                Rogue_OnRideMonWarp();
+                Rogue_OnRideMonWarp();  /* RIDE_WARP */
 
             return TRUE;
         }
@@ -218,7 +218,7 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
         if (TryDoorWarp(&position, metatileBehavior, playerDirection) == TRUE)
         {
             if(gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_RIDING)
-                Rogue_OnRideMonWarp();
+                Rogue_OnRideMonWarp();  /* RIDE_WARP */
 
             return TRUE;
         }
@@ -529,7 +529,7 @@ static bool8 TryStartStepBasedScript(struct MapPosition *position, u16 metatileB
     if (TryStartWarpEventScript(position, metatileBehavior) == TRUE)
     {
         if(gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_RIDING)
-            Rogue_OnRideMonWarp();
+            Rogue_OnRideMonWarp();  /* RIDE_WARP */
         return TRUE;
     }
     if (TryStartMiscWalkingScripts(metatileBehavior) == TRUE)
@@ -844,7 +844,7 @@ static void SetupWarp(struct MapHeader *unused, s8 warpEventId, struct MapPositi
         UpdateEscapeWarp(position->x, position->y);
         mapHeader = Overworld_GetMapHeaderByGroupAndId(warpEvent.mapGroup, warpEvent.mapNum);
         if (mapHeader->events->warps[warpEvent.warpId].mapNum == MAP_NUM(NONE))
-            SetDynamicWarp(mapHeader->events->warps[warpEventId].warpId, gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum, warpEventId);
+            SetDynamicWarp(mapHeader->events->warps[warpEventId].warpId, gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum, warpEventId);  /* FOUR_SAVE_BLOCKS */
     }
 }
 

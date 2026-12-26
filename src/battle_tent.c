@@ -109,7 +109,7 @@ void CallVerdanturfTentFunction(void)
 
 static void InitVerdanturfTentChallenge(void)
 {
-    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.curChallengeBattleNum = 0;
     gSaveBlockPlayerPtr->frontier.challengePaused = FALSE;
     SetDynamicWarp(0, gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum, WARP_ID_NONE);
@@ -139,7 +139,7 @@ static void BufferVerdanturfTentTrainerIntro(void)
 
 static void SaveVerdanturfTentChallenge(void)
 {
-    gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8005;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8005;  /* FOUR_SAVE_BLOCKS */
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
     gSaveBlockPlayerPtr->frontier.challengePaused = TRUE;
     SaveGameFrontier();
@@ -171,7 +171,7 @@ void CallFallarborTentFunction(void)
 
 static void InitFallarborTentChallenge(void)
 {
-    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.curChallengeBattleNum = 0;
     gSaveBlockPlayerPtr->frontier.challengePaused = FALSE;
     SetDynamicWarp(0, gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum, WARP_ID_NONE);
@@ -197,7 +197,7 @@ static void SaveFallarborTentChallenge(void)
 
 static void SetRandomFallarborTentPrize(void)
 {
-    gSaveBlockPlayerPtr->frontier.fallarborTentPrize = sFallarborTentRewards[Random() % ARRAY_COUNT(sFallarborTentRewards)];
+    gSaveBlockPlayerPtr->frontier.fallarborTentPrize = sFallarborTentRewards[Random() % ARRAY_COUNT(sFallarborTentRewards)];  /* FOUR_SAVE_BLOCKS */
 }
 
 static void GiveFallarborTentPrize(void)
@@ -226,7 +226,7 @@ void CallSlateportTentFunction(void)
 
 static void InitSlateportTentChallenge(void)
 {
-    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.curChallengeBattleNum = 0;
     gSaveBlockPlayerPtr->frontier.challengePaused = FALSE;
     SetDynamicWarp(0, gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum, WARP_ID_NONE);
@@ -252,7 +252,7 @@ static void SaveSlateportTentChallenge(void)
 
 static void SetRandomSlateportTentPrize(void)
 {
-    gSaveBlockPlayerPtr->frontier.slateportTentPrize = sSlateportTentRewards[Random() % ARRAY_COUNT(sSlateportTentRewards)];
+    gSaveBlockPlayerPtr->frontier.slateportTentPrize = sSlateportTentRewards[Random() % ARRAY_COUNT(sSlateportTentRewards)];  /* FOUR_SAVE_BLOCKS */
 }
 
 static void GiveSlateportTentPrize(void)
@@ -339,7 +339,7 @@ static void GenerateInitialRentalMons(void)
         if (j != i + firstMonId)
             continue;
 
-        gSaveBlockPlayerPtr->frontier.rentalMons[i].monId = monSetId;
+        gSaveBlockPlayerPtr->frontier.rentalMons[i].monId = monSetId;  /* FOUR_SAVE_BLOCKS */
         species[i] = gFacilityTrainerMons[monSetId].species;
         heldItems[i] = gBattleFrontierHeldItems[gFacilityTrainerMons[monSetId].itemTableId];
         monIds[i] = monSetId;
@@ -365,7 +365,7 @@ static void GenerateOpponentMons(void)
         {
             // Choose a random trainer, ensuring no repeats in this challenge
             trainerId = Random() % NUM_BATTLE_TENT_TRAINERS;
-            for (i = 0; i < gSaveBlockPlayerPtr->frontier.curChallengeBattleNum; i++)
+            for (i = 0; i < gSaveBlockPlayerPtr->frontier.curChallengeBattleNum; i++)  /* FOUR_SAVE_BLOCKS */
             {
                 if (gSaveBlockPlayerPtr->frontier.trainerIds[i] == trainerId)
                     break;
@@ -391,7 +391,7 @@ static void GenerateOpponentMons(void)
         sRandMonId = monSet[Random() % numMons];
 
         // Ensure none of the opponent's pokemon are the same as the potential rental pokemon for the player
-        for (j = 0; j < (int)ARRAY_COUNT(gSaveBlockPlayerPtr->frontier.rentalMons); j++)
+        for (j = 0; j < (int)ARRAY_COUNT(gSaveBlockPlayerPtr->frontier.rentalMons); j++)  /* FOUR_SAVE_BLOCKS */
         {
             if (gFacilityTrainerMons[sRandMonId].species == gFacilityTrainerMons[gSaveBlockPlayerPtr->frontier.rentalMons[j].monId].species)
                 break;

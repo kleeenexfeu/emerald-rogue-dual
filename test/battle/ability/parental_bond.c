@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Parental Bond converts Tackle into a two-strike move")
+SINGLE_BATTLE_TEST("Parental Bond converts Tackle into a two-strike move")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(gBattleMoves[MOVE_TACKLE].split != SPLIT_STATUS);
@@ -158,7 +158,7 @@ Parental Bond does not affect Z-Moves or Max Moves.
 */
 // TONS OF TESTS NEEDED. FOR NOW, THIS SINGLE TEST IS MADE TO MAKE SURE AN ISSUE WAS FIXED.
 
-SINGLE_BATTLE_TEST("An active Parental Bond innate adds one child hit to a single strike")
+SINGLE_BATTLE_TEST("An active Parental Bond innate adds one child hit to a single strike")  /* DUAL_ABILITY_LOGIC */
 {
     bool32 active;
     PARAMETRIZE { active = FALSE; }

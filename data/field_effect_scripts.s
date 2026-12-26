@@ -1,5 +1,5 @@
 #include "config/item.h"
-	.include "asm/macros.inc"
+	.include "asm/macros.inc"  @ FIELD_EFFECT_LIFETIME
 	.include "constants/constants.inc"
 
 	.section script_data, "aw", %progbits

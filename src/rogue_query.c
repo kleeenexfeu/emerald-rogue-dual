@@ -25,7 +25,7 @@
 #include "rogue_settings.h"
 #include "rogue_trainers.h"
 
-// Explicit queries (party snapshots, exclusions, etc.) must be able to
+// Explicit queries (party snapshots, exclusions, etc.) must be able to  [SPECIES_QUERY_BOUNDS]
 // address Complete. Keep the original bounds when populating random pools.
 #define QUERY_NUM_SPECIES           (NUM_SPECIES)
 #ifdef ROGUE_EXPANSION
@@ -47,7 +47,7 @@
 //
 EWRAM_DATA u16 gRogueQueryBufferSize = 0;
 // The accelerated iterator reads whole words, including one lookahead.
-EWRAM_DATA u8 gRogueQueryBits[((MAX_QUERY_BYTE_COUNT + 3) / 4 + 1) * 4] __attribute__((aligned(4)));
+EWRAM_DATA u8 gRogueQueryBits[((MAX_QUERY_BYTE_COUNT + 3) / 4 + 1) * 4] __attribute__((aligned(4)));  /* SPECIES_QUERY_BOUNDS */
 EWRAM_DATA u16 gRogueQueryBuffer[QUERY_BUFFER_COUNT];
 
 // 2.0 API
@@ -114,7 +114,7 @@ static void AllocQuery(u8 type)
     sRogueQuery.arrayCapacity = 0;
     sRogueQuery.totalWeight = 0;
 
-    memset(&sRogueQuery.bitFlags[0], 0, sizeof(gRogueQueryBits));
+    memset(&sRogueQuery.bitFlags[0], 0, sizeof(gRogueQueryBits));  /* SPECIES_QUERY_BOUNDS */
     
 #ifdef DEBUG_FEATURE_FRAME_TIMERS
     sRogueQuery.queryStartClock = RogueDebug_SampleClock();
@@ -412,7 +412,7 @@ void RogueMonQuery_Reset(u8 func)
     {
         if(func == QUERY_FUNC_INCLUDE)
         {
-            SetQueryBitFlag(species, species < AUTO_SPECIES_END);
+            SetQueryBitFlag(species, species < AUTO_SPECIES_END);  /* SPECIES_QUERY_BOUNDS */
         }
         else if(func == QUERY_FUNC_EXCLUDE)
         {
@@ -428,7 +428,7 @@ void RogueMonQuery_IsSpeciesActive()
 
     for(species = SPECIES_NONE + 1; species < QUERY_NUM_SPECIES; ++species)
     {
-        SetQueryBitFlag(species, species < AUTO_SPECIES_END && Query_IsSpeciesEnabled(species));
+        SetQueryBitFlag(species, species < AUTO_SPECIES_END && Query_IsSpeciesEnabled(species));  /* SPECIES_QUERY_BOUNDS */
     }
 }
 
@@ -439,7 +439,7 @@ void RogueMonQuery_IsSpeciesActiveForceDexChecking()
 
     for(species = SPECIES_NONE + 1; species < QUERY_NUM_SPECIES; ++species)
     {
-        SetQueryBitFlag(species, species < AUTO_SPECIES_END && Query_IsSpeciesEnabledForceDexChecking(species));
+        SetQueryBitFlag(species, species < AUTO_SPECIES_END && Query_IsSpeciesEnabledForceDexChecking(species));  /* SPECIES_QUERY_BOUNDS */
     }
 }
 
@@ -637,7 +637,7 @@ void RogueMonQuery_IsOfType(u8 func, u32 typeFlags)
         if(GetQueryBitFlag(species))
         {
             speciesFlags = 0;
-            Rogue_AppendSpeciesTypeFlags(species, &speciesFlags);
+            Rogue_AppendSpeciesTypeFlags(species, &speciesFlags);  /* UNIQUE_TYPES_AND_STATS */
 
             if(func == QUERY_FUNC_INCLUDE)
             {
@@ -816,7 +816,7 @@ static inline bool8 RogueMonQuery_IsLegendaryImpossibleToMeet(u32 species)
             else
                 return FALSE;
 
-        case SPECIES_KYUREM_BLACK:
+        case SPECIES_KYUREM_BLACK:  /* FUSED_KYUREM SPECIES_QUERY_BOUNDS */
         case SPECIES_KYUREM_WHITE: // don't generate black/white kyurem outside of bw2 dex
             if (RoguePokedex_GetDexVariant() == POKEDEX_VARIANT_UNOVA_BW2)
                 return FALSE;
@@ -1177,8 +1177,8 @@ static bool8 Query_IsSpeciesEnabledInternal(u16 species, bool32 forceDexCheck)
             if(species == SPECIES_BASCULIN_BLUE_STRIPED || species == SPECIES_BASCULIN_WHITE_STRIPED)
                 return Query_IsSpeciesEnabledInDexInternal(species, forceDexCheck);
 
-            if((species >= SPECIES_DEERLING_SUMMER && species <= SPECIES_KYUREM_BLACK)
-                || species == SPECIES_KYUREM_COMPLETE)
+            if((species >= SPECIES_DEERLING_SUMMER && species <= SPECIES_KYUREM_BLACK)  /* FUSED_KYUREM SPECIES_QUERY_BOUNDS */
+                || species == SPECIES_KYUREM_COMPLETE)  /* COMPLETE_KYUREM */
                 return Query_IsSpeciesEnabledInDexInternal(species, forceDexCheck);
 
             // Gen6
@@ -1383,7 +1383,7 @@ static bool8 Query_IsGeneralShopItem(u16 itemId)
 #ifdef ROGUE_EXPANSION
     case ITEM_ABILITY_CAPSULE:
     case ITEM_ABILITY_PATCH:
-    case ITEM_INNATE_PATCH:
+    case ITEM_INNATE_PATCH:  /* PERMANENT_INNATE */
 #endif
 
         return FALSE;

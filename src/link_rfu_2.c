@@ -2046,7 +2046,7 @@ bool32 RfuMain2(void)
 
 static void SetHostRfuUsername(void)
 {
-    StringCopy(gHostRfuUsername, gSaveBlockPlayerPtr->playerName);
+    StringCopy(gHostRfuUsername, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
 }
 
 void ResetHostRfuGameData(void)
@@ -2574,7 +2574,7 @@ static void UNUSED Debug_RfuIdle(void)
         OpenLink();
         SeedRng(gMain.vblankCounter2);
         for (i = 0; i < TRAINER_ID_LENGTH; i++)
-            gSaveBlockPlayerPtr->playerTrainerId[i] = Random() % 256;
+            gSaveBlockPlayerPtr->playerTrainerId[i] = Random() % 256;  /* FOUR_SAVE_BLOCKS */
 
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_1D_MAP);
         RunTasks();

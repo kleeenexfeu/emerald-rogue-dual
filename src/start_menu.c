@@ -103,7 +103,7 @@ EWRAM_DATA static u8 sBattlePyramidFloorWindowId = 0;
 EWRAM_DATA static u8 sRogueRunWindowId = 0;
 EWRAM_DATA static u8 sStartMenuCursorPos = 0;
 EWRAM_DATA static u8 sNumStartMenuActions = 0;
-EWRAM_DATA static u8 sCurrentStartMenuActions[12] = {0};
+EWRAM_DATA static u8 sCurrentStartMenuActions[12] = {0};  /* START_MENU_ICONS */
 EWRAM_DATA static s8 sInitStartMenuData[2] = {0};
 
 EWRAM_DATA static u8 (*sSaveDialogCallback)(void) = NULL;
@@ -117,7 +117,7 @@ static bool8 StartMenuPokedexCallback(void);
 static bool8 StartMenuPokemonCallback(void);
 static bool8 StartMenuQuestsCallback(void);
 static bool8 StartMenuDecorateCallback(void);
-static bool8 StartMenuUniquePCCallback(void);
+static bool8 StartMenuUniquePCCallback(void);  /* UNIQUE_PC_MENU */
 static bool8 StartMenuBagCallback(void);
 static bool8 StartMenuPokeNavCallback(void);
 static bool8 StartMenuPlayerNameCallback(void);
@@ -217,7 +217,7 @@ static const struct WindowTemplate sWindowTemplate_PyramidPeak = {
     .baseBlock = 0x8
 };
 
-static const u8 sText_MenuUniquePC[] = _("Unique PC");
+static const u8 sText_MenuUniquePC[] = _("Unique PC");  /* UNIQUE_PC_MENU */
 static const u8 sText_MenuDebug[] = _("Debug");
 
 static const struct MenuAction sStartMenuItems[] =
@@ -238,7 +238,7 @@ static const struct MenuAction sStartMenuItems[] =
     [MENU_ACTION_PYRAMID_BAG]     = {gText_MenuBag,     {.u8_void = StartMenuBattlePyramidBagCallback}},
     [MENU_ACTION_DEBUG]           = {sText_MenuDebug,       {.u8_void = StartMenuDebugCallback}},
     [MENU_ACTION_QUICK_SAVE]      = {gText_MenuQuickSave,   {.u8_void = StartMenuQuickSaveCallback}},
-    [MENU_ACTION_UNIQUE_PC]       = {sText_MenuUniquePC,    {.u8_void = StartMenuUniquePCCallback}},
+    [MENU_ACTION_UNIQUE_PC]       = {sText_MenuUniquePC,    {.u8_void = StartMenuUniquePCCallback}},  /* UNIQUE_PC_MENU */
     [MENU_ACTION_QUESTS]          = {gText_MenuQuests,      {.u8_void = StartMenuQuestsCallback}},
     [MENU_ACTION_DECORATE]        = {gText_MenuDecorate,    {.u8_void = StartMenuDecorateCallback}},
 };
@@ -358,7 +358,7 @@ static void BuildStartMenuActions(void)
     }
     else
     {
-        if (DEBUG_OVERWORLD_MENU == TRUE && DEBUG_OVERWORLD_IN_MENU == TRUE && DebugMenuEnabled())
+        if (DEBUG_OVERWORLD_MENU == TRUE && DEBUG_OVERWORLD_IN_MENU == TRUE && DebugMenuEnabled())  /* DEBUG_MENU_ACCESS */
             BuildDebugStartMenu();
         else
             BuildNormalStartMenu();
@@ -393,7 +393,7 @@ static void BuildNormalStartMenu(void)
         AddStartMenuAction(MENU_ACTION_QUESTS);
     }
 
-    if (RogueGift_CanConsultUniquePC())
+    if (RogueGift_CanConsultUniquePC())  /* UNIQUE_PC_MENU */
         AddStartMenuAction(MENU_ACTION_UNIQUE_PC);
 
     if (RogueHub_IsPlayerBaseLayout(gMapHeader.mapLayoutId) && !RogueMP_IsClient())
@@ -410,7 +410,7 @@ static void BuildNormalStartMenu(void)
     }
 
     AddStartMenuAction(MENU_ACTION_OPTION);
-#if DEBUG_OVERWORLD_MENU
+#if DEBUG_OVERWORLD_MENU  /* DEBUG_MENU_ACCESS */
     if (DebugMenuEnabled())
         AddStartMenuAction(MENU_ACTION_DEBUG);
 #endif
@@ -440,7 +440,7 @@ static void BuildRogueRunStartMenu(void)
         AddStartMenuAction(MENU_ACTION_QUESTS);
     }
 
-    if (RogueGift_CanConsultUniquePC())
+    if (RogueGift_CanConsultUniquePC())  /* UNIQUE_PC_MENU */
         AddStartMenuAction(MENU_ACTION_UNIQUE_PC);
 
     if (RogueHub_IsPlayerBaseLayout(gMapHeader.mapLayoutId) && !RogueMP_IsClient())
@@ -464,7 +464,7 @@ static void BuildRogueRunStartMenu(void)
     }
 
     AddStartMenuAction(MENU_ACTION_OPTION);
-#if DEBUG_OVERWORLD_MENU
+#if DEBUG_OVERWORLD_MENU  /* DEBUG_MENU_ACCESS */
     if (DebugMenuEnabled())
         AddStartMenuAction(MENU_ACTION_DEBUG);
 #endif
@@ -482,7 +482,7 @@ static void BuildDebugStartMenu(void)
     AddStartMenuAction(MENU_ACTION_BAG);
     //if (FlagGet(FLAG_SYS_POKENAV_GET) == TRUE)
     //    AddStartMenuAction(MENU_ACTION_POKENAV);
-    if (RogueGift_CanConsultUniquePC())
+    if (RogueGift_CanConsultUniquePC())  /* UNIQUE_PC_MENU */
         AddStartMenuAction(MENU_ACTION_UNIQUE_PC);
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
@@ -573,7 +573,7 @@ static void ShowSafariBallsWindow(void)
 
 static void ShowPyramidFloorWindow(void)
 {
-    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum == FRONTIER_STAGES_PER_CHALLENGE)
+    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum == FRONTIER_STAGES_PER_CHALLENGE)  /* FOUR_SAVE_BLOCKS */
         sBattlePyramidFloorWindowId = AddWindow(&sWindowTemplate_PyramidPeak);
     else
         sBattlePyramidFloorWindowId = AddWindow(&sWindowTemplate_PyramidFloor);
@@ -635,7 +635,7 @@ static void RemoveExtraStartMenuWindows(void)
     }
 }
 
-static u8 StartMenuSpacing(void)
+static u8 StartMenuSpacing(void)  /* START_MENU_ICONS */
 {
     // The window caps at 18 tiles (144 px). Tighten only long menus,
     // leaving space for the final cursor on Debug + Forfeit runs.
@@ -646,13 +646,13 @@ static u8 StartMenuSpacing(void)
 
 static u8 StartMenuTop(void)
 {
-    if (sNumStartMenuActions <= 8)
+    if (sNumStartMenuActions <= 8)  /* START_MENU_ICONS */
         return 9;
     // Center the rows and keep the cursor on the same baseline as the text.
     return (18 * 8 - sNumStartMenuActions * StartMenuSpacing()) / 2;
 }
 
-static u8 StartMenuFont(void)
+static u8 StartMenuFont(void)  /* START_MENU_ICONS */
 {
     return sNumStartMenuActions >= 10 ? FONT_SMALL : FONT_NORMAL;
 }
@@ -664,7 +664,7 @@ static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
 
     do
     {
-        u8 font = StartMenuFont();
+        u8 font = StartMenuFont();  /* START_MENU_ICONS */
         // Expand {PLAYER} just like the other labels. The usual player-name
         // helper forces the tall font, which overlaps compact rows.
         StringExpandPlaceholders(gStringVar4, sStartMenuItems[sCurrentStartMenuActions[index]].text);
@@ -716,7 +716,7 @@ static bool32 InitStartMenuStep(void)
             sInitStartMenuData[0]++;
         break;
     case 5:
-        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), StartMenuFont(), 0, StartMenuTop(), StartMenuSpacing(), sNumStartMenuActions, min(sStartMenuCursorPos, sNumStartMenuActions - 1));
+        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), StartMenuFont(), 0, StartMenuTop(), StartMenuSpacing(), sNumStartMenuActions, min(sStartMenuCursorPos, sNumStartMenuActions - 1));  /* START_MENU_ICONS */
         CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
         return TRUE;
     }
@@ -750,7 +750,7 @@ static void CreateStartMenuTask(TaskFunc followupFunc)
 
 static bool8 FieldCB_ReturnToFieldStartMenu(void)
 {
-#if DEBUG_OVERWORLD_MENU
+#if DEBUG_OVERWORLD_MENU  /* DEBUG_MENU_ACCESS */
     // A full-screen tool also reloads the field. Rebuild the grid directly
     // before allocating any Start windows, so no old menu flashes through.
     if (Debug_TryResumeGrid())
@@ -842,7 +842,7 @@ static bool8 HandleStartMenuInput(void)
 
         sBufferedAButton = FALSE;
 
-        if(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_POKEMON && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+        if(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_POKEMON && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS START_MENU_ICONS */
         {
             PlaySE(SE_FAILURE);
         }
@@ -855,7 +855,7 @@ static bool8 HandleStartMenuInput(void)
             if (gMenuCallback != StartMenuSaveCallback
                 && gMenuCallback != StartMenuExitCallback
                 && gMenuCallback != StartMenuDebugCallback
-                && gMenuCallback != StartMenuUniquePCCallback
+                && gMenuCallback != StartMenuUniquePCCallback  /* UNIQUE_PC_MENU */
                 && gMenuCallback != StartMenuSafariZoneRetireCallback
                 && gMenuCallback != StartMenuBattlePyramidRetireCallback
                 && gMenuCallback != StartMenuQuickSaveCallback)
@@ -910,7 +910,7 @@ static bool8 StartMenuPokemonCallback(void)
 {
     if (!gPaletteFade.active)
     {
-        if(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS */
         {
             PlaySE(SE_FAILURE);
             return FALSE;
@@ -944,9 +944,9 @@ static bool8 StartMenuQuestsCallback(void)
     return FALSE;
 }
 
-extern const u8 Rogue_Interior_BillsLab_ConsultFromMenu[];
+extern const u8 Rogue_Interior_BillsLab_ConsultFromMenu[];  /* UNIQUE_PC_MENU */
 
-static bool8 StartMenuUniquePCCallback(void)
+static bool8 StartMenuUniquePCCallback(void)  /* UNIQUE_PC_MENU */
 {
     // This is a field script. Close both Start windows before the tracker
     // reuses their tiles, and keep the field visible throughout.
@@ -1093,7 +1093,7 @@ static bool8 StartMenuDebugCallback(void)
 
 #if DEBUG_OVERWORLD_MENU == TRUE
     FreezeObjectEvents();
-    Debug_ShowFromStart();
+    Debug_ShowFromStart();  /* DEBUG_MENU_ACCESS */
 #endif
 
 return TRUE;
@@ -1661,7 +1661,7 @@ static void Task_SaveAfterLinkBattle(u8 taskId)
             break;
         case 1:
             SetContinueGameWarpStatusToDynamicWarp();
-            BeginIncrementalSave();
+            BeginIncrementalSave();  /* FLASH_RECOVERY */
             *state = 2;
             break;
         case 2:

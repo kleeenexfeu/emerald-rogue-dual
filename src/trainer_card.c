@@ -736,7 +736,7 @@ static void SetPlayerCardData(struct TrainerCard *trainerCard)
         //case STYLE_EMR_MAY:
 
 
-    trainerCard->gender = gSaveBlockPlayerPtr->playerGender;
+    trainerCard->gender = gSaveBlockPlayerPtr->playerGender;  /* FOUR_SAVE_BLOCKS */
     trainerCard->playTimeHours = gSaveBlockPlayerPtr->playTimeHours;
     trainerCard->playTimeMinutes = gSaveBlockPlayerPtr->playTimeMinutes;
 
@@ -764,7 +764,7 @@ static void SetPlayerCardData(struct TrainerCard *trainerCard)
 
     trainerCard->pokemonTrades = GetCappedGameStat(GAME_STAT_POKEMON_TRADES, 0xFFFF);
 
-    trainerCard->money = GetMoney(&gSaveBlockWorldPtr->money);
+    trainerCard->money = GetMoney(&gSaveBlockWorldPtr->money);  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < PARTY_SIZE; i++)
         sData->trainerCard.monSpecies[i] = gSaveBlockWorldPtr->trainerCardSpecies[i];
@@ -804,7 +804,7 @@ static void TrainerCard_GenerateCardForPlayer(struct TrainerCard *trainerCard)
     trainerCard->version = GAME_VERSION;
     SetPlayerCardData(trainerCard);
     trainerCard->hasAllFrontierSymbols = HasAllFrontierSymbols();
-    trainerCard->frontierBP = gSaveBlockPlayerPtr->frontier.cardBattlePoints;
+    trainerCard->frontierBP = gSaveBlockPlayerPtr->frontier.cardBattlePoints;  /* FOUR_SAVE_BLOCKS */
     if (trainerCard->hasAllFrontierSymbols)
         trainerCard->stars++;
 
@@ -1146,7 +1146,7 @@ static void PrintTimeOnCard(void)
     }
     else
     {
-        hours = gSaveBlockPlayerPtr->playTimeHours;
+        hours = gSaveBlockPlayerPtr->playTimeHours;  /* FOUR_SAVE_BLOCKS */
         minutes = gSaveBlockPlayerPtr->playTimeMinutes;
     }
 
@@ -1590,7 +1590,7 @@ void UpdateTrainerCardMonIconsFromParty()
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        gSaveBlockWorldPtr->trainerCardSpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        gSaveBlockWorldPtr->trainerCardSpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
     }
 }
 
@@ -1842,7 +1842,7 @@ static void InitTrainerCardData(void)
     u8 i;
 
     sData->mainState = 0;
-    sData->timeColonBlinkTimer = gSaveBlockPlayerPtr->playTimeVBlanks;
+    sData->timeColonBlinkTimer = gSaveBlockPlayerPtr->playTimeVBlanks;  /* FOUR_SAVE_BLOCKS */
     sData->timeColonInvisible = FALSE;
     sData->onBack = FALSE;
     sData->flipBlendY = 0;

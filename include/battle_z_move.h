@@ -14,7 +14,7 @@ struct SignatureZMove
 };
 
 bool8 IsZMove(u16 move);
-void ClearQueuedZMove(u32 battler);
+void ClearQueuedZMove(u32 battler);  /* POWERED_MOVE_RULES */
 void QueueZMove(u8 battler, u16 baseMove);
 bool32 IsViableZMove(u8 battler, u16 move);
 bool32 TryChangeZIndicator(u8 battler, u8 moveIndex);

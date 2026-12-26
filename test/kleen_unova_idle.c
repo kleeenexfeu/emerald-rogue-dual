@@ -14,7 +14,7 @@
 #include "constants/rgb.h"
 #include "test/test.h"
 
-extern void TestLoadBattlerIdle(u32 position, u32 species, u8 gender);
+extern void TestLoadBattlerIdle(u32 position, u32 species, u8 gender);  /* IDLE_PLAYBACK */
 
 static u32 UnovaTileNum(u32 pos)
 {
@@ -98,7 +98,7 @@ static void CheckIdleCycle(u32 species, const u8 *frontTiles, const u8 *backTile
                 EXPECT_EQ(idle->delay, custom[(step + 1) % count]);
             else
                 EXPECT_EQ(idle->delay, ticks + (sweep && step % 3 == 2 ? ticks / 2 : 0));
-            // Kleen | Verify the actual OBJ copy, including the idle-only pose
+            // Kleen | Verify the actual OBJ copy, including the idle-only pose  [IDLE_PLAYBACK]
             // that takes the place of entry frame 1 in a custom sequence.
             BuildOamBuffer();
             ProcessSpriteCopyRequests();
@@ -129,42 +129,42 @@ static void CheckUnovaIdle(u32 species, const u8 *frontTiles, const u8 *backTile
                    backSweepMode, backTicks, finish, NULL);
 }
 
-TEST("Kleen Unova idle - Serperior entry, four positions and playback")
+TEST("Kleen Unova idle - Serperior entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/serperior/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/serperior/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_SERPERIOR, front, back, TRUE, 10, TRUE, 10, NULL);
 }
 
-TEST("Kleen Unova idle - Emboar entry, four positions and playback")
+TEST("Kleen Unova idle - Emboar entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/emboar/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/emboar/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_EMBOAR, front, back, FALSE, 12, FALSE, 12, NULL);
 }
 
-TEST("Kleen Unova idle - Samurott entry, four positions and playback")
+TEST("Kleen Unova idle - Samurott entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/samurott/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/samurott/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_SAMUROTT, front, back, TRUE, 10, TRUE, 10, NULL);
 }
 
-TEST("Kleen Unova idle - Tornadus entry, four positions and playback")
+TEST("Kleen Unova idle - Tornadus entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/tornadus/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/tornadus/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_TORNADUS_INCARNATE, front, back, FALSE, 12, FALSE, 12, NULL);
 }
 
-TEST("Kleen Unova idle - Bisharp entry, four positions and playback")
+TEST("Kleen Unova idle - Bisharp entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/bisharp/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/bisharp/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_BISHARP, front, back, TRUE, 9, TRUE, 9, NULL);
 }
 
-TEST("Kleen Unova idle - Bouffalant entry, four positions and playback")
+TEST("Kleen Unova idle - Bouffalant entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/bouffalant/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/bouffalant/idle_back.4bpp");
@@ -172,28 +172,28 @@ TEST("Kleen Unova idle - Bouffalant entry, four positions and playback")
     CheckUnovaIdle(SPECIES_BOUFFALANT, front, back, TRUE, 11, TRUE, 11, finish);
 }
 
-TEST("Kleen Unova idle - Braviary entry, four positions and playback")
+TEST("Kleen Unova idle - Braviary entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/braviary/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/braviary/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_BRAVIARY, front, back, TRUE, 6, FALSE, 10, NULL);
 }
 
-TEST("Kleen Unova idle - Mandibuzz entry, four positions and playback")
+TEST("Kleen Unova idle - Mandibuzz entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/mandibuzz/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/mandibuzz/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_MANDIBUZZ, front, back, TRUE, 10, TRUE, 10, NULL);
 }
 
-TEST("Kleen Unova idle - Heatmor entry, four positions and playback")
+TEST("Kleen Unova idle - Heatmor entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/heatmor/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/heatmor/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_HEATMOR, front, back, TRUE, 10, TRUE, 10, NULL);
 }
 
-TEST("Kleen Unova idle - Haxorus entry, four positions and playback")
+TEST("Kleen Unova idle - Haxorus entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/haxorus/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/haxorus/idle_back.4bpp");
@@ -201,14 +201,14 @@ TEST("Kleen Unova idle - Haxorus entry, four positions and playback")
     CheckUnovaIdle(SPECIES_HAXORUS, front, back, TRUE, 10, TRUE, 10, finish);
 }
 
-TEST("Kleen Unova idle - Volcarona entry, four positions and playback")
+TEST("Kleen Unova idle - Volcarona entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/volcarona/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/volcarona/idle_back.4bpp");
     CheckUnovaIdle(SPECIES_VOLCARONA, front, back, TRUE, 7, TRUE, 7, NULL);
 }
 
-TEST("Kleen idle - Darkrai entry, four positions and playback")
+TEST("Kleen idle - Darkrai entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/darkrai/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/darkrai/idle_back.4bpp");
@@ -217,7 +217,7 @@ TEST("Kleen idle - Darkrai entry, four positions and playback")
     CheckIdleCycle(SPECIES_DARKRAI, front, back, FALSE, 0, FALSE, 9, finish, holds);
 }
 
-TEST("Kleen idle - Arceus entry, four positions and playback")
+TEST("Kleen idle - Arceus entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/arceus/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/arceus/idle_back.4bpp");
@@ -226,7 +226,7 @@ TEST("Kleen idle - Arceus entry, four positions and playback")
     CheckIdleCycle(SPECIES_ARCEUS, front, back, TRUE, 0, TRUE, 10, finish, holds);
 }
 
-TEST("Kleen idle - Druddigon entry, four positions and playback")
+TEST("Kleen idle - Druddigon entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/druddigon/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/druddigon/idle_back.4bpp");
@@ -235,14 +235,14 @@ TEST("Kleen idle - Druddigon entry, four positions and playback")
     CheckIdleCycle(SPECIES_DRUDDIGON, front, back, TRUE, 0, TRUE, 10, finish, holds);
 }
 
-TEST("Kleen idle - Chandelure entry, four positions and playback")
+TEST("Kleen idle - Chandelure entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/chandelure/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/chandelure/idle_back.4bpp");
     CheckIdleCycle(SPECIES_CHANDELURE, front, back, FALSE, 8, FALSE, 8, NULL, NULL);
 }
 
-TEST("Kleen idle - Beartic entry, four positions and playback")
+TEST("Kleen idle - Beartic entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/beartic/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/beartic/idle_back.4bpp");
@@ -251,14 +251,14 @@ TEST("Kleen idle - Beartic entry, four positions and playback")
     CheckIdleCycle(SPECIES_BEARTIC, front, back, TRUE, 0, TRUE, 10, finish, holds);
 }
 
-TEST("Kleen idle - Golurk entry, four positions and playback")
+TEST("Kleen idle - Golurk entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/golurk/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/golurk/idle_back.4bpp");
     CheckIdleCycle(SPECIES_GOLURK, front, back, TRUE, 10, TRUE, 10, NULL, NULL);
 }
 
-TEST("Kleen idle - Eelektross entry, four positions and playback")
+TEST("Kleen idle - Eelektross entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/eelektross/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/eelektross/idle_back.4bpp");
@@ -267,7 +267,7 @@ TEST("Kleen idle - Eelektross entry, four positions and playback")
     CheckIdleCycle(SPECIES_EELEKTROSS, front, back, TRUE, 0, TRUE, 9, finish, holds);
 }
 
-TEST("Kleen idle - Ferrothorn entry, four positions and playback")
+TEST("Kleen idle - Ferrothorn entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/ferrothorn/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/ferrothorn/idle_back.4bpp");
@@ -302,7 +302,7 @@ static void UnovaIdleTick(void)
     ProcessSpriteCopyRequests();
 }
 
-TEST("Kleen Unova idle - singles, doubles, absent partner and graphic changes")
+TEST("Kleen Unova idle - singles, doubles, absent partner and graphic changes")  /* IDLE_PLAYBACK */
 {
     struct BattlerIdle *idle;
     u32 pos;
@@ -364,7 +364,7 @@ TEST("Kleen Unova idle - singles, doubles, absent partner and graphic changes")
 
 // Kleen | Sample a full display cycle. Read OAM, not just the offset table,
 // to catch a phase that advances without ever reaching the screen.
-TEST("Kleen motion - two lobes, mirrored backs, independent doubles and script ownership")
+TEST("Kleen motion - two lobes, mirrored backs, independent doubles and script ownership")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     u32 tick, pos, lobes = 0, levels = 0;
     ResetSpriteData();
@@ -436,7 +436,7 @@ TEST("Kleen motion - two lobes, mirrored backs, independent doubles and script o
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen motion - flicker, forward rotations and closing shell")
+TEST("Kleen motion - flicker, forward rotations and closing shell")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u8 flameFront[] = INCBIN_U8("graphics/pokemon/cyndaquil/idle_front.4bpp");
     static const u8 flameBack[] = INCBIN_U8("graphics/pokemon/cyndaquil/idle_back.4bpp");
@@ -460,7 +460,7 @@ TEST("Kleen motion - flicker, forward rotations and closing shell")
 }
 
 // Kleen | A four-pose timing change must not enable movement on the wrong side.
-TEST("Kleen motion - swimming cycles, Chimecho and the rapid Ninjask wingbeat")
+TEST("Kleen motion - swimming cycles, Chimecho and the rapid Ninjask wingbeat")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u8 fishFront[] = INCBIN_U8("graphics/pokemon/remoraid/idle_front.4bpp");
     static const u8 fishBack[] = INCBIN_U8("graphics/pokemon/remoraid/idle_back.4bpp");
@@ -476,7 +476,7 @@ TEST("Kleen motion - swimming cycles, Chimecho and the rapid Ninjask wingbeat")
     CheckIdleCycle(SPECIES_NINJASK, bugFront, bugBack, FALSE, 3, FALSE, 3, NULL, NULL);
 }
 
-TEST("Kleen motion - Starmie front hover and flying paths")
+TEST("Kleen motion - Starmie front hover and flying paths")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u16 flying[] = {SPECIES_BEAUTIFLY, SPECIES_DUSTOX, SPECIES_COTTONEE, SPECIES_VANILLUXE};
     u32 tick, i;
@@ -605,7 +605,7 @@ TEST("Kleen motion - Starmie front hover and flying paths")
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen motion - Solrock and Claydol hover without reading extra poses")
+TEST("Kleen motion - Solrock and Claydol hover without reading extra poses")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u16 species[] = {SPECIES_SOLROCK, SPECIES_SOLROCK, SPECIES_CLAYDOL, SPECIES_CLAYDOL};
     u32 tick, pos;
@@ -670,7 +670,7 @@ TEST("Kleen motion - Solrock and Claydol hover without reading extra poses")
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen motion - Combee, Glameow and Froslass play the correct artwork and holds")
+TEST("Kleen motion - Combee, Glameow and Froslass play the correct artwork and holds")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u8 beeF[] = INCBIN_U8("graphics/pokemon/combee/idle_front.4bpp");
     static const u8 beeB[] = INCBIN_U8("graphics/pokemon/combee/idle_back.4bpp");
@@ -712,7 +712,7 @@ static void EndHoverTest(void)
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen motion - Combee and Bronzong trace mirrored U paths")
+TEST("Kleen motion - Combee and Bronzong trace mirrored U paths")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     u32 tick, pos;
     BeginHoverTest();
@@ -746,7 +746,7 @@ TEST("Kleen motion - Combee and Bronzong trace mirrored U paths")
     EndHoverTest();
 }
 
-TEST("Kleen motion - hovering fronts clear the screen edge and their shadows in both slots")
+TEST("Kleen motion - hovering fronts clear the screen edge and their shadows in both slots")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     // Kleen | Outer rows over all poses, including the largest cloud.
     static const u16 species[] = {SPECIES_COTTONEE, SPECIES_VANILLITE, SPECIES_VANILLISH, SPECIES_VANILLUXE,
@@ -813,7 +813,7 @@ TEST("Kleen motion - hovering fronts clear the screen edge and their shadows in 
     EndHoverTest();
 }
 
-TEST("Kleen motion - Darkrai glows every 400 idle ticks without changing either palette buffer")
+TEST("Kleen motion - Darkrai glows every 400 idle ticks without changing either palette buffer")  /* DARKRAI_PULSE IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     volatile u16 *pltt = (volatile u16 *)PLTT;
     u32 tick, pos;
@@ -869,7 +869,7 @@ TEST("Kleen motion - Darkrai glows every 400 idle ticks without changing either 
     SetVBlankCallback(savedVBlank);
 }
 
-TEST("Kleen motion - the far left backsprite keeps its full wing or bell on screen")
+TEST("Kleen motion - the far left backsprite keeps its full wing or bell on screen")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u16 species[] = {SPECIES_COMBEE, SPECIES_BRONZONG, SPECIES_VENOMOTH};
     u32 i, tick;
@@ -900,7 +900,7 @@ TEST("Kleen motion - the far left backsprite keeps its full wing or bell on scre
     EndHoverTest();
 }
 
-TEST("Kleen motion - Beedrill flies a full eight from the left wingtip only at the screen edge")
+TEST("Kleen motion - Beedrill flies a full eight from the left wingtip only at the screen edge")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     static const u8 startX[] = {72, 32, 90};
     static const u8 slot[] = {0, 0, 2};

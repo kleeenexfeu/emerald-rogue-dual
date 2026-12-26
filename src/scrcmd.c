@@ -900,7 +900,7 @@ bool8 ScrCmd_getplayerxy(struct ScriptContext *ctx)
 
     *pX = gSaveBlockWorldPtr->pos.x;
     *pY = gSaveBlockWorldPtr->pos.y;
-    return FALSE;
+    return FALSE;  /* FOUR_SAVE_BLOCKS */
 }
 
 bool8 ScrCmd_getpartysize(struct ScriptContext *ctx)
@@ -1004,7 +1004,7 @@ bool8 ScrCmd_applymovement(struct ScriptContext *ctx)
     const void *movementScript = (const void *)ScriptReadWord(ctx);
 
     gObjectEvents[GetObjectEventIdByLocalId(localId)].directionOverwrite = DIR_NONE;
-    ScriptMovement_StartObjectMovementScript(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, movementScript);
+    ScriptMovement_StartObjectMovementScript(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, movementScript);  /* FOUR_SAVE_BLOCKS */
     sMovingNpcId = localId;
     return FALSE;
 }
@@ -1033,7 +1033,7 @@ bool8 ScrCmd_waitmovement(struct ScriptContext *ctx)
 
     if (localId != 0)
         sMovingNpcId = localId;
-    sMovingNpcMapGroup = gSaveBlockWorldPtr->location.mapGroup;
+    sMovingNpcMapGroup = gSaveBlockWorldPtr->location.mapGroup;  /* FOUR_SAVE_BLOCKS */
     sMovingNpcMapNum = gSaveBlockWorldPtr->location.mapNum;
     SetupNativeScript(ctx, WaitForMovementFinish);
     return TRUE;
@@ -1059,7 +1059,7 @@ bool8 ScrCmd_removeobject(struct ScriptContext *ctx)
 {
     u16 localId = VarGet(ScriptReadHalfword(ctx));
 
-    RemoveObjectEventByLocalIdAndMap(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+    RemoveObjectEventByLocalIdAndMap(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -1097,7 +1097,7 @@ bool8 ScrCmd_setobjectxy(struct ScriptContext *ctx)
     u16 x = VarGet(ScriptReadHalfword(ctx));
     u16 y = VarGet(ScriptReadHalfword(ctx));
 
-    TryMoveObjectEventToMapCoords(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, x, y);
+    TryMoveObjectEventToMapCoords(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, x, y);  /* FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -1172,7 +1172,7 @@ bool8 ScrCmd_turnobject(struct ScriptContext *ctx)
     u16 localId = VarGet(ScriptReadHalfword(ctx));
     u8 direction = ScriptReadByte(ctx);
 
-    ObjectEventTurnByLocalIdAndMap(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, direction);
+    ObjectEventTurnByLocalIdAndMap(localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, direction);  /* FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -1797,7 +1797,7 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
             u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
             if (!species)
                 break;
-            if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && MonKnowsMove(&gPlayerParty[i], moveId) == TRUE)
+            if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && MonKnowsMove(&gPlayerParty[i], moveId) == TRUE)  /* MON_DATA_ACCESS */
             {
                 gSpecialVar_Result = i;
                 gSpecialVar_0x8004 = species;
@@ -1830,7 +1830,7 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
                 u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
                 if (!species)
                     break;
-                if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))
+                if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))  /* MON_DATA_ACCESS */
                 {
                     gSpecialVar_Result = i;
                     gSpecialVar_0x8004 = species;
@@ -1849,7 +1849,7 @@ bool8 ScrCmd_addmoney(struct ScriptContext *ctx)
     u8 ignore = ScriptReadByte(ctx);
 
     if (!ignore)
-        AddMoney(&gSaveBlockWorldPtr->money, amount);
+        AddMoney(&gSaveBlockWorldPtr->money, amount);  /* FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -1879,7 +1879,7 @@ bool8 ScrCmd_checkmoney(struct ScriptContext *ctx)
     u8 ignore = ScriptReadByte(ctx);
 
     if (!ignore)
-        gSpecialVar_Result = IsEnoughMoney(&gSaveBlockWorldPtr->money, amount);
+        gSpecialVar_Result = IsEnoughMoney(&gSaveBlockWorldPtr->money, amount);  /* FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -1900,7 +1900,7 @@ bool8 ScrCmd_showmoneybox(struct ScriptContext *ctx)
     u8 ignore = ScriptReadByte(ctx);
 
     if (!ignore)
-        DrawMoneyBox(GetMoney(&gSaveBlockWorldPtr->money), x, y);
+        DrawMoneyBox(GetMoney(&gSaveBlockWorldPtr->money), x, y);  /* VENDING_BALANCE FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -1920,7 +1920,7 @@ bool8 ScrCmd_updatemoneybox(struct ScriptContext *ctx)
     u8 ignore = ScriptReadByte(ctx);
 
     if (!ignore)
-        ChangeAmountInMoneyBox(GetMoney(&gSaveBlockWorldPtr->money));
+        ChangeAmountInMoneyBox(GetMoney(&gSaveBlockWorldPtr->money));  /* VENDING_BALANCE FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 
@@ -2192,7 +2192,7 @@ bool8 ScrCmd_warprespawn(struct ScriptContext *ctx)
 
 bool8 ScrCmd_checkplayergender(struct ScriptContext *ctx)
 {
-    gSpecialVar_Result = gSaveBlockPlayerPtr->playerGender;
+    gSpecialVar_Result = gSaveBlockPlayerPtr->playerGender;  /* FOUR_SAVE_BLOCKS */
     return FALSE;
 }
 

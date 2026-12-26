@@ -6,7 +6,7 @@
 static bool32 IsCurMapInLocationList(const u16 *list)
 {
     s32 i;
-    u16 map = (gSaveBlockWorldPtr->location.mapGroup << 8) + gSaveBlockWorldPtr->location.mapNum;
+    u16 map = (gSaveBlockWorldPtr->location.mapGroup << 8) + gSaveBlockWorldPtr->location.mapNum;  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; list[i] != LIST_END; i++)
     {
@@ -51,7 +51,7 @@ static bool32 IsCurMapInEmptyList(void)
 static void TrySetPokeCenterWarpStatus(void)
 {
     if (!IsCurMapPokeCenter())
-        gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~POKECENTER_SAVEWARP;
+        gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~POKECENTER_SAVEWARP;  /* FOUR_SAVE_BLOCKS */
     else
         gSaveBlockPlayerPtr->specialSaveWarpFlags |= POKECENTER_SAVEWARP;
 }
@@ -89,5 +89,5 @@ void SetUnlockedPokedexFlags(void)
 
 void SetChampionSaveWarp(void)
 {
-    gSaveBlockPlayerPtr->specialSaveWarpFlags |= CHAMPION_SAVEWARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags |= CHAMPION_SAVEWARP;  /* FOUR_SAVE_BLOCKS */
 }

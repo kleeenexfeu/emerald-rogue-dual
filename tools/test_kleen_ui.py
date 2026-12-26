@@ -1,6 +1,6 @@
 """Run compiled ARM trigger callbacks and compare all static Dex lists with their query masks."""
 from pathlib import Path
-from rogue_test_report import passed
+from rogue_test_report import passed  # BUILD_WORKFLOW
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 
 init()
@@ -31,7 +31,7 @@ for callback in ("SpriteCb_MegaTrigger", "SpriteCb_BurstTrigger", "SpriteCB_ZMov
             finished = call("UpdateBattleTriggerSlide", icon, int(z))
             assert bool(finished) == (frame == (13 if z else 14))
         assert r(icon + 32, 2) == x - 15
-passed("Five trigger buttons settled and hid after changing direction, battler and healthbox position.")
+passed("Five trigger buttons settled and hid after changing direction, battler and healthbox position.")  # BATTLE_BUTTON_SLIDE
 
 dex = Path("include/constants/pokedex.h").read_text()
 order = re.findall(r"^\s*NATIONAL_DEX_(\w+),", dex, re.M)[1:1026]
@@ -58,7 +58,7 @@ for gen, count in enumerate([151, 251, 386, 493, 649, 721, 809, 905, 1025], 1):
     for species in expected:
         mask[species // 8] |= 1 << (species % 8)
     assert U.mem_read(flags + index * stride, stride) == mask, gen
-passed("National Dex 1-9, exact order, species counts and all baked membership bits.")
+passed("National Dex 1-9, exact order, species counts and all baked membership bits.")  # NATIONAL_DEX_LISTS
 
 # Check the actual selection and species filter as well as the static tables.
 # A correct mask alone cannot detect a second, stale generation cutoff.
@@ -75,11 +75,11 @@ for gen, count in enumerate(limits, 1):
         if gen == 9:
             assert call("SpeciesToNationalPokedexNum", S(name)) == number, (number, name)
         assert bool(call("RoguePokedex_IsSpeciesEnabled", S(name))) == (number <= count), (gen, number, name)
-passed("All 9,225 National Dex eligibility checks and 1,025 display numbers.")
+passed("All 9,225 National Dex eligibility checks and 1,025 display numbers.")  # NATIONAL_DEX_LISTS
 
 # Resolve the palette independently from the Mega species name, then
 # compare the runtime address and compressed file for both shiny states.
-# Deferred forms without dedicated art are not available in the lab.
+# Deferred forms without dedicated art are not available in the lab.  # PREVIEW_ONLY_MEGAS
 graphics = Path("src/data/graphics/pokemon.h").read_text()
 palette_paths = dict(re.findall(r'(gMon(?:Shiny)?Palette_\w+)\[\] = INCBIN_U32\("([^"]+)"\)', graphics))
 palette_names = {k[len("gMonPalette_"):].upper(): k[len("gMonPalette_"):]
@@ -103,9 +103,9 @@ for label, species in ids.items():
             assert U.mem_read(addr, len(expected)) == expected, label
     checked.add(species)
 assert len(checked) == 84, len(checked)
-passed("All 84 Mega forms with dedicated or shared Mega art passed both palette lookups.")
+passed("All 84 Mega forms with dedicated or shared Mega art passed both palette lookups.")  # TRANSFORMATION_GRAPHICS
 
-# Transform a non-shiny Ditto into a shiny opponent and vice versa.
+# Transform a non-shiny Ditto into a shiny opponent and vice versa.  # TRANSFORMATION_GRAPHICS
 # The opposing party slot that mirrors Ditto must not supply the color.
 for shiny in (0, 1):
     init()
@@ -125,7 +125,7 @@ for shiny in (0, 1):
     call("Cmd_transformdataexecution")
     assert r("gBattleMons", 2) == S("GENGAR")
     assert r("gDisableStructs", 1, 4) == shiny  # retained for sprite reload
-passed("Transform records the chosen target's shiny state for both reload cases.")
+passed("Transform records the chosen target's shiny state for both reload cases.")  # TRANSFORMATION_GRAPHICS
 init()
 
 # Both BG maps have 32x32 halfword capacity. Reject a larger decompressed
@@ -135,7 +135,7 @@ templates = dex_src.split("sDiplomaBgTemplates[2] =", 1)[1].split("};", 1)[0]
 assert re.findall(r"\.screenSize\s*=\s*(\d+)", templates) == ["0", "0"]
 maps = re.findall(r'"(graphics/rogue_pokedex/[^"]+\.bin)\.lz"', dex_src)
 assert maps and all(Path(name).stat().st_size <= 2048 for name in maps)
-passed("Both Dex layers and the uncompressed page tilemaps fit one screen each.")
+passed("Both Dex layers and the uncompressed page tilemaps fit one screen each.")  # DEX_PAGE_LAYOUT
 
 # Compare every regional list to the baked bits, then scroll through the
 # compiled page-count function. A partially filled final row still counts.
@@ -152,7 +152,7 @@ for index in range(variant_count):
     call("RoguePokedex_SetDexVariant", index)
     assert call("RoguePokedex_GetDexVariant") == index
     assert call("Overview_GetMaxScrollAmount") == max(0, (count + 6) // 7 - 4), index
-passed(f"All {variant_count} Dex lists, membership masks and grid limits.")
+passed(f"All {variant_count} Dex lists, membership masks and grid limits.")  # NATIONAL_DEX_LISTS DEX_PAGE_LAYOUT
 
 # Title counters and variant text used to occupy tiles behind the portrait.
 for template, windows in (("sTitleWinTemplates", 2), ("sMonEntryWinTemplates", 3)):
@@ -198,7 +198,7 @@ U.hook_del(hook)
 for species in data:
     name = call("RoguePokedex_GetSpeciesName", species)
     assert call("GetStringWidth", 7, name, 0) <= 52, species
-passed(f"All ability names ({wrapped} wrapped) and {len(data)} species labels fit.")
+passed(f"All ability names ({wrapped} wrapped) and {len(data)} species labels fit.")  # DEX_PAGE_LAYOUT
 
 # The Dex reads each compiled learnset until MOVE_NONE. The TM and TR flags
 # share a query buffer, with the TR indices starting at MOVE_QUERY_OFFSET.
@@ -224,7 +224,7 @@ for move in range(1, last_move + 1):
 passed(f"Level and tutor lists for {len(data)} species and {last_move} move labels.")
 
 # These IDs are part of saved runs. Verify the compiled roster and the
-# spectator palettes, including builds in which the debug pair is present.
+# spectator palettes, including builds in which the debug pair is present.  # TRAINER_ID_STABILITY
 init()
 leaders, route_ids = set(), []
 for index in range(1, r("gRogueTrainerCount", 2)):
@@ -270,7 +270,7 @@ if "sPokemonDebugWindowTemplate" in sym:
             ptr = sym[label] + i * stride
             assert 255 in U.mem_read(ptr, stride), (label, i)
             assert 49 + call("GetStringWidth", 0, ptr, 0) <= windows[2][2] * 8 - 4, (label, i)
-    passed("Sprite viewer index, footer, tile allocations and animation labels.")
+    passed("Sprite viewer index, footer, tile allocations and animation labels.")  # ANIMATION_LAB_CONTROLS SPRITE_VIEWER_CONTROLS
 
 # Exercise the compiled preview when emitted as a separate function. Stand in
 # for sprite allocation and hardware transfers only. Let the viewer choose

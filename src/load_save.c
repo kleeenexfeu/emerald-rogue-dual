@@ -18,7 +18,7 @@
 #include "rogue_controller.h"
 #include "rogue_save.h"
 
-static void ApplyNewEncryptionKeyToAllEncryptedData(u32 encryptionKey);
+static void ApplyNewEncryptionKeyToAllEncryptedData(u32 encryptionKey);  /* FOUR_SAVE_BLOCKS */
 
 struct LoadedSaveData
 {
@@ -55,18 +55,18 @@ void CheckForFlashMemory(void)
     }
 }
 
-void ClearSaveBlockPlayer(void)
+void ClearSaveBlockPlayer(void)  /* FOUR_SAVE_BLOCKS */
 {
     CpuFill16(0, &gSaveBlockPlayer, sizeof(struct SaveBlockPlayer));
 }
 
-void ClearSaveBlockWorld(void)
+void ClearSaveBlockWorld(void)  /* FOUR_SAVE_BLOCKS */
 {
     CpuFill16(0, &gSaveBlockWorld, sizeof(struct SaveBlockWorld));
 }
 
 // Fixed EWRAM addresses. Keep pointer indirection for the Assistant interface.
-void InitSavePointers(void)
+void InitSavePointers(void)  /* FOUR_SAVE_BLOCKS */
 {
     gSaveBlockPlayerPtr = &gSaveBlockPlayer;
     gSaveBlockWorldPtr = &gSaveBlockWorld;
@@ -76,7 +76,7 @@ void InitSavePointers(void)
     SetDecorationInventoriesPointers();
 }
 
-void ResetHeapAndRefreshSavePointers(void)
+void ResetHeapAndRefreshSavePointers(void)  /* FOUR_SAVE_BLOCKS */
 {
     void *vblankCB, *hblankCB;
     u32 encryptionKey;
@@ -99,7 +99,7 @@ void ResetHeapAndRefreshSavePointers(void)
 
     encryptionKey = 0; // This fork keeps the save data unencrypted.
     ApplyNewEncryptionKeyToAllEncryptedData(encryptionKey);
-    gSaveBlockPlayerPtr->encryptionKey = encryptionKey;
+    gSaveBlockPlayerPtr->encryptionKey = encryptionKey;  /* FOUR_SAVE_BLOCKS */
 }
 
 u32 UseContinueGameWarp(void)
@@ -125,7 +125,7 @@ void SetContinueGameWarpStatusToDynamicWarp(void)
 
 void ClearContinueGameWarpStatus2(void)
 {
-    gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~CONTINUE_GAME_WARP;
+    gSaveBlockPlayerPtr->specialSaveWarpFlags &= ~CONTINUE_GAME_WARP;  /* FOUR_SAVE_BLOCKS */
 }
 
 void SavePlayerParty(void)
@@ -154,7 +154,7 @@ void SaveObjectEvents(void)
 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
-        gSaveBlockWorldPtr->objectEvents[i] = gObjectEvents[i];
+        gSaveBlockWorldPtr->objectEvents[i] = gObjectEvents[i];  /* FOUR_SAVE_BLOCKS */
 
         if(Rogue_IsObjectEventExcludedFromSave(&gSaveBlockWorldPtr->objectEvents[i]))
             gSaveBlockWorldPtr->objectEvents[i].active = FALSE;
@@ -192,7 +192,7 @@ void LoadPlayerBag(void)
 
     // load bag items.
     for (i = 0; i < BAG_ITEM_CAPACITY; i++)
-        gLoadedSaveData.items[i] = gSaveBlockWorldPtr->bagPockets[i];
+        gLoadedSaveData.items[i] = gSaveBlockWorldPtr->bagPockets[i];  /* FOUR_SAVE_BLOCKS */
 
 
 
@@ -216,13 +216,13 @@ void SavePlayerBag(void)
     gSaveBlockPlayerPtr->encryptionKey = encryptionKeyBackup; // updated twice?
 }
 
-void ApplyNewEncryptionKeyToHword(u16 *hWord, u32 newKey)
+void ApplyNewEncryptionKeyToHword(u16 *hWord, u32 newKey)  /* FOUR_SAVE_BLOCKS */
 {
     *hWord ^= gSaveBlockPlayerPtr->encryptionKey;
     *hWord ^= newKey;
 }
 
-void ApplyNewEncryptionKeyToWord(u32 *word, u32 newKey)
+void ApplyNewEncryptionKeyToWord(u32 *word, u32 newKey)  /* FOUR_SAVE_BLOCKS */
 {
     *word ^= gSaveBlockPlayerPtr->encryptionKey;
     *word ^= newKey;

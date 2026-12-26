@@ -4,7 +4,7 @@ The harness supplies RAM fixtures. It skips visual and wait commands, and
 does not emulate the full game loop. Structure offsets are specific to this fork.
 """
 
-import re, subprocess, struct
+import re, subprocess, struct  # DUAL_ABILITY_LOGIC
 from pathlib import Path
 
 
@@ -180,8 +180,8 @@ def init():
     for a in ("gBattlerPositions", "gBattlerByTurnOrder"):
         w(a, 0x03020100, 4)
     mon(0, "CHARMANDER", "BLAZE")
-    # Start with a locked attacker so Turboblaze cannot suppress the very
-    # defenses being tested. Tests of active innates opt in via mon()/innate().
+    # Start with a locked attacker so Turboblaze cannot suppress the very  # PERSONAL_SUN
+    # defenses being tested. Tests of active innates opt in via mon()/innate().  # DUAL_ABILITY_LOGIC
     w("gBattleMons", 0, 2, 70)
     mon(1, "SQUIRTLE", "TORRENT")
     w("gCurrentMove", ids["MOVE_TACKLE"], 2)
@@ -192,10 +192,10 @@ S = lambda n: ids["SPECIES_" + n]
 M = lambda n: ids["MOVE_" + n]
 
 
-from rogue_test_report import passed
+from rogue_test_report import passed  # BUILD_WORKFLOW
 
 
-def innate(n, ab):
+def innate(n, ab):  # DUAL_ABILITY_LOGIC
     w("sSpeciesInnates", A(ab), 2, S(n) * 2)
     for slot in range(4):
         addr = sym["gBattleMons"] + 96 * slot
@@ -231,7 +231,7 @@ if __name__ == "__main__":
     for i, slots in data.items():
         a = call("GetSpeciesInnate", i)
         assert a and a not in slots, (i, a, slots)
-    passed("verified innate table for species count", len(data))
+    passed("verified innate table for species count", len(data))  # INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC
     # These IDs are deliberately fixed for save compatibility. ID 303 is
     # Venusaurite. Test each item through the compiled bag and shop functions.
     call("InitHeap", 0x2019000, 0x10000)
@@ -417,7 +417,7 @@ for a, b in [
             )
             and results[0][-2:] == (1, 1)
         )
-passed("Single weather or terrain on conflicting entry abilities in either order")
+passed("Single weather or terrain on conflicting entry abilities in either order")  # ENTRY_TRAITS
 
 
 def script():
@@ -466,7 +466,7 @@ for x, y in [
     assert (
         stat(1) == 8 and stat(4) == (6 if "WEAK_ARMOR" in (x, y) else 8) and r(ss) == 0
     )
-passed("Defiant, Competitive and Weak Armor on self and opponent stat changes")
+passed("Defiant, Competitive and Weak Armor on self and opponent stat changes")  # DROP_REACTIONS
 for m, n in [(6, 0), (7, 7), (8, 0), (0, 8)]:
     setup("BLAZE", "DRIZZLE")
     w(ss, m)
@@ -477,7 +477,7 @@ for m, n in [(6, 0), (7, 7), (8, 0), (0, 8)]:
     w(cb, n)
     call("PrepareStringBattle", 216, 1)
     assert r(ss) == m and r(cb) == n
-passed("near capacity guards")
+passed("near capacity guards")  # ENTRY_TRAITS
 setup("BLAZE", "OPPORTUNIST")
 mon(1, "CHARMANDER", "OPPORTUNIST")
 call("ChangeStatBuffs", 8, 1, 1, 0)
@@ -485,7 +485,7 @@ assert event(18) == 1
 w("gBattlerTarget", 0)
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert event(18) == 0
-passed("Opportunist no rebound")
+passed("Opportunist no rebound")  # OPPORTUNIST_COPY
 
 init()
 call("InitHeap", 0x2019000, 0x10000)
@@ -513,7 +513,7 @@ for dex in range(34):
     call("RoguePokedex_SetDexVariant", dex)
     enabled = lambda sp: call("Query_IsSpeciesEnabledForceDexChecking", S(sp))
     assert enabled("KYUREM_COMPLETE") == enabled("KYUREM"), dex
-passed("Complete form, stats, room and 34 dex variants")
+passed("Complete form, stats, room and 34 dex variants")  # NATIONAL_DEX_LISTS COMPLETE_KYUREM
 for dex in (11, 10):
     call("RoguePokedex_SetDexVariant", dex)
     print(
@@ -527,8 +527,8 @@ for dex in (11, 10):
     print(pool)
     assert complete in pool
     assert (pool & {646, 1104, 1105}) == ({1104, 1105} if dex == 11 else {646})
-passed("Kyurem encounter pools for both regional Dex variants")
-# Two opposing Opportunists in a double battle should each get one script.
+passed("Kyurem encounter pools for both regional Dex variants")  # NATIONAL_DEX_LISTS COMPLETE_KYUREM
+# Two opposing Opportunists in a double battle should each get one script.  # OPPORTUNIST_COPY
 init()
 w("gBattlersCount", 4)
 w("gBattleTypeFlags", 1, 4)
@@ -539,7 +539,7 @@ innate("SQUIRTLE", "OPPORTUNIST")
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert [event(18) for _ in range(4)] == [1, 1, 0, 0]
 assert r(ss) == 2 and r(cb) == 2
-passed("Doubles Opportunist queue exhausted")
+passed("Doubles Opportunist queue exhausted")  # OPPORTUNIST_COPY
 
 # Entry conflicts across different groups may run both. Repeated polls must settle.
 for first, second in [("DRIZZLE", "ELECTRIC_SURGE"), ("ELECTRIC_SURGE", "DRIZZLE")]:
@@ -547,7 +547,7 @@ for first, second in [("DRIZZLE", "ELECTRIC_SURGE"), ("ELECTRIC_SURGE", "DRIZZLE
     assert [event(0) for _ in range(12)] == [1, 1] + [0] * 10
     assert r("gBattleWeather", 2) == 1 and r("gFieldStatuses", 4) & 256
     assert (r(ss), r(cb)) == (2, 2)
-passed("Weather and terrain together")
+passed("Weather and terrain together")  # ENTRY_TRAITS
 
 # A full stat cannot trigger another successful boost. Trace must resolve before dispatch.
 setup("DEFIANT", "COMPETITIVE", 1)
@@ -557,11 +557,11 @@ call("PrepareStringBattle", 216, 1)
 assert r(ss) == 0
 innate("SQUIRTLE", "TRACE")
 assert call("GetBattlerInnate", 1) == A("ILLUMINATE")
-passed("Stat caps and Trace fallback")
+passed("Stat caps and Trace fallback")  # INNATE_SUBSTITUTIONS
 
 
 # Individual unlocks and menu callbacks. Run on this fork's release ROM.
-def test_innate_patch():
+def test_innate_patch():  # PERMANENT_INNATE
     pc = 0x2021000
     p = sym["gPlayerParty"]
     e = sym["gEnemyParty"]
@@ -576,8 +576,8 @@ def test_innate_patch():
     def state(a=p):
         return tuple(get(k, a) for k in (78, 79, 82, 83))
 
-    # Dynamic OT carries three permanent moves. Only the second word
-    # distinguishes an ability override from a locked innate override.
+    # Dynamic OT carries three permanent moves. Only the second word  # SAFARI_RECONSTRUCTION
+    # distinguishes an ability override from a locked innate override.  # DUAL_ABILITY_LOGIC
     old = 0xC0000000 | 57 | (85 << 10) | (33 << 20)
     new = old + 1
     overrides = {old: A("TECHNICIAN"), new: (A("TECHNICIAN") << 9) | (1 << 26)}
@@ -610,7 +610,7 @@ def test_innate_patch():
     call("GetSetPokedexSpeciesFlag", complete, 5)  # FLAG_SET_CAUGHT_SHINY
     assert all(call("GetSetPokedexSpeciesFlag", complete, k) for k in range(3))
     assert not call("GetSetPokedexSpeciesFlag", S("PIKIN_MEGA"), 0)
-    passed("Kyurem-C level 84 moves, innate, shiny Safari round trip and dex flags")
+    passed("Kyurem-C level 84 moves, innate, shiny Safari round trip and dex flags")  # DUAL_ABILITY_LOGIC
 
     # Inject unsafe IDs at each boundary, including the 9-bit trait of
     # an already unlocked save and the two bytes of a live battle slot.
@@ -834,7 +834,7 @@ def test_innate_patch():
     call("CopyMonAbilityAndTypesToBattleMon", 0)
     for _ in range(3):
         assert not call("AbilityBattleEffects", 0, 0, 0, 0, 0)
-    passed("Innate Patch with Trace selected consumes one item and never launches Trace")
+    passed("Innate Patch with Trace selected consumes one item and never launches Trace")  # PERMANENT_INNATE DUAL_ABILITY_LOGIC
     init()
     make()
     pack(37, 2)
@@ -964,7 +964,7 @@ def test_innate_patch():
 
     def capture():
         sp = U.reg_read(UC_ARM_REG_SP)
-        # Scrolling descriptions are clipped into a temporary first-line buffer.
+        # Scrolling descriptions are clipped into a temporary first-line buffer.  # SUMMARY_SCROLLING
         # Read the rendered prefix now, while the printer argument is live.
         if U.reg_read(UC_ARM_REG_R3) == 48:
             rendered = bytes(U.mem_read(r(sp + 16, 4), 145)).split(b"\xff")[0]
@@ -1163,7 +1163,7 @@ def test_innate_patch():
     assert bytes(U.mem_read(sb2, 64)) == before
     press(64)
     press(64)
-    passed("100% Catch and Keep Fainted independent On/Off input")
+    passed("100% Catch and Keep Fainted independent On/Off input")  # GUARANTEED_CATCH KEEP_FAINTED_RULES
     press(16)
     assert printed[-1] == text_at("gText_BattleSceneOn")
     on = bytes(U.mem_read(sb2, 64))
@@ -1226,7 +1226,7 @@ def test_innate_patch():
         "All Innates menu input, both sides, custom, locked, permanent, egg, Safari, item and summary"
     )
 
-    # Confirm current suppression rules for an innate supplied by the override.
+    # Confirm current suppression rules for an innate supplied by the override.  # TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC
     press(16)
     make("KYUREM_BLACK", 0, e)
     call("CopyMonAbilityAndTypesToBattleMon", 1)

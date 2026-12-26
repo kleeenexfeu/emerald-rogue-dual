@@ -39,7 +39,7 @@
 #include "constants/rgb.h"
 #include "constants/hold_effects.h"
 
-#define MAX_MODIFY_DIGITS 4
+#define MAX_MODIFY_DIGITS 4  /* BATTLE_INSPECTOR */
 
 struct BattleDebugModifyArrows
 {
@@ -445,7 +445,7 @@ static const struct ListMenuItem sStatus4ListItems[] =
     {sText_Electrified, 0},
 };
 
-// Position in each visible list indexes the corresponding packed field.
+// Position in each visible list indexes the corresponding packed field.  [BATTLE_INSPECTOR]
 STATIC_ASSERT(ARRAY_COUNT(sStatus1ListItems) == ARRAY_COUNT(sStatus1Bitfield), DebugStatus1Rows);
 STATIC_ASSERT(ARRAY_COUNT(sStatus2ListItems) == ARRAY_COUNT(sStatus2Bitfield), DebugStatus2Rows);
 STATIC_ASSERT(ARRAY_COUNT(sStatus3ListItems) == ARRAY_COUNT(sStatus3Bitfield), DebugStatus3Rows);
@@ -630,7 +630,7 @@ static void DestroyModifyArrows(struct BattleDebugMenu *data);
 static void PrintDigitChars(struct BattleDebugMenu *data);
 static void SetUpModifyArrows(struct BattleDebugMenu *data);
 static void UpdateBattlerValue(struct BattleDebugMenu *data);
-static void SyncInspectorEdit(struct BattleDebugMenu *data);
+static void SyncInspectorEdit(struct BattleDebugMenu *data);  /* BATTLE_INSPECTOR */
 static u8 *GetSideStatusValue(struct BattleDebugMenu *data, bool32 changeStatus, bool32 statusTrue);
 static bool32 TryMoveDigit(struct BattleDebugModifyArrows *modArrows, bool32 moveUp);
 static void SwitchToDebugView(u8 taskId);
@@ -1251,7 +1251,7 @@ static void Task_DebugMenuFadeOut(u8 taskId)
     if (!gPaletteFade.active)
     {
         struct BattleDebugMenu *data = GetStructPtr(taskId);
-        // The next scene recreates the battle windows. Stop the debug
+        // The next scene recreates the battle windows. Stop the debug  [BATTLE_INSPECTOR]
         // display callback before freeing the current buffers.
         SetVBlankCallback(NULL);
         SetHBlankCallback(NULL);
@@ -1597,7 +1597,7 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
         }
         break;
     }
-    // Commit exactly this field while the selected row is still known.
+    // Commit exactly this field while the selected row is still known.  [BATTLE_INSPECTOR]
     // Leaving the inspector must never copy the entire battle snapshot.
     SyncInspectorEdit(data);
 }
@@ -1827,7 +1827,7 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
         data->modifyArrows.currValue = *(u8 *)((&gBattleMons[data->battlerId].type1) + data->currentSecondaryListItemId);
         break;
     case LIST_ITEM_STATS:
-        // Avoid zero divisors in damage and speed calculations.
+        // Avoid zero divisors in damage and speed calculations.  [BATTLE_INSPECTOR]
         data->modifyArrows.minValue = 1;
         data->modifyArrows.maxValue = 9999;
         data->modifyArrows.maxDigits = 4;
@@ -1932,10 +1932,10 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
 
         if (data->currentSecondaryListItemId == LIST_SIDE_SPIKES)
             data->modifyArrows.maxValue = 3;
-        else if (data->currentSecondaryListItemId == LIST_SIDE_TOXIC_SPIKES)
+        else if (data->currentSecondaryListItemId == LIST_SIDE_TOXIC_SPIKES)  /* BATTLE_INSPECTOR */
             data->modifyArrows.maxValue = 2;
         else if (data->currentSecondaryListItemId == LIST_SIDE_STEALTH_ROCK
-                 || data->currentSecondaryListItemId == LIST_SIDE_STICKY_WEB
+                 || data->currentSecondaryListItemId == LIST_SIDE_STICKY_WEB  /* HAZARD_OWNERSHIP */
                  || data->currentSecondaryListItemId == LIST_SIDE_STEELSURGE)
             data->modifyArrows.maxValue = 1;
         else
@@ -2018,7 +2018,7 @@ static bool32 TryMoveDigit(struct BattleDebugModifyArrows *modArrows, bool32 mov
     }
 }
 
-// Live battle data includes temporary moves, items and transformations.
+// Live battle data includes temporary moves, items and transformations.  [BATTLE_INSPECTOR]
 // Only the field explicitly edited can reach the permanent party record.
 // A copied move and its PP remain temporary even when explicitly edited.
 static void SyncInspectorField(struct Pokemon *mon, u8 id, u8 field, u8 row)
@@ -2030,7 +2030,7 @@ static void SyncInspectorField(struct Pokemon *mon, u8 id, u8 field, u8 row)
     case LIST_ITEM_PP:
         for (u8 i = 0; i < MAX_MON_MOVES; ++i)
         {
-            if (i != row && !(field == LIST_ITEM_MOVES && row == MAX_MON_MOVES))
+            if (i != row && !(field == LIST_ITEM_MOVES && row == MAX_MON_MOVES))  /* BATTLE_INSPECTOR */
                 continue;
             bool8 permanent = MOVE_IS_PERMANENT(id, i);
             if (field == LIST_ITEM_MOVES)
@@ -2038,13 +2038,13 @@ static void SyncInspectorField(struct Pokemon *mon, u8 id, u8 field, u8 row)
                 // A new move gets its own PP, never the previous move's count.
                 b->pp[i] = b->moves[i] ? CalculatePPWithBonus(b->moves[i], b->ppBonuses, i) : 0;
                 if (permanent)
-                    SetMonData(mon, MON_DATA_MOVE1 + i, &b->moves[i]);
+                    SetMonData(mon, MON_DATA_MOVE1 + i, &b->moves[i]);  /* MON_DATA_ACCESS */
             }
             if (permanent && GetMonData(mon, MON_DATA_MOVE1 + i, NULL) == b->moves[i])
                 SetMonData(mon, MON_DATA_PP1 + i, &b->pp[i]);
         }
         break;
-    case LIST_ITEM_HELD_ITEM:
+    case LIST_ITEM_HELD_ITEM:  /* BATTLE_INSPECTOR */
         SetMonData(mon, MON_DATA_HELD_ITEM, &b->item);
         break;
     case LIST_ITEM_STATUS1:
@@ -2062,7 +2062,7 @@ static void SyncInspectorField(struct Pokemon *mon, u8 id, u8 field, u8 row)
     }
 }
 
-static void SyncInspectorEdit(struct BattleDebugMenu *data)
+static void SyncInspectorEdit(struct BattleDebugMenu *data)  /* BATTLE_INSPECTOR */
 {
     u8 id = data->battlerId;
     if (id >= gBattlersCount || (gAbsentBattlerFlags & gBitTable[id]) || gBattlerPartyIndexes[id] >= PARTY_SIZE)
@@ -2077,10 +2077,10 @@ static void SyncInspectorEdit(struct BattleDebugMenu *data)
         struct Pokemon before = *mon;
         SyncInspectorField(mon, id, data->currentMainListItemId, data->currentSecondaryListItemId);
         if (memcmp(&before.box, &mon->box, sizeof(before.box)))
-            SaveBlockRogue_RecordRunEdit(&before, mon);
+            SaveBlockRogue_RecordRunEdit(&before, mon);  /* PARTY_EDITING FOUR_SAVE_BLOCKS */
     }
     else
-        SyncInspectorField(mon, id, data->currentMainListItemId, data->currentSecondaryListItemId);
+        SyncInspectorField(mon, id, data->currentMainListItemId, data->currentSecondaryListItemId);  /* BATTLE_INSPECTOR */
 }
 
 #if TESTING && DEBUG_BATTLE_MENU

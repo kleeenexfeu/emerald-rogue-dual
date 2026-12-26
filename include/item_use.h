@@ -60,7 +60,7 @@ enum {
     BALL_THROW_UNABLE_DISABLED_FLAG,
 };
 
-u32 GetBallThrowableState(u16 noCatchingFlag);
+u32 GetBallThrowableState(u16 noCatchingFlag);  /* GUARANTEED_CATCH */
 bool32 CanThrowBall(void);
 
 #endif // GUARD_ITEM_USE_H

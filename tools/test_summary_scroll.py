@@ -1,7 +1,7 @@
 """Test the compiled summary UI in RAM, including all intermediate scroll frames."""
 
-from pathlib import Path
-from rogue_test_report import passed
+from pathlib import Path  # SUMMARY_SCROLLING
+from rogue_test_report import passed  # BUILD_WORKFLOW
 
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
 

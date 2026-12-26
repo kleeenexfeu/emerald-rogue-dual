@@ -1,4 +1,4 @@
-// Generation 8. Forms follow pokemon/species_info/gen_8.h.
+// Generation 8. Forms follow pokemon/species_info/gen_8.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -12299,7 +12299,7 @@ static u16 const sTutorMoves_SPECIES_ZACIAN[] =
 	MOVE_THUNDER_FANG,
 	MOVE_TRAILBLAZE,
 	MOVE_WILD_CHARGE,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -18044,7 +18044,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_HYDRAPPL
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_GROOKEY] = 
+	[SPECIES_GROOKEY] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_GROOKEY,
 		.tutorMoves = sTutorMoves_SPECIES_GROOKEY,

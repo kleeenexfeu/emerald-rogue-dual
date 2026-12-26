@@ -9,7 +9,7 @@
 #include "test_runner.h"
 #include "test/test.h"
 
-#define TIMEOUT_SECONDS 55
+#define TIMEOUT_SECONDS 55  /* BUILD_WORKFLOW BATTLE_TEST_COVERAGE */
 
 void CB2_TestRunner(void);
 

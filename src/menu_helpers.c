@@ -250,7 +250,7 @@ bool8 AdjustQuantityAccordingToDPadInput(s16 *quantity, u16 max)
 
 u8 GetLRKeysPressed(void)
 {
-    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
     {
         if (JOY_NEW(L_BUTTON))
             return MENU_L_PRESSED;

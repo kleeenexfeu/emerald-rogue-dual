@@ -85,7 +85,7 @@ void HistoryBufferPush(u16* buffer, u16 capacity, u16 value)
 {
     u16 i;
 
-    // The last valid destination is capacity - 1. Starting one earlier
+    // The last valid destination is capacity - 1. Starting one earlier  [BOSS_ROTATION]
     // left the oldest slot unused and read buffer[-1] on the last shift.
     if (capacity == 0)
         return;
@@ -640,7 +640,7 @@ void Rogue_ModifyFormChange(u16 species, u8 changeIdx, struct FormChange* outFor
         // Preserve the entry and its index. Trainers and the battle engine
         // both walk this table, including forms after a disabled entry.
         if (outFormChange->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM
-            && IsDeferredMegaStone(outFormChange->param1))
+            && IsDeferredMegaStone(outFormChange->param1))  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
             outFormChange->method = FORM_CHANGE_DISABLED_STUB;
 
         if(!IsMegaEvolutionEnabled())
@@ -939,7 +939,7 @@ void Rogue_ModifyBattleMusic(u16 musicType, u16 trainerSpecies, struct RogueBatt
 
 static u16 SanitizeItemId(u16 itemId)
 {
-    if (IS_RETIRED_ITEM(itemId))
+    if (IS_RETIRED_ITEM(itemId))  /* RETIRED_SYSTEMS */
         return ITEM_NONE;
 
 #ifdef ROGUE_FEATURE_REMOVE_HIDDEN_MACHINES
@@ -1209,7 +1209,7 @@ u16 Rogue_GetPrice(u16 itemId)
         price = 2100;
     }
 
-    if((itemId >= ITEM_RED_ORB && itemId <= ITEM_DIANCITE) || IS_ZA_STONE(itemId))
+    if((itemId >= ITEM_RED_ORB && itemId <= ITEM_DIANCITE) || IS_ZA_STONE(itemId))  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
     {
         // Expect price from above
         price = HELD_ITEM_HIGH_PRICE;
@@ -1234,7 +1234,7 @@ u16 Rogue_GetPrice(u16 itemId)
     }
 
     // Plates
-    if((itemId >= ITEM_FLAME_PLATE && itemId <= ITEM_PIXIE_PLATE) || itemId == ITEM_LEGEND_PLATE)
+    if((itemId >= ITEM_FLAME_PLATE && itemId <= ITEM_PIXIE_PLATE) || itemId == ITEM_LEGEND_PLATE)  /* LEGEND_TYPE_SELECTION */
     {
         applyDefaultHubIncrease = TRUE;
         price = HELD_ITEM_MID_PRICE;
@@ -1246,7 +1246,7 @@ u16 Rogue_GetPrice(u16 itemId)
         price = HELD_ITEM_MID_PRICE;
     }
 
-    if((itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY) || itemId == ITEM_LEGEND_MEMORY)
+    if((itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY) || itemId == ITEM_LEGEND_MEMORY)  /* LEGEND_TYPE_SELECTION */
     {
         applyDefaultHubIncrease = TRUE;
         price = HELD_ITEM_MID_PRICE;
@@ -1328,7 +1328,7 @@ u16 Rogue_GetPrice(u16 itemId)
             break;
 
         case ITEM_ABILITY_PATCH:
-        case ITEM_INNATE_PATCH:
+        case ITEM_INNATE_PATCH:  /* PERMANENT_INNATE */
             price = 7000;
             break;
 
@@ -1519,7 +1519,7 @@ void Rogue_ModifyItem(u16 itemId, struct Item* outItem)
     }
 
 #ifdef ROGUE_EXPANSION
-    if(IS_MEGA_STONE(itemId))
+    if(IS_MEGA_STONE(itemId))  /* MEGA_ROSTER */
     {
         outItem->pocket = POCKET_STONES;
     }
@@ -1534,12 +1534,12 @@ void Rogue_ModifyItem(u16 itemId, struct Item* outItem)
         outItem->pocket = POCKET_STONES;
     }
 
-    if((itemId >= ITEM_FLAME_PLATE && itemId <= ITEM_PIXIE_PLATE) || itemId == ITEM_LEGEND_PLATE)
+    if((itemId >= ITEM_FLAME_PLATE && itemId <= ITEM_PIXIE_PLATE) || itemId == ITEM_LEGEND_PLATE)  /* LEGEND_TYPE_SELECTION */
     {
         outItem->pocket = POCKET_STONES;
     }
 
-    if((itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY) || itemId == ITEM_LEGEND_MEMORY)
+    if((itemId >= ITEM_FIRE_MEMORY && itemId <= ITEM_FAIRY_MEMORY) || itemId == ITEM_LEGEND_MEMORY)  /* LEGEND_TYPE_SELECTION */
     {
         outItem->pocket = POCKET_STONES;
     }
@@ -1603,7 +1603,7 @@ void Rogue_ModifyItem(u16 itemId, struct Item* outItem)
 #ifdef ROGUE_EXPANSION
         case ITEM_ABILITY_CAPSULE:
         case ITEM_ABILITY_PATCH:
-        case ITEM_INNATE_PATCH:
+        case ITEM_INNATE_PATCH:  /* PERMANENT_INNATE */
             outItem->pocket = POCKET_MEDICINE;
             break;
 
@@ -2038,8 +2038,8 @@ bool8 Rogue_DoesEvolveInto(u16 fromSpecies, u16 toSpecies)
     return FALSE;
 }
 
-// Species pools have no individual overrides. Never pass a party index here.
-void Rogue_AppendSpeciesTypeFlags(u16 species, u32 *outFlags)
+// Species pools have no individual overrides. Never pass a party index here.  [UNIQUE_TYPES_AND_STATS]
+void Rogue_AppendSpeciesTypeFlags(u16 species, u32 *outFlags)  /* UNIQUE_TYPES_AND_STATS */
 {
 #ifdef ROGUE_EXPANSION
     *outFlags |= MON_TYPE_VAL_TO_FLAGS(gSpeciesInfo[species].types[0]);
@@ -2054,9 +2054,9 @@ void Rogue_AppendSpeciesTypeFlags(u16 species, u32 *outFlags)
 // Mastery and party coverage use the same out-of-battle types as the summary.
 // GetMonData resolves both saved overrides (including Normal, type zero).
 // A duplicate type contributes just one bit. Temporary battle effects never qualify.
-u32 Rogue_GetMonTypeFlags(struct Pokemon *mon)
+u32 Rogue_GetMonTypeFlags(struct Pokemon *mon)  /* UNIQUE_TYPES_AND_STATS */
 {
-    u32 first = GetMonData(mon, MON_DATA_TYPE1, NULL);
+    u32 first = GetMonData(mon, MON_DATA_TYPE1, NULL);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
     u32 second = GetMonData(mon, MON_DATA_TYPE2, NULL);
     u32 flags = 0;
 

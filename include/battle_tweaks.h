@@ -1,4 +1,4 @@
-#ifndef GUARD_BATTLE_TWEAKS_H
+#ifndef GUARD_BATTLE_TWEAKS_H  /* ELECTRO_BALL_TWEAK ILLUSION_POWER */
 #define GUARD_BATTLE_TWEAKS_H
 
 #include "global.h"
@@ -10,7 +10,7 @@
 
 static inline bool32 BattleTweakEnabled(u32 mask)
 {
-    return gSaveBlockPlayerPtr == NULL || !(gSaveBlockPlayerPtr->disabledTweaks & mask);
+    return gSaveBlockPlayerPtr == NULL || !(gSaveBlockPlayerPtr->disabledTweaks & mask);  /* FOUR_SAVE_BLOCKS */
 }
 
 static inline void SetBattleTweak(u32 mask, bool32 enabled)

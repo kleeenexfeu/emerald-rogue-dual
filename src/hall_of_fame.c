@@ -501,7 +501,7 @@ static void Task_Hof_InitMonData(u8 taskId)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         u8 nickname[POKEMON_NAME_LENGTH + 1];
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL))
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL))  /* MON_DATA_ACCESS */
         {
             sHofMonPtr->mon[i].species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);
             sHofMonPtr->mon[i].tid = GetMonData(&gPlayerParty[i], MON_DATA_OT_ID, NULL);
@@ -850,7 +850,7 @@ static void Task_Hof_DisplayPlayer2(u8 taskId)
     else
         AddWindow(&sHof_WindowTemplate);
 
-    LoadWindowGfx(1, gSaveBlockPlayerPtr->optionsWindowFrameType, 0x21D, BG_PLTT_ID(13));
+    LoadWindowGfx(1, gSaveBlockPlayerPtr->optionsWindowFrameType, 0x21D, BG_PLTT_ID(13));  /* FOUR_SAVE_BLOCKS */
     LoadPalette(GetTextWindowPalette(1), BG_PLTT_ID(14), PLTT_SIZE_4BPP);
     gTasks[taskId].tFrameCount = 120;
     gTasks[taskId].func = Task_Hof_WaitAndPrintPlayerInfo;
@@ -1455,8 +1455,8 @@ static void HallOfFame_PrintPlayerInfo(u8 unused1, u8 unused2)
     DrawStdFrameWithCustomTileAndPalette(1, FALSE, 0x21D, 0xD);
     AddTextPrinterParameterized3(1, FONT_NORMAL, 0, 1, sPlayerInfoTextColors, TEXT_SKIP_DRAW, gText_Name);
 
-    width = GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 0x70);
-    AddTextPrinterParameterized3(1, FONT_NORMAL, width, 1, sPlayerInfoTextColors, TEXT_SKIP_DRAW, gSaveBlockPlayerPtr->playerName);
+    width = GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 0x70);  /* FOUR_SAVE_BLOCKS */
+    AddTextPrinterParameterized3(1, FONT_NORMAL, width, 1, sPlayerInfoTextColors, TEXT_SKIP_DRAW, gSaveBlockPlayerPtr->playerName);  /* OUTFIT_COLORS FOUR_SAVE_BLOCKS */
 
     trainerId = (gSaveBlockPlayerPtr->playerTrainerId[0]) | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8);
     AddTextPrinterParameterized3(1, FONT_NORMAL, 0, 0x11, sPlayerInfoTextColors, 0, gText_IDNumber);
@@ -1480,7 +1480,7 @@ static void HallOfFame_PrintPlayerInfo(u8 unused1, u8 unused2)
         text[8] = CHAR_SPACE;
 
     text[3] = CHAR_COLON;
-    text[4] = (gSaveBlockPlayerPtr->playTimeMinutes % 100) / 10 + CHAR_0;
+    text[4] = (gSaveBlockPlayerPtr->playTimeMinutes % 100) / 10 + CHAR_0;  /* FOUR_SAVE_BLOCKS */
     text[5] = (gSaveBlockPlayerPtr->playTimeMinutes % 10) + CHAR_0;
     text[6] = EOS;
 

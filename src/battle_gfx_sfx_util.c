@@ -581,10 +581,10 @@ bool8 IsBattleSEPlaying(u8 battler)
 // once, using the existing scratch buffer. No decompression per idle tick.
 // All references are to completed frames, never to the current output.
 #define IDLE_WORDS (MON_PIC_SIZE / sizeof(u32))
-#define IDLE_LITERAL 255
+#define IDLE_LITERAL 255  /* IDLE_PLAYBACK */
 #define IDLE_BLANK 254
 
-static bool32 DecodeIdleFrames(u32 *slot, u32 baseFrames, const u32 *extra)
+static bool32 DecodeIdleFrames(u32 *slot, u32 baseFrames, const u32 *extra)  /* IDLE_PLAYBACK */
 {
     u32 count = (BATTLER_PIC_FRAMES - baseFrames) * IDLE_WORDS;
     u32 size = GetDecompressedDataSize(extra);
@@ -607,7 +607,7 @@ static bool32 DecodeIdleFrames(u32 *slot, u32 baseFrames, const u32 *extra)
         u32 value;
         if (code == IDLE_BLANK)
             value = 0;
-        else if (code == IDLE_LITERAL)
+        else if (code == IDLE_LITERAL)  /* IDLE_PLAYBACK */
         {
             if (literal == end)
                 return FALSE;
@@ -672,7 +672,7 @@ static void FloatUnown(u32 *slot, bool32 front)
 // Kleen | Resolve the displayed form and artwork once at load time.
 // A form has no implicit fallback to the base species. A separate female
 // sheet cannot safely decode against the male base, even at the same size.
-static const struct SpeciesIdle *GetSpeciesIdle(u32 species)
+static const struct SpeciesIdle *GetSpeciesIdle(u32 species)  /* IDLE_PLAYBACK */
 {
     return species < NUM_SPECIES ? gSpeciesInfo[species].idle : NULL;
 }
@@ -692,7 +692,7 @@ static const struct IdleView *GetIdleView(u32 species, bool32 front, u8 gender)
     return front ? &settings->front : &settings->back;
 }
 
-static u8 IdleStartDelay(const struct BattlerIdle *idle, u8 fallback)
+static u8 IdleStartDelay(const struct BattlerIdle *idle, u8 fallback)  /* IDLE_PLAYBACK */
 {
     return idle->sequence ? idle->sequence->steps[0].frames : fallback;
 }
@@ -701,14 +701,14 @@ static const u8 *IdleFrameData(const struct BattlerIdle *idle, u32 frame, const 
 {
     // Kleen | A timeline may show an idle-only tile block in place of
     // slot 1. Never overwrite the original send-out frame in RAM.
-    if (frame == 1 && idle->sequence && idle->sequence->finish)
+    if (frame == 1 && idle->sequence && idle->sequence->finish)  /* IDLE_ASSETS */
         return (const u8 *)idle->sequence->finish;
     return original;
 }
 
 // Validate user-authored timelines once, before the first tile request.
 // Pose labels are one-based so the list can be read like a storyboard.
-static bool32 ValidIdleSequence(const struct IdleSequence *sequence)
+static bool32 ValidIdleSequence(const struct IdleSequence *sequence)  /* IDLE_PLAYBACK */
 {
     u32 i;
     if (!sequence || !sequence->steps || !sequence->count || sequence->count > 64
@@ -721,7 +721,7 @@ static bool32 ValidIdleSequence(const struct IdleSequence *sequence)
     return TRUE;
 }
 
-void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bool32 front, u32 personality)
+void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bool32 front, u32 personality)  /* IDLE_PLAYBACK */
 {
     const struct IdleView *view = GetIdleView(species, front, gender);
     const struct SpeciesInfo *info;
@@ -731,7 +731,7 @@ void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bo
     *idle = (struct BattlerIdle){0};
     if (!slot || !view || view->playback == IDLE_NONE)
         return;
-    if (view->playback == IDLE_COORDINATES_ONLY)
+    if (view->playback == IDLE_COORDINATES_ONLY)  /* IDLE_MOTION_PATHS */
     {
         idle->enabled = TRUE;
         idle->motionOnly = TRUE;
@@ -744,7 +744,7 @@ void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bo
         idle->delay = 13;
         return;
     }
-    if (view->playback == IDLE_TIMED_POSES && !ValidIdleSequence(view->sequence))
+    if (view->playback == IDLE_TIMED_POSES && !ValidIdleSequence(view->sequence))  /* IDLE_PLAYBACK */
         return;
 
     info = &gSpeciesInfo[species];
@@ -764,7 +764,7 @@ void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bo
         // The loader has already painted the entry poses. Decode from the
         // clean sheet first, then paint each pose with the same personality.
         LZ77UnCompWram(base, slot);
-        decoded = DecodeIdleFrames(slot, baseSize / MON_PIC_SIZE, view->sheet);
+        decoded = DecodeIdleFrames(slot, baseSize / MON_PIC_SIZE, view->sheet);  /* IDLE_PLAYBACK */
         for (i = 0; i < (decoded ? BATTLER_PIC_FRAMES : 2); i++)
             DrawSpindaPoseSpots(personality, (u8 *)slot, i);
         if (!decoded)
@@ -776,7 +776,7 @@ void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bo
     // Kleen | Copy common settings into the original pose clock. Timelines
     // keep their own ROM pointer, so either view can use a variable sequence.
     idle->enabled = TRUE;
-    idle->sequence = view->playback == IDLE_TIMED_POSES ? view->sequence : NULL;
+    idle->sequence = view->playback == IDLE_TIMED_POSES ? view->sequence : NULL;  /* IDLE_PLAYBACK */
     idle->wingBeat = view->wingBeat;
     idle->flicker = view->playback == IDLE_PAIRS;
     idle->sweep = view->playback == IDLE_RETURN;
@@ -786,8 +786,8 @@ void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bo
 
 // Kleen | Only the reusable path geometry lives here. The selected path,
 // its speed and the per-slot adjustments are properties of the species.
-#define IDLE_PATH_HOLD 2
-static const struct { s8 x, y; } sIdlePath[IDLE_PATH_COUNT][48] =
+#define IDLE_PATH_HOLD 2  /* IDLE_MOTION_PATHS */
+static const struct { s8 x, y; } sIdlePath[IDLE_PATH_COUNT][48] =  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     [IDLE_WIDE_FIGURE_EIGHT] =
     {
@@ -798,7 +798,7 @@ static const struct { s8 x, y; } sIdlePath[IDLE_PATH_COUNT][48] =
         {-5,-3}, {-6,-2}, {-6,-1}, {-6,-1}, {-6, 0}, {-6, 1}, {-6, 1}, {-6, 2},
         {-5, 3}, {-5, 3}, {-4, 3}, {-4, 3}, {-3, 3}, {-2, 2}, {-2, 2}, {-1, 1},
     },
-    [IDLE_FIGURE_EIGHT] =
+    [IDLE_FIGURE_EIGHT] =  /* IDLE_MOTION_PATHS */
     {
         { 0, 0}, { 1,-1}, { 1,-1}, { 2,-1}, { 2,-2}, { 3,-2}, { 4,-2}, { 4,-2},
         { 4,-2}, { 5,-1}, { 5,-1}, { 5,-1}, { 5, 0}, { 5, 1}, { 5, 1}, { 5, 1},
@@ -816,7 +816,7 @@ static const struct { s8 x, y; } sIdlePath[IDLE_PATH_COUNT][48] =
         { 0,-2}, { 0,-2}, { 0,-2}, { 0,-2}, { 0,-2}, { 0,-1}, { 0,-1}, { 0,-1},
         { 0,-1}, { 0,-1}, { 0, 0}, { 0, 0}, { 0, 0}, { 0, 0}, { 0, 0}, { 0, 0},
     },
-    [IDLE_SMALL_FIGURE_EIGHT] =
+    [IDLE_SMALL_FIGURE_EIGHT] =  /* IDLE_MOTION_PATHS */
     {
         { 0, 0}, { 0, 0}, { 1,-1}, { 1,-1}, { 1,-1}, { 2,-2}, { 2,-2}, { 2,-2},
         { 3,-1}, { 3,-1}, { 3,-1}, { 3, 0}, { 3, 0}, { 3, 0}, { 3, 1}, { 3, 1},
@@ -827,7 +827,7 @@ static const struct { s8 x, y; } sIdlePath[IDLE_PATH_COUNT][48] =
     },
     // Kleen | Trace the same U on the return, with a low center
     // and a short pause at the top of each side.
-    [IDLE_U_SHAPE] =
+    [IDLE_U_SHAPE] =  /* IDLE_MOTION_PATHS */
     {
         { 0, 0}, { 1, 0}, { 2, 0}, { 2, 0}, { 3,-1}, { 4,-1}, { 4,-2}, { 5,-2},
         { 5,-2}, { 6,-3}, { 6,-3}, { 6,-3}, { 6,-3}, { 6,-3}, { 6,-3}, { 6,-3},
@@ -849,7 +849,7 @@ static const struct { s8 x, y; } sIdlePath[IDLE_PATH_COUNT][48] =
 
 u8 GetHoverShadowDrop(u16 species)
 {
-    const struct SpeciesIdle *settings = GetSpeciesIdle(species);
+    const struct SpeciesIdle *settings = GetSpeciesIdle(species);  /* IDLE_PLAYBACK */
     return settings ? settings->shadowDrop : 0;
 }
 
@@ -861,12 +861,12 @@ u8 GetHoverGroundOffset(bool32 higherSlot, u16 species)
     return higherSlot ? settings->upperGroundOffset : settings->groundOffset;
 }
 
-// Kleen | ANIM_GLOW_BLACK samples Sin(0..128, 16) once per display frame.
+// Kleen | ANIM_GLOW_BLACK samples Sin(0..128, 16) once per display frame.  [DARKRAI_PULSE]
 // A request is only a palette overlay. Leave the send-out callback, other
 // sprite data and pose clock alone. Reserve space to count the full pulse.
 #define IDLE_GLOW_END 128
 
-void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gender)
+void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gender)  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     const struct SpeciesIdle *settings = GetSpeciesIdle(species);
     const struct IdleView *view = GetIdleView(species, front, gender);
@@ -876,12 +876,12 @@ void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gen
         return;
     if (view->path < ARRAY_COUNT(sIdlePath))
         motion->path = view->path;
-    if (view->framesPerPoint)
+    if (view->framesPerPoint)  /* IDLE_MOTION_PATHS */
         motion->framesPerPoint = view->framesPerPoint;
     motion->followShadow = front && settings->followShadow;
     motion->narrowLeft = !front && view->narrowLeft;
     motion->startAtLeftTip = !front && view->startAtLeftTip;
-    if (settings->periodicAnimation == ANIM_GLOW_BLACK
+    if (settings->periodicAnimation == ANIM_GLOW_BLACK  /* DARKRAI_PULSE */
      && settings->periodicAnimationInterval > IDLE_GLOW_END
      && settings->periodicAnimationInterval <= 0xFFFF - IDLE_GLOW_END)
     {
@@ -890,7 +890,7 @@ void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gen
     }
 }
 
-static void UpdateIdleGlow(struct IdleMotion *motion, const struct Sprite *sprite, u32 slot)
+static void UpdateIdleGlow(struct IdleMotion *motion, const struct Sprite *sprite, u32 slot)  /* DARKRAI_PULSE IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     if (!motion->glowClock)
         return;
@@ -903,7 +903,7 @@ static void UpdateIdleGlow(struct IdleMotion *motion, const struct Sprite *sprit
         ++motion->glowClock;
 }
 
-static void StopIdleGlow(struct IdleMotion *motion)
+static void StopIdleGlow(struct IdleMotion *motion)  /* DARKRAI_PULSE IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     // Do not resume a half-black silhouette after a move or a switch.
     if (motion && motion->glowClock && motion->glowClock >= motion->glowInterval)
@@ -912,7 +912,7 @@ static void StopIdleGlow(struct IdleMotion *motion)
 
 // Kleen | Move only the displayed sprite. Restore both coordinates before
 // returning control to a move script, a preview animation or the summary.
-static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bool32 front, bool32 leftEdge)
+static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bool32 front, bool32 leftEdge)  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     u32 step;
     if (motion->path == IDLE_STILL || !motion->framesPerPoint)
@@ -923,7 +923,7 @@ static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bo
     // with the screen stays visible without a jump from the resting pose.
     if (leftEdge && (motion->path == IDLE_U_SHAPE || motion->startAtLeftTip))
     {
-        const u32 tip = ARRAY_COUNT(sIdlePath[0]) / 4;
+        const u32 tip = ARRAY_COUNT(sIdlePath[0]) / 4;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
         step = (step + tip) % ARRAY_COUNT(sIdlePath[0]);
         sprite->x2 += sIdlePath[motion->path][tip].x - sIdlePath[motion->path][step].x;
         sprite->y2 += sIdlePath[motion->path][step].y - sIdlePath[motion->path][tip].y;
@@ -934,7 +934,7 @@ static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bo
         if (leftEdge && motion->narrowLeft && dx < 0)
             dx = -((-dx * 3 + 2) / 5);
         sprite->x2 += dx;
-        sprite->y2 += sIdlePath[motion->path][step].y;
+        sprite->y2 += sIdlePath[motion->path][step].y;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     }
     if (++motion->phase >= motion->framesPerPoint * ARRAY_COUNT(sIdlePath[0]))
         motion->phase = 0;
@@ -942,14 +942,14 @@ static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bo
 
 // Kleen | The normal shadow callback runs before the one-frame idle
 // offset. Follow only the horizontal component and keep the ground fixed.
-s16 GetIdleShadowOffset(const struct IdleMotion *motion)
+s16 GetIdleShadowOffset(const struct IdleMotion *motion)  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     if (!motion->followShadow || !motion->framesPerPoint || motion->path >= ARRAY_COUNT(sIdlePath))
         return 0;
     return sIdlePath[motion->path][motion->phase / motion->framesPerPoint].x;
 }
 
-void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
+void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
                            struct IdleMotion *back, struct Sprite *backSprite)
 {
     struct IdleMotion *motions[] = {front, back};
@@ -960,20 +960,20 @@ void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
     for (i = 0; i < ARRAY_COUNT(sprites); ++i)
     {
         struct Sprite *sprite = sprites[i];
-        struct IdleMotion *motion = motions[i];
+        struct IdleMotion *motion = motions[i];  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
         if (!motion || !sprite || (!motion->glowClock && motion->path == IDLE_STILL)
          || motion->path >= ARRAY_COUNT(sIdlePath)
          || !sprite->inUse || sprite->invisible || gPaletteFade.active || sprite->animPaused
          || !sprite->animEnded || sprite->animBeginning || sprite->callback != SpriteCallbackDummy)
         {
-            StopIdleGlow(motion);
+            StopIdleGlow(motion);  /* DARKRAI_PULSE IDLE_PLAYBACK */
             sprites[i] = NULL;
             continue;
         }
         UpdateIdleGlow(motion, sprite, i);
         x[i] = sprite->x2;
         y[i] = sprite->y2;
-        ApplyIdleMotion(motion, sprite, i == 0, FALSE);
+        ApplyIdleMotion(motion, sprite, i == 0, FALSE);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     }
     BuildOamBuffer();
     for (i = 0; i < ARRAY_COUNT(sprites); ++i)
@@ -986,10 +986,10 @@ void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
     }
 }
 
-static void LoadBattlerIdle(u32 position, u32 species, u8 gender, u32 personality)
+static void LoadBattlerIdle(u32 position, u32 species, u8 gender, u32 personality)  /* IDLE_PLAYBACK IDLE_ASSETS */
 {
     struct BattlerIdle *idle = &gMonSpritesGfxPtr->idle[position];
-    InitIdleMotion(&gMonSpritesGfxPtr->motion[position], species, (position & BIT_SIDE) == B_SIDE_OPPONENT, gender);
+    InitIdleMotion(&gMonSpritesGfxPtr->motion[position], species, (position & BIT_SIDE) == B_SIDE_OPPONENT, gender);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     InitMonIdle(idle, gMonSpritesGfxPtr->sprites.ptr[position], species, gender,
                 (position & BIT_SIDE) == B_SIDE_OPPONENT, personality);
     if (idle->enabled)
@@ -997,12 +997,12 @@ static void LoadBattlerIdle(u32 position, u32 species, u8 gender, u32 personalit
 }
 
 // Use controller IDs here. The idle clocks themselves are indexed by position.
-static u32 GetPausedBattlerIdles(void)
+static u32 GetPausedBattlerIdles(void)  /* IDLE_PLAYBACK */
 {
     const u32 all = (1u << MAX_BATTLERS_COUNT) - 1;
     u32 i, paused = 0;
 
-    if (gAnimScriptActive || gBattleSpritesDataPtr->animationData->introAnimActive)
+    if (gAnimScriptActive || gBattleSpritesDataPtr->animationData->introAnimActive)  /* ANIMATION_RESOURCES */
         return all;
     for (i = 0; i < gBattlersCount; ++i)
     {
@@ -1037,7 +1037,7 @@ static u32 GetPausedBattlerIdles(void)
 // Kleen | Apply idle offsets only while constructing the display list.
 // A move, a switch or a substitute must always see the script's real x2/y2.
 // Recheck ownership after AnimateSprites, including accelerated battle ticks.
-static struct Sprite *IdleBattlerSprite(u32 i, u32 position)
+static struct Sprite *IdleBattlerSprite(u32 i, u32 position)  /* IDLE_PLAYBACK */
 {
     struct Sprite *sprite;
     if (position >= MAX_BATTLERS_COUNT || !gMonSpritesGfxPtr->idle[position].enabled
@@ -1064,11 +1064,11 @@ void BuildBattlerOamBuffer(void)
     if (gMonSpritesGfxPtr && gBattleSpritesDataPtr && gBattleResources
      && !gBattleOutcome && !gPaletteFade.active)
     {
-        u32 i, paused = GetPausedBattlerIdles();
+        u32 i, paused = GetPausedBattlerIdles();  /* IDLE_PLAYBACK */
         for (i = 0; i < gBattlersCount; ++i)
         {
             u32 pos = GetBattlerPosition(i);
-            struct IdleMotion *motion;
+            struct IdleMotion *motion;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
             struct Sprite *sprite;
             if (pos >= MAX_BATTLERS_COUNT)
                 continue;
@@ -1079,7 +1079,7 @@ void BuildBattlerOamBuffer(void)
             if (!sprite || (paused & gBitTable[i]))
             {
                 motion->phase = 0;
-                StopIdleGlow(motion);
+                StopIdleGlow(motion);  /* DARKRAI_PULSE IDLE_PLAYBACK */
                 continue;
             }
             UpdateIdleGlow(motion, sprite, pos);
@@ -1095,7 +1095,7 @@ void BuildBattlerOamBuffer(void)
                     saved[count].x = gSprites[id].x2;
                     saved[count].y = gSprites[id].y2;
                     ++count;
-                    gSprites[id].x2 += GetIdleShadowOffset(motion);
+                    gSprites[id].x2 += GetIdleShadowOffset(motion);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
                 }
             }
             saved[count].sprite = sprite;
@@ -1117,13 +1117,13 @@ void BuildBattlerOamBuffer(void)
 // Kleen | Default physical slot order following rest. Forward loops
 // override the holds. Back-and-forth cycles retrace the middle pictures.
 // The two wing extremes need a shorter hold than a resting breath.
-struct IdlePose { u8 frame, ticks; };
+struct IdlePose { u8 frame, ticks; };  /* IDLE_PLAYBACK */
 
 static const struct IdlePose sWingBeat[] = {{2, 7}, {1, 8}, {3, 7}, {0, 10}};
 static const struct IdlePose sFrontBreath[] = {{2, 13}, {1, 16}, {3, 14}, {0, 21}};
 static const struct IdlePose sBackBreath[] = {{1, 15}, {2, 18}, {3, 15}, {0, 24}};
 
-static bool32 AdvanceMonIdle(struct BattlerIdle *idle, bool32 front, bool32 busy)
+static bool32 AdvanceMonIdle(struct BattlerIdle *idle, bool32 front, bool32 busy)  /* IDLE_PLAYBACK */
 {
     const struct IdlePose *poses = idle->wingBeat ? sWingBeat : front ? sFrontBreath : sBackBreath;
     u32 count = idle->wingBeat ? ARRAY_COUNT(sWingBeat) : front ? ARRAY_COUNT(sFrontBreath) : ARRAY_COUNT(sBackBreath);
@@ -1144,7 +1144,7 @@ static bool32 AdvanceMonIdle(struct BattlerIdle *idle, bool32 front, bool32 busy
         // Logical poses are numbered 1..4. The front's second entry
         // picture is stored in slot 1, after the two intermediate poses.
         static const u8 frontSlots[] = {0, 2, 3, 1};
-        const struct IdleStep *step;
+        const struct IdleStep *step;  /* IDLE_PLAYBACK */
         u32 next = idle->step + 1;
         if (next == idle->sequence->count)
             next = 0;
@@ -1166,7 +1166,7 @@ static bool32 AdvanceMonIdle(struct BattlerIdle *idle, bool32 front, bool32 busy
             // other pair. Each step lasts the configured framesPerPose.
             static const u8 flamePairs[] = {0, 3, 0, 3, 0, 3, 0, 1, 2, 1, 2, 1, 2, 1, 2, 3};
             count = ARRAY_COUNT(flamePairs);
-            idle->frame = poses[flamePairs[idle->step]].frame;
+            idle->frame = poses[flamePairs[idle->step]].frame;  /* IDLE_PLAYBACK */
             idle->delay = idle->ticks;
         }
         else if (idle->sweep)
@@ -1178,7 +1178,7 @@ static bool32 AdvanceMonIdle(struct BattlerIdle *idle, bool32 front, bool32 busy
         }
         else
         {
-            idle->frame = poses[idle->step].frame;
+            idle->frame = poses[idle->step].frame;  /* IDLE_PLAYBACK */
             idle->delay = idle->ticks;
         }
     }
@@ -1192,9 +1192,9 @@ static bool32 AdvanceMonIdle(struct BattlerIdle *idle, bool32 front, bool32 busy
     return TRUE;
 }
 
-void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 front, bool32 paused)
+void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 front, bool32 paused)  /* IDLE_PLAYBACK */
 {
-    if (!idle->enabled || !sprite->inUse || sprite->invisible || gPaletteFade.active
+    if (!idle->enabled || !sprite->inUse || sprite->invisible || gPaletteFade.active  /* DARKRAI_PULSE */
      || sprite->images == NULL || sprite->callback != SpriteCallbackDummy
      || sprite->animBeginning || !sprite->animEnded || sprite->animPaused)
         return;
@@ -1202,7 +1202,7 @@ void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 f
     if (paused)
     {
         idle->step = 0;
-        idle->delay = IdleStartDelay(idle, front && !idle->wingBeat ? 13 : 9);
+        idle->delay = IdleStartDelay(idle, front && !idle->wingBeat ? 13 : 9);  /* IDLE_PLAYBACK */
         if (!idle->frame)
             return;
         idle->frame = 0;
@@ -1212,11 +1212,11 @@ void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 f
 
     // Summary has two descriptors even when its backing store fits four.
     // Copy directly from the verified four-pose block, preserving hFlip.
-    RequestSpriteCopy(IdleFrameData(idle, idle->frame, sprite->images[0].data + idle->frame * MON_PIC_SIZE),
+    RequestSpriteCopy(IdleFrameData(idle, idle->frame, sprite->images[0].data + idle->frame * MON_PIC_SIZE),  /* IDLE_PLAYBACK */
                       (u8 *)OBJ_VRAM0 + sprite->oam.tileNum * TILE_SIZE_4BPP, MON_PIC_SIZE);
 }
 
-void UpdateBattlerIdles(void)
+void UpdateBattlerIdles(void)  /* IDLE_PLAYBACK */
 {
     u32 i, paused;
     bool32 copied = FALSE;
@@ -1229,7 +1229,7 @@ void UpdateBattlerIdles(void)
     for (i = 0; i < gBattlersCount; ++i)
     {
         u32 position = GetBattlerPosition(i);
-        struct BattlerIdle *idle;
+        struct BattlerIdle *idle;  /* IDLE_PLAYBACK */
         struct Sprite *sprite;
         u32 frame;
         sprite = IdleBattlerSprite(i, position);
@@ -1242,8 +1242,8 @@ void UpdateBattlerIdles(void)
             // Restore once on the way into a controller animation. A live
             // script owns the tiles outright, including temporary graphic swaps.
             idle->step = 0;
-            idle->delay = IdleStartDelay(idle, 9 + position * 4);
-            if (gAnimScriptActive || idle->frame == 0)
+            idle->delay = IdleStartDelay(idle, 9 + position * 4);  /* IDLE_PLAYBACK */
+            if (gAnimScriptActive || idle->frame == 0)  /* ANIMATION_RESOURCES */
                 continue;
             frame = 0;
         }
@@ -1256,14 +1256,14 @@ void UpdateBattlerIdles(void)
         }
         // Only replace tile contents. Never restart the normal sprite animation
         // or modify OAM coordinates, palette, controller callbacks or RNG.
-        RequestSpriteCopy(IdleFrameData(idle, frame, sprite->images[frame].data),
+        RequestSpriteCopy(IdleFrameData(idle, frame, sprite->images[frame].data),  /* IDLE_PLAYBACK */
                           (u8 *)OBJ_VRAM0 + sprite->oam.tileNum * TILE_SIZE_4BPP, MON_PIC_SIZE);
         idle->frame = frame;
     }
 }
 
 #if TESTING
-void TestLoadBattlerIdle(u32 position, u32 species, u8 gender)
+void TestLoadBattlerIdle(u32 position, u32 species, u8 gender)  /* IDLE_PLAYBACK IDLE_ASSETS */
 {
     LoadBattlerIdle(position, species, gender, 0);
 }
@@ -1280,7 +1280,7 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, u32 battler)
         mon = illusionMon;
 
     gMonSpritesGfxPtr->idle[GetBattlerPosition(battler)].enabled = FALSE;
-    if (GetMonData(mon, MON_DATA_IS_EGG, NULL) || GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) // Don't load GFX of egg pokemon.
+    if (GetMonData(mon, MON_DATA_IS_EGG, NULL) || GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) // Don't load GFX of egg pokemon.  [MON_DATA_ACCESS]
         return;
 
     monsPersonality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
@@ -1320,7 +1320,7 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, u32 battler)
                                  species, currentPersonality, gender);
     }
 
-    LoadBattlerIdle(position, species, gender, currentPersonality);
+    LoadBattlerIdle(position, species, gender, currentPersonality);  /* IDLE_PLAYBACK IDLE_ASSETS */
     paletteOffset = OBJ_PLTT_ID(battler);
 
     if (gBattleSpritesDataPtr->battlerData[battler].transformSpecies == SPECIES_NONE)
@@ -1583,7 +1583,7 @@ void CopyBattleSpriteInvisibility(u8 battler)
 // battler's appearance under the modern rule. In doubles the target can
 // occupy any party slot, even on our own side. Never mirror the user's
 // party index across teams to find the source of the shiny flag.
-struct Pokemon *GetFormChangeAppearanceMon(u8 user, u8 target, bool8 copyTarget)
+struct Pokemon *GetFormChangeAppearanceMon(u8 user, u8 target, bool8 copyTarget)  /* TRANSFORMATION_GRAPHICS */
 {
     if (B_TRANSFORM_SHINY >= GEN_4 && copyTarget)
         return GetBattlerPartyData(target);
@@ -1614,9 +1614,9 @@ void HandleSpeciesGfxDataChange(u8 battlerAtk, u8 battlerDef, bool32 megaEvo, bo
     else
     {
         position = GetBattlerPosition(battlerAtk);
-        // Mega, Primal and the other self swaps must use the evolving
+        // Mega, Primal and the other self swaps must use the evolving  [TRANSFORMATION_GRAPHICS]
         // battler even if an old attack target is still selected.
-        targetSpecies = GetMonData(GetBattlerPartyData(megaEvo ? battlerAtk : battlerDef), MON_DATA_SPECIES, NULL);
+        targetSpecies = GetMonData(GetBattlerPartyData(megaEvo ? battlerAtk : battlerDef), MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         appearance = GetFormChangeAppearanceMon(battlerAtk, battlerDef, !megaEvo && trackEnemyPersonality);
         isShiny = IsMonShiny(appearance);
         gender = GetMonGender(appearance);
@@ -1624,17 +1624,17 @@ void HandleSpeciesGfxDataChange(u8 battlerAtk, u8 battlerDef, bool32 megaEvo, bo
                                  gMonSpritesGfxPtr->sprites.ptr[position],
                                  targetSpecies,
                                  megaEvo ? appearance->box.personality : gTransformedPersonalities[battlerAtk], gender);
-        LoadBattlerIdle(position, targetSpecies, gender,
+        LoadBattlerIdle(position, targetSpecies, gender,  /* IDLE_PLAYBACK IDLE_ASSETS */
                         megaEvo ? appearance->box.personality : gTransformedPersonalities[battlerAtk]);
     }
     src = gMonSpritesGfxPtr->sprites.ptr[position];
     dst = (void *)(OBJ_VRAM0 + gSprites[gBattlerSpriteIds[battlerAtk]].oam.tileNum * 32);
     DmaCopy32(3, src, dst, MON_PIC_SIZE);
     paletteOffset = OBJ_PLTT_ID(battlerAtk);
-    // Keep an individual Unique's tint attached to the same Pokémon
+    // Keep an individual Unique's tint attached to the same Pokémon  [TRANSFORMATION_GRAPHICS]
     // whose shiny state and gender supplied this sprite.
     if (appearance)
-        lzPaletteData = GetIndividualMonPalette(&appearance->box, targetSpecies, gender, isShiny);
+        lzPaletteData = GetIndividualMonPalette(&appearance->box, targetSpecies, gender, isShiny);  /* UNIQUE_COLORS */
     else
         lzPaletteData = GetMonSpritePalFromSpecies(targetSpecies, gender, isShiny);
     LZDecompressWram(lzPaletteData, gDecompressionBuffer);
@@ -1731,7 +1731,7 @@ static void Task_StopLowHpSongAfterLoops(u8 taskId)
 
 void HandleLowHpMusicChange(struct Pokemon *mon, u8 battler)
 {
-    u16 hp = GetMonData(mon, MON_DATA_HP, NULL);
+    u16 hp = GetMonData(mon, MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
     u16 maxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
 
     if (GetHPBarLevel(hp, maxHP) == HP_BAR_RED)
@@ -1744,7 +1744,7 @@ void HandleLowHpMusicChange(struct Pokemon *mon, u8 battler)
                 if (!gBattleSpritesDataPtr->battlerData[BATTLE_PARTNER(battler)].lowHpSong)
                 {
                     // Stop health beeping after a few beeps
-                    if(gSaveBlockPlayerPtr->optionsLowHealthBeep == OPTIONS_HEALTH_BEEP_3_BEEPS)
+                    if(gSaveBlockPlayerPtr->optionsLowHealthBeep == OPTIONS_HEALTH_BEEP_3_BEEPS)  /* FOUR_SAVE_BLOCKS */
                     {
                         u8 taskId = FindTaskIdByFunc(Task_StopLowHpSongAfterLoops);
                         if(taskId != TASK_NONE)
@@ -1826,7 +1826,7 @@ void BattleStopLowHpSound(void)
 
 u8 GetMonHPBarLevel(struct Pokemon *mon)
 {
-    u16 hp = GetMonData(mon, MON_DATA_HP, NULL);
+    u16 hp = GetMonData(mon, MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
     u16 maxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
 
     return GetHPBarLevel(hp, maxHP);
@@ -2031,7 +2031,7 @@ bool32 ShouldPlayNormalMonCry(struct Pokemon *mon)
     s16 hp, maxHP;
     s32 barLevel;
 
-    if (GetMonData(mon, MON_DATA_STATUS, NULL) & (STATUS1_ANY | STATUS1_TOXIC_COUNTER))
+    if (GetMonData(mon, MON_DATA_STATUS, NULL) & (STATUS1_ANY | STATUS1_TOXIC_COUNTER))  /* MON_DATA_ACCESS */
         return FALSE;
 
     hp = GetMonData(mon, MON_DATA_HP, NULL);

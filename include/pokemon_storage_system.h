@@ -31,9 +31,9 @@ void ZeroBoxMonAt(u8 boxId, u8 boxPosition);
 void BoxMonAtToMon(u8 boxId, u8 boxPosition, struct Pokemon *dst);
 struct BoxPokemon *GetBoxedMonPtr(u8 boxId, u8 boxPosition);
 u8 *GetBoxNamePtr(u8 boxId);
-void InitExtraBoxLabels(void);
-u8 GetBoxWallpaper(u8 boxId);
-void SetBoxWallpaper(u8 boxId, u8 wallpaperId);
+void InitExtraBoxLabels(void);  /* PC_BOX_EXPANSION */
+u8 GetBoxWallpaper(u8 boxId);  /* PC_BOX_EXPANSION */
+void SetBoxWallpaper(u8 boxId, u8 wallpaperId);  /* PC_BOX_EXPANSION */
 s16 AdvanceStorageMonIndex(struct BoxPokemon *boxMons, u8 currIndex, u8 maxIndex, u8 mode);
 bool8 CheckFreePokemonStorageSpace(void);
 bool32 CheckBoxMonSanityAt(u32 boxId, u32 boxPosition);

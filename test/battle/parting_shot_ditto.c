@@ -1,11 +1,11 @@
 #include "global.h"
 #include "test/battle.h"
 
-// Kleen | Ditto only knows Transform. Select slot zero after it copies
+// Kleen | Ditto only knows Transform. Select slot zero after it copies  [PARTING_SHOT_REACTIONS]
 // Torracat, so the test cannot pass by giving Ditto Parting Shot directly.
 // Both opponents are active. A healthy reserve on the player's side must
 // never make the opposing side eligible to switch.
-DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto lowers both stats and continues with no reserve")
+DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto lowers both stats and continues with no reserve")  /* PARTING_SHOT_REACTIONS */
 {
     u32 imposter, targetRight, fainted;
     PARAMETRIZE { imposter = TRUE;  targetRight = FALSE; fainted = FALSE; }
@@ -47,7 +47,7 @@ DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto lowers both stats and continues
 // The reported text belongs to the player's normal recall. Check that the
 // recall actually completes and Ditto acts again, including a variant with
 // the other opponent underground during the switch.
-DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto allows Azumarill to switch on the next turn")
+DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto allows Azumarill to switch on the next turn")  /* PARTING_SHOT_REACTIONS */
 {
     u32 dig;
     PARAMETRIZE { dig = FALSE; }
@@ -82,7 +82,7 @@ DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto allows Azumarill to switch on t
     }
 }
 
-DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto still switches to a healthy reserve")
+DOUBLE_BATTLE_TEST("Parting Shot copied by Ditto still switches to a healthy reserve")  /* PARTING_SHOT_REACTIONS */
 {
     GIVEN {
         PLAYER(SPECIES_TORRACAT) { Ability(ABILITY_BLAZE); Moves(MOVE_PARTING_SHOT, MOVE_CELEBRATE); }

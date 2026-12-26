@@ -99,7 +99,7 @@ enum
     WIN_MON_SPECIES_NAME_NO,
     WIN_MON_PAGE_TITLE,
     WIN_MON_PAGE_CONTENT,
-    WIN_COUNT,
+    WIN_COUNT,  /* DEX_PAGE_LAYOUT */
 };
 
 enum
@@ -142,7 +142,7 @@ static const struct WindowTemplate sMonEntryWinTemplates[WIN_COUNT + 1] =
         .baseBlock = 51,
     },
 
-    [WIN_COUNT] = DUMMY_WIN_TEMPLATE,
+    [WIN_COUNT] = DUMMY_WIN_TEMPLATE,  /* DEX_PAGE_LAYOUT */
 };
 
 static const struct WindowTemplate sTitleWinTemplates[WIN_TITLE_COUNT + 1] =
@@ -168,7 +168,7 @@ static const struct WindowTemplate sTitleWinTemplates[WIN_TITLE_COUNT + 1] =
         .baseBlock = 355,
     },
 
-    [WIN_TITLE_COUNT] = DUMMY_WIN_TEMPLATE,
+    [WIN_TITLE_COUNT] = DUMMY_WIN_TEMPLATE,  /* DEX_PAGE_LAYOUT */
 };
 
 #ifdef ROGUE_EXPANSION
@@ -258,7 +258,7 @@ static void DisplayMonEvosText(void);
 static void DisplayMonFormsText(void);
 static void DisplayMonRideStatsText(void);
 static void InitOverviewBg(void);
-static bool8 InitPageWindows(u8 page);
+static bool8 InitPageWindows(u8 page);  /* DEX_PAGE_LAYOUT */
 static void InitPageResources(u8 fromPage, u8 toPage);
 static void DestroyPageResources(u8 fromPage, u8 toPage);
 
@@ -275,7 +275,7 @@ static void TitleScreen_RefillBg();
 static void TitleScreen_RefillStarsBg();
 
 // Overview
-static void OpenSafariActions(u8 taskId);
+static void OpenSafariActions(u8 taskId);  /* SAFARI_SELECTION */
 static void Overview_HandleInput(u8);
 static void Overview_RefillBg();
 static void Overview_CreateSprites();
@@ -362,10 +362,10 @@ struct PokedexViewRequest
         {
             bool8 requireSeen;
             bool8 requireCaught;
-            bool8 resumeSafari;
+            bool8 resumeSafari;  /* SAFARI_SELECTION */
             u8 safariScroll;
             u8 safariCursor;
-            u8 safariSlot;
+            u8 safariSlot;  /* SAFARI_RETENTION */
         } selectMon;
     } perView;
 };
@@ -399,7 +399,7 @@ static const u32 sTitleScreenTilemap[] = INCBIN_U32("graphics/rogue_pokedex/fron
 static const u32 sTitleScreenTiles[] = INCBIN_U32("graphics/rogue_pokedex/front_page.4bpp.lz");
 
 static const u32 sOverviewTilemap[] = INCBIN_U32("graphics/rogue_pokedex/info_screen.bin.lz");
-// All four-digit entries in the National Dex start with 10. Pack those
+// All four-digit entries in the National Dex start with 10. Pack those  [DEX_PAGE_LAYOUT]
 // two digits into one 4bpp tile to keep the three-tile header and its border.
 #define HEADER_TEN 96
 static const u32 sHeaderTenTile[8] =
@@ -442,7 +442,7 @@ void Rogue_ShowPokedexForPartySlot(u8 slot)
 
     // ReturnToPartyMenuSubMenu called below
     sPokedexViewReq.view = DEX_VIEW_SPECIFIC_MON;
-    sPokedexViewReq.perView.specificMon.species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL);
+    sPokedexViewReq.perView.specificMon.species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     sPokedexViewReq.perView.specificMon.OtId = GetMonData(&gPlayerParty[slot], MON_DATA_OT_ID, NULL);
     sPokedexViewReq.perView.specificMon.partySlot = slot;
 }
@@ -466,13 +466,13 @@ void Rogue_SelectPokemonInPokedexFromDexVariant(u8 variant, bool8 requireSeen, b
 
 void Rogue_SelectPokemonInSafari()
 {
-    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_SAFARI_CAVE) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTERIOR_SAFARI_CAVE))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_SAFARI_CAVE) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTERIOR_SAFARI_CAVE))  /* FOUR_SAVE_BLOCKS */
         Rogue_SelectPokemonInPokedexFromDexVariant(POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI, FALSE, FALSE);
     else
         Rogue_SelectPokemonInPokedexFromDexVariant(POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI, FALSE, FALSE);
 
     sPokedexViewReq.view = DEX_VIEW_SELECT_SAFARI_MON;
-    sPokedexViewReq.perView.selectMon.resumeSafari = FALSE;
+    sPokedexViewReq.perView.selectMon.resumeSafari = FALSE;  /* SAFARI_SELECTION */
 }
 
 static bool8 IsCurrentlySelectingMon()
@@ -483,22 +483,22 @@ static bool8 IsCurrentlySelectingMon()
 static void CB2_Rogue_ShowPokedex(void)
 {
     u8 i;
-    // Reserve both 32x32 maps with the menu before touching VRAM. A single
+    // Reserve both 32x32 maps with the menu before touching VRAM. A single  [DEX_PAGE_LAYOUT]
     // owner also keeps deferred BG copies valid across page transitions.
     sPokedexMenu = AllocZeroed(sizeof(*sPokedexMenu) + 2 * BG_SCREEN_SIZE);
     if (sPokedexMenu == NULL)
     {
-        if (sPokedexViewReq.dexVariantToRestore != POKEDEX_INVALID_VARIANT)
+        if (sPokedexViewReq.dexVariantToRestore != POKEDEX_INVALID_VARIANT)  /* NATIONAL_DEX_LISTS */
             RoguePokedex_SetDexVariant(sPokedexViewReq.dexVariantToRestore);
         if (IsCurrentlySelectingMon())
-            gSpecialVar_Result = sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON ? ROGUE_SAFARI_TOTAL_MONS : SPECIES_NONE;
+            gSpecialVar_Result = sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON ? ROGUE_SAFARI_TOTAL_MONS : SPECIES_NONE;  /* SAFARI_RETENTION */
         if (sPokedexViewReq.view == DEX_VIEW_SPECIFIC_MON)
             ReturnToPartyMenuSubMenu();
         else
             SetMainCallback2(gMain.savedCallback);
         return;
     }
-    sTilemapBufferPtr = (u8 *)(sPokedexMenu + 1);
+    sTilemapBufferPtr = (u8 *)(sPokedexMenu + 1);  /* DEX_PAGE_LAYOUT */
     sPokedexMenu->currentPage = PAGE_NONE;
     sPokedexMenu->desiredPage = PAGE_TITLE_SCREEN;
 
@@ -599,7 +599,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
             LZDecompressWram(sTitleScreenTilemap, sTilemapBufferPtr);
             CopyBgTilemapBufferToVram(1);
 
-            if (!InitPageWindows(toPage))
+            if (!InitPageWindows(toPage))  /* DEX_PAGE_LAYOUT */
                 return;
 
             TitleScreen_RefillBg();
@@ -636,7 +636,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
                 sPokedexMenu->selectedIdx = desiredIdx - (sPokedexMenu->pageScrollAmount * COLUMN_ENTRY_COUNT);
             }
 
-            if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON)
+            if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON)  /* DEX_PAGE_LAYOUT */
             {
                 static const struct WindowTemplate windows[] =
                 {
@@ -648,10 +648,10 @@ static void InitPageResources(u8 fromPage, u8 toPage)
                     return;
                 DeactivateAllTextPrinters();
                 LoadPalette(gStandardMenuPalette, 0xF0, 0x20);
-                if (sPokedexViewReq.perView.selectMon.resumeSafari)
+                if (sPokedexViewReq.perView.selectMon.resumeSafari)  /* SAFARI_SELECTION */
                 {
                     sPokedexMenu->pageScrollAmount = sPokedexViewReq.perView.selectMon.safariScroll;
-                    sPokedexMenu->selectedIdx = sPokedexViewReq.perView.selectMon.safariCursor;
+                    sPokedexMenu->selectedIdx = sPokedexViewReq.perView.selectMon.safariCursor;  /* DEX_PAGE_LAYOUT SAFARI_SELECTION */
                 }
             }
 
@@ -666,7 +666,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
             LZDecompressWram(sPageSplitTableTilemap, sTilemapBufferPtr);
             CopyBgTilemapBufferToVram(1);
 
-            if (!InitPageWindows(toPage))
+            if (!InitPageWindows(toPage))  /* DEX_PAGE_LAYOUT */
                 return;
 
             LoadMonIconPalettes();
@@ -682,7 +682,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
 
             MonEvos_OpenMoveQuery();
 
-            if (!InitPageWindows(toPage))
+            if (!InitPageWindows(toPage))  /* DEX_PAGE_LAYOUT */
                 return;
 
             LoadMonIconPalettes();
@@ -696,7 +696,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
             LZDecompressWram(sPageFormsTilemap, sTilemapBufferPtr);
             CopyBgTilemapBufferToVram(1);
 
-            if (!InitPageWindows(toPage))
+            if (!InitPageWindows(toPage))  /* DEX_PAGE_LAYOUT */
                 return;
 
             LoadMonIconPalettes();
@@ -711,7 +711,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
             LZDecompressWram(sPageFormsTilemap, sTilemapBufferPtr);
             CopyBgTilemapBufferToVram(1);
 
-            if (!InitPageWindows(toPage))
+            if (!InitPageWindows(toPage))  /* DEX_PAGE_LAYOUT */
                 return;
 
             LoadMonIconPalettes();
@@ -726,7 +726,7 @@ static void InitPageResources(u8 fromPage, u8 toPage)
             LZDecompressWram(sPageListsTilemap, sTilemapBufferPtr);
             CopyBgTilemapBufferToVram(1);
 
-            if (!InitPageWindows(toPage))
+            if (!InitPageWindows(toPage))  /* DEX_PAGE_LAYOUT */
                 return;
 
             LoadMonIconPalettes();
@@ -788,7 +788,7 @@ static void DestroyPageResources(u8 fromPage, u8 toPage)
 
     ResetSpriteData();
     FreeAllSpritePalettes();
-    ClearScheduledBgCopiesToVram();
+    ClearScheduledBgCopiesToVram();  /* DEX_PAGE_LAYOUT */
     if (toPage != PAGE_NONE)
     {
         memset(sTilemapBufferPtr + BG_SCREEN_SIZE, 0, BG_SCREEN_SIZE);
@@ -856,7 +856,7 @@ static void Task_PageFadeIn2(u8 taskId);
 
 static void Task_PageFadeIn(u8 taskId)
 {
-    if (sPokedexMenu->currentPage != PAGE_OVERVIEW && !gWindows[0].tileData)
+    if (sPokedexMenu->currentPage != PAGE_OVERVIEW && !gWindows[0].tileData)  /* DEX_PAGE_LAYOUT */
     {
         gTasks[taskId].func = Task_PageFadeOutAndExit;
         return;
@@ -915,17 +915,17 @@ static void Task_PageFadeIn2(u8 taskId)
         }
 
         gTasks[taskId].func = Task_PageWaitForKeyPress;
-        if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON)
+        if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON)  /* SAFARI_SELECTION */
         {
             if (gWindows[0].tileData == NULL)
             {
                 sPokedexViewReq.perView.selectMon.resumeSafari = FALSE;
-                gSpecialVar_Result = ROGUE_SAFARI_TOTAL_MONS;
+                gSpecialVar_Result = ROGUE_SAFARI_TOTAL_MONS;  /* SAFARI_RETENTION */
                 gTasks[taskId].func = Task_PageFadeOutAndExit;
             }
             else if (sPokedexViewReq.perView.selectMon.resumeSafari)
             {
-                sPokedexViewReq.perView.selectMon.resumeSafari = FALSE;
+                sPokedexViewReq.perView.selectMon.resumeSafari = FALSE;  /* SAFARI_SELECTION */
                 OpenSafariActions(taskId);
             }
         }
@@ -991,17 +991,17 @@ static void Task_PageFadeOutExitAndRelaunch(u8 taskId)
     }
 }
 
-// The summary returns a raw save slot. The grid omits empty slots, so
+// The summary returns a raw save slot. The grid omits empty slots, so  [DEX_PAGE_LAYOUT SAFARI_SELECTION]
 // count only occupied entries before the selected one. Species cannot be
 // used as a key here because two identical Pokemon can have different gifts.
-static void CB2_ReturnFromSafariSummary(void)
+static void CB2_ReturnFromSafariSummary(void)  /* SAFARI_SELECTION */
 {
-    bool8 legends = sPokedexViewReq.perView.selectMon.safariSlot >= ROGUE_SAFARI_LEGENDS_START_INDEX;
-    u16 first = legends ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;
-    u16 end = legends ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;
+    bool8 legends = sPokedexViewReq.perView.selectMon.safariSlot >= ROGUE_SAFARI_LEGENDS_START_INDEX;  /* SAFARI_RETENTION SAFARI_SELECTION */
+    u16 first = legends ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;  /* SAFARI_RETENTION */
+    u16 end = legends ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;  /* SAFARI_RETENTION */
     u16 slot = gLastViewedMonIndex;
 
-    if (slot >= first && slot < end && gRogueProgressPtr->safariMons[slot].species != SPECIES_NONE)
+    if (slot >= first && slot < end && gRogueProgressPtr->safariMons[slot].species != SPECIES_NONE)  /* SAFARI_RETENTION FOUR_SAVE_BLOCKS */
     {
         u16 i, index = 0;
         u16 scroll = sPokedexViewReq.perView.selectMon.safariScroll;
@@ -1015,14 +1015,14 @@ static void CB2_ReturnFromSafariSummary(void)
         else if (index >= scroll * COLUMN_ENTRY_COUNT + OVERVIEW_ENTRY_COUNT)
             scroll = index / COLUMN_ENTRY_COUNT + 1 - ROW_ENTRY_COUNT;
 
-        sPokedexViewReq.perView.selectMon.safariSlot = slot;
-        sPokedexViewReq.perView.selectMon.safariScroll = scroll;
-        sPokedexViewReq.perView.selectMon.safariCursor = index - scroll * COLUMN_ENTRY_COUNT;
+        sPokedexViewReq.perView.selectMon.safariSlot = slot;  /* SAFARI_RETENTION */
+        sPokedexViewReq.perView.selectMon.safariScroll = scroll;  /* SAFARI_SELECTION */
+        sPokedexViewReq.perView.selectMon.safariCursor = index - scroll * COLUMN_ENTRY_COUNT;  /* DEX_PAGE_LAYOUT SAFARI_SELECTION */
     }
 
     // Reopen the action menu on the last preview. The map script stays
     // suspended until the player chooses Battle or leaves the selector.
-    RoguePokedex_SetDexVariant(legends ? POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI : POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI);
+    RoguePokedex_SetDexVariant(legends ? POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI : POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI);  /* NATIONAL_DEX_LISTS */
     SetMainCallback2(CB2_Rogue_ShowPokedex);
 }
 
@@ -1042,9 +1042,9 @@ static void Task_PageFadeOutAndExit(u8 taskId)
         FreeAllWindowBuffers();
         DestroyTask(taskId);
 
-        if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON && sPokedexViewReq.perView.selectMon.resumeSafari)
+        if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON && sPokedexViewReq.perView.selectMon.resumeSafari)  /* SAFARI_SELECTION */
         {
-            ShowSafariSummary(sPokedexViewReq.perView.selectMon.safariSlot, CB2_ReturnFromSafariSummary);
+            ShowSafariSummary(sPokedexViewReq.perView.selectMon.safariSlot, CB2_ReturnFromSafariSummary);  /* SAFARI_RETENTION SAFARI_SELECTION */
         }
         else if(sPokedexViewReq.view == DEX_VIEW_SPECIFIC_MON)
         {
@@ -1129,7 +1129,7 @@ static bool8 IsDebugAltForm(u16 species)
 
 static bool8 IsAltFormVisible(u16 baseForm, u16 altForm)
 {
-    if(baseForm == altForm || IsDeferredMegaForm(altForm))
+    if(baseForm == altForm || IsDeferredMegaForm(altForm))  /* PREVIEW_ONLY_MEGAS DEX_PAGE_LAYOUT MEGA_ROSTER */
         return FALSE;
 
 #ifdef ROGUE_EXPANSION
@@ -1280,7 +1280,7 @@ static void DisplayTitleScreenCountersText(void)
     u8 xCoords = RoguePokedex_GetCurrentDexLimit() > 999 ? 0 : 4;
     u8 digits = RoguePokedex_GetCurrentDexLimit() > 999 ? 4 : 3;
 
-    FillWindowPixelBuffer(WIN_TITLE_COUNTERS, PIXEL_FILL(0));
+    FillWindowPixelBuffer(WIN_TITLE_COUNTERS, PIXEL_FILL(0));  /* DEX_PAGE_LAYOUT */
 
     ConvertUIntToDecimalStringN(gStringVar4, RoguePokedex_CountCurrentCaughtMons(FLAG_GET_SEEN), STR_CONV_MODE_RIGHT_ALIGN, digits);
     AddTextPrinterParameterized4(WIN_TITLE_COUNTERS, FONT_NARROW, xCoords, 0, 0, 0, color, TEXT_SKIP_DRAW, gStringVar4);
@@ -1291,7 +1291,7 @@ static void DisplayTitleScreenCountersText(void)
     ConvertUIntToDecimalStringN(gStringVar4, RoguePokedex_CountCurrentCaughtMons(FLAG_GET_CAUGHT_SHINY), STR_CONV_MODE_RIGHT_ALIGN, digits);
     AddTextPrinterParameterized4(WIN_TITLE_COUNTERS, FONT_NARROW, xCoords, 48, 0, 0, color, TEXT_SKIP_DRAW, gStringVar4);
 
-    PutWindowTilemap(WIN_TITLE_COUNTERS);
+    PutWindowTilemap(WIN_TITLE_COUNTERS);  /* DEX_PAGE_LAYOUT */
     CopyWindowToVram(WIN_TITLE_COUNTERS, COPYWIN_FULL);
 }
 
@@ -1363,7 +1363,7 @@ extern const u8 gAbilityNames[][ABILITY_NAME_LENGTH + 1];
 #define GET_STAT_COLOUR(stat) GET_STAT_COLOUR_RANGE(stats[stat], bestStatValue, worstStatValue)
 #define GET_STAT_COLOUR_RANGE(value, bestValue, worstColor) (value >= bestValue ? bestStatColor : (value <= worstColor ? worstStatColor : statColor))
 
-static struct Pokemon *GetDexIndividual(void)
+static struct Pokemon *GetDexIndividual(void)  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
 {
     if (sPokedexViewReq.view == DEX_VIEW_SPECIFIC_MON && sPokedexMenu->partySlot < PARTY_SIZE
         && gPlayerParty[sPokedexMenu->partySlot].box.species == sPokedexMenu->viewBaseSpecies)
@@ -1371,16 +1371,16 @@ static struct Pokemon *GetDexIndividual(void)
     return NULL;
 }
 
-static u8 GetDexIndividualType(u8 slot)
+static u8 GetDexIndividualType(u8 slot)  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
 {
     struct Pokemon *mon = GetDexIndividual();
-    return mon ? GetMonData(mon, MON_DATA_TYPE1 + slot, NULL)
+    return mon ? GetMonData(mon, MON_DATA_TYPE1 + slot, NULL)  /* MON_DATA_ACCESS */
                : RoguePokedex_GetSpeciesType(sPokedexMenu->viewBaseSpecies, slot);
 }
 
 // Six rows are available for three ability slots. Wrap wide names inside
 // the left column without overwriting the stat labels or abbreviating them.
-static u8 PrintDexAbility(const u8 *name, u8 row, const u8 *color)
+static u8 PrintDexAbility(const u8 *name, u8 row, const u8 *color)  /* DEX_PAGE_LAYOUT */
 {
     if (GetStringWidth(FONT_NARROW, name, 0) > 63)
     {
@@ -1442,7 +1442,7 @@ static void DisplayMonStatsText(void)
 
         for(i = 0; i < NUM_ABILITY_SLOTS; ++i)
         {
-            struct Pokemon *mon = GetDexIndividual();
+            struct Pokemon *mon = GetDexIndividual();  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
             u16 ability = GetAbilityBySpecies(sPokedexMenu->viewBaseSpecies, i, sPokedexMenu->viewOtId);
             if (mon && mon->box.traits.ability)
                 ability = i == 0 ? mon->box.traits.ability : ABILITY_NONE;
@@ -1455,11 +1455,11 @@ static void DisplayMonStatsText(void)
     // Print stats
     {
         u16 bst;
-        u16 stats[NUM_STATS];
+        u16 stats[NUM_STATS];  /* DEX_PAGE_LAYOUT */
         u8 baseStats[NUM_STATS];
         u16 bestStatValue;
         u16 worstStatValue;
-        struct Pokemon *mon = GetDexIndividual();
+        struct Pokemon *mon = GetDexIndividual();  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
         u8 bestStatColor[3] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_GREEN, TEXT_COLOR_LIGHT_GRAY };
         u8 worstStatColor[3] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_RED, TEXT_COLOR_LIGHT_GRAY };
         i = 0;
@@ -1470,7 +1470,7 @@ static void DisplayMonStatsText(void)
         worstStatValue = 0xffff;
         for (i = 0; i < NUM_STATS; ++i)
         {
-            stats[i] = baseStats[i] + (mon ? 10 * GetMonData(mon, MON_DATA_CUSTOM_HP + i, NULL) : 0);
+            stats[i] = baseStats[i] + (mon ? 10 * GetMonData(mon, MON_DATA_CUSTOM_HP + i, NULL) : 0);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
             bestStatValue = max(bestStatValue, stats[i]);
             worstStatValue = min(worstStatValue, stats[i]);
             bst += stats[i];
@@ -2200,7 +2200,7 @@ static void InitOverviewBg(void)
 
 // These pages overlap on BG0. Only map a window when its own text is ready.
 // Clearing RAM alone does not clear tiles left in VRAM by the previous page.
-static bool8 InitPageWindows(u8 page)
+static bool8 InitPageWindows(u8 page)  /* DEX_PAGE_LAYOUT */
 {
     if (!InitWindows(page == PAGE_TITLE_SCREEN ? sTitleWinTemplates : sMonEntryWinTemplates))
     {
@@ -2893,7 +2893,7 @@ static void Overview_FillEntryTileCentre_Header(u8 tileX, u8 tileY, u8 entryType
         digits[1] = (numToDisplay / 10) % 10;
         digits[2] = (numToDisplay / 100) % 10;
 
-        FillBgTilemapBufferRect_Palette0(1, numToDisplay >= 1000 ? HEADER_TEN : Overview_SelectDigitTile(digits[2]), tileX + 1, tileY + 0, 1, 1);
+        FillBgTilemapBufferRect_Palette0(1, numToDisplay >= 1000 ? HEADER_TEN : Overview_SelectDigitTile(digits[2]), tileX + 1, tileY + 0, 1, 1);  /* DEX_PAGE_LAYOUT */
         FillBgTilemapBufferRect_Palette0(1, Overview_SelectDigitTile(digits[1]), tileX + 2, tileY + 0, 1, 1);
         FillBgTilemapBufferRect_Palette0(1, Overview_SelectDigitTile(digits[0]), tileX + 3, tileY + 0, 1, 1);
     }
@@ -2980,37 +2980,37 @@ static void Overview_FillEntryTileCentre_Body(u8 tileX, u8 tileY, u8 entryType, 
     }
 }
 
-// Display indices skip released entries. Resolve the slot by position so that
+// Display indices skip released entries. Resolve the slot by position so that  [DEX_PAGE_LAYOUT SAFARI_SELECTION]
 // two individuals of the same species never alias one another.
 // Kleen | Convert a position in the filtered list to the underlying save slot. Empty
 // entries and the separate legendary range make those numbers different.
-static u16 SafariSlotAt(u8 variant, u16 index)
+static u16 SafariSlotAt(u8 variant, u16 index)  /* SAFARI_RETENTION SAFARI_SELECTION */
 {
-    bool8 legends = variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI;
-    u16 i = legends ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;
-    u16 end = legends ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;
+    bool8 legends = variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI;  /* NATIONAL_DEX_LISTS */
+    u16 i = legends ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;  /* SAFARI_RETENTION */
+    u16 end = legends ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;  /* SAFARI_RETENTION */
 
     for (; i < end; i++)
     {
-        if (gRogueProgressPtr->safariMons[i].species == SPECIES_NONE)
+        if (gRogueProgressPtr->safariMons[i].species == SPECIES_NONE)  /* SAFARI_RETENTION FOUR_SAVE_BLOCKS */
             continue;
         if (index == 0)
             return i;
         index--;
     }
-    return ROGUE_SAFARI_TOTAL_MONS;
+    return ROGUE_SAFARI_TOTAL_MONS;  /* SAFARI_RETENTION */
 }
 
-enum { SAFARI_SUMMARY, SAFARI_RELEASE, SAFARI_BATTLE };
-#define tSafariSlot data[1]
+enum { SAFARI_SUMMARY, SAFARI_RELEASE, SAFARI_BATTLE };  /* SAFARI_RETENTION SAFARI_SELECTION */
+#define tSafariSlot data[1]  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION SAFARI_SELECTION */
 #define tSafariChoice data[2]
 #define tConfirmRelease data[3]
 
 // Kleen | The same window shows either the normal choices or the release confirmation.
 // Redraw it after moving the cursor so the highlighted choice matches the next A press.
-static void DrawSafariActions(u8 taskId)
+static void DrawSafariActions(u8 taskId)  /* SAFARI_SELECTION */
 {
-    static const u8 summary[] = _("Summary");
+    static const u8 summary[] = _("Summary");  /* DEX_PAGE_LAYOUT */
     static const u8 release[] = _("Release");
     static const u8 battle[] = _("Battle");
     static const u8 question[] = _("Release?");
@@ -3025,7 +3025,7 @@ static void DrawSafariActions(u8 taskId)
     const u8 *name = RoguePokedex_GetSpeciesName(species);
     u8 i;
 
-    SetWindowAttribute(0, WINDOW_TILEMAP_LEFT, sPokedexMenu->selectedIdx % COLUMN_ENTRY_COUNT < 4 ? 17 : 1);
+    SetWindowAttribute(0, WINDOW_TILEMAP_LEFT, sPokedexMenu->selectedIdx % COLUMN_ENTRY_COUNT < 4 ? 17 : 1);  /* DEX_PAGE_LAYOUT */
     FillWindowPixelBuffer(0, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
     FillWindowPixelRect(0, PIXEL_FILL(TEXT_COLOR_WHITE), 2, 2, 92, 76);
     FillWindowPixelRect(0, PIXEL_FILL(TEXT_COLOR_LIGHT_GRAY), 6, 20, 84, 1);
@@ -3036,7 +3036,7 @@ static void DrawSafariActions(u8 taskId)
     for (i = 0; i < (task->tConfirmRelease ? ARRAY_COUNT(answers) : ARRAY_COUNT(actions)); i++)
     {
         u8 y = 23 + (i + task->tConfirmRelease) * 18;
-        bool8 selected = i == task->tSafariChoice;
+        bool8 selected = i == task->tSafariChoice;  /* SAFARI_SELECTION */
         if (selected)
             FillWindowPixelRect(0, PIXEL_FILL(TEXT_COLOR_BLUE), 5, y, 86, 16);
         AddTextPrinterParameterized4(0, FONT_NORMAL, 10, y, 0, 0, selected ? chosen : normal, TEXT_SKIP_DRAW, task->tConfirmRelease ? answers[i] : actions[i]);
@@ -3047,7 +3047,7 @@ static void DrawSafariActions(u8 taskId)
 
 // Kleen | Hand input back to the list once the action window is gone. Otherwise the next
 // direction press would still move the hidden menu cursor.
-static void CloseSafariActions(u8 taskId)
+static void CloseSafariActions(u8 taskId)  /* SAFARI_SELECTION */
 {
     ClearWindowTilemap(0);
     CopyWindowToVram(0, COPYWIN_MAP);
@@ -3057,19 +3057,19 @@ static void CloseSafariActions(u8 taskId)
 // Kleen | Removing the last entry on a page can make both scroll and cursor invalid.
 // Recalculate their limits before rebuilding the icons. If the list is empty, fade out
 // instead.
-static void ReleaseSafariEntry(u8 taskId)
+static void ReleaseSafariEntry(u8 taskId)  /* SAFARI_RETENTION SAFARI_SELECTION */
 {
     RogueSafari_ClearSafariMonAtIdx(gTasks[taskId].tSafariSlot);
-    if (GetVariantSpeciesCount(RoguePokedex_GetDexVariant()) == 0)
+    if (GetVariantSpeciesCount(RoguePokedex_GetDexVariant()) == 0)  /* NATIONAL_DEX_LISTS */
     {
-        gSpecialVar_Result = ROGUE_SAFARI_TOTAL_MONS;
+        gSpecialVar_Result = ROGUE_SAFARI_TOTAL_MONS;  /* SAFARI_RETENTION */
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         gTasks[taskId].func = Task_PageFadeOutAndExit;
         return;
     }
 
-    CloseSafariActions(taskId);
-    Overview_DestroySprites();
+    CloseSafariActions(taskId);  /* SAFARI_SELECTION */
+    Overview_DestroySprites();  /* DEX_PAGE_LAYOUT */
     sPokedexMenu->pageScrollAmount = min(sPokedexMenu->pageScrollAmount, Overview_GetMaxScrollAmount());
     Overview_SelectSpeciesToDiplay();
     sPokedexMenu->selectedIdx = min(sPokedexMenu->selectedIdx, Overview_GetLastValidActiveIndex());
@@ -3080,21 +3080,21 @@ static void ReleaseSafariEntry(u8 taskId)
 // Kleen | Release opens with the safe choice highlighted. B backs out of confirmation
 // first. For Summary, remember the selected slot and both screen coordinates before fading
 // out.
-static void Task_SafariActions(u8 taskId)
+static void Task_SafariActions(u8 taskId)  /* SAFARI_SELECTION */
 {
     struct Task *task = &gTasks[taskId];
-    u8 last = task->tConfirmRelease ? 1 : SAFARI_BATTLE;
+    u8 last = task->tConfirmRelease ? 1 : SAFARI_BATTLE;  /* SAFARI_RETENTION */
 
     if (JOY_NEW(B_BUTTON) || (JOY_NEW(A_BUTTON) && task->tConfirmRelease && task->tSafariChoice == 0))
     {
         PlaySE(SE_SELECT);
         if (!task->tConfirmRelease)
         {
-            CloseSafariActions(taskId);
+            CloseSafariActions(taskId);  /* SAFARI_SELECTION */
             return;
         }
         task->tConfirmRelease = FALSE;
-        task->tSafariChoice = SAFARI_RELEASE;
+        task->tSafariChoice = SAFARI_RELEASE;  /* SAFARI_RETENTION SAFARI_SELECTION */
     }
     else if (JOY_NEW(A_BUTTON))
     {
@@ -3104,7 +3104,7 @@ static void Task_SafariActions(u8 taskId)
             ReleaseSafariEntry(taskId);
             return;
         }
-        if (task->tSafariChoice == SAFARI_RELEASE)
+        if (task->tSafariChoice == SAFARI_RELEASE)  /* SAFARI_RETENTION SAFARI_SELECTION */
         {
             task->tConfirmRelease = TRUE;
             task->tSafariChoice = 0;
@@ -3114,12 +3114,12 @@ static void Task_SafariActions(u8 taskId)
             if (task->tSafariChoice == SAFARI_SUMMARY)
             {
                 sPokedexViewReq.perView.selectMon.safariSlot = task->tSafariSlot;
-                sPokedexViewReq.perView.selectMon.safariScroll = sPokedexMenu->pageScrollAmount;
-                sPokedexViewReq.perView.selectMon.safariCursor = sPokedexMenu->selectedIdx;
+                sPokedexViewReq.perView.selectMon.safariScroll = sPokedexMenu->pageScrollAmount;  /* SAFARI_SELECTION */
+                sPokedexViewReq.perView.selectMon.safariCursor = sPokedexMenu->selectedIdx;  /* DEX_PAGE_LAYOUT SAFARI_SELECTION */
                 sPokedexViewReq.perView.selectMon.resumeSafari = TRUE;
             }
             else
-                gSpecialVar_Result = task->tSafariSlot;
+                gSpecialVar_Result = task->tSafariSlot;  /* SAFARI_RETENTION SAFARI_SELECTION */
 
             BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
             task->func = Task_PageFadeOutAndExit;
@@ -3129,7 +3129,7 @@ static void Task_SafariActions(u8 taskId)
     else if (JOY_REPEAT(DPAD_UP))
         task->tSafariChoice = task->tSafariChoice == 0 ? last : task->tSafariChoice - 1;
     else if (JOY_REPEAT(DPAD_DOWN))
-        task->tSafariChoice = task->tSafariChoice == last ? 0 : task->tSafariChoice + 1;
+        task->tSafariChoice = task->tSafariChoice == last ? 0 : task->tSafariChoice + 1;  /* SAFARI_SELECTION */
     else
         return;
 
@@ -3138,11 +3138,11 @@ static void Task_SafariActions(u8 taskId)
 
 // Kleen | Convert scrolled rows to an entry count before adding the visible cursor index.
 // Save the resulting slot for the entire interaction.
-static void OpenSafariActions(u8 taskId)
+static void OpenSafariActions(u8 taskId)  /* SAFARI_SELECTION */
 {
     u16 index = sPokedexMenu->pageScrollAmount * COLUMN_ENTRY_COUNT + sPokedexMenu->selectedIdx;
-    u16 slot = SafariSlotAt(RoguePokedex_GetDexVariant(), index);
-    if (slot == ROGUE_SAFARI_TOTAL_MONS)
+    u16 slot = SafariSlotAt(RoguePokedex_GetDexVariant(), index);  /* NATIONAL_DEX_LISTS SAFARI_RETENTION SAFARI_SELECTION */
+    if (slot == ROGUE_SAFARI_TOTAL_MONS)  /* SAFARI_RETENTION */
     {
         PlaySE(SE_FAILURE);
         return;
@@ -3151,10 +3151,10 @@ static void OpenSafariActions(u8 taskId)
     gTasks[taskId].tSafariChoice = SAFARI_SUMMARY;
     gTasks[taskId].tConfirmRelease = FALSE;
     gTasks[taskId].func = Task_SafariActions;
-    DrawSafariActions(taskId);
+    DrawSafariActions(taskId);  /* SAFARI_SELECTION */
 }
 
-#undef tSafariSlot
+#undef tSafariSlot  /* SAFARI_RETENTION SAFARI_SELECTION */
 #undef tSafariChoice
 #undef tConfirmRelease
 
@@ -3221,7 +3221,7 @@ static void Overview_HandleInput(u8 taskId)
         
         if(sPokedexMenu->pageScrollAmount > maxScrollAmount)
         {
-            u16 count = GetVariantSpeciesCount(RoguePokedex_GetDexVariant());
+            u16 count = GetVariantSpeciesCount(RoguePokedex_GetDexVariant());  /* NATIONAL_DEX_LISTS */
             u8 maxIdx = count ? count - 1 - maxScrollAmount * COLUMN_ENTRY_COUNT : 0;
             if (prevScrollAmount != maxScrollAmount || sPokedexMenu->selectedIdx != maxIdx)
             {
@@ -3241,7 +3241,7 @@ static void Overview_HandleInput(u8 taskId)
     {
         u16 species = sPokedexMenu->overviewPageSpecies[sPokedexMenu->selectedIdx];
 
-        if (species == SPECIES_NONE)
+        if (species == SPECIES_NONE)  /* DEX_PAGE_LAYOUT */
         {
             PlaySE(SE_FAILURE);
             return;
@@ -3256,7 +3256,7 @@ static void Overview_HandleInput(u8 taskId)
                 if (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON)
                 {
                     PlaySE(SE_SELECT);
-                    OpenSafariActions(taskId);
+                    OpenSafariActions(taskId);  /* SAFARI_SELECTION */
                     return;
                 }
                 gSpecialVar_Result = species;
@@ -3295,7 +3295,7 @@ static void Overview_HandleInput(u8 taskId)
     {
         if(IsCurrentlySelectingMon())
         {
-            gSpecialVar_Result = (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON) ? ROGUE_SAFARI_TOTAL_MONS : SPECIES_NONE;
+            gSpecialVar_Result = (sPokedexViewReq.view == DEX_VIEW_SELECT_SAFARI_MON) ? ROGUE_SAFARI_TOTAL_MONS : SPECIES_NONE;  /* SAFARI_RETENTION */
 
             // Immediately exit if viewing view party summary
             BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
@@ -3532,8 +3532,8 @@ void DestroyMonTypIcon(u8 spriteId);
 static void MonInfo_CreateSprites(bool8 includeType)
 {
     // display as shiny if we have seen it
-    struct Pokemon *individual = GetDexIndividual();
-    bool8 isShiny = individual ? GetMonData(individual, MON_DATA_IS_SHINY, NULL)
+    struct Pokemon *individual = GetDexIndividual();  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
+    bool8 isShiny = individual ? GetMonData(individual, MON_DATA_IS_SHINY, NULL)  /* MON_DATA_ACCESS */
                               : GetSpeciesDisplayDexFlag(sPokedexMenu->viewBaseSpecies, FLAG_GET_CAUGHT_SHINY);
 
     LoadMoveTypesSpritesheetAndPalette(); // TODO - move
@@ -3556,12 +3556,12 @@ static void MonInfo_CreateSprites(bool8 includeType)
 #endif
     );
 
-    if (individual && sPokedexMenu->pageSprites[MON_SPRITE_FRONT_PIC] < MAX_SPRITES)
+    if (individual && sPokedexMenu->pageSprites[MON_SPRITE_FRONT_PIC] < MAX_SPRITES)  /* DEX_PAGE_LAYOUT */
     {
         u16 pal[16];
         u16 offset = OBJ_PLTT_ID(gSprites[sPokedexMenu->pageSprites[MON_SPRITE_FRONT_PIC]].oam.paletteNum);
         memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
-        if (RogueGift_TintPalette(individual->box.otId, individual->box.traits.types, isShiny, pal))
+        if (RogueGift_TintPalette(individual->box.otId, individual->box.traits.types, isShiny, pal))  /* UNIQUE_COLORS */
             LoadPalette(pal, offset, sizeof(pal));
     }
 
@@ -3569,7 +3569,7 @@ static void MonInfo_CreateSprites(bool8 includeType)
 
     if(includeType)
     {
-        sPokedexMenu->pageSprites[MON_SPRITE_TYPE1] = CreateMonTypeIcon(GetDexIndividualType(0), 138, 24);
+        sPokedexMenu->pageSprites[MON_SPRITE_TYPE1] = CreateMonTypeIcon(GetDexIndividualType(0), 138, 24);  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
 
         if(GetDexIndividualType(0) != GetDexIndividualType(1))
             sPokedexMenu->pageSprites[MON_SPRITE_TYPE2] = CreateMonTypeIcon(GetDexIndividualType(1), 138 + 33, 24);
@@ -3637,11 +3637,11 @@ static u16 MonStats_GetMonNeighbour(u16 currViewSpecies, s8 offset)
             if (gPlayerParty[slot].box.species != SPECIES_NONE && !gPlayerParty[slot].box.isEgg)
                 break;
         }
-        if (i == gPlayerPartyCount || (slot == sPokedexMenu->partySlot && GetDexIndividual()))
+        if (i == gPlayerPartyCount || (slot == sPokedexMenu->partySlot && GetDexIndividual()))  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
             return currViewSpecies;
         sPokedexMenu->partySlot = slot;
         sPokedexMenu->viewBaseSpecies = SPECIES_NONE; // force it here so it always suceeds
-        sPokedexMenu->viewOtId = GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_OT_ID, NULL);
+        sPokedexMenu->viewOtId = GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_OT_ID, NULL);  /* MON_DATA_ACCESS */
 
         return GetMonData(&gPlayerParty[sPokedexMenu->partySlot], MON_DATA_SPECIES, NULL);
     }
@@ -3652,14 +3652,14 @@ static u16 MonStats_GetMonNeighbour(u16 currViewSpecies, s8 offset)
         currViewSpecies = GET_BASE_SPECIES_ID(currViewSpecies);
 #endif
 
-        // A form or evolution can be outside this regional list. Always bound
+        // A form or evolution can be outside this regional list. Always bound  [DEX_PAGE_LAYOUT]
         // the search to one lap, even with no other seen entries.
         if (!dexCount)
             return originalSpecies;
         currViewIdx = offset == 1 ? dexCount - 1 : 0;
         for (i = 0; i < dexCount; ++i)
         {
-            u16 entry = GetVariantSpeciesAt(dexVariant, i);
+            u16 entry = GetVariantSpeciesAt(dexVariant, i);  /* NATIONAL_DEX_LISTS */
             if (entry == originalSpecies || entry == currViewSpecies)
             {
                 currViewIdx = i;
@@ -3670,8 +3670,8 @@ static u16 MonStats_GetMonNeighbour(u16 currViewSpecies, s8 offset)
         for (i = 0; i < dexCount; ++i)
         {
             u16 checkSpecies;
-            currViewIdx = (currViewIdx + dexCount + offset) % dexCount;
-            checkSpecies = GetDisplayedOverviewSpecies(GetVariantSpeciesAt(dexVariant, currViewIdx));
+            currViewIdx = (currViewIdx + dexCount + offset) % dexCount;  /* DEX_PAGE_LAYOUT */
+            checkSpecies = GetDisplayedOverviewSpecies(GetVariantSpeciesAt(dexVariant, currViewIdx));  /* NATIONAL_DEX_LISTS DEX_PAGE_LAYOUT */
             if (checkSpecies == originalSpecies)
                 break;
 
@@ -3690,7 +3690,7 @@ static u16 MonStats_GetMonNeighbour(u16 currViewSpecies, s8 offset)
                         continue;
                 }
 #ifdef ROGUE_EXPANSION
-                else if(sPokedexMenu->currentPage == PAGE_MON_FORMS)
+                else if(sPokedexMenu->currentPage == PAGE_MON_FORMS)  /* DEX_PAGE_LAYOUT */
                 {
                     if(Rogue_GetActiveFormChangeCount(checkSpecies) == 0)
                         continue;
@@ -3984,7 +3984,7 @@ static void MonEvos_HandleInput(u8 taskId)
         {
             sPokedexMenu->desiredPage = PAGE_MON_EVOS;
             sPokedexMenu->viewBaseSpecies = species;
-            sPokedexMenu->viewOtId = GetDexIndividual() ? GetDexIndividual()->box.otId : 0;
+            sPokedexMenu->viewOtId = GetDexIndividual() ? GetDexIndividual()->box.otId : 0;  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
             gTasks[taskId].func = Task_SwapToPage;
 
             PlaySE(SE_PIN);
@@ -4088,7 +4088,7 @@ static void MonForms_HandleInput(u8 taskId)
         {
             sPokedexMenu->desiredPage = PAGE_MON_FORMS;
             sPokedexMenu->viewBaseSpecies = species;
-            sPokedexMenu->viewOtId = GetDexIndividual() ? GetDexIndividual()->box.otId : 0;
+            sPokedexMenu->viewOtId = GetDexIndividual() ? GetDexIndividual()->box.otId : 0;  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
             gTasks[taskId].func = Task_SwapToPage;
 
             PlaySE(SE_PIN);
@@ -4812,10 +4812,10 @@ static u16 GetVariantSpeciesAt(u8 variant, u16 index)
             case POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI:
             case POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI:
             {
-                u16 slot = SafariSlotAt(variant, index);
-                if (slot == ROGUE_SAFARI_TOTAL_MONS)
+                u16 slot = SafariSlotAt(variant, index);  /* SAFARI_RETENTION SAFARI_SELECTION */
+                if (slot == ROGUE_SAFARI_TOTAL_MONS)  /* SAFARI_RETENTION */
                     return SPECIES_NONE;
-                return Rogue_GetEggSpecies(gRogueProgressPtr->safariMons[slot].species);
+                return Rogue_GetEggSpecies(gRogueProgressPtr->safariMons[slot].species);  /* SAFARI_RETENTION FOUR_SAVE_BLOCKS */
             }
 
             case POKEDEX_DYNAMIC_VARIANT_EGG_SPECIES:
@@ -4848,13 +4848,13 @@ static u16 GetVariantSpeciesCount(u8 variant)
             case POKEDEX_DYNAMIC_VARIANT_NORMAL_SAFARI:
             case POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI:
             {
-                u16 i = (variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI) ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;
-                u16 total = (variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI) ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;
+                u16 i = (variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI) ? ROGUE_SAFARI_LEGENDS_START_INDEX : 0;  /* SAFARI_RETENTION */
+                u16 total = (variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI) ? ROGUE_SAFARI_TOTAL_MONS : ROGUE_SAFARI_LEGENDS_START_INDEX;  /* SAFARI_RETENTION */
                 u16 count = 0;
 
                 for(; i < total; ++i)
                 {
-                    if(gRogueProgressPtr->safariMons[i].species != SPECIES_NONE)
+                    if(gRogueProgressPtr->safariMons[i].species != SPECIES_NONE)  /* SAFARI_RETENTION FOUR_SAVE_BLOCKS */
                         ++count;
                 }
 

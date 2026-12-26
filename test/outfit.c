@@ -3,7 +3,7 @@
 #include "test/test.h"
 #include "rogue_player_customisation.h"
 
-TEST("Outfit RGB555 colours preserve all channels and the adjacent title setting")
+TEST("Outfit RGB555 colours preserve all channels and the adjacent title setting")  /* OUTFIT_COLORS */
 {
     static const u16 colours[] = { RGB(31, 19, 13), RGB(2, 9, 31), RGB(4, 31, 6) };
     struct SaveBlockPlayer original = *gSaveBlockPlayerPtr;
@@ -17,7 +17,7 @@ TEST("Outfit RGB555 colours preserve all channels and the adjacent title setting
     *gSaveBlockPlayerPtr = original;
 }
 
-TEST("Randomise Colours varies each layer without changing the outfit or title")
+TEST("Randomise Colours varies each layer without changing the outfit or title")  /* OUTFIT_COLORS */
 {
     struct SaveBlockPlayer original = *gSaveBlockPlayerPtr;
     u16 first[PLAYER_OUTFIT_STYLE_COUNT];

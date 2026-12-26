@@ -11,7 +11,7 @@ SINGLE_BATTLE_TEST("Poison deals 1/8th damage per turn")
         for (j = 0; j < 4; j++)
             TURN {}
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);  /* BATTLE_TEST_COVERAGE */
         for (j = 0; j < 4; j++)
             HP_BAR(player, damage: maxHP / 8);
     }

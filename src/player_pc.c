@@ -322,7 +322,7 @@ static const u8 sSwapArrowTextColors[] = {TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRA
 void NewGameInitPCItems(void)
 {
     u8 i = 0;
-    ClearItemSlots(gSaveBlockWorldPtr->pcItems, PC_ITEMS_COUNT);
+    ClearItemSlots(gSaveBlockWorldPtr->pcItems, PC_ITEMS_COUNT);  /* FOUR_SAVE_BLOCKS */
 
     while (TRUE)
     {
@@ -638,7 +638,7 @@ void ItemStorage_RefreshListMenu(void)
     // Copy item names for all entries but the last (which is Cancel)
     for(i = 0; i < gPlayerPCItemPageInfo.count - 1; i++)
     {
-        CopyItemName_PlayerPC(&sItemStorageMenu->itemNames[i][0], gSaveBlockWorldPtr->pcItems[i].itemId);
+        CopyItemName_PlayerPC(&sItemStorageMenu->itemNames[i][0], gSaveBlockWorldPtr->pcItems[i].itemId);  /* FOUR_SAVE_BLOCKS */
         sItemStorageMenu->listItems[i].name = &sItemStorageMenu->itemNames[i][0];
         sItemStorageMenu->listItems[i].id = i;
     }
@@ -669,7 +669,7 @@ static void ItemStorage_MoveCursor(s32 id, bool8 onInit, struct ListMenu *list)
     {
         ItemStorage_EraseItemIcon();
         if (id != LIST_CANCEL)
-            ItemStorage_DrawItemIcon(gSaveBlockWorldPtr->pcItems[id].itemId);
+            ItemStorage_DrawItemIcon(gSaveBlockWorldPtr->pcItems[id].itemId);  /* FOUR_SAVE_BLOCKS */
         else
             ItemStorage_DrawItemIcon(ITEM_LIST_END);
         ItemStorage_PrintDescription(id);
@@ -700,7 +700,7 @@ static void ItemStorage_PrintDescription(s32 id)
 
     // Get item description (or Cancel text)
     if (id != LIST_CANCEL)
-        description = (u8 *)ItemId_GetDescription(gSaveBlockWorldPtr->pcItems[id].itemId);
+        description = (u8 *)ItemId_GetDescription(gSaveBlockWorldPtr->pcItems[id].itemId);  /* FOUR_SAVE_BLOCKS */
     else
         description = ItemStorage_GetMessage(MSG_GO_BACK_TO_PREV);
 
@@ -776,7 +776,7 @@ static void ItemStorage_EraseItemIcon(void)
 static void ItemStorage_CompactList(void)
 {
     CompactPCItems();
-    SetItemListPerPageCount(gSaveBlockWorldPtr->pcItems, PC_ITEMS_COUNT, &gPlayerPCItemPageInfo.pageItems, &gPlayerPCItemPageInfo.count, 8);
+    SetItemListPerPageCount(gSaveBlockWorldPtr->pcItems, PC_ITEMS_COUNT, &gPlayerPCItemPageInfo.pageItems, &gPlayerPCItemPageInfo.count, 8);  /* FOUR_SAVE_BLOCKS */
 }
 
 static void ItemStorage_CompactCursor(void)
@@ -926,7 +926,7 @@ static void ItemStorage_StartItemSwap(u8 taskId)
     sItemStorageMenu->toSwapPos = gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos;
     ItemStorage_SetSwapArrow(tListTaskId, 0, 0);
     ItemStorage_UpdateSwapLinePos(sItemStorageMenu->toSwapPos);
-    CopyItemName(gSaveBlockWorldPtr->pcItems[sItemStorageMenu->toSwapPos].itemId, gStringVar1);
+    CopyItemName(gSaveBlockWorldPtr->pcItems[sItemStorageMenu->toSwapPos].itemId, gStringVar1);  /* FOUR_SAVE_BLOCKS */
     ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_SWITCH_WHICH_ITEM));
     gTasks[taskId].func = ItemStorage_ProcessItemSwapInput;
 }
@@ -972,7 +972,7 @@ static void ItemStorage_FinishItemSwap(u8 taskId, bool8 canceled)
 
     if (!canceled && sItemStorageMenu->toSwapPos != newPos && sItemStorageMenu->toSwapPos != newPos - 1)
     {
-        MoveItemSlotInList(gSaveBlockWorldPtr->pcItems, sItemStorageMenu->toSwapPos, newPos);
+        MoveItemSlotInList(gSaveBlockWorldPtr->pcItems, sItemStorageMenu->toSwapPos, newPos);  /* FOUR_SAVE_BLOCKS */
         ItemStorage_RefreshListMenu();
     }
     if (sItemStorageMenu->toSwapPos < newPos)
@@ -1007,7 +1007,7 @@ static void ItemStorage_DoItemAction(u8 taskId)
 
     if (!tInTossMenu)
     {
-        if (gSaveBlockWorldPtr->pcItems[pos].quantity == 1)
+        if (gSaveBlockWorldPtr->pcItems[pos].quantity == 1)  /* FOUR_SAVE_BLOCKS */
         {
             // Withdrawing 1 item, do it automatically
             ItemStorage_DoItemWithdraw(taskId);
@@ -1042,7 +1042,7 @@ static void ItemStorage_HandleQuantityRolling(u8 taskId)
     s16 *data = gTasks[taskId].data;
     u16 pos = gPlayerPCItemPageInfo.cursorPos + gPlayerPCItemPageInfo.itemsAbove;
 
-    if (AdjustQuantityAccordingToDPadInput(&tQuantity, gSaveBlockWorldPtr->pcItems[pos].quantity) == TRUE)
+    if (AdjustQuantityAccordingToDPadInput(&tQuantity, gSaveBlockWorldPtr->pcItems[pos].quantity) == TRUE)  /* FOUR_SAVE_BLOCKS */
     {
         ItemStorage_PrintItemQuantity(ItemStorage_AddWindow(ITEMPC_WIN_QUANTITY), tQuantity, STR_CONV_MODE_LEADING_ZEROS, 8, 1, 3);
     }
@@ -1074,7 +1074,7 @@ static void ItemStorage_DoItemWithdraw(u8 taskId)
     s16 *data = gTasks[taskId].data;
     u16 pos = gPlayerPCItemPageInfo.cursorPos + gPlayerPCItemPageInfo.itemsAbove;
 
-    if (AddBagItem(gSaveBlockWorldPtr->pcItems[pos].itemId, tQuantity) == TRUE)
+    if (AddBagItem(gSaveBlockWorldPtr->pcItems[pos].itemId, tQuantity) == TRUE)  /* FOUR_SAVE_BLOCKS */
     {
         // Item withdrawn
         CopyItemName(gSaveBlockWorldPtr->pcItems[pos].itemId, gStringVar1);
@@ -1096,7 +1096,7 @@ static void ItemStorage_DoItemToss(u8 taskId)
     s16 *data = gTasks[taskId].data;
     u16 pos = gPlayerPCItemPageInfo.cursorPos + gPlayerPCItemPageInfo.itemsAbove;
 
-    if (!ItemId_GetImportance(gSaveBlockWorldPtr->pcItems[pos].itemId))
+    if (!ItemId_GetImportance(gSaveBlockWorldPtr->pcItems[pos].itemId))  /* FOUR_SAVE_BLOCKS */
     {
         // Show toss confirmation prompt
         CopyItemName(gSaveBlockWorldPtr->pcItems[pos].itemId, gStringVar1);
@@ -1121,7 +1121,7 @@ static void ItemStorage_TossItemYes(u8 taskId)
 
 static void ItemStorage_TossItemNo(u8 taskId)
 {
-    ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));
+    ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));  /* FOUR_SAVE_BLOCKS */
     ItemStorage_ReturnToListInput(taskId);
 }
 
@@ -1145,7 +1145,7 @@ static void ItemStorage_HandleErrorMessageInput(u8 taskId)
 {
     if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
-        ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));
+        ItemStorage_PrintMessage(ItemStorage_GetMessage(gSaveBlockWorldPtr->pcItems[gPlayerPCItemPageInfo.itemsAbove + gPlayerPCItemPageInfo.cursorPos].itemId));  /* FOUR_SAVE_BLOCKS */
         ItemStorage_ReturnToListInput(taskId);
     }
 }

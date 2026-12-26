@@ -1440,7 +1440,7 @@ void ShowEasyChatScreen(void)
     switch (gSpecialVar_0x8004)
     {
     case EASY_CHAT_TYPE_PROFILE:
-        words = gSaveBlockWorldPtr->easyChatProfile;
+        words = gSaveBlockWorldPtr->easyChatProfile;  /* FOUR_SAVE_BLOCKS */
         break;
     case EASY_CHAT_TYPE_BATTLE_START:
         words = gSaveBlockWorldPtr->easyChatBattleStart;
@@ -1462,7 +1462,7 @@ void ShowEasyChatScreen(void)
         words[1] = gSaveBlockWorldPtr->rogueWords.campaign[1];
         break;
     case EASY_CHAT_TYPE_ROGUE_GAMESHOW_CHOOSE_MON:
-        words = gSaveBlockWorldPtr->rogueWords.gameShow;
+        words = gSaveBlockWorldPtr->rogueWords.gameShow;  /* FOUR_SAVE_BLOCKS */
         displayedPersonType = EASY_CHAT_PERSON_RANDOMAN;
         break;
     case EASY_CHAT_TYPE_GOOD_SAYING:
@@ -2795,7 +2795,7 @@ static void SetSpecialEasyChatResult(void)
         break;
     case EASY_CHAT_TYPE_ROGUE_SEED:
         BufferCurrentPhraseToStringVar2();
-        gSaveBlockWorldPtr->rogueWords.seed[0] = sEasyChatScreen->currentPhrase[0];
+        gSaveBlockWorldPtr->rogueWords.seed[0] = sEasyChatScreen->currentPhrase[0];  /* FOUR_SAVE_BLOCKS */
         gSaveBlockWorldPtr->rogueWords.seed[1] = sEasyChatScreen->currentPhrase[1];
         gSpecialVar_0x8004 = TRUE;
         break;
@@ -5214,7 +5214,7 @@ void ShowEasyChatProfile(void)
     switch (gSpecialVar_0x8004)
     {
     case 0:
-        easyChatWords = gSaveBlockWorldPtr->easyChatProfile;
+        easyChatWords = gSaveBlockWorldPtr->easyChatProfile;  /* FOUR_SAVE_BLOCKS */
         columns = 2;
         rows = 2;
         break;
@@ -5237,7 +5237,7 @@ void ShowEasyChatProfile(void)
         rows = 2;
         break;
     case 3:
-        easyChatWords = gSaveBlockWorldPtr->easyChatBattleLost;
+        easyChatWords = gSaveBlockWorldPtr->easyChatBattleLost;  /* FOUR_SAVE_BLOCKS */
         columns = 3;
         rows = 2;
         break;
@@ -5279,7 +5279,7 @@ static bool8 IsTrendySayingUnlocked(u8 wordIndex)
     return TRUE;
     //int byteOffset = additionalPhraseId / 8;
     //int shift = additionalPhraseId % 8;
-    //return (gSaveBlockWorldPtr->additionalPhrases[byteOffset] >> shift) & 1;
+    //return (gSaveBlockWorldPtr->additionalPhrases[byteOffset] >> shift) & 1;  [FOUR_SAVE_BLOCKS]
 }
 
 void UnlockTrendySaying(u8 wordIndex)
@@ -5396,7 +5396,7 @@ void InitEasyChatPhrases(void)
     u16 i;
 
     for (i = 0; i < ARRAY_COUNT(sDefaultProfileWords); i++)
-        gSaveBlockWorldPtr->easyChatProfile[i] = sDefaultProfileWords[i];
+        gSaveBlockWorldPtr->easyChatProfile[i] = sDefaultProfileWords[i];  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
         gSaveBlockWorldPtr->easyChatBattleStart[i] = sDefaultBattleStartWords[i];

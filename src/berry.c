@@ -17,7 +17,7 @@
 #include "rogue_controller.h"
 #include "rogue_popup.h"
 
-static bool32 BerryTreeGrow(struct BerryTree *tree);
+static bool32 BerryTreeGrow(struct BerryTree *tree);  /* BAG_POKEBLOCKS */
 static u16 BerryTypeToItemId(u16 berry);
 static u8 BerryTreeGetNumStagesWatered(struct BerryTree *tree);
 static u8 GetNumStagesWateredByBerryTreeId(u8 id);
@@ -1385,7 +1385,7 @@ const struct Berry *GetBerryInfo(u8 berry)
 
 struct BerryTree *GetBerryTreeInfo(u8 id)
 {
-    return &gSaveBlockWorldPtr->berryTrees[id];
+    return &gSaveBlockWorldPtr->berryTrees[id];  /* FOUR_SAVE_BLOCKS */
 }
 
 bool32 ObjectEventInteractionWaterBerryTree(void)
@@ -1434,7 +1434,7 @@ void ClearBerryTrees(void)
     int i;
 
     for (i = 0; i < BERRY_TREES_COUNT; i++)
-        gSaveBlockWorldPtr->berryTrees[i] = gBlankBerryTree;
+        gSaveBlockWorldPtr->berryTrees[i] = gBlankBerryTree;  /* FOUR_SAVE_BLOCKS */
 }
 
 void ClearBerryTreeRange(u16 from, u16 to)
@@ -1482,7 +1482,7 @@ void BerryTreeTimeUpdate(s32 minutes)
 
     for (i = 0; i < BERRY_TREES_COUNT; i++)
     {
-        tree = &gSaveBlockWorldPtr->berryTrees[i];
+        tree = &gSaveBlockWorldPtr->berryTrees[i];  /* FOUR_SAVE_BLOCKS */
 
         if (tree->berry && tree->stage && !tree->stopGrowth)
         {
@@ -1542,7 +1542,7 @@ void PlantBerryTree(u8 id, u8 berry, u8 stage, bool8 allowGrowth)
 
 void RemoveBerryTree(u8 id)
 {
-    gSaveBlockWorldPtr->berryTrees[id] = gBlankBerryTree;
+    gSaveBlockWorldPtr->berryTrees[id] = gBlankBerryTree;  /* FOUR_SAVE_BLOCKS */
 }
 
 u8 GetBerryTypeByBerryTreeId(u8 id)
@@ -1655,7 +1655,7 @@ static u8 CalcBerryYield(struct BerryTree *tree)
 
 static u8 GetBerryCountByBerryTreeId(u8 id)
 {
-    return gSaveBlockWorldPtr->berryTrees[id].berryYield;
+    return gSaveBlockWorldPtr->berryTrees[id].berryYield;  /* FOUR_SAVE_BLOCKS */
 }
 
 static u16 GetStageDurationByBerryType(u8 berry)
@@ -1742,7 +1742,7 @@ void ObjectEventInteractionPickBerryTree(void)
 void ObjectEventInteractionRemoveBerryTree(void)
 {
     RemoveBerryTree(GetObjectEventBerryTreeId(gSelectedObjectEvent));
-    SetBerryTreeJustPicked(gSpecialVar_LastTalked, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+    SetBerryTreeJustPicked(gSpecialVar_LastTalked, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
 }
 
 bool8 PlayerHasBerries(void)

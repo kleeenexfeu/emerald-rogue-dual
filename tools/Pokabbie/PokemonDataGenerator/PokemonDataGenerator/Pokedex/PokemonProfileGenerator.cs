@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+﻿using Newtonsoft.Json;  /* GENERATION_LEARNSETS */
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
 using PokemonDataGenerator.Utils;
@@ -1043,11 +1043,11 @@ namespace PokemonDataGenerator.Pokedex
 				}
 			}
 
-			// Stage a fresh export without overwriting hand-edited generation files.
+			// Stage a fresh export without overwriting hand-edited generation files.  [GENERATION_LEARNSETS]
 			// Run tools/split_rogue_profiles.py on this output before merging.
 			string exportDir = Path.Combine(GameDataHelpers.RootDirectory, "build");
 			Directory.CreateDirectory(exportDir);
-			ExportProfiles(profiles, redirectedSpecies, Path.Combine(exportDir, "rogue_pokemon_profiles.generated.h"));
+			ExportProfiles(profiles, redirectedSpecies, Path.Combine(exportDir, "rogue_pokemon_profiles.generated.h"));  /* GENERATION_LEARNSETS */
 		}
 
 		private static PokemonProfile GatherProfileFor(string speciesName)

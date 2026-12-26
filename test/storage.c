@@ -3,7 +3,7 @@
 #include "rogue_baked.h"
 #include "rogue_controller.h"
 
-TEST("A PC stat cannot depend on the next slot's trainer ID")
+TEST("A PC stat cannot depend on the next slot's trainer ID")  /* MON_DATA_ACCESS */
 {
     static const u8 stats[] = { MON_DATA_ATK, MON_DATA_DEF, MON_DATA_SPEED, MON_DATA_SPATK, MON_DATA_SPDEF };
     struct Pokemon party = {0};
@@ -27,7 +27,7 @@ TEST("A PC stat cannot depend on the next slot's trainer ID")
     }
 }
 
-TEST("The three daycare records store independent aligned Pokemon")
+TEST("The three daycare records store independent aligned Pokemon")  /* DAYCARE_EXCHANGE */
 {
     u32 i;
     for (i = 0; i < DAYCARE_SLOT_COUNT; i++)

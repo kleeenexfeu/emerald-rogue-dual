@@ -17,7 +17,7 @@
 #include "constants/rogue.h"
 #include "constants/rgb.h"
 
-// Kleen | Most tests reserve 15 slots to make the last allocation
+// Kleen | Most tests reserve 15 slots to make the last allocation  [START_MENU_ICONS]
 // deterministic. Occupying slot 15 forces the failure path, leaving it
 // free allows exactly one shared preview palette. The forest test below
 // uses the real overworld reservation instead of this artificial limit.
@@ -78,7 +78,7 @@ static void EndRoutePreview(void)
     memset(&gRogueAdvPath, 0, sizeof(gRogueAdvPath));
 }
 
-TEST("Kleen Start menu preserves route and level data with no free sprite palettes")
+TEST("Kleen Start menu preserves route and level data with no free sprite palettes")  /* START_MENU_ICONS */
 {
     u32 i;
     InitRoutePreview();
@@ -94,7 +94,7 @@ TEST("Kleen Start menu preserves route and level data with no free sprite palett
     EndRoutePreview();
 }
 
-TEST("Kleen Start menu shares one grayscale palette and frees it once on close")
+TEST("Kleen Start menu shares one grayscale palette and frees it once on close")  /* START_MENU_ICONS */
 {
     u32 i, j;
     InitRoutePreview();
@@ -129,7 +129,7 @@ TEST("Kleen Start menu shares one grayscale palette and frees it once on close")
     EndRoutePreview();
 }
 
-TEST("Kleen Start menu handles partial and failed icon tile allocations")
+TEST("Kleen Start menu handles partial and failed icon tile allocations")  /* START_MENU_ICONS */
 {
     u32 i;
     InitRoutePreview();
@@ -153,7 +153,7 @@ TEST("Kleen Start menu handles partial and failed icon tile allocations")
     EndRoutePreview();
 }
 
-TEST("Kleen Start menu leaves existing sprites and normal icon colors alone")
+TEST("Kleen Start menu leaves existing sprites and normal icon colors alone")  /* START_MENU_ICONS */
 {
     u32 i;
     InitRoutePreview();
@@ -178,7 +178,7 @@ TEST("Kleen Start menu leaves existing sprites and normal icon colors alone")
     EndRoutePreview();
 }
 
-TEST("Kleen field effects skip an unavailable palette and advance the script")
+TEST("Kleen field effects skip an unavailable palette and advance the script")  /* START_MENU_ICONS */
 {
     const struct SpritePalette *palette = &gMonIconPaletteTable[0];
     u8 *script = (u8 *)&palette;
@@ -216,7 +216,7 @@ static void FinishSpawnVisual(struct Sprite *sprite)
 // leave one slot for the entire grid. The order here makes the slot numbers
 // predictable. In play the tags can arrive in a different order. Reopening
 // Start must repeatedly return just its slot, preserving both active IDs.
-TEST("Kleen forest keeps both live effects and weather through 40 Start cycles")
+TEST("Kleen forest keeps both live effects and weather through 40 Start cycles")  /* FIELD_EFFECT_LIFETIME START_MENU_ICONS */
 {
     struct Sprite *grass = &gSprites[MAX_SPRITES - 1];
     struct Sprite *splash = &gSprites[MAX_SPRITES - 2];
@@ -259,7 +259,7 @@ TEST("Kleen forest keeps both live effects and weather through 40 Start cycles")
     EndRoutePreview();
 }
 
-TEST("Kleen wild spawns release their own effect ID without clearing a trainer alert")
+TEST("Kleen wild spawns release their own effect ID without clearing a trainer alert")  /* FIELD_EFFECT_LIFETIME START_MENU_ICONS */
 {
     static const u8 visuals[] = {
         FLDEFFOBJ_JUMP_TALL_GRASS, FLDEFFOBJ_JUMP_BIG_SPLASH,
@@ -298,7 +298,7 @@ TEST("Kleen wild spawns release their own effect ID without clearing a trainer a
 // The two sprites share a color tag but have separate active-list
 // entries. The first callback removes one entry and keeps the colors.
 // The second callback must release the last entry and the palette.
-TEST("Kleen concurrent water and dust share their palette until both finish")
+TEST("Kleen concurrent water and dust share their palette until both finish")  /* FIELD_EFFECT_LIFETIME START_MENU_ICONS */
 {
     InitRoutePreview();
     StartSpawnVisual(SPAWN_VISUAL_WATER);
@@ -312,7 +312,7 @@ TEST("Kleen concurrent water and dust share their palette until both finish")
     EndRoutePreview();
 }
 
-TEST("Kleen full palettes allow grass jumps and skip unavailable spawn colors safely")
+TEST("Kleen full palettes allow grass jumps and skip unavailable spawn colors safely")  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 {
     struct Sprite *sprite = &gSprites[MAX_SPRITES - 1];
     u32 i;
@@ -341,7 +341,7 @@ TEST("Kleen full palettes allow grass jumps and skip unavailable spawn colors sa
     EndRoutePreview();
 }
 
-TEST("Kleen full sprite pool returns field palettes and cancels pending effects")
+TEST("Kleen full sprite pool returns field palettes and cancels pending effects")  /* START_MENU_ICONS */
 {
     u32 i;
     InitRoutePreview();
@@ -362,7 +362,7 @@ TEST("Kleen full sprite pool returns field palettes and cancels pending effects"
     EndRoutePreview();
 }
 
-TEST("Kleen ordinary icons keep their own template when Start borrows the last palette")
+TEST("Kleen ordinary icons keep their own template when Start borrows the last palette")  /* START_MENU_ICONS */
 {
     u32 i;
     InitRoutePreview();
@@ -461,7 +461,7 @@ static void CheckPreviewWrites(const struct PreviewPaletteSnapshot *saved, u8 sl
 // Reserve all five dynamic slots with independent owners. We use the
 // existing icon tags so a preview that accidentally freed a normal icon
 // would be visible to the tag checks even if its colors stayed unchanged.
-static void FillForestPalettes(void)
+static void FillForestPalettes(void)  /* START_MENU_ICONS */
 {
     u32 i;
     FreeAndReserveObjectSpritePalettes();
@@ -477,12 +477,12 @@ static void CheckForestOwners(u8 freeSlot)
     EXPECT_EQ(IndexOfSpritePaletteTag(TAG_NONE), freeSlot);
     for (i = OBJ_PALSLOT_COUNT; i < 16; ++i)
     {
-        u16 tag = gMonIconPaletteTable[i - OBJ_PALSLOT_COUNT].tag;
+        u16 tag = gMonIconPaletteTable[i - OBJ_PALSLOT_COUNT].tag;  /* FIELD_PALETTE_LIMITS */
         EXPECT_EQ(IndexOfSpritePaletteTag(tag), i == freeSlot ? 0xFF : i);
     }
 }
 
-TEST("Kleen palette corruption - full forest leaves every color and the entire run intact")
+TEST("Kleen palette corruption - full forest leaves every color and the entire run intact")  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 {
     struct PreviewPaletteSnapshot *saved;
     u32 i;
@@ -506,7 +506,7 @@ TEST("Kleen palette corruption - full forest leaves every color and the entire r
     EndRoutePreview();
 }
 
-TEST("Kleen palette corruption - Start writes only its one free slot in every forest position")
+TEST("Kleen palette corruption - Start writes only its one free slot in every forest position")  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 {
     u32 slot, i;
 

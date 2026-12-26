@@ -39,7 +39,7 @@ struct Tileset
 {
     /*0x00*/ bool8 isCompressed;
     /*0x01*/ bool8 isSecondary;
-    /*0x02*/ u16 rawTilesSize; // Bytes for uncompressed tiles. LZ assets carry their own size.
+    /*0x02*/ u16 rawTilesSize; // Bytes for uncompressed tiles. LZ assets carry their own size.  /* MAP_LOAD_BOUNDS */
     /*0x04*/ const u32 *tiles;
     /*0x08*/ const u16 (*palettes)[16];
     /*0x0C*/ const u16 *metatiles;

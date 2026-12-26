@@ -46,7 +46,7 @@ SINGLE_BATTLE_TEST("Corrosion can poison or badly poison a Steel type with a sta
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Corrosion lets Poison attacks hit Steel from either slot")
+SINGLE_BATTLE_TEST("Kleen Corrosion lets Poison attacks hit Steel from either slot")  /* BATTLE_TEST_COVERAGE */
 {
     u32 slot;
     PARAMETRIZE { slot = 0; }

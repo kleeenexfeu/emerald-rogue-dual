@@ -26,7 +26,7 @@
 #include "rogue_quest.h"
 
 
-#define ROOM_TO_WORLD_X 3
+#define ROOM_TO_WORLD_X 3  /* MAP_LOAD_BOUNDS */
 #define ROOM_TO_WORLD_Y 2
 
 #define PATH_MAP_OFFSET_X (4)
@@ -1283,7 +1283,7 @@ void RogueAdv_ApplyAdventureMetatiles()
     // Detect trees, as we will likely need to remove them later
     treeCount = 0;
 
-    for (y = 0; y < gMapHeader.mapLayout->height; ++y)
+    for (y = 0; y < gMapHeader.mapLayout->height; ++y)  /* MAP_LOAD_BOUNDS */
     {
         for (x = 0; x < gMapHeader.mapLayout->width; ++x)
         {
@@ -1931,7 +1931,7 @@ static u8 GetRoomIndexFromLastInteracted()
     u16 lastTalkedId = VarGet(VAR_LAST_TALKED);
 
     // We have to lookup into the template as this var gets zeroed when it's not being used in a valid way
-    return gSaveBlockWorldPtr->objectEventTemplates[lastTalkedId].trainerRange_berryTreeId;
+    return gSaveBlockWorldPtr->objectEventTemplates[lastTalkedId].trainerRange_berryTreeId;  /* FOUR_SAVE_BLOCKS */
 
     //u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
     //u8 roomIdx = gObjectEvents[objEventId].trainerRange_berryTreeId;

@@ -1,4 +1,4 @@
-#ifndef ROGUE_CONFIG_H
+#ifndef ROGUE_CONFIG_H  /* SAFARI_RETENTION */
 #define ROGUE_CONFIG_H
 
 #define ROGUE_VERSION_VANILLA       0
@@ -723,8 +723,8 @@
 // safariMons slots:
 // 0-54 are for regular mons
 // 55-79 are for legends
-#define ROGUE_SAFARI_TOTAL_MONS             85
-#define ROGUE_SAFARI_LEGENDS_START_INDEX    60
+#define ROGUE_SAFARI_TOTAL_MONS             85  /* SAFARI_RETENTION */
+#define ROGUE_SAFARI_LEGENDS_START_INDEX    60  /* SAFARI_RETENTION */
 
 #define ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST 5
 

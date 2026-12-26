@@ -14,7 +14,7 @@ SINGLE_BATTLE_TEST("Heal Pulse heals the target by 1/2 of it's maxHP")
     } WHEN {
         TURN { MOVE(opponent, MOVE_HEAL_PULSE); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);  /* BATTLE_TEST_COVERAGE */
         ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAL_PULSE, opponent);
         HP_BAR(player, damage: -maxHP / 2);
     }

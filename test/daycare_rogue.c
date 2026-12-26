@@ -18,9 +18,9 @@
 #include "debug.h"
 #include "constants/rogue_hub.h"
 
-// Build genuine hub records. No mock levels, special party layout or
+// Build genuine hub records. No mock levels, special party layout or  [DAYCARE_EXCHANGE HUB_PARTNER_RETURN]
 // alternative EXP formula is used when calling the production functions.
-static void InitDaycare(u8 count, u8 level, u8 capacity, u8 share)
+static void InitDaycare(u8 count, u8 level, u8 capacity, u8 share)  /* DAYCARE_EXCHANGE DAYCARE_REWARDS */
 {
     ClearSaveBlockWorld();
     ClearSaveBlockPlayer();
@@ -48,7 +48,7 @@ static struct BoxPokemon *Park(u8 slot, u8 level)
 // The ROM runner reuses each emulator for several unrelated tests.
 // Restore the same empty hub used at startup, including difficulty,
 // so subsequent battle tests do not inherit our level cap or party.
-static void FinishDaycare(void)
+static void FinishDaycare(void)  /* DAYCARE_EXCHANGE */
 {
     memset(&gRogueRun, 0, sizeof(gRogueRun));
     memset(gPlayerParty, 0, sizeof(gPlayerParty));
@@ -60,7 +60,7 @@ static void FinishDaycare(void)
     SaveBlockRogue_ClearData();
 }
 
-TEST("Daycare EXP still applies with a level 100 partner and an empty middle slot")
+TEST("Daycare EXP still applies with a level 100 partner and an empty middle slot")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     InitDaycare(1, MAX_LEVEL, 3, 3);
     Park(0, 20);
@@ -73,7 +73,7 @@ TEST("Daycare EXP still applies with a level 100 partner and an empty middle slo
     FinishDaycare();
 }
 
-TEST("Daycare EXP handles every share tier, solo and multiple partners, and three capacities")
+TEST("Daycare EXP handles every share tier, solo and multiple partners, and three capacities")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     for (u8 size = 1; size <= 2; size++)
     {
@@ -98,7 +98,7 @@ TEST("Daycare EXP handles every share tier, solo and multiple partners, and thre
     FinishDaycare();
 }
 
-TEST("Daycare no badges gives no EXP and a fractional share rounds up to at least one")
+TEST("Daycare no badges gives no EXP and a fractional share rounds up to at least one")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     InitDaycare(2, 12, 3, 1);
     struct BoxPokemon *box = Park(2, 10);
@@ -111,12 +111,12 @@ TEST("Daycare no badges gives no EXP and a fractional share rounds up to at leas
     FinishDaycare();
 }
 
-TEST("Daycare rewards preserve empty slots, custom traits, friendship and enemy party memory")
+TEST("Daycare rewards preserve empty slots, custom traits, friendship and enemy party memory")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     InitDaycare(1, 10, 3, 3);
     struct BoxPokemon *box = Park(2, 50);
     box->traits.innate = ABILITY_DEFIANT;
-    box->innateActive = TRUE;
+    box->innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     gEnemyParty[PARTY_SIZE - 1] = gPlayerParty[0];
     struct BoxPokemon before = *box;
     Rogue_PostRunRewardLvls();
@@ -127,11 +127,11 @@ TEST("Daycare rewards preserve empty slots, custom traits, friendship and enemy 
     FinishDaycare();
 }
 
-TEST("Daycare hub save follows training across a full party swap and restores original slots")
+TEST("Daycare hub save follows training across a full party swap and restores original slots")  /* RUN_CATCH_FLOW DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     InitDaycare(PARTY_SIZE, 22, 3, 0);
     Park(2, 39);
-    Rogue_GetDaycareBoxMon(2)->traits.customInnate = TRUE;
+    Rogue_GetDaycareBoxMon(2)->traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     Rogue_GetDaycareBoxMon(2)->traits.innate = ABILITY_COMPETITIVE;
     SaveBlockRogue_SaveHubStates();
     FlagSet(FLAG_ROGUE_RUN_ACTIVE);
@@ -144,7 +144,7 @@ TEST("Daycare hub save follows training across a full party swap and restores or
     EXPECT_EQ(Rogue_GetDaycareBoxMon(2)->personality, 126);
     gPlayerParty[3].box.attackIV = 30;
     gPlayerParty[3].box.nature = 3;
-    EXPECT(UnlockMonInnate(&gPlayerParty[3], ABILITY_COMPETITIVE));
+    EXPECT(UnlockMonInnate(&gPlayerParty[3], ABILITY_COMPETITIVE));  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     SaveBlockRogue_RecordRunInnateUnlock(&gPlayerParty[3]);
     SaveBlockRogue_FormatForWriting();
     EXPECT(SaveBlockRogue_FormatForReading());
@@ -160,12 +160,12 @@ TEST("Daycare hub save follows training across a full party swap and restores or
     EXPECT_EQ(GetLevelFromBoxMonExp(original), 39);
     EXPECT_EQ((u8)original->attackIV, 30);
     EXPECT_EQ((u8)original->nature, 3);
-    EXPECT((bool8)original->innateActive);
+    EXPECT((bool8)original->innateActive);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     EXPECT_EQ((u16)original->traits.innate, ABILITY_COMPETITIVE);
     FinishDaycare();
 }
 
-TEST("Daycare deposit and direct withdrawal preserve identities, apply the run level floor and compact the party")
+TEST("Daycare deposit and direct withdrawal preserve identities, apply the run level floor and compact the party")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     InitDaycare(3, 10, 3, 0);
     FlagSet(FLAG_ROGUE_RUN_ACTIVE);
@@ -185,7 +185,7 @@ TEST("Daycare deposit and direct withdrawal preserve identities, apply the run l
     FinishDaycare();
 }
 
-TEST("Daycare phone list respects output capacity and keeps empty middle slots in place")
+TEST("Daycare phone list respects output capacity and keeps empty middle slots in place")  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     struct MenuAction entries[3] = {0};
     u8 count;
@@ -204,26 +204,26 @@ TEST("Daycare phone list respects output capacity and keeps empty middle slots i
     FinishDaycare();
 }
 
-TEST("Daycare innate patch survives a subsequent departure of a withdrawn partner")
+TEST("Daycare innate patch survives a subsequent departure of a withdrawn partner")  /* DAYCARE_EXCHANGE PERMANENT_INNATE HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
 {
     InitDaycare(1, 30, 2, 0);
     struct BoxPokemon *box = Park(1, 20);
-    box->traits.customInnate = TRUE;
+    box->traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     box->traits.innate = ABILITY_COMPETITIVE;
     SaveBlockRogue_SaveHubStates();
     FlagSet(FLAG_ROGUE_RUN_ACTIVE);
     Rogue_SwapMonInDaycare(&gPlayerParty[5], 1);
-    EXPECT(UnlockMonInnate(&gPlayerParty[1], ABILITY_COMPETITIVE));
+    EXPECT(UnlockMonInnate(&gPlayerParty[1], ABILITY_COMPETITIVE));  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     SaveBlockRogue_RecordRunInnateUnlock(&gPlayerParty[1]);
     ZeroMonData(&gPlayerParty[1]);
     FlagClear(FLAG_ROGUE_RUN_ACTIVE);
     SaveBlockRogue_LoadHubStates();
-    EXPECT(box->innateActive);
+    EXPECT(box->innateActive);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     EXPECT_EQ((u16)box->traits.innate, ABILITY_COMPETITIVE);
     FinishDaycare();
 }
 
-TEST("Daycare Fresh Start hides only the temporary copy and both modes restore all three originals")
+TEST("Daycare Fresh Start hides only the temporary copy and both modes restore all three originals")  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     for (u8 fresh = 0; fresh <= 1; fresh++)
     {
@@ -235,7 +235,7 @@ TEST("Daycare Fresh Start hides only the temporary copy and both modes restore a
             box->heldItem = ITEM_SMALL_COIN_CASE;
             box->isShiny = TRUE;
             box->traits.innate = ABILITY_DEFIANT;
-            box->innateActive = TRUE;
+            box->innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         }
         struct RogueDaycarePokemon before[3];
         memcpy(before, gRogueProgressPtr->daycarePokemon, sizeof(before));
@@ -253,7 +253,7 @@ TEST("Daycare Fresh Start hides only the temporary copy and both modes restore a
             if (!fresh)
             {
                 EXPECT_EQ(GetLevelFromBoxMonExp(box), STARTER_MON_LEVEL);
-                EXPECT(box->isShiny && box->innateActive);
+                EXPECT(box->isShiny && box->innateActive);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
                 EXPECT_EQ(box->personality, 777 + i);
             }
         }
@@ -264,7 +264,7 @@ TEST("Daycare Fresh Start hides only the temporary copy and both modes restore a
     FinishDaycare();
 }
 
-TEST("Daycare long Victory Laps cap both rewards without touching eggs or empty slots")
+TEST("Daycare long Victory Laps cap both rewards without touching eggs or empty slots")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     InitDaycare(1, 10, 3, 1);
     Park(0, 60);
@@ -278,7 +278,7 @@ TEST("Daycare long Victory Laps cap both rewards without touching eggs or empty 
     FinishDaycare();
 }
 
-TEST("Daycare high-level withdrawal never lowers a catch or confuses it with the original partner")
+TEST("Daycare high-level withdrawal never lowers a catch or confuses it with the original partner")  /* DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN */
 {
     InitDaycare(1, 80, 3, 3);
     Park(2, 95);
@@ -295,7 +295,7 @@ TEST("Daycare high-level withdrawal never lowers a catch or confuses it with the
     FinishDaycare();
 }
 
-TEST("Daycare breeder can deliver to the party or PC and reports full storage without overwriting a mon")
+TEST("Daycare breeder can deliver to the party or PC and reports full storage without overwriting a mon")  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     InitDaycare(5, 20, 3, 0);
     EXPECT_EQ(ScriptGiveEgg(SPECIES_BULBASAUR), MON_GIVEN_TO_PARTY);
@@ -315,7 +315,7 @@ TEST("Daycare breeder can deliver to the party or PC and reports full storage wi
 }
 
 #if DEBUG_OVERWORLD_MENU
-TEST("Daycare debug dex rebuild retains shiny residents and separates Vivillon from Arceus")
+TEST("Daycare debug dex rebuild retains shiny residents and separates Vivillon from Arceus")  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     InitDaycare(1, 20, 3, 0);
     memset(gSaveBlockPcPtr->boxes, 0, sizeof(gSaveBlockPcPtr->boxes));

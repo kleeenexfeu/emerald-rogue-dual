@@ -6,7 +6,7 @@ ASSUMPTIONS
     ASSUME(gItems[ITEM_STARF_BERRY].holdEffect == HOLD_EFFECT_RANDOM_STAT_UP);
 }
 
-SINGLE_BATTLE_TEST("Starf Berry boosts exactly one combat stat at the Gluttony or regular threshold")
+SINGLE_BATTLE_TEST("Starf Berry boosts exactly one combat stat at the Gluttony or regular threshold")  /* BATTLE_TEST_COVERAGE */
 {
     u32 ability, hp, stages;
     PARAMETRIZE { ability = ABILITY_NONE; hp = 51; stages = 0; }

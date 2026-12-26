@@ -26,6 +26,6 @@ SINGLE_BATTLE_TEST("Full Metal Body prevents intimidate")
     }
 }
 
-#define GUARD_ABILITY ABILITY_FULL_METAL_BODY
+#define GUARD_ABILITY ABILITY_FULL_METAL_BODY  /* BATTLE_TEST_COVERAGE */
 #define GUARD_NAME "Full Metal Body"
 #include "stat_protection.inc.c"

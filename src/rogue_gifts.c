@@ -42,80 +42,80 @@ struct CustomMonData
 
 static u8 const sRarityToCustomTrainerIndex[] = 
 {
-    [UNIQUE_RARITY_COMMON]      = CUSTOM_TRAINER_COMMON,
-    [UNIQUE_RARITY_RARE]        = CUSTOM_TRAINER_RARE,
-    [UNIQUE_RARITY_EPIC]        = CUSTOM_TRAINER_EPIC,
-    [UNIQUE_RARITY_EXOTIC]      = CUSTOM_TRAINER_EXOTIC,
+    [UNIQUE_RARITY_COMMON]      = CUSTOM_TRAINER_COMMON,  /* UNIQUE_RARITY_ROLLS */
+    [UNIQUE_RARITY_RARE]        = CUSTOM_TRAINER_RARE,  /* UNIQUE_RARITY_ROLLS */
+    [UNIQUE_RARITY_EPIC]        = CUSTOM_TRAINER_EPIC,  /* UNIQUE_RARITY_ROLLS */
+    [UNIQUE_RARITY_EXOTIC]      = CUSTOM_TRAINER_EXOTIC,  /* UNIQUE_RARITY_ROLLS */
 };
 
-STATIC_ASSERT(UNIQUE_STAT_UNITS > 0 && UNIQUE_STAT_UNITS <= 7, UniqueStatFitsThreeBits);
+STATIC_ASSERT(UNIQUE_STAT_UNITS > 0 && UNIQUE_STAT_UNITS <= 7, UniqueStatFitsThreeBits);  /* UNIQUE_TYPES_AND_STATS */
 
-static u16 const sDynamicCustomMonAbilities[] = 
+static u16 const sDynamicCustomMonAbilities[] =   /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
 #ifdef ROGUE_EXPANSION
-    ABILITY_GOOD_AS_GOLD,
-    ABILITY_STORM_DRAIN,
-    ABILITY_MOTOR_DRIVE,
-    ABILITY_FLASH_FIRE,
-    ABILITY_SPEED_BOOST,
-    ABILITY_ADAPTABILITY,
-    ABILITY_TRIAGE,
-    ABILITY_DRIZZLE,
-    ABILITY_DROUGHT,
-    ABILITY_SNOW_WARNING,
-    ABILITY_SAND_STREAM,
-    ABILITY_QUICK_DRAW,
-    ABILITY_NEUTRALIZING_GAS,
-    ABILITY_ELECTRIC_SURGE,
-    ABILITY_PSYCHIC_SURGE,
-    ABILITY_MISTY_SURGE,
-    ABILITY_GRASSY_SURGE,
-    ABILITY_PROTEAN,
-    ABILITY_MAGIC_BOUNCE,
-    ABILITY_MOXIE,
-    ABILITY_ILLUSION,
-    ABILITY_REGENERATOR,
-    ABILITY_SUPER_LUCK,
-    ABILITY_CONTRARY,
-    ABILITY_NO_GUARD,
-    ABILITY_SKILL_LINK,
-    ABILITY_CORROSION,
-    ABILITY_GUTS,
-    ABILITY_THICK_FAT,
-    ABILITY_ICE_SCALES,
-    ABILITY_SERENE_GRACE,
-    ABILITY_WEAK_ARMOR,
-    ABILITY_TOXIC_DEBRIS,
-    ABILITY_UNSEEN_FIST,
-    ABILITY_GORILLA_TACTICS,
-    ABILITY_TOUGH_CLAWS,
-    ABILITY_TECHNICIAN,
-    ABILITY_PRANKSTER,
-    ABILITY_COMPETITIVE,
-    ABILITY_OPPORTUNIST,
-    ABILITY_EARTH_EATER,
-    ABILITY_MULTISCALE,
-    ABILITY_COSTAR,
-    ABILITY_POISON_HEAL,
-    ABILITY_MOODY,
-    ABILITY_HOSPITALITY,
-    ABILITY_COMATOSE,
-    ABILITY_BERSERK,
-    ABILITY_SIMPLE,
-    ABILITY_TURBOBLAZE,
-    ABILITY_HARVEST,
-    ABILITY_TERAVOLT,
-    ABILITY_SHEER_FORCE,
-    ABILITY_TERA_SHELL,
-    ABILITY_DEFIANT,
-    ABILITY_IMPOSTER,
-    ABILITY_SNIPER,
-    ABILITY_MULTITYPE,
-    ABILITY_MAGIC_GUARD,
-    ABILITY_AERILATE,
-    ABILITY_PIXILATE,
-    ABILITY_GALVANIZE,
-    ABILITY_REFRIGERATE,
+    ABILITY_GOOD_AS_GOLD,  /* DYNAMIC_MON_POOLS */
+    ABILITY_STORM_DRAIN,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MOTOR_DRIVE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_FLASH_FIRE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SPEED_BOOST,  /* DYNAMIC_MON_POOLS */
+    ABILITY_ADAPTABILITY,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TRIAGE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_DRIZZLE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_DROUGHT,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SNOW_WARNING,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SAND_STREAM,  /* DYNAMIC_MON_POOLS */
+    ABILITY_QUICK_DRAW,  /* DYNAMIC_MON_POOLS */
+    ABILITY_NEUTRALIZING_GAS,  /* DYNAMIC_MON_POOLS */
+    ABILITY_ELECTRIC_SURGE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_PSYCHIC_SURGE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MISTY_SURGE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_GRASSY_SURGE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_PROTEAN,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MAGIC_BOUNCE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MOXIE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_ILLUSION,  /* DYNAMIC_MON_POOLS */
+    ABILITY_REGENERATOR,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SUPER_LUCK,  /* DYNAMIC_MON_POOLS */
+    ABILITY_CONTRARY,  /* DYNAMIC_MON_POOLS */
+    ABILITY_NO_GUARD,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SKILL_LINK,  /* DYNAMIC_MON_POOLS */
+    ABILITY_CORROSION,  /* DYNAMIC_MON_POOLS */
+    ABILITY_GUTS,  /* DYNAMIC_MON_POOLS */
+    ABILITY_THICK_FAT,  /* DYNAMIC_MON_POOLS */
+    ABILITY_ICE_SCALES,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SERENE_GRACE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_WEAK_ARMOR,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TOXIC_DEBRIS,  /* DYNAMIC_MON_POOLS */
+    ABILITY_UNSEEN_FIST,  /* DYNAMIC_MON_POOLS */
+    ABILITY_GORILLA_TACTICS,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TOUGH_CLAWS,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TECHNICIAN,  /* DYNAMIC_MON_POOLS */
+    ABILITY_PRANKSTER,  /* DYNAMIC_MON_POOLS */
+    ABILITY_COMPETITIVE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_OPPORTUNIST,  /* DYNAMIC_MON_POOLS */
+    ABILITY_EARTH_EATER,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MULTISCALE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_COSTAR,  /* DYNAMIC_MON_POOLS */
+    ABILITY_POISON_HEAL,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MOODY,  /* DYNAMIC_MON_POOLS */
+    ABILITY_HOSPITALITY,  /* DYNAMIC_MON_POOLS */
+    ABILITY_COMATOSE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_BERSERK,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SIMPLE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TURBOBLAZE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_HARVEST,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TERAVOLT,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SHEER_FORCE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_TERA_SHELL,  /* DYNAMIC_MON_POOLS */
+    ABILITY_DEFIANT,  /* DYNAMIC_MON_POOLS */
+    ABILITY_IMPOSTER,  /* DYNAMIC_MON_POOLS */
+    ABILITY_SNIPER,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MULTITYPE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_MAGIC_GUARD,  /* DYNAMIC_MON_POOLS */
+    ABILITY_AERILATE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_PIXILATE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_GALVANIZE,  /* DYNAMIC_MON_POOLS */
+    ABILITY_REFRIGERATE,  /* DYNAMIC_MON_POOLS */
 #else
     ABILITY_DRIZZLE,
     ABILITY_SPEED_BOOST,
@@ -164,84 +164,84 @@ static u16 const sDynamicCustomMonAbilities[] =
 #endif
 };
 
-static u16 const sDynamicCustomMonMoves[] = 
+static u16 const sDynamicCustomMonMoves[] =   /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
 #ifdef ROGUE_EXPANSION
-    MOVE_HYDRO_STEAM,
-    MOVE_SHED_TAIL,
-    MOVE_TORCH_SONG,
-    MOVE_JET_PUNCH,
-    MOVE_STONE_AXE,
-    MOVE_THUNDEROUS_KICK,
-    MOVE_SCORCHING_SANDS,
-    MOVE_SURGING_STRIKES,
-    MOVE_PARTING_SHOT,
-    MOVE_GRASSY_GLIDE,
-    MOVE_DYNAMAX_CANNON,
-    MOVE_FICKLE_BEAM,
-    MOVE_BANEFUL_BUNKER,
-    MOVE_DIAMOND_STORM,
-    MOVE_PLAY_ROUGH,
-    MOVE_FREEZE_DRY,
-    MOVE_PHANTOM_FORCE,
-    MOVE_V_CREATE,
-    MOVE_SECRET_SWORD,
-    MOVE_TRICK_ROOM,
-    MOVE_SPORE,
-    MOVE_GUNK_SHOT,
-    MOVE_NASTY_PLOT,
-    MOVE_FLOWER_TRICK,
-    MOVE_U_TURN,
-    MOVE_VICTORY_DANCE,
-    MOVE_CALM_MIND,
-    MOVE_LEAF_BLADE,
-    MOVE_METEOR_MASH,
-    MOVE_KNOCK_OFF,
-    MOVE_SKILL_SWAP,
-    MOVE_FAKE_OUT,
-    MOVE_EXTREME_SPEED,
-    MOVE_ANCIENT_POWER,
-    MOVE_RAPID_SPIN,
-    MOVE_DRAGON_ENERGY,
-    MOVE_WISH,
-    MOVE_THUNDER,
-    MOVE_SWORDS_DANCE,
-    MOVE_THUNDERCLAP,
-    MOVE_GIGATON_HAMMER,
-    MOVE_SALT_CURE,
-    MOVE_WICKED_BLOW,
-    MOVE_POLTERGEIST,
-    MOVE_METEOR_BEAM,
-    MOVE_SPIRIT_BREAK,
-    MOVE_RECOVER,
-    MOVE_NO_RETREAT,
-    MOVE_SUBSTITUTE,
-    MOVE_METRONOME,
-    MOVE_TOPSY_TURVY,
-    MOVE_QUIVER_DANCE,
-    MOVE_BATON_PASS,
-    MOVE_MOONGEIST_BEAM,
-    MOVE_MAGMA_STORM,
-    MOVE_THOUSAND_ARROWS,
-    MOVE_REVELATION_DANCE,
-    MOVE_SUCKER_PUNCH,
-    MOVE_COLLISION_COURSE,
-    MOVE_ROLLOUT,
-    MOVE_BODY_PRESS,
-    MOVE_RAGE_FIST,
-    MOVE_ACROBATICS,
-    MOVE_DYNAMIC_PUNCH,
-    MOVE_ZAP_CANNON,
-    MOVE_INFERNO,
-    MOVE_MIND_BLOWN,
-    MOVE_STEEL_BEAM,
-    MOVE_BOOMBURST,
-    MOVE_MAKE_IT_RAIN,
-    MOVE_STORM_THROW,
-    MOVE_FROST_BREATH,
-    MOVE_SHELL_SMASH,
-    MOVE_STORED_POWER,
-    MOVE_POWER_TRIP,
+    MOVE_HYDRO_STEAM,  /* DYNAMIC_MON_POOLS */
+    MOVE_SHED_TAIL,  /* DYNAMIC_MON_POOLS */
+    MOVE_TORCH_SONG,  /* DYNAMIC_MON_POOLS */
+    MOVE_JET_PUNCH,  /* DYNAMIC_MON_POOLS */
+    MOVE_STONE_AXE,  /* DYNAMIC_MON_POOLS */
+    MOVE_THUNDEROUS_KICK,  /* DYNAMIC_MON_POOLS */
+    MOVE_SCORCHING_SANDS,  /* DYNAMIC_MON_POOLS */
+    MOVE_SURGING_STRIKES,  /* DYNAMIC_MON_POOLS */
+    MOVE_PARTING_SHOT,  /* DYNAMIC_MON_POOLS */
+    MOVE_GRASSY_GLIDE,  /* DYNAMIC_MON_POOLS */
+    MOVE_DYNAMAX_CANNON,  /* DYNAMIC_MON_POOLS */
+    MOVE_FICKLE_BEAM,  /* DYNAMIC_MON_POOLS */
+    MOVE_BANEFUL_BUNKER,  /* DYNAMIC_MON_POOLS */
+    MOVE_DIAMOND_STORM,  /* DYNAMIC_MON_POOLS */
+    MOVE_PLAY_ROUGH,  /* DYNAMIC_MON_POOLS */
+    MOVE_FREEZE_DRY,  /* DYNAMIC_MON_POOLS */
+    MOVE_PHANTOM_FORCE,  /* DYNAMIC_MON_POOLS */
+    MOVE_V_CREATE,  /* DYNAMIC_MON_POOLS */
+    MOVE_SECRET_SWORD,  /* DYNAMIC_MON_POOLS */
+    MOVE_TRICK_ROOM,  /* DYNAMIC_MON_POOLS */
+    MOVE_SPORE,  /* DYNAMIC_MON_POOLS */
+    MOVE_GUNK_SHOT,  /* DYNAMIC_MON_POOLS */
+    MOVE_NASTY_PLOT,  /* DYNAMIC_MON_POOLS */
+    MOVE_FLOWER_TRICK,  /* DYNAMIC_MON_POOLS */
+    MOVE_U_TURN,  /* DYNAMIC_MON_POOLS */
+    MOVE_VICTORY_DANCE,  /* DYNAMIC_MON_POOLS */
+    MOVE_CALM_MIND,  /* DYNAMIC_MON_POOLS */
+    MOVE_LEAF_BLADE,  /* DYNAMIC_MON_POOLS */
+    MOVE_METEOR_MASH,  /* DYNAMIC_MON_POOLS */
+    MOVE_KNOCK_OFF,  /* DYNAMIC_MON_POOLS */
+    MOVE_SKILL_SWAP,  /* DYNAMIC_MON_POOLS */
+    MOVE_FAKE_OUT,  /* DYNAMIC_MON_POOLS */
+    MOVE_EXTREME_SPEED,  /* DYNAMIC_MON_POOLS */
+    MOVE_ANCIENT_POWER,  /* DYNAMIC_MON_POOLS */
+    MOVE_RAPID_SPIN,  /* DYNAMIC_MON_POOLS */
+    MOVE_DRAGON_ENERGY,  /* DYNAMIC_MON_POOLS */
+    MOVE_WISH,  /* DYNAMIC_MON_POOLS */
+    MOVE_THUNDER,  /* DYNAMIC_MON_POOLS */
+    MOVE_SWORDS_DANCE,  /* DYNAMIC_MON_POOLS */
+    MOVE_THUNDERCLAP,  /* DYNAMIC_MON_POOLS */
+    MOVE_GIGATON_HAMMER,  /* DYNAMIC_MON_POOLS */
+    MOVE_SALT_CURE,  /* DYNAMIC_MON_POOLS */
+    MOVE_WICKED_BLOW,  /* DYNAMIC_MON_POOLS */
+    MOVE_POLTERGEIST,  /* DYNAMIC_MON_POOLS */
+    MOVE_METEOR_BEAM,  /* DYNAMIC_MON_POOLS */
+    MOVE_SPIRIT_BREAK,  /* DYNAMIC_MON_POOLS */
+    MOVE_RECOVER,  /* DYNAMIC_MON_POOLS */
+    MOVE_NO_RETREAT,  /* DYNAMIC_MON_POOLS */
+    MOVE_SUBSTITUTE,  /* DYNAMIC_MON_POOLS */
+    MOVE_METRONOME,  /* DYNAMIC_MON_POOLS */
+    MOVE_TOPSY_TURVY,  /* DYNAMIC_MON_POOLS */
+    MOVE_QUIVER_DANCE,  /* DYNAMIC_MON_POOLS */
+    MOVE_BATON_PASS,  /* DYNAMIC_MON_POOLS */
+    MOVE_MOONGEIST_BEAM,  /* DYNAMIC_MON_POOLS */
+    MOVE_MAGMA_STORM,  /* DYNAMIC_MON_POOLS */
+    MOVE_THOUSAND_ARROWS,  /* DYNAMIC_MON_POOLS */
+    MOVE_REVELATION_DANCE,  /* DYNAMIC_MON_POOLS */
+    MOVE_SUCKER_PUNCH,  /* DYNAMIC_MON_POOLS */
+    MOVE_COLLISION_COURSE,  /* DYNAMIC_MON_POOLS */
+    MOVE_ROLLOUT,  /* DYNAMIC_MON_POOLS */
+    MOVE_BODY_PRESS,  /* DYNAMIC_MON_POOLS */
+    MOVE_RAGE_FIST,  /* DYNAMIC_MON_POOLS */
+    MOVE_ACROBATICS,  /* DYNAMIC_MON_POOLS */
+    MOVE_DYNAMIC_PUNCH,  /* DYNAMIC_MON_POOLS */
+    MOVE_ZAP_CANNON,  /* DYNAMIC_MON_POOLS */
+    MOVE_INFERNO,  /* DYNAMIC_MON_POOLS */
+    MOVE_MIND_BLOWN,  /* DYNAMIC_MON_POOLS */
+    MOVE_STEEL_BEAM,  /* DYNAMIC_MON_POOLS */
+    MOVE_BOOMBURST,  /* DYNAMIC_MON_POOLS */
+    MOVE_MAKE_IT_RAIN,  /* DYNAMIC_MON_POOLS */
+    MOVE_STORM_THROW,  /* DYNAMIC_MON_POOLS */
+    MOVE_FROST_BREATH,  /* DYNAMIC_MON_POOLS */
+    MOVE_SHELL_SMASH,  /* DYNAMIC_MON_POOLS */
+    MOVE_STORED_POWER,  /* DYNAMIC_MON_POOLS */
+    MOVE_POWER_TRIP,  /* DYNAMIC_MON_POOLS */
 #else
     MOVE_PAY_DAY,
     MOVE_FIRE_PUNCH,
@@ -311,13 +311,13 @@ static u16 const sDynamicCustomMonMoves[] =
 
 #include "data/rogue/custom_mons.h"
 
-// These tables are generation pools only. Never decode an existing gift through them.
+// These tables are generation pools only. Never decode an existing gift through them.  [DYNAMIC_MON_POOLS UNIQUE_IDENTITY]
 STATIC_ASSERT(MOVES_COUNT_ALL <= 1024, UniqueMoveIdWidth);
 STATIC_ASSERT(ABILITIES_COUNT <= 512, UniqueAbilityIdWidth);
 
 u32 RogueGift_GetCustomMonId(struct Pokemon* mon)
 {
-    return RogueGift_GetCustomMonIdBySpecies(GetMonData(mon, MON_DATA_SPECIES, NULL), GetMonData(mon, MON_DATA_OT_ID, NULL));
+    return RogueGift_GetCustomMonIdBySpecies(GetMonData(mon, MON_DATA_SPECIES, NULL), GetMonData(mon, MON_DATA_OT_ID, NULL));  /* MON_DATA_ACCESS UNIQUE_IDENTITY */
 }
 
 u32 RogueGift_GetCustomBoxMonId(struct BoxPokemon* mon)
@@ -379,7 +379,7 @@ u16 RogueGift_GetCustomMonMove(u32 id, u8 i)
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        u16 move = i < 3 ? (id >> (10 * i)) & 1023u : MOVE_NONE;
+        u16 move = i < 3 ? (id >> (10 * i)) & 1023u : MOVE_NONE;  /* DYNAMIC_MON_POOLS */
         return move < MOVES_COUNT ? move : MOVE_NONE;
     }
     else
@@ -400,7 +400,7 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        u8 count = 0;
+        u8 count = 0;  /* DYNAMIC_MON_POOLS */
         while (count < 3 && RogueGift_GetCustomMonMove(id, count))
             ++count;
         return count;
@@ -426,9 +426,9 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
     return 0;
 }
 
-u8 RogueGift_MoveType(u32 id, u8 slot)
+u8 RogueGift_MoveType(u32 id, u8 slot)  /* UNIQUE_TYPES_AND_STATS */
 {
-    u16 move = RogueGift_GetCustomMonMove(id, slot);
+    u16 move = RogueGift_GetCustomMonMove(id, slot);  /* DYNAMIC_MON_POOLS */
     if (move != MOVE_NONE && move < MOVES_COUNT)
     {
         u8 type = gBattleMoves[move].type;
@@ -440,7 +440,7 @@ u8 RogueGift_MoveType(u32 id, u8 slot)
 
 // A pair of identical move types replaces only the first type. Recheck
 // stored tracker entries too, so old rolls preview and spawn the same way.
-u8 RogueGift_ResolveTypeFlags(u32 id, u8 flags)
+u8 RogueGift_ResolveTypeFlags(u32 id, u8 flags)  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
 {
     if (flags == 3 && RogueGift_MoveType(id, 0) == RogueGift_MoveType(id, 1))
         return 1;
@@ -448,7 +448,7 @@ u8 RogueGift_ResolveTypeFlags(u32 id, u8 flags)
 }
 
 // OT-only ability lookups are for fixed gifts. Dynamic overrides live on the individual.
-u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
+u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)  /* DYNAMIC_MON_POOLS */
 {
     if (id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
         return ABILITY_NONE;
@@ -468,7 +468,7 @@ u16 RogueGift_GetCustomMonAbility(u32 id, u8 i)
 
 u16 RogueGift_GetCustomMonAbilityCount(u32 id)
 {
-    // Dynamic IDs and invalid indices have no entry in the static table.
+    // Dynamic IDs and invalid indices have no entry in the static table.  [DYNAMIC_MON_POOLS]
     if ((id & OTID_FLAG_DYNAMIC_CUSTOM_MON) || id >= CUSTOM_MON_COUNT)
         return 0;
     else
@@ -494,7 +494,7 @@ bool8 RogueGift_CanRenameCustomMon(u32 id)
     }
 }
 
-bool8 RogueGift_DisplayCustomMonRarity(u32 id)
+bool8 RogueGift_DisplayCustomMonRarity(u32 id)  /* UNIQUE_RARITY_ROLLS */
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
         return TRUE;
@@ -508,12 +508,12 @@ bool8 RogueGift_DisplayCustomMonRarity(u32 id)
     return FALSE;
 }
 
-u8 RogueGift_GetCustomMonRarity(u32 id)
+u8 RogueGift_GetCustomMonRarity(u32 id)  /* UNIQUE_RARITY_ROLLS */
 {
     if(id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
     {
-        u16 count = RogueGift_GetCustomMonMoveCount(id);
-        return count >= 3 ? UNIQUE_RARITY_EPIC : count == 1 ? UNIQUE_RARITY_RARE : UNIQUE_RARITY_COMMON;
+        u16 count = RogueGift_GetCustomMonMoveCount(id);  /* DYNAMIC_MON_POOLS */
+        return count >= 3 ? UNIQUE_RARITY_EPIC : count == 1 ? UNIQUE_RARITY_RARE : UNIQUE_RARITY_COMMON;  /* UNIQUE_RARITY_ROLLS */
     }
     else
     {
@@ -523,20 +523,20 @@ u8 RogueGift_GetCustomMonRarity(u32 id)
         switch (monData->customTrainerId)
         {
         case CUSTOM_TRAINER_COMMON:
-            return UNIQUE_RARITY_COMMON;
+            return UNIQUE_RARITY_COMMON;  /* UNIQUE_RARITY_ROLLS */
         
         case CUSTOM_TRAINER_RARE:
-            return UNIQUE_RARITY_RARE;
+            return UNIQUE_RARITY_RARE;  /* UNIQUE_RARITY_ROLLS */
         
         case CUSTOM_TRAINER_EPIC:
-            return UNIQUE_RARITY_EPIC;
+            return UNIQUE_RARITY_EPIC;  /* UNIQUE_RARITY_ROLLS */
         
         case CUSTOM_TRAINER_EXOTIC:
-            return UNIQUE_RARITY_EXOTIC;
+            return UNIQUE_RARITY_EXOTIC;  /* UNIQUE_RARITY_ROLLS */
         }
 
         // We expect most/all of these to be classed as exotic
-        return UNIQUE_RARITY_EXOTIC;
+        return UNIQUE_RARITY_EXOTIC;  /* UNIQUE_RARITY_ROLLS */
     }
 }
 
@@ -544,16 +544,16 @@ u8 const* RogueGift_GetRarityName(u8 rarity)
 {
     switch (rarity)
     {
-    case UNIQUE_RARITY_COMMON:
+    case UNIQUE_RARITY_COMMON:  /* UNIQUE_RARITY_ROLLS */
         return sCustomTrainers[CUSTOM_TRAINER_COMMON].name;
     
-    case UNIQUE_RARITY_RARE:
+    case UNIQUE_RARITY_RARE:  /* UNIQUE_RARITY_ROLLS */
         return sCustomTrainers[CUSTOM_TRAINER_RARE].name;
     
-    case UNIQUE_RARITY_EPIC:
+    case UNIQUE_RARITY_EPIC:  /* UNIQUE_RARITY_ROLLS */
         return sCustomTrainers[CUSTOM_TRAINER_EPIC].name;
     
-    case UNIQUE_RARITY_EXOTIC:
+    case UNIQUE_RARITY_EXOTIC:  /* UNIQUE_RARITY_ROLLS */
         return sCustomTrainers[CUSTOM_TRAINER_EXOTIC].name;
     }
 
@@ -563,16 +563,16 @@ u8 const* RogueGift_GetRarityName(u8 rarity)
 
 void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 level, u8 fixedIV)
 {
-    const struct UniqueTraits empty = {0};
+    const struct UniqueTraits empty = {0};  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     RogueGift_CreateWithTraits(customMonId, empty, mon, species, level, fixedIV);
 }
 
 // Assign instead of incrementing so capture and Safari cannot stack the bonuses.
-static void ApplyUniqueTraits(struct Pokemon *mon, struct UniqueTraits traits)
+static void ApplyUniqueTraits(struct Pokemon *mon, struct UniqueTraits traits)  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
-    struct BoxPokemon *box = &mon->box;
+    struct BoxPokemon *box = &mon->box;  /* MON_DATA_ACCESS */
     u8 i;
-    traits.types = RogueGift_ResolveTypeFlags(box->otId, traits.types);
+    traits.types = RogueGift_ResolveTypeFlags(box->otId, traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     box->traits = traits;
     for (i = 0; i < 2; ++i)
     {
@@ -580,24 +580,24 @@ static void ApplyUniqueTraits(struct Pokemon *mon, struct UniqueTraits traits)
         if ((traits.types & (1u << i)) && type != TYPE_NONE)
         {
             u8 value = F_DYNAMIC_TYPE_SET | type;
-            SetMonData(mon, i ? MON_DATA_CUSTOM_TYPE2 : MON_DATA_CUSTOM_TYPE1, &value);
+            SetMonData(mon, i ? MON_DATA_CUSTOM_TYPE2 : MON_DATA_CUSTOM_TYPE1, &value);  /* UNIQUE_TYPES_AND_STATS */
         }
     }
     for (i = 0; i < 6; ++i)
     {
-        u8 value = traits.stats & (1u << i) ? UNIQUE_STAT_UNITS : 0;
-        SetMonData(mon, MON_DATA_CUSTOM_HP + i, &value);
+        u8 value = traits.stats & (1u << i) ? UNIQUE_STAT_UNITS : 0;  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+        SetMonData(mon, MON_DATA_CUSTOM_HP + i, &value);  /* UNIQUE_TYPES_AND_STATS */
     }
     CalculateMonStats(mon);
 }
 
-void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, struct Pokemon* mon, u16 species, u8 level, u8 fixedIV)
+void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, struct Pokemon* mon, u16 species, u8 level, u8 fixedIV)  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
     struct CustomTrainerData const* trainerData = NULL;
     u32 temp = 0;
     // Validate before either count lookup. A debug assertion by itself
     // cannot prevent out-of-range reads when execution continues.
-    if (!(customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON) && customMonId >= CUSTOM_MON_COUNT)
+    if (!(customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON) && customMonId >= CUSTOM_MON_COUNT)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     {
         AGB_ASSERT(FALSE);
         return;
@@ -613,7 +613,7 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
         ZeroMonData(mon);
         CreateMon(mon, species, level, fixedIV, 0, 0, OT_ID_CUSTOM_MON, customMonId);
 
-        ApplyUniqueTraits(mon, traits);
+        ApplyUniqueTraits(mon, traits);  /* UNIQUE_IDENTITY */
         // Assign pokeball
         temp = ITEM_ROGUE_BALL;
         SetMonData(mon, MON_DATA_POKEBALL, &temp);
@@ -654,19 +654,19 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
     temp = trainerData->trainerColour;
     SetMonData(mon, MON_DATA_OT_GENDER, &temp);
 
-    // Only fresh gifts and reconstructed catches start with custom moves.
+    // Only fresh gifts and reconstructed catches start with custom moves.  [UNIQUE_IDENTITY]
     // Append the species defaults in order, skipping any already equipped.
     if (customMoveCount)
     {
         u16 defaults[MAX_MON_MOVES];
         for (u8 i = 0; i < MAX_MON_MOVES; ++i)
         {
-            defaults[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+            defaults[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);  /* MON_DATA_ACCESS UNIQUE_IDENTITY */
             SetMonMoveSlot(mon, MOVE_NONE, i);
         }
         for (u8 i = 0; i < customMoveCount && i < MAX_MON_MOVES; ++i)
         {
-            u16 move = RogueGift_GetCustomMonMove(customMonId, i);
+            u16 move = RogueGift_GetCustomMonMove(customMonId, i);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
             if (move != MOVE_NONE && move < MOVES_COUNT)
                 GiveMoveToMon(mon, move);
         }
@@ -683,17 +683,17 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
     }
 }
 
-// Only choose IDs that the innate resolver accepts without substitution.
-static u16 RollGiftAbility(u16 species, bool8 innate, u16 exclude)
+// Only choose IDs that the innate resolver accepts without substitution.  [DUAL_ABILITY_LOGIC UNIQUE_IDENTITY]
+static u16 RollGiftAbility(u16 species, bool8 innate, u16 exclude)  /* DYNAMIC_MON_POOLS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
-    u32 start = Random() % ARRAY_COUNT(sDynamicCustomMonAbilities);
+    u32 start = Random() % ARRAY_COUNT(sDynamicCustomMonAbilities);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     u32 n, slot;
-    for (n = 0; n < ARRAY_COUNT(sDynamicCustomMonAbilities); ++n)
+    for (n = 0; n < ARRAY_COUNT(sDynamicCustomMonAbilities); ++n)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     {
-        u16 id = sDynamicCustomMonAbilities[(start + n) % ARRAY_COUNT(sDynamicCustomMonAbilities)];
-        if (!id || id >= ABILITIES_COUNT || id == exclude || id == GetSpeciesInnate(species))
+        u16 id = sDynamicCustomMonAbilities[(start + n) % ARRAY_COUNT(sDynamicCustomMonAbilities)];  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+        if (!id || id >= ABILITIES_COUNT || id == exclude || id == GetSpeciesInnate(species))  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
             continue;
-        if (innate && ResolveInnateId(id) != id)
+        if (innate && ResolveInnateId(id) != id)  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
             continue;
         for (slot = 0; slot < NUM_ABILITY_SLOTS; ++slot)
             if (GetAbilityBySpecies(species, slot, 0) == id)
@@ -704,89 +704,89 @@ static u16 RollGiftAbility(u16 species, bool8 innate, u16 exclude)
     return ABILITY_NONE;
 }
 
-u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *traits)
+u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *traits)  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
     u16 i;
-    u8 moves = rarity == UNIQUE_RARITY_EPIC ? 3 : rarity == UNIQUE_RARITY_RARE ? 1 : 2;
+    u8 moves = rarity == UNIQUE_RARITY_EPIC ? 3 : rarity == UNIQUE_RARITY_RARE ? 1 : 2;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS UNIQUE_IDENTITY */
     u32 id = OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON;
     u8 count, first;
-    *traits = (struct UniqueTraits){0};
-    traits->rarity = rarity;
+    *traits = (struct UniqueTraits){0};  /* UNIQUE_IDENTITY */
+    traits->rarity = rarity;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 
     // Start query with moves which are valid
     RogueCustomQuery_Begin();
 
-    for (i = 0; i < ARRAY_COUNT(sDynamicCustomMonMoves); i++)
+    for (i = 0; i < ARRAY_COUNT(sDynamicCustomMonMoves); i++)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     {
-        if (sDynamicCustomMonMoves[i] && sDynamicCustomMonMoves[i] < MOVES_COUNT)
-            RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, sDynamicCustomMonMoves[i]);
+        if (sDynamicCustomMonMoves[i] && sDynamicCustomMonMoves[i] < MOVES_COUNT)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+            RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, sDynamicCustomMonMoves[i]);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     }
 
-    for (i = 0; gRoguePokemonProfiles[species].levelUpMoves[i].move != MOVE_NONE; i++)
+    for (i = 0; gRoguePokemonProfiles[species].levelUpMoves[i].move != MOVE_NONE; i++)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     {
-        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRoguePokemonProfiles[species].levelUpMoves[i].move);
+        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRoguePokemonProfiles[species].levelUpMoves[i].move);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     }
 
-    for (i = 0; gRoguePokemonProfiles[species].tutorMoves[i] != MOVE_NONE; i++)
+    for (i = 0; gRoguePokemonProfiles[species].tutorMoves[i] != MOVE_NONE; i++)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     {
-        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRoguePokemonProfiles[species].tutorMoves[i]);
+        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRoguePokemonProfiles[species].tutorMoves[i]);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     }
 
-    for (i = 0; i < moves && RogueMiscQuery_AnyActiveElements(); ++i)
+    for (i = 0; i < moves && RogueMiscQuery_AnyActiveElements(); ++i)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     {
-        u16 move = RogueMiscQuery_SelectRandomElement(Random());
-        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, move);
-        id |= (u32)move << (10 * i);
+        u16 move = RogueMiscQuery_SelectRandomElement(Random());  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+        RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, move);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+        id |= (u32)move << (10 * i);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     }
     RogueCustomQuery_End();
 
-    if (rarity == UNIQUE_RARITY_RARE || rarity == UNIQUE_RARITY_EPIC)
+    if (rarity == UNIQUE_RARITY_RARE || rarity == UNIQUE_RARITY_EPIC)  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS UNIQUE_IDENTITY */
     {
-        u8 choice = 1 + Random() % (rarity == UNIQUE_RARITY_EPIC ? 3 : 2);
-        if (choice & 1)
-            traits->ability = RollGiftAbility(species, FALSE, ABILITY_NONE);
-        if (choice & 2)
-            traits->innate = RollGiftAbility(species, TRUE, traits->ability);
-        traits->customInnate = traits->innate != ABILITY_NONE;
+        u8 choice = 1 + Random() % (rarity == UNIQUE_RARITY_EPIC ? 3 : 2);  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS UNIQUE_IDENTITY */
+        if (choice & 1)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+            traits->ability = RollGiftAbility(species, FALSE, ABILITY_NONE);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+        if (choice & 2)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+            traits->innate = RollGiftAbility(species, TRUE, traits->ability);  /* DYNAMIC_MON_POOLS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+        traits->customInnate = traits->innate != ABILITY_NONE;  /* DYNAMIC_MON_POOLS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     }
 
-    // Roll each eligible type independently. An absent move cannot change its type.
+    // Roll each eligible type independently. An absent move cannot change its type.  [DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS]
     for (i = 0; i < 2; ++i)
     {
-        u8 type = RogueGift_MoveType(id, i);
-        if (type != TYPE_NONE && type != gSpeciesInfo[species].types[i] && (Random() & 1))
-            traits->types |= 1u << i;
+        u8 type = RogueGift_MoveType(id, i);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+        if (type != TYPE_NONE && type != gSpeciesInfo[species].types[i] && (Random() & 1))  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+            traits->types |= 1u << i;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     }
 
-    traits->types = RogueGift_ResolveTypeFlags(id, traits->types);
+    traits->types = RogueGift_ResolveTypeFlags(id, traits->types);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
 
-    // Uniform 0/1/2 boosts. Sample without replacement.
-    count = Random() % 3;
+    // Uniform 0/1/2 boosts. Sample without replacement.  [DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS]
+    count = Random() % 3;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     if (count)
     {
-        first = Random() % 6;
+        first = Random() % 6;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
         traits->stats = 1u << first;
-        if (count == 2)
+        if (count == 2)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
             traits->stats |= 1u << ((first + 1 + Random() % 5) % 6);
     }
     return id;
 }
 
-static bool8 IsDynamicUniqueMonValid(struct UniqueMon* mon)
+static bool8 IsDynamicUniqueMonValid(struct UniqueMon* mon)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
     return !(mon->species == SPECIES_NONE || mon->customMonId == 0 || mon->countDown == 0);
 }
 
-static u8 RandomRarity()
+static u8 RandomRarity()  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
 {
     u8 rarity;
 
-    switch (Random() % 21)
+    switch (Random() % 21)  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
     {
     case 0:
     case 19:
     case 20:
-        rarity = UNIQUE_RARITY_EPIC;
+        rarity = UNIQUE_RARITY_EPIC;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
         break;
 
     case 1:
@@ -795,7 +795,7 @@ static u8 RandomRarity()
     case 4:
     case 5:
     case 6:
-        rarity = UNIQUE_RARITY_EPIC;
+        rarity = UNIQUE_RARITY_EPIC;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
         break;
 
     case 7:
@@ -804,7 +804,7 @@ static u8 RandomRarity()
     case 10:
     case 11:
     case 12:
-        rarity = UNIQUE_RARITY_RARE;
+        rarity = UNIQUE_RARITY_RARE;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
         break;
     
     case 13:
@@ -813,28 +813,28 @@ static u8 RandomRarity()
     case 16:
     case 17:
     case 18:
-        rarity = UNIQUE_RARITY_COMMON;
+        rarity = UNIQUE_RARITY_COMMON;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
         break;
 
     default:
         AGB_ASSERT(FALSE);
-        rarity = UNIQUE_RARITY_COMMON;
+        rarity = UNIQUE_RARITY_COMMON;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
         break;
     }
 
-    if(rarity == UNIQUE_RARITY_EXOTIC && !RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_EXOTIC))
-        rarity = UNIQUE_RARITY_EPIC;
+    if(rarity == UNIQUE_RARITY_EXOTIC && !RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_EXOTIC))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
+        rarity = UNIQUE_RARITY_EPIC;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
 
-    if(rarity == UNIQUE_RARITY_EPIC && !RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_EPIC))
-        rarity = UNIQUE_RARITY_RARE;
+    if(rarity == UNIQUE_RARITY_EPIC && !RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_EPIC))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
+        rarity = UNIQUE_RARITY_RARE;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
 
-    if(rarity == UNIQUE_RARITY_RARE && !RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_RARE))
-        rarity = UNIQUE_RARITY_COMMON;
+    if(rarity == UNIQUE_RARITY_RARE && !RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_RARE))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
+        rarity = UNIQUE_RARITY_COMMON;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
 
     return rarity;
 }
 
-bool8 RogueGift_CanConsultUniquePC(void)
+bool8 RogueGift_CanConsultUniquePC(void)  /* UNIQUE_RARITY_ROLLS UNIQUE_PC_MENU */
 {
     // Bill sets this existing save flag during his introduction. Checking the
     // lab too keeps the shortcut hidden until the building is available.
@@ -865,7 +865,7 @@ static bool8 IsCustomMonInUse(u32 customMonId)
 
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]) && gRogueProgressPtr->dynamicUniquePokemon[i].customMonId == customMonId)
+        if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]) && gRogueProgressPtr->dynamicUniquePokemon[i].customMonId == customMonId)  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
             return TRUE;
     }
 
@@ -913,7 +913,7 @@ static u32 SelectUnusedUnlockedExoticMon()
     return 0;
 }
 
-static void FillDynamicCustomMons(bool8 fillOnly)
+static void FillDynamicCustomMons(bool8 fillOnly)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 {
     u8 i, write;
     u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT] = {0};
@@ -923,7 +923,7 @@ static void FillDynamicCustomMons(bool8 fillOnly)
     if (fillOnly)
     {
         for (i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
-            if (IsSlotUnlocked(i) && !IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
+            if (IsSlotUnlocked(i) && !IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
                 vacancies |= 1u << i;
         if (!vacancies)
             return;
@@ -941,7 +941,7 @@ static void FillDynamicCustomMons(bool8 fillOnly)
         
         for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
-            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
+            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
             {
                 RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, gRogueProgressPtr->dynamicUniquePokemon[i].species);
             }
@@ -958,7 +958,7 @@ static void FillDynamicCustomMons(bool8 fillOnly)
 
         for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
-            if (fillOnly && !(vacancies & (1u << i)))
+            if (fillOnly && !(vacancies & (1u << i)))  /* UNIQUE_IDENTITY */
                 continue;
             if (!RogueWeightQuery_HasAnyWeights())
                 break;
@@ -972,13 +972,13 @@ static void FillDynamicCustomMons(bool8 fillOnly)
         RoguePokedex_SetDexVariant(dexVariantToRestore);
     }
 
-    // Lab refreshes compact the list. An in-run consultation preserves indices.
+    // Lab refreshes compact the list. An in-run consultation preserves indices.  [UNIQUE_IDENTITY]
     if (!fillOnly)
     {
         write = 0;
         for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
-            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
+            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
             {
                 if(write != i)
                 {
@@ -986,11 +986,11 @@ static void FillDynamicCustomMons(bool8 fillOnly)
                     memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
                 }
 
-                write++;
+                write++;  /* UNIQUE_IDENTITY */
             }
             else
             {
-                memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
+                memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));  /* FOUR_SAVE_BLOCKS UNIQUE_PC_MENU */
             }
         }
     }
@@ -1002,14 +1002,14 @@ static void FillDynamicCustomMons(bool8 fillOnly)
         if (!IsSlotUnlocked(i) || newSpecies[i] == SPECIES_NONE)
             continue;
 
-        if(!IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
+        if(!IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
         {
-            u8 rarity = RandomRarity();
+            u8 rarity = RandomRarity();  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
             gRogueProgressPtr->dynamicUniquePokemon[i] = (struct UniqueMon){0};
 
-            gRogueProgressPtr->dynamicUniquePokemon[i].countDown = 60 + 30 * i; // Time remaining is based on the slot
+            gRogueProgressPtr->dynamicUniquePokemon[i].countDown = 60 + 30 * i; // Time remaining is based on the slot  [DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS]
 
-            if(rarity == UNIQUE_RARITY_EXOTIC)
+            if(rarity == UNIQUE_RARITY_EXOTIC)  /* UNIQUE_RARITY_ROLLS */
             {
                 u32 customMonId = SelectUnusedUnlockedExoticMon();
 
@@ -1018,58 +1018,58 @@ static void FillDynamicCustomMons(bool8 fillOnly)
                     struct CustomMonData const* monData = &sCustomPokemon[customMonId];
                     AGB_ASSERT(customMonId < CUSTOM_MON_COUNT);
 
-                    gRogueProgressPtr->dynamicUniquePokemon[i].species = Rogue_GetEggSpecies(monData->species);
+                    gRogueProgressPtr->dynamicUniquePokemon[i].species = Rogue_GetEggSpecies(monData->species);  /* UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY */
                     gRogueProgressPtr->dynamicUniquePokemon[i].customMonId = customMonId;
                     continue;
                 }
 
                 // Fallback to just have an epic mon in this slot
-                rarity = UNIQUE_RARITY_EPIC;
+                rarity = UNIQUE_RARITY_EPIC;  /* UNIQUE_RARITY_ROLLS */
             }
 
             gRogueProgressPtr->dynamicUniquePokemon[i].species = newSpecies[i];
-            gRogueProgressPtr->dynamicUniquePokemon[i].customMonId = RogueGift_CreateDynamicMonId(rarity, newSpecies[i], &gRogueProgressPtr->dynamicUniquePokemon[i].traits);
+            gRogueProgressPtr->dynamicUniquePokemon[i].customMonId = RogueGift_CreateDynamicMonId(rarity, newSpecies[i], &gRogueProgressPtr->dynamicUniquePokemon[i].traits);  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY */
         }
     }
 
 }
 
-void RogueGift_EnsureDynamicCustomMonsAreValid(void)
+void RogueGift_EnsureDynamicCustomMonsAreValid(void)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 {
-    FillDynamicCustomMons(FALSE);
+    FillDynamicCustomMons(FALSE);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 }
 
 // Called by Bill's tracking script before displaying slot zero.
-void RogueGift_FillEmptyRunSlots(void)
+void RogueGift_FillEmptyRunSlots(void)  /* UNIQUE_PC_MENU */
 {
-    FillDynamicCustomMons(TRUE);
+    FillDynamicCustomMons(TRUE);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 }
 
-void RogueGift_ClearDynamicCustomMons()
+void RogueGift_ClearDynamicCustomMons()  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
     memset(&gRogueProgressPtr->dynamicUniquePokemon[0], 0, sizeof(struct UniqueMon) * DYNAMIC_UNIQUE_MON_COUNT);
 }
 
-struct UniqueMon* RogueGift_GetDynamicUniqueMon(u8 slot)
+struct UniqueMon* RogueGift_GetDynamicUniqueMon(u8 slot)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
     AGB_ASSERT(slot < DYNAMIC_UNIQUE_MON_COUNT);
-    return &gRogueProgressPtr->dynamicUniquePokemon[slot];
+    return &gRogueProgressPtr->dynamicUniquePokemon[slot];  /* FOUR_SAVE_BLOCKS */
 }
 
-// Kleen | Stop at zero. Decrementing an unsigned zero would wrap to a large number and
+// Kleen | Stop at zero. Decrementing an unsigned zero would wrap to a large number and  [UNIQUE_PC_MENU]
 // bring an expired entry back.
-void RogueGift_CountDownDynamicCustomMons()
+void RogueGift_CountDownDynamicCustomMons()  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
     u8 i;
 
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        if(gRogueProgressPtr->dynamicUniquePokemon[i].countDown != 0)
+        if(gRogueProgressPtr->dynamicUniquePokemon[i].countDown != 0)  /* UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY */
             --gRogueProgressPtr->dynamicUniquePokemon[i].countDown;
     }
 }
 
-void RogueGift_RemoveDynamicCustomMon(u32 customMonId, u16 species)
+void RogueGift_RemoveDynamicCustomMon(u32 customMonId, u16 species)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 {
     u8 i;
 
@@ -1078,7 +1078,7 @@ void RogueGift_RemoveDynamicCustomMon(u32 customMonId, u16 species)
         if(gRogueProgressPtr->dynamicUniquePokemon[i].customMonId == customMonId
             && gRogueProgressPtr->dynamicUniquePokemon[i].species == Rogue_GetEggSpecies(species))
         {
-            memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
+            memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));  /* FOUR_SAVE_BLOCKS UNIQUE_PC_MENU */
         }
     }
 }
@@ -1090,12 +1090,12 @@ bool8 RogueGift_IsDynamicMonSlotEnabled(u8 slot)
     if(!IsSlotUnlocked(slot))
         return FALSE;
 
-    return IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[slot]);
+    return IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[slot]);  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 }
 
 // Kleen | Look up the family used by the tracker. Encounter weighting and creation both
 // need to agree on which active unique entry matches this species.
-struct UniqueMon *RogueGift_FindUnique(u16 species)
+struct UniqueMon *RogueGift_FindUnique(u16 species)  /* LEGEND_TRACKING UNIQUE_IDENTITY UNIQUE_PC_MENU */
 {
     u8 i;
 
@@ -1105,7 +1105,7 @@ struct UniqueMon *RogueGift_FindUnique(u16 species)
     {
         if(RogueGift_IsDynamicMonSlotEnabled(i))
         {
-            if(gRogueProgressPtr->dynamicUniquePokemon[i].species == species)
+            if(gRogueProgressPtr->dynamicUniquePokemon[i].species == species)  /* FOUR_SAVE_BLOCKS LEGEND_TRACKING UNIQUE_IDENTITY */
                 return &gRogueProgressPtr->dynamicUniquePokemon[i];
         }
     }
@@ -1113,9 +1113,9 @@ struct UniqueMon *RogueGift_FindUnique(u16 species)
     return NULL;
 }
 
-u32 RogueGift_TryFindEnabledDynamicCustomMonForSpecies(u16 species)
+u32 RogueGift_TryFindEnabledDynamicCustomMonForSpecies(u16 species)  /* DYNAMIC_MON_POOLS LEGEND_TRACKING UNIQUE_IDENTITY */
 {
-    struct UniqueMon *entry = RogueGift_FindUnique(species);
+    struct UniqueMon *entry = RogueGift_FindUnique(species);  /* LEGEND_TRACKING UNIQUE_IDENTITY UNIQUE_PC_MENU */
     return entry ? entry->customMonId : 0;
 }
 
@@ -1230,7 +1230,7 @@ static struct HSV RGBtoHSV(u16 rgb)
     return hsv;
 }
 
-static u16 UniqueHueShift(u16 chosenColour, u16 layerWhitePoint, u16 inputColour)
+static u16 UniqueHueShift(u16 chosenColour, u16 layerWhitePoint, u16 inputColour)  /* UNIQUE_COLORS */
 {
     struct HSV inputHSV = RGBtoHSV(inputColour);
     struct HSV chosenHSV = RGBtoHSV(chosenColour);
@@ -1252,13 +1252,13 @@ static u16 UniqueHueShift(u16 chosenColour, u16 layerWhitePoint, u16 inputColour
 }
 
 
-static u8 UniqueHueDistance(u8 a, u8 b)
+static u8 UniqueHueDistance(u8 a, u8 b)  /* UNIQUE_COLORS */
 {
     u8 dist = a >= b ? a - b : b - a;
     return dist > 128 ? 256 - dist : dist;
 }
 
-static u8 ShinyTintType(u8 type)
+static u8 ShinyTintType(u8 type)  /* UNIQUE_COLORS */
 {
     if (type != TYPE_NONE)
     {
@@ -1268,7 +1268,7 @@ static u8 ShinyTintType(u8 type)
     return type;
 }
 
-bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
+bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)  /* UNIQUE_COLORS */
 {
     struct HSV colors[16];
     u8 layers[16] = {0};
@@ -1278,7 +1278,7 @@ bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
     u16 dist = 0;
     s32 total = 0;
     u8 average;
-    if (!(id & OTID_FLAG_DYNAMIC_CUSTOM_MON) || !(flags & 3))
+    if (!(id & OTID_FLAG_DYNAMIC_CUSTOM_MON) || !(flags & 3))  /* DYNAMIC_MON_POOLS UNIQUE_COLORS */
         return FALSE;
     for (i = 0; i < 2; i++)
         if (flags & (1 << i))
@@ -1311,7 +1311,7 @@ bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
     for (i = 1; i < 16; i++)
     {
         if (!layers[i]) continue;
-        if (!near || UniqueHueDistance(colors[i].h, average) < UniqueHueDistance(colors[near].h, average))
+        if (!near || UniqueHueDistance(colors[i].h, average) < UniqueHueDistance(colors[near].h, average))  /* UNIQUE_COLORS */
             near = i;
         if (!far || UniqueHueDistance(colors[i].h, average) > dist)
         {
@@ -1324,7 +1324,7 @@ bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
     {
         u8 layer;
         if (!layers[i]) continue;
-        layer = UniqueHueDistance(colors[i].h, colors[far].h) < UniqueHueDistance(colors[i].h, colors[near].h);
+        layer = UniqueHueDistance(colors[i].h, colors[far].h) < UniqueHueDistance(colors[i].h, colors[near].h);  /* UNIQUE_COLORS */
         layers[i] = layer + 1;
         if (!point[layer] || colors[i].v > colors[point[layer]].v)
             point[layer] = i;
@@ -1334,7 +1334,7 @@ bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
         type[0] = type[1];
     if (shiny)
     {
-        type[0] = ShinyTintType(type[0]);
+        type[0] = ShinyTintType(type[0]);  /* UNIQUE_COLORS */
         type[1] = ShinyTintType(type[1]);
     }
     // Calculate both white points before modifying any colors.
@@ -1346,7 +1346,7 @@ bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal)
             if (!layers[i]) continue;
             layer = layers[i] - 1;
             if (type[layer] != TYPE_NONE)
-                pal[i] = UniqueHueShift(sUniqueTypeColors[type[layer]], whitePoint[layer], pal[i]);
+                pal[i] = UniqueHueShift(sUniqueTypeColors[type[layer]], whitePoint[layer], pal[i]);  /* UNIQUE_COLORS */
         }
     }
     return TRUE;

@@ -4,7 +4,7 @@
 #include "rogue_settings.h"
 #include "rogue_trainers.h"
 
-#if B_EXP_CATCH >= GEN_6
+#if B_EXP_CATCH >= GEN_6  /* BATTLE_TEST_COVERAGE */
 
 WILD_BATTLE_TEST("Pokemon gain exp after catching a Pokemon")
 {

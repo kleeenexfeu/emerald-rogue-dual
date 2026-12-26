@@ -1,4 +1,4 @@
-// Generation 9. Forms follow pokemon/species_info/gen_9.h.
+// Generation 9. Forms follow pokemon/species_info/gen_9.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -19902,7 +19902,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_PECHARUN
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_SPRIGATITO] = 
+	[SPECIES_SPRIGATITO] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_SPRIGATITO,
 		.tutorMoves = sTutorMoves_SPECIES_SPRIGATITO,

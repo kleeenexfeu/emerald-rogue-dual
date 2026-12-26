@@ -8,7 +8,7 @@ const NPC_OBJ_JOEY = 1
 
 mapscripts Rogue_Encounter_BattleSim_MapScripts {}
 
-script Rogue_Encounter_BattleSim_TalkJoey
+script Rogue_Encounter_BattleSim_TalkJoey  // EVEN_DOUBLE_TEAMS
 {
     lock
     faceplayer

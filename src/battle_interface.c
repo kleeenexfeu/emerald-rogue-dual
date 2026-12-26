@@ -188,7 +188,7 @@ static void UpdateHpTextInHealthboxInDoubles(u32 healthboxSpriteId, u32 maxOrCur
 static void UpdateStatusIconInHealthbox(u8);
 
 static void TextIntoHealthboxObject(void *, u8 *, s32);
-static void SafariTextIntoHealthboxObject(void *, u8 *, u32);
+static void SafariTextIntoHealthboxObject(void *, u8 *, u32);  /* SAFARI_SELECTION */
 static void HpTextIntoHealthboxObject(void *, u8 *, u32);
 static void FillHealthboxObject(void *, u32, u32);
 
@@ -283,7 +283,7 @@ static const struct SpriteTemplate sHealthboxOpponentSpriteTemplates[2] =
     }
 };
 
-static const struct SpriteTemplate sHealthboxSafariSpriteTemplate =
+static const struct SpriteTemplate sHealthboxSafariSpriteTemplate =  /* SAFARI_SELECTION */
 {
     .tileTag = TAG_HEALTHBOX_SAFARI_TILE,
     .paletteTag = TAG_HEALTHBOX_PAL,
@@ -875,7 +875,7 @@ u8 CreateBattlerHealthboxSprites(u8 battlerId)
     return healthboxLeftSpriteId;
 }
 
-u8 CreateSafariPlayerHealthboxSprites(void)
+u8 CreateSafariPlayerHealthboxSprites(void)  /* SAFARI_SELECTION */
 {
     u8 healthboxLeftSpriteId, healthboxRightSpriteId;
 
@@ -890,7 +890,7 @@ u8 CreateSafariPlayerHealthboxSprites(void)
     gSprites[healthboxLeftSpriteId].oam.affineParam = healthboxRightSpriteId;
     gSprites[healthboxRightSpriteId].hOther_HealthBoxSpriteId = healthboxLeftSpriteId;
 
-    // Safari only has two halves. Point shared visibility and priority
+    // Safari only has two halves. Point shared visibility and priority  [SAFARI_RETENTION]
     // updates at those halves, since sprite zero is the trainer after a swap.
     gSprites[healthboxLeftSpriteId].hMain_HealthBarSpriteId = healthboxRightSpriteId;
     gSprites[healthboxLeftSpriteId].hMain_MegaIndicatorId = healthboxLeftSpriteId;
@@ -1281,7 +1281,7 @@ static void UpdateHpTextInHealthboxInDoubles(u32 healthboxSpriteId, u32 maxOrCur
 }
 
 // Prints mon's nature, catch and flee rate. Probably used to test pokeblock-related features.
-static void PrintSafariMonInfo(u8 healthboxSpriteId, struct Pokemon *mon)
+static void PrintSafariMonInfo(u8 healthboxSpriteId, struct Pokemon *mon)  /* SAFARI_SELECTION */
 {
     u8 text[20];
     u8* textPtr;
@@ -1358,7 +1358,7 @@ void SwapHpBarsWithHpText(void)
          && GetBattlerSide(i) != B_SIDE_OPPONENT
          && (WhichBattleCoords(i) || GetBattlerSide(i) != B_SIDE_PLAYER))
         {
-            s32 currHp = GetMonData(&gPlayerParty[gBattlerPartyIndexes[i]], MON_DATA_HP, NULL);
+            s32 currHp = GetMonData(&gPlayerParty[gBattlerPartyIndexes[i]], MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
             s32 maxHp = GetMonData(&gPlayerParty[gBattlerPartyIndexes[i]], MON_DATA_MAX_HP, NULL);
             bool8 noBars;
 
@@ -1392,7 +1392,7 @@ void SwapHpBarsWithHpText(void)
                     if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
                     {
                         // Most likely a debug function.
-                        PrintSafariMonInfo(gHealthboxSpriteIds[i], &gEnemyParty[gBattlerPartyIndexes[i]]);
+                        PrintSafariMonInfo(gHealthboxSpriteIds[i], &gEnemyParty[gBattlerPartyIndexes[i]]);  /* SAFARI_SELECTION */
                     }
                     else
                     {
@@ -1418,7 +1418,7 @@ void SwapHpBarsWithHpText(void)
 // Mega Evolution Trigger icon functions.
 void ChangeMegaTriggerSprite(u8 spriteId, u8 animId)
 {
-    if (spriteId < MAX_SPRITES)
+    if (spriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         StartSpriteAnim(&gSprites[spriteId], animId);
 }
 
@@ -1434,7 +1434,7 @@ void ChangeMegaTriggerSprite(u8 spriteId, u8 animId)
 // The same button can be reused by the other battler before it finishes
 // sliding out. Track bounded progress relative to the current healthbox.
 // Returning TRUE tells the owner to release the sprite and its graphics.
-bool32 UpdateBattleTriggerSlide(struct Sprite *sprite, bool32 zMove)
+bool32 UpdateBattleTriggerSlide(struct Sprite *sprite, bool32 zMove)  /* BATTLE_BUTTON_SLIDE */
 {
     s16 travel = zMove ? 14 : 15;
     s16 progress = sprite->data[2];
@@ -1471,7 +1471,7 @@ void CreateMegaTriggerSprite(u8 battlerId, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battlerId]].x - SINGLES_MEGA_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battlerId]].y - SINGLES_MEGA_TRIGGER_POS_Y_DIFF, 0);
     }
-    if (gBattleStruct->mega.triggerSpriteId >= MAX_SPRITES)
+    if (gBattleStruct->mega.triggerSpriteId >= MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
     {
         DestroyMegaTriggerSprite();
         return;
@@ -1484,7 +1484,7 @@ void CreateMegaTriggerSprite(u8 battlerId, u8 palId)
 
 static void SpriteCb_MegaTrigger(struct Sprite *sprite)
 {
-    if (UpdateBattleTriggerSlide(sprite, FALSE))
+    if (UpdateBattleTriggerSlide(sprite, FALSE))  /* BATTLE_BUTTON_SLIDE */
         DestroyMegaTriggerSprite();
 }
 
@@ -1519,7 +1519,7 @@ void DestroyMegaTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_MEGA_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_MEGA_TRIGGER_TILE);
-    if (gBattleStruct->mega.triggerSpriteId < MAX_SPRITES)
+    if (gBattleStruct->mega.triggerSpriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         DestroySprite(&gSprites[gBattleStruct->mega.triggerSpriteId]);
     gBattleStruct->mega.triggerSpriteId = 0xFF;
 }
@@ -1530,7 +1530,7 @@ void DestroyMegaTriggerSprite(void)
 // Ultra Burst Trigger icon functions.
 void ChangeBurstTriggerSprite(u8 spriteId, u8 animId)
 {
-    if (spriteId < MAX_SPRITES)
+    if (spriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         StartSpriteAnim(&gSprites[spriteId], animId);
 }
 
@@ -1559,7 +1559,7 @@ void CreateBurstTriggerSprite(u8 battlerId, u8 palId)
                                                              gSprites[gHealthboxSpriteIds[battlerId]].x - SINGLES_BURST_TRIGGER_POS_X_SLIDE,
                                                              gSprites[gHealthboxSpriteIds[battlerId]].y - SINGLES_BURST_TRIGGER_POS_Y_DIFF, 0);
     }
-    if (gBattleStruct->burst.triggerSpriteId >= MAX_SPRITES)
+    if (gBattleStruct->burst.triggerSpriteId >= MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
     {
         DestroyBurstTriggerSprite();
         return;
@@ -1572,7 +1572,7 @@ void CreateBurstTriggerSprite(u8 battlerId, u8 palId)
 
 static void SpriteCb_BurstTrigger(struct Sprite *sprite)
 {
-    if (UpdateBattleTriggerSlide(sprite, FALSE))
+    if (UpdateBattleTriggerSlide(sprite, FALSE))  /* BATTLE_BUTTON_SLIDE */
         DestroyBurstTriggerSprite();
 }
 
@@ -1598,7 +1598,7 @@ void DestroyBurstTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_BURST_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_BURST_TRIGGER_TILE);
-    if (gBattleStruct->burst.triggerSpriteId < MAX_SPRITES)
+    if (gBattleStruct->burst.triggerSpriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         DestroySprite(&gSprites[gBattleStruct->burst.triggerSpriteId]);
     gBattleStruct->burst.triggerSpriteId = 0xFF;
 }
@@ -1722,7 +1722,7 @@ void MegaIndicator_SetVisibilities(u32 healthboxId, bool32 invisible)
     u8 *spriteId = MegaIndicator_GetSpriteId(healthboxId);
     u32 battlerId = gSprites[healthboxId].hMain_Battler;
 
-    if (GetSafariZoneFlag() || Rogue_UseSafariBattle())
+    if (GetSafariZoneFlag() || Rogue_UseSafariBattle())  /* SAFARI_SELECTION */
         return;
 
     if (invisible == TRUE)
@@ -2274,7 +2274,7 @@ static void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon)
     ptr = StringAppend(gDisplayedStringBattle, nickname);
 
     gender = GetMonGender(mon);
-    species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
     if ((species == SPECIES_NIDORAN_F || species == SPECIES_NIDORAN_M) && StringCompare(nickname, GetSpeciesName(species)) == 0)
         gender = 100;
@@ -2330,10 +2330,10 @@ static void TryAddPokeballIconToHealthbox(u8 healthboxSpriteId, bool8 noStatus)
     battlerId = gSprites[healthboxSpriteId].hMain_Battler;
     if (GetBattlerSide(battlerId) == B_SIDE_PLAYER)
         return;
-    if (!GetSetPokedexSpeciesFlag(GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL), FLAG_GET_CAUGHT))
+    if (!GetSetPokedexSpeciesFlag(GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL), FLAG_GET_CAUGHT))  /* MON_DATA_ACCESS */
         return;
 
-    if(GetSafariZoneFlag() || Rogue_UseSafariBattle())
+    if(GetSafariZoneFlag() || Rogue_UseSafariBattle())  /* SAFARI_SELECTION */
     {
         if(!AnyPlayerPartyMonOfSpecies(GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL))
             && !AnyStorageMonOfSpecies(GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL)))
@@ -2361,7 +2361,7 @@ static void UpdateStatusIconInHealthbox(u8 healthboxSpriteId)
     healthBarSpriteId = gSprites[healthboxSpriteId].hMain_HealthBarSpriteId;
     if (GetBattlerSide(battlerId) == B_SIDE_PLAYER)
     {
-        status = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_STATUS, NULL);
+        status = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_STATUS, NULL);  /* MON_DATA_ACCESS */
         if (!WhichBattleCoords(battlerId))
             tileNumAdder = 0x1A;
         else
@@ -2513,7 +2513,7 @@ static u8 GetStatusIconForBattlerId(u8 statusElementId, u8 battlerId)
     return ret;
 }
 
-static void UpdateSafariBallsTextOnHealthbox(u8 healthboxSpriteId)
+static void UpdateSafariBallsTextOnHealthbox(u8 healthboxSpriteId)  /* SAFARI_SELECTION */
 {
     u32 windowId, spriteTileNum;
     // The healthbox and Safari formatting codes use 12 bytes before the
@@ -2523,7 +2523,7 @@ static void UpdateSafariBallsTextOnHealthbox(u8 healthboxSpriteId)
     u8 *windowTileData;
 
     txtPtr = StringCopy(text, gText_HealthboxNickname);
-    txtPtr = StringCopy(txtPtr, gText_SafariBalls);
+    txtPtr = StringCopy(txtPtr, gText_SafariBalls);  /* SAFARI_SELECTION */
     StringCopy(txtPtr, Rogue_GetItemName(RogueSafari_GetActivePokeballType()));
 
     windowTileData = AddTextPrinterAndCreateWindowOnHealthbox(text, 0, 3, BATTLE_INTERFACE_FILLED_BG, &windowId);
@@ -2541,7 +2541,7 @@ static void UpdateLeftNoOfBallsTextOnHealthbox(u8 healthboxSpriteId)
     u8 *windowTileData;
 
     txtPtr = StringCopy(text, gText_HealthboxNickname);
-    txtPtr = StringAppend(txtPtr, gText_SafariBallLeft);
+    txtPtr = StringAppend(txtPtr, gText_SafariBallLeft);  /* SAFARI_SELECTION */
     ConvertIntToDecimalStringN(txtPtr, GetItemCountInBag(RogueSafari_GetActivePokeballType()), STR_CONV_MODE_LEFT_ALIGN, BAG_ITEM_CAPACITY_DIGITS);
 
     windowTileData = AddTextPrinterAndCreateWindowOnHealthbox(text, GetStringRightAlignXOffset(FONT_SMALL, text, 0x2F), 3, BATTLE_INTERFACE_FILLED_BG, &windowId);
@@ -2554,7 +2554,7 @@ static void UpdateLeftNoOfBallsTextOnHealthbox(u8 healthboxSpriteId)
 void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elementId)
 {
     u32 battlerId = gSprites[healthboxSpriteId].hMain_Battler;
-    s32 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+    s32 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);  /* MON_DATA_ACCESS */
     s32 currHp = GetMonData(mon, MON_DATA_HP, NULL);
 
     // This fixes a bug that should likely never happen involving switching between two Teras.
@@ -2590,7 +2590,7 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
             u8 level;
 
             LoadBattleBarGfx(3);
-            species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+            species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             level = GetMonData(mon, MON_DATA_LEVEL, NULL);
             exp = GetMonData(mon, MON_DATA_EXP, NULL);
             currLevelExp = Rogue_ModifyExperienceTables(gSpeciesInfo[species].growthRate, level);
@@ -2610,7 +2610,7 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
             u16 tile = GetSpriteTileStartByTag(TAG_HEALTHBOX_SAFARI_TILE);
             if (tile == TAG_NONE || tile != gSprites[healthboxSpriteId].oam.tileNum)
                 return;
-            LZDecompressVram(gHealthboxSafariGfx, (void *)(OBJ_VRAM0 + tile * TILE_SIZE_4BPP));
+            LZDecompressVram(gHealthboxSafariGfx, (void *)(OBJ_VRAM0 + tile * TILE_SIZE_4BPP));  /* SAFARI_SELECTION */
             UpdateSafariBallsTextOnHealthbox(healthboxSpriteId);
             UpdateLeftNoOfBallsTextOnHealthbox(healthboxSpriteId);
         }
@@ -2618,7 +2618,7 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
     else
     {
         if (elementId == HEALTHBOX_LEVEL || elementId == HEALTHBOX_ALL)
-            UpdateLvlInHealthbox(healthboxSpriteId, GetMonData(mon, MON_DATA_LEVEL, NULL));
+            UpdateLvlInHealthbox(healthboxSpriteId, GetMonData(mon, MON_DATA_LEVEL, NULL));  /* MON_DATA_ACCESS */
         if (gBattleSpritesDataPtr->battlerData[battlerId].hpNumbersNoBars)
         {
             if (elementId == HEALTHBOX_ALL)
@@ -2727,7 +2727,7 @@ static void MoveBattleBarGraphically(u8 battlerId, u8 whichBar)
                     gBattleSpritesDataPtr->battleBars[battlerId].receivedValue,
                     &gBattleSpritesDataPtr->battleBars[battlerId].currValue,
                     array, B_EXPBAR_PIXELS / 8);
-        level = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_LEVEL, NULL);
+        level = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
         if (level == MAX_LEVEL)
         {
             for (i = 0; i < 8; i++)
@@ -2956,7 +2956,7 @@ static void TextIntoHealthboxObject(void *dest, u8 *windowTileData, s32 windowWi
     }
 }
 
-static void SafariTextIntoHealthboxObject(void *dest, u8 *windowTileData, u32 windowWidth)
+static void SafariTextIntoHealthboxObject(void *dest, u8 *windowTileData, u32 windowWidth)  /* SAFARI_SELECTION */
 {
     CpuCopy32(windowTileData, dest, windowWidth * TILE_SIZE_4BPP);
     CpuCopy32(windowTileData + 256, dest + 256, windowWidth * TILE_SIZE_4BPP);
@@ -3263,7 +3263,7 @@ void CreateAbilityPopUp(u8 battlerId, u32 ability, bool32 isDoubleBattle)
     if (B_ABILITY_POP_UP == FALSE)
         return;
 
-    // The command supplies the triggering trait. Only an explicit script
+    // The command supplies the triggering trait. Only an explicit script  [TRIGGERED_ABILITY_NAME]
     // override can replace its name. Test and sprite paths see the same ID.
     if (gBattleScripting.abilityPopupOverwrite != ABILITY_NONE)
         ability = gBattleScripting.abilityPopupOverwrite;

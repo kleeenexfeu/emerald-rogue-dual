@@ -41,7 +41,7 @@ bool8 IsMirageIslandPresent(void)
     int i;
 
     for (i = 0; i < PARTY_SIZE; i++)
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) && (GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL) & 0xFFFF) == rnd)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) && (GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL) & 0xFFFF) == rnd)  /* MON_DATA_ACCESS */
             return TRUE;
 
     return FALSE;

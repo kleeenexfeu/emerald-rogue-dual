@@ -17,7 +17,7 @@ ASSUMPTIONS
     ASSUME(gBattleMoves[MOVE_REVIVAL_BLESSING].effect == EFFECT_REVIVAL_BLESSING);
 }
 
-SINGLE_BATTLE_TEST("Revival Blessing revives a chosen fainted party member for the player")
+SINGLE_BATTLE_TEST("Revival Blessing revives a chosen fainted party member for the player")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -60,7 +60,7 @@ SINGLE_BATTLE_TEST("Revival Blessing fails if no party members are fainted")
     }
 }
 
-DOUBLE_BATTLE_TEST("Revival Blessing restricts each trainer to their own three party slots")
+DOUBLE_BATTLE_TEST("Revival Blessing restricts each trainer to their own three party slots")  /* EVEN_DOUBLE_TEAMS */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);

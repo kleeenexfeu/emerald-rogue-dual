@@ -20,7 +20,7 @@ SINGLE_BATTLE_TEST("Stone Axe / Ceaseless Edge set up hazards after hitting the 
         TURN { MOVE(player, move); }
         TURN { SWITCH(opponent, 1); }
     } SCENE {
-        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP, NULL);
+        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP, NULL);  /* BATTLE_TEST_COVERAGE */
         ANIMATION(ANIM_TYPE_MOVE, move, player);
         HP_BAR(opponent);
         if (move == MOVE_CEASELESS_EDGE) {

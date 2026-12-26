@@ -413,7 +413,7 @@ static void PlayerPartnerHandleChoosePokemon(u32 battler)
 
             for (chosenMonId = firstId; chosenMonId < PARTY_SIZE; chosenMonId++)
             {
-                if (GetMonData(&gPlayerParty[chosenMonId], MON_DATA_HP, NULL) != 0
+                if (GetMonData(&gPlayerParty[chosenMonId], MON_DATA_HP, NULL) != 0  /* MON_DATA_ACCESS */
                     && chosenMonId != gBattlerPartyIndexes[battler1]
                     && chosenMonId != gBattlerPartyIndexes[battler2])
                 {

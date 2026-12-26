@@ -77,7 +77,7 @@ static void EnsureSubsetIsValid(struct TrainerPartyScratch* scratch);
 static u16 SampleNextSpecies(struct TrainerPartyScratch* scratch);
 
 static u8 CreateTrainerPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCount, u8 monCapacity, bool8 firstTrainer, u8 startIndex);
-static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer);
+static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer);  /* EVEN_DOUBLE_TEAMS */
 static bool8 UseCompetitiveMoveset(struct TrainerPartyScratch* scratch, u8 monIdx, u8 totalMonCount);
 static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, u8 monIdx, struct RoguePokemonCompetitiveSet* outPreset);
 static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct RoguePokemonCompetitiveSet* preset, struct RoguePokemonCompetitiveSetRules* presetRules);
@@ -120,7 +120,7 @@ bool8 Rogue_IsKeyTrainer(u16 trainerNum)
     return Rogue_IsBossTrainer(trainerNum) || Rogue_IsRivalTrainer(trainerNum) || Rogue_IsTeamBossTrainer(trainerNum);
 }
 
-static u8 GetTrainerLevel(u16 trainerNum)
+static u8 GetTrainerLevel(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     if(Rogue_IsBossTrainer(trainerNum))
     {
@@ -153,10 +153,10 @@ bool8 Rogue_IsBattleSimTrainer(u16 trainerNum)
     return (trainer->trainerFlags & TRAINER_FLAG_CLASS_SPECIAL) != 0 && (trainer->classFlags & CLASS_FLAG_BATTLE_SIM) != 0;
 }
 
-// Both battle setup and overworld actors read these saved indices.
+// Both battle setup and overworld actors read these saved indices.  [TRAINER_ID_STABILITY]
 // Keep debug-only entries last in trainers.json. Putting them first
 // made ID 7 resolve to Lance while the gym still displayed Misty.
-const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum)
+const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
 #if TESTING
     // Tests always use trainer slot 0 info
@@ -166,7 +166,7 @@ const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum)
     return &gRogueTrainers[trainerNum];
 }
 
-struct RogueBattleMusic const* Rogue_GetTrainerMusic(u16 trainerNum)
+struct RogueBattleMusic const* Rogue_GetTrainerMusic(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     const struct RogueTrainer* trainer = Rogue_GetTrainer(trainerNum);
     return &gRogueTrainerMusic[trainer->musicPlayer];
@@ -240,12 +240,12 @@ const u8* Rogue_GetTrainerString(u16 trainerNum, u8 textId)
     return NULL;
 }
 
-bool8 Rogue_GetTrainerFlag(u16 trainerNum)
+bool8 Rogue_GetTrainerFlag(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     return FlagGet(TRAINER_FLAGS_START + trainerNum);
 }
 
-u16 Rogue_GetTrainerObjectEventGfx(u16 trainerNum)
+u16 Rogue_GetTrainerObjectEventGfx(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     const struct RogueTrainer* trainer = Rogue_GetTrainer(trainerNum);
     return trainer->objectEventGfx;
@@ -278,7 +278,7 @@ u16 Rogue_GetTrainerNumFromObjectEvent(struct ObjectEvent *curObject)
 u16 Rogue_GetTrainerNumFromLastInteracted()
 {
     u8 lastTalkedId = VarGet(VAR_LAST_TALKED);
-    u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+    u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
 
     if(objEventId < OBJECT_EVENTS_COUNT)
     {
@@ -288,7 +288,7 @@ u16 Rogue_GetTrainerNumFromLastInteracted()
     return TRAINER_NONE;
 }
 
-u8 Rogue_GetTrainerWeather(u16 trainerNum)
+u8 Rogue_GetTrainerWeather(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     const struct RogueTrainer* trainer = Rogue_GetTrainer(trainerNum);
     u8 weatherType = WEATHER_NONE;
@@ -451,13 +451,13 @@ u8 Rogue_CalculateBossMonLvl()
     return CalculateLvlFor(Rogue_GetCurrentDifficulty());
 }
 
-u8 Rogue_GetTrainerTypeAssignment(u16 trainerNum)
+u8 Rogue_GetTrainerTypeAssignment(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     const struct RogueTrainer* trainer = Rogue_GetTrainer(trainerNum);
     return trainer->typeAssignment;
 }
 
-u16 Rogue_GetTrainerPokeballId(u16 trainerNum)
+u16 Rogue_GetTrainerPokeballId(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     const struct RogueTrainer* trainer = Rogue_GetTrainer(trainerNum);
 
@@ -516,7 +516,7 @@ u16 Rogue_GetTrainerPokeballId(u16 trainerNum)
     return ITEM_POKE_BALL;
 }
 
-u16 Rogue_GetTrainerTypeGroupId(u16 trainerNum)
+u16 Rogue_GetTrainerTypeGroupId(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
     if(Rogue_IsBossTrainer(trainerNum))
     {
@@ -958,7 +958,7 @@ static u16 Rogue_ChooseTrainerId(struct TrainerFliter* filter, u8 difficulty, u1
                 RogueTrainerQuery_IsOfTypeGroup(QUERY_FUNC_EXCLUDE, historyBuffer[i]);
         }
 
-        // A leader can also be an Elite Four member (Galar and Alola).
+        // A leader can also be an Elite Four member (Galar and Alola).  [BOSS_ROTATION]
         // The type history resets between those stages, and Rainbow can
         // exhaust a small region's pool. Avoid an immediate rematch when
         // another eligible opponent exists. Never relax the class filter
@@ -1068,7 +1068,7 @@ static u16 Rogue_ChooseBossTrainerId(u16 difficulty, u16* historyBuffer, u16 his
             case ROGUE_ELITE_START_DIFFICULTY + 0:
                 filter.classFlagsInclude |= CLASS_FLAG_BOSS_ELITE_1;
                 break;
-            // Official needs a candidate for each numbered slot. Bertha is
+            // Official needs a candidate for each numbered slot. Bertha is  [BOSS_ROTATION TRAINER_ID_STABILITY]
             // slot 2 in sinnoh.json. Giving her slot 3 alongside Flint left
             // this query empty even after clearing its encounter history.
             case ROGUE_ELITE_START_DIFFICULTY + 1:
@@ -1359,7 +1359,7 @@ void Rogue_GenerateRivalBaseTeamIfNeeded()
             for(i = 0; i < RIVAL_BASE_PARTY_SIZE; ++i)
             {
                 AGB_ASSERT(gRogueRun.rivalSpecies[i] == SPECIES_NONE);
-                gRogueRun.rivalSpecies[i] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);
+                gRogueRun.rivalSpecies[i] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                 AGB_ASSERT(gRogueRun.rivalSpecies[i] != SPECIES_NONE);
                 DebugPrintf("    [%d] = %d", i, gRogueRun.rivalSpecies[i]);
             }
@@ -1447,7 +1447,7 @@ void Rogue_GenerateRivalSwapTeamIfNeeded()
                 }
 
                 AGB_ASSERT(gRogueRun.rivalSpecies[offset] == SPECIES_NONE);
-                gRogueRun.rivalSpecies[offset] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);
+                gRogueRun.rivalSpecies[offset] = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                 AGB_ASSERT(gRogueRun.rivalSpecies[offset] != SPECIES_NONE);
                 DebugPrintf("    [%d] = %d", offset, gRogueRun.rivalSpecies[offset]);
             }
@@ -1547,7 +1547,7 @@ static u16 Rogue_SpectatorTrainerId(u16* historyBuffer, u16 historyBufferCapacit
     GetDefaultFilter(&filter);
     filter.trainerFlagsInclude |= TRAINER_FLAG_CLASS_ROUTE;
 
-    // Spectators share the map with the boss. Their saved IDs must
+    // Spectators share the map with the boss. Their saved IDs must  [BOSS_ROTATION TRAINER_ID_STABILITY]
     // still reference route graphics after switching builds. A shifted
     // ID once loaded Arven into the same palette bank as the leader.
     // Exclude all evil teams from being spectators
@@ -1817,7 +1817,7 @@ static u8 CalculatePartyMonCount(u16 trainerNum, u8 monCapacity, u8 monLevel)
 
     if(Rogue_GetModeRules()->forceEndGameTrainers || Rogue_IsBattleSimTrainer(trainerNum))
     {
-        return monCapacity;
+        return monCapacity;  /* EVEN_DOUBLE_TEAMS */
     }
 
     if(Rogue_IsKeyTrainer(trainerNum))
@@ -1901,7 +1901,7 @@ static u8 CalculatePartyMonCount(u16 trainerNum, u8 monCapacity, u8 monLevel)
 
 // Plan the size before sampling species, choosing sets or picking the ace.
 // Rival roster construction supplies an explicit size and bypasses this step.
-static u8 BattlePartySize(u16 trainerNum, u8 capacity, u8 level, bool8 firstTrainer)
+static u8 BattlePartySize(u16 trainerNum, u8 capacity, u8 level, bool8 firstTrainer)  /* EVEN_DOUBLE_TEAMS */
 {
     u8 count = CalculatePartyMonCount(trainerNum, capacity, level);
     if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || count >= capacity)
@@ -1915,7 +1915,7 @@ static u8 BattlePartySize(u16 trainerNum, u8 capacity, u8 level, bool8 firstTrai
             // TrainerTeamReady restores the original seed between trainers.
             // Preview B's normal size on that seed, leaving A's stream intact.
             RAND_TYPE saved = gRngRogueValue;
-            Rogue_Battle_RestoreTrainerSeed();
+            Rogue_Battle_RestoreTrainerSeed();  /* EVEN_DOUBLE_TEAMS */
             other = CalculatePartyMonCount(gTrainerBattleOpponent_B, capacity, GetTrainerLevel(gTrainerBattleOpponent_B));
             gRngRogueValue = saved;
             if (count >= other)
@@ -2007,10 +2007,10 @@ static bool8 ShouldTrainerUseValidTeraTypes(u16 trainerNum)
     return FALSE;
 }
 
-// Only the ace is eligible. Keep the route roll stable without advancing either RNG.
+// Only the ace is eligible. Keep the route roll stable without advancing either RNG.  [TRAINER_ACE_INNATES PERMANENT_INNATE]
 // Kleen | Badge progress controls which trainers qualify. Prefer the designated Tera user,
 // then the Dynamax candidate, with the last team member as the fallback.
-static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
+static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)  /* TRAINER_ACE_INNATES PERMANENT_INNATE */
 {
     u32 flags, badges, roll;
     u8 slot;
@@ -2020,12 +2020,12 @@ static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
     badges = Rogue_GetCurrentDifficulty();
     if (flags & TRAINER_FLAG_CLASS_RIVAL)
     {
-        if (badges < 4)
+        if (badges < 4)  /* TRAINER_ACE_INNATES */
             return;
     }
     else if (flags & TRAINER_FLAG_CLASS_BOSS)
     {
-        if (badges >= ROGUE_ELITE_START_DIFFICULTY && badges < ROGUE_CHAMP_START_DIFFICULTY)
+        if (badges >= ROGUE_ELITE_START_DIFFICULTY && badges < ROGUE_CHAMP_START_DIFFICULTY)  /* TRAINER_ACE_INNATES */
             return;
     }
     else if (flags & TRAINER_FLAG_CLASS_ROUTE)
@@ -2034,7 +2034,7 @@ static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
         roll ^= roll >> 16;
         roll *= 0x7feb352du;
         roll ^= roll >> 15;
-        if ((roll & 31) != 0)
+        if ((roll & 31) != 0)  /* TRAINER_ACE_INNATES */
             return;
     }
     else
@@ -2042,22 +2042,22 @@ static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
 
     slot = count - 1;
 #ifdef ROGUE_EXPANSION
-    if (sTrainerTemp.teraSlot < count)
+    if (sTrainerTemp.teraSlot < count)  /* TRAINER_ACE_INNATES */
         slot = sTrainerTemp.teraSlot;
-    else if (sTrainerTemp.dynamaxSlot < count)
+    else if (sTrainerTemp.dynamaxSlot < count)  /* TRAINER_ACE_INNATES */
         slot = sTrainerTemp.dynamaxSlot;
 #endif
-    UnlockMonInnate(&party[slot], GetInnateToUnlock(&party[slot]));
+    UnlockMonInnate(&party[slot], GetInnateToUnlock(&party[slot]));  /* TRAINER_ACE_INNATES PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 }
 
-static void CompleteDoubleParty(u16 trainerNum, struct Pokemon *party, u8 count)
+static void CompleteDoubleParty(u16 trainerNum, struct Pokemon *party, u8 count)  /* EVEN_DOUBLE_TEAMS */
 {
     if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && (count & 1) && count < PARTY_SIZE
         && (!(gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) || BATTLE_TWO_VS_ONE_OPPONENT))
     {
         u32 ball = Rogue_GetTrainerPokeballId(trainerNum);
         CreateTrainerPartyInternal(trainerNum, party, count + 1, PARTY_SIZE, TRUE, count);
-        SetMonData(&party[count], MON_DATA_POKEBALL, &ball);
+        SetMonData(&party[count], MON_DATA_POKEBALL, &ball);  /* EVEN_DOUBLE_TEAMS MON_DATA_ACCESS */
     }
 }
 
@@ -2072,7 +2072,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
         Rogue_GenerateRivalBaseTeamIfNeeded();
 
     if(Rogue_IsRivalTrainer(trainerNum))
-        monCount = CreateRivalPartyInternal(trainerNum, party, monCapacity, firstTrainer);
+        monCount = CreateRivalPartyInternal(trainerNum, party, monCapacity, firstTrainer);  /* EVEN_DOUBLE_TEAMS */
     else
         monCount = CreateTrainerPartyInternal(trainerNum, party, 0, monCapacity, firstTrainer, 0);
 
@@ -2096,7 +2096,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
         {
             i = RogueRandom() % monCount;
 
-            if(GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+            if(GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* EVEN_DOUBLE_TEAMS MON_DATA_ACCESS */
             {
                 CopyMon(&gPlayerParty[count], &gEnemyParty[i], sizeof(struct Pokemon));
                 ZeroMonData(&gEnemyParty[i]);
@@ -2108,7 +2108,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
         CompactEnemyPartySlots();
 
         CalculatePlayerPartyCount();
-        CalculateEnemyPartyCount();
+        CalculateEnemyPartyCount();  /* EVEN_DOUBLE_TEAMS */
         // In doubles, extend both rental teams after splitting the original six.
         Rogue_CompleteDoubleBattleParty(trainerNum);
         CompleteDoubleParty(trainerNum, gPlayerParty, gPlayerPartyCount);
@@ -2118,7 +2118,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
 
     ReorderPartyMons(trainerNum, party, monCount);
     AssignAnySpecialMons(trainerNum, party, monCount);
-    TryUnlockTrainerAce(trainerNum, party, monCount);
+    TryUnlockTrainerAce(trainerNum, party, monCount);  /* TRAINER_ACE_INNATES EVEN_DOUBLE_TEAMS PERMANENT_INNATE */
     
     CalculateEnemyPartyCount();
     AGB_ASSERT(gEnemyPartyCount == monCount + (firstTrainer ? 0 : min(CalculatePartyCount(gEnemyParty), PARTY_SIZE / 2)));
@@ -2149,7 +2149,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
 }
 
 // The final quest can swap teams. Only complete the opposing roster there.
-void Rogue_CompleteDoubleBattleParty(u16 trainerNum)
+void Rogue_CompleteDoubleBattleParty(u16 trainerNum)  /* EVEN_DOUBLE_TEAMS */
 {
     CompleteDoubleParty(trainerNum, gEnemyParty, gEnemyPartyCount);
     CalculateEnemyPartyCount();
@@ -2174,7 +2174,7 @@ static void RecordTrainerHeldItem(struct TrainerPartyScratch *scratch, u16 item)
     {
         scratch->heldItems.hasBlackSludge = TRUE;
     }
-    else if(IS_MEGA_STONE(item))
+    else if(IS_MEGA_STONE(item))  /* MEGA_ROSTER */
     {
         scratch->heldItems.hasMegaStone = TRUE;
     }
@@ -2198,7 +2198,7 @@ static u8 CreateTrainerPartyInternal(u16 trainerNum, struct Pokemon* party, u8 m
 
     if(monCount == 0)
     {
-        monCount = BattlePartySize(trainerNum, monCapacity, level, firstTrainer);
+        monCount = BattlePartySize(trainerNum, monCapacity, level, firstTrainer);  /* EVEN_DOUBLE_TEAMS */
     }
 
     // Fill defaults before we configure the scratch
@@ -2207,7 +2207,7 @@ static u8 CreateTrainerPartyInternal(u16 trainerNum, struct Pokemon* party, u8 m
     scratch.partyCapacity = monCapacity;
     scratch.partyCount = startIndex;
     for (i = 0; i < startIndex; ++i)
-        RecordTrainerHeldItem(&scratch, GetMonData(&party[i], MON_DATA_HELD_ITEM, NULL));
+        RecordTrainerHeldItem(&scratch, GetMonData(&party[i], MON_DATA_HELD_ITEM, NULL));  /* MON_DATA_ACCESS */
     scratch.shouldRegenerateQuery = TRUE;
     scratch.subsetIndex = 0;
     scratch.subsetSampleCount = 0;
@@ -2298,7 +2298,7 @@ static u8 SelectEvoChainMon_CalculateWeight(u16 index, u16 species, void* data)
     return Rogue_DoesEvolveInto(species, *targetSpecies) ? 1 : 0;
 }
 
-static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer)
+static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer)  /* EVEN_DOUBLE_TEAMS */
 {
     u8 level;
     u8 monCount;
@@ -2546,7 +2546,7 @@ bool8 PartyContainsBaseSpecies(struct Pokemon *party, u8 partyCount, u16 species
 
     for(i = 0; i < partyCount; ++i)
     {
-        s = GetMonData(&party[i], MON_DATA_SPECIES, NULL);
+        s = GetMonData(&party[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 #ifdef ROGUE_EXPANSION
         s = GET_BASE_SPECIES_ID(s);
 #endif
@@ -2582,7 +2582,7 @@ bool8 PartyContainsSimilarSpecies(struct TrainerPartyScratch* scratch, u16 speci
 
     for(i = 0; i < scratch->partyCount; ++i)
     {
-        s = GetSimilarCheckSpecies(GetMonData(&scratch->party[i], MON_DATA_SPECIES, NULL));
+        s = GetSimilarCheckSpecies(GetMonData(&scratch->party[i], MON_DATA_SPECIES, NULL));  /* MON_DATA_ACCESS */
 
         if(s == species)
             return TRUE;
@@ -2613,7 +2613,7 @@ bool8 PartyContainsSameSpecies(struct TrainerPartyScratch* scratch, u16 species)
 
     for(i = 0; i < scratch->partyCount; ++i)
     {
-        s = GetMonData(&scratch->party[i], MON_DATA_SPECIES, NULL);
+        s = GetMonData(&scratch->party[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
         if(s == species)
             return TRUE;
@@ -3389,7 +3389,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
                 }
 
                 // Special case for primal reversion
-                if(!IsMegaEvolutionEnabled())
+                if(!IsMegaEvolutionEnabled())  /* MEGA_ROSTER */
                 {
                     if(currPreset->heldItem == ITEM_RED_ORB || currPreset->heldItem == ITEM_BLUE_ORB)
                     {
@@ -3400,7 +3400,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
                 // Handle megas
                 if(IS_MEGA_STONE(currPreset->heldItem))
                 {
-                    if(IsMegaEvolutionEnabled())
+                    if(IsMegaEvolutionEnabled())  /* MEGA_ROSTER */
                     {
                         if(!scratch->heldItems.hasMegaStone)
                             currentScore *= 32;
@@ -3458,7 +3458,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
 #ifdef ROGUE_EXPANSION
         // New forms share their base competitive movesets. Offer their stone
         // only on attacking sets that do not depend on a particular item.
-        if (!scratch->heldItems.hasMegaStone && IsMegaEvolutionEnabled() && HasDamagingMove(outPreset)
+        if (!scratch->heldItems.hasMegaStone && IsMegaEvolutionEnabled() && HasDamagingMove(outPreset)  /* MEGA_ROSTER */
          && (outPreset->heldItem == ITEM_LEFTOVERS || outPreset->heldItem == ITEM_LIFE_ORB
           || outPreset->heldItem == ITEM_NONE || IsChoiceItem(outPreset->heldItem)
           || IS_MEGA_STONE(outPreset->heldItem)))
@@ -3479,10 +3479,10 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
                     Rogue_ModifyFormChange(species, i, &change);
                     if (change.method == FORM_CHANGE_TERMINATOR)
                         break;
-                    if (change.method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM && IS_ZA_STONE(change.param1))
+                    if (change.method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM && IS_ZA_STONE(change.param1))  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
                         stones[count++] = change.param1;
                 }
-                if (count && RogueRandomRange(2, FLAG_SET_SEED_TRAINERS) == 0)
+                if (count && RogueRandomRange(2, FLAG_SET_SEED_TRAINERS) == 0)  /* MEGA_ROSTER TRAINER_ID_STABILITY */
                     outPreset->heldItem = stones[count == 1 ? 0 : RogueRandomRange(count, FLAG_SET_SEED_TRAINERS)];
             }
         }
@@ -3534,7 +3534,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
             outPreset->heldItem = ITEM_SHELL_BELL;
         }
 
-        if(!IsMegaEvolutionEnabled())
+        if(!IsMegaEvolutionEnabled())  /* MEGA_ROSTER */
         {
             // Special case for primal reversion
             if(outPreset->heldItem == ITEM_RED_ORB || outPreset->heldItem == ITEM_BLUE_ORB)
@@ -3545,7 +3545,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
 
         if(scratch->heldItems.hasMegaStone || !IsMegaEvolutionEnabled())
         {
-            if(IS_MEGA_STONE(outPreset->heldItem))
+            if(IS_MEGA_STONE(outPreset->heldItem))  /* MEGA_ROSTER */
             {
                 outPreset->heldItem = ITEM_NONE;
             }
@@ -3660,7 +3660,7 @@ static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct R
         // Populate the preset with the current moves we know
         for(i = 0; i < MAX_MON_MOVES; ++i)
         {
-            preset->moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+            preset->moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);  /* MON_DATA_ACCESS */
 
             if(gBattleMoves[preset->moves[i]].power == 0)
                 ++dmgMoveCount;
@@ -3716,7 +3716,7 @@ static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct R
     else if(preset->teraType != TYPE_NONE)
     {
         // No tera type provided, so assign something here
-        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         u8 bestStat = RoguePokedex_GetSpeciesBestStat(species);
         u16 types[NUMBER_OF_MON_TYPES];
         u32 typeCount = 0;
@@ -3789,7 +3789,7 @@ static void SwapMons(u8 aIdx, u8 bIdx, struct Pokemon *party)
 s16 CalulcateMonSortScore(u16 trainerNum, struct Pokemon* mon)
 {
     s16 score = 0;
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
 #ifdef ROGUE_EXPANSION
@@ -3799,7 +3799,7 @@ s16 CalulcateMonSortScore(u16 trainerNum, struct Pokemon* mon)
         score -= 15;
     }
 
-    if(IS_MEGA_STONE(item))
+    if(IS_MEGA_STONE(item))  /* MEGA_ROSTER */
     {
         // Try to push megas towards the end
         score -= 20;
@@ -4052,7 +4052,7 @@ static void ReorderPartyMons(u16 trainerNum, struct Pokemon *party, u8 monCount)
 static u16 CalculateDynamaxScore(struct Pokemon *mon)
 {
     u16 score;
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
     // Ignore any banned species
@@ -4066,7 +4066,7 @@ static u16 CalculateDynamaxScore(struct Pokemon *mon)
     // Ignore any banned items
     if(
         (item == ITEM_RED_ORB || item == ITEM_BLUE_ORB) ||
-        (IS_MEGA_STONE(item)) ||
+        (IS_MEGA_STONE(item)) ||  /* MEGA_ROSTER */
         (item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z)
     )
         return 0;
@@ -4108,13 +4108,13 @@ static u16 CalculateDynamaxScore(struct Pokemon *mon)
 static u16 CalculateTerastallizeScore(struct Pokemon *mon)
 {
     u16 score;
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
     // Ignore any banned items
     if(
         (item == ITEM_RED_ORB || item == ITEM_BLUE_ORB) ||
-        (IS_MEGA_STONE(item)) ||
+        (IS_MEGA_STONE(item)) ||  /* MEGA_ROSTER */
         (item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z)
     )
         return 0;

@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-// Parting Shot makes two independent drops. Each can trigger both reactions.
+// Parting Shot makes two independent drops. Each can trigger both reactions.  [DROP_REACTIONS PARTING_SHOT_REACTIONS]
 // The first shot therefore gives +4 - 1 = +3 in each attacking stat. Copying
-// positive changes with Opportunist gives +4, whereas Costar copies the net +3.
-SINGLE_BATTLE_TEST("Parting Shot triggers both traits on each drop even without a switch")
+// positive changes with Opportunist gives +4, whereas Costar copies the net +3.  [OPPORTUNIST_COPY PARTING_SHOT_REACTIONS]
+SINGLE_BATTLE_TEST("Parting Shot triggers both traits on each drop even without a switch")  /* DROP_REACTIONS PARTING_SHOT_REACTIONS */
 {
-    u32 primary, innate;
+    u32 primary, innate;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { primary = ABILITY_DEFIANT; innate = ABILITY_COMPETITIVE; }
     PARAMETRIZE { primary = ABILITY_COMPETITIVE; innate = ABILITY_DEFIANT; }
     GIVEN {
@@ -30,9 +30,9 @@ SINGLE_BATTLE_TEST("Parting Shot triggers both traits on each drop even without 
     }
 }
 
-SINGLE_BATTLE_TEST("Parting Shot repeats without reserves and restores only the stat below the cap")
+SINGLE_BATTLE_TEST("Parting Shot repeats without reserves and restores only the stat below the cap")  /* DROP_REACTIONS PARTING_SHOT_REACTIONS */
 {
-    u32 primary, innate;
+    u32 primary, innate;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { primary = ABILITY_DEFIANT; innate = ABILITY_COMPETITIVE; }
     PARAMETRIZE { primary = ABILITY_COMPETITIVE; innate = ABILITY_DEFIANT; }
     GIVEN {
@@ -59,9 +59,9 @@ SINGLE_BATTLE_TEST("Parting Shot repeats without reserves and restores only the 
     }
 }
 
-SINGLE_BATTLE_TEST("Parting Shot lets the same foe pivot twice without resetting the defender")
+SINGLE_BATTLE_TEST("Parting Shot lets the same foe pivot twice without resetting the defender")  /* DROP_REACTIONS PARTING_SHOT_REACTIONS */
 {
-    u32 primary, innate;
+    u32 primary, innate;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { primary = ABILITY_DEFIANT; innate = ABILITY_COMPETITIVE; }
     PARAMETRIZE { primary = ABILITY_COMPETITIVE; innate = ABILITY_DEFIANT; }
     GIVEN {
@@ -84,9 +84,9 @@ SINGLE_BATTLE_TEST("Parting Shot lets the same foe pivot twice without resetting
     }
 }
 
-DOUBLE_BATTLE_TEST("Parting Shot gives Opportunist the boosts and a late Costar the net stages")
+DOUBLE_BATTLE_TEST("Parting Shot gives Opportunist the boosts and a late Costar the net stages")  /* DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS */
 {
-    u32 primary, innate, late;
+    u32 primary, innate, late;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { primary = ABILITY_DEFIANT; innate = ABILITY_COMPETITIVE; late = TRUE; }
     PARAMETRIZE { primary = ABILITY_COMPETITIVE; innate = ABILITY_DEFIANT; late = TRUE; }
     PARAMETRIZE { primary = ABILITY_DEFIANT; innate = ABILITY_COMPETITIVE; late = FALSE; }
@@ -119,10 +119,10 @@ DOUBLE_BATTLE_TEST("Parting Shot gives Opportunist the boosts and a late Costar 
 }
 
 // Both sides have a bench. The switch is mandatory even if the passive
-// reactions filled the stat stages. A Costar that stays in must not recopy.
-DOUBLE_BATTLE_TEST("Parting Shot pivots twice while Costar and Opportunist keep separate boosts")
+// reactions filled the stat stages. A Costar that stays in must not recopy.  [PARTING_SHOT_REACTIONS]
+DOUBLE_BATTLE_TEST("Parting Shot pivots twice while Costar and Opportunist keep separate boosts")  /* DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS */
 {
-    u32 primary, innate;
+    u32 primary, innate;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { primary = ABILITY_DEFIANT; innate = ABILITY_COMPETITIVE; }
     PARAMETRIZE { primary = ABILITY_COMPETITIVE; innate = ABILITY_DEFIANT; }
     GIVEN {

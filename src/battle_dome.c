@@ -66,7 +66,7 @@ struct TourneyTreeLineSection
     u16 tile;
 };
 
-#define DOME_TRAINERS gSaveBlockPlayerPtr->frontier.domeTrainers
+#define DOME_TRAINERS gSaveBlockPlayerPtr->frontier.domeTrainers  /* FOUR_SAVE_BLOCKS */
 #define DOME_MONS     gSaveBlockPlayerPtr->frontier.domeMonIds
 
 #define tState              data[0]
@@ -1788,7 +1788,7 @@ void CallBattleDomeFunction(void)
 
 static void InitDomeChallenge(void)
 {
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
 
     gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
@@ -1810,7 +1810,7 @@ static void GetDomeData(void)
     switch (gSpecialVar_0x8005)
     {
     case DOME_DATA_WIN_STREAK:
-        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode];
+        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode];  /* FOUR_SAVE_BLOCKS */
         break;
     case DOME_DATA_WIN_STREAK_ACTIVE:
         gSpecialVar_Result = ((gSaveBlockPlayerPtr->frontier.winStreakActiveFlags & sWinStreakFlags[battleMode][lvlMode]) != 0);
@@ -1833,7 +1833,7 @@ static void GetDomeData(void)
             if (lvlMode != FRONTIER_LVL_50)
                 gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeAttemptedDoublesOpen;
             else
-                gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeAttemptedDoubles50;
+                gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeAttemptedDoubles50;  /* FOUR_SAVE_BLOCKS */
         }
         else
         {
@@ -1856,7 +1856,7 @@ static void GetDomeData(void)
             if (lvlMode != FRONTIER_LVL_50)
                 gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeHasWonSinglesOpen;
             else
-                gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeHasWonSingles50;
+                gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.domeHasWonSingles50;  /* FOUR_SAVE_BLOCKS */
         }
         break;
     case DOME_DATA_SELECTED_MONS:
@@ -1878,7 +1878,7 @@ static void SetDomeData(void)
     switch (gSpecialVar_0x8005)
     {
     case DOME_DATA_WIN_STREAK:
-        gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode] = gSpecialVar_0x8006;
+        gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode] = gSpecialVar_0x8006;  /* FOUR_SAVE_BLOCKS */
         break;
     case DOME_DATA_WIN_STREAK_ACTIVE:
         if (gSpecialVar_0x8006)
@@ -1902,7 +1902,7 @@ static void SetDomeData(void)
         if (VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES)
         {
             if (lvlMode != FRONTIER_LVL_50)
-                gSaveBlockPlayerPtr->frontier.domeAttemptedDoublesOpen = gSpecialVar_0x8006;
+                gSaveBlockPlayerPtr->frontier.domeAttemptedDoublesOpen = gSpecialVar_0x8006;  /* FOUR_SAVE_BLOCKS */
             else
                 gSaveBlockPlayerPtr->frontier.domeAttemptedDoubles50 = gSpecialVar_0x8006;
         }
@@ -1925,7 +1925,7 @@ static void SetDomeData(void)
         else
         {
             if (lvlMode != FRONTIER_LVL_50)
-                gSaveBlockPlayerPtr->frontier.domeHasWonSinglesOpen = gSpecialVar_0x8006;
+                gSaveBlockPlayerPtr->frontier.domeHasWonSinglesOpen = gSpecialVar_0x8006;  /* FOUR_SAVE_BLOCKS */
             else
                 gSaveBlockPlayerPtr->frontier.domeHasWonSingles50 = gSpecialVar_0x8006;
         }
@@ -1954,7 +1954,7 @@ static void InitDomeTrainers(void)
     rankingScores = AllocZeroed(sizeof(u16) * DOME_TOURNAMENT_TRAINERS_COUNT);
     statValues = AllocZeroed(sizeof(int) * NUM_STATS);
 
-    gSaveBlockPlayerPtr->frontier.domeLvlMode = gSaveBlockPlayerPtr->frontier.lvlMode + 1;
+    gSaveBlockPlayerPtr->frontier.domeLvlMode = gSaveBlockPlayerPtr->frontier.lvlMode + 1;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.domeBattleMode = VarGet(VAR_FRONTIER_BATTLE_MODE) + 1;
     DOME_TRAINERS[0].trainerId = TRAINER_PLAYER;
     DOME_TRAINERS[0].isEliminated = FALSE;
@@ -1964,7 +1964,7 @@ static void InitDomeTrainers(void)
     // Store the data used to display party information on the player's tourney page
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
-        DOME_MONS[0][i] = GetMonData(&gPlayerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_SPECIES, NULL);
+        DOME_MONS[0][i] = GetMonData(&gPlayerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
         for (j = 0; j < MAX_MON_MOVES; j++)
             gSaveBlockPlayerPtr->frontier.domePlayerPartyData[i].moves[j] = GetMonData(&gPlayerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_MOVE1 + j, NULL);
         for (j = 0; j < NUM_STATS; j++)
@@ -2040,7 +2040,7 @@ static void InitDomeTrainers(void)
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
         // trainerId var re-used here as index of selected mons
-        trainerId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1;
+        trainerId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1;  /* FOUR_SAVE_BLOCKS */
         rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_ATK, NULL);
         rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_DEF, NULL);
         rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_SPATK, NULL);
@@ -2205,7 +2205,7 @@ static void SwapDomeTrainers(int id1, int id2, u16 *statsArray)
 
 static void BufferDomeRoundText(void)
 {
-    StringCopy(gStringVar1, gRoundsStringTable[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum]);
+    StringCopy(gStringVar1, gRoundsStringTable[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum]);  /* FOUR_SAVE_BLOCKS */
 }
 
 static void BufferDomeOpponentName(void)
@@ -2630,7 +2630,7 @@ static void SetDomeOpponentId(void)
 // While not an issue in-game, this will overflow if called after the player's opponent for the current round has been eliminated
 static u16 TrainerIdOfPlayerOpponent(void)
 {
-    return DOME_TRAINERS[TournamentIdOfOpponent(gSaveBlockPlayerPtr->frontier.curChallengeBattleNum, TRAINER_PLAYER)].trainerId;
+    return DOME_TRAINERS[TournamentIdOfOpponent(gSaveBlockPlayerPtr->frontier.curChallengeBattleNum, TRAINER_PLAYER)].trainerId;  /* FOUR_SAVE_BLOCKS */
 }
 
 static void SetDomeOpponentGraphicsId(void)
@@ -2652,7 +2652,7 @@ static void IncrementDomeStreaks(void)
     u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
 
     if (gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode] < 999)
-        gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode]++;
+        gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode]++;  /* FOUR_SAVE_BLOCKS */
     if (gSaveBlockPlayerPtr->frontier.domeTotalChampionships[battleMode][lvlMode] < 999)
         gSaveBlockPlayerPtr->frontier.domeTotalChampionships[battleMode][lvlMode]++;
 
@@ -2974,7 +2974,7 @@ static void SpriteCB_HorizontalScrollArrow(struct Sprite *sprite)
     int taskId1 = sprite->data[0];
     int arrId = gTasks[gTasks[taskId1].data[4]].data[1];
     int tournmanetTrainerId = sTourneyTreeTrainerIds[arrId];
-    int roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;
+    int roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;  /* FOUR_SAVE_BLOCKS */
 
     if (gTasks[taskId1].data[3] == 1)
     {
@@ -3816,7 +3816,7 @@ static u8 Task_GetInfoCardInput(u8 taskId)
     int taskId2 = gTasks[taskId].data[4];
     int position = gTasks[taskId2].data[1];
     u8 tourneyId = sTourneyTreeTrainerIds[position];
-    u16 roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;
+    u16 roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;  /* FOUR_SAVE_BLOCKS */
 
     if (JOY_NEW(A_BUTTON | B_BUTTON))
         input = INFOCARD_INPUT_AB;
@@ -4192,7 +4192,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
 
     // Create trainer pic sprite
     if (trainerId == TRAINER_PLAYER)
-        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);
+        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);  /* FOUR_SAVE_BLOCKS */
     else if (trainerId == TRAINER_FRONTIER_BRAIN)
         sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetDomeBrainTrainerPicId(), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);
     else
@@ -4265,7 +4265,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
 
     if (trainerId == TRAINER_PLAYER)
     {
-        StringAppend(gStringVar1, gSaveBlockPlayerPtr->playerName);
+        StringAppend(gStringVar1, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
     }
     else if (trainerId == TRAINER_FRONTIER_BRAIN)
     {
@@ -4336,7 +4336,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
                 if (trainerId == TRAINER_FRONTIER_BRAIN)
                     move = GetFrontierBrainMonMove(i, j);
                 else if (trainerId == TRAINER_PLAYER)
-                    move = gSaveBlockPlayerPtr->frontier.domePlayerPartyData[i].moves[j];
+                    move = gSaveBlockPlayerPtr->frontier.domePlayerPartyData[i].moves[j];  /* FOUR_SAVE_BLOCKS */
                 else
                     move = gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].moves[j];
 
@@ -4435,7 +4435,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
                 if (trainerId == TRAINER_FRONTIER_BRAIN)
                     allocatedArray[j] = GetFrontierBrainMonEvs(i, j);
                 else
-                    allocatedArray[j] = gSaveBlockPlayerPtr->frontier.domePlayerPartyData[i].evs[j];
+                    allocatedArray[j] = gSaveBlockPlayerPtr->frontier.domePlayerPartyData[i].evs[j];  /* FOUR_SAVE_BLOCKS */
             }
 
             // HP doesnt have a nature modifier, so just add it here
@@ -4626,7 +4626,7 @@ static int BufferDomeWinString(u8 matchNum, u8 *tournamentIds)
         {
             tournamentIds[count] = tournamentId;
             if (DOME_TRAINERS[tournamentId].trainerId == TRAINER_PLAYER)
-                StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);
+                StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
             else if (DOME_TRAINERS[tournamentId].trainerId == TRAINER_FRONTIER_BRAIN)
                 CopyDomeBrainTrainerName(gStringVar1);
             else
@@ -4652,7 +4652,7 @@ static int BufferDomeWinString(u8 matchNum, u8 *tournamentIds)
             if (DOME_TRAINERS[tournamentId].eliminatedAt == sCompetitorRangeByMatch[matchNum][2])
             {
                 // Set initial winStringId offset
-                StringCopy(gStringVar2, gMoveNames[gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId]]);
+                StringCopy(gStringVar2, gMoveNames[gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId]]);  /* FOUR_SAVE_BLOCKS */
                 winStringId = DOME_TRAINERS[tournamentId].forfeited * 2; // (DOME_TEXT_WON_USING_MOVE - 1) or (DOME_TEXT_WON_ON_FORFEIT - 1)
 
                 if (gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId] == MOVE_NONE && DOME_TRAINERS[tournamentId].forfeited == FALSE)
@@ -4718,7 +4718,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
 
     // Draw left trainer sprite.
     if (trainerIds[0] == TRAINER_PLAYER)
-        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);
+        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);  /* FOUR_SAVE_BLOCKS */
     else if (trainerIds[0] == TRAINER_FRONTIER_BRAIN)
         sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetDomeBrainTrainerPicId(), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);
     else
@@ -4845,7 +4845,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
 
     // Print left trainer's name.
     if (trainerIds[0] == TRAINER_PLAYER)
-        StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);
+        StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
     else if (trainerIds[0] == TRAINER_FRONTIER_BRAIN)
         CopyDomeBrainTrainerName(gStringVar1);
     else
@@ -4904,7 +4904,7 @@ static void ShowPreviousDomeTourneyTree(void)
     u8 taskId;
 
     SetFacilityTrainerAndMonPtrs();
-    gSaveBlockPlayerPtr->frontier.lvlMode = gSaveBlockPlayerPtr->frontier.domeLvlMode - 1;
+    gSaveBlockPlayerPtr->frontier.lvlMode = gSaveBlockPlayerPtr->frontier.domeLvlMode - 1;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.curChallengeBattleNum = DOME_FINAL;
     taskId = CreateTask(Task_ShowTourneyTree, 0);
     gTasks[taskId].tState = 0;
@@ -5032,7 +5032,7 @@ static u8 UpdateTourneyTreeCursor(u8 taskId)
     u8 selection = TOURNEY_TREE_NO_SELECTION;
     int direction = MOVE_DIR_NONE;
     int tourneyTreeCursorSpriteId = gTasks[taskId].data[1];
-    int roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;
+    int roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;  /* FOUR_SAVE_BLOCKS */
 
     if (gMain.newKeys == B_BUTTON || (JOY_NEW(A_BUTTON) && tourneyTreeCursorSpriteId == TOURNEY_TREE_CLOSE_BUTTON))
     {
@@ -5100,7 +5100,7 @@ static void ResolveDomeRoundWinners(void)
     if (gSpecialVar_0x8005 == DOME_PLAYER_WON_MATCH)
     {
         DOME_TRAINERS[TrainerIdToTournamentId(gTrainerBattleOpponent_A)].isEliminated = TRUE;
-        DOME_TRAINERS[TrainerIdToTournamentId(gTrainerBattleOpponent_A)].eliminatedAt = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;
+        DOME_TRAINERS[TrainerIdToTournamentId(gTrainerBattleOpponent_A)].eliminatedAt = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;  /* FOUR_SAVE_BLOCKS */
         gSaveBlockPlayerPtr->frontier.domeWinningMoves[TrainerIdToTournamentId(gTrainerBattleOpponent_A)] = gBattleResults.lastUsedMovePlayer;
 
         // If the player's match was the final one, no NPC vs NPC matches to decide
@@ -5201,7 +5201,7 @@ static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roun
     {
         for (i = 0; i < roundId - 1; i++)
         {
-            if (gSaveBlockPlayerPtr->frontier.domeWinningMoves[GetOpposingNPCTournamentIdByRound(winnerTournamentId, i)] == moveIds[j])
+            if (gSaveBlockPlayerPtr->frontier.domeWinningMoves[GetOpposingNPCTournamentIdByRound(winnerTournamentId, i)] == moveIds[j])  /* FOUR_SAVE_BLOCKS */
                 break;
         }
         if (i != roundId - 1)
@@ -5345,7 +5345,7 @@ static void Task_ShowTourneyTree(u8 taskId)
                         DrawTourneyAdvancementLine(i, var2);
                     }
                 }
-                else if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum != DOME_ROUND2)
+                else if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum != DOME_ROUND2)  /* FOUR_SAVE_BLOCKS */
                 {
                     DrawTourneyAdvancementLine(i, gSaveBlockPlayerPtr->frontier.curChallengeBattleNum - 2);
                 }
@@ -5371,7 +5371,7 @@ static void Task_ShowTourneyTree(u8 taskId)
             }
 
             if (gTasks[taskId].tIsPrevTourneyTree)
-                roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;
+                roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum;  /* FOUR_SAVE_BLOCKS */
             else
                 roundId = gSaveBlockPlayerPtr->frontier.curChallengeBattleNum - 1;
 
@@ -5515,7 +5515,7 @@ static void Task_HandleStaticTourneyTreeInput(u8 taskId)
             for (i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
             {
                 CopyDomeTrainerName(gDisplayedStringBattle, DOME_TRAINERS[i].trainerId);
-                if (DOME_TRAINERS[i].eliminatedAt == gSaveBlockPlayerPtr->frontier.curChallengeBattleNum - 1
+                if (DOME_TRAINERS[i].eliminatedAt == gSaveBlockPlayerPtr->frontier.curChallengeBattleNum - 1  /* FOUR_SAVE_BLOCKS */
                     && DOME_TRAINERS[i].isEliminated)
                 {
                     if (sTrainerNamePositions[i][0] == TOURNEYWIN_NAMES_LEFT)
@@ -5690,7 +5690,7 @@ static void ResetSketchedMoves(void)
 
     for (i = 0; i < DOME_BATTLE_PARTY_SIZE; i++)
     {
-        int playerMonId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[gSelectedOrderFromParty[i] - 1] - 1;
+        int playerMonId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[gSelectedOrderFromParty[i] - 1] - 1;  /* FOUR_SAVE_BLOCKS */
         int count;
 
         for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
@@ -5698,7 +5698,7 @@ static void ResetSketchedMoves(void)
             count = 0;
             while (count < MAX_MON_MOVES)
             {
-                if (GetMonData(&gSaveBlockWorldPtr->playerParty[playerMonId], MON_DATA_MOVE1 + count, NULL) == GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + moveSlot, NULL))
+                if (GetMonData(&gSaveBlockWorldPtr->playerParty[playerMonId], MON_DATA_MOVE1 + count, NULL) == GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + moveSlot, NULL))  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                     break;
                 count++;
             }
@@ -5768,7 +5768,7 @@ static void InitRandomTourneyTreeResults(void)
     species[0] = 0;
     species[1] = 0;
     species[2] = 0;
-    if ((gSaveBlockPlayerPtr->frontier.domeLvlMode != -gSaveBlockPlayerPtr->frontier.domeBattleMode) && gSaveBlockPlayerPtr->frontier.challengeStatus != CHALLENGE_STATUS_SAVING)
+    if ((gSaveBlockPlayerPtr->frontier.domeLvlMode != -gSaveBlockPlayerPtr->frontier.domeBattleMode) && gSaveBlockPlayerPtr->frontier.challengeStatus != CHALLENGE_STATUS_SAVING)  /* FOUR_SAVE_BLOCKS */
         return;
 
     statSums = AllocZeroed(sizeof(u16) * DOME_TOURNAMENT_TRAINERS_COUNT);
@@ -5881,7 +5881,7 @@ static void InitRandomTourneyTreeResults(void)
     for (i = 0; i < DOME_ROUNDS_COUNT; i++)
         DecideRoundWinners(i);
 
-    gSaveBlockPlayerPtr->frontier.lvlMode = lvlMode;
+    gSaveBlockPlayerPtr->frontier.lvlMode = lvlMode;  /* FOUR_SAVE_BLOCKS */
 }
 
 static int TrainerIdToTournamentId(u16 trainerId)
@@ -5942,7 +5942,7 @@ static void DecideRoundWinners(u8 roundId)
         {
             DOME_TRAINERS[tournamentId2].isEliminated = TRUE;
             DOME_TRAINERS[tournamentId2].eliminatedAt = roundId;
-            gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId2] = GetWinningMove(tournamentId1, tournamentId2, roundId);
+            gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId2] = GetWinningMove(tournamentId1, tournamentId2, roundId);  /* FOUR_SAVE_BLOCKS */
         }
         // Frontier Brain always wins, check tournamentId2.
         else if (tournamentId2 != 0xFF && DOME_TRAINERS[tournamentId2].trainerId == TRAINER_FRONTIER_BRAIN && tournamentId1 != 0xFF)
@@ -6011,7 +6011,7 @@ static void DecideRoundWinners(u8 roundId)
             {
                 DOME_TRAINERS[tournamentId2].isEliminated = TRUE;
                 DOME_TRAINERS[tournamentId2].eliminatedAt = roundId;
-                gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId2] = GetWinningMove(tournamentId1, tournamentId2, roundId);
+                gSaveBlockPlayerPtr->frontier.domeWinningMoves[tournamentId2] = GetWinningMove(tournamentId1, tournamentId2, roundId);  /* FOUR_SAVE_BLOCKS */
             }
             else if (points1 < points2)
             {
@@ -6050,7 +6050,7 @@ static void CopyDomeTrainerName(u8 *str, u16 trainerId)
         if (trainerId == TRAINER_PLAYER)
         {
             for (i = 0; i < PLAYER_NAME_LENGTH; i++)
-                str[i] = gSaveBlockPlayerPtr->playerName[i];
+                str[i] = gSaveBlockPlayerPtr->playerName[i];  /* FOUR_SAVE_BLOCKS */
         }
         else if (trainerId < FRONTIER_TRAINERS_COUNT)
         {

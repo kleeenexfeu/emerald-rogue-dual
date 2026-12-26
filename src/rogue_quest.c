@@ -19,7 +19,7 @@
 #include "rogue_adventurepaths.h"
 #include "rogue_baked.h"
 #include "rogue_controller.h"
-#include "config/za_megas.h"
+#include "config/za_megas.h"  /* MASTERY_REWARDS */
 #include "rogue_gifts.h"
 #include "rogue_hub.h"
 #include "rogue_player_customisation.h"
@@ -81,7 +81,7 @@ static bool8 QuestCondition_VarGetLessThan(u16 questId, struct RogueQuestTrigger
 static bool8 QuestCondition_VarGetGreaterThan(u16 questId, struct RogueQuestTrigger const* trigger);
 static bool8 QuestCondition_RunTimerLessThanMins(u16 questId, struct RogueQuestTrigger const* trigger);
 static bool8 QuestCondition_IsConfigRangeEqualToAny(u16 questId, struct RogueQuestTrigger const* trigger);
-static bool8 QuestCondition_SpeciesMasteryComplete(u16 questId, struct RogueQuestTrigger const* trigger);
+static bool8 QuestCondition_SpeciesMasteryComplete(u16 questId, struct RogueQuestTrigger const* trigger);  /* MASTERY_REWARDS */
 static bool8 QuestCondition_CurrentEvilTeamIs(u16 questId, struct RogueQuestTrigger const* trigger);
 
 static bool8 IsQuestSurpressed(u16 questId);
@@ -99,8 +99,8 @@ bool8 PartyContainsBaseSpecies(struct Pokemon *party, u8 partyCount, u16 species
 // ensure we are serializing the exact correct amount
 STATIC_ASSERT(QUEST_SAVE_COUNT == QUEST_ID_COUNT, saveQuestCountMissmatch);
 
-STATIC_ASSERT(QUEST_ID_COUNT <= V9_ORIGINAL_QUEST_COUNT + V9_EXTRA_QUEST_CAPACITY, questStateOverflow);
-STATIC_ASSERT(offsetof(struct SaveBlockRogue, extraQuestStates) == 7988, v9QuestReserve);
+STATIC_ASSERT(QUEST_ID_COUNT <= V9_ORIGINAL_QUEST_COUNT + V9_EXTRA_QUEST_CAPACITY, questStateOverflow);  /* MASTERY_REWARDS */
+STATIC_ASSERT(offsetof(struct SaveBlockRogue, extraQuestStates) == 7988, v9QuestReserve);  /* FOUR_SAVE_BLOCKS */
 #ifdef ROGUE_EXPANSION
 STATIC_ASSERT(QUEST_ID_TERAPAGOS_MASTERY + 1 == V9_ORIGINAL_QUEST_COUNT, originalMasteryIds);
 STATIC_ASSERT(QUEST_ID_CLEFFA_MASTERY == V9_ORIGINAL_QUEST_COUNT, firstAddedMastery);
@@ -118,7 +118,7 @@ static struct RogueQuestEntry const* RogueQuest_GetEntry(u16 questId)
 static struct RogueQuestState* RogueQuest_GetState(u16 questId)
 {
     AGB_ASSERT(questId < QUEST_ID_COUNT);
-    if (questId < V9_ORIGINAL_QUEST_COUNT)
+    if (questId < V9_ORIGINAL_QUEST_COUNT)  /* MASTERY_REWARDS */
         return &gRogueProgressPtr->questStates[questId];
     if (questId < QUEST_ID_COUNT)
         return &gSaveBlockRogue.extraQuestStates[questId - V9_ORIGINAL_QUEST_COUNT];
@@ -140,12 +140,12 @@ u8 const* RogueQuest_GetDesc(u16 questId)
     return entry->desc;
 }
 
-// Do not remove these IDs from the generated table. Mask old progress
+// Do not remove these IDs from the generated table. Mask old progress  [MASTERY_REWARDS]
 // while dormant, including pins and pending claims from preview builds.
 // Shared masteries retain their other rewards and remain visible.
-static bool8 IsDeferredMastery(u16 questId)
+static bool8 IsDeferredMastery(u16 questId)  /* MASTERY_REWARDS */
 {
-#if defined(ROGUE_EXPANSION) && !KLEEN_PREVIEW_MEGAS
+#if defined(ROGUE_EXPANSION) && !KLEEN_PREVIEW_MEGAS  /* PREVIEW_ONLY_MEGAS MASTERY_REWARDS MEGA_ROSTER */
     switch (questId)
     {
     case QUEST_ID_HEATRAN_MASTERY:
@@ -164,7 +164,7 @@ bool8 RogueQuest_GetConstFlag(u16 questId, u32 flag)
 {
     struct RogueQuestEntry const* entry = RogueQuest_GetEntry(questId);
     AGB_ASSERT(questId < QUEST_ID_COUNT);
-    return !IsDeferredMastery(questId) && (entry->flags & flag) != 0;
+    return !IsDeferredMastery(questId) && (entry->flags & flag) != 0;  /* MASTERY_REWARDS */
 }
 
 u16 RogueQuest_GetOrderedQuest(u16 index, bool8 alphabetical)
@@ -185,7 +185,7 @@ u16 RogueQuest_GetOrderedQuest(u16 index, bool8 alphabetical)
 bool8 RogueQuest_GetStateFlag(u16 questId, u32 flag)
 {
     struct RogueQuestState* questState = RogueQuest_GetState(questId);
-    return !IsDeferredMastery(questId) && (questState->stateFlags & flag) != 0;
+    return !IsDeferredMastery(questId) && (questState->stateFlags & flag) != 0;  /* MASTERY_REWARDS */
 }
 
 void RogueQuest_SetStateFlag(u16 questId, u32 flag, bool8 state)
@@ -213,7 +213,7 @@ u16 RogueQuest_GetRewardCount(u16 questId)
 {
     struct RogueQuestEntry const* entry = RogueQuest_GetEntry(questId);
     AGB_ASSERT(questId < QUEST_ID_COUNT);
-    return IsDeferredMastery(questId) ? 0 : entry->rewardCount;
+    return IsDeferredMastery(questId) ? 0 : entry->rewardCount;  /* MASTERY_REWARDS */
 }
 
 u8 RogueQuest_GetHighestCompleteDifficulty(u16 questId)
@@ -307,7 +307,7 @@ bool8 RogueQuest_IsQuestVisible(u16 questId)
 
 bool8 RogueQuest_TryUnlockQuest(u16 questId)
 {
-    if (IsDeferredMastery(questId))
+    if (IsDeferredMastery(questId))  /* MASTERY_REWARDS */
         return FALSE;
     if(!RogueQuest_IsQuestUnlocked(questId))
     {
@@ -471,7 +471,7 @@ static bool8 GiveRewardInternal(struct RogueQuestReward const* rewardInfo)
         break;
 
     case QUEST_REWARD_MONEY:
-        AddMoney(&gSaveBlockWorldPtr->money, rewardInfo->perType.money.amount);
+        AddMoney(&gSaveBlockWorldPtr->money, rewardInfo->perType.money.amount);  /* FOUR_SAVE_BLOCKS */
 
         if(sRogueQuestRewardOutput)
             sRogueQuestRewardOutput->moneyCount += rewardInfo->perType.money.amount;
@@ -528,7 +528,7 @@ static void RemoveRewardInternal(struct RogueQuestReward const* rewardInfo)
         break;
 
     case QUEST_REWARD_MONEY:
-        RemoveMoney(&gSaveBlockWorldPtr->money, rewardInfo->perType.money.amount);
+        RemoveMoney(&gSaveBlockWorldPtr->money, rewardInfo->perType.money.amount);  /* FOUR_SAVE_BLOCKS */
 
         if(sRogueQuestRewardOutput)
             sRogueQuestRewardOutput->moneyCount -= rewardInfo->perType.money.amount;
@@ -569,7 +569,7 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
     u8 minRewardDifficulty = questState->highestCollectedRewardDifficulty;
     u8 maxRewardDifficulty = questState->highestCompleteDifficulty;
 
-    if (IsDeferredMastery(questId))
+    if (IsDeferredMastery(questId))  /* MASTERY_REWARDS */
         return FALSE;
 
     if(minRewardDifficulty == DIFFICULTY_LEVEL_NONE)
@@ -899,7 +899,7 @@ static void EnsureUnlockedDefaultQuests()
 
 void RogueQuest_OnNewGame()
 {
-    memset(gRogueProgressPtr->questStates, 0, sizeof(gRogueProgressPtr->questStates));
+    memset(gRogueProgressPtr->questStates, 0, sizeof(gRogueProgressPtr->questStates));  /* FOUR_SAVE_BLOCKS */
     memset(gSaveBlockRogue.extraQuestStates, 0, sizeof(gSaveBlockRogue.extraQuestStates));
     EnsureUnlockedDefaultQuests();
 }
@@ -908,7 +908,7 @@ static void CompleteQuest(u16 questId, u8 currentDifficulty, bool8 notify)
 {
     struct RogueQuestState* questState = RogueQuest_GetState(questId);
 
-    if (IsDeferredMastery(questId))
+    if (IsDeferredMastery(questId))  /* MASTERY_REWARDS */
         return;
 
     questState->highestCompleteDifficulty = currentDifficulty;
@@ -948,7 +948,7 @@ static void CompleteQuest(u16 questId, u8 currentDifficulty, bool8 notify)
         Rogue_PushPopup_QuestComplete(questId);
 }
 
-void RogueQuest_OnLoadGame(void)
+void RogueQuest_OnLoadGame(void)  /* MASTERY_REWARDS */
 {
     u16 id;
 
@@ -964,7 +964,7 @@ void RogueQuest_OnLoadGame(void)
 
         // The lifetime tracker records no difficulty. Credit the standard
         // reward tier quietly and leave collection to the Quest Board.
-        if (entry->triggerCount == 1 && entry->triggers[0].callback == QuestCondition_SpeciesMasteryComplete
+        if (entry->triggerCount == 1 && entry->triggers[0].callback == QuestCondition_SpeciesMasteryComplete  /* MASTERY_REWARDS */
             && QuestCondition_SpeciesMasteryComplete(id, &entry->triggers[0]))
             CompleteQuest(id, DIFFICULTY_LEVEL_EASY, FALSE);
         else if (Rogue_IsRunActive() && CanActivateQuest(id))
@@ -1065,7 +1065,7 @@ bool8 RogueQuest_HasUnlockedMonMasteries()
 extern const u16 gRogueBake_FinalEvoSpecies[];
 extern const u16 gRogueBake_EggSpecies[];
 
-static u32 GetMonMasteryIndex(u16 species)
+static u32 GetMonMasteryIndex(u16 species)  /* MASTERY_REWARDS */
 {
     u32 i;
     u16 eggSpecies;
@@ -1115,7 +1115,7 @@ static u32 GetMonMasteryIndex(u16 species)
     return SPECIES_EGG;
 }
 
-bool8 RogueQuest_GetMonMasteryFlag(u16 species)
+bool8 RogueQuest_GetMonMasteryFlag(u16 species)  /* MASTERY_REWARDS */
 {
     u32 idx = GetMonMasteryIndex(species);
     if(idx != SPECIES_EGG)
@@ -1124,14 +1124,14 @@ bool8 RogueQuest_GetMonMasteryFlag(u16 species)
         u8 bit = idx % 8;
         u8 bitMask = 1 << bit;
 
-        AGB_ASSERT(offset < ARRAY_COUNT(gRogueProgressPtr->monMasteryFlags));
+        AGB_ASSERT(offset < ARRAY_COUNT(gRogueProgressPtr->monMasteryFlags));  /* MASTERY_REWARDS FOUR_SAVE_BLOCKS */
         return (gRogueProgressPtr->monMasteryFlags[offset] & bitMask) != 0;
     }
 
     return FALSE;
 }
 
-void RogueQuest_SetMonMasteryFlag(u16 species)
+void RogueQuest_SetMonMasteryFlag(u16 species)  /* MASTERY_REWARDS */
 {
     u32 idx = GetMonMasteryIndex(species);
     if(idx != SPECIES_EGG)
@@ -1142,23 +1142,23 @@ void RogueQuest_SetMonMasteryFlag(u16 species)
 
         AGB_ASSERT(offset < ARRAY_COUNT(gRogueProgressPtr->monMasteryFlags));
 
-        gRogueProgressPtr->monMasteryFlags[offset] |= bitMask;
+        gRogueProgressPtr->monMasteryFlags[offset] |= bitMask;  /* MASTERY_REWARDS FOUR_SAVE_BLOCKS */
     }
 }
 
-void RogueQuest_SetMonMasteryFlagFromParty()
+void RogueQuest_SetMonMasteryFlagFromParty()  /* MASTERY_REWARDS */
 {
     u32 i;
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         if(species != SPECIES_NONE)
             RogueQuest_SetMonMasteryFlag(species);
     }
 }
 
-u32 RogueQuest_GetMonMasteryTotalPerc()
+u32 RogueQuest_GetMonMasteryTotalPerc()  /* MASTERY_REWARDS */
 {
     u32 i;
     u32 complete = 0;
@@ -1169,7 +1169,7 @@ u32 RogueQuest_GetMonMasteryTotalPerc()
         u8 bit = i % 8;
         u8 bitMask = 1 << bit;
 
-        if((gRogueProgressPtr->monMasteryFlags[offset] & bitMask) != 0)
+        if((gRogueProgressPtr->monMasteryFlags[offset] & bitMask) != 0)  /* MASTERY_REWARDS FOUR_SAVE_BLOCKS */
             ++complete;
     }
 
@@ -1179,7 +1179,7 @@ u32 RogueQuest_GetMonMasteryTotalPerc()
 void RogueDebug_ClearMonMasteries()
 {
 #ifdef ROGUE_DEBUG
-    memset(gRogueProgressPtr->monMasteryFlags, 0, sizeof(gRogueProgressPtr->monMasteryFlags));
+    memset(gRogueProgressPtr->monMasteryFlags, 0, sizeof(gRogueProgressPtr->monMasteryFlags));  /* MASTERY_REWARDS FOUR_SAVE_BLOCKS */
 #endif
 }
 
@@ -1259,7 +1259,7 @@ static bool8 UNUSED QuestCondition_PartyContainsType(u16 questId, struct RogueQu
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        if (targetType < NUMBER_OF_MON_TYPES && (Rogue_GetMonTypeFlags(&gPlayerParty[i]) & MON_TYPE_VAL_TO_FLAGS(targetType)))
+        if (targetType < NUMBER_OF_MON_TYPES && (Rogue_GetMonTypeFlags(&gPlayerParty[i]) & MON_TYPE_VAL_TO_FLAGS(targetType)))  /* UNIQUE_TYPES_AND_STATS */
         {
             return TRUE;
         }
@@ -1278,7 +1278,7 @@ static bool8 QuestCondition_PartyOnlyContainsType(u16 questId, struct RogueQuest
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        if (targetType >= NUMBER_OF_MON_TYPES || !(Rogue_GetMonTypeFlags(&gPlayerParty[i]) & MON_TYPE_VAL_TO_FLAGS(targetType)))
+        if (targetType >= NUMBER_OF_MON_TYPES || !(Rogue_GetMonTypeFlags(&gPlayerParty[i]) & MON_TYPE_VAL_TO_FLAGS(targetType)))  /* UNIQUE_TYPES_AND_STATS */
         {
             return FALSE;
         }
@@ -1294,7 +1294,7 @@ static bool8 QuestCondition_PartyContainsLegendary(u16 questId, struct RogueQues
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
         if(RoguePokedex_IsSpeciesLegendary(species))
             return TRUE;
@@ -1392,7 +1392,7 @@ static bool8 QuestCondition_PartyContainsOnlyStarters(u16 questId, struct RogueQ
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
         if(!IsStarterSpecies(species))
             return FALSE;
@@ -1409,7 +1409,7 @@ static bool8 QuestCondition_PartyContainsOnlyUniqueTypes(u16 questId, struct Rog
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        checkTypeFlags = Rogue_GetMonTypeFlags(&gPlayerParty[i]);
+        checkTypeFlags = Rogue_GetMonTypeFlags(&gPlayerParty[i]);  /* UNIQUE_TYPES_AND_STATS */
 
         if(partyTypeFlags & checkTypeFlags)
             return FALSE;
@@ -1466,7 +1466,7 @@ static bool8 QuestCondition_PartyMaxBSTLessThan(u16 questId, struct RogueQuestTr
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
         if(RoguePokedex_GetSpeciesBST(species) >= bstValue)
             return FALSE;
@@ -1548,7 +1548,7 @@ static bool8 QuestCondition_CurrentlyInMap(u16 questId, struct RogueQuestTrigger
     u16 mapNum = (mapId & 0xFF); // equiv to MAP_NUM
 
     ASSERT_PARAM_COUNT(1);
-    return gSaveBlockWorldPtr->location.mapNum == mapNum || gSaveBlockWorldPtr->location.mapGroup == mapGroup;
+    return gSaveBlockWorldPtr->location.mapNum == mapNum || gSaveBlockWorldPtr->location.mapGroup == mapGroup;  /* FOUR_SAVE_BLOCKS */
 }
 
 static bool8 QuestCondition_CurrentlyInRoomType(u16 questId, struct RogueQuestTrigger const* trigger)
@@ -1637,7 +1637,7 @@ static bool8 QuestCondition_PlayerMoneyGreaterThan(u16 questId, struct RogueQues
 {
     u16 count = trigger->params[0];
     ASSERT_PARAM_COUNT(1);
-    return GetMoney(&gSaveBlockWorldPtr->money) > count;
+    return GetMoney(&gSaveBlockWorldPtr->money) > count;  /* FOUR_SAVE_BLOCKS */
 }
 
 static bool8 QuestCondition_RandomanWasUsed(u16 questId, struct RogueQuestTrigger const* trigger)
@@ -1710,7 +1710,7 @@ static bool8 QuestCondition_VarGetGreaterThan(u16 questId, struct RogueQuestTrig
 
 static bool8 QuestCondition_RunTimerLessThanMins(u16 questId, struct RogueQuestTrigger const* trigger)
 {
-    u32 totalMinutes = gSaveBlockPlayerPtr->playTimeHours * 60 + gSaveBlockPlayerPtr->playTimeMinutes;
+    u32 totalMinutes = gSaveBlockPlayerPtr->playTimeHours * 60 + gSaveBlockPlayerPtr->playTimeMinutes;  /* FOUR_SAVE_BLOCKS */
     ASSERT_PARAM_COUNT(1);
     return totalMinutes < trigger->params[0];
 }
@@ -1731,7 +1731,7 @@ static bool8 QuestCondition_IsConfigRangeEqualToAny(u16 questId, struct RogueQue
     return FALSE;
 }
 
-static bool8 QuestCondition_SpeciesMasteryComplete(u16 questId, struct RogueQuestTrigger const* trigger)
+static bool8 QuestCondition_SpeciesMasteryComplete(u16 questId, struct RogueQuestTrigger const* trigger)  /* MASTERY_REWARDS */
 {
     u16 i;
     u16 species;

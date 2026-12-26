@@ -1,4 +1,4 @@
-//Credits: Gamer2020, AsparagusEduardo, TheXaman, ShinyDragonHunter
+//Credits: Gamer2020, AsparagusEduardo, TheXaman, ShinyDragonHunter  [SPRITE_VIEWER_CONTROLS]
 #include "global.h"
 #include "battle.h"
 #include "mon_idle.h"
@@ -125,7 +125,7 @@ static const struct WindowTemplate sPokemonDebugWindowTemplate[] =
     DUMMY_WIN_TEMPLATE,
 };
 
-// Use the battle textbox greys on a private BG palette. A full outer
+// Use the battle textbox greys on a private BG palette. A full outer  [FIELD_PALETTE_LIMITS SPRITE_VIEWER_CONTROLS]
 // tile border would run offscreen at the top and left edges of BG0.
 static const u16 sPreviewFrameColors[] = {
     RGB(4, 4, 4), RGB(14, 15, 17), RGB(26, 25, 26)
@@ -275,7 +275,7 @@ const u8 gFrontAnimNames[][34] =
     [ANIM_V_SQUISH_AND_BOUNCE_SLOW]          = _("V SQUISH AND BOUNCE SLOW"),
     [ANIM_H_SLIDE_SLOW]                      = _("H SLIDE SLOW"),
     [ANIM_V_SLIDE_SLOW]                      = _("V SLIDE SLOW"),
-    // Keep long descriptions within 118 px beside the animation number.
+    // Keep long descriptions within 118 px beside the animation number.  [SPRITE_VIEWER_CONTROLS]
     // Only the display labels change. The animation IDs still index the same scripts.
     [ANIM_BOUNCE_ROTATE_TO_SIDES_SMALL]      = _("SIDE BOUNCE SMALL"),
     [ANIM_BOUNCE_ROTATE_TO_SIDES_SLOW]       = _("SIDE BOUNCE SLOW"),
@@ -414,7 +414,7 @@ static void PreviewText(u8 window, u8 font, const u8 *text, u8 x, u8 y)
 
 static void PrintInstructionsOnWindow(struct PokemonDebugMenu *data)
 {
-    u8 fontId = FONT_SMALL;
+    u8 fontId = FONT_SMALL;  /* SPRITE_VIEWER_CONTROLS */
     u8 x = 6;
     // Short key hints leave room for the icon even with the gender shortcut.
     u8 textInstructions[] = _("{START_BUTTON} Shiny\n{B_BUTTON} Exit  {A_BUTTON} Anims$");
@@ -497,7 +497,7 @@ static void PrintDigitChars(struct PokemonDebugMenu *data)
     text[i++] = CHAR_SPACE;
     StringCopy(&text[i], GetSpeciesName(species));
 
-    DrawPreviewWindow(WIN_NAME_NUMBERS);
+    DrawPreviewWindow(WIN_NAME_NUMBERS);  /* SPRITE_VIEWER_CONTROLS */
     // Keep four fixed-width digits under the cursor. The footprint starts
     // at x=115, so long names use the small font without moving the index.
     if (GetStringWidth(FONT_NORMAL, text, 0) > 105)
@@ -640,7 +640,7 @@ static bool32 TryMoveDigit(struct PokemonDebugModifyArrows *modArrows, bool32 mo
     }
 
     newValue = CharDigitsToValue(charDigits, modArrows->maxDigits);
-    // There are gaps between species IDs. A disabled entry has no usable
+    // There are gaps between species IDs. A disabled entry has no usable  [SPRITE_VIEWER_CONTROLS]
     // animation or sprite data, so keep stepping in the chosen direction.
     while (newValue >= modArrows->minValue && newValue <= modArrows->maxValue
         && !IsSpeciesEnabled(newValue))
@@ -737,7 +737,7 @@ static void ResetOffsetSpriteValues(struct PokemonDebugMenu *data)
 
 static u8 GetBattlerSpriteFinal_YCustom(u16 species, s8 offset_picCoords, s8 offset_elevation)
 {
-    // An upward edit can take the coordinate below zero. Keep it signed
+    // An upward edit can take the coordinate below zero. Keep it signed  [SPRITE_VIEWER_CONTROLS]
     // until the screen bounds have been applied to avoid wrapping to the bottom.
     s16 offset;
     s16 y;
@@ -967,7 +967,7 @@ static void UpdateBattleBg(u8 taskId, bool8 increment)
 
 // *******************************
 // Main functions
-static void ReadoutText(u8 row, u8 x, const u8 *text)
+static void ReadoutText(u8 row, u8 x, const u8 *text)  /* SPRITE_VIEWER_CONTROLS */
 {
     // Match the cursor spacing on the four-row form page. The small
     // font has two transparent rows above the visible glyphs.
@@ -989,7 +989,7 @@ static void UpdateMonAnimNames(u8 taskId)
     struct PokemonDebugMenu *data = GetStructPtr(taskId);
     u16 species = data->currentmonId;
 
-    DrawPreviewWindow(WIN_READOUT);
+    DrawPreviewWindow(WIN_READOUT);  /* SPRITE_VIEWER_CONTROLS */
     PrintAnimationRow(0, COMPOUND_STRING("{L_BUTTON}"), data->animIdBack, gBackAnimNames[data->animIdBack]);
     PrintAnimationRow(1, COMPOUND_STRING("{R_BUTTON}"), data->animIdFront, gFrontAnimNames[data->animIdFront]);
     ReadoutText(2, 13, COMPOUND_STRING("BG"));
@@ -1004,7 +1004,7 @@ static void UpdateMonAnimNames(u8 taskId)
     CopyWindowToVram(WIN_READOUT, COPYWIN_GFX);
 }
 
-static void PrintPositionRow(u8 row, const u8 *label, u8 original, s8 offset)
+static void PrintPositionRow(u8 row, const u8 *label, u8 original, s8 offset)  /* SPRITE_VIEWER_CONTROLS */
 {
     u8 number[6];
     ReadoutText(row, 13, label);
@@ -1017,7 +1017,7 @@ static void PrintPositionRow(u8 row, const u8 *label, u8 original, s8 offset)
 
 static void UpdateYPosOffsetText(struct PokemonDebugMenu *data)
 {
-    DrawPreviewWindow(WIN_READOUT);
+    DrawPreviewWindow(WIN_READOUT);  /* SPRITE_VIEWER_CONTROLS */
     PrintPositionRow(0, COMPOUND_STRING("Back Y"), data->constSpriteValues.backPicCoords, data->offsetsSpriteValues.offset_back_picCoords);
     PrintPositionRow(1, COMPOUND_STRING("Front Y"), data->constSpriteValues.frontPicCoords, data->offsetsSpriteValues.offset_front_picCoords);
     PrintPositionRow(2, COMPOUND_STRING("Elevation"), data->constSpriteValues.frontElevation, data->offsetsSpriteValues.offset_front_elevation);
@@ -1075,7 +1075,7 @@ void CB2_Debug_Pokemon(void)
             gReservedSpritePaletteCount = 8;
             ResetAllPicSprites();
             BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
-            // The border uses only the three colors in BG bank 15.
+            // The border uses only the three colors in BG bank 15.  [SPRITE_VIEWER_CONTROLS]
             // Stop before OBJ bank 0 or the battler palette will change.
             LoadPalette(GetTextWindowPalette(0), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
             LoadPalette(sPreviewFrameColors, BG_PLTT_ID(15) + 12, sizeof(sPreviewFrameColors));
@@ -1129,7 +1129,7 @@ static void CB2_Debug_Runner(void)
     u8 taskId;
     RunTasks();
     AnimateSprites();
-    // Kleen | Reacquire the preview after input, which can reload both
+    // Kleen | Reacquire the preview after input, which can reload both  [SPRITE_VIEWER_CONTROLS]
     // sprites or leave the viewer. Let L/R and delayed intros take priority.
     taskId = FindTaskIdByFunc(Handle_Input_Debug_Pokemon);
     if (taskId != TASK_NONE && gMonSpritesGfxPtr && !JOY_NEW(L_BUTTON | R_BUTTON)
@@ -1142,7 +1142,7 @@ static void CB2_Debug_Runner(void)
          && front->animEnded && back->animEnded)
         {
             // Kleen | Match the battle shadow for the duration of this OAM build.
-            s16 offset = GetIdleShadowOffset(&gMonSpritesGfxPtr->motion[1]);
+            s16 offset = GetIdleShadowOffset(&gMonSpritesGfxPtr->motion[1]);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
             struct Sprite *shadow = data->frontShadowSpriteId < MAX_SPRITES
                                   ? &gSprites[data->frontShadowSpriteId] : NULL;
             if (shadow && !front->invisible && !front->animPaused && !front->animBeginning && !gPaletteFade.active)
@@ -1401,7 +1401,7 @@ static void Task_AnimateAfterDelay(u8 taskId)
     }
 }
 
-// Delayed intros hold raw sprite pointers too. Cancel them before a species,
+// Delayed intros hold raw sprite pointers too. Cancel them before a species,  [SPRITE_VIEWER_CONTROLS]
 // form, gender or palette change and before handing control back to the field.
 static void StopSpritePreviews(struct PokemonDebugMenu *data)
 {
@@ -1418,12 +1418,12 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
     struct Sprite *Frontsprite = &gSprites[data->frontspriteId];
     struct Sprite *Backsprite = &gSprites[data->backspriteId];
 
-    // Restore the resting poses before L/R starts the preview. Neither
+    // Restore the resting poses before L/R starts the preview. Neither  [SPRITE_VIEWER_CONTROLS]
     // side should idle while an intro or its delay task owns the display.
     bool32 paused = JOY_NEW(L_BUTTON | R_BUTTON) || FuncIsActiveTask(Task_AnimateAfterDelay)
         || Frontsprite->callback != SpriteCallbackDummy || Backsprite->callback != SpriteCallbackDummy
         || !Frontsprite->animEnded || !Backsprite->animEnded;
-    UpdateMenuMonIdle(&gMonSpritesGfxPtr->idle[1], Frontsprite, TRUE, paused);
+    UpdateMenuMonIdle(&gMonSpritesGfxPtr->idle[1], Frontsprite, TRUE, paused);  /* IDLE_PLAYBACK */
     UpdateMenuMonIdle(&gMonSpritesGfxPtr->idle[2], Backsprite, FALSE, paused);
 
     if (JOY_NEW(L_BUTTON)  && (Backsprite->callback == SpriteCallbackDummy))
@@ -1639,7 +1639,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
 #undef sDelay
 #undef sAnimId
 
-static void CreateFollowerPreview(struct PokemonDebugMenu *data)
+static void CreateFollowerPreview(struct PokemonDebugMenu *data)  /* SPRITE_VIEWER_CONTROLS */
 {
     // FollowMon_SetGraphics borrows a persistent map variable. Only template
     // creation and palette lookup require it, so restore it immediately even
@@ -1701,11 +1701,11 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     palette = GetMonSpritePalStructCustom(species, data->isFemale, data->isShiny);
     LoadCompressedSpritePaletteWithTag(palette, species);
     //Front
-    HandleLoadSpecialPokePic(TRUE, gMonSpritesGfxPtr->sprites.ptr[1], species, personality, (data->isFemale ? MON_FEMALE : MON_MALE));
-    InitMonIdle(&gMonSpritesGfxPtr->idle[1], gMonSpritesGfxPtr->sprites.ptr[1], species,
+    HandleLoadSpecialPokePic(TRUE, gMonSpritesGfxPtr->sprites.ptr[1], species, personality, (data->isFemale ? MON_FEMALE : MON_MALE));  /* SPRITE_VIEWER_CONTROLS */
+    InitMonIdle(&gMonSpritesGfxPtr->idle[1], gMonSpritesGfxPtr->sprites.ptr[1], species,  /* IDLE_PLAYBACK */
                 data->isFemale ? MON_FEMALE : MON_MALE, TRUE, personality);
     if (gMonSpritesGfxPtr->idle[1].enabled)
-        InitIdleMotion(&gMonSpritesGfxPtr->motion[1], species, TRUE, data->isFemale ? MON_FEMALE : MON_MALE);
+        InitIdleMotion(&gMonSpritesGfxPtr->motion[1], species, TRUE, data->isFemale ? MON_FEMALE : MON_MALE);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     BattleLoadOpponentMonSpriteGfxCustom(species, data->isFemale, data->isShiny, 1);
     SetMultiuseSpriteTemplateToPokemon(species, 1);
     gMultiuseSpriteTemplate.paletteTag = species;
@@ -1717,18 +1717,18 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     LoadAndCreateEnemyShadowSpriteCustom(data, species);
 
     //Back
-    HandleLoadSpecialPokePic(FALSE, gMonSpritesGfxPtr->sprites.ptr[2], species, personality, (data->isFemale ? MON_FEMALE : MON_MALE));
-    InitMonIdle(&gMonSpritesGfxPtr->idle[2], gMonSpritesGfxPtr->sprites.ptr[2], species,
+    HandleLoadSpecialPokePic(FALSE, gMonSpritesGfxPtr->sprites.ptr[2], species, personality, (data->isFemale ? MON_FEMALE : MON_MALE));  /* SPRITE_VIEWER_CONTROLS */
+    InitMonIdle(&gMonSpritesGfxPtr->idle[2], gMonSpritesGfxPtr->sprites.ptr[2], species,  /* IDLE_PLAYBACK */
                 data->isFemale ? MON_FEMALE : MON_MALE, FALSE, personality);
     if (gMonSpritesGfxPtr->idle[2].enabled)
-        InitIdleMotion(&gMonSpritesGfxPtr->motion[2], species, FALSE, data->isFemale ? MON_FEMALE : MON_MALE);
+        InitIdleMotion(&gMonSpritesGfxPtr->motion[2], species, FALSE, data->isFemale ? MON_FEMALE : MON_MALE);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     BattleLoadOpponentMonSpriteGfxCustom(species, data->isFemale, data->isShiny, 5);
     SetMultiuseSpriteTemplateToPokemon(species, 2);
     offset_y = gSpeciesInfo[species].backPicYOffset;
     data->backspriteId = CreateSprite(&gMultiuseSpriteTemplate, DEBUG_MON_BACK_X, DEBUG_MON_BACK_Y + offset_y, 0);
     gSprites[data->backspriteId].oam.paletteNum = 5;
     gSprites[data->backspriteId].callback = SpriteCallbackDummy;
-    // Put both battlers behind the opaque UI but in front of the terrain.
+    // Put both battlers behind the opaque UI but in front of the terrain.  [SPRITE_VIEWER_CONTROLS]
     gSprites[data->backspriteId].oam.priority = 1;
     gSprites[data->frontspriteId].oam.priority = 1;
     gSprites[data->frontShadowSpriteId].oam.priority = 1;
@@ -1770,7 +1770,7 @@ static void Exit_Debug_Pokemon(u8 taskId)
     if (!gPaletteFade.active)
     {
         struct PokemonDebugMenu *data = GetStructPtr(taskId);
-        // The sprite viewer can also be opened directly from the field.
+        // The sprite viewer can also be opened directly from the field.  [SPRITE_VIEWER_CONTROLS]
         // Stop display callbacks before releasing the graphics they use.
         SetVBlankCallback(NULL);
         SetHBlankCallback(NULL);

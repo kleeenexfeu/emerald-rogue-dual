@@ -4,11 +4,11 @@
 #include "battle_gfx_sfx_util.h"
 #include "constants/battle_anim.h"
 
-extern const u8 *const gBattleAnims_Moves[];
+extern const u8 *const gBattleAnims_Moves[];  /* ANIMATION_RESOURCES */
 extern const u8 *const gBattleAnims_General[];
 extern u8 TestBattleAnimMoveTargets(u8 *targets);
 
-DOUBLE_BATTLE_TEST("Kleen spread animation selectors cover both foes from either side and skip fainted slots")
+DOUBLE_BATTLE_TEST("Kleen spread animation selectors cover both foes from either side and skip fainted slots")  /* ANIMATION_RESOURCES SPREAD_POSITIONING */
 {
     u8 targets[MAX_BATTLERS_COUNT];
     GIVEN {
@@ -139,7 +139,7 @@ static void CheckScript(const u8 *pc, bool32 branch)
     EXPECT(FALSE); // A loop or fall-through never reached end.
 }
 
-TEST("Kleen move and Mega scripts load every sprite before use and return within the graphics budget")
+TEST("Kleen move and Mega scripts load every sprite before use and return within the graphics budget")  /* ANIMATION_RESOURCES */
 {
     static const u16 moves[] = {
         MOVE_STEEL_BEAM, MOVE_AQUA_JET, MOVE_JET_PUNCH, MOVE_ESPER_WING,
@@ -156,7 +156,7 @@ TEST("Kleen move and Mega scripts load every sprite before use and return within
     CheckScript(gBattleAnims_General[B_ANIM_MEGA_EVOLUTION], FALSE);
 }
 
-TEST("Kleen animation sprite sheets and palettes use matching resource tags")
+TEST("Kleen animation sprite sheets and palettes use matching resource tags")  /* ANIMATION_RESOURCES */
 {
     u32 i;
     for (i = 0; i <= ANIM_TAG_TERA_SHATTER - ANIM_SPRITES_START; i++)
@@ -172,7 +172,7 @@ TEST("Kleen animation sprite sheets and palettes use matching resource tags")
     }
 }
 
-DOUBLE_BATTLE_TEST("Kleen Mega keeps its own colors and Transform copies the chosen party slot")
+DOUBLE_BATTLE_TEST("Kleen Mega keeps its own colors and Transform copies the chosen party slot")  /* ANIMATION_RESOURCES TRANSFORMATION_GRAPHICS */
 {
     GIVEN {
         PLAYER(SPECIES_DITTO);

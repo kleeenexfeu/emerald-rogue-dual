@@ -5,7 +5,7 @@
 
 #include "rogue_controller.h"
 
-#define MAX_SPRITE_COPY_REQUESTS 64
+#define MAX_SPRITE_COPY_REQUESTS 64  /* LARGE_FOLLOWERS */
 
 #define OAM_MATRIX_COUNT 32
 
@@ -408,7 +408,7 @@ void BuildOamBuffer(void)
         // strips would exhaust OAM. Leave one entry per remaining sprite.
         if (sprite->oam.shape == SPRITE_SHAPE(64x64) && sprite->oam.size == SPRITE_SIZE(64x64)
             && !sprite->usingSheet && sprite->oam.affineMode == ST_OAM_AFFINE_OFF
-            && sprite->subspriteMode == SUBSPRITES_ON && sprite->subspriteTables && oamIndex < gOamLimit)
+            && sprite->subspriteMode == SUBSPRITES_ON && sprite->subspriteTables && oamIndex < gOamLimit)  /* LARGE_FOLLOWERS */
         {
             u32 parts = sprite->subspriteTables[sprite->subspriteTableNum].subspriteCount;
             if (parts > 1 && oamIndex + parts + (toSort - i - 1) > gOamLimit)

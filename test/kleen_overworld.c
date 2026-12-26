@@ -56,7 +56,7 @@ static struct ObjectEvent *SpawnMon(u16 gfx, u8 localId)
         .localId = localId, .graphicsId = gfx, .movementType = MOVEMENT_TYPE_LOOK_AROUND,
         .x = 26, .y = 16, .elevation = 3,
     };
-    u8 id = TrySpawnObjectEventTemplate(&template, 0, 0, 0, 0);
+    u8 id = TrySpawnObjectEventTemplate(&template, 0, 0, 0, 0);  /* FIELD_SPAWN_LIMITS */
     EXPECT(id < OBJECT_EVENTS_COUNT);
     EXPECT(gObjectEvents[id].spriteId < MAX_SPRITES);
     return &gObjectEvents[id];
@@ -69,7 +69,7 @@ static void CheckTiles(u32 start, u32 count, bool32 allocated)
         EXPECT_EQ(!!SpriteTileAllocBitmapOp(start + i, 2), allocated);
 }
 
-TEST("Kleen overworld Zorua growing never releases the next object's tiles")
+TEST("Kleen overworld Zorua growing never releases the next object's tiles")  /* LARGE_FOLLOWERS */
 {
     struct ObjectEvent *zorua, *neighbor;
     u32 old, occupied, large;
@@ -96,7 +96,7 @@ TEST("Kleen overworld Zorua growing never releases the next object's tiles")
     RemoveObjectEvent(neighbor);
 }
 
-TEST("Kleen overworld clearing Zorua's transformation releases all 64 tiles on every cycle")
+TEST("Kleen overworld clearing Zorua's transformation releases all 64 tiles on every cycle")  /* LARGE_FOLLOWERS */
 {
     u32 i;
     InitField();
@@ -159,7 +159,7 @@ static void CheckLayers(struct ObjectEvent *mon, u8 elevation, bool32 flip)
     EXPECT_EQ((u32)pieces[0].size, SPRITE_SIZE(64x64));
 }
 
-TEST("Kleen overworld large Pokemon cover only their feet in long grass at both elevations")
+TEST("Kleen overworld large Pokemon cover only their feet in long grass at both elevations")  /* LARGE_FOLLOWERS */
 {
     u32 species, checked = 0;
     InitField();
@@ -209,7 +209,7 @@ TEST("Kleen overworld mounting uses the partner slot without writing before the 
     EXPECT_EQ(VarGet(VAR_FOLLOW_MON_1), SPECIES_ZORUA_HISUIAN);
 }
 
-TEST("Kleen overworld a mount reflection follows the rider and ends on dismount")
+TEST("Kleen overworld a mount reflection follows the rider and ends on dismount")  /* RIDER_OCCLUSION MOUNT_REFLECTIONS */
 {
     struct ObjectEvent *rider;
     struct Sprite *mount, *reflection;
@@ -234,7 +234,7 @@ TEST("Kleen overworld a mount reflection follows the rider and ends on dismount"
 extern const struct Tileset gTileset_General;
 extern bool32 TestHasNearbyReflection(struct ObjectEvent *objEvent);
 
-TEST("Kleen overworld split water reflects a large follower only within its actual width")
+TEST("Kleen overworld split water reflects a large follower only within its actual width")  /* LARGE_FOLLOWERS */
 {
     struct MapLayout layout = { .primaryTileset = &gTileset_General };
     u16 blocks[12 * 12] = {0};
@@ -297,7 +297,7 @@ TEST("Kleen overworld split water reflects a large follower only within its actu
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen overworld crowded grass keeps the entire large sprite and the next object")
+TEST("Kleen overworld crowded grass keeps the entire large sprite and the next object")  /* LARGE_FOLLOWERS */
 {
     struct ObjectEvent *mon, *other;
     struct Sprite *large, *small;
@@ -325,7 +325,7 @@ TEST("Kleen overworld crowded grass keeps the entire large sprite and the next o
     EXPECT_EQ((u32)gMain.oamBuffer[9].tileNum, small->oam.tileNum);
 }
 
-TEST("Kleen overworld failed large mount allocation retries once tiles become available")
+TEST("Kleen overworld failed large mount allocation retries once tiles become available")  /* LARGE_FOLLOWERS */
 {
     struct ObjectEvent *rider;
     u32 i;
@@ -342,7 +342,7 @@ TEST("Kleen overworld failed large mount allocation retries once tiles become av
     ResetSpriteData();
 }
 
-TEST("Kleen overworld a remote large mount keeps its own graphics and palette slot")
+TEST("Kleen overworld a remote large mount keeps its own graphics and palette slot")  /* LARGE_FOLLOWERS */
 {
     struct ObjectEvent *rider, *remote;
     u8 id;
@@ -399,7 +399,7 @@ static void MountReshiram(void)
     Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
 }
 
-static u32 CountReflections(struct ObjectEvent *player, bool32 mount)
+static u32 CountReflections(struct ObjectEvent *player, bool32 mount)  /* MOUNT_REFLECTIONS */
 {
     u32 count = 0, i;
     for (i = 0; i < MAX_SPRITES; ++i)
@@ -423,7 +423,7 @@ static u32 CountReflections(struct ObjectEvent *player, bool32 mount)
     return count;
 }
 
-TEST("Kleen hub reflection - Ride Training rock covers the reflection while the pond stays open")
+TEST("Kleen hub reflection - Ride Training rock covers the reflection while the pond stays open")  /* MOUNT_REFLECTIONS */
 {
     static const u16 ids[] = {0x268, 0x269, 0x270, 0x271};
     static const u16 corners[] = {0, 1, 32, 33};
@@ -494,7 +494,7 @@ TEST("Kleen hub reflection - Ride Training rock covers the reflection while the 
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen overworld Reshiram appears beside the rider in existing water reflections")
+TEST("Kleen overworld Reshiram appears beside the rider in existing water reflections")  /* RIDER_OCCLUSION MOUNT_REFLECTIONS */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -529,7 +529,7 @@ TEST("Kleen overworld Reshiram wings reach water two tiles to the side when moun
     EXPECT_EQ(CountReflections(player, TRUE), 0);
 }
 
-TEST("Kleen overworld Reshiram flight clears shadow and hidden reflections before a warp")
+TEST("Kleen overworld Reshiram flight clears shadow and hidden reflections before a warp")  /* MOUNT_REFLECTIONS */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -546,14 +546,14 @@ TEST("Kleen overworld Reshiram flight clears shadow and hidden reflections befor
         MovePlayerOnRideMon(DIR_NONE, 0, 0);
     EXPECT(Rogue_IsRideMonFlying());
     EXPECT(player->hideReflection && player->hasShadow);
-    Rogue_OnRideMonWarp();
+    Rogue_OnRideMonWarp();  /* RIDE_WARP */
     EXPECT(!Rogue_IsRideMonFlying());
     EXPECT(!player->hideReflection);
     EXPECT(!player->hasShadow);
     EXPECT_EQ(Rogue_GetRideMonSpeciesGfx(0), SPECIES_RESHIRAM);
 }
 
-TEST("Kleen overworld a single registered Gold Whistle calls Reshiram with Charizard leading")
+TEST("Kleen overworld a single registered Gold Whistle calls Reshiram with Charizard leading")  /* REGISTERED_WHISTLE */
 {
     u16 blocks[20 * 20] = {0};
     u32 i;
@@ -582,7 +582,7 @@ TEST("Kleen overworld a single registered Gold Whistle calls Reshiram with Chari
     EXPECT_EQ(Rogue_GetRideMonSpeciesGfx(0), SPECIES_RESHIRAM);
 }
 
-TEST("Kleen overworld rain with only three free sprite slots preserves Reshiram and finishes")
+TEST("Kleen overworld rain with only three free sprite slots preserves Reshiram and finishes")  /* RAIN_SPRITE_LIMITS */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -591,7 +591,7 @@ TEST("Kleen overworld rain with only three free sprite slots preserves Reshiram 
     id = Rogue_GetRideMonSprite(player);
     EXPECT(id < MAX_SPRITES);
     first = gSprites[id].oam.tileNum;
-    // Leave exactly three slots after allocating both reflections.
+    // Leave exactly three slots after allocating both reflections.  [MOUNT_REFLECTIONS]
     for (i = 0; i < MAX_SPRITES; i++)
         if (!gSprites[i].inUse && i != 20 && i != 21 && i != 22)
             gSprites[i].inUse = TRUE;
@@ -610,7 +610,7 @@ TEST("Kleen overworld rain with only three free sprite slots preserves Reshiram 
     CheckTiles(first, 64, TRUE);
 }
 
-TEST("Kleen overworld all-skill Reshiram jumps into and out of water in rain")
+TEST("Kleen overworld all-skill Reshiram jumps into and out of water in rain")  /* RAIN_SPRITE_LIMITS */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -669,7 +669,7 @@ static u32 CountUsedTiles(void)
     return count;
 }
 
-TEST("Kleen overworld rain, thunderstorm and downpour share one sheet beside Reshiram")
+TEST("Kleen overworld rain, thunderstorm and downpour share one sheet beside Reshiram")  /* RAIN_SPRITE_LIMITS */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -746,7 +746,7 @@ static struct ObjectEvent *SpawnReshiramPartner(void)
     return partner;
 }
 
-TEST("Kleen overworld Reshiram steps out from the player after spawning on the same tile")
+TEST("Kleen overworld Reshiram steps out from the player after spawning on the same tile")  /* RIDER_OCCLUSION FIELD_SPAWN_LIMITS */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -772,7 +772,7 @@ TEST("Kleen overworld Reshiram steps out from the player after spawning on the s
     DestroyFollower();
 }
 
-TEST("Kleen overworld failed Reshiram respawn leaves player transition flags intact")
+TEST("Kleen overworld failed Reshiram respawn leaves player transition flags intact")  /* RIDER_OCCLUSION FIELD_SPAWN_LIMITS */
 {
     u16 blocks[20 * 20] = {0};
     u32 i;
@@ -817,7 +817,7 @@ static struct ObjectEvent *AtLedge(u16 *blocks)
     return player;
 }
 
-TEST("Kleen ledge reverse jumps check the second tile in all four directions before counting a jump")
+TEST("Kleen ledge reverse jumps check the second tile in all four directions before counting a jump")  /* REVERSE_LEDGES */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtLedge(blocks);
@@ -841,7 +841,7 @@ TEST("Kleen ledge reverse jumps check the second tile in all four directions bef
     TestSetAllRideSkills(SPECIES_NONE);
 }
 
-TEST("Kleen ledge a wall, elevation mismatch, occupied square or waterfall blocks a climb")
+TEST("Kleen ledge a wall, elevation mismatch, occupied square or waterfall blocks a climb")  /* REVERSE_LEDGES */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtLedge(blocks);
@@ -873,7 +873,7 @@ TEST("Kleen ledge a wall, elevation mismatch, occupied square or waterfall block
     TestSetAllRideSkills(SPECIES_NONE);
 }
 
-TEST("Kleen ledge riding into a blocked climb stays in place and an open pond allows a full jump")
+TEST("Kleen ledge riding into a blocked climb stays in place and an open pond allows a full jump")  /* REVERSE_LEDGES */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtLedge(blocks);
@@ -897,7 +897,7 @@ TEST("Kleen ledge riding into a blocked climb stays in place and an open pond al
     TestSetAllRideSkills(SPECIES_NONE);
 }
 
-TEST("Kleen ledge a climb-only mount cannot land in water or outside the map")
+TEST("Kleen ledge a climb-only mount cannot land in water or outside the map")  /* REVERSE_LEDGES */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtLedge(blocks);
@@ -1020,7 +1020,7 @@ static void CheckMountedArceus(u8 facing)
     if (facing == DIR_EAST)
     {
         // A second tree is IN FRONT at the same time. Its leaves must
-        // still mask the hind leg even though the hat is now visible.
+        // still mask the hind leg even though the hat is now visible.  [RIDER_OCCLUSION]
         EXPECT_EQ(FieldPriorityAt(mount, 88), 2);
         EXPECT_EQ(FieldPriorityAt(mount, 81), 2);
         gOamLimit = 2;
@@ -1045,7 +1045,7 @@ static void CheckMountedArceus(u8 facing)
     EXPECT_EQ(FieldPriorityAt(mount, 75 + gSpriteCoordOffsetY), 2);
     gOverworldTilemapBuffer_Bg1[9 * 32 + 15] = 0;
     CheckCanopyPriority(rider, mount, 1);
-    // A standard grass tree should work as well. Its foreground uses
+    // A standard grass tree should work as well. Its foreground uses  [RIDER_OCCLUSION]
     // different tile indices from the ash trees.
     memset(gOverworldTilemapBuffer_Bg1, 0, 0x800);
     gMapHeader.mapLayout = &sShore;
@@ -1073,12 +1073,12 @@ static void CheckMountedArceus(u8 facing)
     gMapHeader.mapLayout = NULL;
 }
 
-TEST("Kleen overworld mounted Arceus facing north keeps the rider visible under a tree cap")
+TEST("Kleen overworld mounted Arceus facing north keeps the rider visible under a tree cap")  /* RIDER_OCCLUSION */
 {
     CheckMountedArceus(DIR_NORTH);
 }
 
-TEST("Kleen overworld mounted Arceus facing east clears the hat but hides the hind leg")
+TEST("Kleen overworld mounted Arceus facing east clears the hat but hides the hind leg")  /* RIDER_OCCLUSION */
 {
     CheckMountedArceus(DIR_EAST);
 }
@@ -1137,7 +1137,7 @@ TEST("Kleen overworld the same tree hides a distant Pokemon and sits behind a ne
     gMapHeader.mapLayout = NULL;
 }
 
-TEST("Kleen overworld continuous high foreground stays in front until the actor passes its base")
+TEST("Kleen overworld continuous high foreground stays in front until the actor passes its base")  /* RIDER_OCCLUSION */
 {
     struct ObjectEvent *mon;
     struct Sprite *sprite;
@@ -1176,7 +1176,7 @@ TEST("Kleen overworld continuous high foreground stays in front until the actor 
 
 // A wide mount can reach a roof or canopy outside the rider's bounding box.
 // Include the clear spot on the same cliff as a control, then other tilesets.
-TEST("Kleen overworld riding on routes keeps the cap and rider in front of Arceus")
+TEST("Kleen overworld riding on routes keeps the cap and rider in front of Arceus")  /* RIDER_OCCLUSION */
 {
     static const struct { u16 layout; u8 x, y; } positions[] = {
         {LAYOUT_ROGUE_ROUTE_MOUNTAIN3, 30, 5},
@@ -1420,7 +1420,7 @@ TEST("Kleen overworld wooden bridges distinguish banks from the lower path")
     SetCameraPanning(0, 0);
 }
 
-// Kleen: the two reported Mountain1 positions, with the original trees,
+// Kleen: the two reported Mountain1 positions, with the original trees,  [RIDER_OCCLUSION]
 // shoreline and wooden crossing. Cover both mount bob phases.
 static void CheckShoreDepth(bool32 water)
 {
@@ -1484,7 +1484,7 @@ static void CheckShoreDepth(bool32 water)
         if (!water)
         {
             // The western half of this strip must remain behind the
-            // foreground tree. The eastern half contains the jaw.
+            // foreground tree. The eastern half contains the jaw.  [RIDER_OCCLUSION]
             EXPECT_EQ(FieldPriorityAtXY(mount, 110, 80), 2);
             EXPECT_EQ(FieldPriorityAtXY(mount, 110, 87), 2);
             EXPECT_EQ(FieldPriorityAtXY(mount, 129, 79), 1);
@@ -1543,19 +1543,19 @@ static void CheckShoreDepth(bool32 water)
     SetCameraPanning(0, 0);
 }
 
-TEST("Kleen Mountain1 surf at the north bank keeps Arceus and cap in front")
+TEST("Kleen Mountain1 surf at the north bank keeps Arceus and cap in front")  /* RIDER_OCCLUSION */
 {
     CheckShoreDepth(TRUE);
 }
 
-TEST("Kleen Mountain1 east neck clears rear tree while tail stays behind near tree")
+TEST("Kleen Mountain1 east neck clears rear tree while tail stays behind near tree")  /* RIDER_OCCLUSION */
 {
     CheckShoreDepth(FALSE);
 }
 
 // Kleen | Use the actual metal bridge. A block marked 15 shares the
 // physical tile between different levels, so test both approach histories.
-TEST("Kleen Urban 0 deck edges block drops to water and land but keep both ramps open")
+TEST("Kleen Urban 0 deck edges block drops to water and land but keep both ramps open")  /* BRIDGE_LAYERS */
 {
     const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_URBAN0);
     u16 blocks[20 * 20] = {0};
@@ -1640,7 +1640,7 @@ TEST("Kleen Urban 0 deck edges block drops to water and land but keep both ramps
 
 // A walking partner occupies a separate tile. Check actual hardware
 // ordering for 32px and 64px partners, including the return downhill.
-static void CheckUrbanRampOrder(u16 species)
+static void CheckUrbanRampOrder(u16 species)  /* BRIDGE_LAYERS */
 {
     const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_URBAN0);
     u16 blocks[20 * 20] = {0};
@@ -1697,13 +1697,13 @@ static void CheckUrbanRampOrder(u16 species)
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen Urban 0 Charizard and large walking followers are in front on the lower ramp tile")
+TEST("Kleen Urban 0 Charizard and large walking followers are in front on the lower ramp tile")  /* BRIDGE_LAYERS LARGE_FOLLOWERS */
 {
     CheckUrbanRampOrder(SPECIES_CHARIZARD);
     CheckUrbanRampOrder(SPECIES_RESHIRAM);
 }
 
-TEST("Kleen Urban 0 swimming pair clears the metal side and passes under the deck together")
+TEST("Kleen Urban 0 swimming pair clears the metal side and passes under the deck together")  /* BRIDGE_LAYERS */
 {
     static const struct {u8 x, y, priority;} samples[] = {
         {31, 82, 1}, {31, 80, 1}, {31, 79, 1}, // Water and front fascia.
@@ -1782,9 +1782,9 @@ TEST("Kleen Urban 0 swimming pair clears the metal side and passes under the dec
     SetCameraPanning(0, 0);
 }
 
-// Kleen | Exercise Select and the Gold Whistle item tasks, including
+// Kleen | Exercise Select and the Gold Whistle item tasks, including  [REGISTERED_WHISTLE]
 // the bicycle checks that run before Rogue_GetOnOffRideMon.
-static void UseUrbanGoldWhistle(void)
+static void UseUrbanGoldWhistle(void)  /* REGISTERED_WHISTLE */
 {
     u32 tick;
     EXPECT(UseRegisteredKeyItemOnField());
@@ -1795,7 +1795,7 @@ static void UseUrbanGoldWhistle(void)
     EXPECT(!ArePlayerFieldControlsLocked());
 }
 
-static void CheckUrbanGoldWhistle(u32 x, u32 y, bool32 cyclingRoad)
+static void CheckUrbanGoldWhistle(u32 x, u32 y, bool32 cyclingRoad)  /* REGISTERED_WHISTLE */
 {
     u16 blocks[20 * 20] = {0};
     struct ObjectEvent *player = AtShore(blocks);
@@ -1838,27 +1838,27 @@ static void CheckUrbanGoldWhistle(u32 x, u32 y, bool32 cyclingRoad)
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
 
-TEST("Kleen Gold Whistle dismounts on Urban 0 deck but stays mounted in water below")
+TEST("Kleen Gold Whistle dismounts on Urban 0 deck but stays mounted in water below")  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
 {
     CheckUrbanGoldWhistle(31, 78, FALSE);
 }
 
-TEST("Kleen Gold Whistle dismounts on Urban 0 solid bridge with Cycling Road set")
+TEST("Kleen Gold Whistle dismounts on Urban 0 solid bridge with Cycling Road set")  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
 {
     CheckUrbanGoldWhistle(35, 86, TRUE);
 }
 
-TEST("Kleen Gold Whistle dismounts on Urban 0 shared span with Cycling Road set")
+TEST("Kleen Gold Whistle dismounts on Urban 0 shared span with Cycling Road set")  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
 {
     CheckUrbanGoldWhistle(31, 78, TRUE);
 }
 
-TEST("Kleen Gold Whistle dismounts at the lower end of the Urban 0 ramp with Cycling Road set")
+TEST("Kleen Gold Whistle dismounts at the lower end of the Urban 0 ramp with Cycling Road set")  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
 {
     CheckUrbanGoldWhistle(35, 91, TRUE);
 }
 
-TEST("Kleen Gold Whistle dismounts over the Urban 0 barrier with Cycling Road set")
+TEST("Kleen Gold Whistle dismounts over the Urban 0 barrier with Cycling Road set")  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
 {
     CheckUrbanGoldWhistle(19, 38, TRUE);
 }

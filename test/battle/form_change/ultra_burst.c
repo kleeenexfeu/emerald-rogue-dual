@@ -67,7 +67,7 @@ SINGLE_BATTLE_TEST("Ultra Burst affects turn order")
         MESSAGE("Necrozma used Celebrate!");
         MESSAGE("Foe Wobbuffet used Celebrate!");
     } THEN {
-        EXPECT_EQ(player->speed, 263);
+        EXPECT_EQ(player->speed, 263);  /* BATTLE_TEST_COVERAGE */
     }
 }
 

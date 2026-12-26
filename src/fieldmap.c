@@ -19,7 +19,7 @@
 
 #include "rogue_controller.h"
 
-struct ConnectionFlags
+struct ConnectionFlags  /* MAP_LOAD_BOUNDS */
 {
     u8 south:1;
     u8 north:1;
@@ -396,7 +396,7 @@ u8 MapGridGetMetatileLayerTypeAt(int x, int y)
     // Scope this to the island's tileset use. Mountain routes share the IDs.
     // Only the drawing layers change, leaving collision and slope movement
     // entirely in the original map data.
-    if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_RIDE_TRAINING)
+    if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_RIDE_TRAINING)  /* MOUNT_REFLECTIONS */
     {
         switch (metatile)
         {
@@ -456,7 +456,7 @@ void SaveMapView(void)
     int x, y;
     u16 *mapView;
     int width;
-    mapView = gSaveBlockWorldPtr->mapView;
+    mapView = gSaveBlockWorldPtr->mapView;  /* FOUR_SAVE_BLOCKS */
     width = gBackupMapLayout.width;
     x = gSaveBlockWorldPtr->pos.x;
     y = gSaveBlockWorldPtr->pos.y;
@@ -478,7 +478,7 @@ static bool32 SavedMapViewIsEmpty(void)
         marker |= gSaveBlockWorldPtr->mapView[i];
 #else
     // UBFIX: Only iterate over 0x100
-    for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->mapView); i++)
+    for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->mapView); i++)  /* FOUR_SAVE_BLOCKS */
         marker |= gSaveBlockWorldPtr->mapView[i];
 #endif
 
@@ -501,7 +501,7 @@ static void LoadSavedMapView(void)
     int x, y;
     u16 *mapView;
     int width;
-    mapView = gSaveBlockWorldPtr->mapView;
+    mapView = gSaveBlockWorldPtr->mapView;  /* FOUR_SAVE_BLOCKS */
     if (!SavedMapViewIsEmpty())
     {
         width = gBackupMapLayout.width;
@@ -545,7 +545,7 @@ static void MoveMapViewToBackup(u8 direction)
     int r9, r8;
     int x, y;
     int i, j;
-    mapView = gSaveBlockWorldPtr->mapView;
+    mapView = gSaveBlockWorldPtr->mapView;  /* FOUR_SAVE_BLOCKS */
     width = gBackupMapLayout.width;
     r9 = 0;
     r8 = 0;
@@ -631,7 +631,7 @@ int GetMapBorderIdAt(int x, int y)
 
 int GetPostCameraMoveMapBorderId(int x, int y)
 {
-    return GetMapBorderIdAt(gSaveBlockWorldPtr->pos.x + MAP_OFFSET + x, gSaveBlockWorldPtr->pos.y + MAP_OFFSET + y);
+    return GetMapBorderIdAt(gSaveBlockWorldPtr->pos.x + MAP_OFFSET + x, gSaveBlockWorldPtr->pos.y + MAP_OFFSET + y);  /* FOUR_SAVE_BLOCKS */
 }
 
 bool32 CanCameraMoveInDirection(int direction)
@@ -653,7 +653,7 @@ static void SetPositionFromConnection(const struct MapConnection *connection, in
     switch (direction)
     {
     case CONNECTION_EAST:
-        gSaveBlockWorldPtr->pos.x = -x;
+        gSaveBlockWorldPtr->pos.x = -x;  /* FOUR_SAVE_BLOCKS */
         gSaveBlockWorldPtr->pos.y -= connection->offset;
         break;
     case CONNECTION_WEST:
@@ -683,7 +683,7 @@ bool8 CameraMove(int x, int y)
     direction = GetPostCameraMoveMapBorderId(x, y);
     if (direction == CONNECTION_NONE || direction == CONNECTION_INVALID)
     {
-        gSaveBlockWorldPtr->pos.x += x;
+        gSaveBlockWorldPtr->pos.x += x;  /* FOUR_SAVE_BLOCKS */
         gSaveBlockWorldPtr->pos.y += y;
     }
     else
@@ -833,11 +833,11 @@ const struct MapConnection *GetMapConnectionAtPos(s16 x, s16 y)
 
 void SetCameraFocusCoords(u16 x, u16 y)
 {
-    gSaveBlockWorldPtr->pos.x = x - MAP_OFFSET;
+    gSaveBlockWorldPtr->pos.x = x - MAP_OFFSET;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockWorldPtr->pos.y = y - MAP_OFFSET;
 }
 
-void GetCameraFocusCoords(u16 *x, u16 *y)
+void GetCameraFocusCoords(u16 *x, u16 *y)  /* FOUR_SAVE_BLOCKS */
 {
     *x = gSaveBlockWorldPtr->pos.x + MAP_OFFSET;
     *y = gSaveBlockWorldPtr->pos.y + MAP_OFFSET;
@@ -849,7 +849,7 @@ static void UNUSED SetCameraCoords(u16 x, u16 y)
     gSaveBlockWorldPtr->pos.y = y;
 }
 
-void GetCameraCoords(u16 *x, u16 *y)
+void GetCameraCoords(u16 *x, u16 *y)  /* FOUR_SAVE_BLOCKS */
 {
     *x = gSaveBlockWorldPtr->pos.x;
     *y = gSaveBlockWorldPtr->pos.y;
@@ -881,7 +881,7 @@ static bool8 SkipCopyingMetatileFromSavedMap(u16 *mapBlock, u16 mapWidth, u8 yMo
     return FALSE;
 }
 
-static void CopyTilesetToVram(const struct Tileset *tileset, u16 capacity, u16 offset, bool8 useHeap)
+static void CopyTilesetToVram(const struct Tileset *tileset, u16 capacity, u16 offset, bool8 useHeap)  /* MAP_LOAD_BOUNDS */
 {
     u32 size;
     u32 numTiles;
@@ -891,7 +891,7 @@ static void CopyTilesetToVram(const struct Tileset *tileset, u16 capacity, u16 o
 
     // A tileset may occupy only part of its VRAM bank. Never read past the
     // raw array or the buffer allocated from the LZ header.
-    size = tileset->isCompressed ? GetDecompressedDataSize(tileset->tiles) : tileset->rawTilesSize;
+    size = tileset->isCompressed ? GetDecompressedDataSize(tileset->tiles) : tileset->rawTilesSize;  /* BUILD_WORKFLOW MAP_LOAD_BOUNDS */
     numTiles = min(size / TILE_SIZE_4BPP, capacity);
 
     // Queue the transparent tail first, so waiting for the tile copy also
@@ -903,7 +903,7 @@ static void CopyTilesetToVram(const struct Tileset *tileset, u16 capacity, u16 o
 
     size = numTiles * TILE_SIZE_4BPP;
     if (!tileset->isCompressed)
-        LoadBgTiles(2, tileset->tiles, size, offset);
+        LoadBgTiles(2, tileset->tiles, size, offset);  /* MAP_LOAD_BOUNDS */
     else if (useHeap)
         DecompressAndLoadBgGfxUsingHeap(2, tileset->tiles, size, offset, 0);
     else
@@ -948,7 +948,7 @@ static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u1
 
 void CopyPrimaryTilesetToVram(struct MapLayout const *mapLayout)
 {
-    CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0, FALSE);
+    CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0, FALSE);  /* MAP_LOAD_BOUNDS */
 }
 
 void CopySecondaryTilesetToVram(struct MapLayout const *mapLayout)
@@ -958,7 +958,7 @@ void CopySecondaryTilesetToVram(struct MapLayout const *mapLayout)
 
 void CopySecondaryTilesetToVramUsingHeap(struct MapLayout const *mapLayout)
 {
-    CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY, TRUE);
+    CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY, TRUE);  /* MAP_LOAD_BOUNDS */
 }
 
 static void LoadPrimaryTilesetPalette(struct MapLayout const *mapLayout)
@@ -975,7 +975,7 @@ void CopyMapTilesetsToVram(struct MapLayout const *mapLayout)
 {
     if (mapLayout)
     {
-        CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0, TRUE);
+        CopyTilesetToVram(mapLayout->primaryTileset, NUM_TILES_IN_PRIMARY, 0, TRUE);  /* MAP_LOAD_BOUNDS */
         CopyTilesetToVram(Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset), NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY, NUM_TILES_IN_PRIMARY, TRUE);
     }
 }

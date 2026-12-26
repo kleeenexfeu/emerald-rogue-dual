@@ -469,7 +469,7 @@ static const u8 sText_BerryWasTooSweet[] = _("was too sweet!");
 static const u8 sText_BerryWasTooBitter[] = _("was too bitter!");
 static const u8 sText_BerryWasTooSour[] = _("was too sour!");
 
-const u8 *const gBerryWasTooXStringTable[FLAVOR_COUNT] =
+const u8 *const gBerryWasTooXStringTable[FLAVOR_COUNT] =  /* BAG_POKEBLOCKS */
 {
     [FLAVOR_SPICY]  = sText_BerryWasTooSpicy,
     [FLAVOR_DRY]    = sText_BerryWasTooDry,
@@ -789,7 +789,7 @@ static const u8 sText_AttackerLostElectricType[] = _("{B_ATK_NAME_WITH_PREFIX} u
 static const u8 sText_AttackerSwitchedStatWithTarget[] = _("{B_ATK_NAME_WITH_PREFIX} switched {B_BUFF1}\nwith its target!");
 static const u8 sText_BeingHitChargedPkmnWithPower[] = _("Being hit by {B_CURRENT_MOVE}\ncharged {B_DEF_NAME_WITH_PREFIX} with power!");
 static const u8 sText_SunlightActivatedAbility[] = _("The harsh sunlight activated\n{B_SCR_ACTIVE_NAME_WITH_PREFIX}'s {B_LAST_ABILITY}!");
-static const u8 sText_BoosterEnergyActivated[] = _("Booster Energy activated\n{B_SCR_ACTIVE_NAME_WITH_PREFIX}'s {B_LAST_ABILITY}!");
+static const u8 sText_BoosterEnergyActivated[] = _("Booster Energy activated\n{B_SCR_ACTIVE_NAME_WITH_PREFIX}'s {B_LAST_ABILITY}!");  /* BOOSTER_HANDOFF */
 static const u8 sText_StatWasHeightened[] = _("{B_SCR_ACTIVE_NAME_WITH_PREFIX}'s {B_BUFF1} was heightened!");
 static const u8 sText_ElectricTerrainActivatedAbility[] = _("The Electric Terrain activated\n{B_SCR_ACTIVE_NAME_WITH_PREFIX}'s {B_LAST_ABILITY}!");
 static const u8 sText_AbilityWeakenedSurroundingMonsStat[] = _("{B_ATK_NAME_WITH_PREFIX}'s {B_ATK_ABILITY}\nweakened the {B_BUFF1} of\lall surrounding Pokémon!\p");
@@ -842,8 +842,8 @@ static const u8 sText_TidyingUpComplete[] = _("Tidying up complete!");
 static const u8 sText_HospitalityRestoration[] = _("{B_ATK_PARTNER_NAME} drank down all the\nmatcha that {B_ATK_NAME_WITH_PREFIX} made!");
 static const u8 sText_SupersweetAromaWafts[] = _("A supersweet aroma is wafting from\nthe syrup covering {B_ATK_NAME_WITH_PREFIX}!");
 static const u8 sText_PkmnTerastallizedInto[] = _("{B_ATK_NAME_WITH_PREFIX} terastallized\ninto the {B_BUFF1} type!");
-static const u8 sText_WyrmfireHurt[] = _("Wyrmfire scorches\n{B_ATK_NAME_WITH_PREFIX}!");
-static const u8 sText_FickleBeamBoosted[] = _("All the heads joined in!\nFickle Beam doubled in power!");
+static const u8 sText_WyrmfireHurt[] = _("Wyrmfire scorches\n{B_ATK_NAME_WITH_PREFIX}!");  /* WYRMFIRE_EFFECT */
+static const u8 sText_FickleBeamBoosted[] = _("All the heads joined in!\nFickle Beam doubled in power!");  /* FICKLE_BEAM_ROLL */
 static const u8 sText_ElectroShotCharging[] = _("{B_ATK_NAME_WITH_PREFIX} absorbed\nelectricity!");
 
 const u8 *const gBattleStringsTable[BATTLESTRINGS_COUNT] =
@@ -892,7 +892,7 @@ const u8 *const gBattleStringsTable[BATTLESTRINGS_COUNT] =
     [STRINGID_ATTACKERGAINEDSTRENGTHFROMTHEFALLEN - BATTLESTRINGS_TABLE_START] = sText_AttackerGainedStrengthFromTheFallen,
     [STRINGID_ABILITYWEAKENEDFSURROUNDINGMONSSTAT - BATTLESTRINGS_TABLE_START] = sText_AbilityWeakenedSurroundingMonsStat,
     [STRINGID_ELECTRICTERRAINACTIVATEDABILITY - BATTLESTRINGS_TABLE_START] = sText_ElectricTerrainActivatedAbility,
-    [STRINGID_BOOSTERENERGYACTIVATED - BATTLESTRINGS_TABLE_START] = sText_BoosterEnergyActivated,
+    [STRINGID_BOOSTERENERGYACTIVATED - BATTLESTRINGS_TABLE_START] = sText_BoosterEnergyActivated,  /* BOOSTER_HANDOFF */
     [STRINGID_STATWASHEIGHTENED - BATTLESTRINGS_TABLE_START] = sText_StatWasHeightened,
     [STRINGID_SUNLIGHTACTIVATEDABILITY - BATTLESTRINGS_TABLE_START] = sText_SunlightActivatedAbility,
     [STRINGID_BEINGHITCHARGEDPKMNWITHPOWER - BATTLESTRINGS_TABLE_START] = sText_BeingHitChargedPkmnWithPower,
@@ -918,8 +918,8 @@ const u8 *const gBattleStringsTable[BATTLESTRINGS_COUNT] =
     [STRINGID_COURTCHANGE - BATTLESTRINGS_TABLE_START] = sText_CourtChange,
     [STRINGID_HEATUPBEAK - BATTLESTRINGS_TABLE_START] = sText_HeatingUpBeak,
     [STRINGID_METEORBEAMCHARGING - BATTLESTRINGS_TABLE_START] = sText_MeteorBeamCharging,
-    [STRINGID_WYRMFIREHURT - BATTLESTRINGS_TABLE_START] = sText_WyrmfireHurt,
-    [STRINGID_FICKLEBEAMBOOSTED - BATTLESTRINGS_TABLE_START] = sText_FickleBeamBoosted,
+    [STRINGID_WYRMFIREHURT - BATTLESTRINGS_TABLE_START] = sText_WyrmfireHurt,  /* WYRMFIRE_EFFECT */
+    [STRINGID_FICKLEBEAMBOOSTED - BATTLESTRINGS_TABLE_START] = sText_FickleBeamBoosted,  /* FICKLE_BEAM_ROLL */
     [STRINGID_ELECTROSHOTCHARGING - BATTLESTRINGS_TABLE_START] = sText_ElectroShotCharging,
     [STRINGID_PKMNINSNAPTRAP - BATTLESTRINGS_TABLE_START] = sText_PkmnInSnapTrap,
     [STRINGID_NEUTRALIZINGGASOVER - BATTLESTRINGS_TABLE_START] = sText_NeutralizingGasOver,
@@ -1795,7 +1795,7 @@ const u16 gFirstTurnOfTwoStringIds[] =
     [B_MSG_TURN1_SKY_DROP]      = STRINGID_PKMNTOOKTARGETHIGH,
     [B_MSG_TURN1_METEOR_BEAM]   = STRINGID_METEORBEAMCHARGING,
     [B_MSG_TURN1_ELECTRO_SHOT]  = STRINGID_ELECTROSHOTCHARGING,
-    [B_MSG_TURN1_ICE_BURN]      = STRINGID_PKMNCHARGINGPOWER,
+    [B_MSG_TURN1_ICE_BURN]      = STRINGID_PKMNCHARGINGPOWER,  /* ICE_CHARGE_MOVES */
 };
 
 // Index copied from move's index in sTrappingMoves
@@ -3194,7 +3194,7 @@ static const u8 *BattleStringGetPlayerName(u8 *text, u8 battler)
         if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
             toCpy = gLinkPlayers[0].name;
         else
-            toCpy = gSaveBlockPlayerPtr->playerName;
+            toCpy = gSaveBlockPlayerPtr->playerName;  /* FOUR_SAVE_BLOCKS */
         break;
     case B_POSITION_PLAYER_RIGHT:
         if (((gBattleTypeFlags & BATTLE_TYPE_RECORDED) && !(gBattleTypeFlags & (BATTLE_TYPE_MULTI | BATTLE_TYPE_INGAME_PARTNER)))
@@ -3655,7 +3655,7 @@ static void IllusionNickHack(u32 battler, u32 partyId, u8 *dst)
         for (i = PARTY_SIZE - 1; i >= 0; i--)
         {
             id = i;
-            if (GetMonData(&gEnemyParty[id], MON_DATA_SANITY_HAS_SPECIES, NULL)
+            if (GetMonData(&gEnemyParty[id], MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS */
                 && GetMonData(&gEnemyParty[id], MON_DATA_HP, NULL)
                 && &gEnemyParty[id] != mon
                 && &gEnemyParty[id] != partnerMon)

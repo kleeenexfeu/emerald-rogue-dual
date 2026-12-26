@@ -457,7 +457,7 @@ static void UNUSED UpdateHPAtStart(u8 battler)
 static void InitArenaChallenge(void)
 {
     bool32 isCurrent;
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
 
     gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
     gSaveBlockPlayerPtr->frontier.curChallengeBattleNum = 0;
@@ -482,7 +482,7 @@ static void GetArenaData(void)
     switch (gSpecialVar_0x8005)
     {
     case ARENA_DATA_PRIZE:
-        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.arenaPrize;
+        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.arenaPrize;  /* FOUR_SAVE_BLOCKS */
         break;
     case ARENA_DATA_WIN_STREAK:
         gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.arenaWinStreaks[lvlMode];
@@ -506,7 +506,7 @@ static void SetArenaData(void)
         gSaveBlockPlayerPtr->frontier.arenaPrize = gSpecialVar_0x8006;
         break;
     case ARENA_DATA_WIN_STREAK:
-        gSaveBlockPlayerPtr->frontier.arenaWinStreaks[lvlMode] = gSpecialVar_0x8006;
+        gSaveBlockPlayerPtr->frontier.arenaWinStreaks[lvlMode] = gSpecialVar_0x8006;  /* FOUR_SAVE_BLOCKS */
         break;
     case ARENA_DATA_WIN_STREAK_ACTIVE:
         if (lvlMode != FRONTIER_LVL_50)
@@ -529,7 +529,7 @@ static void SetArenaData(void)
 
 static void SaveArenaChallenge(void)
 {
-    gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8005;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8005;  /* FOUR_SAVE_BLOCKS */
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
     gSaveBlockPlayerPtr->frontier.challengePaused = TRUE;
     SaveGameFrontier();

@@ -597,7 +597,7 @@ static void Task_HandlePokedexAreaScreenInput(u8 taskId)
             gTasks[taskId].data[1] = 1;
             PlaySE(SE_DEX_PAGE);
         }
-        else if (JOY_NEW(DPAD_LEFT) || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+        else if (JOY_NEW(DPAD_LEFT) || (JOY_NEW(L_BUTTON) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))  /* FOUR_SAVE_BLOCKS */
         {
             gTasks[taskId].data[1] = 1;
             PlaySE(SE_DEX_PAGE);

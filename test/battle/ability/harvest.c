@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Harvest restores a consumed berry half the time outside sun")
+SINGLE_BATTLE_TEST("Harvest restores a consumed berry half the time outside sun")  /* BATTLE_TEST_COVERAGE */
 {
     PASSES_RANDOMLY(1, 2, RNG_HARVEST);
     GIVEN {

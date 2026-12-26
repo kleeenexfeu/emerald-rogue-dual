@@ -3,9 +3,9 @@
 #include "rogue_baked.h"
 #include "test/test.h"
 
-TEST("Debug access defaults on only in a debug ROM and respects the saved opt-out")
+TEST("Debug access defaults on only in a debug ROM and respects the saved opt-out")  /* DEBUG_MENU_ACCESS */
 {
-    u32 original = gSaveBlockPlayerPtr->developmentTools;
+    u32 original = gSaveBlockPlayerPtr->developmentTools;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->developmentTools = 0;
 #if ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU
     EXPECT(DebugMenuEnabled());
@@ -40,7 +40,7 @@ TEST("Debug access defaults on only in a debug ROM and respects the saved opt-ou
 #include "debug.h"
 
 #if DEBUG_OVERWORLD_MENU
-TEST("Debug native gift honors shiny choice, nature, hidden ability, IVs and move 255")
+TEST("Debug native gift honors shiny choice, nature, hidden ability, IVs and move 255")  /* DEBUG_MENU_ACCESS */
 {
     struct Pokemon mon;
     for (u8 shiny = 0; shiny <= 1; shiny++)
@@ -60,12 +60,12 @@ TEST("Debug native gift honors shiny choice, nature, hidden ability, IVs and mov
     }
 }
 
-TEST("Debug native pickers respect reserved actions and unsigned variable limits")
+TEST("Debug native pickers respect reserved actions and unsigned variable limits")  /* DEBUG_MENU_ACCESS */
 {
     EXPECT(Debug_TestNativeLimits());
 }
 
-TEST("Debug grid opens with the guide and moves in both axes")
+TEST("Debug grid opens with the guide and moves in both axes")  /* DEBUG_MENU_ACCESS */
 {
     EXPECT(Debug_GridValid());
     EXPECT_EQ(Debug_GridMove(0, DPAD_DOWN), 1);
@@ -77,14 +77,14 @@ TEST("Debug grid opens with the guide and moves in both axes")
     EXPECT_EQ(Debug_GridMove(Debug_GridMove(0, DPAD_UP), DPAD_DOWN), 0);
 }
 
-TEST("Debug help text fits the field of view")
+TEST("Debug help text fits the field of view")  /* DEBUG_MENU_ACCESS */
 {
     EXPECT(DevTestGuideFits());
 }
 
-TEST("Debug menu off clears a queued inspector even after re-enabling")
+TEST("Debug menu off clears a queued inspector even after re-enabling")  /* DEBUG_MENU_ACCESS */
 {
-    u32 original = gSaveBlockPlayerPtr->developmentTools;
+    u32 original = gSaveBlockPlayerPtr->developmentTools;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
     DebugSetMenuEnabled(TRUE);
     DevTestToggleDebugRequest();
     DebugSetMenuEnabled(FALSE);
@@ -93,7 +93,7 @@ TEST("Debug menu off clears a queued inspector even after re-enabling")
     gSaveBlockPlayerPtr->developmentTools = original;
 }
 
-TEST("Debug battle request is cancellable and consumed once")
+TEST("Debug battle request is cancellable and consumed once")  /* DEBUG_MENU_ACCESS */
 {
     EXPECT(!DebugConsumeBattleRequest());
     DevTestToggleDebugRequest();
@@ -121,7 +121,7 @@ static void StartDraft(u8 page)
 }
 
 #if DEV_PARTY_EDITOR
-TEST("Development editor isolates a draft until Apply and recalculates stats")
+TEST("Development editor isolates a draft until Apply and recalculates stats")  /* DEBUG_MENU_ACCESS PARTY_EDITING */
 {
     StartDraft(PROFILE);
     DevTestSet(D_LEVEL, 100);
@@ -142,7 +142,7 @@ TEST("Development editor isolates a draft until Apply and recalculates stats")
     EXPECT_EQ(gPlayerParty[0].hp, gPlayerParty[0].maxHP);
 }
 
-TEST("Development editor enforces per-stat and combined EV limits")
+TEST("Development editor enforces per-stat and combined EV limits")  /* DEBUG_MENU_ACCESS PARTY_EDITING */
 {
     StartDraft(EVS);
     DevTestSet(D_HP, 252);
@@ -161,7 +161,7 @@ TEST("Development editor enforces per-stat and combined EV limits")
         EXPECT_EQ(GetMonData(gPlayerParty, MON_DATA_HP_IV + i, NULL), 31);
 }
 
-TEST("Development editor changes all six packed base bonuses independently")
+TEST("Development editor changes all six packed base bonuses independently")  /* DEBUG_MENU_ACCESS PARTY_EDITING */
 {
     StartDraft(BASE);
     u16 oldHp = gPlayerParty[0].maxHP;
@@ -170,11 +170,11 @@ TEST("Development editor changes all six packed base bonuses independently")
     DevTestSet(D_HP, 8);
     EXPECT(DevTestApply());
     for (u8 i = 0; i < 6; i++)
-        EXPECT_EQ(GetMonData(gPlayerParty, MON_DATA_CUSTOM_HP + i, NULL), i + 1);
+        EXPECT_EQ(GetMonData(gPlayerParty, MON_DATA_CUSTOM_HP + i, NULL), i + 1);  /* UNIQUE_TYPES_AND_STATS */
     EXPECT_EQ(gPlayerParty[0].maxHP, oldHp + 10);
 }
 
-TEST("Development editor preserves main and custom innate through locking")
+TEST("Development editor preserves main and custom innate through locking")  /* DEBUG_MENU_ACCESS PARTY_EDITING DUAL_ABILITY_LOGIC */
 {
     StartDraft(ABILITIES);
     DevTestSet(D_ABILITY, ABILITY_TECHNICIAN);
@@ -186,11 +186,11 @@ TEST("Development editor preserves main and custom innate through locking")
     EXPECT_EQ((u32)gPlayerParty[0].box.traits.innate, ABILITY_LIBERO);
     DevTestSet(D_ACTIVE, 0);
     EXPECT(DevTestApply());
-    EXPECT_EQ((u32)gPlayerParty[0].box.innateActive, 0);
+    EXPECT_EQ((u32)gPlayerParty[0].box.innateActive, 0);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     EXPECT_EQ((u32)gPlayerParty[0].box.traits.innate, ABILITY_LIBERO);
 }
 
-TEST("Development editor rejects gaps atomically and resets PP Ups on replacement")
+TEST("Development editor rejects gaps atomically and resets PP Ups on replacement")  /* DEBUG_MENU_ACCESS PARTY_EDITING */
 {
     StartDraft(MOVES);
     DevTestSet(D_PP1, 3);
@@ -206,7 +206,7 @@ TEST("Development editor rejects gaps atomically and resets PP Ups on replacemen
     EXPECT(gPlayerParty[0].box.ppmove1 > 0);
 }
 
-TEST("Development editor filters temporary forms, absent records and disabled stones")
+TEST("Development editor filters temporary forms, absent records and disabled stones")  /* DEBUG_MENU_ACCESS PREVIEW_ONLY_MEGAS PARTY_EDITING */
 {
     StartDraft(PROFILE);
     EXPECT(!DevTestAllowed(D_SPECIES, SPECIES_EGG));
@@ -220,7 +220,7 @@ TEST("Development editor filters temporary forms, absent records and disabled st
 #endif
 
 #if DEV_ANIMATION_LAB
-TEST("Development lab combines initial, family, type and status filters")
+TEST("Development lab combines initial, family, type and status filters")  /* DEBUG_MENU_ACCESS ANIMATION_LAB_CONTROLS */
 {
     StartDraft(SCENE);
     // Filter indices reserve zero for Any, including for Normal and Physical.
@@ -235,7 +235,7 @@ TEST("Development lab combines initial, family, type and status filters")
     EXPECT(!DevTestMatch(D_USER1, SPECIES_RESHIRAM, 19, 0, 0, 0));
 }
 
-TEST("Development lab lists every Z, Max and G-Max animation using its own name table")
+TEST("Development lab lists every Z, Max and G-Max animation using its own name table")  /* DEBUG_MENU_ACCESS ANIMATION_LAB_CONTROLS POWERED_MOVE_RULES */
 {
     StartDraft(SCENE);
     for (u16 move = FIRST_Z_MOVE; move <= LAST_MAX_MOVE; ++move)
@@ -248,7 +248,7 @@ TEST("Development lab lists every Z, Max and G-Max animation using its own name 
     }
 }
 
-TEST("Development lab maps both Charizard stones and skips disabled transformations")
+TEST("Development lab maps both Charizard stones and skips disabled transformations")  /* DEBUG_MENU_ACCESS ANIMATION_LAB_CONTROLS */
 {
     EXPECT_EQ(DevMegaTarget(SPECIES_CHARIZARD, 0), SPECIES_CHARIZARD_MEGA_X);
     EXPECT_EQ(DevMegaTarget(SPECIES_CHARIZARD, 1), SPECIES_CHARIZARD_MEGA_Y);
@@ -258,7 +258,7 @@ TEST("Development lab maps both Charizard stones and skips disabled transformati
     EXPECT_EQ(DevTargetKind(), 0);
 }
 
-TEST("Development lab switching to singles clears doubles-only targets and positions")
+TEST("Development lab switching to singles clears doubles-only targets and positions")  /* DEBUG_MENU_ACCESS ANIMATION_LAB_CONTROLS */
 {
     StartDraft(SCENE);
     DevTestSet(D_MODE, 1);
@@ -280,7 +280,7 @@ TEST("Development lab switching to singles clears doubles-only targets and posit
 #include "constants/items.h"
 #include "constants/moves.h"
 
-TEST("Debug inspector keeps temporary Transform and Mimic moves out of the party")
+TEST("Debug inspector keeps temporary Transform and Mimic moves out of the party")  /* DEBUG_MENU_ACCESS BATTLE_INSPECTOR */
 {
     struct BattlePokemon before = gBattleMons[0];
     u8 mimic = gDisableStructs[0].mimickedMoves;
@@ -315,7 +315,7 @@ TEST("Debug inspector keeps temporary Transform and Mimic moves out of the party
     gDisableStructs[0].mimickedMoves = mimic;
 }
 
-TEST("Debug inspector status rows target the intended bits without overlapping Transform or Perish Song")
+TEST("Debug inspector status rows target the intended bits without overlapping Transform or Perish Song")  /* DEBUG_MENU_ACCESS BATTLE_INSPECTOR */
 {
     EXPECT_EQ(Debug_TestStatusMask(FALSE, 7), STATUS2_RECHARGE);
     EXPECT_EQ(Debug_TestStatusMask(FALSE, 8), STATUS2_RAGE);
@@ -339,7 +339,7 @@ static struct UniqueMon *SetupTrackedFamily(void)
 {
     SaveBlockRogue_ClearData();
     RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB, TRUE);
-    struct UniqueMon *m = RogueGift_GetDynamicUniqueMon(0);
+    struct UniqueMon *m = RogueGift_GetDynamicUniqueMon(0);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     *m = (struct UniqueMon){
         .customMonId = OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON | MOVE_SURF,
         .species = SPECIES_LARVITAR, .countDown = 60,
@@ -347,7 +347,7 @@ static struct UniqueMon *SetupTrackedFamily(void)
     return m;
 }
 
-TEST("Development Unique Editor applies moves, types, ability, innate and boosts to the encounter")
+TEST("Development Unique Editor applies moves, types, ability, innate and boosts to the encounter")  /* DEBUG_MENU_ACCESS DUAL_ABILITY_LOGIC UNIQUE_EDITING */
 {
     struct UniqueMon *m = SetupTrackedFamily();
     EXPECT(DevTestUniqueStart());
@@ -377,15 +377,15 @@ TEST("Development Unique Editor applies moves, types, ability, innate and boosts
     RogueGift_CreateWithTraits(m->customMonId, m->traits, mon, m->species, 25, 31);
     EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_GHOST);
     EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), TYPE_GROUND);
-    EXPECT_EQ(GetMonData(mon, MON_DATA_INNATE_ID, NULL), ABILITY_TERA_SHELL);
-    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_DEF, NULL), 3);
-    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_SPATK, NULL), 3);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_INNATE_ID, NULL), ABILITY_TERA_SHELL);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_DEF, NULL), 3);  /* UNIQUE_TYPES_AND_STATS */
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_SPATK, NULL), 3);  /* UNIQUE_TYPES_AND_STATS */
 }
 
-TEST("Development Unique Editor skips expired slots and validates all edits before writing")
+TEST("Development Unique Editor skips expired slots and validates all edits before writing")  /* DEBUG_MENU_ACCESS UNIQUE_EDITING */
 {
     struct UniqueMon *first = SetupTrackedFamily();
-    struct UniqueMon *third = RogueGift_GetDynamicUniqueMon(2);
+    struct UniqueMon *third = RogueGift_GetDynamicUniqueMon(2);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
     first->countDown = 0;
     EXPECT(!DevTestUniqueStart());
     first->countDown = 60;
@@ -411,7 +411,7 @@ TEST("Development Unique Editor skips expired slots and validates all edits befo
     EXPECT_EQ((u32)third->species, SPECIES_BULBASAUR);
 }
 
-TEST("Development Unique Editor preserves fixed gifts until explicitly converted")
+TEST("Development Unique Editor preserves fixed gifts until explicitly converted")  /* DEBUG_MENU_ACCESS UNIQUE_EDITING */
 {
     struct UniqueMon *gift = SetupTrackedFamily();
     gift->customMonId = CUSTOM_MON_EXOTIC_FARFETCHD;
@@ -423,7 +423,7 @@ TEST("Development Unique Editor preserves fixed gifts until explicitly converted
     EXPECT_EQ((u32)gift->countDown, 111);
     DevTestSet(D_CONVERT, 1);
     EXPECT_EQ(gift->customMonId, CUSTOM_MON_EXOTIC_FARFETCHD);
-    // This gift has Sharpness, which is also the family's default innate.
+    // This gift has Sharpness, which is also the family's default innate.  [DUAL_ABILITY_LOGIC]
     EXPECT_EQ(DevTestGet(D_ABILITY), ABILITY_SHARPNESS);
     EXPECT(!DevTestApply());
     EXPECT_EQ(gift->customMonId, CUSTOM_MON_EXOTIC_FARFETCHD);
@@ -435,7 +435,7 @@ TEST("Development Unique Editor preserves fixed gifts until explicitly converted
               RogueGift_GetCustomMonMove(CUSTOM_MON_EXOTIC_FARFETCHD, 0));
 }
 
-TEST("Development species scroll ramps up in stages and starts with one step")
+TEST("Development species scroll ramps up in stages and starts with one step")  /* DEBUG_MENU_ACCESS EDITOR_FILTERS */
 {
     EXPECT_EQ(DevTestScrollStep(0), 1);
     EXPECT_EQ(DevTestScrollStep(29), 1);
@@ -447,7 +447,7 @@ TEST("Development species scroll ramps up in stages and starts with one step")
 }
 
 
-TEST("Run customization follows an edited hub partner through daycare and release without duplication")
+TEST("Run customization follows an edited hub partner through daycare and release without duplication")  /* DAYCARE_EXCHANGE DEBUG_MENU_ACCESS HUB_PARTNER_RETURN */
 {
     ClearSaveBlockWorld();
     ClearSaveBlockPlayer();
@@ -476,7 +476,7 @@ TEST("Run customization follows an edited hub partner through daycare and releas
     EXPECT(DevTestApply());
     DevTestStart(MOVES);
     DevTestSet(D_MOVE1, MOVE_SURF);
-    DevTestSet(D_MOVE2, MOVE_SWIRLING_BLADE);
+    DevTestSet(D_MOVE2, MOVE_SWIRLING_BLADE);  /* SWIRLING_BLADE_MOVE */
     DevTestSet(D_PP1, 2);
     EXPECT(DevTestApply());
     DevTestStart(PROFILE);
@@ -499,10 +499,10 @@ TEST("Run customization follows an edited hub partner through daycare and releas
     EXPECT_EQ(gPlayerPartyCount, 1);
     EXPECT_EQ(m->level, 50);
     EXPECT_EQ((u32)m->box.heldItem, ITEM_LEFTOVERS);
-    EXPECT_EQ((u32)m->box.customHp, 7);
-    EXPECT_EQ((u32)m->box.customSpeed, 5);
+    EXPECT_EQ((u32)m->box.customHp, 7);  /* UNIQUE_TYPES_AND_STATS */
+    EXPECT_EQ((u32)m->box.customSpeed, 5);  /* UNIQUE_TYPES_AND_STATS */
     EXPECT_EQ((u32)m->box.traits.innate, ABILITY_LIBERO);
-    EXPECT(m->box.innateActive && m->box.traits.customInnate);
+    EXPECT(m->box.innateActive && m->box.traits.customInnate);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     EXPECT_EQ(GetMonData(m, MON_DATA_TYPE1, NULL), TYPE_WATER);
     EXPECT_EQ(GetMonData(m, MON_DATA_TYPE2, NULL), TYPE_DRAGON);
     EXPECT(m->box.isShiny);
@@ -511,7 +511,7 @@ TEST("Run customization follows an edited hub partner through daycare and releas
     EXPECT_EQ((u32)m->box.move3, MOVE_NONE);
     EXPECT_EQ((u32)m->box.move4, MOVE_NONE);
     EXPECT_EQ(m->box.ppBonuses, 0);
-    for (u8 i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)
+    for (u8 i = 0; i < ROGUE_SAFARI_TOTAL_MONS; ++i)  /* SAFARI_RETENTION */
         EXPECT_EQ((u32)gRogueProgressPtr->safariMons[i].species, SPECIES_NONE);
     ClearSaveBlockWorld();
     SaveBlockRogue_ClearData();
@@ -523,7 +523,7 @@ TEST("Run customization follows an edited hub partner through daycare and releas
 #include "pokemon_animation.h"
 #include "task.h"
 
-TEST("Replacing a preview cancels only the intro tasks bound to that sprite")
+TEST("Replacing a preview cancels only the intro tasks bound to that sprite")  /* DEBUG_MENU_ACCESS SPRITE_VIEWER_CONTROLS */
 {
     struct Sprite first = {0}, second = {0};
     u8 original = GetTaskCount();
@@ -542,7 +542,7 @@ TEST("Replacing a preview cancels only the intro tasks bound to that sprite")
 }
 #endif
 
-TEST("Run history uses the full capacity and keeps the newest entries first")
+TEST("Run history uses the full capacity and keeps the newest entries first")  /* DEBUG_MENU_ACCESS */
 {
     u16 history[5] = {99, 1, 2, 3, 88};
     HistoryBufferPush(&history[1], 3, 4);

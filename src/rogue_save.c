@@ -26,8 +26,8 @@
 // This is an in-place, versioned image. sizeof includes compiler padding,
 // every nested array and the complete hub map (including statueLevel).
 // There is no separate list of fields to update and no serialization buffer.
-STATIC_ASSERT(offsetof(struct SaveBlockRogue, header) == 0, RogueHeaderFirst);
-STATIC_ASSERT(sizeof(struct SaveBlockRogueHeader) <= SECTOR_DATA_SIZE, RogueHeaderFitsOneSector);
+STATIC_ASSERT(offsetof(struct SaveBlockRogue, header) == 0, RogueHeaderFirst);  /* FOUR_SAVE_BLOCKS */
+STATIC_ASSERT(sizeof(struct SaveBlockRogueHeader) <= SECTOR_DATA_SIZE, RogueHeaderFitsOneSector);  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
 STATIC_ASSERT(sizeof(struct SaveBlockRogue) + 1024 <= SAVE_ROGUE_BYTES, SaveBlockRogueGrowthMargin);
 
 // Sizes catch accidental growth even if the developer forgets the version bump.
@@ -35,30 +35,30 @@ STATIC_ASSERT(sizeof(struct SaveBlockRogue) + 1024 <= SAVE_ROGUE_BYTES, SaveBloc
 static const struct SaveBlockRogueHeader sExpectedHeader =
 {
     .magic = 0x39474F52, // ROG9
-    .version = ROGUE_SAVE_VERSION,
+    .version = ROGUE_SAVE_VERSION,  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
     .imageSize = sizeof(struct SaveBlockRogue),
     .progressSize = sizeof(struct RogueProgress),
-    .restoreSize = sizeof(struct HubReturnSave),
+    .restoreSize = sizeof(struct HubReturnSave),  /* HUB_PARTNER_RETURN */
     .runSize = sizeof(struct RogueRunData),
     .pcSize = sizeof(struct SaveBlockPc),
     .worldSize = sizeof(struct SaveBlockWorld),
     .playerSize = sizeof(struct SaveBlockPlayer),
 };
 
-// The colour offsets changed in v9 and daycare alignment is explicit. Reject
+// The colour offsets changed in v9 and daycare alignment is explicit. Reject  [DAYCARE_EXCHANGE DAYCARE_REWARDS FLASH_RECOVERY FOUR_SAVE_BLOCKS]
 // an old slot before copying any part of it into live game state.
-bool8 SaveBlockRogue_IsSectorValid(u16 id, const u8 *data)
+bool8 SaveBlockRogue_IsSectorValid(u16 id, const u8 *data)  /* FOUR_SAVE_BLOCKS */
 {
     return id != SAVE_ROGUE_FIRST
         || memcmp(data, &sExpectedHeader, sizeof(sExpectedHeader)) == 0;
 }
 
-void SaveBlockRogue_UpdatePointers(void)
+void SaveBlockRogue_UpdatePointers(void)  /* FOUR_SAVE_BLOCKS */
 {
     gRogueProgressPtr = &gSaveBlockRogue.progress;
 }
 
-void SaveBlockRogue_ClearData(void)
+void SaveBlockRogue_ClearData(void)  /* FOUR_SAVE_BLOCKS */
 {
     struct SaveBlockRogue *image = &gSaveBlockRogue;
     memset(image, 0, sizeof(*image));
@@ -66,7 +66,7 @@ void SaveBlockRogue_ClearData(void)
     SaveBlockRogue_UpdatePointers();
 }
 
-void SaveBlockRogue_FormatForWriting(void)
+void SaveBlockRogue_FormatForWriting(void)  /* FOUR_SAVE_BLOCKS */
 {
     struct SaveBlockRogue *image = &gSaveBlockRogue;
 
@@ -87,13 +87,13 @@ void SaveBlockRogue_FormatForWriting(void)
 #endif
 }
 
-bool8 SaveBlockRogue_FormatForReading(void)
+bool8 SaveBlockRogue_FormatForReading(void)  /* FOUR_SAVE_BLOCKS */
 {
     const struct SaveBlockRogue *image = &gSaveBlockRogue;
     if (!SaveBlockRogue_IsSectorValid(SAVE_ROGUE_FIRST, (const u8 *)&image->header))
         return FALSE;
 
-    InitExtraBoxLabels();
+    InitExtraBoxLabels();  /* PC_BOX_EXPANSION */
 
     SaveBlockRogue_UpdatePointers();
     gRogueRun = image->run;
@@ -110,7 +110,7 @@ bool8 SaveBlockRogue_FormatForReading(void)
     return TRUE;
 }
 
-u16 SaveBlockRogue_GetVersionIdFor(u16 saveVersion)
+u16 SaveBlockRogue_GetVersionIdFor(u16 saveVersion)  /* FOUR_SAVE_BLOCKS */
 {
     switch (saveVersion)
     {
@@ -133,9 +133,9 @@ u16 SaveBlockRogue_GetVersionIdFor(u16 saveVersion)
     case 7:
         return SAVE_VER_ID_KLEEN_V7;
     case 8:
-        return SAVE_VER_ID_KLEEN_V8;
-    case ROGUE_SAVE_VERSION:
-        return SAVE_VER_ID_KLEEN_V9;
+        return SAVE_VER_ID_KLEEN_V8;  /* FOUR_SAVE_BLOCKS */
+    case ROGUE_SAVE_VERSION:  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
+        return SAVE_VER_ID_KLEEN_V9;  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
     
     default:
         AGB_ASSERT(FALSE);
@@ -143,7 +143,7 @@ u16 SaveBlockRogue_GetVersionIdFor(u16 saveVersion)
     }
 }
 
-u16 SaveBlockRogue_GetVersionId()
+u16 SaveBlockRogue_GetVersionId()  /* FOUR_SAVE_BLOCKS */
 {
     return SaveBlockRogue_GetVersionIdFor(gSaveBlockRogue.header.version);
 }
@@ -154,12 +154,12 @@ u16 SaveBlockRogue_GetVersionId()
 // Its four possible IDs never overlap their legacy counterparts. Confirm
 // the rival independently before converting anything in a live adventure.
 #define OLD_DEBUG_TRAINER_SHIFT 2
-static bool8 TrainerHasRole(u16 id, u32 role)
+static bool8 TrainerHasRole(u16 id, u32 role)  /* FOUR_SAVE_BLOCKS TRAINER_ID_STABILITY */
 {
     return id < gRogueTrainerCount && (gRogueTrainers[id].trainerFlags & role) != 0;
 }
 
-static u16 FromOldDebugTrainer(u16 id)
+static u16 FromOldDebugTrainer(u16 id)  /* FOUR_SAVE_BLOCKS TRAINER_ID_STABILITY */
 {
     // Zero means no trainer. Preserve sentinels and unrecognised values.
     if (id > OLD_DEBUG_TRAINER_SHIFT && id - OLD_DEBUG_TRAINER_SHIFT < gRogueTrainerCount)
@@ -167,7 +167,7 @@ static u16 FromOldDebugTrainer(u16 id)
     return id;
 }
 
-static void RestoreStableTrainerIds(void)
+static void RestoreStableTrainerIds(void)  /* FOUR_SAVE_BLOCKS TRAINER_ID_STABILITY */
 {
     u16 i;
     u16 leader = gRogueRun.teamBossTrainerNum;
@@ -177,7 +177,7 @@ static void RestoreStableTrainerIds(void)
     // A valid leader wins immediately, even if the last writer was Debug.
     // This guard also makes loading a converted save a second time safe.
     if (!Rogue_IsRunActive() || TrainerHasRole(leader, TRAINER_FLAG_CLASS_TEAM_BOSS)
-        || !TrainerHasRole(FromOldDebugTrainer(leader), TRAINER_FLAG_CLASS_TEAM_BOSS)
+        || !TrainerHasRole(FromOldDebugTrainer(leader), TRAINER_FLAG_CLASS_TEAM_BOSS)  /* TRAINER_ID_STABILITY */
         || !TrainerHasRole(FromOldDebugTrainer(rival), TRAINER_FLAG_CLASS_RIVAL))
         return;
 
@@ -188,17 +188,17 @@ static void RestoreStableTrainerIds(void)
     for (i = 0; i < ARRAY_COUNT(gRogueRun.bossTrainerNums); ++i)
         gRogueRun.bossTrainerNums[i] = FromOldDebugTrainer(gRogueRun.bossTrainerNums[i]);
     for (i = 0; i < ARRAY_COUNT(gRogueRun.dynamicTrainerNums); ++i)
-        gRogueRun.dynamicTrainerNums[i] = FromOldDebugTrainer(gRogueRun.dynamicTrainerNums[i]);
+        gRogueRun.dynamicTrainerNums[i] = FromOldDebugTrainer(gRogueRun.dynamicTrainerNums[i]);  /* TRAINER_ID_STABILITY */
 
     // Other rooms use the same union and script variable for species,
     // items or other data. Never adjust those as though they were IDs.
     if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_MINIBOSS)
     {
-        u16 id = VarGet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA);
+        u16 id = VarGet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA);  /* FOUR_SAVE_BLOCKS */
         if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS)
             gRogueAdvPath.currentRoomParams.perType.boss.trainerNum = FromOldDebugTrainer(gRogueAdvPath.currentRoomParams.perType.boss.trainerNum);
         else
-            gRogueAdvPath.currentRoomParams.perType.miniboss.trainerNum = FromOldDebugTrainer(gRogueAdvPath.currentRoomParams.perType.miniboss.trainerNum);
+            gRogueAdvPath.currentRoomParams.perType.miniboss.trainerNum = FromOldDebugTrainer(gRogueAdvPath.currentRoomParams.perType.miniboss.trainerNum);  /* TRAINER_ID_STABILITY */
         VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA, FromOldDebugTrainer(id));
     }
 
@@ -219,13 +219,13 @@ static void RestoreStableTrainerIds(void)
         FlagClear(TRAINER_FLAGS_START + i);
 }
 
-void SaveBlockRogue_OnSaveLoaded()
+void SaveBlockRogue_OnSaveLoaded()  /* FOUR_SAVE_BLOCKS */
 {
     RAND_TYPE startSeed = gRngRogueValue;
 
     // Regenerating the path below reads the saved boss list, so convert
     // before the first lookup. Saving is still controlled by the usual game flow.
-    RestoreStableTrainerIds();
+    RestoreStableTrainerIds();  /* FOUR_SAVE_BLOCKS TRAINER_ID_STABILITY */
     Rogue_NotifySaveLoaded();
 
     if(Rogue_IsRunActive() && Rogue_GetCurrentDifficulty() < ROGUE_MAX_BOSS_COUNT)
@@ -256,7 +256,7 @@ void SaveBlockRogue_OnSaveLoaded()
     gRngRogueValue = startSeed;
 }
 
-void SaveBlockRogue_SaveHubStates()
+void SaveBlockRogue_SaveHubStates()  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     u8 i;
     u16 bagItemIdx;
@@ -278,9 +278,9 @@ void SaveBlockRogue_SaveHubStates()
         ZeroMonData(&hub->playerParty[i]);
     }
 
-    for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
+    for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)  /* DAYCARE_EXCHANGE */
     {
-        CopyMon(&hub->daycarePokemon[i], &gRogueProgressPtr->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));
+        CopyMon(&hub->daycarePokemon[i], &gRogueProgressPtr->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
     }
 
     // Remember the default difficulty settings, in case the adventure overwrote anything
@@ -297,51 +297,51 @@ void SaveBlockRogue_SaveHubStates()
     }
 }
 
-// A hub partner can move between party and daycare repeatedly. Look in
+// A hub partner can move between party and daycare repeatedly. Look in  [DAYCARE_EXCHANGE HUB_PARTNER_RETURN]
 // both collections on each side of the snapshot and match each identity
 // once. Slot order and species can change during an adventure.
 #define TRAINING_SLOT_COUNT (PARTY_SIZE + DAYCARE_SLOT_COUNT)
-static struct BoxPokemon *TrainingBox(u8 index, bool8 hub)
+static struct BoxPokemon *TrainingBox(u8 index, bool8 hub)  /* MON_DATA_ACCESS HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     struct HubReturnSave *snapshot = &gSaveBlockRogue.hubReturn;
     if (index < PARTY_SIZE)
         return hub ? &snapshot->playerParty[index].box : &gPlayerParty[index].box;
 
     index -= PARTY_SIZE;
-    return hub ? &snapshot->daycarePokemon[index].box : Rogue_GetDaycareBoxMon(index);
+    return hub ? &snapshot->daycarePokemon[index].box : Rogue_GetDaycareBoxMon(index);  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 }
 
-static bool8 SamePartner(const struct BoxPokemon *a, const struct BoxPokemon *b)
+static bool8 SamePartner(const struct BoxPokemon *a, const struct BoxPokemon *b)  /* MON_DATA_ACCESS HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     return a->species && b->species && a->personality == b->personality && a->otId == b->otId;
 }
 
-static void PreserveRunMonInnate(struct BoxPokemon *original, const struct BoxPokemon *current)
+static void PreserveRunMonInnate(struct BoxPokemon *original, const struct BoxPokemon *current)  /* MON_DATA_ACCESS PERMANENT_INNATE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS DUAL_ABILITY_LOGIC */
 {
     // All-innates mode does not set the permanent activation bit.
-    if (!current->innateActive || original->innateActive)
+    if (!current->innateActive || original->innateActive)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         return;
     if (current->species == original->species)
     {
         original->traits.innate = current->traits.innate;
-        original->innateActive = TRUE;
+        original->innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     }
     else
-        RestoreBoxMonInnate(original);
+        RestoreBoxMonInnate(original);  /* PERMANENT_INNATE HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
 }
 
-void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *current)
+void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *current)  /* PERMANENT_INNATE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     // Commit at Patch use because the withdrawn mon might subsequently
     // faint, be released or be traded before the end-of-run pass.
-    if (!Rogue_IsRunActive() || !current->box.innateActive)
+    if (!Rogue_IsRunActive() || !current->box.innateActive)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         return;
     for (u8 i = 0; i < TRAINING_SLOT_COUNT; i++)
     {
-        struct BoxPokemon *original = TrainingBox(i, TRUE);
+        struct BoxPokemon *original = TrainingBox(i, TRUE);  /* MON_DATA_ACCESS HUB_PARTNER_RETURN */
         if (SamePartner(original, &current->box))
         {
-            PreserveRunMonInnate(original, &current->box);
+            PreserveRunMonInnate(original, &current->box);  /* PERMANENT_INNATE HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
             return;
         }
     }
@@ -350,7 +350,7 @@ void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *current)
 // Copy permanent individual changes, never an entire run record. Normal
 // level gains, equipment, in-battle state and temporary evolutions belong
 // to the adventure. The hub still owns the original level and inventory.
-static void KeepPartnerData(u8 index, struct BoxPokemon *current)
+static void KeepPartnerData(u8 index, struct BoxPokemon *current)  /* MON_DATA_ACCESS HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     struct BoxPokemon *original = TrainingBox(index, TRUE);
     for (u8 k = 0; k < NUM_STATS; k++)
@@ -360,36 +360,36 @@ static void KeepPartnerData(u8 index, struct BoxPokemon *current)
             SetBoxMonData(original, MON_DATA_HP_IV + k, &iv);
     }
     original->nature = current->nature;
-    original->customHp = current->customHp;
-    original->customAtk = current->customAtk;
-    original->customDef = current->customDef;
-    original->customSpeed = current->customSpeed;
-    original->customSpAtk = current->customSpAtk;
-    original->customSpDef = current->customSpDef;
-    original->customType1 = current->customType1;
-    original->customType2 = current->customType2;
+    original->customHp = current->customHp;  /* HUB_PARTNER_RETURN UNIQUE_TYPES_AND_STATS */
+    original->customAtk = current->customAtk;  /* UNIQUE_TYPES_AND_STATS */
+    original->customDef = current->customDef;  /* UNIQUE_TYPES_AND_STATS */
+    original->customSpeed = current->customSpeed;  /* UNIQUE_TYPES_AND_STATS */
+    original->customSpAtk = current->customSpAtk;  /* UNIQUE_TYPES_AND_STATS */
+    original->customSpDef = current->customSpDef;  /* UNIQUE_TYPES_AND_STATS */
+    original->customType1 = current->customType1;  /* UNIQUE_TYPES_AND_STATS */
+    original->customType2 = current->customType2;  /* UNIQUE_TYPES_AND_STATS */
 
     // A species default follows the restored hub species. A custom
     // innate, including a locked one, belongs to the individual.
-    u16 savedInnate = original->traits.innate;
-    bool8 hadCustom = original->traits.customInnate;
+    u16 savedInnate = original->traits.innate;  /* HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
+    bool8 hadCustom = original->traits.customInnate;  /* HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     original->traits = current->traits;
-    if (!current->traits.customInnate && original->species != current->species)
+    if (!current->traits.customInnate && original->species != current->species)  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     {
         original->traits.innate = savedInnate;
-        if (hadCustom && original->innateActive)
-            RestoreBoxMonInnate(original);
-        else if (!original->innateActive)
+        if (hadCustom && original->innateActive)  /* PERMANENT_INNATE HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
+            RestoreBoxMonInnate(original);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+        else if (!original->innateActive)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
             original->traits.innate = 0;
     }
     PreserveRunMonInnate(original, current);
     if (index < PARTY_SIZE)
-        CalculateMonStats(&gSaveBlockRogue.hubReturn.playerParty[index]);
+        CalculateMonStats(&gSaveBlockRogue.hubReturn.playerParty[index]);  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 }
 
 // Imported partners are excluded from Safari. Preserve their training
 // before release or fainting removes the last live copy from both lists.
-void SaveBlockRogue_RecordRunDeparture(struct Pokemon *mon)
+void SaveBlockRogue_RecordRunDeparture(struct Pokemon *mon)  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     if (!Rogue_IsRunActive() || mon->box.isEgg || !mon->rogueExtraData.isSafariIllegal)
         return;
@@ -401,13 +401,13 @@ void SaveBlockRogue_RecordRunDeparture(struct Pokemon *mon)
         }
 }
 
-// An explicit editor change is different from automatic level-ups, EV
+// An explicit editor change is different from automatic level-ups, EV  [HUB_PARTNER_RETURN]
 // training, evolution or learning a move normally. Commit only edits at
 // Apply, while the before/after pair still exists. Do not copy items into
 // the hub bag or make a battle-only form permanent.
-void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pokemon *after)
+void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pokemon *after)  /* PARTY_EDITING HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
-    const struct BoxPokemon *old = &before->box, *now = &after->box;
+    const struct BoxPokemon *old = &before->box, *now = &after->box;  /* MON_DATA_ACCESS */
     if (!Rogue_IsRunActive() || old->isEgg || !SamePartner(old, now))
         return;
     for (u8 i = 0; i < TRAINING_SLOT_COUNT; ++i)
@@ -423,14 +423,14 @@ void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pok
         }
         if (before->level != after->level)
             home->experience = Rogue_ModifyExperienceTables(gSpeciesInfo[home->species].growthRate, after->level);
-        if (old->species != now->species || old->innateActive != now->innateActive ||
-            old->traits.customInnate != now->traits.customInnate || old->traits.innate != now->traits.innate)
+        if (old->species != now->species || old->innateActive != now->innateActive ||  /* PERMANENT_INNATE HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
+            old->traits.customInnate != now->traits.customInnate || old->traits.innate != now->traits.innate)  /* HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
         {
-            home->innateActive = now->innateActive;
+            home->innateActive = now->innateActive;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
             home->traits.innate = now->traits.innate;
-            home->traits.customInnate = now->traits.customInnate;
-            if (home->innateActive && !home->traits.customInnate && home->species != now->species)
-                RestoreBoxMonInnate(home);
+            home->traits.customInnate = now->traits.customInnate;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+            if (home->innateActive && !home->traits.customInnate && home->species != now->species)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+                RestoreBoxMonInnate(home);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         }
         // EVs have a shared 510-point cap. Treat an edited spread as one
         // change instead of mixing it with a different six-stat hub spread.
@@ -462,16 +462,16 @@ void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pok
         KEEP_EDIT(teraType);
         KEEP_EDIT(gigantamaxFactor);
         KEEP_EDIT(metLevel);
-        KEEP_EDIT(markings);
+        KEEP_EDIT(markings);  /* PC_MARKING_BITS HUB_PARTNER_RETURN */
 #undef KEEP_EDIT
         // Use the same custom data path even when the edited Pokémon is
         // released or traded away immediately afterwards.
-        KeepPartnerData(i, (struct BoxPokemon *)now);
+        KeepPartnerData(i, (struct BoxPokemon *)now);  /* MON_DATA_ACCESS HUB_PARTNER_RETURN */
         return;
     }
 }
 
-static void PreserveRunPartyTraining(void)
+static void PreserveRunPartyTraining(void)  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     bool8 matched[TRAINING_SLOT_COUNT] = {FALSE};
     for (u8 i = 0; i < TRAINING_SLOT_COUNT; i++)
@@ -481,7 +481,7 @@ static void PreserveRunPartyTraining(void)
             continue;
         for (u8 j = 0; j < TRAINING_SLOT_COUNT; j++)
         {
-            struct BoxPokemon *current = TrainingBox(j, FALSE);
+            struct BoxPokemon *current = TrainingBox(j, FALSE);  /* MON_DATA_ACCESS HUB_PARTNER_RETURN */
             if (matched[j] || !SamePartner(original, current))
                 continue;
             matched[j] = TRUE;
@@ -491,7 +491,7 @@ static void PreserveRunPartyTraining(void)
     }
 }
 
-void SaveBlockRogue_LoadHubStates()
+void SaveBlockRogue_LoadHubStates()  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     struct HubReturnSave *hub = &gSaveBlockRogue.hubReturn;
     u8 i;
@@ -503,7 +503,7 @@ void SaveBlockRogue_LoadHubStates()
     // Add previous run time to total time
     //
     totalTime = 
-        (u32)gSaveBlockPlayerPtr->playTimeSeconds +
+        (u32)gSaveBlockPlayerPtr->playTimeSeconds +  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
         (u32)gSaveBlockPlayerPtr->playTimeMinutes * 60 +
         (u32)gSaveBlockPlayerPtr->playTimeHours * 60 * 60;
 
@@ -523,7 +523,7 @@ void SaveBlockRogue_LoadHubStates()
     }
 
 
-    PreserveRunPartyTraining();
+    PreserveRunPartyTraining();  /* HUB_PARTNER_RETURN */
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
@@ -532,14 +532,14 @@ void SaveBlockRogue_LoadHubStates()
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS */
             break;
     }
     gPlayerPartyCount = i;
 
     for(i = 0; i < DAYCARE_SLOT_COUNT; ++i)
     {
-        CopyMon(&gRogueProgressPtr->daycarePokemon[i], &hub->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));
+        CopyMon(&gRogueProgressPtr->daycarePokemon[i], &hub->daycarePokemon[i], sizeof(struct RogueDaycarePokemon));  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
     }
 
     // Restore the default difficulty settings, in case the adventure overwrote anything
@@ -549,28 +549,28 @@ void SaveBlockRogue_LoadHubStates()
     // Re-adding via AddBagItem can merge stacks or apply run capacity limits.
     for (bagItemIdx = 0; bagItemIdx < BAG_ITEM_CAPACITY; ++bagItemIdx)
     {
-        struct ItemSlot *dst = &gSaveBlockWorldPtr->bagPockets[bagItemIdx];
+        struct ItemSlot *dst = &gSaveBlockWorldPtr->bagPockets[bagItemIdx];  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
         dst->itemId = hub->bagItems[bagItemIdx].itemId;
         SetBagItemQuantity(&dst->quantity, hub->bagItems[bagItemIdx].quantity);
     }
     UpdateBagItemsPointers();
 }
 
-u16 SaveBlockRogue_GetHubBagItemIdAt(u16 index)
+u16 SaveBlockRogue_GetHubBagItemIdAt(u16 index)  /* FOUR_SAVE_BLOCKS */
 {
     if(index < ARRAY_COUNT(gSaveBlockRogue.hubReturn.bagItems))
     {
-        return gSaveBlockRogue.hubReturn.bagItems[index].itemId;
+        return gSaveBlockRogue.hubReturn.bagItems[index].itemId;  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
     }
 
     return ITEM_NONE;
 }
 
-u16 SaveBlockRogue_GetHubBagItemQuantityAt(u16 index)
+u16 SaveBlockRogue_GetHubBagItemQuantityAt(u16 index)  /* FOUR_SAVE_BLOCKS */
 {
     if(index < ARRAY_COUNT(gSaveBlockRogue.hubReturn.bagItems))
     {
-        return gSaveBlockRogue.hubReturn.bagItems[index].quantity;
+        return gSaveBlockRogue.hubReturn.bagItems[index].quantity;  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
     }
 
     return 0;

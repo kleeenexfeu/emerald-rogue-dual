@@ -456,7 +456,7 @@ static const u8 *ExpandPlaceholder_UnknownStringVar(void)
 
 static const u8 *ExpandPlaceholder_PlayerName(void)
 {
-    return gSaveBlockPlayerPtr->playerName;
+    return gSaveBlockPlayerPtr->playerName;  /* FOUR_SAVE_BLOCKS */
 }
 
 static const u8 *ExpandPlaceholder_StringVar1(void)
@@ -489,7 +489,7 @@ static const u8 *ExpandPlaceholder_RivalName(void)
     else
         return gText_ExpandedPlaceholder_RemotePlayer;
 
-    //if (gSaveBlockPlayerPtr->playerGender == MALE)
+    //if (gSaveBlockPlayerPtr->playerGender == MALE)  [FOUR_SAVE_BLOCKS]
     //    return gText_ExpandedPlaceholder_May;
     //else
     //    return gText_ExpandedPlaceholder_Brendan;

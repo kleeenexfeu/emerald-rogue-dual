@@ -1,5 +1,5 @@
 #include "global.h"
-#include "config/za_megas.h"
+#include "config/za_megas.h"  /* MASTERY_REWARDS */
 #include "test/test.h"
 #include "event_data.h"
 #include "item.h"
@@ -59,8 +59,8 @@ static const struct
     { ITEM_BAXCALIBRITE, SPECIES_BAXCALIBUR, QUEST_ID_FRIGIBAX_MASTERY, SPECIES_BAXCALIBUR_MEGA },
     { ITEM_TATSUGIRINITE, SPECIES_TATSUGIRI, QUEST_ID_TATSUGIRI_MASTERY, SPECIES_TATSUGIRI_CURLY_MEGA },
     { ITEM_GLIMMORANITE, SPECIES_GLIMMORA, QUEST_ID_GLIMMET_MASTERY, SPECIES_GLIMMORA_MEGA },
-    { ITEM_LEGEND_PLATE, SPECIES_ARCEUS, QUEST_ID_ARCEUS_MASTERY, SPECIES_NONE },
-    { ITEM_LEGEND_MEMORY, SPECIES_SILVALLY, QUEST_ID_SILVALLY_MASTERY, SPECIES_NONE },
+    { ITEM_LEGEND_PLATE, SPECIES_ARCEUS, QUEST_ID_ARCEUS_MASTERY, SPECIES_NONE },  /* LEGEND_TYPE_SELECTION */
+    { ITEM_LEGEND_MEMORY, SPECIES_SILVALLY, QUEST_ID_SILVALLY_MASTERY, SPECIES_NONE },  /* LEGEND_TYPE_SELECTION */
 };
 
 // Independent expectations for the two build configurations.
@@ -83,7 +83,7 @@ static bool8 ExpectEnabled(u16 item)
     return TRUE;
 }
 
-static void InitMasteries(void)
+static void InitMasteries(void)  /* MASTERY_REWARDS */
 {
     SaveBlockRogue_ClearData();
     UpdateBagItemsPointers();
@@ -111,7 +111,7 @@ static void CheckShop(bool8 available)
     Rogue_CloseMartQuery();
 }
 
-TEST("Kleen mastery rewards are absent until claimed and appear in the actual sorted shop list")
+TEST("Kleen mastery rewards are absent until claimed and appear in the actual sorted shop list")  /* MASTERY_REWARDS */
 {
     u32 i, j, q;
     InitMasteries();
@@ -163,9 +163,9 @@ TEST("Kleen mastery rewards are absent until claimed and appear in the actual so
     CheckShop(TRUE);
 }
 
-TEST("Kleen mastery old v9 tracker credit is claimable once and unrelated progress stays intact")
+TEST("Kleen mastery old v9 tracker credit is claimable once and unrelated progress stays intact")  /* MASTERY_REWARDS */
 {
-    u8 original[sizeof(gRogueProgressPtr->questStates)];
+    u8 original[sizeof(gRogueProgressPtr->questStates)];  /* FOUR_SAVE_BLOCKS */
     InitMasteries();
     RogueQuest_SetStateFlag(QUEST_ID_TERAPAGOS_MASTERY, QUEST_STATE_PINNED, TRUE);
     RogueQuest_SetMonMasteryFlag(SPECIES_DRAGONITE);
@@ -184,7 +184,7 @@ TEST("Kleen mastery old v9 tracker credit is claimable once and unrelated progre
     EXPECT_EQ(memcmp(original, gRogueProgressPtr->questStates, sizeof(original)), 0);
 }
 
-TEST("Kleen mastery an old mid-run save can qualify on its first Hall of Fame")
+TEST("Kleen mastery an old mid-run save can qualify on its first Hall of Fame")  /* MASTERY_REWARDS */
 {
     InitMasteries();
     memset(gSaveBlockRogue.extraQuestStates, 0, sizeof(gSaveBlockRogue.extraQuestStates));
@@ -199,7 +199,7 @@ TEST("Kleen mastery an old mid-run save can qualify on its first Hall of Fame")
     EXPECT(!RogueQuest_HasPendingRewards(QUEST_ID_GLIMMET_MASTERY));
 }
 
-TEST("Kleen mastery quest book order covers every ID once and keeps Pichu beside Cleffa")
+TEST("Kleen mastery quest book order covers every ID once and keeps Pichu beside Cleffa")  /* MASTERY_REWARDS */
 {
     u32 sort, i, q;
     InitMasteries();
@@ -227,7 +227,7 @@ static void CheckMegaFamily(u16 mega, u16 owner)
     EXPECT(RogueQuest_GetMonMasteryFlag(owner));
 }
 
-TEST("Kleen mastery each new Mega form maps to the same tracker entry as its stone owner")
+TEST("Kleen mastery each new Mega form maps to the same tracker entry as its stone owner")  /* MASTERY_REWARDS */
 {
     u32 i, count = 0;
     InitMasteries();
@@ -246,7 +246,7 @@ TEST("Kleen mastery each new Mega form maps to the same tracker entry as its sto
 }
 
 #if !KLEEN_PREVIEW_MEGAS
-TEST("Kleen mastery dormant records stay hidden and unmodified even with stale pending flags")
+TEST("Kleen mastery dormant records stay hidden and unmodified even with stale pending flags")  /* MASTERY_REWARDS */
 {
     u32 i;
     InitMasteries();
@@ -278,7 +278,7 @@ TEST("Kleen mastery dormant records stay hidden and unmodified even with stale p
     }
 }
 
-TEST("Kleen mastery deferred stones stay out of hub and run item pools")
+TEST("Kleen mastery deferred stones stay out of hub and run item pools")  /* PREVIEW_ONLY_MEGAS MASTERY_REWARDS */
 {
     u32 i;
     InitMasteries();
@@ -289,7 +289,7 @@ TEST("Kleen mastery deferred stones stay out of hub and run item pools")
         EXPECT(!Rogue_IsItemEnabled(sStagedStones[i]));
 }
 
-TEST("Kleen mastery shared quests keep their original rewards")
+TEST("Kleen mastery shared quests keep their original rewards")  /* MASTERY_REWARDS */
 {
     static const u16 quests[] = { QUEST_ID_ABSOL_MASTERY, QUEST_ID_GIBLE_MASTERY,
         QUEST_ID_RIOLU_MASTERY, QUEST_ID_ZYGARDE_MASTERY, QUEST_ID_MAGEARNA_MASTERY };

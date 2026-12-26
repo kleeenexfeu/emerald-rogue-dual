@@ -10,7 +10,7 @@
 #include "text.h"
 #include "string_util.h"
 
-extern void TestInitPartyItemPreview(u8 *markers);
+extern void TestInitPartyItemPreview(u8 *markers);  /* HELD_ITEM_CURSOR PARTY_SHORTCUTS */
 extern u8 TestUpdatePartyItemPreview(void);
 extern void TestClosePartyItemPreview(void);
 
@@ -28,12 +28,12 @@ static u8 CheckIcon(u16 item)
     return id;
 }
 
-TEST("Kleen party cursor draws the actual item, restores badges and releases graphics")
+TEST("Kleen party cursor draws the actual item, restores badges and releases graphics")  /* HELD_ITEM_CURSOR PARTY_SHORTCUTS */
 {
     u8 markers[PARTY_SIZE];
     u8 id;
     u16 tag;
-    u16 items[] = { ITEM_FLAME_ORB, ITEM_AIR_BALLOON, ITEM_NONE };
+    u16 items[] = { ITEM_FLAME_ORB, ITEM_AIR_BALLOON, ITEM_NONE };  /* HIT_ITEM_TRIGGERS */
     u32 i;
 
     ResetSpriteData();
@@ -76,7 +76,7 @@ TEST("Kleen party cursor draws the actual item, restores badges and releases gra
 // Kleen: Leftovers in the last slot crosses the top of WIN_MSG.
 // The BG2 window has priority 0. Keep the preview on the same plane
 // as its badge, ahead of the party icon (subpriority 4).
-TEST("Kleen party sixth slot Leftovers stays beneath dialogue when the cursor moves back")
+TEST("Kleen party sixth slot Leftovers stays beneath dialogue when the cursor moves back")  /* HELD_ITEM_CURSOR PARTY_SHORTCUTS */
 {
     u8 markers[PARTY_SIZE];
     u32 i;
@@ -143,7 +143,7 @@ static u16 HeldAt(u8 slot)
     return GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM, NULL);
 }
 
-TEST("Kleen party Select moves into an empty slot and B cancels without closing")
+TEST("Kleen party Select moves into an empty slot and B cancels without closing")  /* PARTY_SHORTCUTS */
 {
     struct Pokemon saved[2];
     SetupPartyMoves(SPECIES_CHARIZARD, SPECIES_KYUREM, ITEM_LEFTOVERS, ITEM_NONE);
@@ -170,7 +170,7 @@ TEST("Kleen party Select moves into an empty slot and B cancels without closing"
     TestClosePartyItemPreview();
 }
 
-TEST("Kleen party Select swaps in place and updates both item-dependent forms")
+TEST("Kleen party Select swaps in place and updates both item-dependent forms")  /* PARTY_SHORTCUTS */
 {
     SetupPartyMoves(SPECIES_DIALGA_ORIGIN, SPECIES_DIALGA, ITEM_ADAMANT_CRYSTAL, ITEM_LEFTOVERS);
     PartyKey(SELECT_BUTTON);
@@ -189,7 +189,7 @@ TEST("Kleen party Select swaps in place and updates both item-dependent forms")
     TestClosePartyItemPreview();
 }
 
-TEST("Kleen party L and R use normal sliding swaps and B leaves both records intact")
+TEST("Kleen party L and R use normal sliding swaps and B leaves both records intact")  /* PARTY_SHORTCUTS */
 {
     struct Pokemon saved[2];
     u32 frame;
@@ -214,7 +214,7 @@ TEST("Kleen party L and R use normal sliding swaps and B leaves both records int
     TestClosePartyItemPreview();
 }
 
-TEST("Kleen party shortcuts respect battle and bag targeting, Eggs and Cancel")
+TEST("Kleen party shortcuts respect battle and bag targeting, Eggs and Cancel")  /* PARTY_SHORTCUTS */
 {
     u8 egg = TRUE;
     SetupPartyMoves(SPECIES_GENGAR, SPECIES_KYUREM, ITEM_FLAME_ORB, ITEM_NONE);
@@ -246,10 +246,10 @@ TEST("Kleen party shortcuts respect battle and bag targeting, Eggs and Cancel")
 }
 
 // Kleen: an L/R repeat event has no fresh press. The old scroll shortcut
-// must not select a different target under a held shoulder button.
-TEST("Kleen party shoulder repeat stays put and B has priority over confirmation")
+// must not select a different target under a held shoulder button.  [PARTY_SHORTCUTS]
+TEST("Kleen party shoulder repeat stays put and B has priority over confirmation")  /* PARTY_SHORTCUTS */
 {
-    u32 oldMode = gSaveBlockPlayerPtr->optionsButtonMode;
+    u32 oldMode = gSaveBlockPlayerPtr->optionsButtonMode;  /* FOUR_SAVE_BLOCKS */
     SetupPartyMoves(SPECIES_GENGAR, SPECIES_KYUREM, ITEM_FLAME_ORB, ITEM_NONE);
     gSaveBlockPlayerPtr->optionsButtonMode = OPTIONS_BUTTON_MODE_LR;
     PartyKey(R_BUTTON);

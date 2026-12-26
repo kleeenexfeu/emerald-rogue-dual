@@ -1,4 +1,4 @@
-// Generation 2. Forms follow pokemon/species_info/gen_2.h.
+// Generation 2. Forms follow pokemon/species_info/gen_2.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -28326,7 +28326,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_URSALUNA
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_CHIKORITA] = 
+	[SPECIES_CHIKORITA] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_CHIKORITA,
 		.tutorMoves = sTutorMoves_SPECIES_CHIKORITA,

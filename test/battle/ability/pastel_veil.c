@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Pastel Veil prevents Poison Sting poison")
+SINGLE_BATTLE_TEST("Pastel Veil prevents Poison Sting poison")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(gBattleMoves[MOVE_POISON_STING].effect == EFFECT_POISON_HIT);

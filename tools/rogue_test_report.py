@@ -1,5 +1,5 @@
 """Named project checks. Run any tools/test_*.py directly or via Build.cmd."""
-import os
+import os  # BUILD_WORKFLOW
 import sys
 from contextlib import contextmanager
 

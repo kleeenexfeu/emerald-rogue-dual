@@ -3,7 +3,7 @@
 
 void Debug_ShowMainMenu(void);
 void Debug_UpdateDexFlags(bool8 catchAll);
-void Debug_ShowFromStart(void);
+void Debug_ShowFromStart(void);  /* DEBUG_MENU_ACCESS */
 bool8 Debug_TryResumeGrid(void);
 u8 Debug_GridMove(u8 pos, u16 key);
 #if TESTING

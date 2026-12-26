@@ -303,7 +303,7 @@ static void PrintPlayerNameAndIdOnWindow(u8 windowId)
     u8 text[30];
     u8 *txtPtr;
 
-    PrintUnionRoomText(windowId, FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 0, 1, UR_COLOR_DEFAULT);
+    PrintUnionRoomText(windowId, FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 0, 1, UR_COLOR_DEFAULT);  /* OUTFIT_COLORS FOUR_SAVE_BLOCKS */
     txtPtr = StringCopy(text, sText_ID);
     ConvertIntToDecimalStringN(txtPtr, ReadAsU16(gSaveBlockPlayerPtr->playerTrainerId), STR_CONV_MODE_LEADING_ZEROS, 5);
     PrintUnionRoomText(windowId, FONT_NORMAL, text, 0, 17, UR_COLOR_DEFAULT);
@@ -380,7 +380,7 @@ static void Task_TryBecomeLinkLeader(u8 taskId)
     switch (data->state)
     {
     case LL_STATE_INIT:
-        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_OPEN)
+        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_OPEN)  /* FOUR_SAVE_BLOCKS */
             gSpecialVar_0x8004++;
         gPlayerCurrActivity = sLinkGroupToActivityAndCapacity[gSpecialVar_0x8004];
         sPlayerActivityGroupSize = sLinkGroupToActivityAndCapacity[gSpecialVar_0x8004] >> 8;
@@ -969,7 +969,7 @@ static void Task_TryJoinLinkGroup(u8 taskId)
     switch (data->state)
     {
     case LG_STATE_INIT:
-        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_OPEN)
+        if (gSpecialVar_0x8004 == LINK_GROUP_BATTLE_TOWER && gSaveBlockPlayerPtr->frontier.lvlMode == FRONTIER_LVL_OPEN)  /* FOUR_SAVE_BLOCKS */
             gSpecialVar_0x8004++;
         gPlayerCurrActivity = sLinkGroupToURoomActivity[gSpecialVar_0x8004];
         SetHostRfuGameData(gPlayerCurrActivity, 0, FALSE);
@@ -1247,7 +1247,7 @@ static u32 IsTryingToTradeAcrossVersionTooSoon(struct WirelessLink_Group *data, 
 
     if (gPlayerCurrActivity == ACTIVITY_TRADE && partner->rfu.data.compatibility.version != VERSION_EMERALD)
     {
-        if (!(gSaveBlockPlayerPtr->specialSaveWarpFlags & CHAMPION_SAVEWARP))
+        if (!(gSaveBlockPlayerPtr->specialSaveWarpFlags & CHAMPION_SAVEWARP))  /* FOUR_SAVE_BLOCKS */
             return UR_TRADE_PLAYER_NOT_READY;
         else if (partner->rfu.data.compatibility.canLinkNationally)
             return UR_TRADE_READY;
@@ -1472,7 +1472,7 @@ static void Task_StartUnionRoomTrade(u8 taskId)
         }
         break;
     case 2:
-        memset(gBlockSendBuffer, 0, TRADE_RESERVED_PACKET_BYTES);
+        memset(gBlockSendBuffer, 0, TRADE_RESERVED_PACKET_BYTES);  /* RETIRED_SYSTEMS */
         if (SendBlock(0, gBlockSendBuffer, TRADE_RESERVED_PACKET_BYTES))
             gTasks[taskId].data[0]++;
         break;
@@ -1702,7 +1702,7 @@ static void Task_RunScriptAndFadeToActivity(u8 taskId)
             gLinkPlayers[0].linkType = LINKTYPE_BATTLE;
             gLinkPlayers[0].id = 0;
             gLinkPlayers[1].id = 2;
-            sendBuff[0] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[0] - 1], MON_DATA_SPECIES, NULL);
+            sendBuff[0] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[0] - 1], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             sendBuff[1] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[1] - 1], MON_DATA_SPECIES, NULL);
             gMain.savedCallback = NULL;
             data[0] = 4;
@@ -1956,7 +1956,7 @@ static void Task_RunUnionRoom(u8 taskId)
             {
                 UpdateGameData_SetActivity(ACTIVITY_PLYRTALK | IN_UNION_ROOM, 0, TRUE);
                 PlaySE(SE_PC_LOGIN);
-                StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);
+                StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
                 uroom->state = UR_STATE_INTERACT_WITH_ATTENDANT;
                 gSpecialVar_Result = 0;
             }
@@ -1990,7 +1990,7 @@ static void Task_RunUnionRoom(u8 taskId)
                     UpdateGameData_SetActivity(ACTIVITY_PLYRTALK | IN_UNION_ROOM, 0, TRUE);
                     PlaySE(SE_PC_LOGIN);
                     StartScriptInteraction();
-                    StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);
+                    StringCopy(gStringVar1, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
                     uroom->state = UR_STATE_CHECK_TRADING_BOARD;
                     break;
                 }
@@ -3467,7 +3467,7 @@ static void TradeBoardListMenuItemPrintFunc(u8 windowId, u32 itemId, u8 y)
     {
         gameData = GetHostRfuGameData();
         if (gameData->tradeSpecies != SPECIES_NONE)
-            TradeBoardPrintItemInfo(windowId, y, gameData, gSaveBlockPlayerPtr->playerName, UR_COLOR_TRADE_BOARD_SELF);
+            TradeBoardPrintItemInfo(windowId, y, gameData, gSaveBlockPlayerPtr->playerName, UR_COLOR_TRADE_BOARD_SELF);  /* OUTFIT_COLORS FOUR_SAVE_BLOCKS */
     }
     else
     {
@@ -3517,7 +3517,7 @@ static s32 IsRequestedTradeInPlayerParty(u32 type, u32 species)
     {
         for (i = 0; i < gPlayerPartyCount; i++)
         {
-            species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);
+            species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
             if (species == SPECIES_EGG)
                 return UR_TRADE_MATCH;
         }
@@ -3657,7 +3657,7 @@ static bool32 HasAtLeastTwoMonsOfLevel30OrLower(void)
 
     for (i = 0; i < gPlayerPartyCount; i++)
     {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL) <= UNION_ROOM_MAX_LEVEL
+        if (GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL) <= UNION_ROOM_MAX_LEVEL  /* MON_DATA_ACCESS */
          && GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL) != SPECIES_EGG)
             count++;
     }
@@ -3687,7 +3687,7 @@ void Script_ResetUnionRoomTrade(void)
 
 static bool32 RegisterTradeMonAndGetIsEgg(u32 monId, struct UnionRoomTrade *trade)
 {
-    trade->playerSpecies = GetMonData(&gPlayerParty[monId], MON_DATA_SPECIES_OR_EGG, NULL);
+    trade->playerSpecies = GetMonData(&gPlayerParty[monId], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
     trade->playerLevel = GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL, NULL);
     trade->playerPersonality = GetMonData(&gPlayerParty[monId], MON_DATA_PERSONALITY, NULL);
     if (trade->playerSpecies == SPECIES_EGG)
@@ -3726,7 +3726,7 @@ static u32 GetPartyPositionOfRegisteredMon(struct UnionRoomTrade *trade, u8 mult
     // Find party position by comparing to personality and species
     for (i = 0; i < gPlayerPartyCount; i++)
     {
-        cur_personality = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL);
+        cur_personality = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
         if (cur_personality != personality)
             continue;
         cur_species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);

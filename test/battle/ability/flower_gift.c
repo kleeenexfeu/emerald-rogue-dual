@@ -143,7 +143,7 @@ SINGLE_BATTLE_TEST("Flower Gift transforms Cherrim back when it switches out")
         MESSAGE("Cherrim transformed!");
         MESSAGE("Cherrim, that's enough! Come back!");
     } THEN {
-        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL), SPECIES_CHERRIM);
+        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL), SPECIES_CHERRIM);  /* BATTLE_TEST_COVERAGE */
     }
 }
 

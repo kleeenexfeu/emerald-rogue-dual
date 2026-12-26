@@ -760,7 +760,7 @@ static bool32 MatchCall_GetEnabled_Wally(match_call_t matchCall)
 
 static bool32 MatchCall_GetEnabled_Rival(match_call_t matchCall)
 {
-    if (matchCall.rival->playerGender != gSaveBlockPlayerPtr->playerGender)
+    if (matchCall.rival->playerGender != gSaveBlockPlayerPtr->playerGender)  /* FOUR_SAVE_BLOCKS */
         return FALSE;
     if (matchCall.rival->flag == 0xFFFF)
         return TRUE;

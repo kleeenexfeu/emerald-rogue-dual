@@ -1,13 +1,13 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* PARADOX_BOOSTS */
 {
     ASSUME(gBattleMoves[MOVE_TACKLE].split == SPLIT_PHYSICAL);
     ASSUME(gBattleMoves[MOVE_ROUND].split == SPLIT_SPECIAL);
 }
 
-SINGLE_BATTLE_TEST("Quark Drive boosts the highest stat")
+SINGLE_BATTLE_TEST("Quark Drive boosts the highest stat")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_ABRA) { Ability(ABILITY_QUARK_DRIVE); }

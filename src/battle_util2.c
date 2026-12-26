@@ -12,7 +12,7 @@
 #include "battle_scripts.h"
 #include "constants/battle_string_ids.h"
 
-void AllocateBattleResources(void)
+void AllocateBattleResources(void)  /* DUAL_ABILITY_LOGIC */
 {
     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER_HILL)
         InitTrainerHillBattleStruct();
@@ -142,7 +142,7 @@ u32 BattlePalace_TryEscapeStatus(u8 battler)
                 {
                     u32 toSub;
 
-                    if (BattlerHasTrait(battler, ABILITY_EARLY_BIRD))
+                    if (BattlerHasTrait(battler, ABILITY_EARLY_BIRD))  /* DUAL_ABILITY_LOGIC */
                         toSub = 2;
                     else
                         toSub = 1;

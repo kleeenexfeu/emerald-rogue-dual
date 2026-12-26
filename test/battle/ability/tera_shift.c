@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Tera Shift transforms Terapagos into its Terastal form on switch in")
+SINGLE_BATTLE_TEST("Tera Shift transforms Terapagos into its Terastal form on switch in")  /* BATTLE_TEST_COVERAGE */
 {
 
     GIVEN {

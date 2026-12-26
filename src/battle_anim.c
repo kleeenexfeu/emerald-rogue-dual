@@ -82,7 +82,7 @@ static void Cmd_visible(void);
 static void Cmd_teamattack_moveback(void);
 static void Cmd_teamattack_movefwd(void);
 static void Cmd_stopsound(void);
-static void Cmd_createvisualtaskontargets(void);
+static void Cmd_createvisualtaskontargets(void);  /* SPREAD_POSITIONING */
 static void Cmd_createspriteontargets(void);
 static void Cmd_createspriteontargets_onpos(void);
 static void RunAnimScriptCommand(void);
@@ -214,7 +214,7 @@ void DoMoveAnim(u16 move)
     gBattleAnimAttacker = gBattlerAttacker;
     gBattleAnimTarget = gBattlerTarget;
     // Make sure the anim target of moves hitting everyone is at the opposite side.
-    if (GetBattlerMoveTargetType(gBattlerAttacker, move) & MOVE_TARGET_FOES_AND_ALLY && IsDoubleBattle())
+    if (GetBattlerMoveTargetType(gBattlerAttacker, move) & MOVE_TARGET_FOES_AND_ALLY && IsDoubleBattle())  /* SPREAD_POSITIONING */
     {
         while (GetBattlerSide(gBattleAnimAttacker) == GetBattlerSide(gBattleAnimTarget))
         {
@@ -229,7 +229,7 @@ static void Nop(void)
 {
 }
 
-// Kleen | Start here to follow a move from its ID to the screen. The move animation and the
+// Kleen | Start here to follow a move from its ID to the screen. The move animation and the  [ANIMATION_RESOURCES]
 // end-of-turn effect use separate script tables. Only the move sets gAnimMoveIndex, which
 // lets Wyrmfire share Blue Flare particles without centering a single residual hit between
 // two foes.
@@ -302,7 +302,7 @@ void LaunchBattleAnimation(u32 animType, u32 animId)
         for (i = 0; i < MAX_BATTLERS_COUNT; i++)
         {
             if (GetBattlerSide(i) != B_SIDE_PLAYER)
-                gAnimBattlerSpecies[i] = GetMonData(&gEnemyParty[gBattlerPartyIndexes[i]], MON_DATA_SPECIES, NULL);
+                gAnimBattlerSpecies[i] = GetMonData(&gEnemyParty[gBattlerPartyIndexes[i]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             else
                 gAnimBattlerSpecies[i] = GetMonData(&gPlayerParty[gBattlerPartyIndexes[i]], MON_DATA_SPECIES, NULL);
         }
@@ -349,7 +349,7 @@ void LaunchBattleAnimation(u32 animType, u32 animId)
     gBattle_WIN1V = 0;
 }
 
-// Kleen | Release a particle's rotation or scaling matrix and its sprite slot. The final
+// Kleen | Release a particle's rotation or scaling matrix and its sprite slot. The final  [ANIMATION_RESOURCES]
 // decrement tells waitforvisualfinish that one more piece of the animation is done.
 void DestroyAnimSprite(struct Sprite *sprite)
 {
@@ -414,7 +414,7 @@ static void WaitAnimFrameCount(void)
     }
 }
 
-// Kleen | Read the command at the current script address and call its C handler. Several
+// Kleen | Read the command at the current script address and call its C handler. Several  [ANIMATION_RESOURCES]
 // commands can start in one frame. A delay or a wait hands control back to the game while
 // the active tasks keep running.
 static void RunAnimScriptCommand(void)
@@ -459,10 +459,10 @@ static void Cmd_unloadspritegfx(void)
 static u8 GetBattleAnimMoveTargets(u8 battlerArgIndex, u8 *targets)
 {
     u32 selector = gBattleAnimArgs[battlerArgIndex];
-    u32 kind = GetBattlerMoveTargetType(gBattleAnimAttacker, gAnimMoveIndex);
+    u32 kind = GetBattlerMoveTargetType(gBattleAnimAttacker, gAnimMoveIndex);  /* MOVE_TARGET_RESOLUTION */
     u8 count = 0;
 
-    if (selector != ANIM_TARGET || (kind != MOVE_TARGET_BOTH && kind != MOVE_TARGET_FOES_AND_ALLY))
+    if (selector != ANIM_TARGET || (kind != MOVE_TARGET_BOTH && kind != MOVE_TARGET_FOES_AND_ALLY))  /* SPREAD_POSITIONING */
     {
         targets[0] = selector;
         return 1;
@@ -514,7 +514,7 @@ static s16 GetSubpriorityForMoveAnim(u8 argVar, u8 target)
     return subpriority;
 }
 
-// Kleen | Read the template, drawing order and arguments from the script. The template
+// Kleen | Read the template, drawing order and arguments from the script. The template  [ANIMATION_RESOURCES]
 // supplies the graphic and the callback that takes over the motion. Look up that callback
 // when you want to understand a particle's path.
 static void Cmd_createsprite(void)
@@ -579,7 +579,7 @@ static void CreateSpriteOnTargets(const struct SpriteTemplate *template, u8 argV
             gBattleAnimArgs[battlerArgIndex] = targets[i];
 
         if (CreateSpriteAndAnimate(template,
-            GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2),
+            GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2),  /* SPREAD_POSITIONING */
             GetBattlerSpriteCoord(battler, BATTLER_COORD_Y_PIC_OFFSET),
             subpriority) != MAX_SPRITES) // Don't increment the task count if the sprite couldn't be created(i.e. there are too many created sprites atm).
         {
@@ -637,7 +637,7 @@ static void Cmd_createspriteontargets(void)
     CreateSpriteOnTargets(template, argVar, battlerArgIndex, argsCount, TRUE);
 }
 
-// Kleen | A visual task is a little program that runs once per frame. The first number
+// Kleen | A visual task is a little program that runs once per frame. The first number  [ANIMATION_RESOURCES]
 // after its name sets task priority. The remaining arguments go into a shared array, so
 // copy values needed later into the task's own data.
 static void Cmd_createvisualtask(void)
@@ -670,7 +670,7 @@ static void Cmd_createvisualtask(void)
     gAnimVisualTaskCount++;
 }
 
-static void Cmd_createvisualtaskontargets(void)
+static void Cmd_createvisualtaskontargets(void)  /* SPREAD_POSITIONING */
 {
     TaskFunc taskFunc;
     u8 taskPriority;
@@ -717,7 +717,7 @@ static void Cmd_createvisualtaskontargets(void)
 }
 
 
-// Kleen | Pause the script for a number of frames. Objects already on screen keep moving.
+// Kleen | Pause the script for a number of frames. Objects already on screen keep moving.  [ANIMATION_RESOURCES]
 // For example, a short delay between flames lets several of them overlap.
 static void Cmd_delay(void)
 {
@@ -747,7 +747,7 @@ static void Cmd_waitforvisualfinish(void)
 
 static void Cmd_nop(void)
 {
-    sBattleAnimScriptPtr++;
+    sBattleAnimScriptPtr++;  /* ANIMATION_RESOURCES */
 }
 
 static void Cmd_nop2(void)
@@ -871,7 +871,7 @@ static void Task_InitUpdateMonBg(u8 taskId)
     DestroyAnimVisualTask(taskId);
 }
 
-// Kleen | Move the requested battler picture onto a background layer for blending. The
+// Kleen | Move the requested battler picture onto a background layer for blending. The  [ANIMATION_RESOURCES]
 // script must pair this with clearmonbg so the normal sprite can take over again.
 static void Cmd_monbg(void)
 {
@@ -1146,7 +1146,7 @@ static void Task_UpdateMonBg(u8 taskId)
 #undef t2_InBg2
 #undef t2_BattlerId
 
-// Kleen | End the temporary background treatment for the chosen battlers. This is separate
+// Kleen | End the temporary background treatment for the chosen battlers. This is separate  [ANIMATION_RESOURCES]
 // from changing the scenery behind them.
 static void Cmd_clearmonbg(void)
 {
@@ -1339,7 +1339,7 @@ static void Cmd_blendoff(void)
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
 }
 
-// Kleen | Save the address immediately after the destination pointer. There is only one
+// Kleen | Save the address immediately after the destination pointer. There is only one  [ANIMATION_RESOURCES]
 // saved return address. A second call inside this subroutine would overwrite the way back
 // to its caller.
 static void Cmd_call(void)
@@ -1349,14 +1349,14 @@ static void Cmd_call(void)
     sBattleAnimScriptPtr = T2_READ_PTR(sBattleAnimScriptPtr);
 }
 
-// Kleen | Resume from that one saved address. This is why the shared Blue Flare sequence is
+// Kleen | Resume from that one saved address. This is why the shared Blue Flare sequence is  [ANIMATION_RESOURCES WYRMFIRE_ANIMATION]
 // expanded as an assembly macro before its own calls run.
 static void Cmd_return(void)
 {
     sBattleAnimScriptPtr = sBattleAnimScriptRetAddr;
 }
 
-// Kleen | Write one numbered argument. Roar of Time uses slot 7 to signal the next phase of
+// Kleen | Write one numbered argument. Roar of Time uses slot 7 to signal the next phase of  [ANIMATION_RESOURCES ROAR_OF_TIME_ATTACK ROAR_OF_TIME_DOUBLES]
 // the same running task without creating another one.
 static void Cmd_setarg(void)
 {
@@ -1416,7 +1416,7 @@ bool8 IsContest(void)
 #define tBackgroundId   data[0]
 #define tState          data[10]
 
-// Kleen | Begin the transition to a move-specific backdrop. The script can schedule other
+// Kleen | Begin the transition to a move-specific backdrop. The script can schedule other  [ANIMATION_RESOURCES]
 // work during the fade or wait for the dark point before starting a scrolling effect.
 static void Cmd_fadetobg(void)
 {
@@ -1524,7 +1524,7 @@ static void LoadDefaultBg(void)
         DrawMainBattleBackground();
 }
 
-// Kleen | Return to the ordinary battle backdrop. Wyrmfire also has a separate full-screen
+// Kleen | Return to the ordinary battle backdrop. Wyrmfire also has a separate full-screen  [ANIMATION_RESOURCES WYRMFIRE_EFFECT WYRMFIRE_ANIMATION]
 // fade that hides the user's picture swap.
 static void Cmd_restorebg(void)
 {
@@ -1554,7 +1554,7 @@ static void Cmd_waitbgfadeout(void)
     }
 }
 
-// Kleen | Wait for the new backdrop to become visible. The Blue Flare burst is timed from
+// Kleen | Wait for the new backdrop to become visible. The Blue Flare burst is timed from  [ANIMATION_RESOURCES WYRMFIRE_ANIMATION]
 // this point so it appears over the fire.
 static void Cmd_waitbgfadein(void)
 {

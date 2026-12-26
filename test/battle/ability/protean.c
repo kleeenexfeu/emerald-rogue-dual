@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Kleen Protean and Libero can change type repeatedly and after switching")
+SINGLE_BATTLE_TEST("Kleen Protean and Libero can change type repeatedly and after switching")  /* BATTLE_TEST_COVERAGE */
 {
     u32 ability;
     PARAMETRIZE { ability = ABILITY_PROTEAN; }

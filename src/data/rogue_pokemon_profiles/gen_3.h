@@ -1,4 +1,4 @@
-// Generation 3. Forms follow pokemon/species_info/gen_3.h.
+// Generation 3. Forms follow pokemon/species_info/gen_3.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -42001,7 +42001,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DEOXYS_S
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_TREECKO] = 
+	[SPECIES_TREECKO] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_TREECKO,
 		.tutorMoves = sTutorMoves_SPECIES_TREECKO,
@@ -43329,7 +43329,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DEOXYS_S
 		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_GALLADE),
 		.monFlags = MON_FLAGS_SPECIES_GALLADE,
 	},
-	[SPECIES_RAYQUAZA_MEGA] = 
+	[SPECIES_RAYQUAZA_MEGA] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_RAYQUAZA,
 		.tutorMoves = sTutorMoves_SPECIES_RAYQUAZA,

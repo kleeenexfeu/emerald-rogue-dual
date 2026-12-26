@@ -29,7 +29,7 @@ int GameClear(void)
     }
 
     {
-        u32 timeValue = (gSaveBlockPlayerPtr->playTimeHours << 16) | (gSaveBlockPlayerPtr->playTimeMinutes << 8) | gSaveBlockPlayerPtr->playTimeSeconds;
+        u32 timeValue = (gSaveBlockPlayerPtr->playTimeHours << 16) | (gSaveBlockPlayerPtr->playTimeMinutes << 8) | gSaveBlockPlayerPtr->playTimeSeconds;  /* FOUR_SAVE_BLOCKS */
 
         if (GetGameStat(GAME_STAT_FIRST_HOF_PLAY_TIME) == 0)
         {
@@ -55,7 +55,7 @@ int GameClear(void)
     {
         struct Pokemon *mon = &gPlayerParty[i];
 
-        if (GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES, NULL)
+        if (GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS */
          && !GetMonData(mon, MON_DATA_SANITY_IS_EGG, NULL)
          && !GetMonData(mon, MON_DATA_CHAMPION_RIBBON, NULL))
         {

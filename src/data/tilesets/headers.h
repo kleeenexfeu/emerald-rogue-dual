@@ -277,7 +277,7 @@ const struct Tileset gTileset_CableClub =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_CableClub),
+    .rawTilesSize = sizeof(gTilesetTiles_CableClub),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_CableClub,
     .palettes = gTilesetPalettes_CableClub,
     .metatiles = gMetatiles_CableClub,
@@ -355,7 +355,7 @@ const struct Tileset gTileset_SecretBaseBrownCave =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseBrownCave),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseBrownCave),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBaseBrownCave,
     .palettes = gTilesetPalettes_SecretBaseBrownCave,
     .metatiles = gMetatiles_SecretBaseSecondary,
@@ -367,7 +367,7 @@ const struct Tileset gTileset_SecretBaseTree =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseTree),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseTree),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBaseTree,
     .palettes = gTilesetPalettes_SecretBaseTree,
     .metatiles = gMetatiles_SecretBaseSecondary,
@@ -379,7 +379,7 @@ const struct Tileset gTileset_SecretBaseShrub =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseShrub),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseShrub),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBaseShrub,
     .palettes = gTilesetPalettes_SecretBaseShrub,
     .metatiles = gMetatiles_SecretBaseSecondary,
@@ -391,7 +391,7 @@ const struct Tileset gTileset_SecretBaseBlueCave =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseBlueCave),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseBlueCave),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBaseBlueCave,
     .palettes = gTilesetPalettes_SecretBaseBlueCave,
     .metatiles = gMetatiles_SecretBaseSecondary,
@@ -403,7 +403,7 @@ const struct Tileset gTileset_SecretBaseYellowCave =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseYellowCave),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseYellowCave),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBaseYellowCave,
     .palettes = gTilesetPalettes_SecretBaseYellowCave,
     .metatiles = gMetatiles_SecretBaseSecondary,
@@ -415,7 +415,7 @@ const struct Tileset gTileset_SecretBaseRedCave =
 {
     .isCompressed = FALSE,
     .isSecondary = TRUE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseRedCave),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBaseRedCave),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBaseRedCave,
     .palettes = gTilesetPalettes_SecretBaseRedCave,
     .metatiles = gMetatiles_SecretBaseSecondary,
@@ -636,7 +636,7 @@ const struct Tileset gTileset_SecretBase =
 {
     .isCompressed = FALSE,
     .isSecondary = FALSE,
-    .rawTilesSize = sizeof(gTilesetTiles_SecretBase),
+    .rawTilesSize = sizeof(gTilesetTiles_SecretBase),  /* MAP_LOAD_BOUNDS */
     .tiles = gTilesetTiles_SecretBase,
     .palettes = gTilesetPalettes_SecretBase,
     .metatiles = gMetatiles_SecretBasePrimary,

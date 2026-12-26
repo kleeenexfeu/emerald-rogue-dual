@@ -1,13 +1,13 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* HIT_ITEM_TRIGGERS */
 {
     ASSUME(gItems[ITEM_JABOCA_BERRY].holdEffect == HOLD_EFFECT_JABOCA_BERRY);
     ASSUME(gBattleMoves[MOVE_TACKLE].split == SPLIT_PHYSICAL);
 }
 
-SINGLE_BATTLE_TEST("Jaboca Berry causes the attacker to lose 1/8 of its max HP if a physical move was used")
+SINGLE_BATTLE_TEST("Jaboca Berry causes the attacker to lose 1/8 of its max HP if a physical move was used")  /* BATTLE_TEST_COVERAGE */
 {
     s16 damage;
     u16 move;
@@ -40,7 +40,7 @@ SINGLE_BATTLE_TEST("Jaboca Berry causes the attacker to lose 1/8 of its max HP i
     }
 }
 
-SINGLE_BATTLE_TEST("Jaboca Berry triggers before Bug Bite can steal it")
+SINGLE_BATTLE_TEST("Jaboca Berry triggers before Bug Bite can steal it")  /* HIT_ITEM_TRIGGERS */
 {
     GIVEN {
         ASSUME(gBattleMoves[MOVE_BUG_BITE].split == SPLIT_PHYSICAL);

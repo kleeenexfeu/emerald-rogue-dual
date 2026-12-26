@@ -11,7 +11,7 @@
 #include "malloc.h"
 #include "palette.h"
 
-extern void TestLoadBattlerIdle(u32 position, u32 species, u8 gender);
+extern void TestLoadBattlerIdle(u32 position, u32 species, u8 gender);  /* IDLE_PLAYBACK */
 
 static void CheckIdle(u32 species, const u8 *frontTiles, const u8 *backTiles)
 {
@@ -46,21 +46,21 @@ static void CheckIdle(u32 species, const u8 *frontTiles, const u8 *backTiles)
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen battler idle preserves Charmander entry and decodes all four poses")
+TEST("Kleen battler idle preserves Charmander entry and decodes all four poses")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/charmander/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/charmander/idle_back.4bpp");
     CheckIdle(SPECIES_CHARMANDER, front, back);
 }
 
-TEST("Kleen battler idle preserves Charmeleon entry and decodes all four poses")
+TEST("Kleen battler idle preserves Charmeleon entry and decodes all four poses")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/charmeleon/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/charmeleon/idle_back.4bpp");
     CheckIdle(SPECIES_CHARMELEON, front, back);
 }
 
-TEST("Kleen battler idle preserves Charizard entry and decodes all four poses")
+TEST("Kleen battler idle preserves Charizard entry and decodes all four poses")  /* IDLE_PLAYBACK */
 {
     static const u8 front[] = INCBIN_U8("graphics/pokemon/charizard/idle_front.4bpp");
     static const u8 back[] = INCBIN_U8("graphics/pokemon/charizard/idle_back.4bpp");
@@ -150,87 +150,87 @@ static void CheckIdleRange(u32 first, u32 last)
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen Kanto idle poses 1 to 10")
+TEST("Kleen Kanto idle poses 1 to 10")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_BULBASAUR, SPECIES_CATERPIE);
 }
 
-TEST("Kleen Kanto idle poses 11 to 20")
+TEST("Kleen Kanto idle poses 11 to 20")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_METAPOD, SPECIES_RATICATE);
 }
 
-TEST("Kleen Kanto idle poses 21 to 30")
+TEST("Kleen Kanto idle poses 21 to 30")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_SPEAROW, SPECIES_NIDORINA);
 }
 
-TEST("Kleen Kanto idle poses 31 to 40")
+TEST("Kleen Kanto idle poses 31 to 40")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_NIDOQUEEN, SPECIES_WIGGLYTUFF);
 }
 
-TEST("Kleen Kanto idle poses 41 to 50")
+TEST("Kleen Kanto idle poses 41 to 50")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_ZUBAT, SPECIES_DIGLETT);
 }
 
-TEST("Kleen Kanto idle poses 51 to 60")
+TEST("Kleen Kanto idle poses 51 to 60")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_DUGTRIO, SPECIES_POLIWAG);
 }
 
-TEST("Kleen Kanto idle poses 61 to 70")
+TEST("Kleen Kanto idle poses 61 to 70")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_POLIWHIRL, SPECIES_WEEPINBELL);
 }
 
-TEST("Kleen Kanto idle poses 71 to 80")
+TEST("Kleen Kanto idle poses 71 to 80")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_VICTREEBEL, SPECIES_SLOWBRO);
 }
 
-TEST("Kleen Kanto idle poses 81 to 90")
+TEST("Kleen Kanto idle poses 81 to 90")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_MAGNEMITE, SPECIES_SHELLDER);
 }
 
-TEST("Kleen Kanto idle poses 91 to 100")
+TEST("Kleen Kanto idle poses 91 to 100")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_CLOYSTER, SPECIES_VOLTORB);
 }
 
-TEST("Kleen Kanto idle poses 101 to 110")
+TEST("Kleen Kanto idle poses 101 to 110")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_ELECTRODE, SPECIES_WEEZING);
 }
 
-TEST("Kleen Kanto idle poses 111 to 120")
+TEST("Kleen Kanto idle poses 111 to 120")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_RHYHORN, SPECIES_STARYU);
 }
 
-TEST("Kleen Kanto idle poses 121 to 130")
+TEST("Kleen Kanto idle poses 121 to 130")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_STARMIE, SPECIES_GYARADOS);
 }
 
-TEST("Kleen Kanto idle poses 131 to 140")
+TEST("Kleen Kanto idle poses 131 to 140")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_LAPRAS, SPECIES_KABUTO);
 }
 
-TEST("Kleen Kanto idle poses 141 to 150")
+TEST("Kleen Kanto idle poses 141 to 150")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_KABUTOPS, SPECIES_MEWTWO);
 }
 
-TEST("Kleen Kanto idle poses 151 to 151")
+TEST("Kleen Kanto idle poses 151 to 151")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_MEW, SPECIES_MEW);
 }
 
-TEST("Kleen mixed doubles isolate partner pauses and respect shared battle animations")
+TEST("Kleen mixed doubles isolate partner pauses and respect shared battle animations")  /* IDLE_PLAYBACK */
 {
     u32 i, battler;
     AllocateMonSpritesGfx();
@@ -307,72 +307,72 @@ TEST("Kleen mixed doubles isolate partner pauses and respect shared battle anima
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen Johto idle poses chikorita to sentret")
+TEST("Kleen Johto idle poses chikorita to sentret")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_CHIKORITA, SPECIES_SENTRET);
 }
 
-TEST("Kleen Johto idle poses furret to lanturn")
+TEST("Kleen Johto idle poses furret to lanturn")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_FURRET, SPECIES_LANTURN);
 }
 
-TEST("Kleen Johto idle poses pichu to ampharos")
+TEST("Kleen Johto idle poses pichu to ampharos")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_PICHU, SPECIES_AMPHAROS);
 }
 
-TEST("Kleen Johto idle poses bellossom to sunkern")
+TEST("Kleen Johto idle poses bellossom to sunkern")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_BELLOSSOM, SPECIES_SUNKERN);
 }
 
-TEST("Kleen Johto idle poses sunflora to unown")
+TEST("Kleen Johto idle poses sunflora to unown")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_SUNFLORA, SPECIES_UNOWN);
 }
 
-TEST("Kleen Johto idle poses wobbuffet to qwilfish")
+TEST("Kleen Johto idle poses wobbuffet to qwilfish")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_WOBBUFFET, SPECIES_QWILFISH);
 }
 
-TEST("Kleen Johto idle poses scizor to piloswine")
+TEST("Kleen Johto idle poses scizor to piloswine")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_SCIZOR, SPECIES_PILOSWINE);
 }
 
-TEST("Kleen Johto idle poses corsola to phanpy")
+TEST("Kleen Johto idle poses corsola to phanpy")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_CORSOLA, SPECIES_PHANPY);
 }
 
-TEST("Kleen Johto idle poses donphan to miltank")
+TEST("Kleen Johto idle poses donphan to miltank")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_DONPHAN, SPECIES_MILTANK);
 }
 
-TEST("Kleen Johto idle poses blissey to celebi")
+TEST("Kleen Johto idle poses blissey to celebi")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_BLISSEY, SPECIES_CELEBI);
 }
 
-TEST("Kleen Johto idle poses unown/b to unown/k")
+TEST("Kleen Johto idle poses unown/b to unown/k")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_UNOWN_B, SPECIES_UNOWN_K);
 }
 
-TEST("Kleen Johto idle poses unown/l to unown/u")
+TEST("Kleen Johto idle poses unown/l to unown/u")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_UNOWN_L, SPECIES_UNOWN_U);
 }
 
-TEST("Kleen Johto idle poses unown/v to unown/question_mark")
+TEST("Kleen Johto idle poses unown/v to unown/question_mark")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_UNOWN_V, SPECIES_UNOWN_QMARK);
 }
 
-TEST("Kleen Hoenn Sinnoh Unova and seasonal forms decode all four idle poses")
+TEST("Kleen Hoenn Sinnoh Unova and seasonal forms decode all four idle poses")  /* IDLE_PLAYBACK */
 {
     CheckIdleRange(SPECIES_TREECKO, SPECIES_GROVYLE);
     CheckIdleRange(SPECIES_CASTFORM_SUNNY, SPECIES_CASTFORM_SNOWY);
@@ -381,7 +381,7 @@ TEST("Kleen Hoenn Sinnoh Unova and seasonal forms decode all four idle poses")
     CheckIdleRange(SPECIES_DEERLING_SUMMER, SPECIES_DEERLING_WINTER);
 }
 
-TEST("Kleen partial views leave the missing side alone")
+TEST("Kleen partial views leave the missing side alone")  /* IDLE_PLAYBACK */
 {
     u32 pos;
     AllocateMonSpritesGfx();
@@ -401,7 +401,7 @@ TEST("Kleen partial views leave the missing side alone")
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen Spinda spots follow the personality across every pose")
+TEST("Kleen Spinda spots follow the personality across every pose")  /* IDLE_PLAYBACK */
 {
     u32 i;
     u32 *slot;
@@ -418,7 +418,7 @@ TEST("Kleen Spinda spots follow the personality across every pose")
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen Hoenn starter front idles keep both entry poses with the new back idles")
+TEST("Kleen Hoenn starter front idles keep both entry poses with the new back idles")  /* IDLE_PLAYBACK */
 {
     static const struct
     {
@@ -455,7 +455,7 @@ TEST("Kleen Hoenn starter front idles keep both entry poses with the new back id
     FreeMonSpritesGfx();
 }
 
-TEST("Kleen Unova and Hoenn base views keep entry art and decode four distinct poses")
+TEST("Kleen Unova and Hoenn base views keep entry art and decode four distinct poses")  /* IDLE_PLAYBACK */
 {
     static const u16 species[] = {
         SPECIES_THUNDURUS, SPECIES_LANDORUS, SPECIES_MELOETTA, SPECIES_RESHIRAM,
@@ -491,7 +491,7 @@ TEST("Kleen Unova and Hoenn base views keep entry art and decode four distinct p
 
 // Kleen | Check the editable records without hardcoding the roster size.
 // Static views and separate female art can deliberately omit their idle.
-TEST("Kleen idle species settings use valid paths, pose holds and periodic effects")
+TEST("Kleen idle species settings use valid paths, pose holds and periodic effects")  /* IDLE_PLAYBACK */
 {
     u32 species, i, j;
     for (species = 1; species < NUM_SPECIES; ++species)
@@ -532,7 +532,7 @@ TEST("Kleen idle species settings use valid paths, pose holds and periodic effec
     }
 }
 
-TEST("Kleen idle timelines repeat a pose with independent holds in both views")
+TEST("Kleen idle timelines repeat a pose with independent holds in both views")  /* IDLE_PLAYBACK */
 {
     const struct IdleView view = {
         IDLE_TIMELINE(NULL, {1, 2}, {2, 3}, {2, 4}, {2, 5}, {3, 6}, {4, 7}),

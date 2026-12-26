@@ -10,7 +10,7 @@
 #include "sprite.h"
 #include "text_window.h"
 
-#define ANIM_CURSOR (NUM_MON_MARKINGS * 2)
+#define ANIM_CURSOR (NUM_MON_MARKINGS * 2)  /* PC_MARKING_BITS */
 #define ANIM_TEXT   (ANIM_CURSOR + 1)
 
 #define SELECTION_OK NUM_MON_MARKINGS
@@ -294,7 +294,7 @@ void InitMonMarkingsMenu(struct MonMarkingsMenu *ptr)
 
 static void BufferMenuWindowTiles(void)
 {
-    const struct TilesPal *frame = GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType);
+    const struct TilesPal *frame = GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType);  /* FOUR_SAVE_BLOCKS */
     sMenu->frameTiles = frame->tiles;
     sMenu->framePalette = frame->pal;
     sMenu->tileLoadState = 0;

@@ -235,7 +235,7 @@ EWRAM_DATA u32 gFieldStatuses = 0;
 EWRAM_DATA struct FieldTimer gFieldTimers = {0};
 EWRAM_DATA u8 gBattlerAbility = 0;
 EWRAM_DATA u16 gPartnerSpriteId = 0;
-EWRAM_DATA struct QueuedStatBoost gQueuedStatBoosts[MAX_BATTLERS_COUNT] = {0};
+EWRAM_DATA struct QueuedStatBoost gQueuedStatBoosts[MAX_BATTLERS_COUNT] = {0};  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
 EWRAM_DATA bool8 gHasFetchedBall = FALSE;
 EWRAM_DATA u8 gLastUsedBall = 0;
 EWRAM_DATA u16 gBallToDisplay = 0;
@@ -485,7 +485,7 @@ void CB2_InitBattle(void)
 {
     PUSH_ASSISTANT_STATE2(BATTLE, INIT);
     if (!gTestRunnerEnabled)
-        ResetHeapAndRefreshSavePointers();
+        ResetHeapAndRefreshSavePointers();  /* FOUR_SAVE_BLOCKS */
     AllocateBattleResources();
     AllocateBattleSpritesData();
     AllocateMonSpritesGfx();
@@ -610,7 +610,7 @@ static void CB2_InitBattleInternal(void)
     }
 
     gMain.inBattle = TRUE;
-    gSaveBlockPlayerPtr->frontier.disableRecordBattle = FALSE;
+    gSaveBlockPlayerPtr->frontier.disableRecordBattle = FALSE;  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
@@ -1178,7 +1178,7 @@ static void SetMultiPartnerMenuParty(u8 offset)
 
     for (i = 0; i < MULTI_PARTY_SIZE; i++)
     {
-        gMultiPartnerParty[i].species     = GetMonData(&gPlayerParty[offset + i], MON_DATA_SPECIES, NULL);
+        gMultiPartnerParty[i].species     = GetMonData(&gPlayerParty[offset + i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         gMultiPartnerParty[i].heldItem    = GetMonData(&gPlayerParty[offset + i], MON_DATA_HELD_ITEM, NULL);
         GetMonData(&gPlayerParty[offset + i], MON_DATA_NICKNAME, gMultiPartnerParty[i].nickname);
         gMultiPartnerParty[i].level       = GetMonData(&gPlayerParty[offset + i], MON_DATA_LEVEL, NULL);
@@ -1629,7 +1629,7 @@ void BattleMainCB2(void)
         speedScale = 1;
 
     // Once per rendered frame, outside the native battle speed loop.
-    UpdateBattlerIdles();
+    UpdateBattlerIdles();  /* IDLE_PLAYBACK */
 
     if(speedScale <= 1)
     {
@@ -1894,7 +1894,7 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, u16 trainerNum, const
             if (firstTrainer == TRUE)
                 ZeroEnemyPartyMons();
 
-            gBattleTypeFlags |= trainer->doubleBattle;
+            gBattleTypeFlags |= trainer->doubleBattle;  /* EVEN_DOUBLE_TEAMS */
             if(Rogue_UseCustomPartyGenerator(trainerNum))
             {
                 u8 monCapacity = PARTY_SIZE;
@@ -2149,7 +2149,7 @@ static void EndLinkBattleInSteps(void)
 
             for (i = 0; i < battlerCount && (gLinkPlayers[i].version & 0xFF) == VERSION_EMERALD; i++);
 
-            if (!gSaveBlockPlayerPtr->frontier.disableRecordBattle && i == battlerCount)
+            if (!gSaveBlockPlayerPtr->frontier.disableRecordBattle && i == battlerCount)  /* FOUR_SAVE_BLOCKS */
             {
                 if (FlagGet(FLAG_SYS_FRONTIER_PASS))
                 {
@@ -2501,7 +2501,7 @@ static void TryCorrectShedinjaLanguage(struct Pokemon *mon)
     u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 language = LANGUAGE_JAPANESE;
 
-    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA
+    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA  /* MON_DATA_ACCESS */
      && GetMonData(mon, MON_DATA_LANGUAGE, NULL) != language)
     {
         GetMonData(mon, MON_DATA_NICKNAME, nickname);
@@ -2572,7 +2572,7 @@ void SpriteCallbackDummy_2(struct Sprite *sprite)
 void SpriteCB_FaintOpponentMon(struct Sprite *sprite)
 {
     u8 battler = sprite->sBattler;
-    u32 personality = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_PERSONALITY, NULL);
+    u32 personality = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
     u16 species;
     u8 yOffset;
 
@@ -2935,7 +2935,7 @@ static void BattleStartClearSetData(void)
     gAbsentBattlerFlags = 0;
     gBattleStruct->runTries = 0;
     gBattleStruct->safariGoNearCounter = 0;
-    gBattleStruct->safariCatchFactor = gSpeciesInfo[GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL)].catchRate * 100 / 1275;
+    gBattleStruct->safariCatchFactor = gSpeciesInfo[GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL)].catchRate * 100 / 1275;  /* CATCH_COMPARISON MON_DATA_ACCESS SAFARI_RETENTION SAFARI_RECONSTRUCTION */
     gBattleStruct->safariEscapeFactor = 3;
     gBattleStruct->wildVictorySong = 0;
     gBattleStruct->moneyMultiplier = 1;
@@ -2962,8 +2962,8 @@ static void BattleStartClearSetData(void)
     {
         gBattleStruct->usedHeldItems[i][B_SIDE_PLAYER] = 0;
         gBattleStruct->usedHeldItems[i][B_SIDE_OPPONENT] = 0;
-        gBattleStruct->itemLost[i].originalItem = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);
-        gBattleStruct->itemLost[i].playerHasRestorableItem = gBattleStruct->itemLost[i].originalItem != ITEM_NONE;
+        gBattleStruct->itemLost[i].originalItem = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
+        gBattleStruct->itemLost[i].playerHasRestorableItem = gBattleStruct->itemLost[i].originalItem != ITEM_NONE;  /* CAPTURE_ITEM_OWNERSHIP */
         gBattleStruct->itemLost[i].foeHasRestorableItem = FALSE;
         gPartyCriticalHits[i] = 0;
         gBattleStruct->allowedToChangeFormInWeather[i][B_SIDE_PLAYER] = FALSE;
@@ -2979,7 +2979,7 @@ void SwitchInClearSetData(u32 battler)
     s32 i;
     struct DisableStruct disableStructCopy = gDisableStructs[battler];
 
-    ClearQueuedZMove(battler);
+    ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
     ClearIllusionMon(battler);
     if (gBattleMoves[gCurrentMove].effect != EFFECT_BATON_PASS)
     {
@@ -3116,7 +3116,7 @@ void SwitchInClearSetData(u32 battler)
         if (TestRunner_Battle_GetForcedAbility(side, partyIndex))
             // i has already advanced past the battlers. Apply the test override
             // to the incoming slot, including on Baton Pass and forced switches.
-            gBattleMons[battler].ability = gBattleStruct->overwrittenAbilities[battler] = TestRunner_Battle_GetForcedAbility(side, partyIndex);
+            gBattleMons[battler].ability = gBattleStruct->overwrittenAbilities[battler] = TestRunner_Battle_GetForcedAbility(side, partyIndex);  /* BATTLE_TEST_COVERAGE */
     }
     #endif // TESTING
 
@@ -3255,7 +3255,7 @@ const u8* FaintClearSetData(u32 battler)
 
                 // If the released mon can be confused, do so.
                 // Don't use CanBeConfused here, since it can cause issues in edge cases.
-                if (!(BattlerHasTrait(otherSkyDropper, ABILITY_OWN_TEMPO)
+                if (!(BattlerHasTrait(otherSkyDropper, ABILITY_OWN_TEMPO)  /* DUAL_ABILITY_LOGIC */
                     || gBattleMons[otherSkyDropper].status2 & STATUS2_CONFUSION
                     || IsBattlerTerrainAffected(otherSkyDropper, STATUS_FIELD_MISTY_TERRAIN)))
                 {
@@ -3269,7 +3269,7 @@ const u8* FaintClearSetData(u32 battler)
 
     // Clear Z-Move data
     gBattleStruct->zmove.active = FALSE;
-    ClearQueuedZMove(battler);
+    ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
     gBattleStruct->zmove.effect = EFFECT_HIT;
     // Clear Dynamax data
     UndoDynamax(battler);
@@ -3402,7 +3402,7 @@ static void DoBattleIntro(void)
 
             for (i = 0; i < PARTY_SIZE; i++)
             {
-                if (GetMonData(&gEnemyParty[i], MON_DATA_SPECIES_OR_EGG, NULL) == SPECIES_NONE
+                if (GetMonData(&gEnemyParty[i], MON_DATA_SPECIES_OR_EGG, NULL) == SPECIES_NONE  /* MON_DATA_ACCESS */
                  || GetMonData(&gEnemyParty[i], MON_DATA_SPECIES_OR_EGG, NULL) == SPECIES_EGG)
                 {
                     hpStatus[i].hp = HP_EMPTY_SLOT;
@@ -3429,7 +3429,7 @@ static void DoBattleIntro(void)
                 }
                 else
                 {
-                    hpStatus[i].hp = GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL);
+                    hpStatus[i].hp = GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
                     hpStatus[i].status = GetMonData(&gPlayerParty[i], MON_DATA_STATUS, NULL);
                 }
             }
@@ -3615,7 +3615,7 @@ static void TryDoEventsBeforeFirstTurn(void)
         {
             struct Pokemon *party = GetBattlerParty(i);
             struct Pokemon *mon = &party[gBattlerPartyIndexes[i]];
-            if (gBattleMons[i].hp == 0 || gBattleMons[i].species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG, NULL))
+            if (gBattleMons[i].hp == 0 || gBattleMons[i].species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG, NULL))  /* MON_DATA_ACCESS */
                 gAbsentBattlerFlags |= gBitTable[i];
         }
     }
@@ -3663,7 +3663,7 @@ static void TryDoEventsBeforeFirstTurn(void)
     // Totem boosts
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (gQueuedStatBoosts[i].stats != 0 && !gProtectStructs[i].eatMirrorHerb && gProtectStructs[i].activateOpportunist == 0)
+        if (gQueuedStatBoosts[i].stats != 0 && !gProtectStructs[i].eatMirrorHerb && gProtectStructs[i].activateOpportunist == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
         {
             gBattlerAttacker = i;
             BattleScriptExecute(BattleScript_TotemVar);
@@ -3692,10 +3692,10 @@ static void TryDoEventsBeforeFirstTurn(void)
         if (!gSpecialStatuses[previous].innateEntryDone)
         {
             gSpecialStatuses[previous].innateEntryDone = TRUE;
-            if (GetBattlerInnate(previous))
+            if (GetBattlerInnate(previous))  /* DUAL_ABILITY_LOGIC */
             {
                 gBattlerAttacker = previous;
-                if (RunInnateEffect(ABILITYEFFECT_ON_SWITCHIN, previous))
+                if (RunInnateEffect(ABILITYEFFECT_ON_SWITCHIN, previous))  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
                     return;
             }
         }
@@ -3713,8 +3713,8 @@ static void TryDoEventsBeforeFirstTurn(void)
     }
     if (AbilityBattleEffects(ABILITYEFFECT_TRACE1, 0, 0, 0, 0) != 0)
         return;
-    // A slower setter can still supply the field before Booster Energy.
-    if (TryUpdateParadoxBoosts(TRUE))
+    // A slower setter can still supply the field before Booster Energy.  [BOOSTER_HANDOFF]
+    if (TryUpdateParadoxBoosts(TRUE))  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
         return;
     // Check all switch in items having effect from the fastest mon to slowest.
     while (gBattleStruct->switchInItemsCounter < gBattlersCount)
@@ -3723,7 +3723,7 @@ static void TryDoEventsBeforeFirstTurn(void)
             return;
     }
 
-    if (AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, 0, 0, 0, 0))
+    if (AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, 0, 0, 0, 0))  /* OPPORTUNIST_COPY */
         return;
 
     for (i = 0; i < MAX_BATTLERS_COUNT; i++)
@@ -3759,7 +3759,7 @@ static void TryDoEventsBeforeFirstTurn(void)
     gBattleStruct->turnCountersTracker = 0;
     gMoveResultFlags = 0;
 
-    memset(gQueuedStatBoosts, 0, sizeof(gQueuedStatBoosts));  // erase all totem boosts just to be safe
+    memset(gQueuedStatBoosts, 0, sizeof(gQueuedStatBoosts));  // erase all totem boosts just to be safe  [OPPORTUNIST_COPY STAT_STAGE_RULES]
 
     SetAiLogicDataForTurn(AI_DATA); // get assumed abilities, hold effects, etc of all battlers
 
@@ -3797,7 +3797,7 @@ static void HandleEndTurn_ContinueBattle(void)
     }
 }
 
-// Kleen | Wyrmfire uses one clock per side. Wait for every damage script, faint and pending
+// Kleen | Wyrmfire uses one clock per side. Wait for every damage script, faint and pending  [WYRMFIRE_EFFECT]
 // end-of-turn action to finish before spending one tick. In doubles both foes get the same
 // four opportunities to take damage.
 void BattleTurnPassed(void)
@@ -3813,7 +3813,7 @@ void BattleTurnPassed(void)
             return;
         // Kleen | Resolve queued Speed Boost and other end-turn gains before cleanup.
         // Each copy runs a script. Resume here for the second ally in doubles.
-        if (AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, 0, 0, 0, 0))
+        if (AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, 0, 0, 0, 0))  /* OPPORTUNIST_COPY */
             return;
     }
     if (HandleFaintedMonActions())
@@ -3828,7 +3828,7 @@ void BattleTurnPassed(void)
 
     // All battlers have taken their residual damage. Tick each side once.
     for (i = 0; i < NUM_BATTLE_SIDES; i++)
-        if (gSideTimers[i].wyrmfireTimer)
+        if (gSideTimers[i].wyrmfireTimer)  /* WYRMFIRE_EFFECT */
             gSideTimers[i].wyrmfireTimer--;
 
     TurnValuesCleanUp(FALSE);
@@ -3916,7 +3916,7 @@ u8 IsRunningFromBattleImpossible(u32 battler)
         return BATTLE_RUN_SUCCESS;
     if (gBattleTypeFlags & BATTLE_TYPE_LINK)
         return BATTLE_RUN_SUCCESS;
-    if (BattlerHasTrait(battler, ABILITY_RUN_AWAY))
+    if (BattlerHasTrait(battler, ABILITY_RUN_AWAY))  /* DUAL_ABILITY_LOGIC */
         return BATTLE_RUN_SUCCESS;
 
     if ((i = IsAbilityPreventingEscape(battler)))
@@ -4217,7 +4217,7 @@ static void HandleTurnActionSelectionState(void)
                     gBattleStruct->dynamax.toDynamax &= ~(gBitTable[BATTLE_PARTNER(GetBattlerPosition(battler))]);
                     gBattleStruct->tera.toTera &= ~(gBitTable[BATTLE_PARTNER(GetBattlerPosition(battler))]);
                     gBattleStruct->dynamax.usingMaxMove[BATTLE_PARTNER(GetBattlerPosition(battler))] = FALSE;
-                    ClearQueuedZMove(GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler))));
+                    ClearQueuedZMove(GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler))));  /* POWERED_MOVE_RULES */
                     BtlController_EmitEndBounceEffect(battler, BUFFER_A);
                     MarkBattlerForControllerExec(battler);
                     return;
@@ -4566,7 +4566,7 @@ u32 GetBattlerTotalSpeedStatArgs(u32 battler, u32 ability, u32 holdEffect)
     // weather abilities
     if (WEATHER_HAS_EFFECT)
     {
-        if (HasTraitWithAbility(battler, ability, ABILITY_SWIFT_SWIM)       && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && gBattleWeather & B_WEATHER_RAIN)
+        if (HasTraitWithAbility(battler, ability, ABILITY_SWIFT_SWIM)       && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && gBattleWeather & B_WEATHER_RAIN)  /* DUAL_ABILITY_LOGIC */
             speed *= 2;
         else if (HasTraitWithAbility(battler, ability, ABILITY_CHLOROPHYLL) && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && gBattleWeather & B_WEATHER_SUN)
             speed *= 2;
@@ -4583,7 +4583,7 @@ u32 GetBattlerTotalSpeedStatArgs(u32 battler, u32 ability, u32 holdEffect)
         speed *= 2;
     if (HasTraitWithAbility(battler, ability, ABILITY_SLOW_START) && gDisableStructs[battler].slowStartTimer != 0)
         speed /= 2;
-    if (HasTraitWithAbility(battler, ability, ABILITY_PROTOSYNTHESIS) && GetParadoxStat(battler, ABILITY_PROTOSYNTHESIS) == STAT_SPEED)
+    if (HasTraitWithAbility(battler, ability, ABILITY_PROTOSYNTHESIS) && GetParadoxStat(battler, ABILITY_PROTOSYNTHESIS) == STAT_SPEED)  /* PARADOX_BOOSTS DUAL_ABILITY_LOGIC */
         speed = (speed * 150) / 100;
     if (HasTraitWithAbility(battler, ability, ABILITY_QUARK_DRIVE) && GetParadoxStat(battler, ABILITY_QUARK_DRIVE) == STAT_SPEED)
         speed = (speed * 150) / 100;
@@ -4617,7 +4617,7 @@ u32 GetBattlerTotalSpeedStatArgs(u32 battler, u32 ability, u32 holdEffect)
         speed *= 2;
 
     // paralysis drop
-    if (gBattleMons[battler].status1 & STATUS1_PARALYSIS && !HasTraitWithAbility(battler, ability, ABILITY_QUICK_FEET))
+    if (gBattleMons[battler].status1 & STATUS1_PARALYSIS && !HasTraitWithAbility(battler, ability, ABILITY_QUICK_FEET))  /* DUAL_ABILITY_LOGIC */
         speed /= B_PARALYSIS_SPEED >= GEN_7 ? 2 : 4;
 
     if (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SWAMP)
@@ -4633,7 +4633,7 @@ u32 GetBattlerTotalSpeedStat(u32 battler)
     return GetBattlerTotalSpeedStatArgs(battler, ability, holdEffect);
 }
 
-s8 GetChosenMovePriority(u32 battler)
+s8 GetChosenMovePriority(u32 battler)  /* MOVE_ORDER_SPEED POWERED_MOVE_RULES */
 {
     u16 move;
 
@@ -4682,7 +4682,7 @@ s8 GetMovePriority(u32 battler, u16 move)
     s8 priority;
     u16 ability = GetBattlerAbility(battler);
 
-    // Use the converted move's priority before applying independent modifiers.
+    // Use the converted move's priority before applying independent modifiers.  [MOVE_ORDER_SPEED POWERED_MOVE_RULES]
     // Avoid GetMaxMove here: it writes the damage split and reads the last
     // attack's dynamic type, which is not resolved yet during turn sorting.
     if (gBattleStruct->dynamax.usingMaxMove[battler] && move != MOVE_STRUGGLE)
@@ -4692,7 +4692,7 @@ s8 GetMovePriority(u32 battler, u16 move)
         move = GetTypeBasedMaxMove(battler, gBattleMoves[move].type);
     }
 
-    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)
+    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)  /* POWERED_MOVE_RULES */
     {
         u16 zMove = gBattleStruct->zmove.toBeUsed[battler];
         // Z-status moves still execute the original effect (e.g. Prankster).
@@ -4703,7 +4703,7 @@ s8 GetMovePriority(u32 battler, u16 move)
     else
         priority = gBattleMoves[move].priority;
 
-    if (HasTraitWithAbility(battler, ability, ABILITY_GALE_WINGS)
+    if (HasTraitWithAbility(battler, ability, ABILITY_GALE_WINGS)  /* DUAL_ABILITY_LOGIC */
         && (B_GALE_WINGS < GEN_7 || BATTLER_MAX_HP(battler))
         && gBattleMoves[move].type == TYPE_FLYING)
     {
@@ -4718,7 +4718,7 @@ s8 GetMovePriority(u32 battler, u16 move)
         gProtectStructs[battler].pranksterElevated = 1;
         priority++;
     }
-    if (gBattleMoves[move].effect == EFFECT_GRASSY_GLIDE && GetMoveTerrain(battler, ability) & STATUS_FIELD_GRASSY_TERRAIN && IsBattlerGrounded(battler))
+    if (gBattleMoves[move].effect == EFFECT_GRASSY_GLIDE && GetMoveTerrain(battler, ability) & STATUS_FIELD_GRASSY_TERRAIN && IsBattlerGrounded(battler))  /* PERSONAL_TERRAIN */
     {
         priority++;
     }
@@ -4755,7 +4755,7 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
             strikesFirst = 1;
         else if (holdEffectBattler2 == HOLD_EFFECT_LAGGING_TAIL && holdEffectBattler1 != HOLD_EFFECT_LAGGING_TAIL)
             strikesFirst = 0;
-        else if (HasTraitWithAbility(battler1, ability1, ABILITY_STALL) && !HasTraitWithAbility(battler2, ability2, ABILITY_STALL))
+        else if (HasTraitWithAbility(battler1, ability1, ABILITY_STALL) && !HasTraitWithAbility(battler2, ability2, ABILITY_STALL))  /* DUAL_ABILITY_LOGIC */
             strikesFirst = 1;
         else if (HasTraitWithAbility(battler2, ability2, ABILITY_STALL) && !HasTraitWithAbility(battler1, ability1, ABILITY_STALL))
             strikesFirst = 0;
@@ -4767,7 +4767,7 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
         {
             if (speedBattler1 == speedBattler2)
             {
-                // Pick the lower or higher battler ID with equal probability.
+                // Pick the lower or higher battler ID with equal probability.  [MOVE_ORDER_SPEED]
                 // A fixed test draw must name the same winner when the order
                 // is checked again with the two arguments reversed.
                 bool32 higherFirst = RandomUniform(RNG_SPEED_TIE, 0, 1);
@@ -4804,24 +4804,24 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
 }
 
 // Applied only to order comparisons. Never modify the Speed stat or its stages.
-// Kleen | Roar of Time uses 150 percent of Speed and Absolute Zero uses 120 percent for the
+// Kleen | Roar of Time uses 150 percent of Speed and Absolute Zero uses 120 percent for the  [ABSOLUTE_ZERO_ATTACK ROAR_OF_TIME_ATTACK]
 // comparison. Neither writes a stat stage, so the overview shows the real Speed stage.
-u32 GetMoveOrderSpeed(u32 speed, u32 move)
+u32 GetMoveOrderSpeed(u32 speed, u32 move)  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
 {
-    if (move == MOVE_ROAR_OF_TIME)
+    if (move == MOVE_ROAR_OF_TIME)  /* ROAR_OF_TIME_ATTACK */
         return speed * 3 / 2;
-    return move == MOVE_ABSOLUTE_ZERO ? speed * 6 / 5 : speed;
+    return move == MOVE_ABSOLUTE_ZERO ? speed * 6 / 5 : speed;  /* ABSOLUTE_ZERO_ATTACK */
 }
 
-// Kleen | Check which move will actually be executed. A Z-Move or Max Move can occupy the
+// Kleen | Check which move will actually be executed. A Z-Move or Max Move can occupy the  [ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED POWERED_MOVE_RULES ROAR_OF_TIME_ATTACK]
 // same slot as a signature move without inheriting its turn-order bonus.
-static u32 ChosenMoveOrderSpeed(u32 battler, u32 speed)
+static u32 ChosenMoveOrderSpeed(u32 battler, u32 speed)  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
 {
     if (gProtectStructs[battler].noValidMoves || gBattleStruct->zmove.toBeUsed[battler]
         || gBattleStruct->dynamax.usingMaxMove[battler])
         return speed;
     // The end-of-turn sorter also looks at chosen moves, after they have resolved.
-    if (gBattleMainFunc == BattleTurnPassed && gChosenMoveByBattler[battler] == MOVE_ROAR_OF_TIME)
+    if (gBattleMainFunc == BattleTurnPassed && gChosenMoveByBattler[battler] == MOVE_ROAR_OF_TIME)  /* ROAR_OF_TIME_ATTACK */
         return speed;
     return GetMoveOrderSpeed(speed, gChosenMoveByBattler[battler]);
 }
@@ -4840,13 +4840,13 @@ u32 GetWhichBattlerFaster(u32 battler1, u32 battler2, bool32 ignoreChosenMoves)
     {
         if (gChosenActionByBattler[battler1] == B_ACTION_USE_MOVE)
         {
-            priority1 = GetChosenMovePriority(battler1);
-            speedBattler1 = ChosenMoveOrderSpeed(battler1, speedBattler1);
+            priority1 = GetChosenMovePriority(battler1);  /* MOVE_ORDER_SPEED POWERED_MOVE_RULES */
+            speedBattler1 = ChosenMoveOrderSpeed(battler1, speedBattler1);  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
         }
         if (gChosenActionByBattler[battler2] == B_ACTION_USE_MOVE)
         {
             priority2 = GetChosenMovePriority(battler2);
-            speedBattler2 = ChosenMoveOrderSpeed(battler2, speedBattler2);
+            speedBattler2 = ChosenMoveOrderSpeed(battler2, speedBattler2);  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
         }
     }
 
@@ -4980,7 +4980,7 @@ static void TurnValuesCleanUp(bool8 var0)
         else
         {
             memset(&gProtectStructs[i], 0, sizeof(struct ProtectStruct));
-            memset(&gQueuedStatBoosts[i], 0, sizeof(struct QueuedStatBoost));
+            memset(&gQueuedStatBoosts[i], 0, sizeof(struct QueuedStatBoost));  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
 
             if (gDisableStructs[i].isFirstTurn)
                 gDisableStructs[i].isFirstTurn--;
@@ -5154,7 +5154,7 @@ static void TryChangingTurnOrderEffects(u32 battler1, u32 battler2)
 
     // Battler 1
     // Quick Draw
-    if (HasTraitWithAbility(battler1, ability1, ABILITY_QUICK_DRAW) && !IS_MOVE_STATUS(gChosenMoveByBattler[battler1]) && gBattleStruct->quickDrawRandom[battler1])
+    if (HasTraitWithAbility(battler1, ability1, ABILITY_QUICK_DRAW) && !IS_MOVE_STATUS(gChosenMoveByBattler[battler1]) && gBattleStruct->quickDrawRandom[battler1])  /* DUAL_ABILITY_LOGIC */
         gProtectStructs[battler1].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     
@@ -5216,7 +5216,7 @@ static void CheckChangingTurnOrderEffects(void)
                 else if (gProtectStructs[battler].quickDraw)
                 {
                     gBattlerAbility = battler;
-                    gLastUsedAbility = ABILITY_QUICK_DRAW;
+                    gLastUsedAbility = ABILITY_QUICK_DRAW;  /* TRIGGERED_ABILITY_NAME */
                     PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
                     RecordAbilityBattle(battler, gLastUsedAbility);
                     BattleScriptExecute(BattleScript_QuickDrawActivation);
@@ -5339,7 +5339,7 @@ static void HandleEndTurn_BattleLost(void)
             {
                 gBattlescriptCurrInstr = BattleScript_PrintPlayerForfeitedLinkBattle;
                 gBattleOutcome &= ~B_OUTCOME_LINK_BATTLE_RAN;
-                gSaveBlockPlayerPtr->frontier.disableRecordBattle = TRUE;
+                gSaveBlockPlayerPtr->frontier.disableRecordBattle = TRUE;  /* FOUR_SAVE_BLOCKS */
             }
             else
             {
@@ -5372,7 +5372,7 @@ static void HandleEndTurn_RanFromBattle(void)
         // RogueNote: Always forfeit in tranier battles
         gBattlescriptCurrInstr = BattleScript_PrintPlayerForfeited;
         gBattleOutcome = B_OUTCOME_FORFEITED;
-        //gSaveBlockPlayerPtr->frontier.disableRecordBattle = TRUE;
+        //gSaveBlockPlayerPtr->frontier.disableRecordBattle = TRUE;  [FOUR_SAVE_BLOCKS]
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER_HILL)
     {
@@ -5661,7 +5661,7 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
 
     if (gBattleMoves[move].effect == EFFECT_WEATHER_BALL)
     {
-        if (MoveUsesSun(battlerAtk, GetBattlerAbility(battlerAtk)))
+        if (MoveUsesSun(battlerAtk, GetBattlerAbility(battlerAtk)))  /* PERSONAL_SUN */
             gBattleStruct->dynamicMoveType = TYPE_FIRE | F_DYNAMIC_TYPE_SET;
         else if (WEATHER_HAS_EFFECT)
         {
@@ -5696,7 +5696,7 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
     }
     else if (gBattleMoves[move].effect == EFFECT_CHANGE_TYPE_ON_ITEM && holdEffect == gBattleMoves[move].argument)
     {
-        if (gBattleMons[battlerAtk].item != ITEM_LEGEND_PLATE && gBattleMons[battlerAtk].item != ITEM_LEGEND_MEMORY)
+        if (gBattleMons[battlerAtk].item != ITEM_LEGEND_PLATE && gBattleMons[battlerAtk].item != ITEM_LEGEND_MEMORY)  /* LEGEND_TYPE_SELECTION */
             gBattleStruct->dynamicMoveType = ItemId_GetSecondaryId(gBattleMons[battlerAtk].item) | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_REVELATION_DANCE)
@@ -5724,7 +5724,7 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
     }
     else if (gBattleMoves[move].effect == EFFECT_TERRAIN_PULSE)
     {
-        u32 terrain = GetMoveTerrain(battlerAtk, GetBattlerAbility(battlerAtk));
+        u32 terrain = GetMoveTerrain(battlerAtk, GetBattlerAbility(battlerAtk));  /* PERSONAL_TERRAIN */
         if (AttackerTerrainAffects(terrain, battlerAtk, STATUS_FIELD_TERRAIN_ANY))
         {
             if (terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
@@ -5755,7 +5755,7 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
         || (gBattleMoves[move].effect == EFFECT_TERA_STARSTORM && gBattleMons[battlerAtk].species == SPECIES_TERAPAGOS_STELLAR);
     FOR_EACH_TRAIT(battlerAtk, attackerAbility)
     {
-        ateType = GetTraitMoveType(move, traitId, teraTypeLocked);
+        ateType = GetTraitMoveType(move, traitId, teraTypeLocked);  /* MOVE_POWER_PREVIEW */
         if (ateType == TYPE_NONE)
             continue;
         gBattleStruct->dynamicMoveType = ateType | F_DYNAMIC_TYPE_SET;
@@ -5796,7 +5796,7 @@ void SetTotemBoost(void)
     {
         if (*(&gSpecialVar_0x8001 + i))
         {
-            gQueuedStatBoosts[battler].stats |= (1 << i);
+            gQueuedStatBoosts[battler].stats |= (1 << i);  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
             gQueuedStatBoosts[battler].statChanges[i] = *(&gSpecialVar_0x8001 + i);
             gQueuedStatBoosts[battler].stats |= 0x80;  // used as a flag for the "totem flared to life" script
         }

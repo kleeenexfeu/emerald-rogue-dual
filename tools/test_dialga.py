@@ -1,7 +1,7 @@
 """Run from the project root after make, with the dual-ability test dependencies."""
 
-from pathlib import Path
-from rogue_test_report import passed
+from pathlib import Path  # FORESEEN_ACCURACY ROAR_OF_TIME_ATTACK
+from rogue_test_report import passed  # BUILD_WORKFLOW
 
 # Reuse the compiled-ROM harness without launching its unrelated scenario suite.
 exec(Path("tools/test_dual_abilities.py").read_text().split("def innate(")[0])
@@ -32,7 +32,7 @@ for form in ("DIALGA", "DIALGA_ORIGIN"):
     w("sSpeciesInnates", A("BATTLE_ARMOR"), 2, S(form) * 2)
     assert not call("UnlockMonInnate", p, A("BATTLE_ARMOR"))
     assert call("GetMonData", p, 79, 0) == A("DAZZLING")
-passed("Both forms, ability slots and saved innate stability")
+passed("Both forms, ability slots and saved innate stability")  # DUAL_ABILITY_LOGIC
 
 
 def reset():
@@ -71,7 +71,7 @@ entry = sym["gBattleMoves"] + 28 * roar
 print("Move data", U.mem_read(entry, 28).hex())
 assert r(entry, 2) == 0 and list(U.mem_read(entry + 2, 4)) == [130, dragon, 100, 5]
 assert call("GetBattlerMoveTargetType", 0, roar) == 8
-passed("Roar of Time move data and spread targeting")
+passed("Roar of Time move data and spread targeting")  # MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK
 for speed, expected in ((149, 0), (151, 1)):
     w("gBattleMons", speed, 2, 102)
     assert call("GetWhichBattlerFaster", 0, 1, 0) == expected
@@ -155,7 +155,7 @@ for target in (0, 2):
     w("gBattleMons", M("QUICK_ATTACK"), 2, 108)
     assert call("AbilityBattleEffects", 2, target, 0, 0, M("QUICK_ATTACK"))
     assert r("gLastUsedAbility", 2) == A("DAZZLING")
-passed("Dazzling blocks priority against holder and partner")
+passed("Dazzling blocks priority against holder and partner")  # ALLY_PRIORITY_GUARD
 
 
 def accuracy(
@@ -266,7 +266,7 @@ for scenario in (
     "Substitute",
 ):
     spread(scenario)
-    passed("Roar of Time spread damage, PP and Quash -", scenario)
+    passed("Roar of Time spread damage, PP and Quash -", scenario)  # MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK
 
 # OHKO accuracy is rolled by a separate command. A guaranteed roll must
 # still fail if the target has a higher level or Sturdy.

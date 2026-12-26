@@ -1,6 +1,6 @@
 #include "constants/abilities.h"
 
-// Shared Pokédex entries
+// Shared Pokédex entries  [IDLE_PLAYBACK]
 const u8 gPichuPokedexText[] = _(
     "It is still inept at retaining electricity.\n"
     "When it is startled, it discharges power\n"
@@ -225,7 +225,7 @@ const u8 gOgerponCornerstoneMaskPokedexText[] = _(
 
 // Kleen | The offline Pokémon query baker reads these same entries
 // with its own SpeciesInfo layout and no battle graphics or idle state.
-#ifndef BATTLE_IDLE
+#ifndef BATTLE_IDLE  /* IDLE_PLAYBACK */
 #define BATTLE_IDLE(...)
 #endif
 

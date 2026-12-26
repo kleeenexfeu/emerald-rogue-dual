@@ -423,9 +423,9 @@ static const u8 sAbilityCapsuleDesc[] = _(
     "Switches a Poké-\n"
     "mon's ability.");
 
-static const u8 sInnatePatchDesc[] = _(
+static const u8 sInnatePatchDesc[] = _(  /* PERMANENT_INNATE */
     "Permanently unlocks\n"
-    "a Pokémon's innate\n"
+    "a Pokémon's innate\n"  /* DUAL_ABILITY_LOGIC */
     "ability.");
 
 static const u8 sAbilityPatchDesc[] = _(
@@ -1395,7 +1395,7 @@ static const u8 sChillDriveDesc[] = _(
     "Ice-type.");
 
 // Memories
-static const u8 sLegendMemoryDesc[] = _(
+static const u8 sLegendMemoryDesc[] = _(  /* LEGEND_TYPE_SELECTION */
     "Lets Silvally adapt\n"
     "its type to the foe\n"
     "with Multi-Attack.");

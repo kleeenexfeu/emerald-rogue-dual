@@ -51,7 +51,7 @@
           types of functions are likely located.
 */
 
-// PC main menu options
+// PC main menu options  [PC_BOX_EXPANSION]
 enum {
     OPTION_WITHDRAW,
     OPTION_DEPOSIT,
@@ -1429,7 +1429,7 @@ u8 CountPartyNonEggMons(void)
 
     for (i = 0, count = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE  /* MON_DATA_ACCESS */
             && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))
         {
             count++;
@@ -1468,7 +1468,7 @@ u8 CountPartyMons(void)
 
     for (i = 0, count = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
         {
             count++;
         }
@@ -1713,7 +1713,7 @@ static s16 UNUSED StorageSystemGetNextMonIndex(struct BoxPokemon *box, s8 startI
     {
         for (i = startIdx + direction; i >= 0 && i <= stopIdx; i += direction)
         {
-            if (GetBoxMonData(box + i, MON_DATA_SPECIES, NULL) != 0)
+            if (GetBoxMonData(box + i, MON_DATA_SPECIES, NULL) != 0)  /* MON_DATA_ACCESS */
                 return i;
         }
     }
@@ -1729,7 +1729,7 @@ static s16 UNUSED StorageSystemGetNextMonIndex(struct BoxPokemon *box, s8 startI
 }
 
 // Newly exposed boxes have zero-filled metadata, not EOS-terminated strings.
-void InitExtraBoxLabels(void)
+void InitExtraBoxLabels(void)  /* PC_BOX_EXPANSION */
 {
     u32 box;
     for (box = PC_ORIGINAL_BOXES; box < TOTAL_BOXES_COUNT; ++box)
@@ -1741,7 +1741,7 @@ void InitExtraBoxLabels(void)
         {
             u8 *dest = StringCopy(name, gText_Box);
             ConvertIntToDecimalStringN(dest, box + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
-            SetBoxWallpaper(box, box % (MAX_DEFAULT_WALLPAPER + 1));
+            SetBoxWallpaper(box, box % (MAX_DEFAULT_WALLPAPER + 1));  /* PC_BOX_EXPANSION */
         }
     }
 }
@@ -1750,7 +1750,7 @@ void ResetPokemonStorageSystem(void)
 {
     u16 boxId, boxPosition;
 
-    memset(gSaveBlockPcPtr, 0, sizeof(*gSaveBlockPcPtr));
+    memset(gSaveBlockPcPtr, 0, sizeof(*gSaveBlockPcPtr));  /* FOUR_SAVE_BLOCKS */
     SetCurrentBox(0);
     for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
     {
@@ -3744,7 +3744,7 @@ static void GiveChosenBagItem(void)
         else
         {
             SetCurrentBoxMonData(pos, MON_DATA_HELD_ITEM, &itemId);
-            SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][pos]);
+            SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][pos]);  /* FOUR_SAVE_BLOCKS */
         }
 
         RemoveBagItem(itemId, 1);
@@ -4150,7 +4150,7 @@ static void SetPartySlotTilemaps(void)
     // as if it has a Pokémon in it
     for (i = 1; i < PARTY_SIZE; i++)
     {
-        s32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        s32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         SetPartySlotTilemap(i, species != SPECIES_NONE);
     }
 }
@@ -4389,7 +4389,7 @@ static u8 GetMonIconPriorityByCursorPos(void)
 
 static void CreateMovingMonIcon(void)
 {
-    u32 personality = GetMonData(&sStorage->movingMon, MON_DATA_PERSONALITY, NULL);
+    u32 personality = GetMonData(&sStorage->movingMon, MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
     u16 species = GetMonData(&sStorage->movingMon, MON_DATA_SPECIES_OR_EGG, NULL);
     u8 priority = GetMonIconPriorityByCursorPos();
     u8 gender = GetMonGender(&sStorage->movingMon);
@@ -4711,7 +4711,7 @@ static void SetBoxMonIconObjMode(u8 boxPosition, u8 objMode)
 static void CreatePartyMonsSprites(bool8 visible)
 {
     u16 i, count;
-    u16 species = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES_OR_EGG, NULL);
+    u16 species = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
     u32 personality = GetMonData(&gPlayerParty[0], MON_DATA_PERSONALITY, NULL);
     u8 gender = GetMonGender(&gPlayerParty[0]);
 
@@ -4745,7 +4745,7 @@ static void CreatePartyMonsSprites(bool8 visible)
     {
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            if (sStorage->partySprites[i] != NULL && GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL) == ITEM_NONE)
+            if (sStorage->partySprites[i] != NULL && GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL) == ITEM_NONE)  /* MON_DATA_ACCESS */
                 sStorage->partySprites[i]->oam.objMode = ST_OAM_OBJ_BLEND;
         }
     }
@@ -5833,7 +5833,7 @@ static u16 GetSpeciesAtCursorPosition(void)
     switch (sCursorArea)
     {
     case CURSOR_AREA_IN_PARTY:
-        return GetMonData(&gPlayerParty[sCursorPosition], MON_DATA_SPECIES, NULL);
+        return GetMonData(&gPlayerParty[sCursorPosition], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     case CURSOR_AREA_IN_BOX:
         return GetCurrentBoxMonData(sCursorPosition, MON_DATA_SPECIES);
     default:
@@ -6546,7 +6546,7 @@ static bool32 AtLeastThreeUsableMons(void)
     // Check party for usable Pokémon
     for (j = 0; j < PARTY_SIZE; j++)
     {
-        if (GetMonData(&gPlayerParty[j], MON_DATA_SANITY_HAS_SPECIES, NULL))
+        if (GetMonData(&gPlayerParty[j], MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS */
             count++;
     }
 
@@ -6706,7 +6706,7 @@ s16 CompactPartySlots(void)
 
     for (i = 0, last = 0; i < PARTY_SIZE; i++)
     {
-        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         if (species != SPECIES_NONE)
         {
             if (i != last)
@@ -6731,7 +6731,7 @@ s16 CompactEnemyPartySlots(void)
 
     for (i = 0, last = 0; i < PARTY_SIZE; i++)
     {
-        u16 species = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         if (species != SPECIES_NONE)
         {
             if (i != last)
@@ -6751,7 +6751,7 @@ s16 CompactEnemyPartySlots(void)
 
 static void SetMonMarkings(u8 markings)
 {
-    // The cursor can be carrying a mon over a different occupied slot.
+    // The cursor can be carrying a mon over a different occupied slot.  [PC_MARKING_BITS]
     // Update the carried copy until the destination is committed.
     sStorage->displayMonMarkings = markings;
     if (sIsMonBeingMoved)
@@ -6779,7 +6779,7 @@ static bool8 CanPlaceMon(void)
 {
     if (sIsMonBeingMoved)
     {
-        if (sCursorArea == CURSOR_AREA_IN_PARTY && GetMonData(&gPlayerParty[sCursorPosition], MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+        if (sCursorArea == CURSOR_AREA_IN_PARTY && GetMonData(&gPlayerParty[sCursorPosition], MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS */
             return TRUE;
         else if (sCursorArea == CURSOR_AREA_IN_BOX && GetBoxMonDataAt(StorageGetCurrentBox(), sCursorPosition, MON_DATA_SPECIES_OR_EGG) == SPECIES_NONE)
             return TRUE;
@@ -6795,7 +6795,7 @@ static bool8 CanShiftMon(void)
     {
         if (sCursorArea == CURSOR_AREA_IN_PARTY && CountPartyAliveNonEggMonsExcept(sCursorPosition) == 0)
         {
-            if (sStorage->displayMonIsEgg || GetMonData(&sStorage->movingMon, MON_DATA_HP, NULL) == 0)
+            if (sStorage->displayMonIsEgg || GetMonData(&sStorage->movingMon, MON_DATA_HP, NULL) == 0)  /* DAYCARE_EXCHANGE MON_DATA_ACCESS */
                 return FALSE;
         }
         return TRUE;
@@ -6883,7 +6883,7 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
     {
         struct Pokemon *mon = (struct Pokemon *)pokemon;
 
-        sStorage->displayMonSpecies = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+        sStorage->displayMonSpecies = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
         sStorage->displayMonIsShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
         sStorage->displayMonGender = GetMonGender(mon);
         if (sStorage->displayMonSpecies != SPECIES_NONE)
@@ -6892,7 +6892,7 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             GetMonData(mon, MON_DATA_NICKNAME, sStorage->displayMonName);
             StringGet_Nickname(sStorage->displayMonName);
             sStorage->displayMonLevel = GetMonData(mon, MON_DATA_LEVEL, NULL);
-            sStorage->displayMonMarkings = GetMonData(mon, MON_DATA_MARKINGS, NULL);
+            sStorage->displayMonMarkings = GetMonData(mon, MON_DATA_MARKINGS, NULL);  /* PC_MARKING_BITS MON_DATA_ACCESS */
             sStorage->displayMonPersonality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
             sStorage->displayMonPalette = GetMonFrontSpritePal(mon);
             gender = GetMonGender(mon);
@@ -6912,9 +6912,9 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             GetBoxMonData(boxMon, MON_DATA_NICKNAME, sStorage->displayMonName);
             StringGet_Nickname(sStorage->displayMonName);
             sStorage->displayMonLevel = GetLevelFromBoxMonExp(boxMon);
-            sStorage->displayMonMarkings = GetBoxMonData(boxMon, MON_DATA_MARKINGS, NULL);
+            sStorage->displayMonMarkings = GetBoxMonData(boxMon, MON_DATA_MARKINGS, NULL);  /* PC_MARKING_BITS MON_DATA_ACCESS */
             sStorage->displayMonPersonality = GetBoxMonData(boxMon, MON_DATA_PERSONALITY, NULL);
-            sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, sStorage->displayMonSpecies, sStorage->displayMonGender, sStorage->displayMonIsShiny);
+            sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, sStorage->displayMonSpecies, sStorage->displayMonGender, sStorage->displayMonIsShiny);  /* UNIQUE_COLORS */
             gender = GetBoxMonGender(boxMon);
             sStorage->displayMonItemId = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
         }
@@ -7137,7 +7137,7 @@ static u8 InBoxInput_Normal(void)
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
 
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7306,7 +7306,7 @@ static u8 InBoxInput_MovingMultiple(void)
     }
     else
     {
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7474,7 +7474,7 @@ static u8 HandleInput_OnBox(void)
         if (JOY_HELD(DPAD_RIGHT))
             return INPUT_SCROLL_RIGHT;
 
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -8563,7 +8563,7 @@ static void MultiMove_CreatePlacedMonIcons(void)
         u8 boxPosition = (IN_BOX_COLUMNS * i) + sMultiMove->minColumn;
         for (j = sMultiMove->minColumn; j < columnCount; j++)
         {
-            if (GetBoxMonData(&sMultiMove->boxMons[monArrayId], MON_DATA_SANITY_HAS_SPECIES, NULL))
+            if (GetBoxMonData(&sMultiMove->boxMons[monArrayId], MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS */
                 CreateBoxMonIconAtPos(boxPosition);
             monArrayId++;
             boxPosition++;
@@ -8619,7 +8619,7 @@ static bool8 MultiMove_CanPlaceSelection(void)
         u8 boxPosition = (IN_BOX_COLUMNS * i) + sMultiMove->minColumn;
         for (j = sMultiMove->minColumn; j < columnCount; j++)
         {
-            if (GetBoxMonData(&sMultiMove->boxMons[monArrayId], MON_DATA_SANITY_HAS_SPECIES, NULL)
+            if (GetBoxMonData(&sMultiMove->boxMons[monArrayId], MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS */
                 && GetCurrentBoxMonData(boxPosition, MON_DATA_SANITY_HAS_SPECIES))
                 return FALSE;
 
@@ -8778,7 +8778,7 @@ static void TryLoadItemIconAtPos(u8 cursorArea, u8 cursorPos)
         heldItem = GetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM);
         break;
     case CURSOR_AREA_IN_PARTY:
-        if (cursorPos >= PARTY_SIZE || !GetMonData(&gPlayerParty[cursorPos], MON_DATA_SANITY_HAS_SPECIES, NULL))
+        if (cursorPos >= PARTY_SIZE || !GetMonData(&gPlayerParty[cursorPos], MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS */
             return;
         heldItem = GetMonData(&gPlayerParty[cursorPos], MON_DATA_HELD_ITEM, NULL);
         break;
@@ -8828,7 +8828,7 @@ static void TakeItemFromMon(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);  /* FOUR_SAVE_BLOCKS */
     }
     else
     {
@@ -8870,12 +8870,12 @@ static void SwapItemsWithMon(u8 cursorArea, u8 cursorPos)
         itemId = GetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM);
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         sStorage->movingItemId = itemId;
-        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);  /* FOUR_SAVE_BLOCKS */
     }
     else
     {
         struct Pokemon *mon = &gPlayerParty[cursorPos];
-        itemId = GetMonData(&gPlayerParty[cursorPos], MON_DATA_HELD_ITEM, NULL);
+        itemId = GetMonData(&gPlayerParty[cursorPos], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
         SetMonData(&gPlayerParty[cursorPos], MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         sStorage->movingItemId = itemId;
         SetMonFormPSS(&mon->box);
@@ -8900,7 +8900,7 @@ static void GiveItemToMon(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_NORMAL);
-        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);  /* FOUR_SAVE_BLOCKS */
     }
     else
     {
@@ -8927,7 +8927,7 @@ static void MoveItemFromMonToBag(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS(&gSaveBlockPcPtr->boxes[StorageGetCurrentBox()][cursorPos]);  /* FOUR_SAVE_BLOCKS */
     }
     else
     {
@@ -9407,7 +9407,7 @@ static void SpriteCB_ItemIcon_HideParty(struct Sprite *sprite)
 
 u8 StorageGetCurrentBox(void)
 {
-    return gSaveBlockPcPtr->currentBox;
+    return gSaveBlockPcPtr->currentBox;  /* FOUR_SAVE_BLOCKS */
 }
 
 static void SetCurrentBox(u8 boxId)
@@ -9419,7 +9419,7 @@ static void SetCurrentBox(u8 boxId)
 u32 GetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        return GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], request, NULL);
+        return GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], request, NULL);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
     else
         return 0;
 }
@@ -9443,7 +9443,7 @@ void SetCurrentBoxMonData(u8 boxPosition, s32 request, const void *value)
 void GetBoxMonNickAt(u8 boxId, u8 boxPosition, u8 *dst)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_NICKNAME, dst);
+        GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_NICKNAME, dst);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
     else
         *dst = EOS;
 }
@@ -9452,7 +9452,7 @@ u32 GetBoxMonLevelAt(u8 boxId, u8 boxPosition)
 {
     u32 lvl;
 
-    if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT && GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))
+    if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT && GetBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES, NULL))  /* PC_BOX_EXPANSION MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
         lvl = GetLevelFromBoxMonExp(&gSaveBlockPcPtr->boxes[boxId][boxPosition]);
 #ifdef BUGFIX
     else
@@ -9479,7 +9479,7 @@ u32 GetAndCopyBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, void *dst)
 void SetBoxMonAt(u8 boxId, u8 boxPosition, struct BoxPokemon *src)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        gSaveBlockPcPtr->boxes[boxId][boxPosition] = *src;
+        gSaveBlockPcPtr->boxes[boxId][boxPosition] = *src;  /* FOUR_SAVE_BLOCKS */
 }
 
 void CopyBoxMonAt(u8 boxId, u8 boxPosition, struct BoxPokemon *dst)
@@ -9504,7 +9504,7 @@ void CreateBoxMonAt(u8 boxId, u8 boxPosition, u16 species, u8 level, u8 fixedIV,
 void ZeroBoxMonAt(u8 boxId, u8 boxPosition)
 {
     if (boxId < TOTAL_BOXES_COUNT && boxPosition < IN_BOX_COUNT)
-        ZeroBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition]);
+        ZeroBoxMonData(&gSaveBlockPcPtr->boxes[boxId][boxPosition]);  /* FOUR_SAVE_BLOCKS */
 }
 
 void BoxMonAtToMon(u8 boxId, u8 boxPosition, struct Pokemon *dst)
@@ -9524,12 +9524,12 @@ struct BoxPokemon *GetBoxedMonPtr(u8 boxId, u8 boxPosition)
 u8 *GetBoxNamePtr(u8 boxId)
 {
     if (boxId < TOTAL_BOXES_COUNT)
-        return boxId < PC_ORIGINAL_BOXES ? gSaveBlockPcPtr->boxNames[boxId] : gSaveBlockPcPtr->extraNames[boxId - PC_ORIGINAL_BOXES];
+        return boxId < PC_ORIGINAL_BOXES ? gSaveBlockPcPtr->boxNames[boxId] : gSaveBlockPcPtr->extraNames[boxId - PC_ORIGINAL_BOXES];  /* PC_BOX_EXPANSION FOUR_SAVE_BLOCKS */
     else
         return NULL;
 }
 
-u8 GetBoxWallpaper(u8 boxId)
+u8 GetBoxWallpaper(u8 boxId)  /* PC_BOX_EXPANSION */
 {
     if (boxId < TOTAL_BOXES_COUNT)
     {
@@ -9541,12 +9541,12 @@ u8 GetBoxWallpaper(u8 boxId)
         return 0;
 }
 
-void SetBoxWallpaper(u8 boxId, u8 wallpaperId)
+void SetBoxWallpaper(u8 boxId, u8 wallpaperId)  /* PC_BOX_EXPANSION */
 {
     if (boxId < TOTAL_BOXES_COUNT && wallpaperId < WALLPAPER_COUNT)
     {
         if (boxId < PC_ORIGINAL_BOXES)
-            gSaveBlockPcPtr->boxWallpapers[boxId] = wallpaperId;
+            gSaveBlockPcPtr->boxWallpapers[boxId] = wallpaperId;  /* PC_BOX_EXPANSION FOUR_SAVE_BLOCKS */
         else
             gSaveBlockPcPtr->extraWallpapers[boxId - PC_ORIGINAL_BOXES] = wallpaperId;
     }
@@ -9565,7 +9565,7 @@ s16 AdvanceStorageMonIndex(struct BoxPokemon *boxMons, u8 currIndex, u8 maxIndex
     {
         for (i = (s8)currIndex + direction; i >= 0 && i <= maxIndex; i += direction)
         {
-            if (GetBoxMonData(&boxMons[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+            if (GetBoxMonData(&boxMons[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
                 return i;
         }
     }
@@ -9590,7 +9590,7 @@ bool8 CheckFreePokemonStorageSpace(void)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (!GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL))
+            if (!GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                 return TRUE;
         }
     }
@@ -9618,7 +9618,7 @@ u32 CountStorageNonEggMons(void)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                 && !GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL))
                 count++;
         }
@@ -9654,7 +9654,7 @@ bool32 AnyStorageMonWithMove(u16 moveId)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                 && !GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SANITY_IS_EGG, NULL)
                 && GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_KNOWN_MOVES, (u8 *)moves))
                 return TRUE;
@@ -9688,7 +9688,7 @@ bool8 AnyPlayerPartyMonOfSpecies(u16 species)
 
     for (i = 0; i < PARTY_SIZE; i++)
 {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SANITY_HAS_SPECIES, NULL)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS */
             && !GetMonData(&gPlayerParty[i], MON_DATA_SANITY_IS_EGG, NULL)
             && GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) == species)
             return TRUE;
@@ -10030,14 +10030,14 @@ static void UnkUtil_DmaRun(struct UnkUtilData *data)
 
 void UpdateSpeciesSpritePSS(struct BoxPokemon *boxMon)
 {
-    u16 species = GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL);
+    u16 species = GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     bool8 isShiny = GetBoxMonData(boxMon, MON_DATA_IS_SHINY, NULL);
     u32 pid = GetBoxMonData(boxMon, MON_DATA_PERSONALITY, NULL);
     u8 gender = GetBoxMonGender(boxMon);
 
     // Update front sprite
     sStorage->displayMonSpecies = species;
-    sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, species, gender, isShiny);
+    sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, species, gender, isShiny);  /* UNIQUE_COLORS */
     if (!sJustOpenedBag)
     {
         LoadDisplayMonGfx(species, pid, gender);
@@ -10053,7 +10053,7 @@ void UpdateSpeciesSpritePSS(struct BoxPokemon *boxMon)
         {
             DestroyBoxMonIcon(sStorage->boxMonsSprites[sCursorPosition]);
             CreateBoxMonIconAtPos(sCursorPosition);
-            SetBoxMonIconObjMode(sCursorPosition, GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL) == ITEM_NONE);
+            SetBoxMonIconObjMode(sCursorPosition, GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL) == ITEM_NONE);  /* MON_DATA_ACCESS */
         }
     }
     sJustOpenedBag = FALSE;

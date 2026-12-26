@@ -36,7 +36,7 @@
 #include "rogue_player_customisation.h"
 #include "rogue_ridemon.h"
 
-#define NUM_FORCED_MOVEMENTS 18
+#define NUM_FORCED_MOVEMENTS 18  /* REVERSE_LEDGES */
 #define NUM_ACRO_BIKE_COLLISIONS 5
 
 static EWRAM_DATA u8 sSpinStartFacingDir = 0;
@@ -600,7 +600,7 @@ bool8 GetPlayerSpritingState(u16 heldKeys)
 {
     if(FlagGet(FLAG_SYS_B_DASH))
     {
-        if(gSaveBlockPlayerPtr->optionsAutoRunToggle)
+        if(gSaveBlockPlayerPtr->optionsAutoRunToggle)  /* FOUR_SAVE_BLOCKS */
             return Rogue_IsRunningToggledOn();
         else
             return (heldKeys & B_BUTTON);
@@ -683,8 +683,8 @@ static u8 CheckForPlayerAvatarStaticCollision(u8 direction)
     return CheckForObjectEventStaticCollision(playerObjEvent, x, y, direction, MapGridGetMetatileBehaviorAt(x, y));
 }
 
-// x,y is the ledge. A climbing jump crosses it and lands one tile farther.
-static bool8 CanLandAfterClimb(const struct ObjectEvent *player, s16 x, s16 y, u8 direction)
+// x,y is the ledge. A climbing jump crosses it and lands one tile farther.  [REVERSE_LEDGES]
+static bool8 CanLandAfterClimb(const struct ObjectEvent *player, s16 x, s16 y, u8 direction)  /* REVERSE_LEDGES */
 {
     struct ObjectEvent probe = *player;
     u8 behavior, elevation;
@@ -720,7 +720,7 @@ u8 CheckForObjectEventCollision(struct ObjectEvent *objectEvent, s16 x, s16 y, u
     //u8 currentBehavior = MapGridGetMetatileBehaviorAt(objectEvent->currentCoords.x, objectEvent->currentCoords.y);
     bool8 isFlying = Rogue_IsRideMonFlying();
 
-    // Kleen | Urban 0 shares its crossing tiles (15) between the deck
+    // Kleen | Urban 0 shares its crossing tiles (15) between the deck  [BRIDGE_LAYERS]
     // (4), road (3) and water (1). On top, a mismatch is a drop off the
     // side, never a shoreline. Both ramps pass through level 0 normally.
     // Leave flight and the two routes beneath the deck alone.
@@ -737,7 +737,7 @@ u8 CheckForObjectEventCollision(struct ObjectEvent *objectEvent, s16 x, s16 y, u
          || (direction == DIR_EAST && MetatileBehavior_IsJumpWest(metatileBehavior))
          || (direction == DIR_WEST && MetatileBehavior_IsJumpEast(metatileBehavior))))
     {
-        if (!ShouldJumpLedge(x, y, direction) || !CanLandAfterClimb(objectEvent, x, y, direction))
+        if (!ShouldJumpLedge(x, y, direction) || !CanLandAfterClimb(objectEvent, x, y, direction))  /* REVERSE_LEDGES */
             return COLLISION_IMPASSABLE;
         IncrementGameStat(GAME_STAT_JUMPED_DOWN_LEDGES);
         return COLLISION_LEDGE_JUMP;
@@ -1572,7 +1572,7 @@ void InitPlayerAvatar(s16 x, s16 y, u8 direction, u8 gender)
     CreateFollowerAvatar();
 
     // When loading into the intro, we're going to hide the player sprite initially
-    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTRO))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROGUE_INTRO))  /* FOUR_SAVE_BLOCKS */
         SetPlayerInvisibility(TRUE);
 
     // Set invis for victory lap
@@ -2028,7 +2028,7 @@ static bool8 Fishing_CheckForBite(struct Task *task)
     }
     else
     {
-        if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))
+        if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         {
             u16 ability = GetMonAbility(&gPlayerParty[0]);
             if (ability == ABILITY_SUCTION_CUPS || ability  == ABILITY_STICKY_HOLD)

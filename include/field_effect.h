@@ -32,7 +32,7 @@ void FieldEffectScript_LoadTiles(u8 **script);
 // Several concurrent effects can share one tag. If sprite creation
 // fails after loading, call FieldEffectFreePaletteIfUnused on that slot
 // and remove this instance from the active list, as no callback will run.
-u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette);
+u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette);  /* FIELD_PALETTE_LIMITS */
 void FieldEffectScript_LoadFadedPalette(u8 **script);
 void FieldEffectScript_LoadPalette(u8 **script);
 void FieldEffectScript_CallNative(u8 **script, u32 *val);

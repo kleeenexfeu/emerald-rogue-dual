@@ -146,7 +146,7 @@ extern const u16 gTilesetPalettes_General02_Night[];
 
 u16 RogueToD_GetTime()
 {
-    return gRogueProgressPtr->timeOfDayMinutes;
+    return gRogueProgressPtr->timeOfDayMinutes;  /* FOUR_SAVE_BLOCKS */
 }
 
 void RogueToD_SetTime(u16 time)
@@ -179,7 +179,7 @@ void RogueToD_SetTime(u16 time)
 
 u8 RogueToD_GetSeason()
 {
-    u8 season = gRogueProgressPtr->seasonCounter / DAYS_PER_SEASON;
+    u8 season = gRogueProgressPtr->seasonCounter / DAYS_PER_SEASON;  /* FOUR_SAVE_BLOCKS */
     return min(season, SEASON_COUNT - 1);
 }
 
@@ -208,7 +208,7 @@ u8 RogueToD_GetVisualSeason()
 
 void RogueToD_SetSeasonCounter(u8 value)
 {
-    gRogueProgressPtr->seasonCounter = (value) % (DAYS_PER_SEASON * SEASON_COUNT);
+    gRogueProgressPtr->seasonCounter = (value) % (DAYS_PER_SEASON * SEASON_COUNT);  /* FOUR_SAVE_BLOCKS */
 }
 
 void RogueToD_SetTimePreset(u8 time, u8 season)
@@ -236,7 +236,7 @@ void RogueToD_SetTimePreset(u8 time, u8 season)
 
 u16 RogueToD_GetHours()
 {
-    return CALC_HOUR_FROM_TIME(gRogueProgressPtr->timeOfDayMinutes);
+    return CALC_HOUR_FROM_TIME(gRogueProgressPtr->timeOfDayMinutes);  /* FOUR_SAVE_BLOCKS */
 }
 
 u16 RogueToD_GetMinutes()
@@ -413,7 +413,7 @@ bool8 RogueToD_ApplySeasonVisuals()
     }
 
 
-    return gSaveBlockPlayerPtr->seasonVisuals && gMapHeader.mapType != MAP_TYPE_INDOOR;
+    return gSaveBlockPlayerPtr->seasonVisuals && gMapHeader.mapType != MAP_TYPE_INDOOR;  /* FOUR_SAVE_BLOCKS */
 }
 
 bool8 RogueToD_ApplyTimeVisuals()
@@ -516,7 +516,7 @@ static void RecalculateToDDataIfRequired()
         sTimeOfDay.areCalcsValid = TRUE;
 
         // Check the bounds
-        if(gRogueProgressPtr->timeOfDayMinutes < sToDPaletteLookup[0].time)
+        if(gRogueProgressPtr->timeOfDayMinutes < sToDPaletteLookup[0].time)  /* FOUR_SAVE_BLOCKS */
         {
             sTimeOfDay.overworldColour = sToDPaletteLookup[0].overworldColour;
             sTimeOfDay.battleColour = sToDPaletteLookup[0].battleColour;
@@ -539,7 +539,7 @@ static void RecalculateToDDataIfRequired()
                 const struct ToDPalette* palA = &sToDPaletteLookup[i];
                 const struct ToDPalette* palB = &sToDPaletteLookup[i + 1];
 
-                if(gRogueProgressPtr->timeOfDayMinutes >= palA->time && gRogueProgressPtr->timeOfDayMinutes < palB->time)
+                if(gRogueProgressPtr->timeOfDayMinutes >= palA->time && gRogueProgressPtr->timeOfDayMinutes < palB->time)  /* FOUR_SAVE_BLOCKS */
                 {
                     u16 t = ((gRogueProgressPtr->timeOfDayMinutes - palA->time) * 100) / (palB->time - palA->time);
                     sTimeOfDay.overworldColour = RGB_Lerp(palA->overworldColour, palB->overworldColour, t);

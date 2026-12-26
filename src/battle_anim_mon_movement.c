@@ -5,7 +5,7 @@
 #include "task.h"
 #include "trig.h"
 
-static void AnimTask_ShakeMon_Step(u8 taskId);
+static void AnimTask_ShakeMon_Step(u8 taskId);  /* WYRMFIRE_ANIMATION */
 static void AnimTask_ShakeMon2_Step(u8 taskId);
 static void AnimTask_ShakeMonInPlace_Step(u8 taskId);
 static void AnimTask_ShakeAndSinkMon_Step(u8 taskId);

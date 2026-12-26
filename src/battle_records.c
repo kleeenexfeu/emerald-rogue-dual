@@ -223,7 +223,7 @@ static void UpdateLinkBattleRecords(struct LinkBattleRecords *records, const u8 
 
 void ClearPlayerLinkBattleRecords(void)
 {
-    ClearLinkBattleRecords(gSaveBlockWorldPtr->linkBattleRecords.entries);
+    ClearLinkBattleRecords(gSaveBlockWorldPtr->linkBattleRecords.entries);  /* FOUR_SAVE_BLOCKS */
 }
 
 static void IncTrainerCardWins(s32 battlerId)
@@ -264,7 +264,7 @@ void UpdatePlayerLinkBattleRecords(s32 battlerId)
     {
         UpdateTrainerCardWinsLosses(battlerId);
         UpdateLinkBattleRecords(
-            &gSaveBlockWorldPtr->linkBattleRecords,
+            &gSaveBlockWorldPtr->linkBattleRecords,  /* FOUR_SAVE_BLOCKS */
             gTrainerCards[battlerId].playerName,
             gTrainerCards[battlerId].trainerId,
             gBattleOutcome,
@@ -325,7 +325,7 @@ void ShowLinkBattleRecords(void)
 
     x = GetStringCenterAlignXOffset(FONT_NORMAL, gStringVar4, 208);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, x, 1, 0, NULL);
-    PrintLinkBattleWinsLossesDraws(gSaveBlockWorldPtr->linkBattleRecords.entries);
+    PrintLinkBattleWinsLossesDraws(gSaveBlockWorldPtr->linkBattleRecords.entries);  /* FOUR_SAVE_BLOCKS */
 
     StringExpandPlaceholders(gStringVar4, gText_WinLoseDraw);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, 0, 41, 0, NULL);

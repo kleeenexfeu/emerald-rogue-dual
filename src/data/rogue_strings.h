@@ -1,6 +1,6 @@
-// Public build label, independent of the save schema in rogue_save.h.
-const u8 gText_RogueVersionPrefix[] = _("2.1.1");
-const u8 gText_RogueVersion[] = _("Kleen");
+// Public build label, independent of the save schema in rogue_save.h.  [TITLE_AND_CREDITS]
+const u8 gText_RogueVersionPrefix[] = _("2.1.1");  /* TITLE_AND_CREDITS */
+const u8 gText_RogueVersion[] = _("Kleen");  /* TITLE_AND_CREDITS */
 
 #if defined(ROGUE_FEATURE_AUTOMATION)
 const u8 gText_RogueVersionSpacer[] = _(" - ");
@@ -10,7 +10,7 @@ const u8 gText_RogueVersionSpacer[] = _(" - ");
 const u8 gText_RogueVersionSuffix[] = _("(DEBUG)");
 #else
 const u8 gText_RogueVersionSpacer[] = _("");
-const u8 gText_RogueVersionSuffix[] = _("");
+const u8 gText_RogueVersionSuffix[] = _("");  /* TITLE_AND_CREDITS */
 #endif
 
 // UI String

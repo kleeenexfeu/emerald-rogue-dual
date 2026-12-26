@@ -9,7 +9,7 @@ mapscripts Rogue_Area_RideTraining_MapScripts
     MAP_SCRIPT_ON_LOAD: Rogue_Area_RideTraining_OnTransition
 }
 
-script Rogue_Area_RideTraining_OnTransition
+script Rogue_Area_RideTraining_OnTransition  // RIDE_TRAINING_DITTO
 {
     setvar(VAR_FOLLOW_MON_0, SPECIES_STANTLER)
     addvar(VAR_FOLLOW_MON_0, FOLLOWMON_SHINY_OFFSET)
@@ -118,7 +118,7 @@ script Rogue_Area_RideTraining_SpeakDitto
                     special(Rogue_RegisterRideMon)
 
                     removeobject(NPC_OBJ_DITTO)
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)  // RIDE_TRAINING_DITTO
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)
@@ -133,7 +133,7 @@ script Rogue_Area_RideTraining_SpeakDitto
                     setvar(VAR_ROGUE_REGISTERED_RIDE_MON, SPECIES_NONE)
 
                     removeobject(NPC_OBJ_DITTO)
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)  // RIDE_TRAINING_DITTO
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)
@@ -151,7 +151,7 @@ script Rogue_Area_RideTraining_SpeakDitto
                     special(Rogue_RegisterRideMon)
 
                     removeobject(NPC_OBJ_DITTO)
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)  // RIDE_TRAINING_DITTO
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)
@@ -166,7 +166,7 @@ script Rogue_Area_RideTraining_SpeakDitto
                     setvar(VAR_ROGUE_REGISTERED_RIDE_MON, SPECIES_NONE)
 
                     removeobject(NPC_OBJ_DITTO)
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)  // RIDE_TRAINING_DITTO
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)

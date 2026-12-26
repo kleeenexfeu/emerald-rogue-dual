@@ -109,7 +109,7 @@ void LoadWindowGfx(u8 windowId, u8 frameId, u16 destOffset, u8 palOffset)
 
 void LoadUserWindowBorderGfx(u8 windowId, u16 destOffset, u8 palOffset)
 {
-    LoadWindowGfx(windowId, gSaveBlockPlayerPtr->optionsWindowFrameType, destOffset, palOffset);
+    LoadWindowGfx(windowId, gSaveBlockPlayerPtr->optionsWindowFrameType, destOffset, palOffset);  /* FOUR_SAVE_BLOCKS */
 }
 
 void DrawTextBorderOuter(u8 windowId, u16 tileNum, u8 palNum)
@@ -192,6 +192,6 @@ const u16 *GetOverworldTextboxPalettePtr(void)
 // Effectively LoadUserWindowBorderGfx but specifying the bg directly instead of a window from that bg
 void LoadUserWindowBorderGfxOnBg(u8 bg, u16 destOffset, u8 palOffset)
 {
-    LoadBgTiles(bg, sWindowFrames[gSaveBlockPlayerPtr->optionsWindowFrameType].tiles, 0x120, destOffset);
+    LoadBgTiles(bg, sWindowFrames[gSaveBlockPlayerPtr->optionsWindowFrameType].tiles, 0x120, destOffset);  /* FOUR_SAVE_BLOCKS */
     LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, palOffset, PLTT_SIZE_4BPP);
 }

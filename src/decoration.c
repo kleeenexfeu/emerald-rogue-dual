@@ -129,7 +129,7 @@ static void DecorationMenuAction_PutAway(u8 taskId);
 static void DecorationMenuAction_Toss(u8 taskId);
 static void DecorationMenuAction_Cancel(u8 taskId);
 static void ReturnToDecorationActionsAfterInvalidSelection(u8 taskId);
-static void RoomPC_PrepMenuForSelectingStoredDecors(u8 taskId);
+static void RoomPC_PrepMenuForSelectingStoredDecors(u8 taskId);  /* HUB_DECORATIONS */
 static void InitDecorationCategoriesWindow(u8 taskId);
 static void PrintDecorationCategoryMenuItems(u8 taskId);
 static void PrintDecorationCategoryMenuItem(u8 winid, u8 category, u8 x, u8 y, bool8 disabled, u8 speed);
@@ -240,7 +240,7 @@ static const u8 *const sSecretBasePCMenuItemDescriptions[] =
     gText_GoBackPrevMenu
 };
 
-static const TaskFunc sRoomPC_SelectedDecorationActions[][2] =
+static const TaskFunc sRoomPC_SelectedDecorationActions[][2] =  /* HUB_DECORATIONS */
 {
    { DecorationItemsMenuAction_AttemptPlace, DecorationItemsMenuAction_Cancel },
    { DecorationItemsMenuAction_AttemptToss,  DecorationItemsMenuAction_Cancel },
@@ -501,7 +501,7 @@ static void HideRoomDecorationSprites(void)
         {
             RemoveObjectEventByLocalIdAndMap(
                 gMapHeader.events->objectEvents[objectEventId].localId,
-                gSaveBlockWorldPtr->location.mapNum,
+                gSaveBlockWorldPtr->location.mapNum,  /* FOUR_SAVE_BLOCKS */
                 gSaveBlockWorldPtr->location.mapGroup);
             FlagSet(flag);
         }
@@ -571,7 +571,7 @@ static void InitDecorationActionsWindow(void)
 void DoPlayerRoomDecorationMenu(u8 taskId)
 {
     InitDecorationActionsWindow();
-    sDecorationContext.items = gSaveBlockWorldPtr->playerRoomDecorations;
+    sDecorationContext.items = gSaveBlockWorldPtr->playerRoomDecorations;  /* FOUR_SAVE_BLOCKS */
     sDecorationContext.pos = gSaveBlockWorldPtr->playerRoomDecorationPositions;
     sDecorationContext.size = DECOR_MAX_PLAYERS_HOUSE;
     sDecorationContext.isPlayerRoom = TRUE;
@@ -619,7 +619,7 @@ static void DecorationMenuAction_Decorate(u8 taskId)
     {
         gTasks[taskId].tDecorationMenuCommand = DECOR_MENU_PLACE;
         sCurDecorationCategory = DECORCAT_DESK;
-        RoomPC_PrepMenuForSelectingStoredDecors(taskId);
+        RoomPC_PrepMenuForSelectingStoredDecors(taskId);  /* HUB_DECORATIONS */
     }
 }
 
@@ -651,7 +651,7 @@ static void DecorationMenuAction_Toss(u8 taskId)
     {
         gTasks[taskId].tDecorationMenuCommand = DECOR_MENU_TOSS;
         sCurDecorationCategory = DECORCAT_DESK;
-        RoomPC_PrepMenuForSelectingStoredDecors(taskId);
+        RoomPC_PrepMenuForSelectingStoredDecors(taskId);  /* HUB_DECORATIONS */
     }
 }
 
@@ -667,7 +667,7 @@ static void ReturnToDecorationActionsAfterInvalidSelection(u8 taskId)
     gTasks[taskId].func = HandleDecorationActionsMenuInput;
 }
 
-static void RoomPC_PrepMenuForSelectingStoredDecors(u8 taskId)
+static void RoomPC_PrepMenuForSelectingStoredDecors(u8 taskId)  /* HUB_DECORATIONS */
 {
     LoadPalette(sDecorationMenuPalette, BG_PLTT_ID(13), sizeof(sDecorationMenuPalette));
     ClearDialogWindowAndFrame(0, FALSE);
@@ -953,7 +953,7 @@ static void HandleDecorationItemsMenuInput(u8 taskId)
             break;
         case LIST_CANCEL:
             PlaySE(SE_SELECT);
-            sRoomPC_SelectedDecorationActions[tDecorationMenuCommand][1](taskId);
+            sRoomPC_SelectedDecorationActions[tDecorationMenuCommand][1](taskId);  /* HUB_DECORATIONS */
             break;
         default:
             PlaySE(SE_SELECT);
@@ -963,7 +963,7 @@ static void HandleDecorationItemsMenuInput(u8 taskId)
             RemoveDecorationWindow(WINDOW_DECORATION_CATEGORIES);
             RemoveDecorationItemsOtherWindows();
             Free(sDecorationItemsMenu);
-            sRoomPC_SelectedDecorationActions[tDecorationMenuCommand][0](taskId);
+            sRoomPC_SelectedDecorationActions[tDecorationMenuCommand][0](taskId);  /* HUB_DECORATIONS */
             break;
         }
     }
@@ -1011,7 +1011,7 @@ static void IdentifyOwnedDecorationsCurrentlyInUseInternal(u8 taskId)
     count = 0;
     for (i = 0; i < ARRAY_COUNT(sPlayerRoomItemsIndicesBuffer); i++)
     {
-        if (gSaveBlockWorldPtr->playerRoomDecorations[i] != DECOR_NONE)
+        if (gSaveBlockWorldPtr->playerRoomDecorations[i] != DECOR_NONE)  /* FOUR_SAVE_BLOCKS */
         {
             for (j = 0; j < gDecorationInventories[sCurDecorationCategory].size; j++)
             {
@@ -1083,7 +1083,7 @@ static void DecorationItemsMenuAction_Cancel(u8 taskId)
 
 static void SetInitialPositions(u8 taskId)
 {
-    gTasks[taskId].tInitialX = gSaveBlockWorldPtr->pos.x;
+    gTasks[taskId].tInitialX = gSaveBlockWorldPtr->pos.x;  /* FOUR_SAVE_BLOCKS */
     gTasks[taskId].tInitialY = gSaveBlockWorldPtr->pos.y;
     PlayerGetDestCoords(&gTasks[taskId].tCursorX, &gTasks[taskId].tCursorY);
 }
@@ -1122,7 +1122,7 @@ void SetDecoration(void)
             gSpecialVar_0x8005 = gMapHeader.events->objectEvents[j].localId;
             gSpecialVar_0x8006 = sCurDecorMapX;
             gSpecialVar_0x8007 = sCurDecorMapY;
-            TrySpawnObjectEvent(gSpecialVar_0x8005, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+            TrySpawnObjectEvent(gSpecialVar_0x8005, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
             TryMoveObjectEventToMapCoords(gSpecialVar_0x8005, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, gSpecialVar_0x8006, gSpecialVar_0x8007);
             TryOverrideObjectEventTemplateCoords(gSpecialVar_0x8005, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
             break;
@@ -1225,7 +1225,7 @@ static void SetUpPlacingDecorationPlayerAvatar(u8 taskId, struct PlaceDecoration
     if (data->decoration->shape == DECORSHAPE_3x1 || data->decoration->shape == DECORSHAPE_3x3 || data->decoration->shape == DECORSHAPE_3x2)
         x -= 8;
 
-    if (gSaveBlockPlayerPtr->playerGender == MALE)
+    if (gSaveBlockPlayerPtr->playerGender == MALE)  /* FOUR_SAVE_BLOCKS */
         sDecor_CameraSpriteObjectIdx2 = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_BRENDAN_DECORATING, SpriteCallbackDummy, x, 72, 0);
     else
         sDecor_CameraSpriteObjectIdx2 = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_MAY_DECORATING, SpriteCallbackDummy, x, 72, 0);
@@ -1952,7 +1952,7 @@ static void SetUpPuttingAwayDecorationPlayerAvatar(void)
     sDecor_CameraSpriteObjectIdx1 = gSprites[gFieldCamera.spriteId].data[0];
     LoadPlayerSpritePalette();
     gFieldCamera.spriteId = CreateSprite(&sPuttingAwayCursorSpriteTemplate, 120, 80, 0);
-    if (gSaveBlockPlayerPtr->playerGender == MALE)
+    if (gSaveBlockPlayerPtr->playerGender == MALE)  /* FOUR_SAVE_BLOCKS */
         sDecor_CameraSpriteObjectIdx2 = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_BRENDAN_DECORATING, SpriteCallbackDummy, 136, 72, 0);
     else
         sDecor_CameraSpriteObjectIdx2 = CreateObjectGraphicsSprite(OBJ_EVENT_GFX_MAY_DECORATING, SpriteCallbackDummy, 136, 72, 0);
@@ -2106,7 +2106,7 @@ static UNUSED void SetDecorRearrangementFlagIdIfFlagUnset(void)
     yOff = sDecorationContext.pos[sDecorRearrangementDataBuffer[sCurDecorSelectedInRearrangement].idx] & 0x0F;
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
-        if (gSaveBlockWorldPtr->objectEventTemplates[i].x == xOff && gSaveBlockWorldPtr->objectEventTemplates[i].y == yOff && !FlagGet(gSaveBlockWorldPtr->objectEventTemplates[i].flagId))
+        if (gSaveBlockWorldPtr->objectEventTemplates[i].x == xOff && gSaveBlockWorldPtr->objectEventTemplates[i].y == yOff && !FlagGet(gSaveBlockWorldPtr->objectEventTemplates[i].flagId))  /* FOUR_SAVE_BLOCKS */
         {
             sDecorRearrangementDataBuffer[sCurDecorSelectedInRearrangement].flagId = gSaveBlockWorldPtr->objectEventTemplates[i].flagId;
             break;
@@ -2260,7 +2260,7 @@ static void InitializeCameraSprite1(struct Sprite *sprite)
 
 static void LoadPlayerSpritePalette(void)
 {
-    if (gSaveBlockPlayerPtr->playerGender == MALE)
+    if (gSaveBlockPlayerPtr->playerGender == MALE)  /* FOUR_SAVE_BLOCKS */
         LoadSpritePalette(&sSpritePal_PuttingAwayCursorBrendan);
     else
         LoadSpritePalette(&sSpritePal_PuttingAwayCursorMay);

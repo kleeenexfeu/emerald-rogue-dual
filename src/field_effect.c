@@ -36,7 +36,7 @@
 #include "rogue_controller.h"
 #include "rogue_followmon.h"
 
-#define subsprite_table(ptr) {.subsprites = ptr, .subspriteCount = (sizeof ptr) / (sizeof(struct Subsprite))}
+#define subsprite_table(ptr) {.subsprites = ptr, .subspriteCount = (sizeof ptr) / (sizeof(struct Subsprite))}  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
 
 EWRAM_DATA s32 gFieldEffectArguments[8] = {0};
 
@@ -797,7 +797,7 @@ void FieldEffectScript_LoadTiles(u8 **script)
 // Applying the time-of-day tint again would compound it on shared colors.
 // Refresh the weather on a valid slot, including a reused one. Returning
 // 0xFF lets a caller drop just its own effect when no palette is available.
-u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette)
+u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette)  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
 {
     bool8 freshLoad = IndexOfSpritePaletteTag(palette->tag) == 0xFF;
     u8 palIndex = LoadSpritePalette(palette);
@@ -816,7 +816,7 @@ void FieldEffectScript_LoadFadedPalette(u8 **script)
     // The palette operand still occupies four bytes on failure. Advance
     // past it so the interpreter reads the native callback or next opcode.
     // FldEff_TallGrass checks the tag again before creating its sprite.
-    LoadFadedFieldEffectPalette((const struct SpritePalette *)FieldEffectScript_ReadWord(script));
+    LoadFadedFieldEffectPalette((const struct SpritePalette *)FieldEffectScript_ReadWord(script));  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
     (*script) += 4;
 }
 
@@ -2687,7 +2687,7 @@ bool8 FldEff_FieldMoveShowMonInit(void)
     struct Pokemon *pokemon;
     bool32 noDucking = gFieldEffectArguments[0] & SHOW_MON_CRY_NO_DUCKING;
     pokemon = &gPlayerParty[(u8)gFieldEffectArguments[0]];
-    gFieldEffectArguments[0] = GetMonData(pokemon, MON_DATA_SPECIES, NULL);
+    gFieldEffectArguments[0] = GetMonData(pokemon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     gFieldEffectArguments[1] = GetMonData(pokemon, MON_DATA_OT_ID, NULL);
     gFieldEffectArguments[2] = GetMonData(pokemon, MON_DATA_PERSONALITY, NULL);
     gFieldEffectArguments[0] |= noDucking;

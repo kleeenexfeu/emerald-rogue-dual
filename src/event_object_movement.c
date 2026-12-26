@@ -1761,7 +1761,7 @@ u8 Unref_TryInitLocalObjectEvent(u8 localId)
         else if (InTrainerHill())
             objectEventCount = HILL_TRAINERS_PER_FLOOR;
         else
-            objectEventCount = gSaveBlockWorldPtr->objectEventTemplatesCount;
+            objectEventCount = gSaveBlockWorldPtr->objectEventTemplatesCount;  /* FOUR_SAVE_BLOCKS */
 
         for (i = 0; i < objectEventCount; i++)
         {
@@ -1820,7 +1820,7 @@ static void RemoveObjectEventInternal(struct ObjectEvent *objectEvent)
     
     Rogue_OnRemoveObjectEvent(objectEvent);
 
-    // A follower slot can already point at the next species (e.g. Zorua
+    // A follower slot can already point at the next species (e.g. Zorua  [LARGE_FOLLOWERS]
     // transforming or a multiplayer update). Its live frame still describes
     // the tiles that were actually allocated. Other objects such as berry
     // trees can deliberately reserve more tiles than their current frame.
@@ -1940,7 +1940,7 @@ u8 SpawnSpecialObjectEvent(struct ObjectEventTemplate *objectEventTemplate)
     s16 cameraY;
 
     GetObjectEventMovingCameraOffset(&cameraX, &cameraY);
-    return TrySpawnObjectEventTemplate(objectEventTemplate, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);
+    return TrySpawnObjectEventTemplate(objectEventTemplate, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
 }
 
 u8 SpawnSpecialObjectEventParameterized(u16 graphicsId, u8 movementBehavior, u8 localId, s16 x, s16 y, u8 elevation)
@@ -2171,7 +2171,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 
     if (gMapHeader.events != NULL)
     {
-        s16 left = gSaveBlockWorldPtr->pos.x - 2;
+        s16 left = gSaveBlockWorldPtr->pos.x - 2;  /* FOUR_SAVE_BLOCKS */
         s16 right = gSaveBlockWorldPtr->pos.x + MAP_OFFSET_W + 2;
         s16 top = gSaveBlockWorldPtr->pos.y;
         s16 bottom = gSaveBlockWorldPtr->pos.y + MAP_OFFSET_H + 2;
@@ -2202,7 +2202,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
             {
                 for (i = 0; i < objectCount; i++)
                 {
-                    struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];
+                    struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];  /* FOUR_SAVE_BLOCKS */
                     s16 npcX = template->x + MAP_OFFSET;
                     s16 npcY = template->y + MAP_OFFSET;
 
@@ -2210,7 +2210,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
                     {
                         if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
                             && !FlagGet(template->flagId))
-                            TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);
+                            TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
                     }
                 }
             }
@@ -2226,7 +2226,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 
                 if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
                     && !FlagGet(template->flagId))
-                    TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);
+                    TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
             }
         }
     }
@@ -2256,7 +2256,7 @@ void RemoveObjectEventsOutsideView(void)
 
 static void RemoveObjectEventIfOutsideView(struct ObjectEvent *objectEvent)
 {
-    s16 left =   gSaveBlockWorldPtr->pos.x - 2;
+    s16 left =   gSaveBlockWorldPtr->pos.x - 2;  /* FOUR_SAVE_BLOCKS */
     s16 right =  gSaveBlockWorldPtr->pos.x + 17;
     s16 top =    gSaveBlockWorldPtr->pos.y;
     s16 bottom = gSaveBlockWorldPtr->pos.y + 16;
@@ -3102,7 +3102,7 @@ const struct ObjectEventTemplate *GetObjectEventTemplateByLocalIdAndMap(u8 local
     const struct MapHeader *mapHeader;
     u8 count;
 
-    if (gSaveBlockWorldPtr->location.mapNum == mapNum && gSaveBlockWorldPtr->location.mapGroup == mapGroup)
+    if (gSaveBlockWorldPtr->location.mapNum == mapNum && gSaveBlockWorldPtr->location.mapGroup == mapGroup)  /* FOUR_SAVE_BLOCKS */
     {
         templates = gSaveBlockWorldPtr->objectEventTemplates;
         count = gSaveBlockWorldPtr->objectEventTemplatesCount;
@@ -3132,7 +3132,7 @@ struct ObjectEventTemplate *GetBaseTemplateForObjectEvent(const struct ObjectEve
 {
     int i;
 
-    if (objectEvent->mapNum != gSaveBlockWorldPtr->location.mapNum
+    if (objectEvent->mapNum != gSaveBlockWorldPtr->location.mapNum  /* FOUR_SAVE_BLOCKS */
      || objectEvent->mapGroup != gSaveBlockWorldPtr->location.mapGroup)
         return NULL;
 
@@ -5598,7 +5598,7 @@ static void MoveCoordsInDirection(u32 dir, s16 *x, s16 *y, s16 deltaX, s16 delta
         *y -= dy2;
 }
 
-void GetMapCoordsFromSpritePos(s16 x, s16 y, s16 *destX, s16 *destY)
+void GetMapCoordsFromSpritePos(s16 x, s16 y, s16 *destX, s16 *destY)  /* FOUR_SAVE_BLOCKS */
 {
     *destX = (x - gSaveBlockWorldPtr->pos.x) << 4;
     *destY = (y - gSaveBlockWorldPtr->pos.y) << 4;
@@ -5620,7 +5620,7 @@ void SetSpritePosToMapCoords(s16 mapX, s16 mapY, s16 *destX, s16 *destY)
         dy += 16;
 
     if (gFieldCamera.y < 0)
-        dy -= 16;
+        dy -= 16;  /* FOUR_SAVE_BLOCKS */
 
     *destX = ((mapX - gSaveBlockWorldPtr->pos.x) << 4) + dx;
     *destY = ((mapY - gSaveBlockWorldPtr->pos.y) << 4) + dy;
@@ -7436,7 +7436,7 @@ bool8 MovementAction_FollowMonGrassSpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
     gFieldEffectArguments[3] = SPAWN_VISUAL_GRASS;
-    FieldEffectStart(FLDEFF_BUBBLES);
+    FieldEffectStart(FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME */
     return TRUE;
 }
 
@@ -7446,7 +7446,7 @@ bool8 MovementAction_FollowMonWaterSpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
     gFieldEffectArguments[3] = SPAWN_VISUAL_WATER;
-    FieldEffectStart(FLDEFF_BUBBLES);
+    FieldEffectStart(FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME */
     return TRUE;
 }
 
@@ -7456,7 +7456,7 @@ bool8 MovementAction_FollowMonCaveSpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
     gFieldEffectArguments[3] = SPAWN_VISUAL_CAVE;
-    FieldEffectStart(FLDEFF_BUBBLES);
+    FieldEffectStart(FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME */
     return TRUE;
 }
 
@@ -7466,7 +7466,7 @@ bool8 MovementAction_FollowMonShinySpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
     gFieldEffectArguments[3] = SPAWN_VISUAL_BUBBLES;
-    FieldEffectStart(FLDEFF_BUBBLES);
+    FieldEffectStart(FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME */
     return TRUE;
 }
 
@@ -8721,7 +8721,7 @@ static u8 ObjectEventGetNearbyReflectionType(struct ObjectEvent *objEvent)
 
 #undef RETURN_REFLECTION_TYPE_AT
 
-void RefreshRideMonReflection(struct ObjectEvent *player)
+void RefreshRideMonReflection(struct ObjectEvent *player)  /* RIDER_OCCLUSION MOUNT_REFLECTIONS */
 {
     u8 type;
     if (!player->active || player->spriteId >= MAX_SPRITES || !gMapHeader.mapLayout || !gBackupMapLayout.map)
@@ -8905,7 +8905,7 @@ void GroundEffect_SpawnOnTallGrass(struct ObjectEvent *objEvent, struct Sprite *
         gFieldEffectArguments[3] = 2; // priority
         gFieldEffectArguments[4] = objEvent->localId << 8 | objEvent->mapNum;
         gFieldEffectArguments[5] = objEvent->mapGroup;
-        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;
+        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;  /* FOUR_SAVE_BLOCKS */
         gFieldEffectArguments[7] = TRUE; // skip to end of anim
         FieldEffectStart(FLDEFF_TALL_GRASS);
     }
@@ -8940,7 +8940,7 @@ void GroundEffect_SpawnOnLongGrass(struct ObjectEvent *objEvent, struct Sprite *
         gFieldEffectArguments[3] = 2;
         gFieldEffectArguments[4] = objEvent->localId << 8 | objEvent->mapNum;
         gFieldEffectArguments[5] = objEvent->mapGroup;
-        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;
+        gFieldEffectArguments[6] = (u8)gSaveBlockWorldPtr->location.mapNum << 8 | (u8)gSaveBlockWorldPtr->location.mapGroup;  /* FOUR_SAVE_BLOCKS */
         gFieldEffectArguments[7] = TRUE; // skip to end of anim
         FieldEffectStart(FLDEFF_LONG_GRASS);
     }
@@ -10187,13 +10187,13 @@ bool8 MovementActionFunc_RunSlow_Step1(struct ObjectEvent *objectEvent, struct S
 }
 
 #if TESTING
-void TestApplyOverworldLayers(struct ObjectEvent *objEvent, struct Sprite *sprite)
+void TestApplyOverworldLayers(struct ObjectEvent *objEvent, struct Sprite *sprite)  /* RIDER_OCCLUSION */
 {
     InitObjectPriorityByElevation(sprite, objEvent->previousElevation);
     SetObjectEventSpriteOamTableForLongGrass(objEvent, sprite);
 }
 
-bool32 TestHasNearbyReflection(struct ObjectEvent *objEvent)
+bool32 TestHasNearbyReflection(struct ObjectEvent *objEvent)  /* MOUNT_REFLECTIONS */
 {
     return ObjectEventGetNearbyReflectionType(objEvent) != REFL_TYPE_NONE;
 }

@@ -7,7 +7,7 @@ Never ship a stub over a retired file. That would erase local edits before
 the digest check. Remove obsolete includes and linker entries in the same patch.
 """
 
-import argparse
+import argparse  # BUILD_WORKFLOW RETIRED_SYSTEMS
 import fcntl
 import hashlib
 from pathlib import Path

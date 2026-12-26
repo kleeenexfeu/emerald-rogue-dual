@@ -88,7 +88,7 @@ static const struct SpriteSheet sSpriteSheets_MoveEffectMons[] =
 // Kleen | A battler number identifies a slot. The coordinate request decides whether to use
 // its basic battle position or a point adjusted for the displayed species. This distinction
 // matters for tall Pokemon.
-u8 GetBattlerSpriteCoord(u8 battlerId, u8 coordType)
+u8 GetBattlerSpriteCoord(u8 battlerId, u8 coordType)  /* SPREAD_POSITIONING */
 {
     u8 retVal;
     u16 species;
@@ -132,7 +132,7 @@ u8 GetBattlerSpriteCoord(u8 battlerId, u8 coordType)
                 mon = illusionMon;
             spriteInfo = gBattleSpritesDataPtr->battlerData;
             if (!spriteInfo[battlerId].transformSpecies)
-                species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+                species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             else
                 species = spriteInfo[battlerId].transformSpecies;
         }
@@ -170,7 +170,7 @@ u8 GetBattlerYDelta(u8 battlerId, u16 species)
             {
                 spriteInfo = gBattleSpritesDataPtr->battlerData;
                 if (!spriteInfo[battlerId].transformSpecies)
-                    personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_PERSONALITY, NULL);
+                    personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
                 else
                     personality = gTransformedPersonalities[battlerId];
             }
@@ -197,7 +197,7 @@ u8 GetBattlerYDelta(u8 battlerId, u16 species)
 
 // Kleen | A tall hover can lower the ground by more than its nominal
 // elevation in the upper doubles slot. Keep this adjustment signed.
-s16 GetBattlerElevation(u8 battlerId, u16 species)
+s16 GetBattlerElevation(u8 battlerId, u16 species)  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     s16 ret = 0;
     if (GetBattlerSide(battlerId) == B_SIDE_OPPONENT)
@@ -213,7 +213,7 @@ s16 GetBattlerElevation(u8 battlerId, u16 species)
 }
 
 // Kleen | Start from the slot's Y coordinate. Add the picture offset and account for
-// elevation on the opponent side. Wyrmfire asks for the actual sprite position when
+// elevation on the opponent side. Wyrmfire asks for the actual sprite position when  [SPREAD_POSITIONING WYRMFIRE_ANIMATION]
 // swapping to Mega X.
 u8 GetBattlerSpriteFinal_Y(u8 battlerId, u16 species, bool8 a3)
 {
@@ -227,7 +227,7 @@ u8 GetBattlerSpriteFinal_Y(u8 battlerId, u16 species, bool8 a3)
     else
     {
         offset = GetBattlerYDelta(battlerId, species);
-        offset -= GetBattlerElevation(battlerId, species);
+        offset -= GetBattlerElevation(battlerId, species);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     }
     y = offset + sBattlerCoords[WhichBattleCoords(battlerId)][GetBattlerPosition(battlerId)].y;
     if (a3)
@@ -288,7 +288,7 @@ u8 GetSubstituteSpriteDefault_Y(u8 battlerId)
     return y;
 }
 
-u8 GetBattlerYCoordWithElevation(u8 battlerId)
+u8 GetBattlerYCoordWithElevation(u8 battlerId)  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     u16 species;
     u8 y;
@@ -301,7 +301,7 @@ u8 GetBattlerYCoordWithElevation(u8 battlerId)
         {
             spriteInfo = gBattleSpritesDataPtr->battlerData;
             if (!spriteInfo[battlerId].transformSpecies)
-                species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL);
+                species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             else
                 species = spriteInfo[battlerId].transformSpecies;
         }
@@ -314,14 +314,14 @@ u8 GetBattlerYCoordWithElevation(u8 battlerId)
                 species = spriteInfo[battlerId].transformSpecies;
         }
         if (GetBattlerSide(battlerId) != B_SIDE_PLAYER)
-            y -= GetBattlerElevation(battlerId, species);
+            y -= GetBattlerElevation(battlerId, species);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     }
     return y;
 }
 
 // Kleen | Translate a script role such as attacker or target partner into the sprite slot
 // currently in use. A slot may be empty in singles or after a knockout.
-u8 GetAnimBattlerSpriteId(u8 animBattler)
+u8 GetAnimBattlerSpriteId(u8 animBattler)  /* SPREAD_POSITIONING */
 {
     u8 *sprites;
 
@@ -851,7 +851,7 @@ u8 GetBattlerAtPosition(u8 position)
     return i;
 }
 
-bool8 IsBattlerSpritePresent(u8 battlerId)
+bool8 IsBattlerSpritePresent(u8 battlerId)  /* SPREAD_POSITIONING */
 {
     if (IsContest())
     {
@@ -871,7 +871,7 @@ bool8 IsBattlerSpritePresent(u8 battlerId)
         {
             if (GetBattlerSide(battlerId) == B_SIDE_OPPONENT)
             {
-                if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_HP, NULL) == 0)
+                if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_HP, NULL) == 0)  /* MON_DATA_ACCESS */
                     return FALSE;
             }
             else
@@ -1514,7 +1514,7 @@ void AnimSpriteOnMonPos(struct Sprite *sprite)
             InitSpritePosToAnimTarget(sprite, var);
         else if (gBattleAnimArgs[2] == 2)
             InitSpritePosToAnimAttackerPartner(sprite, var);
-        else if (gBattleAnimArgs[2] == 3)
+        else if (gBattleAnimArgs[2] == 3)  /* SPREAD_POSITIONING */
         {
             // Center on both opponents when present; otherwise keep the original target position.
             if (IsDoubleBattle() && !IsContest()
@@ -1525,7 +1525,7 @@ void AnimSpriteOnMonPos(struct Sprite *sprite)
                 sprite->y += gBattleAnimArgs[1];
             }
             else
-                InitSpritePosToAnimTarget(sprite, var);
+                InitSpritePosToAnimTarget(sprite, var);  /* SPREAD_POSITIONING */
         }
 
         sprite->data[0]++;
@@ -1918,7 +1918,7 @@ static u16 GetBattlerYDeltaFromSpriteId(u8 spriteId)
                 {
                     spriteInfo = gBattleSpritesDataPtr->battlerData;
                     if (!spriteInfo[battlerId].transformSpecies)
-                        species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[i]], MON_DATA_SPECIES, NULL);
+                        species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[i]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                     else
                         species = spriteInfo[battlerId].transformSpecies;
 
@@ -2167,7 +2167,7 @@ s16 GetBattlerSpriteCoordAttr(u8 battlerId, u8 attr)
             spriteInfo = gBattleSpritesDataPtr->battlerData;
             if (!spriteInfo[battlerId].transformSpecies)
             {
-                species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL);
+                species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                 personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battlerId]], MON_DATA_PERSONALITY, NULL);
                 gender = GetMonGender(&gPlayerParty[gBattlerPartyIndexes[battlerId]]);
             }
@@ -2193,7 +2193,7 @@ s16 GetBattlerSpriteCoordAttr(u8 battlerId, u8 attr)
             spriteInfo = gBattleSpritesDataPtr->battlerData;
             if (!spriteInfo[battlerId].transformSpecies)
             {
-                species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL);
+                species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                 personality = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battlerId]], MON_DATA_PERSONALITY, NULL);
                 gender = GetMonGender(&gEnemyParty[gBattlerPartyIndexes[battlerId]]);
             }

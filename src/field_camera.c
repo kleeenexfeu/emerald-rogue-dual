@@ -95,7 +95,7 @@ void GetCameraOffsetWithPan(s16 *x, s16 *y)
 
 void DrawWholeMapView(void)
 {
-    DrawWholeMapViewInternal(gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y, gMapHeader.mapLayout);
+    DrawWholeMapViewInternal(gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y, gMapHeader.mapLayout);  /* FOUR_SAVE_BLOCKS */
     sFieldCameraOffset.copyBGToVRAM = TRUE;
 }
 
@@ -152,7 +152,7 @@ static void RedrawMapSliceNorth(struct FieldCameraOffset *cameraOffset, const st
         temp = cameraOffset->xTileOffset + i;
         if (temp >= 32)
             temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlockWorldPtr->pos.x + i / 2, gSaveBlockWorldPtr->pos.y + 14);
+        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlockWorldPtr->pos.x + i / 2, gSaveBlockWorldPtr->pos.y + 14);  /* FOUR_SAVE_BLOCKS */
     }
 }
 
@@ -182,7 +182,7 @@ static void RedrawMapSliceEast(struct FieldCameraOffset *cameraOffset, const str
         temp = cameraOffset->yTileOffset + i;
         if (temp >= 32)
             temp -= 32;
-        DrawMetatileAt(mapLayout, temp * 32 + r6, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y + i / 2);
+        DrawMetatileAt(mapLayout, temp * 32 + r6, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y + i / 2);  /* FOUR_SAVE_BLOCKS */
     }
 }
 
@@ -311,7 +311,7 @@ static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
 
 static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *cameraOffset, s32 x, s32 y)
 {
-    x -= gSaveBlockWorldPtr->pos.x;
+    x -= gSaveBlockWorldPtr->pos.x;  /* FOUR_SAVE_BLOCKS */
     x *= 2;
     if (x >= 32 || x < 0)
         return -1;

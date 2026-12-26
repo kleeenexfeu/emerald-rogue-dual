@@ -1,4 +1,4 @@
-#pragma once
+#pragma once  /* NATIONAL_DEX_LISTS SPECIES_QUERY_BOUNDS */
 #include "gba/gba.h"
 #include "constants/global.h"
 #include "constants/rogue.h"

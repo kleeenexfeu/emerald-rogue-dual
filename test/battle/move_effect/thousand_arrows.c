@@ -2,7 +2,7 @@
 #include "test/battle.h"
 #include "battle_util.h"
 
-SINGLE_BATTLE_TEST("Thousand Arrows hits and grounds Flying Tera Chansey")
+SINGLE_BATTLE_TEST("Thousand Arrows hits and grounds Flying Tera Chansey")  /* THOUSAND_ARROWS_TERA */
 {
     GIVEN {
         PLAYER(SPECIES_ZYGARDE) { Level(1); Attack(10); }
@@ -17,7 +17,7 @@ SINGLE_BATTLE_TEST("Thousand Arrows hits and grounds Flying Tera Chansey")
     }
 }
 
-SINGLE_BATTLE_TEST("Flying Tera shows neutral Thousand Arrows but immunity to ordinary Ground moves")
+SINGLE_BATTLE_TEST("Flying Tera shows neutral Thousand Arrows but immunity to ordinary Ground moves")  /* THOUSAND_ARROWS_TERA */
 {
     GIVEN {
         PLAYER(SPECIES_ZYGARDE);

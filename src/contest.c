@@ -2764,7 +2764,7 @@ void CreateContestMonFromParty(u8 partyIndex)
     s16 smart;
     s16 tough;
 
-    StringCopy(name, gSaveBlockPlayerPtr->playerName);
+    StringCopy(name, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
     if (gLinkContestFlags & LINK_CONTEST_FLAG_IS_LINK)
         StripPlayerNameForLinkContest(name);
     memcpy(gContestMons[gContestPlayerMonIndex].trainerName, name, PLAYER_NAME_LENGTH + 1);
@@ -2774,7 +2774,7 @@ void CreateContestMonFromParty(u8 partyIndex)
         gContestMons[gContestPlayerMonIndex].trainerGfxId = OBJ_EVENT_GFX_LINK_MAY;
     gContestMons[gContestPlayerMonIndex].aiFlags = 0;
     gContestMons[gContestPlayerMonIndex].highestRank = 0;
-    gContestMons[gContestPlayerMonIndex].species = GetMonData(&gPlayerParty[partyIndex], MON_DATA_SPECIES, NULL);
+    gContestMons[gContestPlayerMonIndex].species = GetMonData(&gPlayerParty[partyIndex], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     GetMonData(&gPlayerParty[partyIndex], MON_DATA_NICKNAME, name);
     StringGet_Nickname(name);
     if (gLinkContestFlags & LINK_CONTEST_FLAG_IS_LINK)
@@ -2934,7 +2934,7 @@ u8 GetContestEntryEligibility(struct Pokemon *pkmn)
     u8 ribbon=0;
     u8 eligibility;
 
-    if (GetMonData(pkmn, MON_DATA_IS_EGG, NULL))
+    if (GetMonData(pkmn, MON_DATA_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         return CANT_ENTER_CONTEST_EGG;
     if (GetMonData(pkmn, MON_DATA_HP, NULL) == 0)
         return CANT_ENTER_CONTEST_FAINTED;
@@ -3585,7 +3585,7 @@ void SaveLinkContestResults(void)
 {
     if ((gLinkContestFlags & LINK_CONTEST_FLAG_IS_LINK))
     {
-        gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] =
+        gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] =  /* FOUR_SAVE_BLOCKS */
         ((gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] + 1) > 9999) ? 9999 :
         (gSaveBlockPlayerPtr->contestLinkResults[gSpecialVar_ContestCategory][gContestFinalStandings[gContestPlayerMonIndex]] + 1);
 
@@ -5458,7 +5458,7 @@ void ResetContestLinkResults(void)
 
     for(i = 0; i < CONTEST_CATEGORIES_COUNT; i++)
         for(j = 0; j < CONTESTANT_COUNT; j++)
-            gSaveBlockPlayerPtr->contestLinkResults[i][j] = 0;
+            gSaveBlockPlayerPtr->contestLinkResults[i][j] = 0;  /* FOUR_SAVE_BLOCKS */
 }
 
 bool8 SaveContestWinner(u8 rank)

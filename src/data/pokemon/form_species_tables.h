@@ -96,8 +96,8 @@ static const u16 sPikachuFormSpeciesIdTable[] = {
 static const u16 sRaichuFormSpeciesIdTable[] = {
     SPECIES_RAICHU,
     SPECIES_RAICHU_ALOLAN,
-    SPECIES_RAICHU_MEGA_X,
-    SPECIES_RAICHU_MEGA_Y,
+    SPECIES_RAICHU_MEGA_X,  /* MEGA_ROSTER */
+    SPECIES_RAICHU_MEGA_Y,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_PIKACHU
@@ -727,7 +727,7 @@ static const u16 sBanetteFormSpeciesIdTable[] = {
 static const u16 sAbsolFormSpeciesIdTable[] = {
     SPECIES_ABSOL,
     SPECIES_ABSOL_MEGA,
-    SPECIES_ABSOL_MEGA_Z,
+    SPECIES_ABSOL_MEGA_Z,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_ABSOL
@@ -856,7 +856,7 @@ static const u16 sLopunnyFormSpeciesIdTable[] = {
 static const u16 sGarchompFormSpeciesIdTable[] = {
     SPECIES_GARCHOMP,
     SPECIES_GARCHOMP_MEGA,
-    SPECIES_GARCHOMP_MEGA_Z,
+    SPECIES_GARCHOMP_MEGA_Z,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_GIBLE
@@ -865,7 +865,7 @@ static const u16 sGarchompFormSpeciesIdTable[] = {
 static const u16 sLucarioFormSpeciesIdTable[] = {
     SPECIES_LUCARIO,
     SPECIES_LUCARIO_MEGA,
-    SPECIES_LUCARIO_MEGA_Z,
+    SPECIES_LUCARIO_MEGA_Z,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_RIOLU
@@ -1094,7 +1094,7 @@ static const u16 sKyuremFormSpeciesIdTable[] = {
     SPECIES_KYUREM,
     SPECIES_KYUREM_WHITE,
     SPECIES_KYUREM_BLACK,
-    SPECIES_KYUREM_COMPLETE,
+    SPECIES_KYUREM_COMPLETE,  /* COMPLETE_KYUREM */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_KYUREM
@@ -1131,7 +1131,7 @@ static const u16 sGreninjaFormSpeciesIdTable[] = {
     SPECIES_GRENINJA,
     SPECIES_GRENINJA_BATTLE_BOND,
     SPECIES_GRENINJA_ASH,
-    SPECIES_GRENINJA_MEGA,
+    SPECIES_GRENINJA_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_FROAKIE
@@ -1178,8 +1178,8 @@ static const u16 sFloetteFormSpeciesIdTable[] = {
     SPECIES_FLOETTE_ORANGE_FLOWER,
     SPECIES_FLOETTE_BLUE_FLOWER,
     SPECIES_FLOETTE_WHITE_FLOWER,
-    SPECIES_FLOETTE_ETERNAL_FLOWER,
-    SPECIES_FLOETTE_MEGA,
+    SPECIES_FLOETTE_ETERNAL_FLOWER,  /* FLOETTE_SWITCH */
+    SPECIES_FLOETTE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
@@ -1213,8 +1213,8 @@ static const u16 sFurfrouFormSpeciesIdTable[] = {
 static const u16 sMeowsticFormSpeciesIdTable[] = {
     SPECIES_MEOWSTIC_MALE,
     SPECIES_MEOWSTIC_FEMALE,
-    SPECIES_MEOWSTIC_MALE_MEGA,
-    SPECIES_MEOWSTIC_FEMALE_MEGA,
+    SPECIES_MEOWSTIC_MALE_MEGA,  /* MEGA_ROSTER */
+    SPECIES_MEOWSTIC_FEMALE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_ESPURR
@@ -1282,7 +1282,7 @@ static const u16 sZygardeFormSpeciesIdTable[] = {
     SPECIES_ZYGARDE_10_POWER_CONSTRUCT,
     SPECIES_ZYGARDE_50_POWER_CONSTRUCT,
     SPECIES_ZYGARDE_COMPLETE,
-    SPECIES_ZYGARDE_MEGA,
+    SPECIES_ZYGARDE_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER NIHIL_LIGHT_REPLACEMENT */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_ZYGARDE
@@ -1410,8 +1410,8 @@ static const u16 sNecrozmaFormSpeciesIdTable[] = {
 static const u16 sMagearnaFormSpeciesIdTable[] = {
     SPECIES_MAGEARNA,
     SPECIES_MAGEARNA_ORIGINAL_COLOR,
-    SPECIES_MAGEARNA_MEGA,
-    SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA,
+    SPECIES_MAGEARNA_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+    SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_MAGEARNA
@@ -1767,9 +1767,9 @@ static const u16 sTatsugiriFormSpeciesIdTable[] = {
     SPECIES_TATSUGIRI_CURLY,
     SPECIES_TATSUGIRI_DROOPY,
     SPECIES_TATSUGIRI_STRETCHY,
-    SPECIES_TATSUGIRI_CURLY_MEGA,
-    SPECIES_TATSUGIRI_DROOPY_MEGA,
-    SPECIES_TATSUGIRI_STRETCHY_MEGA,
+    SPECIES_TATSUGIRI_CURLY_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+    SPECIES_TATSUGIRI_DROOPY_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+    SPECIES_TATSUGIRI_STRETCHY_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_TATSUGIRI
@@ -1823,206 +1823,206 @@ static const u16 sTerapagosFormSpeciesIdTable[] = {
 };
 #endif //P_FAMILY_TERAPAGOS
 
-static const u16 sClefableFormSpeciesIdTable[] = {
+static const u16 sClefableFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_CLEFABLE,
-    SPECIES_CLEFABLE_MEGA,
+    SPECIES_CLEFABLE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sVictreebelFormSpeciesIdTable[] = {
     SPECIES_VICTREEBEL,
-    SPECIES_VICTREEBEL_MEGA,
+    SPECIES_VICTREEBEL_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sStarmieFormSpeciesIdTable[] = {
+static const u16 sStarmieFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_STARMIE,
-    SPECIES_STARMIE_MEGA,
+    SPECIES_STARMIE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sDragoniteFormSpeciesIdTable[] = {
     SPECIES_DRAGONITE,
-    SPECIES_DRAGONITE_MEGA,
+    SPECIES_DRAGONITE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sMeganiumFormSpeciesIdTable[] = {
+static const u16 sMeganiumFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_MEGANIUM,
-    SPECIES_MEGANIUM_MEGA,
+    SPECIES_MEGANIUM_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sFeraligatrFormSpeciesIdTable[] = {
     SPECIES_FERALIGATR,
-    SPECIES_FERALIGATR_MEGA,
+    SPECIES_FERALIGATR_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sSkarmoryFormSpeciesIdTable[] = {
+static const u16 sSkarmoryFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_SKARMORY,
-    SPECIES_SKARMORY_MEGA,
+    SPECIES_SKARMORY_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sFroslassFormSpeciesIdTable[] = {
     SPECIES_FROSLASS,
-    SPECIES_FROSLASS_MEGA,
+    SPECIES_FROSLASS_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sEmboarFormSpeciesIdTable[] = {
+static const u16 sEmboarFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_EMBOAR,
-    SPECIES_EMBOAR_MEGA,
+    SPECIES_EMBOAR_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sExcadrillFormSpeciesIdTable[] = {
     SPECIES_EXCADRILL,
-    SPECIES_EXCADRILL_MEGA,
+    SPECIES_EXCADRILL_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sScolipedeFormSpeciesIdTable[] = {
+static const u16 sScolipedeFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_SCOLIPEDE,
-    SPECIES_SCOLIPEDE_MEGA,
+    SPECIES_SCOLIPEDE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sScraftyFormSpeciesIdTable[] = {
     SPECIES_SCRAFTY,
-    SPECIES_SCRAFTY_MEGA,
+    SPECIES_SCRAFTY_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sEelektrossFormSpeciesIdTable[] = {
+static const u16 sEelektrossFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_EELEKTROSS,
-    SPECIES_EELEKTROSS_MEGA,
+    SPECIES_EELEKTROSS_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sChandelureFormSpeciesIdTable[] = {
     SPECIES_CHANDELURE,
-    SPECIES_CHANDELURE_MEGA,
+    SPECIES_CHANDELURE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sChesnaughtFormSpeciesIdTable[] = {
+static const u16 sChesnaughtFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_CHESNAUGHT,
-    SPECIES_CHESNAUGHT_MEGA,
+    SPECIES_CHESNAUGHT_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sDelphoxFormSpeciesIdTable[] = {
     SPECIES_DELPHOX,
-    SPECIES_DELPHOX_MEGA,
+    SPECIES_DELPHOX_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sPyroarFormSpeciesIdTable[] = {
+static const u16 sPyroarFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_PYROAR,
-    SPECIES_PYROAR_MEGA,
+    SPECIES_PYROAR_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sMalamarFormSpeciesIdTable[] = {
     SPECIES_MALAMAR,
-    SPECIES_MALAMAR_MEGA,
+    SPECIES_MALAMAR_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sDragalgeFormSpeciesIdTable[] = {
+static const u16 sDragalgeFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_DRAGALGE,
-    SPECIES_DRAGALGE_MEGA,
+    SPECIES_DRAGALGE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sHawluchaFormSpeciesIdTable[] = {
     SPECIES_HAWLUCHA,
-    SPECIES_HAWLUCHA_MEGA,
+    SPECIES_HAWLUCHA_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sBarbaracleFormSpeciesIdTable[] = {
+static const u16 sBarbaracleFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_BARBARACLE,
-    SPECIES_BARBARACLE_MEGA,
+    SPECIES_BARBARACLE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sDrampaFormSpeciesIdTable[] = {
     SPECIES_DRAMPA,
-    SPECIES_DRAMPA_MEGA,
+    SPECIES_DRAMPA_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sFalinksFormSpeciesIdTable[] = {
+static const u16 sFalinksFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_FALINKS,
-    SPECIES_FALINKS_MEGA,
+    SPECIES_FALINKS_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sHeatranFormSpeciesIdTable[] = {
     SPECIES_HEATRAN,
-    SPECIES_HEATRAN_MEGA,
+    SPECIES_HEATRAN_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sDarkraiFormSpeciesIdTable[] = {
+static const u16 sDarkraiFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_DARKRAI,
-    SPECIES_DARKRAI_MEGA,
+    SPECIES_DARKRAI_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sZeraoraFormSpeciesIdTable[] = {
     SPECIES_ZERAORA,
-    SPECIES_ZERAORA_MEGA,
+    SPECIES_ZERAORA_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sChimechoFormSpeciesIdTable[] = {
+static const u16 sChimechoFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_CHIMECHO,
-    SPECIES_CHIMECHO_MEGA,
+    SPECIES_CHIMECHO_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sStaraptorFormSpeciesIdTable[] = {
     SPECIES_STARAPTOR,
-    SPECIES_STARAPTOR_MEGA,
+    SPECIES_STARAPTOR_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sGolurkFormSpeciesIdTable[] = {
+static const u16 sGolurkFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_GOLURK,
-    SPECIES_GOLURK_MEGA,
+    SPECIES_GOLURK_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sCrabominableFormSpeciesIdTable[] = {
     SPECIES_CRABOMINABLE,
-    SPECIES_CRABOMINABLE_MEGA,
+    SPECIES_CRABOMINABLE_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sGolisopodFormSpeciesIdTable[] = {
+static const u16 sGolisopodFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_GOLISOPOD,
-    SPECIES_GOLISOPOD_MEGA,
+    SPECIES_GOLISOPOD_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sScovillainFormSpeciesIdTable[] = {
     SPECIES_SCOVILLAIN,
-    SPECIES_SCOVILLAIN_MEGA,
+    SPECIES_SCOVILLAIN_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
-static const u16 sBaxcaliburFormSpeciesIdTable[] = {
+static const u16 sBaxcaliburFormSpeciesIdTable[] = {  /* MEGA_ROSTER */
     SPECIES_BAXCALIBUR,
-    SPECIES_BAXCALIBUR_MEGA,
+    SPECIES_BAXCALIBUR_MEGA,  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     FORM_SPECIES_END,
 };
 
 static const u16 sGlimmoraFormSpeciesIdTable[] = {
     SPECIES_GLIMMORA,
-    SPECIES_GLIMMORA_MEGA,
+    SPECIES_GLIMMORA_MEGA,  /* MEGA_ROSTER */
     FORM_SPECIES_END,
 };

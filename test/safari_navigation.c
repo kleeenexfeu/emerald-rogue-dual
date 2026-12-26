@@ -3,10 +3,10 @@
 #include "rogue_safari.h"
 #include "rogue_save.h"
 
-TEST("Safari summaries skip holes and stay inside their regular or legendary list")
+TEST("Safari summaries skip holes and stay inside their regular or legendary list")  /* SAFARI_SELECTION */
 {
-    const u8 split = ROGUE_SAFARI_LEGENDS_START_INDEX;
-    const u8 last = ROGUE_SAFARI_TOTAL_MONS - 1;
+    const u8 split = ROGUE_SAFARI_LEGENDS_START_INDEX;  /* SAFARI_RETENTION */
+    const u8 last = ROGUE_SAFARI_TOTAL_MONS - 1;  /* SAFARI_RETENTION */
     struct RogueSafariMon *entries;
 
     SaveBlockRogue_ClearData();
@@ -29,6 +29,6 @@ TEST("Safari summaries skip holes and stay inside their regular or legendary lis
     EXPECT_EQ(RogueSafari_NextOccupiedSlot(last, 1), -1);
     EXPECT_EQ(RogueSafari_NextOccupiedSlot(0, -1), -1);
     EXPECT_EQ(RogueSafari_NextOccupiedSlot(0, 0), -1);
-    EXPECT_EQ(RogueSafari_NextOccupiedSlot(ROGUE_SAFARI_TOTAL_MONS, -1), -1);
+    EXPECT_EQ(RogueSafari_NextOccupiedSlot(ROGUE_SAFARI_TOTAL_MONS, -1), -1);  /* SAFARI_RETENTION */
     SaveBlockRogue_ClearData();
 }

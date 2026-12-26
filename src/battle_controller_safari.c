@@ -31,7 +31,7 @@
 #include "rogue_player_customisation.h"
 #include "rogue_safari.h"
 
-static void SafariHandleDrawTrainerPic(u32 battler);
+static void SafariHandleDrawTrainerPic(u32 battler);  /* SAFARI_SELECTION */
 static void SafariHandleSuccessBallThrowAnim(u32 battler);
 static void SafariHandleBallThrowAnim(u32 battler);
 static void SafariHandlePrintString(u32 battler);
@@ -435,7 +435,7 @@ static void SafariHandleStatusIconUpdate(u32 battler)
 // Player is not a pokemon, so it can't really faint in the Safari anyway.
 static void SafariHandleFaintingCry(u32 battler)
 {
-    u16 species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
     PlayCry_Normal(species, 25);
     SafariBufferExecCompleted(battler);

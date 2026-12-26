@@ -7,7 +7,7 @@
 // Retain the old link packet length so both peers complete the transfer.
 // These bytes are always zero and have no counterpart in the save blocks.
 #define TRADE_RESERVED_SLOT_BYTES 34
-#define TRADE_RESERVED_PACKET_BYTES (PARTY_SIZE * TRADE_RESERVED_SLOT_BYTES + 4)
+#define TRADE_RESERVED_PACKET_BYTES (PARTY_SIZE * TRADE_RESERVED_SLOT_BYTES + 4)  /* RETIRED_SYSTEMS */
 extern u8 gSelectedTradeMonPositions[2];
 
 extern const struct WindowTemplate gTradeEvolutionSceneYesNoWindowTemplate;

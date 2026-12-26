@@ -83,7 +83,7 @@ SINGLE_BATTLE_TEST("Mega Evolution affects turn order")
         MESSAGE("Gardevoir used Celebrate!");
         MESSAGE("Foe Wobbuffet used Celebrate!");
     } THEN {
-        EXPECT_EQ(player->speed, 205);
+        EXPECT_EQ(player->speed, 205);  /* BATTLE_TEST_COVERAGE */
     }
 }
 

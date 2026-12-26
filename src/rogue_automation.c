@@ -262,7 +262,7 @@ static void AutoCmd_GetPlayerMonData(u16* args)
     u16 index = args[0];
     u16 data = args[1];
 
-    args[0] = GetMonData(&gPlayerParty[index], data, NULL);
+    args[0] = GetMonData(&gPlayerParty[index], data, NULL);  /* MON_DATA_ACCESS */
 }
 
 static void AutoCmd_GetEnemyMonData(u16* args)
@@ -292,7 +292,7 @@ static void AutoCmd_GetNumSpecies(u16* args)
 static void ApplyRandomMonPreset(struct Pokemon* party, u8 monIdx)
 {
     struct RogueMonPreset preset;
-    u16 species = GetMonData(&party[monIdx], MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(&party[monIdx], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     u16 level = GetMonData(&party[monIdx], MON_DATA_LEVEL, NULL);
 
     if(SelectNextPreset(species, 0, monIdx, 0, &preset))
@@ -355,7 +355,7 @@ static void AutoCmd_SetWeather(u16* args)
 
 static void AutoCmd_SetRogueSeed(u16* args)
 {
-    gSaveBlockWorldPtr->rogueWords.seed[0] = args[0];
+    gSaveBlockWorldPtr->rogueWords.seed[0] = args[0];  /* FOUR_SAVE_BLOCKS */
     gSaveBlockWorldPtr->rogueWords.seed[1] = args[1];
 }
 

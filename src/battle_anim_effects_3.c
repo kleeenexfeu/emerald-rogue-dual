@@ -2378,7 +2378,7 @@ void AnimTask_SwallowDeformMon(u8 taskId)
     }
 }
 
-void AnimTask_MegaSwapSprite(u8 taskId)
+void AnimTask_MegaSwapSprite(u8 taskId)  /* TRANSFORMATION_GRAPHICS */
 {
     int i, j;
     u8 position;
@@ -2389,7 +2389,7 @@ void AnimTask_MegaSwapSprite(u8 taskId)
 
     u8 spriteId = gBattlerSpriteIds[gBattleAnimAttacker];
 
-    if (spriteId >= MAX_SPRITES)
+    if (spriteId >= MAX_SPRITES)  /* TRANSFORMATION_GRAPHICS */
     {
         DestroyAnimVisualTask(taskId);
         return;
@@ -2400,11 +2400,11 @@ void AnimTask_MegaSwapSprite(u8 taskId)
         gTasks[taskId].data[11] = gSprites[spriteId].x; // Save battler position
 		gSprites[spriteId].x = -64; // hide it from screen to avoid the blip/glitch effect when swapping the sprite
         gTasks[taskId].data[10] = gBattleAnimArgs[0];
-        gTasks[taskId].data[12] = gBattleAnimArgs[1]; // KLEEN : from abbie, apparently it fixes shiny flip from some megas
+        gTasks[taskId].data[12] = gBattleAnimArgs[1]; // KLEEN : from abbie, apparently it fixes shiny flip from some megas  [TRANSFORMATION_GRAPHICS]
         gTasks[taskId].data[0]++;
         break;
     case 1:
-        HandleSpeciesGfxDataChange(gBattleAnimAttacker, gBattleAnimTarget, gTasks[taskId].data[10], gTasks[taskId].data[12]); // KLEEN : from abbie, apparently it fixes shiny flip from some megas
+        HandleSpeciesGfxDataChange(gBattleAnimAttacker, gBattleAnimTarget, gTasks[taskId].data[10], gTasks[taskId].data[12]); // KLEEN : from abbie, apparently it fixes shiny flip from some megas  [TRANSFORMATION_GRAPHICS]
         GetBgDataForTransform(&animBg, gBattleAnimAttacker);
 
         if (IsContest())
@@ -2415,7 +2415,7 @@ void AnimTask_MegaSwapSprite(u8 taskId)
         src = gMonSpritesGfxPtr->sprites.ptr[position];
         dest = animBg.bgTiles;
         CpuCopy32(src, dest, MON_PIC_SIZE);
-        // In doubles the transformed battler can occupy BG2. Keep the
+        // In doubles the transformed battler can occupy BG2. Keep the  [TRANSFORMATION_GRAPHICS]
         // new tiles on the layer that owns this battler's tilemap.
         LoadBgTiles(animBg.bgId, animBg.bgTiles, MON_PIC_SIZE, animBg.tilesOffset);
         if (IsContest())
@@ -2468,7 +2468,7 @@ void AnimTask_MegaSwapSprite(u8 taskId)
     }
 }
 
-void AnimTask_TransformMon(u8 taskId)
+void AnimTask_TransformMon(u8 taskId)  /* TRANSFORMATION_GRAPHICS */
 {
     int i, j;
     u8 position;
@@ -2503,7 +2503,7 @@ void AnimTask_TransformMon(u8 taskId)
         }
         break;
     case 2:
-        HandleSpeciesGfxDataChange(gBattleAnimAttacker, gBattleAnimTarget, gTasks[taskId].data[10], gTasks[taskId].data[11]);
+        HandleSpeciesGfxDataChange(gBattleAnimAttacker, gBattleAnimTarget, gTasks[taskId].data[10], gTasks[taskId].data[11]);  /* TRANSFORMATION_GRAPHICS */
         GetBgDataForTransform(&animBg, gBattleAnimAttacker);
 
         if (IsContest())
@@ -2514,7 +2514,7 @@ void AnimTask_TransformMon(u8 taskId)
         src = gMonSpritesGfxPtr->sprites.ptr[position];
         dest = animBg.bgTiles;
         CpuCopy32(src, dest, MON_PIC_SIZE);
-        // In doubles the transformed battler can occupy BG2. Keep the
+        // In doubles the transformed battler can occupy BG2. Keep the  [TRANSFORMATION_GRAPHICS]
         // new tiles on the layer that owns this battler's tilemap.
         LoadBgTiles(animBg.bgId, animBg.bgTiles, MON_PIC_SIZE, animBg.tilesOffset);
         if (IsContest())
@@ -3426,7 +3426,7 @@ void AnimTask_RolePlaySilhouette(u8 taskId)
         if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
         {
             isBackPic = FALSE;
-            personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimTarget]], MON_DATA_PERSONALITY, NULL);
+            personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimTarget]], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
             otId = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimTarget]], MON_DATA_OT_ID, NULL);
             gender = GetMonGender(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimTarget]]);
             if (gBattleSpritesDataPtr->battlerData[gBattleAnimTarget].transformSpecies == SPECIES_NONE)
@@ -3448,7 +3448,7 @@ void AnimTask_RolePlaySilhouette(u8 taskId)
         {
             isBackPic = TRUE;
             personality = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattleAnimTarget]], MON_DATA_PERSONALITY, NULL);
-            otId = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattleAnimTarget]], MON_DATA_OT_ID, NULL);
+            otId = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattleAnimTarget]], MON_DATA_OT_ID, NULL);  /* MON_DATA_ACCESS */
             gender = GetMonGender(&gEnemyParty[gBattlerPartyIndexes[gBattleAnimTarget]]);
             if (gBattleSpritesDataPtr->battlerData[gBattleAnimTarget].transformSpecies == SPECIES_NONE)
             {
@@ -5351,7 +5351,7 @@ void AnimTask_SnatchOpposingMonMove(u8 taskId)
         {
             if (GetBattlerSide(gBattleAnimAttacker) == B_SIDE_PLAYER)
             {
-                personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_PERSONALITY, NULL);
+                personality = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
                 otId = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_OT_ID, NULL);
                 gender = GetMonGender(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]]);
                 if (gBattleSpritesDataPtr->battlerData[gBattleAnimAttacker].transformSpecies == SPECIES_NONE)

@@ -391,7 +391,7 @@ static bool32 AnyMonHasRibbon(void)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(&gPlayerParty[i],  MON_DATA_SANITY_HAS_SPECIES, NULL)
+        if (GetMonData(&gPlayerParty[i],  MON_DATA_SANITY_HAS_SPECIES, NULL)  /* MON_DATA_ACCESS */
             && !GetMonData(&gPlayerParty[i], MON_DATA_SANITY_IS_EGG, NULL)
             && GetMonData(&gPlayerParty[i], MON_DATA_RIBBON_COUNT, NULL) != 0)
         {

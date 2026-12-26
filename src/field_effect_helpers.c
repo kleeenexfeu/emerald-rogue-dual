@@ -17,7 +17,7 @@
 #include "rogue_controller.h"
 #include "rogue_ridemon.h"
 
-extern const struct SpritePalette gSpritePalette_GeneralFieldEffect0;
+extern const struct SpritePalette gSpritePalette_GeneralFieldEffect0;  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS MOUNT_REFLECTIONS */
 
 #define OBJ_EVENT_PAL_TAG_NONE 0x11FF // duplicate of define in event_object_movement.c
 
@@ -54,7 +54,7 @@ static u32 ShowDisguiseFieldEffect(u8, u8, u8);
 static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Sprite *sprite, bool8 stillReflection, bool8 isRideMon)
 {
     struct Sprite *reflectionSprite;
-    u8 id = CreateCopySpriteAt(sprite, sprite->x, sprite->y, 152);
+    u8 id = CreateCopySpriteAt(sprite, sprite->x, sprite->y, 152);  /* MOUNT_REFLECTIONS */
     if (id >= MAX_SPRITES)
         return;
 
@@ -73,7 +73,7 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
     reflectionSprite->affineAnims = gDummySpriteAffineAnimTable;
     reflectionSprite->affineAnimBeginning = TRUE;
     reflectionSprite->subspriteMode = SUBSPRITES_OFF;
-    // A mount is a separate sprite. Its data fields do not identify
+    // A mount is a separate sprite. Its data fields do not identify  [MOUNT_REFLECTIONS]
     // the rider and must not supply a movement offset to the reflection.
     reflectionSprite->sReflectionObjEventId = objectEvent - gObjectEvents;
     reflectionSprite->sReflectionVerticalOffset = 0;
@@ -90,7 +90,7 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
 
 void SetUpReflection(struct ObjectEvent *objectEvent, struct Sprite *sprite, bool8 stillReflection)
 {
-    // A whistle can change the player and mount without a step. Replace
+    // A whistle can change the player and mount without a step. Replace  [MOUNT_REFLECTIONS REGISTERED_WHISTLE]
     // the previous copies as a pair. They share tiles with their owners.
     if (objectEvent->localId == OBJ_EVENT_ID_PLAYER)
     {
@@ -100,7 +100,7 @@ void SetUpReflection(struct ObjectEvent *objectEvent, struct Sprite *sprite, boo
             struct Sprite *copy = &gSprites[i];
             if (copy->inUse && copy->callback == UpdateObjectReflectionSprite
                 && copy->sReflectionObjEventId == objectEvent - gObjectEvents
-                && copy->sReflectionObjEventLocalId == objectEvent->localId)
+                && copy->sReflectionObjEventLocalId == objectEvent->localId)  /* MOUNT_REFLECTIONS */
                 copy->inUse = FALSE;
         }
     }
@@ -183,7 +183,7 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
         return;
     }
 
-    id = reflectionSprite->sIsRideMon ? Rogue_GetRideMonSprite(objectEvent) : objectEvent->spriteId;
+    id = reflectionSprite->sIsRideMon ? Rogue_GetRideMonSprite(objectEvent) : objectEvent->spriteId;  /* MOUNT_REFLECTIONS */
     if (id >= MAX_SPRITES || !gSprites[id].inUse)
     {
         reflectionSprite->inUse = FALSE;
@@ -193,7 +193,7 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
     //reflectionSprite->oam.paletteNum = gReflectionEffectPaletteMap[mainSprite->oam.paletteNum];
     reflectionSprite->oam.shape = mainSprite->oam.shape;
     reflectionSprite->oam.size = mainSprite->oam.size;
-    reflectionSprite->oam.matrixNum = mainSprite->oam.matrixNum | ST_OAM_VFLIP;
+    reflectionSprite->oam.matrixNum = mainSprite->oam.matrixNum | ST_OAM_VFLIP;  /* MOUNT_REFLECTIONS */
     reflectionSprite->oam.tileNum = mainSprite->oam.tileNum;
     reflectionSprite->subpriority = mainSprite->subpriority;
     reflectionSprite->subspriteTables = mainSprite->subspriteTables;
@@ -203,7 +203,7 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
     reflectionSprite->y = mainSprite->y + GetReflectionVerticalOffset(objectEvent) + reflectionSprite->sReflectionVerticalOffset;
     reflectionSprite->centerToCornerVecX = mainSprite->centerToCornerVecX;
     reflectionSprite->centerToCornerVecY = mainSprite->centerToCornerVecY;
-    reflectionSprite->x2 = mainSprite->x2;
+    reflectionSprite->x2 = mainSprite->x2;  /* MOUNT_REFLECTIONS */
     reflectionSprite->y2 = -mainSprite->y2;
     reflectionSprite->coordOffsetEnabled = mainSprite->coordOffsetEnabled;
 
@@ -215,7 +215,7 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
         // Sets the reflection sprite's rot/scale matrix to the appropriate
         // matrix based on whether or not the main sprite is horizontally flipped.
         // If the sprite is facing to the east, then it is flipped, and its matrixNum is 8.
-        reflectionSprite->oam.matrixNum = 0;
+        reflectionSprite->oam.matrixNum = 0;  /* MOUNT_REFLECTIONS */
         if (mainSprite->oam.matrixNum & ST_OAM_HFLIP)
             reflectionSprite->oam.matrixNum = 1;
     }
@@ -389,7 +389,7 @@ u32 FldEff_TallGrass(void)
     // if there will be no sprite callback to remove it later.
     if (palette == 0xFF)
     {
-        FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
+        FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
         return 0;
     }
     SetSpritePosToOffsetMapCoords(&x, &y, 8, 8);
@@ -416,7 +416,7 @@ u32 FldEff_TallGrass(void)
         // A palette can fit even when sprite slots or tiles are full.
         // Another grass patch might still be using the same colors.
         FieldEffectFreePaletteIfUnused(palette);
-        FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
+        FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
     }
     return 0;
 }
@@ -429,7 +429,7 @@ void UpdateTallGrassFieldEffect(struct Sprite *sprite)
     u8 mapNum = sprite->sCurrentMap >> 8;
     u8 mapGroup = sprite->sCurrentMap;
 
-    if (gCamera.active && (gSaveBlockWorldPtr->location.mapNum != mapNum || gSaveBlockWorldPtr->location.mapGroup != mapGroup))
+    if (gCamera.active && (gSaveBlockWorldPtr->location.mapNum != mapNum || gSaveBlockWorldPtr->location.mapGroup != mapGroup))  /* FOUR_SAVE_BLOCKS */
     {
         sprite->sX -= gCamera.x;
         sprite->sY -= gCamera.y;
@@ -482,7 +482,7 @@ u32 FldEff_JumpTallGrass(void)
     else
     {
         // Kleen | No callback will run if the sprite pool is full.
-        FieldEffectActiveListRemove(FLDEFF_JUMP_TALL_GRASS);
+        FieldEffectActiveListRemove(FLDEFF_JUMP_TALL_GRASS);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
     }
     return 0;
 }
@@ -539,7 +539,7 @@ void UpdateLongGrassFieldEffect(struct Sprite *sprite)
     u8 mapNum = sprite->sCurrentMap >> 8;
     u8 mapGroup = sprite->sCurrentMap;
 
-    if (gCamera.active && (gSaveBlockWorldPtr->location.mapNum != mapNum || gSaveBlockWorldPtr->location.mapGroup != mapGroup))
+    if (gCamera.active && (gSaveBlockWorldPtr->location.mapNum != mapNum || gSaveBlockWorldPtr->location.mapGroup != mapGroup))  /* FOUR_SAVE_BLOCKS */
     {
         sprite->sX -= gCamera.x;
         sprite->sY -= gCamera.y;
@@ -1373,7 +1373,7 @@ void UpdateSandPileFieldEffect(struct Sprite *sprite)
 // acquiring colors. CreateSpriteAt retains its template pointer, so pass
 // the original ROM entry directly. A stack copy would expire on return.
 // The selected artwork can change the callback, but the active list
-// always records the script that started it, FLDEFF_BUBBLES.
+// always records the script that started it, FLDEFF_BUBBLES.  [FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS]
 u32 FldEff_Bubbles(void)
 {
     u8 spriteId, visual, palette;
@@ -1386,7 +1386,7 @@ u32 FldEff_Bubbles(void)
         visual = FLDEFFOBJ_JUMP_TALL_GRASS;
         yOffset = 8;
         break;
-    case SPAWN_VISUAL_WATER:
+    case SPAWN_VISUAL_WATER:  /* FIELD_EFFECT_LIFETIME */
         visual = FLDEFFOBJ_JUMP_BIG_SPLASH;
         yOffset = 0;
         break;
@@ -1400,7 +1400,7 @@ u32 FldEff_Bubbles(void)
         break;
     }
 
-    // A grass impact uses two colors already loaded for NPCs. Previously
+    // A grass impact uses two colors already loaded for NPCs. Previously  [FIELD_EFFECT_LIFETIME]
     // the script also loaded GENERAL_0, then the sprite used NPC colors.
     // The completion callback only sees the slot in OAM and therefore
     // could never release the unused GENERAL_0 reservation. A single
@@ -1409,11 +1409,11 @@ u32 FldEff_Bubbles(void)
     if (visual == FLDEFFOBJ_JUMP_TALL_GRASS)
         palette = PALSLOT_NPC_3;
     else
-        palette = LoadFadedFieldEffectPalette(&gSpritePalette_GeneralFieldEffect0);
+        palette = LoadFadedFieldEffectPalette(&gSpritePalette_GeneralFieldEffect0);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
 
     if (palette == 0xFF)
     {
-        FieldEffectActiveListRemove(FLDEFF_BUBBLES);
+        FieldEffectActiveListRemove(FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
         return 0;
     }
 
@@ -1422,10 +1422,10 @@ u32 FldEff_Bubbles(void)
                                  gFieldEffectArguments[0], gFieldEffectArguments[1] + yOffset, 0x52);
     if (spriteId == MAX_SPRITES)
     {
-        // No callback will run. Return the slot only if it is dynamic
+        // No callback will run. Return the slot only if it is dynamic  [FIELD_EFFECT_LIFETIME]
         // and no other sprite uses it. Remove just this spawn's entry.
         FieldEffectFreePaletteIfUnused(palette);
-        FieldEffectActiveListRemove(FLDEFF_BUBBLES);
+        FieldEffectActiveListRemove(FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
         return 0;
     }
 
@@ -1438,9 +1438,9 @@ u32 FldEff_Bubbles(void)
     // Leaving the default zero would dismiss a trainer's exclamation
     // mark entry and leave this spawn registered. Use the script ID
     // even for borrowed jump artwork. The bubble callback already
-    // passes FLDEFF_BUBBLES directly and owns its own data fields.
+    // passes FLDEFF_BUBBLES directly and owns its own data fields.  [FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS]
     if (visual != FLDEFFOBJ_BUBBLES)
-        sprite->sJumpFldEff = FLDEFF_BUBBLES;
+        sprite->sJumpFldEff = FLDEFF_BUBBLES;  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
     return 0;
 }
 
@@ -1454,7 +1454,7 @@ void UpdateBubblesFieldEffect(struct Sprite *sprite)
     sprite->y -= sprite->sY >> 8;
     UpdateObjectEventSpriteInvisibility(sprite, FALSE);
     if (sprite->invisible || sprite->animEnded)
-        FieldEffectStop(sprite, FLDEFF_BUBBLES);
+        FieldEffectStop(sprite, FLDEFF_BUBBLES);  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
 }
 
 #undef sY

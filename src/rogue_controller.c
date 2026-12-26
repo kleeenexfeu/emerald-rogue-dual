@@ -110,7 +110,7 @@ extern const u8 gText_RogueDebug_Y[];
 
 extern const u8 gText_TrainerName_Default[];
 
-// Kleen | Only spriteIds[0..count) belong to the open Start menu.
+// Kleen | Only spriteIds[0..count) belong to the open Start menu.  [START_MENU_ICONS]
 // Sprite ID zero is valid, so zero-filled entries cannot indicate failure.
 // This record lives in temporary field RAM and is never part of a save.
 // Changing its size also moves later fields such as rngSeedToRestore.
@@ -134,14 +134,14 @@ struct RogueCatchingContest
 // Temp data only ever stored in RAM
 struct RogueLocalData
 {
-    struct RouteMonPreview encounterPreview;
+    struct RouteMonPreview encounterPreview;  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
     struct RogueGameShow gameShow;
     struct RogueCatchingContest catchingContest;
     RAND_TYPE rngSeedToRestore;
     RAND_TYPE rngToRestore;
     RAND_TYPE rng2ToRestore;
     u32 totalMoneySpentOnMap;
-    u32 wildBattleCustomMonId;
+    u32 wildBattleCustomMonId;  /* UNIQUE_IDENTITY */
     u16 cachedObjIds[OBJ_EVENT_ID_MULTIPLAYER_COUNT];
     u16 partyRememberedHealth[PARTY_SIZE];
     u16 wildEncounterHistoryBuffer[3];
@@ -395,7 +395,7 @@ bool8 InBattleRunningActions();
 static u8 GetBattleSceneOption() 
 {
     if(Rogue_UseKeyBattleAnims())
-        return gSaveBlockPlayerPtr->optionsBossBattleScene;
+        return gSaveBlockPlayerPtr->optionsBossBattleScene;  /* FOUR_SAVE_BLOCKS */
     else if((gBattleTypeFlags & BATTLE_TYPE_TRAINER) != 0)
         return gSaveBlockPlayerPtr->optionsTrainerBattleScene;
     else
@@ -468,7 +468,7 @@ bool8 Rogue_UseKeyBattleAnims(void)
             return TRUE;
 
         // If we've encountered a wild shiny or unique mon, we're going to treat it as an important battle
-        if((gBattleTypeFlags & BATTLE_TYPE_TRAINER) == 0 && (IsMonShiny(&gEnemyParty[0]) || gRogueLocal.wildBattleCustomMonId != 0))
+        if((gBattleTypeFlags & BATTLE_TYPE_TRAINER) == 0 && (IsMonShiny(&gEnemyParty[0]) || gRogueLocal.wildBattleCustomMonId != 0))  /* UNIQUE_IDENTITY */
             return TRUE;
     }
     else
@@ -537,7 +537,7 @@ bool8 Rogue_ApplyFinalQuestFinalBossTeamSwap(void)
             // Only do this once
             // Swap out team for the "final" mon a custom Wobbuffet
             u8 i;
-            u32 fixedIVs = GetMonData(&gEnemyParty[0], MON_DATA_HP_IV, NULL);
+            u32 fixedIVs = GetMonData(&gEnemyParty[0], MON_DATA_HP_IV, NULL);  /* MON_DATA_ACCESS */
 
             if(gEnemyPartyCount == PARTY_SIZE)
             {
@@ -652,7 +652,7 @@ u8 Rogue_ModifySoundVolume(struct MusicPlayerInfo *mplayInfo, u8 volume, u16 sou
             }
             else
             {
-                audioLevel = gSaveBlockPlayerPtr->optionsSoundChannelBGM;
+                audioLevel = gSaveBlockPlayerPtr->optionsSoundChannelBGM;  /* FOUR_SAVE_BLOCKS */
             }
         }
         else 
@@ -828,7 +828,7 @@ u16 Rogue_ModifyPlayFanfare(u16 songNum)
 
 void Rogue_ModifyExpGained(struct Pokemon *mon, s32* expGain)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
     if(!Rogue_EnableExpGain())
     {
@@ -936,7 +936,7 @@ void Rogue_ModifyEVGain(int* multiplier)
     *multiplier = 0;
 }
 
-void Rogue_ModifyCatchRate(u16 species, u16* catchRate, u16* ballMultiplier)
+void Rogue_ModifyCatchRate(u16 species, u16* catchRate, u16* ballMultiplier)  /* GUARANTEED_CATCH */
 { 
     if(GetSafariZoneFlag() || Rogue_UseSafariBattle() || RogueDebug_GetConfigToggle(DEBUG_TOGGLE_INSTANT_CAPTURE))
     {
@@ -1046,9 +1046,9 @@ void Rogue_ModifyCatchRate(u16 species, u16* catchRate, u16* ballMultiplier)
     }
 }
 
-static void ModifyExistingMonToCustomMon(u32 customMonId, struct UniqueTraits traits, struct Pokemon* mon)
+static void ModifyExistingMonToCustomMon(u32 customMonId, struct UniqueTraits traits, struct Pokemon* mon)  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
-    u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS UNIQUE_IDENTITY */
     u32 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
     u32 hpIV = GetMonData(mon, MON_DATA_HP_IV, NULL);
     u32 atkIV = GetMonData(mon, MON_DATA_ATK_IV, NULL);
@@ -1058,7 +1058,7 @@ static void ModifyExistingMonToCustomMon(u32 customMonId, struct UniqueTraits tr
     u32 spDefIV = GetMonData(mon, MON_DATA_SPDEF_IV, NULL);
     u32 isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
     u32 isGenderFlag = GetMonData(mon, MON_DATA_GENDER_FLAG, NULL);
-    u32 metLocation = GetMonData(mon, MON_DATA_MET_LOCATION, NULL);
+    u32 metLocation = GetMonData(mon, MON_DATA_MET_LOCATION, NULL);  /* MON_DATA_ACCESS UNIQUE_IDENTITY */
     u32 metLevel = GetMonData(mon, MON_DATA_MET_LEVEL, NULL);
     u8 text[POKEMON_NAME_LENGTH + 1];
     bool8 hasCustomNickname = FALSE;
@@ -1068,7 +1068,7 @@ static void ModifyExistingMonToCustomMon(u32 customMonId, struct UniqueTraits tr
     if(StringCompareN(text, RoguePokedex_GetSpeciesName(species), POKEMON_NAME_LENGTH) != 0)
         hasCustomNickname = TRUE;
     
-    RogueGift_CreateWithTraits(customMonId, traits, mon, species, level, 0);
+    RogueGift_CreateWithTraits(customMonId, traits, mon, species, level, 0);  /* UNIQUE_IDENTITY */
     
     SetMonData(mon, MON_DATA_HP_IV, &hpIV);
     SetMonData(mon, MON_DATA_ATK_IV, &atkIV);
@@ -1086,20 +1086,20 @@ static void ModifyExistingMonToCustomMon(u32 customMonId, struct UniqueTraits tr
     CalculateMonStats(mon);
 }
 
-// Kleen | Prepare the newly caught Pokemon before the final party decision. Anything that
+// Kleen | Prepare the newly caught Pokemon before the final party decision. Anything that  [RUN_CATCH_FLOW UNIQUE_IDENTITY]
 // should only happen when the player keeps it belongs in Rogue_OnAcceptCaughtMon.
 void Rogue_ModifyCaughtMon(struct Pokemon *mon)
 {
     if(Rogue_IsRunActive())
     {
-        u16 hp = GetMonData(mon, MON_DATA_HP, NULL);
+        u16 hp = GetMonData(mon, MON_DATA_HP, NULL);  /* RUN_CATCH_FLOW MON_DATA_ACCESS UNIQUE_IDENTITY */
         u16 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
         u32 statusAilment = 0; // STATUS1_NONE
 
         if(gRogueLocal.wildBattleCustomMonId != 0)
         {
             // The individual already has its two gift words. Never reroll it on capture.
-            RogueGift_RemoveDynamicCustomMon(gRogueLocal.wildBattleCustomMonId, mon->box.species);
+            RogueGift_RemoveDynamicCustomMon(gRogueLocal.wildBattleCustomMonId, mon->box.species);  /* RUN_CATCH_FLOW DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
             gRogueLocal.wildBattleCustomMonId = 0;
         }
 
@@ -1133,7 +1133,7 @@ void Rogue_ModifyCaughtMon(struct Pokemon *mon)
 
             for(i = 0; i < 6; ++i)
             {
-                value = GetMonData(mon, MON_DATA_HP_IV + i, NULL);
+                value = GetMonData(mon, MON_DATA_HP_IV + i, NULL);  /* RUN_CATCH_FLOW MON_DATA_ACCESS */
 
                 if(ivInc != 0)
                 {
@@ -1151,7 +1151,7 @@ void Rogue_ModifyCaughtMon(struct Pokemon *mon)
     
         // Increment catch counter for in route mons
         {
-            u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+            u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* RUN_CATCH_FLOW MON_DATA_ACCESS */
             u8 index = GetWildEncounterIndexFor(species);
 
             if(index != WILD_ENCOUNTER_TOTAL_CAPACITY && gRogueRun.wildEncounters.catchCounts[index] != 255)
@@ -1170,13 +1170,13 @@ void Rogue_ModifyCaughtMon(struct Pokemon *mon)
     }
 }
 
-// Kleen | This runs on the keep path. The run shortcut around nicknaming still needs to
+// Kleen | This runs on the keep path. The run shortcut around nicknaming still needs to  [RUN_CATCH_FLOW]
 // reach this point.
 void Rogue_OnAcceptCaughtMon(struct Pokemon *mon)
 {
     if(Rogue_IsRunActive())
     {
-        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* RUN_CATCH_FLOW MON_DATA_ACCESS */
 
         VarSet(VAR_ROGUE_TOTAL_RUN_CATCHES, VarGet(VAR_ROGUE_TOTAL_RUN_CATCHES) + 1);
 
@@ -1196,7 +1196,7 @@ void Rogue_ModifyEggMon(struct Pokemon *mon)
     u32 eggCyclesLeft = 0;
     SetMonData(mon, MON_DATA_FRIENDSHIP, &eggCyclesLeft);
 
-    // The caller announces the egg only once storage has accepted it.
+    // The caller announces the egg only once storage has accepted it.  [RUN_CATCH_FLOW DAYCARE_EXCHANGE]
 }
 
 // Kleen | The player declined the new catch. Keep this branch distinct from replacing an
@@ -1267,13 +1267,13 @@ u16 Rogue_ModifyItemPickupAmount(u16 itemId, u16 amount)
 #ifdef ROGUE_EXPANSION
             case ITEM_ABILITY_CAPSULE:
             case ITEM_ABILITY_PATCH:
-            case ITEM_INNATE_PATCH:
+            case ITEM_INNATE_PATCH:  /* PERMANENT_INNATE */
                 amount = 1;
                 break;
 #endif
             }
 
-            if(Rogue_IsEvolutionItem(itemId) || Rogue_IsFormItem(itemId) || IS_ZA_STONE(itemId))
+            if(Rogue_IsEvolutionItem(itemId) || Rogue_IsFormItem(itemId) || IS_ZA_STONE(itemId))  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
                 amount = 1;
 
 #ifdef ROGUE_EXPANSION
@@ -1540,7 +1540,7 @@ const u8* Rogue_ModifyBattleMessage(const u8* str)
     return overrideStr != NULL ? overrideStr : str;
 }
 
-// Kleen | A trainer can inherit a level-up move even without a competitive set. Replace
+// Kleen | A trainer can inherit a level-up move even without a competitive set. Replace  [WYRMFIRE_EFFECT]
 // Wyrmfire on the opponent's battle copy here so that fallback cannot give it to a trainer.
 void Rogue_ModifyBattleMon(u8 monId, struct BattlePokemon* battleMon, bool8 isPlayer)
 {
@@ -1553,13 +1553,13 @@ void Rogue_ModifyBattleMon(u8 monId, struct BattlePokemon* battleMon, bool8 isPl
     }
     else
     {
-        // Level-up fallback moves can reach opponents without a competitive set.
+        // Level-up fallback moves can reach opponents without a competitive set.  [WYRMFIRE_EFFECT]
         if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED)))
         {
             u32 i, j;
             for (i = 0; i < MAX_MON_MOVES; i++)
             {
-                if (battleMon->moves[i] != MOVE_WYRMFIRE)
+                if (battleMon->moves[i] != MOVE_WYRMFIRE)  /* WYRMFIRE_EFFECT */
                     continue;
                 for (j = 0; j < MAX_MON_MOVES; j++)
                     if (battleMon->moves[j] == MOVE_FLAMETHROWER)
@@ -1720,7 +1720,7 @@ s16 Rogue_ModifyBattleSlideAnim(s16 rate)
 
 bool8 Rogue_UseFastLevelUpAnim()
 {
-    return gSaveBlockPlayerPtr->optionsTextSpeed != OPTIONS_TEXT_SPEED_SLOW;
+    return gSaveBlockPlayerPtr->optionsTextSpeed != OPTIONS_TEXT_SPEED_SLOW;  /* FOUR_SAVE_BLOCKS */
 }
 
 const u8* Rogue_ModifyOverworldInteractionScript(struct MapPosition *position, u16 metatileBehavior, u8 direction, u8 const* script)
@@ -1845,7 +1845,7 @@ const struct Tileset * Rogue_ModifyOverworldTileset(const struct Tileset * tiles
 bool8 Rogue_CanRenameMon(struct Pokemon* mon)
 {
     u32 customMonId;
-    u32 otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
+    u32 otId = GetMonData(mon, MON_DATA_OT_ID, NULL);  /* MON_DATA_ACCESS */
     
     if(!IsOtherTrainer(otId))
         return TRUE;
@@ -1897,7 +1897,7 @@ u8 SpeciesToGen(u16 species)
         return 4;
 
     // Just treat megas as gen 1 as they are controlled by a different mechanism
-    if((species >= SPECIES_VENUSAUR_MEGA && species <= SPECIES_GROUDON_PRIMAL) || (species >= SPECIES_CLEFABLE_MEGA && species <= SPECIES_GLIMMORA_MEGA))
+    if((species >= SPECIES_VENUSAUR_MEGA && species <= SPECIES_GROUDON_PRIMAL) || (species >= SPECIES_CLEFABLE_MEGA && species <= SPECIES_GLIMMORA_MEGA))  /* MEGA_ROSTER */
         return 1;
     if(species >= SPECIES_VENUSAUR_GIGANTAMAX && species <= SPECIES_URSHIFU_RAPID_STRIKE_STYLE_GIGANTAMAX)
         return 1;
@@ -1913,7 +1913,7 @@ u8 SpeciesToGen(u16 species)
 
         case SPECIES_KYUREM_WHITE:
         case SPECIES_KYUREM_BLACK:
-        case SPECIES_KYUREM_COMPLETE:
+        case SPECIES_KYUREM_COMPLETE:  /* COMPLETE_KYUREM */
             return 5;
         
         //case SPECIES_ZYGARDE_COMPLETE:
@@ -1975,7 +1975,7 @@ static u8 ItemToGen(u16 item)
     if(item >= ITEM_DOUSE_DRIVE && item <= ITEM_CHILL_DRIVE)
         return 5;
 
-    if((item >= ITEM_FIRE_MEMORY && item <= ITEM_FAIRY_MEMORY) || item == ITEM_LEGEND_MEMORY)
+    if((item >= ITEM_FIRE_MEMORY && item <= ITEM_FAIRY_MEMORY) || item == ITEM_LEGEND_MEMORY)  /* LEGEND_TYPE_SELECTION */
         return 7;
 
     if(item >= ITEM_RED_NECTAR && item <= ITEM_PURPLE_NECTAR)
@@ -2173,9 +2173,9 @@ static bool8 GetEvolutionItemFlag(u16 itemId)
     return (gRogueRun.activeEvoItemFlags[idx] & bitMask) != 0;
 }
 
-// The old run has 120 baked form items and only 128 bits. Resolve
+// The old run has 120 baked form items and only 128 bits. Resolve  [MEGA_ROSTER SPECIES_QUERY_BOUNDS]
 // new stones from the run dex instead of renumbering or overrunning that array.
-static bool8 IsZaStoneAvailable(u16 itemId)
+static bool8 IsZaStoneAvailable(u16 itemId)  /* MASTERY_REWARDS MEGA_ROSTER SPECIES_QUERY_BOUNDS */
 {
     static const u16 owners[] = {
         [ITEM_CLEFABLITE - ITEM_CLEFABLITE] = SPECIES_CLEFABLE,
@@ -2185,7 +2185,7 @@ static bool8 IsZaStoneAvailable(u16 itemId)
         [ITEM_MEGANIUMITE - ITEM_CLEFABLITE] = SPECIES_MEGANIUM,
         [ITEM_FERALIGITE - ITEM_CLEFABLITE] = SPECIES_FERALIGATR,
         [ITEM_SKARMORITE - ITEM_CLEFABLITE] = SPECIES_SKARMORY,
-        [ITEM_FROSLASSITE - ITEM_CLEFABLITE] = SPECIES_FROSLASS,
+        [ITEM_FROSLASSITE - ITEM_CLEFABLITE] = SPECIES_FROSLASS,  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
         [ITEM_EMBOARITE - ITEM_CLEFABLITE] = SPECIES_EMBOAR,
         [ITEM_EXCADRITE - ITEM_CLEFABLITE] = SPECIES_EXCADRILL,
         [ITEM_SCOLIPITE - ITEM_CLEFABLITE] = SPECIES_SCOLIPEDE,
@@ -2195,8 +2195,8 @@ static bool8 IsZaStoneAvailable(u16 itemId)
         [ITEM_CHESNAUGHTITE - ITEM_CLEFABLITE] = SPECIES_CHESNAUGHT,
         [ITEM_DELPHOXITE - ITEM_CLEFABLITE] = SPECIES_DELPHOX,
         [ITEM_GRENINJITE - ITEM_CLEFABLITE] = SPECIES_GRENINJA,
-        [ITEM_PYROARITE - ITEM_CLEFABLITE] = SPECIES_PYROAR,
-        [ITEM_FLOETTITE - ITEM_CLEFABLITE] = SPECIES_FLOETTE,
+        [ITEM_PYROARITE - ITEM_CLEFABLITE] = SPECIES_PYROAR,  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
+        [ITEM_FLOETTITE - ITEM_CLEFABLITE] = SPECIES_FLOETTE,  /* FLOETTE_SWITCH MEGA_ROSTER SPECIES_QUERY_BOUNDS */
         [ITEM_MALAMARITE - ITEM_CLEFABLITE] = SPECIES_MALAMAR,
         [ITEM_BARBARACITE - ITEM_CLEFABLITE] = SPECIES_BARBARACLE,
         [ITEM_DRAGALGITE - ITEM_CLEFABLITE] = SPECIES_DRAGALGE,
@@ -2206,7 +2206,7 @@ static bool8 IsZaStoneAvailable(u16 itemId)
         [ITEM_FALINKSITE - ITEM_CLEFABLITE] = SPECIES_FALINKS,
         [ITEM_HEATRANITE - ITEM_CLEFABLITE] = SPECIES_HEATRAN,
         [ITEM_DARKRANITE - ITEM_CLEFABLITE] = SPECIES_DARKRAI,
-        [ITEM_ZERAORITE - ITEM_CLEFABLITE] = SPECIES_ZERAORA,
+        [ITEM_ZERAORITE - ITEM_CLEFABLITE] = SPECIES_ZERAORA,  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
         [ITEM_RAICHUNITE_X - ITEM_CLEFABLITE] = SPECIES_RAICHU,
         [ITEM_RAICHUNITE_Y - ITEM_CLEFABLITE] = SPECIES_RAICHU,
         [ITEM_CHIMECHITE - ITEM_CLEFABLITE] = SPECIES_CHIMECHO,
@@ -2216,7 +2216,7 @@ static bool8 IsZaStoneAvailable(u16 itemId)
         [ITEM_LUCARIONITE_Z - ITEM_CLEFABLITE] = SPECIES_LUCARIO,
         [ITEM_GOLURKITE - ITEM_CLEFABLITE] = SPECIES_GOLURK,
         [ITEM_MEOWSTICITE - ITEM_CLEFABLITE] = SPECIES_MEOWSTIC,
-        [ITEM_CRABOMINITE - ITEM_CLEFABLITE] = SPECIES_CRABOMINABLE,
+        [ITEM_CRABOMINITE - ITEM_CLEFABLITE] = SPECIES_CRABOMINABLE,  /* MEGA_ROSTER */
         [ITEM_GOLISOPITE - ITEM_CLEFABLITE] = SPECIES_GOLISOPOD,
         [ITEM_MAGEARNITE - ITEM_CLEFABLITE] = SPECIES_MAGEARNA,
         [ITEM_SCOVILLAINITE - ITEM_CLEFABLITE] = SPECIES_SCOVILLAIN,
@@ -2229,7 +2229,7 @@ static bool8 IsZaStoneAvailable(u16 itemId)
 
 static void SetFormItemFlag(u16 itemId, bool8 state)
 {
-    if (IS_ZA_STONE(itemId))
+    if (IS_ZA_STONE(itemId))  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
         return;
     u16 elem = Rogue_GetFormItemIndex(itemId);
     u16 idx = elem / 8;
@@ -2261,7 +2261,7 @@ extern const struct RogueItem gRogueItems[];
 
 bool8 Rogue_IsItemEnabled(u16 itemId)
 {
-    if (IS_RETIRED_ITEM(itemId) || IsDeferredMegaStone(itemId))
+    if (IS_RETIRED_ITEM(itemId) || IsDeferredMegaStone(itemId))  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER RETIRED_SYSTEMS */
         return FALSE;
 
     // Handle perma banned entries
@@ -2458,8 +2458,8 @@ bool8 Rogue_IsItemEnabled(u16 itemId)
         }
 
 #ifdef ROGUE_EXPANSION
-        if (IS_ZA_STONE(itemId))
-            return IsZaStoneAvailable(itemId);
+        if (IS_ZA_STONE(itemId))  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
+            return IsZaStoneAvailable(itemId);  /* MASTERY_REWARDS MEGA_ROSTER SPECIES_QUERY_BOUNDS */
 
         // Mass exclude mega, Z moves & Tera Shards
         // Only show tera shards if we have teras enabled
@@ -2537,8 +2537,8 @@ bool8 Rogue_IsItemEnabled(u16 itemId)
 
 #ifdef ROGUE_EXPANSION
         // Share Silvally's existing availability flag without shifting baked form-item indices.
-        if (itemId == ITEM_LEGEND_MEMORY)
-            return GetFormItemFlag(ITEM_FIRE_MEMORY);
+        if (itemId == ITEM_LEGEND_MEMORY)  /* LEGEND_TYPE_SELECTION */
+            return GetFormItemFlag(ITEM_FIRE_MEMORY);  /* SPECIES_QUERY_BOUNDS */
 #endif
         if(Rogue_IsFormItem(itemId))
         {
@@ -2706,7 +2706,7 @@ u8* Debug_GetMiniMenuContent(void)
         u8 wildLevel = CalculateWildLevel(0);
 
         strPointer = StringAppend(strPointer, gText_RogueDebug_Header);
-        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Save, SaveBlockRogue_GetVersionId());
+        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Save, SaveBlockRogue_GetVersionId());  /* FOUR_SAVE_BLOCKS */
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_Room, gRogueRun.enteredRoomCounter);
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_Difficulty, difficultyLevel);
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_PlayerLvl, playerLevel);
@@ -2745,7 +2745,7 @@ u8* Debug_GetMiniMenuContent(void)
     {
 
         strPointer = StringAppend(strPointer, gText_RogueDebug_Header);
-        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlockWorldPtr->rogueWords.seed[0]);
+        strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlockWorldPtr->rogueWords.seed[0]);  /* FOUR_SAVE_BLOCKS */
         strPointer = AppendNumberField(strPointer, gText_RogueDebug_Seed, gSaveBlockWorldPtr->rogueWords.seed[1]);
     }
 #endif
@@ -2838,7 +2838,7 @@ u8* Rogue_GetMiniMenuContent(void)
     if(Rogue_IsRunActive())
     {
         // Run time
-        ConvertIntToDecimalStringN(gStringVar1, gSaveBlockPlayerPtr->playTimeHours, STR_CONV_MODE_RIGHT_ALIGN, 3);
+        ConvertIntToDecimalStringN(gStringVar1, gSaveBlockPlayerPtr->playTimeHours, STR_CONV_MODE_RIGHT_ALIGN, 3);  /* FOUR_SAVE_BLOCKS */
         ConvertIntToDecimalStringN(gStringVar2, gSaveBlockPlayerPtr->playTimeMinutes, STR_CONV_MODE_LEADING_ZEROS, 2);
         StringExpandPlaceholders(gStringVar3, gText_StatusTimer);
         strPointer = StringAppend(strPointer, gStringVar3);
@@ -2880,7 +2880,7 @@ static u16 GetMenuWildEncounterSpecies(u8 i)
 
 void Rogue_CreateMiniMenuExtraGFX(void)
 {
-    struct RouteMonPreview *preview = &gRogueLocal.encounterPreview;
+    struct RouteMonPreview *preview = &gRogueLocal.encounterPreview;  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
     u16 count, yOffset;
     u8 i;
 
@@ -2899,7 +2899,7 @@ void Rogue_CreateMiniMenuExtraGFX(void)
     if (gRogueAdvPath.currentRoomType != ADVPATH_ROOM_ROUTE && !GetSafariZoneFlag())
         return;
 
-    count = GetMenuWildEncounterCount();
+    count = GetMenuWildEncounterCount();  /* START_MENU_ICONS */
     count = min(count, ARRAY_COUNT(preview->spriteIds));
     yOffset = 24 + Rogue_MiniMenuHeight() * 8;
     for (i = 0; i < count; ++i)
@@ -2914,17 +2914,17 @@ void Rogue_CreateMiniMenuExtraGFX(void)
         // including question marks. One free OBJ palette is sufficient
         // regardless of the number of encounters. If none is available,
         // Start remains usable with no icons and no cleanup to perform.
-        if (i == 0 && !TryLoadEncounterIconPalette(species))
+        if (i == 0 && !TryLoadEncounterIconPalette(species))  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
             return;
 
-        spriteId = CreateEncounterIcon(species, 14 + (i % 3) * 32, yOffset + (i / 3) * 32);
+        spriteId = CreateEncounterIcon(species, 14 + (i % 3) * 32, yOffset + (i / 3) * 32);  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
         if (spriteId >= MAX_SPRITES)
         {
             // The palette succeeded but the sprite or tile allocation
             // failed. Roll it back now only when there are no live icons.
             // A partial grid keeps its colors until the menu closes.
             if (!preview->count)
-                FreeEncounterIconPalette();
+                FreeEncounterIconPalette();  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
             break;
         }
         preview->spriteIds[preview->count++] = spriteId;
@@ -2945,7 +2945,7 @@ void Rogue_RemoveMiniMenuExtraGFX(void)
 
     while (preview->count)
         DestroySprite(&gSprites[preview->spriteIds[--preview->count]]);
-    FreeEncounterIconPalette();
+    FreeEncounterIconPalette();  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 }
 
 struct StarterSelectionData
@@ -3071,7 +3071,7 @@ static void UNUSED ClearPokemonHeldItems(void)
         {
             boxMon = GetBoxedMonPtr(boxId, boxPosition);
 
-            if(GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+            if(GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
                 SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &itemId);
         }
     }
@@ -3140,7 +3140,7 @@ static void ChooseRandomPokeballReward()
 
 void Rogue_OnNewGame(void)
 {
-    SaveBlockRogue_ClearData();
+    SaveBlockRogue_ClearData();  /* FOUR_SAVE_BLOCKS */
 
     gSaveBlockWorldPtr->bagSortMode = ITEM_SORT_MODE_TYPE;
     gSaveBlockWorldPtr->bagCapacityUpgrades = 0;
@@ -3210,11 +3210,11 @@ void Rogue_OnNewGame(void)
     FlagSet(FLAG_ROGUE_DEBUG_DISABLED);
 #endif
 
-    memset(gRogueProgressPtr->safariMons, 0, sizeof(gRogueProgressPtr->safariMons));
+    memset(gRogueProgressPtr->safariMons, 0, sizeof(gRogueProgressPtr->safariMons));  /* SAFARI_RETENTION FOUR_SAVE_BLOCKS */
     memset(gRogueProgressPtr->dynamicUniquePokemon, 0, sizeof(gRogueProgressPtr->dynamicUniquePokemon));
-    memset(gRogueProgressPtr->daycarePokemon, 0, sizeof(gRogueProgressPtr->daycarePokemon));
+    memset(gRogueProgressPtr->daycarePokemon, 0, sizeof(gRogueProgressPtr->daycarePokemon));  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
     memset(gRogueProgressPtr->adventureReplay, 0, sizeof(gRogueProgressPtr->adventureReplay));
-    memset(gRogueProgressPtr->monMasteryFlags, 0, sizeof(gRogueProgressPtr->monMasteryFlags));
+    memset(gRogueProgressPtr->monMasteryFlags, 0, sizeof(gRogueProgressPtr->monMasteryFlags));  /* MASTERY_REWARDS FOUR_SAVE_BLOCKS */
 
     Rogue_ClearPopupQueue();
 }
@@ -3255,7 +3255,7 @@ void Rogue_NotifySaveVersionUpdated(u16 fromNumber, u16 toNumber)
         gRogueLocal.hasVersionUpdateMsgPending = TRUE;
 
     // Clear saved adventures
-    for(i = 0; i < ARRAY_COUNT(gRogueProgressPtr->adventureReplay); ++i)
+    for(i = 0; i < ARRAY_COUNT(gRogueProgressPtr->adventureReplay); ++i)  /* FOUR_SAVE_BLOCKS */
         gRogueProgressPtr->adventureReplay[i].isValid = FALSE;
 
     FlagClear(FLAG_ROGUE_ADVENTURE_REPLAY_ACTIVE);
@@ -3304,7 +3304,7 @@ void Rogue_OnSecondPassed(void)
 
 void Rogue_OnMinutePassed(void)
 {
-    RogueGift_CountDownDynamicCustomMons();
+    RogueGift_CountDownDynamicCustomMons();  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS UNIQUE_IDENTITY */
 }
 
 void Rogue_OnHourPassed(void)
@@ -3354,7 +3354,7 @@ bool8 Rogue_OnProcessPlayerFieldInput(void)
     {
         gRogueLocal.hasPendingSnagBattle = FALSE;
         gSpecialVar_0x800A = RogueRandom() % gEnemyPartyCount;
-        gSpecialVar_0x800B = GetMonData(&gEnemyParty[gSpecialVar_0x800A], MON_DATA_SPECIES, NULL);
+        gSpecialVar_0x800B = GetMonData(&gEnemyParty[gSpecialVar_0x800A], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         StringCopy_Nickname(gStringVar1, RoguePokedex_GetSpeciesName(gSpecialVar_0x800B));
         ScriptContext_SetupScript(Rogue_EventScript_AttemptSnagBattle);
         return TRUE;
@@ -3380,7 +3380,7 @@ bool8 Rogue_OnProcessPlayerFieldInput(void)
     {
         return TRUE;
     }
-    else if(Rogue_HandleRideMonInput() == TRUE)
+    else if(Rogue_HandleRideMonInput() == TRUE)  /* MOUNT_CONTROLS */
     {
         return TRUE;
     }
@@ -3496,7 +3496,7 @@ void Rogue_OverworldCB(u16 newKeys, u16 heldKeys, bool8 inputActive)
         if(!(gPlayerAvatar.flags & (PLAYER_AVATAR_FLAG_MACH_BIKE | PLAYER_AVATAR_FLAG_ACRO_BIKE | PLAYER_AVATAR_FLAG_SURFING | PLAYER_AVATAR_FLAG_UNDERWATER | PLAYER_AVATAR_FLAG_CONTROLLABLE)))
         {
             // Update running toggle
-            if(gSaveBlockPlayerPtr->optionsAutoRunToggle && (newKeys & B_BUTTON) != 0)
+            if(gSaveBlockPlayerPtr->optionsAutoRunToggle && (newKeys & B_BUTTON) != 0)  /* FOUR_SAVE_BLOCKS */
             {
                 gRogueLocal.runningToggleActive = !gRogueLocal.runningToggleActive;
             }
@@ -3636,7 +3636,7 @@ void Rogue_OnLoadMap(void)
     if(GetSafariZoneFlag())
     {
         // Reset preview data
-        gRogueLocal.encounterPreview.count = 0;
+        gRogueLocal.encounterPreview.count = 0;  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
         Rogue_ClearPopupQueue();
 
         RandomiseSafariWildEncounters();
@@ -3700,7 +3700,7 @@ static void GiveMonPartnerRibbon(void)
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         if(species != SPECIES_NONE)
         {
             SetMonData(&gPlayerParty[i], MON_DATA_TEMP_PARTNER_RIBBON, &ribbonSet);
@@ -3734,7 +3734,7 @@ static u16 CalculateRewardLvlMonCount()
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        if(gPlayerParty[i].box.species && !gPlayerParty[i].box.isEgg && gPlayerParty[i].level < MAX_LEVEL)
+        if(gPlayerParty[i].box.species && !gPlayerParty[i].box.isEgg && gPlayerParty[i].level < MAX_LEVEL)  /* DAYCARE_REWARDS */
         {
             ++validCount;
         }
@@ -3743,10 +3743,10 @@ static u16 CalculateRewardLvlMonCount()
     return validCount;
 }
 
-// The hub restores its own daycare before paying out. Work directly
+// The hub restores its own daycare before paying out. Work directly  [DAYCARE_EXCHANGE DAYCARE_REWARDS HUB_PARTNER_RETURN]
 // on each unlocked box so gaps cannot stop the scan and the enemy
 // party is never used as scratch storage.
-static void RewardDaycareLevels(u32 levels)
+static void RewardDaycareLevels(u32 levels)  /* DAYCARE_EXCHANGE DAYCARE_REWARDS */
 {
     if (!levels)
         return;
@@ -3761,10 +3761,10 @@ static void RewardDaycareLevels(u32 levels)
             return;
     }
 
-    u8 slots = Rogue_GetCurrentDaycareSlotCount();
+    u8 slots = Rogue_GetCurrentDaycareSlotCount();  /* DAYCARE_EXCHANGE DAYCARE_REWARDS */
     for (u8 i = 0; i < slots; ++i)
     {
-        struct BoxPokemon *box = Rogue_GetDaycareBoxMon(i);
+        struct BoxPokemon *box = Rogue_GetDaycareBoxMon(i);  /* DAYCARE_EXCHANGE DAYCARE_REWARDS MON_DATA_ACCESS */
         if (!box->species || box->isEgg)
             continue;
         u8 level = GetLevelFromBoxMonExp(box);
@@ -3774,18 +3774,18 @@ static void RewardDaycareLevels(u32 levels)
             // innate, identity and the safari eligibility flag untouched.
             u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[box->species].growthRate,
                                                    min(MAX_LEVEL, level + levels));
-            SetBoxMonData(box, MON_DATA_EXP, &exp);
+            SetBoxMonData(box, MON_DATA_EXP, &exp);  /* DAYCARE_EXCHANGE DAYCARE_REWARDS MON_DATA_ACCESS */
         }
     }
 }
 
-u16 Rogue_PostRunRewardLvls(void)
+u16 Rogue_PostRunRewardLvls(void)  /* DAYCARE_REWARDS */
 {
     u16 eligible = CalculateRewardLvlMonCount();
     // The full partner rate is also the daycare basis when every partner
     // is capped. Only the party message should be suppressed in that case.
     u32 levels = (eligible > 1 ? 1u : 2u) * (Rogue_GetCurrentDifficulty() + gRogueRun.victoryLapTotalWins);
-    RewardDaycareLevels(levels);
+    RewardDaycareLevels(levels);  /* DAYCARE_EXCHANGE DAYCARE_REWARDS */
     if (!eligible || !levels)
         return 0;
 
@@ -3797,10 +3797,10 @@ u16 Rogue_PostRunRewardLvls(void)
         if (!mon->box.species || mon->box.isEgg)
             continue;
 
-        for (u32 j = 0; j < levels && mon->level < MAX_LEVEL; ++j)
+        for (u32 j = 0; j < levels && mon->level < MAX_LEVEL; ++j)  /* DAYCARE_REWARDS */
         {
             u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[mon->box.species].growthRate, mon->level + 1);
-            SetMonData(mon, MON_DATA_EXP, &exp);
+            SetMonData(mon, MON_DATA_EXP, &exp);  /* DAYCARE_EXCHANGE DAYCARE_REWARDS MON_DATA_ACCESS */
             CalculateMonStats(mon);
             AdjustFriendship(mon, FRIENDSHIP_EVENT_GROW_LEVEL);
         }
@@ -3837,7 +3837,7 @@ u16 Rogue_PostRunRewardMoney()
         }
     }
 
-    AddMoney(&gSaveBlockWorldPtr->money, amount);
+    AddMoney(&gSaveBlockWorldPtr->money, amount);  /* FOUR_SAVE_BLOCKS */
     return amount;
 }
 
@@ -3879,7 +3879,7 @@ static u16 GetActiveWeakLegendary(bool8* fromDaycare)
 
     for(i = 0; i < gPlayerPartyCount; ++i)
     {
-        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         if(species != SPECIES_NONE && RoguePokedex_IsSpeciesLegendary(species))
         {
             return species;
@@ -3888,7 +3888,7 @@ static u16 GetActiveWeakLegendary(bool8* fromDaycare)
 
     for(i = 0; i < Rogue_GetCurrentDaycareSlotCount(); ++i)
     {
-        u16 species = GetBoxMonData(Rogue_GetDaycareBoxMon(i), MON_DATA_SPECIES, NULL);
+        u16 species = GetBoxMonData(Rogue_GetDaycareBoxMon(i), MON_DATA_SPECIES, NULL);  /* DAYCARE_EXCHANGE MON_DATA_ACCESS */
         if(species != SPECIES_NONE && RoguePokedex_IsSpeciesLegendary(species))
         {
             *fromDaycare = TRUE;
@@ -3919,7 +3919,7 @@ static u16 GetActiveStrongLegendary(bool8* fromDaycare)
 
     for(i = 0; i < Rogue_GetCurrentDaycareSlotCount(); ++i)
     {
-        u16 species = GetBoxMonData(Rogue_GetDaycareBoxMon(i), MON_DATA_SPECIES, NULL);
+        u16 species = GetBoxMonData(Rogue_GetDaycareBoxMon(i), MON_DATA_SPECIES, NULL);  /* DAYCARE_EXCHANGE MON_DATA_ACCESS */
         if(species != SPECIES_NONE && RoguePokedex_IsSpeciesLegendary(species))
         {
             if(Rogue_CheckMonFlags(species, MON_FLAG_STRONG_WILD))
@@ -3945,16 +3945,16 @@ static bool8 CanBringInHeldItem(u16 itemId)
     return TRUE;
 }
 
-// SaveBlockRogue_SaveHubStates already owns a copy of every hub slot.
+// SaveBlockRogue_SaveHubStates already owns a copy of every hub slot.  [DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS]
 // Fresh Start affects only this temporary run copy. Mark only occupied
 // imports as ineligible for Safari, never an empty destination slot.
-static void PrepareDaycareForRun(void)
+static void PrepareDaycareForRun(void)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     u16 temp;
     bool8 freshStart = Rogue_GetConfigToggle(CONFIG_TOGGLE_BAG_WIPE);
     for(u8 i = 0; i < DAYCARE_SLOT_COUNT; ++i)
     {
-        struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);
+        struct BoxPokemon* boxMon = Rogue_GetDaycareBoxMon(i);  /* DAYCARE_EXCHANGE MON_DATA_ACCESS HUB_PARTNER_RETURN */
         u16 species = boxMon->species;
         if (freshStart || !species)
         {
@@ -3977,7 +3977,7 @@ static void PrepareDaycareForRun(void)
             SetBoxMonData(boxMon, MON_DATA_SPDEF_EV, &temp);
 
             // Adjust item
-            temp = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
+            temp = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
             if(!CanBringInHeldItem(temp))
             {
                 temp = ITEM_NONE;
@@ -3985,12 +3985,12 @@ static void PrepareDaycareForRun(void)
             }
         }
 
-        gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = TRUE;
+        gRogueProgressPtr->daycarePokemon[i].isSafariIllegal = TRUE;  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
     }
 }
 
 #if TESTING
-void Rogue_TestPrepareDaycareForRun(void)
+void Rogue_TestPrepareDaycareForRun(void)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     PrepareDaycareForRun();
 }
@@ -4023,7 +4023,7 @@ static void BeginRogueRun_ModifyParty(void)
         u32 exp;
         for(i = 0; i < gPlayerPartyCount; ++i)
         {
-            u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+            u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             if(species != SPECIES_NONE)
             {
                 temp = 0;
@@ -4049,7 +4049,7 @@ static void BeginRogueRun_ModifyParty(void)
                 }
 
                 // Adjust item
-                temp = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);
+                temp = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
                 if(!CanBringInHeldItem(temp))
                 {
                     temp = ITEM_NONE;
@@ -4060,7 +4060,7 @@ static void BeginRogueRun_ModifyParty(void)
             }
         }
 
-        PrepareDaycareForRun();
+        PrepareDaycareForRun();  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
     }
 }
 
@@ -4173,7 +4173,7 @@ static void SetupRogueRunBag()
     u32 quantity;
     bool8 isBasicBagEnabled = Rogue_GetConfigToggle(CONFIG_TOGGLE_BAG_WIPE);
 
-    SetMoney(&gSaveBlockWorldPtr->money, 0);
+    SetMoney(&gSaveBlockWorldPtr->money, 0);  /* FOUR_SAVE_BLOCKS */
     ClearBag();
 
     // Re-add items
@@ -4211,7 +4211,7 @@ static void SetupRogueRunBag()
     RecalcCharmCurseValues();
 
     // TODO - Rework this??
-    //SetMoney(&gSaveBlockWorldPtr->money, VarGet(VAR_ROGUE_ADVENTURE_MONEY));
+    //SetMoney(&gSaveBlockWorldPtr->money, VarGet(VAR_ROGUE_ADVENTURE_MONEY));  [FOUR_SAVE_BLOCKS]
 }
 
 static void BeginRogueRun(void)
@@ -4224,8 +4224,8 @@ static void BeginRogueRun(void)
     ClearHoneyTreePokeblock();
     ResetHotTracking();
 
-    RogueGift_EnsureDynamicCustomMonsAreValid();
-    SaveBlockRogue_SaveHubStates();
+    RogueGift_EnsureDynamicCustomMonsAreValid();  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+    SaveBlockRogue_SaveHubStates();  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 
 #ifdef ROGUE_EXPANSION
     // Cache the results for the run (Must do before ActiveRun flag is set)
@@ -4258,7 +4258,7 @@ static void BeginRogueRun(void)
     }
     else
     {
-        struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
+        struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];  /* FOUR_SAVE_BLOCKS */
 
         if(RogueHub_HasUpgrade(HUB_UPGRADE_ADVENTURE_ENTRANCE_ADVENTURE_REPLAY) && FlagGet(FLAG_ROGUE_ADVENTURE_REPLAY_ACTIVE) && replay->isValid)
         {
@@ -4381,7 +4381,7 @@ static void BeginRogueRun(void)
 
     // Remember adventure replay
     //
-    gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].isValid = TRUE;
+    gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].isValid = TRUE;  /* FOUR_SAVE_BLOCKS */
     gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_MOST_RECENT].baseSeed = gRogueRun.baseSeed;
     
     if(RogueMP_IsActive() && RogueMP_IsClient())
@@ -4426,9 +4426,9 @@ void Rogue_EndRun(void)
     {
         u8 i;
 
-        for(i = 0; i < PARTY_SIZE; ++i)
+        for(i = 0; i < PARTY_SIZE; ++i)  /* SAFARI_RETENTION */
         {
-            u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+            u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS SAFARI_RETENTION */
             if(species != SPECIES_NONE)
             {
                 RogueSafari_PushMon(&gPlayerParty[i]);
@@ -4436,16 +4436,16 @@ void Rogue_EndRun(void)
         }
     }
 
-    // A catch parked in the run daycare is about to be overwritten by
+    // A catch parked in the run daycare is about to be overwritten by  [DAYCARE_EXCHANGE HUB_PARTNER_RETURN SAFARI_RETENTION]
     // the hub snapshot. Imported hub mons were marked ineligible on entry.
     for (u32 slot = 0; slot < DAYCARE_SLOT_COUNT; slot++)
     {
-        struct RogueDaycarePokemon *entry = &gRogueProgressPtr->daycarePokemon[slot];
+        struct RogueDaycarePokemon *entry = &gRogueProgressPtr->daycarePokemon[slot];  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN SAFARI_RETENTION FOUR_SAVE_BLOCKS */
         if (!entry->isSafariIllegal && entry->box.species != SPECIES_NONE)
             RogueSafari_PushBoxMon(&entry->box);
     }
     SaveBlockRogue_LoadHubStates();
-    RogueGift_EnsureDynamicCustomMonsAreValid();
+    RogueGift_EnsureDynamicCustomMonsAreValid();  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 
     // Trigger before and after as we may have hub/run only quests which are interested in this trigger
     RogueQuest_OnTrigger(QUEST_TRIGGER_RUN_END);
@@ -4489,33 +4489,33 @@ void Rogue_EndRun(void)
     RogueHub_UpdateWanderMons();
 }
 
-// Conditional on the original dex pool having selected a Kyurem form.
+// Conditional on the original dex pool having selected a Kyurem form.  [COMPLETE_KYUREM]
 #define KYUREM_COMPLETE_CHANCE 50
 
-#define TRACKED_LEGEND_WEIGHT 100
+#define TRACKED_LEGEND_WEIGHT 100  /* LEGEND_TRACKING */
 
 #ifdef ROGUE_EXPANSION
 // Kleen | Only an existing Kyurem, Black Kyurem or White Kyurem candidate gets the extra
 // form roll. The roll cannot turn an unrelated legendary into Kyurem.
-static bool8 CanRollKyuremComplete(u16 species)
+static bool8 CanRollKyuremComplete(u16 species)  /* FUSED_KYUREM COMPLETE_KYUREM */
 {
     return species == SPECIES_KYUREM || species == SPECIES_KYUREM_BLACK || species == SPECIES_KYUREM_WHITE;
 }
 #endif
 
 // Only score candidates left after the map, dex, duplicate and slot filters.
-// Match the same unlocked, unexpired unique families used by TryApplyCustomMon.
+// Match the same unlocked, unexpired unique families used by TryApplyCustomMon.  [LEGEND_TRACKING]
 // Kleen | Weights are relative. One tracked candidate and four ordinary ones give the
 // tracked choice a 100 in 104 chance. The eligibility filters have already removed
 // unavailable species.
-static u8 LegendaryEncounter_CalculateWeight(u16 index, u16 species, void* data)
+static u8 LegendaryEncounter_CalculateWeight(u16 index, u16 species, void* data)  /* LEGEND_TRACKING */
 {
-    if (RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species))
+    if (RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species))  /* DYNAMIC_MON_POOLS LEGEND_TRACKING UNIQUE_IDENTITY */
         return TRACKED_LEGEND_WEIGHT;
 
 #ifdef ROGUE_EXPANSION
     // Complete can only appear through an eligible Kyurem roll. Keep the 50% split.
-    if (CanRollKyuremComplete(species) && RogueGift_TryFindEnabledDynamicCustomMonForSpecies(SPECIES_KYUREM_COMPLETE))
+    if (CanRollKyuremComplete(species) && RogueGift_TryFindEnabledDynamicCustomMonForSpecies(SPECIES_KYUREM_COMPLETE))  /* DYNAMIC_MON_POOLS FUSED_KYUREM COMPLETE_KYUREM LEGEND_TRACKING UNIQUE_IDENTITY */
         return TRACKED_LEGEND_WEIGHT;
 #endif
 
@@ -4538,10 +4538,10 @@ static u16 SelectLegendarySpecies(u8 legendId)
 
 #ifdef ROGUE_EXPANSION
         // Complete has a room, but never a separate ticket in the pool.
-        if (species == SPECIES_KYUREM_COMPLETE)
+        if (species == SPECIES_KYUREM_COMPLETE)  /* COMPLETE_KYUREM */
             continue;
-        // Match the BW2 rules used by dynamic gifts, before species selection.
-        if (species == SPECIES_KYUREM && RoguePokedex_GetDexVariant() == POKEDEX_VARIANT_UNOVA_BW2)
+        // Match the BW2 rules used by dynamic gifts, before species selection.  [FUSED_KYUREM COMPLETE_KYUREM SPECIES_QUERY_BOUNDS]
+        if (species == SPECIES_KYUREM && RoguePokedex_GetDexVariant() == POKEDEX_VARIANT_UNOVA_BW2)  /* NATIONAL_DEX_LISTS FUSED_KYUREM COMPLETE_KYUREM SPECIES_QUERY_BOUNDS */
             continue;
         if ((species == SPECIES_KYUREM_WHITE || species == SPECIES_KYUREM_BLACK)
             && RoguePokedex_GetDexVariant() != POKEDEX_VARIANT_UNOVA_BW2)
@@ -4578,7 +4578,7 @@ static u16 SelectLegendarySpecies(u8 legendId)
 
     RogueWeightQuery_Begin();
     {
-        RogueWeightQuery_CalculateWeights(LegendaryEncounter_CalculateWeight, NULL);
+        RogueWeightQuery_CalculateWeights(LegendaryEncounter_CalculateWeight, NULL);  /* LEGEND_TRACKING */
         if(RogueWeightQuery_HasAnyWeights())
         {
             species = RogueWeightQuery_SelectRandomFromWeights(RogueRandom());
@@ -4593,11 +4593,11 @@ static u16 SelectLegendarySpecies(u8 legendId)
 
     RogueMonQuery_End();
 
-#ifdef ROGUE_EXPANSION
+#ifdef ROGUE_EXPANSION  /* COMPLETE_KYUREM */
     // Resolve once when constructing the run. The room, follower, battle
     // and capture all read the same species, including after a reload.
-    if (CanRollKyuremComplete(species) && RogueRandomChance(KYUREM_COMPLETE_CHANCE, 0))
-        species = SPECIES_KYUREM_COMPLETE;
+    if (CanRollKyuremComplete(species) && RogueRandomChance(KYUREM_COMPLETE_CHANCE, 0))  /* FUSED_KYUREM COMPLETE_KYUREM */
+        species = SPECIES_KYUREM_COMPLETE;  /* COMPLETE_KYUREM */
 #endif
 
 #ifdef ROGUE_DEBUG
@@ -4829,7 +4829,7 @@ u8 Rogue_GetCurrentTeamHideoutEncounterId(void)
     return 0;
 }
 
-bool8 Rogue_IsBattleAlphaMon(u16 species)
+bool8 Rogue_IsBattleAlphaMon(u16 species)  /* UNIQUE_IDENTITY */
 {
     // Roamer legend fight is not an alpha fight
     if(gRogueRun.legendarySpecies[ADVPATH_LEGEND_MINOR] == species && gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_MINOR] == Rogue_GetCurrentDifficulty())
@@ -4843,14 +4843,14 @@ bool8 Rogue_IsBattleAlphaMon(u16 species)
         if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW && species == SPECIES_ELECTRODE)
             return TRUE;
 
-        if(gRogueLocal.wildBattleCustomMonId != 0)
+        if(gRogueLocal.wildBattleCustomMonId != 0)  /* UNIQUE_IDENTITY */
             return TRUE;
     }
     
     return FALSE;
 }
 
-bool8 Rogue_IsBattleRoamerMon(u16 species)
+bool8 Rogue_IsBattleRoamerMon(u16 species)  /* ROAMER_FLEE_RULES LEGEND_TRACKING */
 {
     if(gRogueRun.legendarySpecies[ADVPATH_LEGEND_ROAMER] == species)
         return TRUE;
@@ -4884,7 +4884,7 @@ void Rogue_SelectMiniBossRewardMons()
 
         for(i = 0; i < partySize; ++i)
         {
-            species = GetMonData(&gEnemyParty[indexA], MON_DATA_SPECIES, NULL);
+            species = GetMonData(&gEnemyParty[indexA], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
             // Accept first non legendary
             if(!RoguePokedex_IsSpeciesLegendary(species))
@@ -4912,7 +4912,7 @@ void Rogue_SelectMiniBossRewardMons()
         }
     }
 
-    VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA1, GetMonData(&gEnemyParty[indexA], MON_DATA_SPECIES, NULL));
+    VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA1, GetMonData(&gEnemyParty[indexA], MON_DATA_SPECIES, NULL));  /* MON_DATA_ACCESS */
     VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA2, GetMonData(&gEnemyParty[indexB], MON_DATA_SPECIES, NULL));
 
     gRngRogueValue = startSeed;
@@ -5373,7 +5373,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
             BeginRogueRun();
         }
     }
-    else if(warp->warpId != 0 && warp->mapGroup == gSaveBlockWorldPtr->location.mapGroup && warp->mapNum == gSaveBlockWorldPtr->location.mapNum)
+    else if(warp->warpId != 0 && warp->mapGroup == gSaveBlockWorldPtr->location.mapGroup && warp->mapNum == gSaveBlockWorldPtr->location.mapNum)  /* FOUR_SAVE_BLOCKS */
     {
         // Allow warping to non-0 warps within the same ID
         if(warp->warpId == WARP_ID_MAP_START)
@@ -5390,7 +5390,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
     VarSet(VAR_ROGUE_ALWAYS_ZERO, 0);
 
     // Reset preview data
-    gRogueLocal.encounterPreview.count = 0;
+    gRogueLocal.encounterPreview.count = 0;  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 
     if(Rogue_IsRunActive())
     {
@@ -5455,7 +5455,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
                         for(i = 0; i < count; ++i)
                         {
                             species = GetWildGrassEncounter(i);
-                            customMonId = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species);
+                            customMonId = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 
                             if(customMonId)
                             {
@@ -5574,7 +5574,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
                         CopyMon(&gEnemyParty[i], labMon, sizeof(struct Pokemon));
                     }
 
-                    VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA, GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL));
+                    VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA, GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL));  /* MON_DATA_ACCESS */
                     VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA1, GetMonData(&gEnemyParty[1], MON_DATA_SPECIES, NULL));
                     VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA2, GetMonData(&gEnemyParty[2], MON_DATA_SPECIES, NULL));
                     break;
@@ -5619,7 +5619,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
 
                     for(i = 0; i < PARTY_SIZE; ++i)
                     {
-                        u16 species = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);
+                        u16 species = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                         if(species != SPECIES_NONE)
                         {
                             if(strongestSpecies == SPECIES_NONE || RoguePokedex_GetSpeciesBST(species) > RoguePokedex_GetSpeciesBST(strongestSpecies))
@@ -5671,7 +5671,7 @@ bool8 Rogue_AcceptMapConnection(struct MapHeader *mapHeader, const struct MapCon
 
 static bool8 IsHubMapGroup()
 {
-    return gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_HUB) || gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_AREA_HOME) || gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_HOME);
+    return gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_HUB) || gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_AREA_HOME) || gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTERIOR_HOME);  /* FOUR_SAVE_BLOCKS */
 }
 
 static bool8 ShouldAdjustRouteObjectEvents()
@@ -5782,7 +5782,7 @@ void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave
                                 break;
 #ifdef ROGUE_EXPANSION
                             case POCKET_STONES:
-                                if((itemId >= ITEM_RED_ORB && itemId <= ITEM_DIANCITE) || IS_ZA_STONE(itemId))
+                                if((itemId >= ITEM_RED_ORB && itemId <= ITEM_DIANCITE) || IS_ZA_STONE(itemId))  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
                                     objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_MEGA_STONE;
                                 else if(itemId >= ITEM_NORMALIUM_Z && itemId <= ITEM_ULTRANECROZIUM_Z)
                                     objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_Z_CRYSTAL;
@@ -5912,7 +5912,7 @@ static void PushFaintedMonToLab(struct Pokemon* srcMon)
     destMon = GetLabMon(i);
     CopyMon(destMon, srcMon, sizeof(*destMon));
 
-    temp = max(1, GetMonData(destMon, MON_DATA_MAX_HP, NULL) / 2);
+    temp = max(1, GetMonData(destMon, MON_DATA_MAX_HP, NULL) / 2);  /* MON_DATA_ACCESS */
     SetMonData(destMon, MON_DATA_HP, &temp);
 
     // Wipe EVs
@@ -5966,7 +5966,7 @@ void RemoveMonAtSlot(u8 slot, bool8 keepItems, bool8 compactPartySlots)
 {
     if(slot < gPlayerPartyCount)
     {
-        if(GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
         {
             if(keepItems)
             {
@@ -5983,12 +5983,12 @@ void RemoveMonAtSlot(u8 slot, bool8 keepItems, bool8 compactPartySlots)
             // Forget about re-equipping the held item
             gRogueRun.partyHeldItems[slot] = ITEM_NONE;
 
-            // Both a field release and making room for a catch remove a teammate.
+            // Both a field release and making room for a catch remove a teammate.  [SAFARI_RETENTION]
             // Record it before the lab copy and slot clear. Temporary teams belong
             // to contests, simulations or the opposing trainer.
             if (Rogue_IsRunActive() && !gRogueLocal.hasUsePlayerTeamTempSave)
             {
-                SaveBlockRogue_RecordRunDeparture(&gPlayerParty[slot]);
+                SaveBlockRogue_RecordRunDeparture(&gPlayerParty[slot]);  /* HUB_PARTNER_RETURN SAFARI_RETENTION FOUR_SAVE_BLOCKS */
                 RogueSafari_PushLowPriorityMon(&gPlayerParty[slot]);
             }
 
@@ -6017,7 +6017,7 @@ static void CheckAndNotifyForFaintedMons()
 
         for(i = 0; i < PARTY_SIZE; ++i)
         {
-            bool8 hasValidSpecies = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE;
+            bool8 hasValidSpecies = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE;  /* MON_DATA_ACCESS */
 
             if(hasValidSpecies && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) != 0)
             {
@@ -6049,7 +6049,7 @@ void RemoveAnyFaintedMons(bool8 keepItems)
     bool8 skipReleasing = FALSE;
 
     // Keep this override separate from difficulty, quest tracking and shop rules.
-    if (gSaveBlockPlayerPtr->optionsKeepFainted)
+    if (gSaveBlockPlayerPtr->optionsKeepFainted)  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
         return;
 
     if(Rogue_IsRunActive())
@@ -6074,7 +6074,7 @@ void RemoveAnyFaintedMons(bool8 keepItems)
     {
         for(read = 0; read < PARTY_SIZE; ++read)
         {
-            hasValidSpecies = GetMonData(&gPlayerParty[read], MON_DATA_SPECIES, NULL) != SPECIES_NONE;
+            hasValidSpecies = GetMonData(&gPlayerParty[read], MON_DATA_SPECIES, NULL) != SPECIES_NONE;  /* MON_DATA_ACCESS */
 
             if(hasValidSpecies && GetMonData(&gPlayerParty[read], MON_DATA_HP, NULL) != 0)
             {
@@ -6100,7 +6100,7 @@ void RemoveAnyFaintedMons(bool8 keepItems)
                 }
 
                 if (!gRogueLocal.hasUsePlayerTeamTempSave)
-                    SaveBlockRogue_RecordRunDeparture(&gPlayerParty[read]);
+                    SaveBlockRogue_RecordRunDeparture(&gPlayerParty[read]);  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
                 // Only push mons if run is active
                 if(Rogue_IsRunActive() && !Rogue_IsVictoryLapActive())
                 {
@@ -6120,7 +6120,7 @@ void RemoveAnyFaintedMons(bool8 keepItems)
     gPlayerPartyCount = CalculatePlayerPartyCount();
 }
 
-// Rogue borrows entire teams for simulations and party swaps. These buffers
+// Rogue borrows entire teams for simulations and party swaps. These buffers  [EVEN_DOUBLE_TEAMS]
 // have no relationship to replay data or the persistent hub return party.
 EWRAM_DATA static struct Pokemon sTemporaryPlayerParty[PARTY_SIZE] = {0};
 EWRAM_DATA static struct Pokemon sTemporaryEnemyParty[PARTY_SIZE] = {0};
@@ -6140,7 +6140,7 @@ static void TempSavePlayerTeam()
 static void TempRestorePlayerTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = sTemporaryPlayerParty;
+    struct Pokemon* tempParty = sTemporaryPlayerParty;  /* EVEN_DOUBLE_TEAMS */
     AGB_ASSERT(gRogueLocal.hasUsePlayerTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6163,7 +6163,7 @@ static void ClearPlayerTeam()
 static void TempSaveEnemyTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = sTemporaryEnemyParty;
+    struct Pokemon* tempParty = sTemporaryEnemyParty;  /* EVEN_DOUBLE_TEAMS */
     AGB_ASSERT(!gRogueLocal.hasUseEnemyTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6175,7 +6175,7 @@ static void TempSaveEnemyTeam()
 static void UNUSED TempRestoreEnemyTeam()
 {
     u8 i;
-    struct Pokemon* tempParty = sTemporaryEnemyParty;
+    struct Pokemon* tempParty = sTemporaryEnemyParty;  /* EVEN_DOUBLE_TEAMS */
     AGB_ASSERT(gRogueLocal.hasUseEnemyTeamTempSave);
 
     for(i = 0; i < PARTY_SIZE; ++i)
@@ -6261,7 +6261,7 @@ static void SetupTrainerBattleInternal(u16 trainerNum)
 
     if(shouldDoubleBattle) //NoOfApproachingTrainers != 2 
     {
-        // The party generator rounds up the enemy total for doubles.
+        // The party generator rounds up the enemy total for doubles.  [EVEN_DOUBLE_TEAMS]
         if(gPlayerPartyCount >= 2) // gEnemyPartyCount >= 2
         {
              // Force double?
@@ -6306,7 +6306,7 @@ void Rogue_Battle_StartTrainerBattle(void)
     RogueQuest_OnTrigger(QUEST_TRIGGER_TRAINER_BATTLE_START);
 }
 
-void Rogue_Battle_RestoreTrainerSeed(void)
+void Rogue_Battle_RestoreTrainerSeed(void)  /* EVEN_DOUBLE_TEAMS */
 {
     gRngRogueValue = gRogueLocal.rngSeedToRestore;
 }
@@ -6317,7 +6317,7 @@ void Rogue_Battle_TrainerTeamReady(void)
     {
         u32 temp;
         u8 i, j;
-        struct Pokemon* tempPlayerParty = sTemporaryPlayerParty;
+        struct Pokemon* tempPlayerParty = sTemporaryPlayerParty;  /* EVEN_DOUBLE_TEAMS */
         struct Pokemon* tempEnemyParty = sTemporaryEnemyParty;
 
         // Now swap teams but the player's team keeps it's IVs/EVs and the EnemyTeam keeps it's IVs/EVs
@@ -6335,7 +6335,7 @@ void Rogue_Battle_TrainerTeamReady(void)
             // Maintain IVs/EVs on swapped mons
             for(j = 0; j < NUM_STATS; ++j)
             {
-                temp = GetMonData(&tempPlayerParty[i], MON_DATA_HP_IV + j, NULL);
+                temp = GetMonData(&tempPlayerParty[i], MON_DATA_HP_IV + j, NULL);  /* MON_DATA_ACCESS */
                 SetMonData(&gPlayerParty[i], MON_DATA_HP_IV + j, &temp);
                 temp = GetMonData(&tempPlayerParty[i], MON_DATA_HP_EV + j, NULL);
                 SetMonData(&gPlayerParty[i], MON_DATA_HP_EV + j, &temp);
@@ -6359,7 +6359,7 @@ void Rogue_Battle_TrainerTeamReady(void)
 
         CalculatePlayerPartyCount();
         CalculateEnemyPartyCount();
-        // The swap can replace an even generated team with an odd player team.
+        // The swap can replace an even generated team with an odd player team.  [EVEN_DOUBLE_TEAMS]
         Rogue_CompleteDoubleBattleParty(gTrainerBattleOpponent_A);
     }
 
@@ -6729,7 +6729,7 @@ void Rogue_Battle_EndTrainerBattle(u16 trainerNum)
 
                 for(i = 0; i < gPlayerPartyCount; ++i)
                 {
-                    if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+                    if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
                     {
                         MonGainRewardEVs(&gPlayerParty[i]);
                         CalculateMonStats(&gPlayerParty[i]);
@@ -6762,7 +6762,7 @@ void Rogue_Battle_StartWildBattle(void)
 
 void Rogue_Battle_EndWildBattle(void)
 {
-    u16 wildSpecies = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);
+    u16 wildSpecies = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
     TryRestorePartyHeldItems(TRUE);
     CheckAndNotifyForFaintedMons();
@@ -6834,7 +6834,7 @@ void Rogue_Battle_EndWildBattle(void)
 
                 // Keep track of roamer
                 gRogueRun.wildEncounters.roamer.species = wildSpecies;
-                gRogueRun.wildEncounters.roamer.hpIV = GetMonData(&gEnemyParty[0], MON_DATA_HP_IV, NULL);
+                gRogueRun.wildEncounters.roamer.hpIV = GetMonData(&gEnemyParty[0], MON_DATA_HP_IV, NULL);  /* MON_DATA_ACCESS */
                 gRogueRun.wildEncounters.roamer.attackIV = GetMonData(&gEnemyParty[0], MON_DATA_ATK_IV, NULL);
                 gRogueRun.wildEncounters.roamer.defenseIV = GetMonData(&gEnemyParty[0], MON_DATA_DEF_IV, NULL);
                 gRogueRun.wildEncounters.roamer.shinyFlag = GetMonData(&gEnemyParty[0], MON_DATA_IS_SHINY, NULL);
@@ -6863,7 +6863,7 @@ void Rogue_Safari_EndWildBattle(void)
         {
             u8 i;
 
-            for(i = 0; i < gSaveBlockWorldPtr->objectEventTemplatesCount; ++i)
+            for(i = 0; i < gSaveBlockWorldPtr->objectEventTemplatesCount; ++i)  /* FOUR_SAVE_BLOCKS */
             {
                 // Hide all the mons and the NPC
                 if(gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId == OBJ_EVENT_GFX_MISC_RUIN_MANIAC || (gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId >= OBJ_EVENT_GFX_FOLLOW_MON_FIRST && gSaveBlockWorldPtr->objectEventTemplates[i].graphicsId <= OBJ_EVENT_GFX_FOLLOW_MON_LAST))
@@ -6881,7 +6881,7 @@ void Rogue_Safari_EndWildBattle(void)
             }
 
             // Prof may not have been in view, so force it to spawn
-            TrySpawnObjectEvents(gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y);
+            TrySpawnObjectEvents(gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
 
             VarSet(VAR_ROGUE_INTRO_STATE, VarGet(VAR_ROGUE_INTRO_STATE) + 1);
         }
@@ -6905,7 +6905,7 @@ static void RememberPartyHeldItems()
             if(i >= gPlayerPartyCount)
                 gRogueRun.partyHeldItems[i] = ITEM_NONE; // account for if we catch a mon
             else
-                gRogueRun.partyHeldItems[i] = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);
+                gRogueRun.partyHeldItems[i] = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
         }
     }
 }
@@ -6944,7 +6944,7 @@ static void TryRestorePartyHeldItems(bool8 allowThief)
             //    continue;
 
             // We're still holding the same item no need to continue
-            if(GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL) == item)
+            if(GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL) == item)  /* MON_DATA_ACCESS */
                 continue;
 
             if(item == ITEM_NONE)
@@ -7014,7 +7014,7 @@ u32 Rogue_GetTotalSpentOnActiveMap()
 
 u16 Rogue_GetBagCapacity()
 {
-    if(gSaveBlockWorldPtr->bagCapacityUpgrades >= ITEM_BAG_MAX_CAPACITY_UPGRADE)
+    if(gSaveBlockWorldPtr->bagCapacityUpgrades >= ITEM_BAG_MAX_CAPACITY_UPGRADE)  /* FOUR_SAVE_BLOCKS */
         return BAG_ITEM_CAPACITY;
     else
     {
@@ -7049,7 +7049,7 @@ void Rogue_AddPartySnapshot()
 
         for(i = 0; i < PARTY_SIZE; ++i)
         {
-            if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) != 0)
+            if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) != 0)  /* MON_DATA_ACCESS */
             {
                 gRogueRun.partySnapshots[index].partySpeciesGfx[s] = FollowMon_GetMonGraphics(&gPlayerParty[i]);
                 gRogueRun.partySnapshots[index].partyPersonalities[s] = (GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL) & ~24); // remove nature part as that might change
@@ -7191,7 +7191,7 @@ static void SwapMonItems(u8 aIdx, u8 bIdx, struct Pokemon *party)
 {
     if(aIdx != bIdx)
     {
-        u16 itemA = GetMonData(&party[aIdx], MON_DATA_HELD_ITEM, NULL);
+        u16 itemA = GetMonData(&party[aIdx], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
         u16 itemB = GetMonData(&party[bIdx], MON_DATA_HELD_ITEM, NULL);
 
         SetMonData(&party[aIdx], MON_DATA_HELD_ITEM, &itemB);
@@ -7244,7 +7244,7 @@ void Rogue_ApplyMonCompetitiveSet(struct Pokemon* mon, u8 level, struct RoguePok
     u16 move;
     u8 writeMoveIdx;
     u16 initialMonMoves[MAX_MON_MOVES];
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     bool8 useMaxHappiness = TRUE;
 
     if(!rules->skipMoves)
@@ -7474,7 +7474,7 @@ void Rogue_ApplyMonCompetitiveSet(struct Pokemon* mon, u8 level, struct RoguePok
 
             for(i = 0; i < 6; ++i)
             {
-                value = GetMonData(mon, MON_DATA_HP_IV + i, NULL);
+                value = GetMonData(mon, MON_DATA_HP_IV + i, NULL);  /* MON_DATA_ACCESS */
 
                 if((value % 2) == 0) // Current IV is even
                 {
@@ -7724,14 +7724,14 @@ static bool8 ForceChainSpeciesSpawn(u8 area)
     return FALSE;
 }
 
-// Kleen | The higher chance helps a tracked roamer appear. The path check limits when the
+// Kleen | The higher chance helps a tracked roamer appear. The path check limits when the  [LEGEND_TRACKING]
 // extra opportunity is available.
 static bool8 ForceRoamerMonSpawn()
 {
     if(gRogueRun.wildEncounters.roamer.species != SPECIES_NONE && gRogueRun.wildEncounters.roamerActiveThisPath)
     {
         // A tracked roamer returns more often, still at most once per path.
-        u8 chance = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(gRogueRun.wildEncounters.roamer.species) ? 35 : 7;
+        u8 chance = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(gRogueRun.wildEncounters.roamer.species) ? 35 : 7;  /* DYNAMIC_MON_POOLS LEGEND_TRACKING UNIQUE_IDENTITY */
         if(Random() % 100 < chance)
             return TRUE;
     }
@@ -7935,15 +7935,15 @@ static void FillWithRoamerState(struct Pokemon* mon, u8 level)
     temp = gRogueRun.wildEncounters.roamer.status;
     SetMonData(mon, MON_DATA_STATUS, &temp);
 
-    temp = (((u32)gRogueRun.wildEncounters.roamer.hpPerc) * GetMonData(mon, MON_DATA_MAX_HP, NULL)) / 100;
+    temp = (((u32)gRogueRun.wildEncounters.roamer.hpPerc) * GetMonData(mon, MON_DATA_MAX_HP, NULL)) / 100;  /* MON_DATA_ACCESS */
     if(temp <= 0)
         temp = 1;
     SetMonData(mon, MON_DATA_HP, &temp);
 }
 
-// Kleen | Match the encounter against active unique entries before applying custom traits
+// Kleen | Match the encounter against active unique entries before applying custom traits  [UNIQUE_IDENTITY]
 // and moves. This is the other half of the weighted legendary selection.
-static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
+static void TryApplyCustomMon(u16 species, struct Pokemon* mon)  /* LEGEND_TRACKING UNIQUE_IDENTITY */
 {
     if(Rogue_IsRunActive())
     {
@@ -7965,12 +7965,12 @@ static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
         // Only a chance to apply if not legendary
         if ((gRogueAdvPath.currentRoomType == ADVPATH_ROOM_LEGENDARY) || ((Random() % 2) == 0))
         {
-            struct UniqueMon *entry = RogueGift_FindUnique(species);
+            struct UniqueMon *entry = RogueGift_FindUnique(species);  /* UNIQUE_IDENTITY UNIQUE_PC_MENU */
 
             if(entry != NULL)
             {
                 // Make sure shiny state isn't changed
-                u32 shinyState = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
+                u32 shinyState = GetMonData(mon, MON_DATA_IS_SHINY, NULL);  /* MON_DATA_ACCESS UNIQUE_IDENTITY */
 
                 ModifyExistingMonToCustomMon(entry->customMonId, entry->traits, mon);
 
@@ -7985,7 +7985,7 @@ static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
 // Both the sign/statue preview and the encounter must restore the same individual.
 // Kleen | Rebuild from the compact Safari entry. When returning to the base species, adjust
 // the displayed species name as well so the old evolution's name does not linger.
-static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon)
+static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon)  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
 {
     u8 text[POKEMON_NAME_LENGTH + 1];
     u16 eggSpecies = Rogue_GetEggSpecies(safariMon->species);
@@ -7994,16 +7994,16 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
     RogueSafari_CopyFromSafariMon(safariMon, &mon->box);
     if (eggSpecies != safariMon->species)
     {
-        SetMonData(mon, MON_DATA_SPECIES, &eggSpecies);
+        SetMonData(mon, MON_DATA_SPECIES, &eggSpecies);  /* MON_DATA_ACCESS */
         GetMonData(mon, MON_DATA_NICKNAME, text);
-        if (StringCompareN(text, RoguePokedex_GetSpeciesName(safariMon->species), POKEMON_NAME_LENGTH) == 0)
+        if (StringCompareN(text, RoguePokedex_GetSpeciesName(safariMon->species), POKEMON_NAME_LENGTH) == 0)  /* SAFARI_RETENTION */
         {
             StringCopy_Nickname(text, RoguePokedex_GetSpeciesName(eggSpecies));
             SetMonData(mon, MON_DATA_NICKNAME, text);
         }
     }
 
-    if (safariMon->customMonId != CUSTOM_MON_NONE)
+    if (safariMon->customMonId != CUSTOM_MON_NONE)  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION UNIQUE_IDENTITY */
     {
         // Recreate permanent moves, types and bonus stats first. Creation
         // rolls a new personality and resets several fields, so restore
@@ -8011,13 +8011,13 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
         // chosen above rather than reapplying the evolved species.
         ModifyExistingMonToCustomMon(safariMon->customMonId, safariMon->traits, mon);
         mon->box.abilityNum = safariMon->abilityNum;
-        mon->box.pokeball = safariMon->pokeball;
-        mon->box.markings = safariMon->markings;
+        mon->box.pokeball = safariMon->pokeball;  /* SAFARI_RETENTION SAFARI_SELECTION */
+        mon->box.markings = safariMon->markings;  /* PC_MARKING_BITS SAFARI_RETENTION */
         mon->box.teraType = safariMon->teraType;
         mon->box.gigantamaxFactor = safariMon->gigantamaxFactor;
         mon->box.personality = safariMon->personality;
         mon->box.traits = safariMon->traits;
-        mon->box.innateActive = safariMon->innateActive;
+        mon->box.innateActive = safariMon->innateActive;  /* PERMANENT_INNATE SAFARI_RETENTION DUAL_ABILITY_LOGIC */
     }
     else
     {
@@ -8032,25 +8032,25 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
     // A Unique is rebuilt from its original recipe above. Apply exact
     // overrides last, including deliberate zeros and cleared secondary types.
     // Preview and real recapture both reach this point.
-    RogueSafari_RestoreCustomization(safariMon, &mon->box);
-    if (safariMon->innateActive && !mon->box.traits.customInnate && eggSpecies != safariMon->species)
-        RestoreBoxMonInnate(&mon->box);
-    SetMonData(mon, MON_DATA_NATURE, &nature);
+    RogueSafari_RestoreCustomization(safariMon, &mon->box);  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
+    if (safariMon->innateActive && !mon->box.traits.customInnate && eggSpecies != safariMon->species)  /* PERMANENT_INNATE SAFARI_RETENTION SAFARI_RECONSTRUCTION DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+        RestoreBoxMonInnate(&mon->box);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+    SetMonData(mon, MON_DATA_NATURE, &nature);  /* MON_DATA_ACCESS */
     CalculateMonStats(mon);
 }
 
 // Kleen | Generating a Pokemon can draw random numbers. Save and restore all three random
 // states so browsing summaries cannot change the next encounter.
-void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index)
+void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index)  /* SAFARI_RETENTION SAFARI_SELECTION */
 {
-    struct RogueSafariMon *entry = &gRogueProgressPtr->safariMons[index];
+    struct RogueSafariMon *entry = &gRogueProgressPtr->safariMons[index];  /* SAFARI_RETENTION SAFARI_SELECTION FOUR_SAVE_BLOCKS */
     RAND_TYPE mainRng = gRngValue;
     RAND_TYPE altRng = gRng2Value;
     RAND_TYPE rogueRng = gRngRogueValue;
 
     // Do not enqueue an encounter, overwrite either party, or consume encounter rolls.
     CreateMon(mon, entry->species, STARTER_MON_LEVEL, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
-    ApplySafariMon(mon, entry);
+    ApplySafariMon(mon, entry);  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
     gRngValue = mainRng;
     gRng2Value = altRng;
     gRngRogueValue = rogueRng;
@@ -8058,7 +8058,7 @@ void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index)
 
 void Rogue_ModifyWildMon(struct Pokemon* mon)
 {
-    gRogueLocal.wildBattleCustomMonId = 0;
+    gRogueLocal.wildBattleCustomMonId = 0;  /* UNIQUE_IDENTITY */
 
     if(Rogue_InWildSafari())
     {
@@ -8080,12 +8080,12 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
 
             AGB_ASSERT(safariMon != NULL);
             if(safariMon != NULL)
-                ApplySafariMon(mon, safariMon);
+                ApplySafariMon(mon, safariMon);  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
         }
     }
     else if(Rogue_IsRunActive())
     {
-        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
 
         if(IsCurseActive(EFFECT_SNAG_TRAINER_MON) && FlagGet(FLAG_ROGUE_IN_SNAG_BATTLE))
         {
@@ -8130,10 +8130,10 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
         }
         else if(species == gRogueRun.wildEncounters.roamer.species)
         {
-            FillWithRoamerState(mon, GetMonData(mon, MON_DATA_LEVEL, NULL));
+            FillWithRoamerState(mon, GetMonData(mon, MON_DATA_LEVEL, NULL));  /* MON_DATA_ACCESS */
 
             // TODO - Consider interaction for roamer kleen: I made them not flee when they're unique, all good.
-            TryApplyCustomMon(species, mon);
+            TryApplyCustomMon(species, mon);  /* LEGEND_TRACKING UNIQUE_IDENTITY */
         }
         else if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW)
         {
@@ -8153,7 +8153,7 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
                 memset(&rules, 0, sizeof(rules));
 
                 presetIndex = Random() % presetCount;
-                Rogue_ApplyMonCompetitiveSet(mon, GetMonData(mon, MON_DATA_LEVEL, NULL), &gRoguePokemonProfiles[species].competitiveSets[presetIndex], &rules);
+                Rogue_ApplyMonCompetitiveSet(mon, GetMonData(mon, MON_DATA_LEVEL, NULL), &gRoguePokemonProfiles[species].competitiveSets[presetIndex], &rules);  /* MON_DATA_ACCESS */
             }
 
             // Clear friendship
@@ -8169,7 +8169,7 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
             temp = 0;
             SetMonData(mon, MON_DATA_HELD_ITEM, &temp);
             
-            TryApplyCustomMon(species, mon);
+            TryApplyCustomMon(species, mon);  /* LEGEND_TRACKING UNIQUE_IDENTITY */
         }
         else if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_LEGENDARY)
         {
@@ -8182,7 +8182,7 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
             // Replace roar with hidden power to avoid pokemon roaring itself out of battle
             for (i = 0; i < MAX_MON_MOVES; i++)
             {
-                moveId = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+                moveId = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);  /* MON_DATA_ACCESS */
                 if( moveId == MOVE_ROAR || 
                     moveId == MOVE_WHIRLWIND || 
                     moveId == MOVE_EXPLOSION ||
@@ -8197,7 +8197,7 @@ void Rogue_ModifyWildMon(struct Pokemon* mon)
         }
         else
         {
-            TryApplyCustomMon(species, mon);
+            TryApplyCustomMon(species, mon);  /* LEGEND_TRACKING UNIQUE_IDENTITY */
         }
     }
 }
@@ -8209,7 +8209,7 @@ void Rogue_ModifyScriptMon(struct Pokemon* mon)
         if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_MINIBOSS)
         {
             u32 temp;
-            u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+            u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             u16 statA = (Random() % 6);
             u16 statB = (statA + 1 + (Random() % 5)) % 6;
 
@@ -8234,7 +8234,7 @@ void Rogue_ModifyScriptMon(struct Pokemon* mon)
                     struct RoguePokemonCompetitiveSet customPreset;
 
                     memset(&rules, 0, sizeof(rules));
-                    customPreset.heldItem = GetMonData(&gEnemyParty[target], MON_DATA_HELD_ITEM, NULL);
+                    customPreset.heldItem = GetMonData(&gEnemyParty[target], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
                     customPreset.ability = GetMonAbility(&gEnemyParty[target]);
                     customPreset.nature = GetNature(&gEnemyParty[target]);
                     customPreset.hiddenPowerType = CalcMonHiddenPowerType(&gEnemyParty[target]);
@@ -8260,7 +8260,7 @@ void Rogue_ModifyScriptMon(struct Pokemon* mon)
             SetMonData(mon, MON_DATA_EXP, &temp);
             CalculateMonStats(mon);
 
-            temp = GetMonData(mon, MON_DATA_LEVEL, NULL);
+            temp = GetMonData(mon, MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
             SetMonData(mon, MON_DATA_MET_LEVEL, &temp);
         }
     }
@@ -8287,14 +8287,14 @@ void Rogue_ModifyGiveMon(struct Pokemon* mon)
     }
 
     // Clear popup data on catch
-    mon->rogueExtraData.lastPopupLevel = GetMonData(mon, MON_DATA_LEVEL, NULL) - 1;
+    mon->rogueExtraData.lastPopupLevel = GetMonData(mon, MON_DATA_LEVEL, NULL) - 1;  /* MON_DATA_ACCESS */
     mon->rogueExtraData.hasPendingEvo = FALSE;
 }
 
 struct BoxPokemon* Rogue_GetDaycareBoxMon(u8 slot)
 {
     AGB_ASSERT(slot < DAYCARE_SLOT_COUNT);
-    return &gRogueProgressPtr->daycarePokemon[slot].box;
+    return &gRogueProgressPtr->daycarePokemon[slot].box;  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
 }
 
 u8 Rogue_GetCurrentDaycareSlotCount()
@@ -8310,9 +8310,9 @@ u8 Rogue_GetCurrentDaycareSlotCount()
 void Rogue_SwapMonInDaycare(struct Pokemon* partyMon, u8 daycareSlot)
 {
     u16 species;
-    u8 wasSafariIllegal = (GetMonData(partyMon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) ? FALSE : partyMon->rogueExtraData.isSafariIllegal;
+    u8 wasSafariIllegal = (GetMonData(partyMon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) ? FALSE : partyMon->rogueExtraData.isSafariIllegal;  /* MON_DATA_ACCESS SAFARI_RETENTION SAFARI_RECONSTRUCTION */
     AGB_ASSERT(daycareSlot < DAYCARE_SLOT_COUNT);
-    if (daycareSlot >= DAYCARE_SLOT_COUNT)
+    if (daycareSlot >= DAYCARE_SLOT_COUNT)  /* DAYCARE_EXCHANGE */
         return;
     struct BoxPokemon* daycareMon = Rogue_GetDaycareBoxMon(daycareSlot);
     struct BoxPokemon temp = *daycareMon;
@@ -8323,7 +8323,7 @@ void Rogue_SwapMonInDaycare(struct Pokemon* partyMon, u8 daycareSlot)
         BoxMonRestorePP(daycareMon);
     }
     else
-        ZeroBoxMonData(daycareMon);
+        ZeroBoxMonData(daycareMon);  /* DAYCARE_EXCHANGE */
 
     ZeroMonData(partyMon);
     if (temp.species)
@@ -8331,11 +8331,11 @@ void Rogue_SwapMonInDaycare(struct Pokemon* partyMon, u8 daycareSlot)
 
     if(Rogue_IsRunActive())
     {
-        partyMon->rogueExtraData.isSafariIllegal = temp.species && gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal;
+        partyMon->rogueExtraData.isSafariIllegal = temp.species && gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal;  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
         gRogueProgressPtr->daycarePokemon[daycareSlot].isSafariIllegal = wasSafariIllegal;
     }
 
-    species = GetMonData(partyMon, MON_DATA_SPECIES, NULL);
+    species = GetMonData(partyMon, MON_DATA_SPECIES, NULL);  /* DAYCARE_EXCHANGE MON_DATA_ACCESS */
 
     if(Rogue_IsRunActive() && species != SPECIES_NONE && !partyMon->box.isEgg)
     {
@@ -8378,13 +8378,13 @@ void Rogue_DaycareMultichoiceCallback(struct MenuAction* outList, u8* outCount, 
         gStringVar3
     };
 
-    // The phone and the attendant use the same fixed slot numbers.
+    // The phone and the attendant use the same fixed slot numbers.  [DAYCARE_EXCHANGE]
     // Never pack out empty slots or write beyond the caller's menu.
     u8 count = Rogue_GetCurrentDaycareSlotCount();
     for(i = 0; i < min(listCapacity, count); ++i)
     {
         mon = Rogue_GetDaycareBoxMon(i);
-        species = GetBoxMonData(mon, MON_DATA_SPECIES, NULL);
+        species = GetBoxMonData(mon, MON_DATA_SPECIES, NULL);  /* DAYCARE_EXCHANGE MON_DATA_ACCESS */
 
         if(species == SPECIES_NONE)
         {
@@ -8498,7 +8498,7 @@ bool8 Rogue_IsCatchingContestActive()
 
 void Rogue_GetCatchingContestResults(u16* caughtSpecies, bool8* didWin, u16* winningSpecies)
 {
-    u8 stats[NUM_STATS];
+    u8 stats[NUM_STATS];  /* MON_DATA_ACCESS */
 
     *caughtSpecies = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);
     *winningSpecies = gRogueLocal.catchingContest.winningSpecies;

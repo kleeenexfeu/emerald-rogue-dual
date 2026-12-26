@@ -4,8 +4,8 @@
 void Rogue_RideMonInit();
 struct RogueRideMonState* Rogue_GetPlayerRideMonStatePtr();
 
-void Rogue_GetOnOffRideMon(u8 whistleType, bool8 forWarp);
-bool8 Rogue_HandleRideMonInput();
+void Rogue_GetOnOffRideMon(u8 whistleType, bool8 forWarp);  /* RIDE_WARP REGISTERED_WHISTLE */
+bool8 Rogue_HandleRideMonInput();  /* MOUNT_CONTROLS */
 void Rogue_UpdateRideMons();
 void Rogue_HandleRideMonMovementIfNeeded(u8 objectEventId);
 bool8 Rogue_IsActiveRideMonObject(u8 objectEventId);
@@ -14,9 +14,9 @@ void Rogue_OnResetRideMonSprites();
 void Rogue_SetupRideObject(u8 rideObjectId, u8 objectEventId, u16 rideSpecies, bool8 isFlying);
 void Rogue_ClearRideObject(u8 rideObjectId);
 
-void Rogue_OnRideMonWarp();
+void Rogue_OnRideMonWarp();  /* RIDE_WARP */
 
-u8 Rogue_GetGroundMountSprite(u8 objectEventId);
+u8 Rogue_GetGroundMountSprite(u8 objectEventId);  /* RIDER_OCCLUSION */
 u8 Rogue_GetRideMonSprite(struct ObjectEvent* objectEvent);
 u16 Rogue_GetRideMonSpeciesGfx(u8 rideObject);
 
@@ -27,9 +27,9 @@ bool8 Rogue_IsValidRideFlySpecies(u16 species);
 
 u8 Rogue_GetRideSpeciesSpeedStars(u16 species);
 
-bool8 Rogue_CanRideMonInvJumpLedge();
+bool8 Rogue_CanRideMonInvJumpLedge();  /* REVERSE_LEDGES */
 bool8 Rogue_CanRideMonSwim();
-bool8 Rogue_CanRideMonFly();
+bool8 Rogue_CanRideMonFly();  /* MOUNT_CONTROLS */
 
 bool8 Rogue_HasUsableSwimOrFlyCharge();
 bool8 Rogue_ShouldRunRidemonTrappedScript();

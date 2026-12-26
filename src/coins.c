@@ -40,7 +40,7 @@ void HideCoinsWindow(void)
 
 u16 GetCoins(void)
 {
-    return 0;//gSaveBlockWorldPtr->coins ^ gSaveBlockPlayerPtr->encryptionKey;
+    return 0;//gSaveBlockWorldPtr->coins ^ gSaveBlockPlayerPtr->encryptionKey;  [FOUR_SAVE_BLOCKS]
 }
 
 void SetCoins(u16 coinAmount)

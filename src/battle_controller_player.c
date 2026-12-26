@@ -257,7 +257,7 @@ static u32 GetNextBall(u32 ballId)
 }
 #endif
 
-#include "battle_overview.h"
+#include "battle_overview.h"  /* CLANGD_HEADERS BATTLE_OVERVIEW_MENU */
 
 // Kleen | This is the Fight, Bag, Pokemon and Run screen. Check the overview shortcut
 // before normal input so opening it cannot also select an action. Link and replay battles
@@ -266,14 +266,14 @@ static void HandleInputChooseAction(u32 battler)
 {
     u16 itemId = gBattleResources->bufferA[battler][2] | (gBattleResources->bufferA[battler][3] << 8);
 
-#if DEBUG_BATTLE_MENU == TRUE
+#if DEBUG_BATTLE_MENU == TRUE  /* BATTLE_INSPECTOR */
     // An overworld request waits for the real command controller. The
     // inspector references live battlers, battle windows and the AI tables.
     // Consume a request once, and never during a link or recorded battle.
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_WALLY_TUTORIAL))
-        && DebugMenuEnabled()
+        && DebugMenuEnabled()  /* DEBUG_MENU_ACCESS BATTLE_INSPECTOR */
         && (DebugConsumeBattleRequest()
-            || (JOY_NEW(SELECT_BUTTON) && (gSaveBlockPlayerPtr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A
+            || (JOY_NEW(SELECT_BUTTON) && (gSaveBlockPlayerPtr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A  /* BATTLE_INSPECTOR FOUR_SAVE_BLOCKS */
                                            || JOY_HELD(R_BUTTON)))))
     {
         BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_DEBUG, 0);
@@ -281,9 +281,9 @@ static void HandleInputChooseAction(u32 battler)
         return;
     }
 #endif
-    // Preserve R for quick balls and L=A for players using that layout.
+    // Preserve R for quick balls and L=A for players using that layout.  [BATTLE_OVERVIEW_MENU]
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
-        && JOY_NEW(gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A ? SELECT_BUTTON : L_BUTTON))
+        && JOY_NEW(gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A ? SELECT_BUTTON : L_BUTTON))  /* BATTLE_INSPECTOR BATTLE_OVERVIEW_MENU FOUR_SAVE_BLOCKS */
     {
         OverviewOpen(battler);
         return;
@@ -468,7 +468,7 @@ static void HandleInputChooseAction(u32 battler)
 
 static void CancelTargetSelection(u32 battler)
 {
-    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)
+    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)  /* POWERED_MOVE_RULES */
     {
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
         ClearQueuedZMove(battler);
@@ -484,7 +484,7 @@ static void HandleInputChooseTarget(u32 battler)
 {
     s32 i;
     static const u8 identities[MAX_BATTLERS_COUNT] = {B_POSITION_PLAYER_LEFT, B_POSITION_PLAYER_RIGHT, B_POSITION_OPPONENT_RIGHT, B_POSITION_OPPONENT_LEFT};
-    u16 move = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_MOVE1 + gMoveSelectionCursor[battler], NULL);
+    u16 move = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_MOVE1 + gMoveSelectionCursor[battler], NULL);  /* MON_DATA_ACCESS */
     u16 moveTarget = GetBattlerMoveTargetType(battler, move);
 
     DoBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX, 15, 1);
@@ -494,7 +494,7 @@ static void HandleInputChooseTarget(u32 battler)
             EndBounceEffect(i, BOUNCE_HEALTHBOX);
     }
 
-    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)  /* FOUR_SAVE_BLOCKS */
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -656,7 +656,7 @@ static void HideShownTargets(u32 battler)
 
 static void HandleInputShowEntireFieldTargets(u32 battler)
 {
-    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)  /* FOUR_SAVE_BLOCKS */
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -688,7 +688,7 @@ static void HandleInputShowEntireFieldTargets(u32 battler)
 
 static void HandleInputShowTargets(u32 battler)
 {
-    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)  /* FOUR_SAVE_BLOCKS */
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -734,7 +734,7 @@ static void HandleInputChooseMove(u32 battler)
     u32 canSelectTarget = 0;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
-    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (JOY_HELD(DPAD_ANY) && gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)  /* FOUR_SAVE_BLOCKS */
         gPlayerDpadHoldFrames++;
     else
         gPlayerDpadHoldFrames = 0;
@@ -858,7 +858,7 @@ static void HandleInputChooseMove(u32 battler)
             gBattleStruct->burst.playerSelect = FALSE;
             gBattleStruct->dynamax.playerSelect = FALSE;
             gBattleStruct->tera.playerSelect = FALSE;
-            ClearQueuedZMove(battler);
+            ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
             gBattleStruct->zmove.viable = FALSE;
             BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, 0xFFFF);
             HideTriggerSprites();
@@ -1101,7 +1101,7 @@ static void HandleMoveSwitching(u32 battler)
             {
                 for (i = 0; i < MAX_MON_MOVES; i++)
                 {
-                    moveStruct.moves[i] = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_MOVE1 + i, NULL);
+                    moveStruct.moves[i] = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_MOVE1 + i, NULL);  /* MON_DATA_ACCESS */
                     moveStruct.currentPp[i] = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_PP1 + i, NULL);
                 }
 
@@ -1495,7 +1495,7 @@ static void Task_GiveExpToMon(u8 taskId)
     if (WhichBattleCoords(battler) == 1 || monId != gBattlerPartyIndexes[battler]) // Give exp without moving the expbar.
     {
         struct Pokemon *mon = &gPlayerParty[monId];
-        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+        u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
         u32 currExp = GetMonData(mon, MON_DATA_EXP, NULL);
         u32 nextLvlExp = Rogue_ModifyExperienceTables(gSpeciesInfo[species].growthRate, level + 1);
@@ -1544,7 +1544,7 @@ static void Task_PrepareToGiveExpWithExpBar(u8 taskId)
     s32 gainedExp = GetTaskExpValue(taskId);
     u8 battler = gTasks[taskId].tExpTask_battler;
     struct Pokemon *mon = &gPlayerParty[monIndex];
-    u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
+    u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u32 exp = GetMonData(mon, MON_DATA_EXP, NULL);
     u32 currLvlExp = Rogue_ModifyExperienceTables(gSpeciesInfo[species].growthRate, level);
@@ -1581,7 +1581,7 @@ static void Task_GiveExpWithExpBar(u8 taskId)
         if (newExpPoints == -1) // The bar has been filled with given exp points.
         {
             m4aSongNumStop(SE_EXP);
-            level = GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL, NULL);
+            level = GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
             currExp = GetMonData(&gPlayerParty[monId], MON_DATA_EXP, NULL);
             species = GetMonData(&gPlayerParty[monId], MON_DATA_SPECIES, NULL);
             expOnNextLvl = Rogue_ModifyExperienceTables(gSpeciesInfo[species].growthRate, level + 1);
@@ -1793,7 +1793,7 @@ static u8 GetMoveDisplayTyping(u32 battler, u16 move)
     else if (move == MOVE_IVY_CUDGEL)
     {
         struct Pokemon* mon = &GetSideParty(GetBattlerSide(battler))[gBattlerPartyIndexes[battler]];
-        u32 itemId = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
+        u32 itemId = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
 
         if (ItemId_GetHoldEffect(itemId) == HOLD_EFFECT_MASK)
             moveType = ItemId_GetSecondaryId(itemId);
@@ -1820,7 +1820,7 @@ static u8 GetMoveDisplayTyping(u32 battler, u16 move)
                      || (move == MOVE_TERA_STARSTORM && moveType == TYPE_STELLAR);
         FOR_EACH_TRAIT(battler, GetBattlerAbility(battler))
         {
-            u32 converted = GetTraitMoveType(move, traitId, locked);
+            u32 converted = GetTraitMoveType(move, traitId, locked);  /* MOVE_POWER_PREVIEW */
             if (converted != TYPE_NONE)
                 return converted;
         }
@@ -2167,7 +2167,7 @@ static void PlayerHandleDrawTrainerPic(u32 battler)
     // Use front pic table for any tag battles unless your partner is Steven or a custom partner.
     if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && gPartnerTrainerId != TRAINER_STEVEN_PARTNER && gPartnerTrainerId < TRAINER_CUSTOM_PARTNER)
     {
-        trainerPicId = PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender);
+        trainerPicId = PlayerGenderToFrontTrainerPicId(gSaveBlockPlayerPtr->playerGender);  /* FOUR_SAVE_BLOCKS */
         isFrontPic = TRUE;
     }
     else // Use back pic in all the other usual circumstances.
@@ -2528,7 +2528,7 @@ void PlayerHandleExpUpdate(u32 battler)
     u8 monId = gBattleResources->bufferA[battler][1];
     s32 taskId, expPointsToGive;
 
-    if (GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL, NULL) >= MAX_LEVEL)
+    if (GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL, NULL) >= MAX_LEVEL)  /* MON_DATA_ACCESS */
     {
         PlayerBufferExecCompleted(battler);
     }
@@ -2555,7 +2555,7 @@ void PlayerHandleExpUpdate(u32 battler)
 
 static void PlayerHandleStatusXor(u32 battler)
 {
-    u8 val = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_STATUS, NULL) ^ gBattleResources->bufferA[battler][1];
+    u8 val = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_STATUS, NULL) ^ gBattleResources->bufferA[battler][1];  /* MON_DATA_ACCESS */
 
     SetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_STATUS, &val);
     PlayerBufferExecCompleted(battler);
@@ -2682,7 +2682,7 @@ static void PlayerHandleEndLinkBattle(u32 battler)
 {
     RecordedBattle_RecordAllBattlerData(&gBattleResources->bufferA[battler][4]);
     gBattleOutcome = gBattleResources->bufferA[battler][1];
-    gSaveBlockPlayerPtr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
+    gSaveBlockPlayerPtr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];  /* FOUR_SAVE_BLOCKS */
     FadeOutMapMusic(5);
     BeginFastPaletteFade(3);
     PlayerBufferExecCompleted(battler);

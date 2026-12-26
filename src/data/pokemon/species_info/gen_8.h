@@ -3458,7 +3458,7 @@ const struct SpeciesInfo gSpeciesInfoGen8[] =
         ICON(Falinks, 0),
         .footprint = gMonFootprint_Falinks,
         LEARNSETS(Falinks),
-        .formSpeciesIdTable = sFalinksFormSpeciesIdTable,
+        .formSpeciesIdTable = sFalinksFormSpeciesIdTable,  /* MEGA_ROSTER */
         .formChangeTable = sFalinksFormChangeTable,
     },
 #endif //P_FAMILY_FALINKS

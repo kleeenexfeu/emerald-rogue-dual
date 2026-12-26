@@ -159,7 +159,7 @@ const struct RogueAssistantHeader gRogueAssistantHeader =
     .netCurrentStateOffset = offsetof(struct RogueNetMultiplayer, netCurrentState),
     .netPlayerCount = NET_PLAYER_CAPACITY,
 
-    .saveBlockWorldPtr = &gSaveBlockWorldPtr,
+    .saveBlockWorldPtr = &gSaveBlockWorldPtr,  /* FOUR_SAVE_BLOCKS */
     .saveBlockPlayerPtr = &gSaveBlockPlayerPtr,
     .rogueProgressPtr = &gRogueProgressPtr,
 
@@ -305,7 +305,7 @@ void RogueBox_OpenConnection()
     {
         u32 i;
         sRogueAssistantBoxData = AllocZeroed(sizeof(struct RogueBoxGlobalData));
-        sRogueAssistantBoxData->destBoxMons = &gSaveBlockPcPtr->boxes[0][0];
+        sRogueAssistantBoxData->destBoxMons = &gSaveBlockPcPtr->boxes[0][0];  /* FOUR_SAVE_BLOCKS */
         sRogueAssistantBoxData->trainerId = GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId);
 
         memset(sRogueAssistantBoxData->boxRemoteIndexOrder, 255, sizeof(sRogueAssistantBoxData->boxRemoteIndexOrder));
@@ -314,7 +314,7 @@ void RogueBox_OpenConnection()
         {
             StringCopyN(sRogueAssistantBoxData->boxData[i].name, GetBoxNamePtr(i), BOX_NAME_LENGTH);
             sRogueAssistantBoxData->boxData[i].monCount = CountMonsInBox(i);
-            sRogueAssistantBoxData->boxData[i].wallpaper = GetBoxWallpaper(i);
+            sRogueAssistantBoxData->boxData[i].wallpaper = GetBoxWallpaper(i);  /* PC_BOX_EXPANSION */
 
             sRogueAssistantBoxData->boxRemoteIndexOrder[i] = i;
         }
@@ -332,7 +332,7 @@ void RogueBox_CloseConnection()
         for(i = 0; i < ASSISTANT_HOME_LOCAL_BOXES; ++i)
         {
             StringCopyN(GetBoxNamePtr(i), RogueBox_GetName(i), BOX_NAME_LENGTH);
-            SetBoxWallpaper(i, sRogueAssistantBoxData->boxData[i].wallpaper);
+            SetBoxWallpaper(i, sRogueAssistantBoxData->boxData[i].wallpaper);  /* PC_BOX_EXPANSION */
         }
 
         Free(sRogueAssistantBoxData);

@@ -1,26 +1,26 @@
 #ifndef GUARD_PALETTE_UTIL_H
 #define GUARD_PALETTE_UTIL_H
 
-struct PulseBlendSettings
+struct PulseBlendSettings  /* PULSE_BLEND_RANGE */
 {
     u16 blendColor;
     u16 paletteOffset;
     u8 numColors;
     u8 delay;
     u8 numFadeCycles;
-    u8 maxBlendCoeff:4; // Palette blending accepts 0 through 15.
+    u8 maxBlendCoeff:4; // Palette blending accepts 0 through 15.  [PULSE_BLEND_RANGE]
     s8 fadeType:2;
     s8 restorePaletteOnUnload:1;
-    u8 unk7_7:1;
+    u8 unk7_7:1;  /* PULSE_BLEND_RANGE */
 };
 
-struct PulseBlendPalette
+struct PulseBlendPalette  /* PULSE_BLEND_RANGE */
 {
     u8 paletteSelector;
-    u8 blendCoeff:4;
+    u8 blendCoeff:4;  /* PULSE_BLEND_RANGE */
     u8 fadeDirection:1;
     s8 unk1_5:1;
-    u8 available:1;
+    u8 available:1;  /* PULSE_BLEND_RANGE */
     u32 inUse:1;
     u8 delayCounter;
     u8 fadeCycleCounter;

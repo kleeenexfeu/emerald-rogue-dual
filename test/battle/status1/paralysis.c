@@ -2,7 +2,7 @@
 #include "random.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Paralysis reduces Speed by 50%")
+SINGLE_BATTLE_TEST("Paralysis reduces Speed by 50%")  /* BATTLE_TEST_COVERAGE */
 {
     u16 playerSpeed;
     bool32 playerFirst;
@@ -46,7 +46,7 @@ SINGLE_BATTLE_TEST("Paralysis has a 25% chance of skipping the turn")
 
 // PASSES_RANDOMLY checks the weights supplied by the actual battle code.
 // Check the opposing side too, with both ability slots active.
-SINGLE_BATTLE_TEST("Paralysis stops an opponent with an active innate 25% of the time")
+SINGLE_BATTLE_TEST("Paralysis stops an opponent with an active innate 25% of the time")  /* DUAL_ABILITY_LOGIC */
 {
     PASSES_RANDOMLY(25, 100, RNG_PARALYSIS);
     GIVEN {

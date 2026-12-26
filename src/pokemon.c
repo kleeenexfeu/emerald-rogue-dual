@@ -83,10 +83,10 @@ struct SpeciesItem
     u16 item;
 };
 
-static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s32 field, u8 *data);
-static u16 GetStoredAbility(struct BoxPokemon *box);
-static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype);
-static u16 GetDataCalculatedStats(struct BoxPokemon *mon, struct Pokemon *partyMon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex);
+static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s32 field, u8 *data);  /* MON_DATA_ACCESS */
+static u16 GetStoredAbility(struct BoxPokemon *box);  /* MON_DATA_ACCESS */
+static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
+static u16 GetDataCalculatedStats(struct BoxPokemon *mon, struct Pokemon *partyMon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
 static u8 GetSpeciesBaseStat(u16 species, u8 statIndex);
 static void Task_PlayMapChosenOrBattleBGM(u8 taskId);
 static bool8 ShouldSkipFriendshipChange(void);
@@ -824,7 +824,7 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
     }
     else // Player is the OT
     {
-        value = gSaveBlockPlayerPtr->playerTrainerId[0]
+        value = gSaveBlockPlayerPtr->playerTrainerId[0]  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
               | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8)
               | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16)
               | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);
@@ -891,7 +891,7 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
 
     {
         // Just affects colour of name on trainer screen I think? Maybe this could be a cooler player ID associated colour for all menus?
-        u16 gender = RoguePlayer_GetTextVariantId(); //gSaveBlockPlayerPtr->playerGender % 2;
+        u16 gender = RoguePlayer_GetTextVariantId(); //gSaveBlockPlayerPtr->playerGender % 2;  [FOUR_SAVE_BLOCKS]
         SetBoxMonData(boxMon, MON_DATA_OT_GENDER, &gender);
     }
 
@@ -1149,7 +1149,7 @@ void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPok
     u8 language;
     u8 value;
 
-    if (gSaveBlockPlayerPtr->frontier.lvlMode != FRONTIER_LVL_50)
+    if (gSaveBlockPlayerPtr->frontier.lvlMode != FRONTIER_LVL_50)  /* FOUR_SAVE_BLOCKS */
         level = GetFrontierEnemyMonLevel(gSaveBlockPlayerPtr->frontier.lvlMode);
     else if (lvl50)
         level = FRONTIER_MAX_LEVEL_50;
@@ -1417,7 +1417,7 @@ void CalculateMonStats(struct Pokemon *mon)
     }
     else
     {
-        s32 n = 2 * (gSpeciesInfo[species].baseHP + ( 10 * GetMonData(mon, MON_DATA_CUSTOM_HP, NULL)) + hpIV); // Dynamic base HP
+        s32 n = 2 * (gSpeciesInfo[species].baseHP + ( 10 * GetMonData(mon, MON_DATA_CUSTOM_HP, NULL)) + hpIV); // Dynamic base HP  [UNIQUE_TYPES_AND_STATS]
         newMaxHP = (((n + hpEV / 4) * level) / 100) + level + 10;
     }
 
@@ -1894,17 +1894,17 @@ void SetMultiuseSpriteTemplateToTrainerFront(u16 trainerPicId, u8 battlerPositio
     gMultiuseSpriteTemplate.anims = gTrainerFrontAnimsPtrTable[trainerPicId];
 }
 
-static void ChangePersonality(struct BoxPokemon *boxMon, u32 personality)
+static void ChangePersonality(struct BoxPokemon *boxMon, u32 personality)  /* MON_DATA_ACCESS */
 {
-    SetBoxMonData(boxMon, MON_DATA_PERSONALITY, &personality);
+    SetBoxMonData(boxMon, MON_DATA_PERSONALITY, &personality);  /* MON_DATA_ACCESS */
 }
 
-void SetMonPersonality(struct Pokemon* mon, u32 personality)
+void SetMonPersonality(struct Pokemon* mon, u32 personality)  /* MON_DATA_ACCESS */
 {
-    ChangePersonality(&mon->box, personality); // Because of my changes (kleenexfeu) these two effectively the same thing
+    ChangePersonality(&mon->box, personality); // Because of my changes (kleenexfeu) these two effectively the same thing  [MON_DATA_ACCESS]
 }
 
-u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data)
+u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data)  /* MON_DATA_ACCESS */
 {
     u32 retVal;
     switch(field)
@@ -1929,88 +1929,88 @@ u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data)
 
 
 // Party and PC records share the four marking bits beside the ribbon flags.
-STATIC_ASSERT(NUM_MON_MARKINGS == 4, MarkingMenuMatchesBox);
+STATIC_ASSERT(NUM_MON_MARKINGS == 4, MarkingMenuMatchesBox);  /* PC_MARKING_BITS */
 #define MON_MARKINGS_MASK ((1u << NUM_MON_MARKINGS) - 1)
 
 STATIC_ASSERT(MOVES_COUNT_ALL <= 1024, MoveIdsMustFitIn10Bits);
 STATIC_ASSERT(ABILITIES_COUNT <= 512, AbilityIdsMustFitIn9Bits);
 STATIC_ASSERT(NUM_ABILITY_SLOTS <= 4, AbilitySlotMustFitIn2Bits);
 
-static u16 DefaultInnate(struct BoxPokemon *mon)
+static u16 DefaultInnate(struct BoxPokemon *mon)  /* INNATE_ASSIGNMENTS MON_DATA_ACCESS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
     u16 custom;
     if (!mon->species || mon->species >= NUM_SPECIES)
         return ABILITY_NONE;
-    custom = mon->traits.customInnate ? ResolveInnateId(mon->traits.innate) : ABILITY_NONE;
-    return custom ? custom : GetSpeciesInnate(mon->species);
+    custom = mon->traits.customInnate ? ResolveInnateId(mon->traits.innate) : ABILITY_NONE;  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    return custom ? custom : GetSpeciesInnate(mon->species);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
 }
 
-// Kleen | Distinguish an individual unlock from the global option. Turning on all innates
+// Kleen | Distinguish an individual unlock from the global option. Turning on all innates  [GLOBAL_INNATES]
 // should let the player use the trait without permanently spending a patch on each mon.
-static u16 ActiveInnate(struct BoxPokemon *mon)
+static u16 ActiveInnate(struct BoxPokemon *mon)  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 {
     u16 id;
     if (mon->isEgg || !mon->species || mon->species >= NUM_SPECIES)
         return ABILITY_NONE;
     // Keep saved IDs authoritative. Only borrow the default for locked mons.
-    if (!mon->innateActive)
-        return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;
+    if (!mon->innateActive)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+        return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;  /* GLOBAL_INNATES INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     id = mon->traits.innate;
     // v9 stored even ordinary species unlocks by ID. Let the Charmander line
     // follow its new default without rewriting saves or replacing custom rolls.
-    if (!mon->traits.customInnate
+    if (!mon->traits.customInnate  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
      && ((id == ABILITY_TOUGH_CLAWS && (mon->species == SPECIES_CHARMANDER
          || mon->species == SPECIES_CHARMELEON || mon->species == SPECIES_CHARIZARD))
       || (id == ABILITY_FLAME_BODY && (mon->species == SPECIES_CHARIZARD_MEGA_X
          || mon->species == SPECIES_CHARIZARD_MEGA_Y || mon->species == SPECIES_CHARIZARD_GIGANTAMAX))))
-        return GetSpeciesInnate(mon->species);
-    return ResolveInnateId(id);
+        return GetSpeciesInnate(mon->species);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
+    return ResolveInnateId(id);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
 }
 
 // A locked custom choice and a permanent unlock share the same ID field.
-static void StoreInnate(struct BoxPokemon *mon, u16 id)
+static void StoreInnate(struct BoxPokemon *mon, u16 id)  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 {
     mon->traits.innate = id;
-    mon->innateActive = TRUE;
+    mon->innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 }
 
-void RestoreBoxMonInnate(struct BoxPokemon *mon)
+void RestoreBoxMonInnate(struct BoxPokemon *mon)  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 {
-    StoreInnate(mon, DefaultInnate(mon));
+    StoreInnate(mon, DefaultInnate(mon));  /* INNATE_ASSIGNMENTS PERMANENT_INNATE DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 }
 
 // Kleen | A zero result means there is nothing useful to unlock. This protects the player
 // from spending a patch on an egg, an active trait or a copy of the main ability.
-u16 GetInnateToUnlock(struct Pokemon *mon)
+u16 GetInnateToUnlock(struct Pokemon *mon)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 {
     u16 id;
     // A global override must never cost a Patch or stamp a trainer's ace.
-    if (mon->box.innateActive || mon->box.isEgg || AllInnatesEnabled())
+    if (mon->box.innateActive || mon->box.isEgg || AllInnatesEnabled())  /* GLOBAL_INNATES PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         return ABILITY_NONE;
-    id = DefaultInnate(&mon->box);
+    id = DefaultInnate(&mon->box);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     return id && id != GetMonAbility(mon) ? id : ABILITY_NONE;
 }
 
 // Kleen | Recheck the proposed ability at confirmation time so the ID written matches the
 // one the player agreed to unlock.
-bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected)
+bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 {
-    if (!expected || expected != GetInnateToUnlock(mon))
+    if (!expected || expected != GetInnateToUnlock(mon))  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         return FALSE;
-    StoreInnate(&mon->box, expected);
+    StoreInnate(&mon->box, expected);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     return TRUE;
 }
 
 // Kleen | Party Pokemon include a boxed record. Reading shared fields here keeps the PC,
 // summary screen and party in agreement about stored values.
-u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
+u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)  /* MON_DATA_ACCESS */
 {
     return ReadStoredMon(boxMon, NULL, field, data);
 }
 
 // Only a real party member has a cached level after its boxed data.
 // Never dereference a 60-byte PC slot as a 72-byte party record.
-static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s32 field, u8 *data)
+static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s32 field, u8 *data)  /* MON_DATA_ACCESS */
 {
     u32 retVal = 0;
     switch (field)
@@ -2052,18 +2052,18 @@ static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s3
     case MON_DATA_SANITY_IS_EGG:
         retVal = boxMon->isEgg;
         break;
-    case MON_DATA_OT_NAME:
+    case MON_DATA_OT_NAME:  /* MON_DATA_ACCESS TRAINER_NAME_STORAGE */
         // Names follow the current player, even after a rename. Keep the
         // fixed-width return value and terminator expected by older callers.
         if (data != NULL)
         {
             for (retVal = 0; retVal < PLAYER_NAME_LENGTH; retVal++)
-                data[retVal] = gSaveBlockPlayerPtr->playerName[retVal];
+                data[retVal] = gSaveBlockPlayerPtr->playerName[retVal];  /* FOUR_SAVE_BLOCKS */
             data[retVal] = EOS;
         }
         break;
     case MON_DATA_MARKINGS:
-        retVal = boxMon->markings & MON_MARKINGS_MASK;
+        retVal = boxMon->markings & MON_MARKINGS_MASK;  /* PC_MARKING_BITS */
         break;
     case MON_DATA_SPECIES:
         retVal = boxMon->species;
@@ -2176,73 +2176,73 @@ static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s3
     case MON_DATA_NATURE:
         retVal = boxMon->nature;
         break;
-    case MON_DATA_CUSTOM_HP:
-        retVal = boxMon->customHp;
+    case MON_DATA_CUSTOM_HP:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customHp;  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_ATK:
     case MON_DATA_ATK2:
-        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_ATK_IV, MON_DATA_ATK_EV, MON_DATA_CUSTOM_ATK, STAT_ATK);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_ATK_IV, MON_DATA_ATK_EV, MON_DATA_CUSTOM_ATK, STAT_ATK);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_ATK:
-        retVal = boxMon->customAtk;
+    case MON_DATA_CUSTOM_ATK:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customAtk;  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_DEF:
     case MON_DATA_DEF2:
-        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_DEF_IV, MON_DATA_DEF_EV, MON_DATA_CUSTOM_DEF, STAT_DEF);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_DEF_IV, MON_DATA_DEF_EV, MON_DATA_CUSTOM_DEF, STAT_DEF);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_DEF:
-        retVal = boxMon->customDef;
+    case MON_DATA_CUSTOM_DEF:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customDef;  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_SPEED:
     case MON_DATA_SPEED2:
-        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPEED_IV, MON_DATA_SPEED_EV, MON_DATA_CUSTOM_SPEED, STAT_SPEED);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPEED_IV, MON_DATA_SPEED_EV, MON_DATA_CUSTOM_SPEED, STAT_SPEED);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_SPEED:
-        retVal = boxMon->customSpeed;
+    case MON_DATA_CUSTOM_SPEED:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customSpeed;  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_SPATK:
     case MON_DATA_SPATK2:
-        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPATK_IV, MON_DATA_SPATK_EV, MON_DATA_CUSTOM_SPATK, STAT_SPATK);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPATK_IV, MON_DATA_SPATK_EV, MON_DATA_CUSTOM_SPATK, STAT_SPATK);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_SPATK:
-        retVal = boxMon->customSpAtk;
+    case MON_DATA_CUSTOM_SPATK:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customSpAtk;  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_SPDEF:
     case MON_DATA_SPDEF2:
-        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPDEF_IV, MON_DATA_SPDEF_EV, MON_DATA_CUSTOM_SPDEF, STAT_SPDEF);
+        retVal = GetDataCalculatedStats(boxMon, partyMon, MON_DATA_SPDEF_IV, MON_DATA_SPDEF_EV, MON_DATA_CUSTOM_SPDEF, STAT_SPDEF);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_SPDEF:
-        retVal = boxMon->customSpDef;
+    case MON_DATA_CUSTOM_SPDEF:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customSpDef;  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_TYPE1:
-        retVal = boxMon->customType1;
+    case MON_DATA_CUSTOM_TYPE1:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customType1;  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_TYPE2:
-        retVal = boxMon->customType2;
+    case MON_DATA_CUSTOM_TYPE2:  /* UNIQUE_TYPES_AND_STATS */
+        retVal = boxMon->customType2;  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_TYPE1:
-        retVal = GetDataPokemonType(boxMon, MON_DATA_CUSTOM_TYPE1);
+        retVal = GetDataPokemonType(boxMon, MON_DATA_CUSTOM_TYPE1);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_TYPE2:
-        retVal = GetDataPokemonType(boxMon, MON_DATA_CUSTOM_TYPE2);
+        retVal = GetDataPokemonType(boxMon, MON_DATA_CUSTOM_TYPE2);  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_ABILITY:
+    case MON_DATA_CUSTOM_ABILITY:  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
         retVal = boxMon->traits.ability;
         break;
     case MON_DATA_ABILITY:
         retVal = GetStoredAbility(boxMon);
         break;
     case MON_DATA_ABILITY_2:
-        retVal = ActiveInnate(boxMon);
+        retVal = ActiveInnate(boxMon);  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         if (retVal && retVal == GetStoredAbility(boxMon))
             retVal = ABILITY_NONE;
         break;
-    case MON_DATA_INNATE_ID:
-        retVal = boxMon->innateActive ? ActiveInnate(boxMon) : DefaultInnate(boxMon);
+    case MON_DATA_INNATE_ID:  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
+        retVal = boxMon->innateActive ? ActiveInnate(boxMon) : DefaultInnate(boxMon);  /* INNATE_ASSIGNMENTS PERMANENT_INNATE DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
         break;
-    case MON_DATA_INNATE_ACTIVE:
+    case MON_DATA_INNATE_ACTIVE:  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         // Permanent flag only. Safari and evolution depend on this distinction.
-        retVal = boxMon->innateActive;
+        retVal = boxMon->innateActive;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         break;
     case MON_DATA_MET_LOCATION:
         retVal = boxMon->metLocation;
@@ -2294,7 +2294,7 @@ static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s3
         {
             if (boxMon->teraType == 0)
             {
-                retVal = GetBoxMonData(boxMon, (boxMon->personality & 1) ? MON_DATA_TYPE2 : MON_DATA_TYPE1, NULL);
+                retVal = GetBoxMonData(boxMon, (boxMon->personality & 1) ? MON_DATA_TYPE2 : MON_DATA_TYPE1, NULL);  /* MON_DATA_ACCESS */
             }
             else
             {
@@ -2334,7 +2334,7 @@ void SetMonData(struct Pokemon *mon, s32 field, const void *dataArg)
         SET16(mon->maxHP);
         break;
     default:
-        SetBoxMonData(&mon->box, field, data);
+        SetBoxMonData(&mon->box, field, data);  /* MON_DATA_ACCESS */
         break;
     }
 }
@@ -2351,8 +2351,8 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         break;
     case MON_DATA_OT_ID:
         SET32(boxMon->otId);
-        if (boxMon->innateActive)
-            RestoreBoxMonInnate(boxMon);
+        if (boxMon->innateActive)  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+            RestoreBoxMonInnate(boxMon);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         break;
     case MON_DATA_NICKNAME:
     {
@@ -2361,16 +2361,16 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             boxMon->nickname[i] = data[i];
         break;
     }
-    case MON_DATA_OT_NAME:
+    case MON_DATA_OT_NAME:  /* MON_DATA_ACCESS TRAINER_NAME_STORAGE */
         break; // Read-only. Never change the player name through a Pokémon.
     case MON_DATA_MARKINGS:
         // Store only the four symbols. OK and Cancel are menu actions.
-        boxMon->markings = data[0] & MON_MARKINGS_MASK;
+        boxMon->markings = data[0] & MON_MARKINGS_MASK;  /* PC_MARKING_BITS */
         break;
     case MON_DATA_SPECIES:
         SET16(boxMon->species);
-        if (boxMon->innateActive)
-            RestoreBoxMonInnate(boxMon);
+        if (boxMon->innateActive)  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+            RestoreBoxMonInnate(boxMon);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         break;
     case MON_DATA_HELD_ITEM:
         SET16(boxMon->heldItem);
@@ -2483,32 +2483,32 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
     case MON_DATA_NATURE:
         SET8(boxMon->nature);
         break;
-    case MON_DATA_CUSTOM_HP:
-        SET8(boxMon->customHp);
+    case MON_DATA_CUSTOM_HP:  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customHp);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_ABILITY:
+    case MON_DATA_CUSTOM_ABILITY:  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
         SET16(boxMon->traits.ability);
         break;
-    case MON_DATA_CUSTOM_ATK:
-        SET8(boxMon->customAtk);
+    case MON_DATA_CUSTOM_ATK:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customAtk);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_DEF:
-        SET8(boxMon->customDef);
+    case MON_DATA_CUSTOM_DEF:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customDef);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_SPEED:
-        SET8(boxMon->customSpeed);
+    case MON_DATA_CUSTOM_SPEED:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customSpeed);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_SPATK:
-        SET8(boxMon->customSpAtk);
+    case MON_DATA_CUSTOM_SPATK:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customSpAtk);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_SPDEF:
-        SET8(boxMon->customSpDef);
+    case MON_DATA_CUSTOM_SPDEF:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customSpDef);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_TYPE1:
-        SET8(boxMon->customType1);
+    case MON_DATA_CUSTOM_TYPE1:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customType1);  /* UNIQUE_TYPES_AND_STATS */
         break;
-    case MON_DATA_CUSTOM_TYPE2:
-        SET8(boxMon->customType2);
+    case MON_DATA_CUSTOM_TYPE2:  /* UNIQUE_TYPES_AND_STATS */
+        SET8(boxMon->customType2);  /* UNIQUE_TYPES_AND_STATS */
         break;
     case MON_DATA_IS_SHINY:
         SET8(boxMon->isShiny);
@@ -2542,10 +2542,10 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
     }
 }
 
-static u16 GetDataCalculatedStats(struct BoxPokemon *mon, struct Pokemon *partyMon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex)
+static u16 GetDataCalculatedStats(struct BoxPokemon *mon, struct Pokemon *partyMon, u8 ivid, u8 evid, u8 customstatid, u8 statIndex)  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
 {
 #if TESTING
-    u16 forced = partyMon ? TestRunner_Battle_GetForcedStat(partyMon, statIndex) : 0;
+    u16 forced = partyMon ? TestRunner_Battle_GetForcedStat(partyMon, statIndex) : 0;  /* BATTLE_TEST_COVERAGE */
     if (forced)
         return forced;
 #endif
@@ -2596,7 +2596,7 @@ u8 GetSpeciesBaseStat(u16 species, u8 statIndex)
     return stat;
 }
 
-static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)
+static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)  /* MON_DATA_ACCESS UNIQUE_TYPES_AND_STATS */
 {
     u8 type = GetBoxMonData(mon, customtype, NULL);
     u16 item = GetBoxMonData(mon, MON_DATA_HELD_ITEM, NULL);
@@ -2604,7 +2604,7 @@ static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)
 
     if (type != 0)
     {
-        type = type & DYNAMIC_TYPE_MASK;
+        type = type & DYNAMIC_TYPE_MASK;  /* UNIQUE_TYPES_AND_STATS */
     }
     else if (ability == ABILITY_MULTITYPE)
     {
@@ -2628,8 +2628,8 @@ static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)
             case ITEM_DREAD_PLATE:  case ITEM_DARKINIUM_Z:  type = TYPE_DARK; break;
             case ITEM_PIXIE_PLATE:  case ITEM_FAIRIUM_Z:    type = TYPE_FAIRY; break;
             default:
-                if (customtype == MON_DATA_CUSTOM_TYPE1)
-                    type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[0];
+                if (customtype == MON_DATA_CUSTOM_TYPE1)  /* UNIQUE_TYPES_AND_STATS */
+                    type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[0];  /* MON_DATA_ACCESS */
                 else
                     type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[1];
                 break;
@@ -2637,7 +2637,7 @@ static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)
     }
     else
     {
-        if (customtype == MON_DATA_CUSTOM_TYPE1)
+        if (customtype == MON_DATA_CUSTOM_TYPE1)  /* UNIQUE_TYPES_AND_STATS */
             type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[0];
         else
             type = gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES, NULL)].types[1];
@@ -2648,17 +2648,17 @@ static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)
 
 // Shared by the summary, the live battle engine, and AI simulations.
 // The species index includes forms. Locked previews and unlocks share this lookup.
-static const u16 sSpeciesInnates[NUM_SPECIES] =
+static const u16 sSpeciesInnates[NUM_SPECIES] =  /* INNATE_ASSIGNMENTS */
 {
 #include "data/rogue/species_innates.h"
 };
 
 // Kleen | This is the species default. For a particular unique Pokemon, DefaultInnate can
 // override it using the original trainer data.
-u16 GetSpeciesInnate(u16 species)
+u16 GetSpeciesInnate(u16 species)  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
 {
     u16 trait = species < NUM_SPECIES ? sSpeciesInnates[species] : ABILITY_NONE;
-    return ResolveInnateId(trait);
+    return ResolveInnateId(trait);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
 }
 
 // Kleen | This answers which ability occupies the main slot. In battle, use BattlerHasTrait
@@ -2668,7 +2668,7 @@ u16 GetMonAbility(struct Pokemon *mon)
     return GetStoredAbility(&mon->box);
 }
 
-static u16 GetStoredAbility(struct BoxPokemon *box)
+static u16 GetStoredAbility(struct BoxPokemon *box)  /* MON_DATA_ACCESS */
 {
     if (box->traits.ability)
         return box->traits.ability;
@@ -2686,7 +2686,7 @@ static u8 GiveMonToPlayerInternal(struct Pokemon *mon, bool8 isTraded)
 
     if(!isTraded)
     {
-        SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);
+        SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
         SetMonData(mon, MON_DATA_OT_ID, gSaveBlockPlayerPtr->playerTrainerId);
     }
 
@@ -2703,7 +2703,7 @@ static u8 GiveMonToPlayerInternal(struct Pokemon *mon, bool8 isTraded)
 
     CopyMon(&gPlayerParty[i], mon, sizeof(*mon));
 
-    // A replacement may have filled a gap. Count through the last occupied
+    // A replacement may have filled a gap. Count through the last occupied  [RUN_CATCH_FLOW]
     // slot, not the last empty one (which usually made a first catch look full).
     gPlayerPartyCount = PARTY_SIZE;
     while (gPlayerPartyCount > 0 && gPlayerParty[gPlayerPartyCount - 1].box.species == SPECIES_NONE)
@@ -2777,18 +2777,18 @@ u8 CalculatePlayerPartyCount(void)
 
 u8 CalculateEnemyPartyCount(void)
 {
-    // Two trainers own separate three-slot parties. A gap at the end of
+    // Two trainers own separate three-slot parties. A gap at the end of  [EVEN_DOUBLE_TEAMS]
     // trainer A's half must not hide trainer B's Pokemon.
     if ((gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) && !BATTLE_TWO_VS_ONE_OPPONENT)
     {
         u32 i;
         gEnemyPartyCount = 0;
         for (i = 0; i < PARTY_SIZE; ++i)
-            if (GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+            if (GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
                 ++gEnemyPartyCount;
     }
     else
-        gEnemyPartyCount = CalculatePartyCount(gEnemyParty);
+        gEnemyPartyCount = CalculatePartyCount(gEnemyParty);  /* EVEN_DOUBLE_TEAMS */
     return gEnemyPartyCount;
 }
 
@@ -3040,10 +3040,10 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
     dst->type2 = GetMonData(src, MON_DATA_TYPE2, NULL);
     dst->type3 = TYPE_MYSTERY;
     dst->ability = GetMonData(src, MON_DATA_ABILITY, NULL);
-    dst->innate = GetMonData(src, MON_DATA_ABILITY_2, NULL);
+    dst->innate = GetMonData(src, MON_DATA_ABILITY_2, NULL);  /* MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
     GetMonData(src, MON_DATA_NICKNAME, nickname);
     StringCopy_Nickname(dst->nickname, nickname);
-    GetMonData(src, MON_DATA_OT_NAME, dst->otName);
+    GetMonData(src, MON_DATA_OT_NAME, dst->otName);  /* TRAINER_NAME_STORAGE */
 
     for (i = 0; i < NUM_BATTLE_STATS; i++)
         dst->statStages[i] = DEFAULT_STAT_STAGE;
@@ -3960,7 +3960,7 @@ u16 GetEvolutionTargetSpecies(struct Pokemon *mon, u8 mode, u16 evolutionItem, s
                     targetSpecies = evo.targetSpecies;
                 break;
             case EVO_SPECIFIC_MAP:
-                currentMap = ((gSaveBlockWorldPtr->location.mapGroup) << 8 | gSaveBlockWorldPtr->location.mapNum);
+                currentMap = ((gSaveBlockWorldPtr->location.mapGroup) << 8 | gSaveBlockWorldPtr->location.mapNum);  /* FOUR_SAVE_BLOCKS */
                 if (currentMap == evo.param)
                     targetSpecies = evo.targetSpecies;
                 break;
@@ -4855,22 +4855,22 @@ const u32 *GetMonFrontSpritePal(struct Pokemon *mon)
     u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, 0);
     bool8 shiny = GetMonData(mon, MON_DATA_IS_SHINY, 0);
     u8 gender = GetMonGender(mon);
-    return GetIndividualMonPalette(&mon->box, species, gender, shiny);
+    return GetIndividualMonPalette(&mon->box, species, gender, shiny);  /* UNIQUE_COLORS */
 }
 
 // Return a valid literal LZ77 stream, compatible with all the existing compressed
 // palette loaders. The caller must consume it before requesting another palette.
-const u32 *GetIndividualMonPalette(const struct BoxPokemon *mon, u16 species, u8 gender, bool8 shiny)
+const u32 *GetIndividualMonPalette(const struct BoxPokemon *mon, u16 species, u8 gender, bool8 shiny)  /* MON_DATA_ACCESS UNIQUE_COLORS */
 {
     static EWRAM_DATA u32 compressed[10] = {0};
     const u32 *base = GetMonSpritePalFromSpecies(species, gender, shiny);
     u16 pal[16];
     u8 *out = (u8 *)compressed;
     u8 i;
-    if (species == SPECIES_EGG || !mon->traits.types || !(mon->otId & OTID_FLAG_DYNAMIC_CUSTOM_MON))
+    if (species == SPECIES_EGG || !mon->traits.types || !(mon->otId & OTID_FLAG_DYNAMIC_CUSTOM_MON))  /* DYNAMIC_MON_POOLS */
         return base;
     LZ77UnCompWram(base, pal);
-    if (!RogueGift_TintPalette(mon->otId, mon->traits.types, shiny, pal))
+    if (!RogueGift_TintPalette(mon->otId, mon->traits.types, shiny, pal))  /* UNIQUE_COLORS */
         return base;
     compressed[0] = 0x2010; // LZ77, 32 uncompressed bytes
     for (i = 0; i < 4; i++)
@@ -4940,7 +4940,7 @@ bool8 IsMonSpriteNotFlipped(u16 species)
 }
 
 // Flavor preferences also determine the effects of held berries.
-static const s8 sNatureFlavorTable[NUM_NATURES * FLAVOR_COUNT] =
+static const s8 sNatureFlavorTable[NUM_NATURES * FLAVOR_COUNT] =  /* BAG_POKEBLOCKS */
 {
      // Spicy,  Dry, Sweet, Bitter, Sour
           0,      0,    0,     0,     0, // Hardy
@@ -4973,7 +4973,7 @@ static const s8 sNatureFlavorTable[NUM_NATURES * FLAVOR_COUNT] =
 s8 GetMonFlavorRelation(struct Pokemon *mon, u8 flavor)
 {
     u8 nature = GetNature(mon);
-    return sNatureFlavorTable[nature * FLAVOR_COUNT + flavor];
+    return sNatureFlavorTable[nature * FLAVOR_COUNT + flavor];  /* BAG_POKEBLOCKS */
 }
 
 s8 GetFlavorRelationByPersonality(u32 personality, u8 flavor)
@@ -4984,12 +4984,12 @@ s8 GetFlavorRelationByPersonality(u32 personality, u8 flavor)
 
 bool8 IsTradedMon(struct Pokemon *mon)
 {
-    return IsOtherTrainer(GetMonData(mon, MON_DATA_OT_ID, NULL));
+    return IsOtherTrainer(GetMonData(mon, MON_DATA_OT_ID, NULL));  /* MON_DATA_ACCESS */
 }
 
 bool8 IsOtherTrainer(u32 otId)
 {
-    return otId != GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId);
+    return otId != GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId);  /* FOUR_SAVE_BLOCKS */
 }
 
 void MonRestorePP(struct Pokemon *mon)
@@ -5043,7 +5043,7 @@ static s32 UNUSED GetWildMonTableIdInAlteringCave(u16 species)
 
 static inline bool32 CanFirstMonBoostHeldItemRarity(void)
 {
-    if (GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))
+    if (GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         return FALSE;
     else if ((OW_COMPOUND_EYES < GEN_9) && GetMonAbility(&gPlayerParty[0]) == ABILITY_COMPOUND_EYES)
         return TRUE;
@@ -5327,7 +5327,7 @@ void HandleSetPokedexFlag(u16 species, u8 caseId, u32 personality)
     {
         GetSetPokedexSpeciesFlag(species, caseId);
         if (species == SPECIES_UNOWN)
-            gSaveBlockPlayerPtr->pokedex.unownPersonality = personality;
+            gSaveBlockPlayerPtr->pokedex.unownPersonality = personality;  /* FOUR_SAVE_BLOCKS */
         if (species == SPECIES_SPINDA)
             gSaveBlockPlayerPtr->pokedex.spindaPersonality = personality;
     }
@@ -5587,7 +5587,7 @@ u16 GetFormChangeTargetSpeciesBoxMon(struct BoxPokemon *boxMon, u16 method, u32 
 
     {
         heldItem = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM, NULL);
-        ability = GetBoxMonData(boxMon, MON_DATA_ABILITY, NULL);
+        ability = GetBoxMonData(boxMon, MON_DATA_ABILITY, NULL);  /* MON_DATA_ACCESS */
 
         for (i = 0; TRUE; i++)
         {

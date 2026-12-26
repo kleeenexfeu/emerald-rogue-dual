@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* HIT_ITEM_TRIGGERS */
 {
     ASSUME(gItems[ITEM_AIR_BALLOON].holdEffect == HOLD_EFFECT_AIR_BALLOON);
     ASSUME(gBattleMoves[MOVE_EARTHQUAKE].type == TYPE_GROUND);
@@ -9,7 +9,7 @@ ASSUMPTIONS
     ASSUME(gBattleMoves[MOVE_RECYCLE].effect == EFFECT_RECYCLE);
 }
 
-SINGLE_BATTLE_TEST("Air Balloon prevents the holder from taking damage from ground type moves")
+SINGLE_BATTLE_TEST("Air Balloon prevents the holder from taking damage from ground type moves")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_AIR_BALLOON); };

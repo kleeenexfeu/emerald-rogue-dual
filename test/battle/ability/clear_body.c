@@ -26,6 +26,6 @@ SINGLE_BATTLE_TEST("Clear Body prevents intimidate")
     }
 }
 
-#define GUARD_ABILITY ABILITY_CLEAR_BODY
+#define GUARD_ABILITY ABILITY_CLEAR_BODY  /* BATTLE_TEST_COVERAGE */
 #define GUARD_NAME "Clear Body"
 #include "stat_protection.inc.c"

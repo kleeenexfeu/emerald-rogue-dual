@@ -47,9 +47,9 @@
 #define ITEM_RESERVED_4 33
 #define ITEM_RESERVED_5 34
 #define ITEM_RESERVED_6 35
-#define ITEM_LEGEND_MEMORY 36 // Formerly reserved. Keep all other item IDs stable.
-#define ITEM_INNATE_PATCH 37 // Previously reserved. Keep all existing IDs stable.
-#define ITEM_LEGEND_PLATE 38 // thanks for the reserved items abbie, didn't want to mess with save data! Kleen.
+#define ITEM_LEGEND_MEMORY 36 // Formerly reserved. Keep all other item IDs stable.  [LEGEND_TYPE_SELECTION]
+#define ITEM_INNATE_PATCH 37 // Previously reserved. Keep all existing IDs stable.  [PERMANENT_INNATE]
+#define ITEM_LEGEND_PLATE 38 // thanks for the reserved items abbie, didn't want to mess with save data! Kleen.  [LEGEND_TYPE_SELECTION]
 
 // Medicine
 #define ITEM_POTION 39
@@ -714,7 +714,7 @@
 #define ITEM_APICOT_BERRY 582
 #define ITEM_LANSAT_BERRY 583
 #define ITEM_STARF_BERRY 584
-#define ITEM_ENIGMA_BERRY 585
+#define ITEM_ENIGMA_BERRY 585  /* BAG_POKEBLOCKS */
 #define ITEM_MICLE_BERRY 586
 #define ITEM_CUSTAP_BERRY 587
 #define ITEM_JABOCA_BERRY 588
@@ -882,7 +882,7 @@
 #define ITEM_UNUSED_733 733
 
 // Reserve old item numbers so the remaining item IDs stay stable.
-#define IS_RETIRED_ITEM(id) ((id) == ITEM_UNUSED_592 || (id) == ITEM_UNUSED_708 || ((id) >= ITEM_UNUSED_711 && (id) <= ITEM_UNUSED_713) || (id) == ITEM_UNUSED_733)
+#define IS_RETIRED_ITEM(id) ((id) == ITEM_UNUSED_592 || (id) == ITEM_UNUSED_708 || ((id) >= ITEM_UNUSED_711 && (id) <= ITEM_UNUSED_713) || (id) == ITEM_UNUSED_733)  /* RETIRED_SYSTEMS */
 #define ITEM_SOOT_SACK 734
 #define ITEM_POKE_FLUTE 735
 #define ITEM_FAME_CHECKER 736
@@ -995,55 +995,55 @@
 #define ITEM_ROGUE_ITEM_LAST    (ITEM_ROGUE_ITEM_FIRST + 200)
 #define ITEM_ROGUE_ITEM_COUNT   (ITEM_ROGUE_ITEM_LAST - ITEM_ROGUE_ITEM_FIRST + 1)
 
-#define ITEM_CLEFABLITE                   (ITEM_ROGUE_ITEM_LAST + 1)
-#define ITEM_VICTREEBELITE                (ITEM_ROGUE_ITEM_LAST + 2)
-#define ITEM_STARMINITE                   (ITEM_ROGUE_ITEM_LAST + 3)
-#define ITEM_DRAGONINITE                  (ITEM_ROGUE_ITEM_LAST + 4)
-#define ITEM_MEGANIUMITE                  (ITEM_ROGUE_ITEM_LAST + 5)
-#define ITEM_FERALIGITE                   (ITEM_ROGUE_ITEM_LAST + 6)
-#define ITEM_SKARMORITE                   (ITEM_ROGUE_ITEM_LAST + 7)
-#define ITEM_FROSLASSITE                  (ITEM_ROGUE_ITEM_LAST + 8)
-#define ITEM_EMBOARITE                    (ITEM_ROGUE_ITEM_LAST + 9)
-#define ITEM_EXCADRITE                    (ITEM_ROGUE_ITEM_LAST + 10)
-#define ITEM_SCOLIPITE                    (ITEM_ROGUE_ITEM_LAST + 11)
-#define ITEM_SCRAFTINITE                  (ITEM_ROGUE_ITEM_LAST + 12)
-#define ITEM_EELEKTROSSITE                (ITEM_ROGUE_ITEM_LAST + 13)
-#define ITEM_CHANDELURITE                 (ITEM_ROGUE_ITEM_LAST + 14)
-#define ITEM_CHESNAUGHTITE                (ITEM_ROGUE_ITEM_LAST + 15)
-#define ITEM_DELPHOXITE                   (ITEM_ROGUE_ITEM_LAST + 16)
-#define ITEM_GRENINJITE                   (ITEM_ROGUE_ITEM_LAST + 17)
-#define ITEM_PYROARITE                    (ITEM_ROGUE_ITEM_LAST + 18)
-#define ITEM_FLOETTITE                    (ITEM_ROGUE_ITEM_LAST + 19)
-#define ITEM_MALAMARITE                   (ITEM_ROGUE_ITEM_LAST + 20)
-#define ITEM_BARBARACITE                  (ITEM_ROGUE_ITEM_LAST + 21)
-#define ITEM_DRAGALGITE                   (ITEM_ROGUE_ITEM_LAST + 22)
-#define ITEM_HAWLUCHANITE                 (ITEM_ROGUE_ITEM_LAST + 23)
-#define ITEM_ZYGARDITE                    (ITEM_ROGUE_ITEM_LAST + 24)
-#define ITEM_DRAMPANITE                   (ITEM_ROGUE_ITEM_LAST + 25)
-#define ITEM_FALINKSITE                   (ITEM_ROGUE_ITEM_LAST + 26)
-#define ITEM_HEATRANITE                   (ITEM_ROGUE_ITEM_LAST + 27)
-#define ITEM_DARKRANITE                   (ITEM_ROGUE_ITEM_LAST + 28)
-#define ITEM_ZERAORITE                    (ITEM_ROGUE_ITEM_LAST + 29)
-#define ITEM_RAICHUNITE_X                 (ITEM_ROGUE_ITEM_LAST + 30)
-#define ITEM_RAICHUNITE_Y                 (ITEM_ROGUE_ITEM_LAST + 31)
-#define ITEM_CHIMECHITE                   (ITEM_ROGUE_ITEM_LAST + 32)
-#define ITEM_ABSOLITE_Z                   (ITEM_ROGUE_ITEM_LAST + 33)
-#define ITEM_STARAPTITE                   (ITEM_ROGUE_ITEM_LAST + 34)
-#define ITEM_GARCHOMPITE_Z                (ITEM_ROGUE_ITEM_LAST + 35)
-#define ITEM_LUCARIONITE_Z                (ITEM_ROGUE_ITEM_LAST + 36)
-#define ITEM_GOLURKITE                    (ITEM_ROGUE_ITEM_LAST + 37)
-#define ITEM_MEOWSTICITE                  (ITEM_ROGUE_ITEM_LAST + 38)
-#define ITEM_CRABOMINITE                  (ITEM_ROGUE_ITEM_LAST + 39)
-#define ITEM_GOLISOPITE                   (ITEM_ROGUE_ITEM_LAST + 40)
-#define ITEM_MAGEARNITE                   (ITEM_ROGUE_ITEM_LAST + 41)
-#define ITEM_SCOVILLAINITE                (ITEM_ROGUE_ITEM_LAST + 42)
-#define ITEM_BAXCALIBRITE                 (ITEM_ROGUE_ITEM_LAST + 43)
-#define ITEM_TATSUGIRINITE                (ITEM_ROGUE_ITEM_LAST + 44)
-#define ITEM_GLIMMORANITE                 (ITEM_ROGUE_ITEM_LAST + 45)
+#define ITEM_CLEFABLITE                   (ITEM_ROGUE_ITEM_LAST + 1)  /* MEGA_ROSTER */
+#define ITEM_VICTREEBELITE                (ITEM_ROGUE_ITEM_LAST + 2)  /* MEGA_ROSTER */
+#define ITEM_STARMINITE                   (ITEM_ROGUE_ITEM_LAST + 3)  /* MEGA_ROSTER */
+#define ITEM_DRAGONINITE                  (ITEM_ROGUE_ITEM_LAST + 4)  /* MEGA_ROSTER */
+#define ITEM_MEGANIUMITE                  (ITEM_ROGUE_ITEM_LAST + 5)  /* MEGA_ROSTER */
+#define ITEM_FERALIGITE                   (ITEM_ROGUE_ITEM_LAST + 6)  /* MEGA_ROSTER */
+#define ITEM_SKARMORITE                   (ITEM_ROGUE_ITEM_LAST + 7)  /* MEGA_ROSTER */
+#define ITEM_FROSLASSITE                  (ITEM_ROGUE_ITEM_LAST + 8)  /* MEGA_ROSTER */
+#define ITEM_EMBOARITE                    (ITEM_ROGUE_ITEM_LAST + 9)  /* MEGA_ROSTER */
+#define ITEM_EXCADRITE                    (ITEM_ROGUE_ITEM_LAST + 10)  /* MEGA_ROSTER */
+#define ITEM_SCOLIPITE                    (ITEM_ROGUE_ITEM_LAST + 11)  /* MEGA_ROSTER */
+#define ITEM_SCRAFTINITE                  (ITEM_ROGUE_ITEM_LAST + 12)  /* MEGA_ROSTER */
+#define ITEM_EELEKTROSSITE                (ITEM_ROGUE_ITEM_LAST + 13)  /* MEGA_ROSTER */
+#define ITEM_CHANDELURITE                 (ITEM_ROGUE_ITEM_LAST + 14)  /* MEGA_ROSTER */
+#define ITEM_CHESNAUGHTITE                (ITEM_ROGUE_ITEM_LAST + 15)  /* MEGA_ROSTER */
+#define ITEM_DELPHOXITE                   (ITEM_ROGUE_ITEM_LAST + 16)  /* MEGA_ROSTER */
+#define ITEM_GRENINJITE                   (ITEM_ROGUE_ITEM_LAST + 17)  /* MEGA_ROSTER */
+#define ITEM_PYROARITE                    (ITEM_ROGUE_ITEM_LAST + 18)  /* MEGA_ROSTER */
+#define ITEM_FLOETTITE                    (ITEM_ROGUE_ITEM_LAST + 19)  /* FLOETTE_SWITCH MEGA_ROSTER */
+#define ITEM_MALAMARITE                   (ITEM_ROGUE_ITEM_LAST + 20)  /* MEGA_ROSTER */
+#define ITEM_BARBARACITE                  (ITEM_ROGUE_ITEM_LAST + 21)  /* MEGA_ROSTER */
+#define ITEM_DRAGALGITE                   (ITEM_ROGUE_ITEM_LAST + 22)  /* MEGA_ROSTER */
+#define ITEM_HAWLUCHANITE                 (ITEM_ROGUE_ITEM_LAST + 23)  /* MEGA_ROSTER */
+#define ITEM_ZYGARDITE                    (ITEM_ROGUE_ITEM_LAST + 24)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_DRAMPANITE                   (ITEM_ROGUE_ITEM_LAST + 25)  /* MEGA_ROSTER */
+#define ITEM_FALINKSITE                   (ITEM_ROGUE_ITEM_LAST + 26)  /* MEGA_ROSTER */
+#define ITEM_HEATRANITE                   (ITEM_ROGUE_ITEM_LAST + 27)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_DARKRANITE                   (ITEM_ROGUE_ITEM_LAST + 28)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_ZERAORITE                    (ITEM_ROGUE_ITEM_LAST + 29)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_RAICHUNITE_X                 (ITEM_ROGUE_ITEM_LAST + 30)  /* MEGA_ROSTER */
+#define ITEM_RAICHUNITE_Y                 (ITEM_ROGUE_ITEM_LAST + 31)  /* MEGA_ROSTER */
+#define ITEM_CHIMECHITE                   (ITEM_ROGUE_ITEM_LAST + 32)  /* MEGA_ROSTER */
+#define ITEM_ABSOLITE_Z                   (ITEM_ROGUE_ITEM_LAST + 33)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_STARAPTITE                   (ITEM_ROGUE_ITEM_LAST + 34)  /* MEGA_ROSTER */
+#define ITEM_GARCHOMPITE_Z                (ITEM_ROGUE_ITEM_LAST + 35)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_LUCARIONITE_Z                (ITEM_ROGUE_ITEM_LAST + 36)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_GOLURKITE                    (ITEM_ROGUE_ITEM_LAST + 37)  /* MEGA_ROSTER */
+#define ITEM_MEOWSTICITE                  (ITEM_ROGUE_ITEM_LAST + 38)  /* MEGA_ROSTER */
+#define ITEM_CRABOMINITE                  (ITEM_ROGUE_ITEM_LAST + 39)  /* MEGA_ROSTER */
+#define ITEM_GOLISOPITE                   (ITEM_ROGUE_ITEM_LAST + 40)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_MAGEARNITE                   (ITEM_ROGUE_ITEM_LAST + 41)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_SCOVILLAINITE                (ITEM_ROGUE_ITEM_LAST + 42)  /* MEGA_ROSTER */
+#define ITEM_BAXCALIBRITE                 (ITEM_ROGUE_ITEM_LAST + 43)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_TATSUGIRINITE                (ITEM_ROGUE_ITEM_LAST + 44)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
+#define ITEM_GLIMMORANITE                 (ITEM_ROGUE_ITEM_LAST + 45)  /* MEGA_ROSTER */
 
-#define IS_ZA_STONE(id) ((id) >= ITEM_CLEFABLITE && (id) <= ITEM_GLIMMORANITE)
+#define IS_ZA_STONE(id) ((id) >= ITEM_CLEFABLITE && (id) <= ITEM_GLIMMORANITE)  /* MEGA_ROSTER SPECIES_QUERY_BOUNDS */
 #define IS_MEGA_STONE(id) (((id) >= ITEM_VENUSAURITE && (id) <= ITEM_DIANCITE) || IS_ZA_STONE(id))
-#define ITEMS_COUNT             (ITEM_GLIMMORANITE + 1)
+#define ITEMS_COUNT             (ITEM_GLIMMORANITE + 1)  /* MEGA_ROSTER */
 #define ITEM_FIELD_ARROW ITEMS_COUNT
 
 // A special item id associated with "Cancel"/"Exit" etc. in a list of items or decorations

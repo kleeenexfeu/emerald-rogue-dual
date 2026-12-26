@@ -41,9 +41,9 @@
  *        doing anything else.
  */
 
-// The house shares Emerald's decoration tiles. Trigger each effect only once
+// The house shares Emerald's decoration tiles. Trigger each effect only once  [HUB_DECORATIONS]
 // per step, without writing any visitor statistics into the save.
-static void HomePerStepCallback(u8 taskId)
+static void HomePerStepCallback(u8 taskId)  /* HUB_DECORATIONS */
 {
     s16 *state = gTasks[taskId].data;
     s16 x, y;
@@ -61,7 +61,7 @@ static void HomePerStepCallback(u8 taskId)
         }
 
         behavior = MapGridGetMetatileBehaviorAt(x, y);
-        if (MetatileBehavior_IsSecretBaseBalloon(behavior))
+        if (MetatileBehavior_IsSecretBaseBalloon(behavior))  /* HUB_DECORATIONS */
             PopSecretBaseBalloon(MapGridGetMetatileIdAt(x, y), x, y);
         else if (MetatileBehavior_IsSecretBaseBreakableDoor(behavior))
             ShatterSecretBaseBreakableDoor(x, y);
@@ -91,7 +91,7 @@ static const TaskFunc sPerStepCallbacks[] =
     [STEP_CB_PACIFIDLOG_BRIDGE] = PacifidlogBridgePerStepCallback,
     [STEP_CB_SOOTOPOLIS_ICE]    = SootopolisGymIcePerStepCallback,
     [STEP_CB_TRUCK]             = EndTruckSequence,
-    [STEP_CB_ROGUE_HOME]        = HomePerStepCallback,
+    [STEP_CB_ROGUE_HOME]        = HomePerStepCallback,  /* HUB_DECORATIONS */
     [STEP_CB_CRACKED_FLOOR]     = CrackedFloorPerStepCallback
 };
 
@@ -917,7 +917,7 @@ static void Task_MuddySlope(u8 taskId)
     u16 mapId;
     s16 *data = gTasks[taskId].data;
     PlayerGetDestCoords(&x, &y);
-    mapId = (gSaveBlockWorldPtr->location.mapGroup << 8) | gSaveBlockWorldPtr->location.mapNum;
+    mapId = (gSaveBlockWorldPtr->location.mapGroup << 8) | gSaveBlockWorldPtr->location.mapNum;  /* FOUR_SAVE_BLOCKS */
     switch (tState)
     {
     case 0:

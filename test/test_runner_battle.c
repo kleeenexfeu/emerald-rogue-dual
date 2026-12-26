@@ -15,7 +15,7 @@
 #include "window.h"
 #include "constants/trainers.h"
 
-#if defined(__INTELLISENSE__)
+#if defined(__INTELLISENSE__)  /* BUILD_WORKFLOW BATTLE_TEST_COVERAGE DUAL_ABILITY_LOGIC */
 #undef TestRunner_Battle_RecordAbilityPopUp
 #undef TestRunner_Battle_RecordAnimation
 #undef TestRunner_Battle_RecordHP
@@ -797,7 +797,7 @@ static u32 CountAiExpectMoves(struct ExpectedAIAction *expectedAction, u32 battl
 void TestRunner_Battle_CheckChosenMove(u32 battlerId, u32 moveId, u32 target)
 {
     // Recorded battles bypass the move menu. Use its real viability check
-    // and queue the Z-Move before priority is evaluated.
+    // and queue the Z-Move before priority is evaluated.  [POWERED_MOVE_RULES]
     if (gBattleResults.battleTurnCounter < MAX_TURNS
         && DATA.battleRecordTurns[gBattleResults.battleTurnCounter][battlerId].zMove)
     {
@@ -1642,15 +1642,15 @@ void Ability_(u32 sourceLine, u32 ability)
 void Innate_(u32 sourceLine, u32 ability)
 {
     INVALID_IF(!DATA.currentMon, "Innate outside of PLAYER/OPPONENT");
-    INVALID_IF(!ability || ability >= ABILITIES_COUNT || ResolveInnateId(ability) != ability, "Illegal innate: %d", ability);
+    INVALID_IF(!ability || ability >= ABILITIES_COUNT || ResolveInnateId(ability) != ability, "Illegal innate: %d", ability);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
     DATA.currentMon->box.traits.innate = ability;
-    DATA.currentMon->box.traits.customInnate = TRUE;
-    DATA.currentMon->box.innateActive = TRUE;
+    DATA.currentMon->box.traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    DATA.currentMon->box.innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 }
 
 // Fixtures are copied from the recording into the live parties before each
 // trial. Do not change the v8 storage format to hold test-only stats.
-u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat)
+u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat)  /* BATTLE_TEST_COVERAGE */
 {
     u32 i;
     if (!gTestRunnerState.test || gTestRunnerState.test->runner != &gBattleTestRunner)
@@ -1670,7 +1670,7 @@ u16 TestRunner_Battle_GetForcedStat(const struct Pokemon *mon, u8 stat)
 void Level_(u32 sourceLine, u32 level)
 {
     // TODO: Preserve any explicitly-set stats.
-    u32 species = GetMonData(DATA.currentMon, MON_DATA_SPECIES, NULL);
+    u32 species = GetMonData(DATA.currentMon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     u32 exp = Rogue_ModifyExperienceTables(gSpeciesInfo[species].growthRate, level);
     INVALID_IF(!DATA.currentMon, "Level outside of PLAYER/OPPONENT");
     INVALID_IF(level == 0 || level > MAX_LEVEL, "Illegal level: %d", level);

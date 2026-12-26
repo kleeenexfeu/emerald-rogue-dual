@@ -58,7 +58,7 @@ void PickLotteryCornerTicket(void)
     {
         struct Pokemon *mon = &gPlayerParty[i];
 
-        if (GetMonData(mon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+        if (GetMonData(mon, MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
         {
             // do not calculate ticket values for eggs.
             if (!GetMonData(mon, MON_DATA_IS_EGG, NULL))
@@ -82,7 +82,7 @@ void PickLotteryCornerTicket(void)
     {
         for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SPECIES, NULL) != SPECIES_NONE &&
+            if (GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_SPECIES, NULL) != SPECIES_NONE &&  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
             !GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_IS_EGG, NULL))
             {
                 u32 otId = GetBoxMonData(&gSaveBlockPcPtr->boxes[i][j], MON_DATA_OT_ID, NULL);
@@ -110,7 +110,7 @@ void PickLotteryCornerTicket(void)
         else
         {
             gSpecialVar_0x8006 = 1;
-            GetBoxMonData(&gSaveBlockPcPtr->boxes[box][slot], MON_DATA_NICKNAME, gStringVar1);
+            GetBoxMonData(&gSaveBlockPcPtr->boxes[box][slot], MON_DATA_NICKNAME, gStringVar1);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
         }
         StringGet_Nickname(gStringVar1);
     }

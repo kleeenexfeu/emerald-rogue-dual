@@ -1,6 +1,6 @@
 #include "global.h"
 #include "development.h"
-#if DEV_ANIMATION_LAB
+#if DEV_ANIMATION_LAB  /* ANIMATION_LAB_CONTROLS */
 #include "config/za_megas.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -38,7 +38,7 @@
 // battle controllers, enters a real encounter or runs battle-end scripts.
 static EWRAM_DATA struct
 {
-    struct DevScene *scene;
+    struct DevScene *scene;  /* ANIMATION_LAB_CONTROLS */
     struct Pokemon party[2][PARTY_SIZE];
     RAND_TYPE mainRng, altRng, rogueRng;
     u32 flags, fieldStatuses;
@@ -67,7 +67,7 @@ enum
     FINISHED
 };
 
-bool8 DevLabActive(void)
+bool8 DevLabActive(void)  /* ANIMATION_LAB_CONTROLS */
 {
     return sLab.scene != NULL;
 }
@@ -81,7 +81,7 @@ u32 DevTargetKind(void)
     if (sLab.scene->target == 5)
         return MOVE_TARGET_BOTH + 1;
     if (sLab.scene->target == 6)
-        return MOVE_TARGET_FOES_AND_ALLY + 1;
+        return MOVE_TARGET_FOES_AND_ALLY + 1;  /* SPREAD_POSITIONING */
     return MOVE_TARGET_SELECTED + 1;
 }
 
@@ -96,20 +96,20 @@ u16 DevMegaTarget(u16 species, u16 variant)
     {
         if ((change->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM ||
              change->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE) &&
-            !IsDeferredMegaForm(change->targetSpecies) && change->targetSpecies != species && variant-- == 0)
+            !IsDeferredMegaForm(change->targetSpecies) && change->targetSpecies != species && variant-- == 0)  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
             return change->targetSpecies;
     }
     return SPECIES_NONE;
 }
 
-static struct Pokemon *Actor(u8 id)
+static struct Pokemon *Actor(u8 id)  /* ANIMATION_LAB_CONTROLS */
 {
     // Battle IDs interleave the two teams. The low bit picks a side and
     // the remaining bit picks the left or right member of that side.
     return (id & 1 ? gEnemyParty : gPlayerParty) + (id >> 1);
 }
 
-static u16 UsedTiles(void)
+static u16 UsedTiles(void)  /* ANIMATION_LAB_CONTROLS */
 {
     u16 n = 0;
     // Operation 2 reads the allocator without reserving any tiles.
@@ -118,7 +118,7 @@ static u16 UsedTiles(void)
     return n;
 }
 
-static u8 SpriteCount(bool8 snapshot)
+static u8 SpriteCount(bool8 snapshot)  /* ANIMATION_LAB_CONTROLS */
 {
     u8 n = 0;
     struct DevScene *a = sLab.scene;
@@ -141,7 +141,7 @@ static u8 SpriteCount(bool8 snapshot)
     return n;
 }
 
-static void Sample(void)
+static void Sample(void)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = sLab.scene;
     struct Sprite *user = &gSprites[gBattlerSpriteIds[a->attacker]];
@@ -157,7 +157,7 @@ static void Sample(void)
     a->peakTasks = max(a->peakTasks, n);
 }
 
-static void PlaybackText(void)
+static void PlaybackText(void)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = sLab.scene;
     u8 text[72], *p;
@@ -196,7 +196,7 @@ static void PlaybackText(void)
     CopyWindowToVram(B_WIN_MSG, COPYWIN_FULL);
 }
 
-static void PreviewVBlank(void)
+static void PreviewVBlank(void)  /* ANIMATION_LAB_CONTROLS */
 {
     // Keep battle OAM, DMA and palette transfers in their original order.
     // Only the active lab scene adds the key sampler to the battle callback.
@@ -204,7 +204,7 @@ static void PreviewVBlank(void)
     VBlankCB_Battle();
 }
 
-static void Launch(void)
+static void Launch(void)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = sLab.scene;
     u8 user = a->attacker;
@@ -213,7 +213,7 @@ static void Launch(void)
     // In particular, MegaSwapSprite reads the replacement from target.
     if (a->target && a->target <= 4)
         target = a->target - 1;
-    else if (!a->target && GetBattlerMoveTargetType(user, a->move) == MOVE_TARGET_USER)
+    else if (!a->target && GetBattlerMoveTargetType(user, a->move) == MOVE_TARGET_USER)  /* MOVE_TARGET_RESOLUTION */
         target = user;
     if (a->effect)
         target = user;
@@ -247,7 +247,7 @@ static void Launch(void)
     PlaybackText();
 }
 
-static void LeaveScene(bool8 replay)
+static void LeaveScene(bool8 replay)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = sLab.scene;
     // Stop all old writers before any buffers can be reused. This path
@@ -259,7 +259,7 @@ static void LeaveScene(bool8 replay)
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     ResetTasks();
     ClearBattleAnimationVars();
-    gAnimScriptCallback = NULL;
+    gAnimScriptCallback = NULL;  /* ANIMATION_RESOURCES */
     ResetSpriteData();
     FreeAllSpritePalettes();
     FreeAllWindowBuffers();
@@ -270,7 +270,7 @@ static void LeaveScene(bool8 replay)
     memcpy(gPlayerParty, sLab.party[0], sizeof(gPlayerParty));
     memcpy(gEnemyParty, sLab.party[1], sizeof(gEnemyParty));
     gPlayerPartyCount = sLab.playerCount;
-    gEnemyPartyCount = sLab.enemyCount;
+    gEnemyPartyCount = sLab.enemyCount;  /* EVEN_DOUBLE_TEAMS */
     // Restore field-facing state even on a mid-animation abort. Battle
     // memory was allocated for the preview and is no longer safe to read.
     gBattleTypeFlags = sLab.flags;
@@ -290,14 +290,14 @@ static void LeaveScene(bool8 replay)
     sLab.scene = NULL;
     // Heap-owned particles from interrupted scripts cannot safely run
     // their callbacks now. The field loader and each replay get a clean heap.
-    ResetHeapAndRefreshSavePointers();
+    ResetHeapAndRefreshSavePointers();  /* FOUR_SAVE_BLOCKS */
     if (replay)
         DevPlayScene(a);
     else
         DevResumeMenu();
 }
 
-static void NextMove(int dir)
+static void NextMove(int dir)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = sLab.scene;
     // L/R always returns to move playback, even from a transformation.
@@ -310,7 +310,7 @@ static void NextMove(int dir)
     LeaveScene(TRUE);
 }
 
-void CB2_DevPlayback(void)
+void CB2_DevPlayback(void)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = sLab.scene;
     // During reshow the standard battle VBlank still owns the screen.
@@ -348,7 +348,7 @@ void CB2_DevPlayback(void)
         // or counters. Leave timeout and manually stepped frames untouched.
         if (!a->stopped && !sLab.paused && a->speed != 3)
         {
-            UpdateBattlerIdles();
+            UpdateBattlerIdles();  /* IDLE_PLAYBACK */
             BuildOamBuffer();
         }
         return;
@@ -380,7 +380,7 @@ void CB2_DevPlayback(void)
             if (!sLab.paused && (++sLab.tick & ((1 << a->speed) - 1)))
                 return;
         }
-        if (gAnimScriptActive)
+        if (gAnimScriptActive)  /* ANIMATION_RESOURCES */
             gAnimScriptCallback();
         ++a->frames;
     }
@@ -412,14 +412,14 @@ void CB2_DevPlayback(void)
         PlaybackText();
 }
 
-void DevPlayScene(struct DevScene *a)
+void DevPlayScene(struct DevScene *a)  /* ANIMATION_LAB_CONTROLS */
 {
     // ReshowBattleScreenAfterMenu loads the same BGs, health boxes, shadows
     // and battler positions as a normal battle. Its last state hands control
     // to CB2_DevPlayback only while sLab.scene is live.
     SetVBlankCallback(NULL);
     SetHBlankCallback(NULL);
-    ResetHeapAndRefreshSavePointers();
+    ResetHeapAndRefreshSavePointers();  /* FOUR_SAVE_BLOCKS */
     ResetTasks();
     ResetSpriteData();
     ResetPaletteFade();
@@ -430,7 +430,7 @@ void DevPlayScene(struct DevScene *a)
     memcpy(sLab.party[0], gPlayerParty, sizeof(gPlayerParty));
     memcpy(sLab.party[1], gEnemyParty, sizeof(gEnemyParty));
     sLab.playerCount = gPlayerPartyCount;
-    sLab.enemyCount = gEnemyPartyCount;
+    sLab.enemyCount = gEnemyPartyCount;  /* EVEN_DOUBLE_TEAMS */
     sLab.flags = gBattleTypeFlags;
     sLab.fieldStatuses = gFieldStatuses;
     sLab.count = gBattlersCount;
@@ -464,7 +464,7 @@ void DevPlayScene(struct DevScene *a)
     AllocateMonSpritesGfx();
     memset(gEnemyParty, 0, sizeof(gEnemyParty));
     memset(gPlayerParty, 0, sizeof(gPlayerParty));
-    gPlayerPartyCount = gEnemyPartyCount = gBattlersCount / 2;
+    gPlayerPartyCount = gEnemyPartyCount = gBattlersCount / 2;  /* EVEN_DOUBLE_TEAMS */
     for (u8 i = 0; i < 4; ++i)
     {
         struct Pokemon *m = Actor(i);
@@ -478,7 +478,7 @@ void DevPlayScene(struct DevScene *a)
         m->box.friendship = 255;
         m->box.pokeball = ITEM_POKE_BALL;
         m->box.experience = Rogue_ModifyExperienceTables(gSpeciesInfo[m->box.species].growthRate, 50);
-        SetMonData(m, MON_DATA_NICKNAME, GetSpeciesName(m->box.species));
+        SetMonData(m, MON_DATA_NICKNAME, GetSpeciesName(m->box.species));  /* MON_DATA_ACCESS */
         SetMonMoveSlot(m, a->move, 0);
         CalculateMonStats(m);
         PokemonToBattleMon(m, &gBattleMons[i]);

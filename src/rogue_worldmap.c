@@ -232,7 +232,7 @@ void CB2_ShowWorldMap(void)
         ;
 
     LZDecompressWram(sWorldMapTilemaps[RogueHub_GetHubVariantNumber() % ARRAY_COUNT(sWorldMapTilemaps)], sWorldMapTilemapPtr);
-    LoadBgTiles(0, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
+    LoadBgTiles(0, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);  /* FOUR_SAVE_BLOCKS */
     LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, BG_PLTT_ID(BG_PAL_ID_WINDOW_FRAMES), PLTT_SIZE_4BPP);
     CopyBgTilemapBufferToVram(1);
     DisplayTitleText();

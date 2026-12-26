@@ -33,7 +33,7 @@ struct BerryTree
     u8 watered2:1;
     u8 watered3:1;
     u8 watered4:1;
-    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.
+    u32 : 0; // Match the word-sized stride of the ARM GCC save layout.  [BAG_POKEBLOCKS FOUR_SAVE_BLOCKS]
 };
 
 #endif // GUARD_GLOBAL_BERRY_H

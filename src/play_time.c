@@ -16,7 +16,7 @@ void PlayTimeCounter_Reset(void)
 {
     sPlayTimeCounterState = STOPPED;
 
-    gSaveBlockPlayerPtr->playTimeHours = 0;
+    gSaveBlockPlayerPtr->playTimeHours = 0;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->playTimeMinutes = 0;
     gSaveBlockPlayerPtr->playTimeSeconds = 0;
     gSaveBlockPlayerPtr->playTimeVBlanks = 0;
@@ -40,7 +40,7 @@ void PlayTimeCounter_Update(void)
     if (sPlayTimeCounterState != RUNNING)
         return;
 
-    gSaveBlockPlayerPtr->playTimeVBlanks++;
+    gSaveBlockPlayerPtr->playTimeVBlanks++;  /* FOUR_SAVE_BLOCKS */
 
     if (gSaveBlockPlayerPtr->playTimeVBlanks < 60)
         return;
@@ -63,7 +63,7 @@ void PlayTimeCounter_Update(void)
     gSaveBlockPlayerPtr->playTimeHours++;
     Rogue_OnHourPassed();
 
-    if (gSaveBlockPlayerPtr->playTimeHours > 999)
+    if (gSaveBlockPlayerPtr->playTimeHours > 999)  /* FOUR_SAVE_BLOCKS */
         PlayTimeCounter_SetToMax();
 }
 

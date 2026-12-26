@@ -26,9 +26,9 @@ void FreeMonIconPalette(u16 species);
 // owns only its tiles. Destroy those sprites with DestroySprite before
 // releasing the tag once. Normal animated party icons use a different
 // image layout and require FreeAndDestroyMonIconSprite instead.
-bool8 TryLoadEncounterIconPalette(u16 species);
-u8 CreateEncounterIcon(u16 species, s16 x, s16 y);
-void FreeEncounterIconPalette(void);
+bool8 TryLoadEncounterIconPalette(u16 species);  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
+u8 CreateEncounterIcon(u16 species, s16 x, s16 y);  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
+void FreeEncounterIconPalette(void);  /* FIELD_PALETTE_LIMITS START_MENU_ICONS */
 void FreeAndDestroyMonIconSprite(struct Sprite *sprite);
 u8 CreateMonIcon(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality, u8 gender);
 u8 UpdateMonIconFrame(struct Sprite *sprite);

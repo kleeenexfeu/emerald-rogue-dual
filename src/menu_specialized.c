@@ -778,14 +778,14 @@ s32 GetBoxOrPartyMonData(u16 boxId, u16 monId, s32 request, u8 *dst)
 
     if (boxId == TOTAL_BOXES_COUNT) // Party mon.
     {
-        if (request == MON_DATA_NICKNAME || request == MON_DATA_OT_NAME)
+        if (request == MON_DATA_NICKNAME || request == MON_DATA_OT_NAME)  /* TRAINER_NAME_STORAGE */
             ret = GetMonData(&gPlayerParty[monId], request, dst);
         else
-            ret = GetMonData(&gPlayerParty[monId], request, NULL);
+            ret = GetMonData(&gPlayerParty[monId], request, NULL);  /* MON_DATA_ACCESS */
     }
     else
     {
-        if (request == MON_DATA_NICKNAME || request == MON_DATA_OT_NAME)
+        if (request == MON_DATA_NICKNAME || request == MON_DATA_OT_NAME)  /* TRAINER_NAME_STORAGE */
             ret = GetAndCopyBoxMonDataAt(boxId, monId, request, dst);
         else
             ret = GetBoxMonDataAt(boxId, monId, request);
@@ -815,7 +815,7 @@ static u8 *GetConditionMenuMonString(u8 *dst, u16 boxId, u16 monId)
     species = GetBoxOrPartyMonData(box, mon, MON_DATA_SPECIES, NULL);
     if (box == TOTAL_BOXES_COUNT) // Party mon.
     {
-        level = GetMonData(&gPlayerParty[mon], MON_DATA_LEVEL, NULL);
+        level = GetMonData(&gPlayerParty[mon], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
         gender = GetMonGender(&gPlayerParty[mon]);
     }
     else
@@ -1502,7 +1502,7 @@ void DrawLevelUpWindowPg2(u16 windowId, u16 *currStats, u8 bgClr, u8 fgClr, u8 s
 
 void GetMonLevelUpWindowStats(struct Pokemon *mon, u16 *currStats)
 {
-    currStats[STAT_HP]    = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+    currStats[STAT_HP]    = GetMonData(mon, MON_DATA_MAX_HP, NULL);  /* MON_DATA_ACCESS */
     currStats[STAT_ATK]   = GetMonData(mon, MON_DATA_ATK, NULL);
     currStats[STAT_DEF]   = GetMonData(mon, MON_DATA_DEF, NULL);
     currStats[STAT_SPEED] = GetMonData(mon, MON_DATA_SPEED, NULL);

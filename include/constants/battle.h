@@ -72,7 +72,7 @@
 #define BATTLE_TYPE_RECORDED           (1 << 24)
 #define BATTLE_TYPE_RECORDED_LINK      (1 << 25)
 #define BATTLE_TYPE_TRAINER_HILL       (1 << 26)
-// Bit 27 is reserved for old battle records.
+// Bit 27 is reserved for old battle records.  [RETIRED_SYSTEMS]
 #define BATTLE_TYPE_ALPHA_MON          (1 << 28)
 #define BATTLE_TYPE_29                 (1 << 29)
 #define BATTLE_TYPE_30                 (1 << 30)

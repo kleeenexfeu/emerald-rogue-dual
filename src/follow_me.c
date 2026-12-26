@@ -52,7 +52,7 @@ struct FollowerSpriteGraphics
 };
 
 // EWRAM
-//EWRAM_DATA struct Follower gSaveBlockPlayerPtr->follower = {0};
+//EWRAM_DATA struct Follower gSaveBlockPlayerPtr->follower = {0};  [FOUR_SAVE_BLOCKS]
 
 // Function Declarations
 static u8 GetFollowerMapObjId(void);
@@ -96,7 +96,7 @@ static const struct FollowerSpriteGraphics gFollowerAlternateSprites[] =
 // Functions
 u8 GetFollowerObjectId(void)
 {
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return OBJECT_EVENTS_COUNT;
 
     return gSaveBlockPlayerPtr->follower.objId;
@@ -129,7 +129,7 @@ const u8* GetFollowerScriptPointer(void)
 
 void HideFollower(void)
 {
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return;
 
     if (gSaveBlockPlayerPtr->follower.createSurfBlob == 2 || gSaveBlockPlayerPtr->follower.createSurfBlob == 3)
@@ -155,7 +155,7 @@ void IsFollowerStoppingRockClimb(void)
 
 void FollowMe_SetIndicatorToComeOutDoor(void)
 {
-    if (gSaveBlockPlayerPtr->follower.inProgress)
+    if (gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 1;
 }
 
@@ -178,7 +178,7 @@ void FollowMe_TryRemoveFollowerOnWhiteOut(void)
 
 static u8 GetFollowerMapObjId(void)
 {
-    return gSaveBlockPlayerPtr->follower.objId;
+    return gSaveBlockPlayerPtr->follower.objId;  /* FOUR_SAVE_BLOCKS */
 }
 
 static u16 GetFollowerSprite(void)
@@ -204,7 +204,7 @@ static u16 GetFollowerSprite(void)
     case FOLLOWER_SPRITE_INDEX_SURF:
         for (i = 0; i < NELEMS(gFollowerAlternateSprites); i++)
         {
-            if (gFollowerAlternateSprites[i].normalId == gSaveBlockPlayerPtr->follower.graphicsId)
+            if (gFollowerAlternateSprites[i].normalId == gSaveBlockPlayerPtr->follower.graphicsId)  /* FOUR_SAVE_BLOCKS */
                 return gFollowerAlternateSprites[i].surfId;
         }
         break;
@@ -241,7 +241,7 @@ void FollowMe(struct ObjectEvent* npc, u8 state, bool8 ignoreScriptActive)
     u8 newState;
     u8 taskId;
 
-    if(CheckFollowerFlag(FOLLOWER_FLAG_FOLLOW_DURING_SCRIPT) && gSaveBlockPlayerPtr->follower.warpEnd == 0)
+    if(CheckFollowerFlag(FOLLOWER_FLAG_FOLLOW_DURING_SCRIPT) && gSaveBlockPlayerPtr->follower.warpEnd == 0)  /* FOUR_SAVE_BLOCKS */
         ignoreScriptActive = TRUE;
 
     if (player != npc) //Only when the player moves
@@ -264,7 +264,7 @@ void FollowMe(struct ObjectEvent* npc, u8 state, bool8 ignoreScriptActive)
     {
         gSaveBlockPlayerPtr->follower.warpEnd = 0;
 
-        if (gSaveBlockPlayerPtr->follower.comeOutDoorStairs == 1)
+        if (gSaveBlockPlayerPtr->follower.comeOutDoorStairs == 1)  /* FOUR_SAVE_BLOCKS */
         {
             gPlayerAvatar.preventStep = TRUE;
             taskId = CreateTask(Task_FollowerOutOfDoor, 1);
@@ -303,7 +303,7 @@ void FollowMe(struct ObjectEvent* npc, u8 state, bool8 ignoreScriptActive)
     if (newState == MOVEMENT_INVALID)
         goto RESET;
 
-    if (gSaveBlockPlayerPtr->follower.createSurfBlob == 1) //Get on Surf Blob
+    if (gSaveBlockPlayerPtr->follower.createSurfBlob == 1) //Get on Surf Blob  [FOUR_SAVE_BLOCKS]
     {
         gSaveBlockPlayerPtr->follower.createSurfBlob = 2;
         gPlayerAvatar.preventStep = TRUE; //Wait for finish
@@ -381,7 +381,7 @@ static u8 DetermineFollowerDirection(struct ObjectEvent* player, struct ObjectEv
 
 static void PlayerLogCoordinates(struct ObjectEvent* player)
 {
-    gSaveBlockPlayerPtr->follower.log.x = player->currentCoords.x;
+    gSaveBlockPlayerPtr->follower.log.x = player->currentCoords.x;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->follower.log.y = player->currentCoords.y;
 }
 
@@ -442,7 +442,7 @@ static u8 DetermineFollowerState(struct ObjectEvent* follower, u8 state, u8 dire
             RETURN_STATE(MOVEMENT_ACTION_JUMP_2_DOWN, direction); //Jump right away
         }
 
-        gSaveBlockPlayerPtr->follower.delayedState = MOVEMENT_ACTION_JUMP_2_DOWN;
+        gSaveBlockPlayerPtr->follower.delayedState = MOVEMENT_ACTION_JUMP_2_DOWN;  /* FOUR_SAVE_BLOCKS */
         RETURN_STATE(MOVEMENT_ACTION_WALK_NORMAL_DOWN, direction);
 
     case MOVEMENT_ACTION_WALK_FAST_DOWN ... MOVEMENT_ACTION_WALK_FAST_RIGHT:
@@ -497,7 +497,7 @@ static u8 DetermineFollowerState(struct ObjectEvent* follower, u8 state, u8 dire
         RETURN_STATE(MOVEMENT_ACTION_SLIDE_DOWN, direction);
     case MOVEMENT_ACTION_PLAYER_RUN_DOWN ... MOVEMENT_ACTION_PLAYER_RUN_RIGHT:
         //Running frames
-        if (gSaveBlockPlayerPtr->follower.flags & FOLLOWER_FLAG_HAS_RUNNING_FRAMES)
+        if (gSaveBlockPlayerPtr->follower.flags & FOLLOWER_FLAG_HAS_RUNNING_FRAMES)  /* FOUR_SAVE_BLOCKS */
             RETURN_STATE(MOVEMENT_ACTION_PLAYER_RUN_DOWN, direction);
 
         RETURN_STATE(MOVEMENT_ACTION_WALK_FAST_DOWN, direction);
@@ -581,7 +581,7 @@ static bool8 IsStateMovement(u8 state)
 
 static u8 ReturnFollowerDelayedState(u8 direction)
 {
-    u8 newState = gSaveBlockPlayerPtr->follower.delayedState;
+    u8 newState = gSaveBlockPlayerPtr->follower.delayedState;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->follower.delayedState = 0;
     
     /*
@@ -610,7 +610,7 @@ void FollowMe_Ledges(struct ObjectEvent* npc, struct Sprite* sprite, u16* ledgeF
     u8 currentFrame;
     struct ObjectEvent* follower = &gObjectEvents[GetFollowerMapObjId()];
     
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return;
 
     if (follower == npc)
@@ -633,7 +633,7 @@ bool8 FollowMe_IsCollisionExempt(struct ObjectEvent* obstacle, struct ObjectEven
     struct ObjectEvent* follower = &gObjectEvents[GetFollowerMapObjId()];
     struct ObjectEvent* player = &gObjectEvents[gPlayerAvatar.objectEventId];
     
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return FALSE;
 
     if (obstacle == follower && collider == player)
@@ -658,7 +658,7 @@ void FollowMe_BindToSurbBlobOnReloadScreen(void)
 {
     struct ObjectEvent* follower;
     
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return;
     
     follower = &gObjectEvents[GetFollowerMapObjId()];
@@ -732,7 +732,7 @@ static void SetUpSurfBlobFieldEffect(struct ObjectEvent* npc)
     //Set up gFieldEffectArguments for execution
     gFieldEffectArguments[0] = npc->currentCoords.x;     //effect_x
     gFieldEffectArguments[1] = npc->currentCoords.y;    //effect_y
-    gFieldEffectArguments[2] = gSaveBlockPlayerPtr->follower.objId;    //objId
+    gFieldEffectArguments[2] = gSaveBlockPlayerPtr->follower.objId;    //objId  [FOUR_SAVE_BLOCKS]
 }
 
 void PrepareFollowerDismountSurf(void)
@@ -802,7 +802,7 @@ void Task_DoDoorWarp(u8 taskId)
         if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_DASH))
             SetPlayerAvatarTransitionFlags(PLAYER_AVATAR_FLAG_ON_FOOT); //Stop running
 
-        gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 0; //Just in case came out and when right back in
+        gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 0; //Just in case came out and when right back in  [FOUR_SAVE_BLOCKS]
         FreezeObjectEvents();
         PlayerGetDestCoords(x, y);
         PlaySE(GetDoorSoundEffect(*x, *y - 1));
@@ -829,7 +829,7 @@ void Task_DoDoorWarp(u8 taskId)
     case 2:
         if (IsPlayerStandingStill())
         {
-            if (!gSaveBlockPlayerPtr->follower.inProgress || gObjectEvents[followerObjId].invisible) //Don't close door on follower
+            if (!gSaveBlockPlayerPtr->follower.inProgress || gObjectEvents[followerObjId].invisible) //Don't close door on follower  [FOUR_SAVE_BLOCKS]
                 task->data[1] = FieldAnimateDoorClose(*x, *y - 1);
             ObjectEventClearHeldMovementIfFinished(&gObjectEvents[playerObjId]);
             SetPlayerVisibility(0);
@@ -927,7 +927,7 @@ static void Task_FollowerOutOfDoor(u8 taskId)
         break;
     case 4:
         FollowMe_HandleSprite();
-        gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 0;
+        gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 0;  /* FOUR_SAVE_BLOCKS */
         gPlayerAvatar.preventStep = FALSE; //Player can move again
         DestroyTask(taskId);
         break;
@@ -952,7 +952,7 @@ static void Task_FollowerHandleIndoorStairs(u8 taskId)
     switch (task->data[0])
     {
     case 0:
-        gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 2; //So the task doesn't get created more than once
+        gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 2; //So the task doesn't get created more than once  [FOUR_SAVE_BLOCKS]
         ObjectEventClearHeldMovementIfActive(follower);
         ObjectEventSetHeldMovement(follower, DetermineFollowerState(follower, MOVEMENT_ACTION_WALK_NORMAL_DOWN, DetermineFollowerDirection(player, follower)));
         task->data[0]++;
@@ -990,7 +990,7 @@ static void Task_FollowerHandleEscalator(u8 taskId)
 
 void EscalatorMoveFollowerFinish(void)
 {
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return;
 
     CreateTask(Task_FollowerHandleEscalatorFinish, 1);
@@ -1020,7 +1020,7 @@ static void Task_FollowerHandleEscalatorFinish(u8 taskId)
         task->data[0]++;
         task->data[1] = 16;
         CalculateFollowerEscalatorTrajectoryUp(task);
-        gSaveBlockPlayerPtr->follower.warpEnd = 0;
+        gSaveBlockPlayerPtr->follower.warpEnd = 0;  /* FOUR_SAVE_BLOCKS */
         gPlayerAvatar.preventStep = TRUE;
         ObjectEventClearHeldMovementIfActive(follower);
         ObjectEventSetHeldMovement(follower, GetFaceDirectionMovementAction(DIR_EAST));
@@ -1100,7 +1100,7 @@ bool8 FollowerCanBike(void)
     // RogueNote: Don't prevent biking
     return TRUE;
 
-    //if (!gSaveBlockPlayerPtr->follower.inProgress)
+    //if (!gSaveBlockPlayerPtr->follower.inProgress)  [FOUR_SAVE_BLOCKS]
     //    return TRUE;
     //else if (gSaveBlockPlayerPtr->follower.flags & FOLLOWER_FLAG_CAN_BIKE)
     //    return TRUE;
@@ -1123,7 +1123,7 @@ void FollowMe_HandleBike(void)
 
 void FollowMe_HandleSprite(void)
 {
-    if (gSaveBlockPlayerPtr->follower.flags & FOLLOWER_FLAG_CAN_BIKE)
+    if (gSaveBlockPlayerPtr->follower.flags & FOLLOWER_FLAG_CAN_BIKE)  /* FOUR_SAVE_BLOCKS */
     {
         if (gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_MACH_BIKE)
             SetFollowerSprite(FOLLOWER_SPRITE_INDEX_MACH_BIKE);
@@ -1166,7 +1166,7 @@ void SetFollowerSprite(u8 spriteIndex)
     struct ObjectEvent backupFollower;
     struct ObjectEvent *follower;
     
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return;
 
     if (gSaveBlockPlayerPtr->follower.currentSprite == spriteIndex)
@@ -1192,7 +1192,7 @@ void SetFollowerSprite(u8 spriteIndex)
     clone = GetFollowerTemplate();
     clone.graphicsId = newGraphicsId;
     //clone.graphicsIdUpperByte = newGraphicsId >> 8;
-    gSaveBlockPlayerPtr->follower.objId = TrySpawnObjectEventTemplate(&clone, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, clone.x, clone.y);
+    gSaveBlockPlayerPtr->follower.objId = TrySpawnObjectEventTemplate(&clone, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, clone.x, clone.y);  /* FOUR_SAVE_BLOCKS */
 
     if (gSaveBlockPlayerPtr->follower.objId == OBJECT_EVENTS_COUNT)
     {
@@ -1219,7 +1219,7 @@ void FollowMe_WarpSetEnd(void)
     player = &gObjectEvents[gPlayerAvatar.objectEventId];
     follower = &gObjectEvents[GetFollowerMapObjId()];
 
-    gSaveBlockPlayerPtr->follower.warpEnd = 1;
+    gSaveBlockPlayerPtr->follower.warpEnd = 1;  /* FOUR_SAVE_BLOCKS */
     PlayerLogCoordinates(player);
 
     toY = gSaveBlockPlayerPtr->follower.comeOutDoorStairs == 1 ? (player->currentCoords.y - 1) : player->currentCoords.y;
@@ -1261,7 +1261,7 @@ void CreateFollowerAvatar(void)
     }
 
     // Create NPC and store ID
-    gSaveBlockPlayerPtr->follower.objId = TrySpawnObjectEventTemplate(&clone, gSaveBlockPlayerPtr->follower.map.number, gSaveBlockPlayerPtr->follower.map.group, clone.x, clone.y);
+    gSaveBlockPlayerPtr->follower.objId = TrySpawnObjectEventTemplate(&clone, gSaveBlockPlayerPtr->follower.map.number, gSaveBlockPlayerPtr->follower.map.group, clone.x, clone.y);  /* FOUR_SAVE_BLOCKS */
     if (gSaveBlockPlayerPtr->follower.objId == OBJECT_EVENTS_COUNT)
     {
         // The failure sentinel points past gObjectEvents, into player state.
@@ -1302,7 +1302,7 @@ static void TurnNPCIntoFollower(u8 localId, u16 followerFlags)
             //    script = GetObjectEventScriptPointerByObjectEventId(eventObjId);
             
             template = GetObjectEventTemplateByLocalIdAndMap(follower->localId, follower->mapNum, follower->mapGroup);
-            gSaveBlockPlayerPtr->follower.inProgress = TRUE;
+            gSaveBlockPlayerPtr->follower.inProgress = TRUE;  /* FOUR_SAVE_BLOCKS */
             gSaveBlockPlayerPtr->follower.objId = eventObjId;
             gSaveBlockPlayerPtr->follower.graphicsId = follower->graphicsId;
             gSaveBlockPlayerPtr->follower.map.id = gObjectEvents[eventObjId].localId;
@@ -1324,7 +1324,7 @@ static void TurnNPCIntoFollower(u8 localId, u16 followerFlags)
 
 bool8 CheckFollowerFlag(u16 flag)
 {
-    if (!gSaveBlockPlayerPtr->follower.inProgress)
+    if (!gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
         return TRUE;
     
     if (gSaveBlockPlayerPtr->follower.flags & flag)
@@ -1348,7 +1348,7 @@ enum
 void FollowerPositionFix(u8 offset)
 {
     u8 playerObjId = GetPlayerMapObjId();
-    u8 followerObjid = gSaveBlockPlayerPtr->follower.objId;
+    u8 followerObjid = gSaveBlockPlayerPtr->follower.objId;  /* FOUR_SAVE_BLOCKS */
     u16 playerX = gObjectEvents[playerObjId].currentCoords.x;
     u16 playerY = gObjectEvents[playerObjId].currentCoords.y;
     u16 npcX = gObjectEvents[followerObjid].currentCoords.x;
@@ -1419,7 +1419,7 @@ void FollowerIntoPlayer(void)
 
 bool8 PlayerHasFollower(void)
 {
-    return gSaveBlockPlayerPtr->follower.inProgress;
+    return gSaveBlockPlayerPtr->follower.inProgress;  /* FOUR_SAVE_BLOCKS */
 }
 
 bool8 IsPlayerOnFoot(void)
@@ -1453,7 +1453,7 @@ void SetUpFollowerSprite(u8 localId, u16 flags)
 //@Details: Ends the follow me feature.
 void DestroyFollower(void)
 {
-    if (gSaveBlockPlayerPtr->follower.inProgress)
+    if (gSaveBlockPlayerPtr->follower.inProgress)  /* FOUR_SAVE_BLOCKS */
     {
         RemoveObjectEvent(&gObjectEvents[gSaveBlockPlayerPtr->follower.objId]);
         if (gSaveBlockPlayerPtr->follower.map.id != OBJ_EVENT_ID_FOLLOWER)
@@ -1505,7 +1505,7 @@ void PlayerFaceFollowerSprite(void)
 //@Returns: LastResult: 0 if the Player isn't being followed. 1 otherwise.
 void CheckPlayerHasFollower(void)
 {
-    gSpecialVar_Result = gSaveBlockPlayerPtr->follower.inProgress;
+    gSpecialVar_Result = gSaveBlockPlayerPtr->follower.inProgress;  /* FOUR_SAVE_BLOCKS */
 }
 
 

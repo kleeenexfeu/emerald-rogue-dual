@@ -25,7 +25,7 @@ SINGLE_BATTLE_TEST("MinimizeDoubleDamage flag makes moves cause double damage to
 
 // Remember to add ASSUME(B_MINIMIZE_DMG_ACC >= GEN_6)
 
-SINGLE_BATTLE_TEST("Steamroller skips a forced miss against a minimized target")
+SINGLE_BATTLE_TEST("Steamroller skips a forced miss against a minimized target")  /* BATTLE_TEST_COVERAGE */
 {
     bool32 minimized;
     PARAMETRIZE { minimized = FALSE; }

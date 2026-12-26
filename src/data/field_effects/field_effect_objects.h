@@ -304,7 +304,7 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_GroundImpactDust = {
     .callback = UpdateJumpImpactEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_JumpTallGrass[] = {
+static const struct SpriteFrameImage sPicTable_JumpTallGrass[] = {  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
     overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 0),
     overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 1),
     overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 2),
@@ -320,17 +320,17 @@ static const union AnimCmd sAnim_JumpTallGrass[] =
     ANIMCMD_END,
 };
 
-static const union AnimCmd *const sAnimTable_JumpTallGrass[] =
+static const union AnimCmd *const sAnimTable_JumpTallGrass[] =  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
 {
     sAnim_JumpTallGrass,
 };
 
-// Kleen | TAG_NONE tells CreateSpriteAt to skip the dynamic palette
+// Kleen | TAG_NONE tells CreateSpriteAt to skip the dynamic palette  [FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS]
 // lookup. Its search starts above the reserved NPC slots. Both callers,
 // FldEff_JumpTallGrass and the grass path in FldEff_Bubbles, therefore
 // assign PALSLOT_NPC_3 directly before the sprite can be displayed.
 // Keep the walking grass template separate. It needs GENERAL_1.
-const struct SpriteTemplate gFieldEffectObjectTemplate_JumpTallGrass = {
+const struct SpriteTemplate gFieldEffectObjectTemplate_JumpTallGrass = {  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
     .tileTag = TAG_NONE,
     .paletteTag = TAG_NONE,
     .oam = &gObjectEventBaseOam_16x8,

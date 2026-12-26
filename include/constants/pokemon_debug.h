@@ -4,7 +4,7 @@
 //Defines
 #define DEBUG_MON_BACK_X 62
 // Keep even a full-height back sprite below the new index window.
-#define DEBUG_MON_BACK_Y 88
+#define DEBUG_MON_BACK_Y 88  /* SPRITE_VIEWER_CONTROLS */
 // Coordinates are OBJ centers. The 72px follower window has four
 // pixels of padding on all sides of a native 64x64 field sprite.
 #define DEBUG_ICON_X 115
@@ -36,7 +36,7 @@
 #define WIN_NAME_NUMBERS 0
 #define WIN_INSTRUCTIONS 1
 #define WIN_READOUT 2
-#define WIN_FOLLOWER 3
+#define WIN_FOLLOWER 3  /* SPRITE_VIEWER_CONTROLS */
 #define WIN_END 4
 
 //Battle backgrounds

@@ -8,7 +8,7 @@
 #include "rogue_controller.h"
 #include "constants/form_change_types.h"
 
-SINGLE_BATTLE_TEST("Kleen Tidy Up boosts the user even with Sticky Web only on the opposing side")
+SINGLE_BATTLE_TEST("Kleen Tidy Up boosts the user even with Sticky Web only on the opposing side")  /* TIDY_UP_CLEANUP */
 {
     GIVEN {
         PLAYER(SPECIES_MAUSHOLD);
@@ -26,7 +26,7 @@ SINGLE_BATTLE_TEST("Kleen Tidy Up boosts the user even with Sticky Web only on t
     }
 }
 
-DOUBLE_BATTLE_TEST("Kleen Tidy Up preserves a right-side user while clearing both teams and a substitute")
+DOUBLE_BATTLE_TEST("Kleen Tidy Up preserves a right-side user while clearing both teams and a substitute")  /* TIDY_UP_CLEANUP */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -47,7 +47,7 @@ DOUBLE_BATTLE_TEST("Kleen Tidy Up preserves a right-side user while clearing bot
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Substitute HP cost does not pop Miraidon's Air Balloon")
+SINGLE_BATTLE_TEST("Kleen Substitute HP cost does not pop Miraidon's Air Balloon")  /* HIT_ITEM_TRIGGERS */
 {
     GIVEN {
         PLAYER(SPECIES_MIRAIDON) { Item(ITEM_AIR_BALLOON); }
@@ -79,7 +79,7 @@ SINGLE_BATTLE_TEST("Kleen Mega Gengar retains its hit-time traits when reverting
     }
 }
 
-WILD_BATTLE_TEST("Kleen a wild catch cannot copy an item Rogue will restore")
+WILD_BATTLE_TEST("Kleen a wild catch cannot copy an item Rogue will restore")  /* CAPTURE_ITEM_OWNERSHIP */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_SWITCHEROO; }
@@ -110,7 +110,7 @@ WILD_BATTLE_TEST("Kleen a wild catch cannot copy an item Rogue will restore")
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Mega Gengar has Shadow Tag at faint resolution even with an active innate")
+SINGLE_BATTLE_TEST("Kleen Mega Gengar has Shadow Tag at faint resolution even with an active innate")  /* DUAL_ABILITY_LOGIC */
 {
     GIVEN {
         PLAYER(SPECIES_GENGAR) { Item(ITEM_GENGARITE); }
@@ -131,7 +131,7 @@ SINGLE_BATTLE_TEST("Kleen Mega Gengar has Shadow Tag at faint resolution even wi
     }
 }
 
-WILD_BATTLE_TEST("Kleen a wild Pokemon retains its own item including after two exchanges")
+WILD_BATTLE_TEST("Kleen a wild Pokemon retains its own item including after two exchanges")  /* CAPTURE_ITEM_OWNERSHIP */
 {
     bool32 swap;
     PARAMETRIZE { swap = FALSE; }
@@ -155,9 +155,9 @@ WILD_BATTLE_TEST("Kleen a wild Pokemon retains its own item including after two 
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Defiant on Annihilape responds to Rock Tomb on the switch into Unnerve")
+SINGLE_BATTLE_TEST("Kleen Defiant on Annihilape responds to Rock Tomb on the switch into Unnerve")  /* DROP_REACTIONS */
 {
-    bool32 innate;
+    bool32 innate;  /* DUAL_ABILITY_LOGIC */
     PARAMETRIZE { innate = FALSE; }
     PARAMETRIZE { innate = TRUE; }
     GIVEN {
@@ -216,7 +216,7 @@ SINGLE_BATTLE_TEST("Kleen Max and Z attacks discard positive and negative base p
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Z status drops the base priority while normal Baby-Doll Eyes keeps it")
+SINGLE_BATTLE_TEST("Kleen Z status drops the base priority while normal Baby-Doll Eyes keeps it")  /* POWERED_MOVE_RULES */
 {
     bool32 z;
     PARAMETRIZE { z = TRUE; }
@@ -239,7 +239,7 @@ SINGLE_BATTLE_TEST("Kleen Z status drops the base priority while normal Baby-Dol
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Max Guard has its own priority even when converted from Splash")
+SINGLE_BATTLE_TEST("Kleen Max Guard has its own priority even when converted from Splash")  /* POWERED_MOVE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
@@ -255,7 +255,7 @@ SINGLE_BATTLE_TEST("Kleen Max Guard has its own priority even when converted fro
     }
 }
 
-DOUBLE_BATTLE_TEST("Kleen a pending Alolan Raichu Z-Move cannot follow its slot to Charizard")
+DOUBLE_BATTLE_TEST("Kleen a pending Alolan Raichu Z-Move cannot follow its slot to Charizard")  /* POWERED_MOVE_RULES */
 {
     GIVEN {
         PLAYER(SPECIES_CHARIZARD) { Moves(MOVE_HEAT_WAVE, MOVE_CELEBRATE); }

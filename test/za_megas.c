@@ -10,7 +10,7 @@
 #include "pokedex.h"
 #include "pokemon_summary_screen.h"
 
-TEST("ZA Mega Dragonize and Fire Mane apply their own power and type changes")
+TEST("ZA Mega Dragonize and Fire Mane apply their own power and type changes")  /* DRAGONIZE_CONVERSION FIRE_MANE_BOOST MEGA_ROSTER */
 {
     struct Pokemon mon = {0};
     mon.box.species = SPECIES_FERALIGATR_MEGA;
@@ -22,7 +22,7 @@ TEST("ZA Mega Dragonize and Fire Mane apply their own power and type changes")
     EXPECT_EQ(GetMonMovePower(&mon, MOVE_TACKLE, 40), 40);
 }
 
-TEST("ZA Mega Floettite can change Red Flower into Eternal Flower and back outside battle")
+TEST("ZA Mega Floettite can change Red Flower into Eternal Flower and back outside battle")  /* FLOETTE_SWITCH MEGA_ROSTER */
 {
     struct Pokemon mon = {0};
     mon.box.species = SPECIES_FLOETTE_RED_FLOWER;
@@ -31,26 +31,26 @@ TEST("ZA Mega Floettite can change Red Flower into Eternal Flower and back outsi
     EXPECT_EQ(GetFormChangeTargetSpecies(&mon, FORM_CHANGE_ITEM_USE, ITEM_FLOETTITE), SPECIES_FLOETTE_RED_FLOWER);
 }
 
-TEST("ZA Mega dex flags cross the original two planes without overwriting existing Pokemon or daycare")
+TEST("ZA Mega dex flags cross the original two planes without overwriting existing Pokemon or daycare")  /* DAYCARE_EXCHANGE MEGA_ROSTER */
 {
     u32 i;
-    u8 *daycare = (u8 *)&gSaveBlockWorldPtr->daycare;
+    u8 *daycare = (u8 *)&gSaveBlockWorldPtr->daycare;  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
     daycare[0] = 0xA5;
-    GetSetPokedexSpeciesFlag(SPECIES_KYUREM_COMPLETE, FLAG_SET_SEEN);
+    GetSetPokedexSpeciesFlag(SPECIES_KYUREM_COMPLETE, FLAG_SET_SEEN);  /* COMPLETE_KYUREM */
     for (i = SPECIES_CLEFABLE_MEGA; i < NUM_SPECIES; ++i) {
         EXPECT(!GetSetPokedexSpeciesFlag(i, FLAG_GET_SEEN));
         GetSetPokedexSpeciesFlag(i, FLAG_SET_CAUGHT_SHINY);
     }
     for (i = SPECIES_CLEFABLE_MEGA; i < NUM_SPECIES; ++i)
         EXPECT(GetSetPokedexSpeciesFlag(i, FLAG_GET_CAUGHT_SHINY));
-    EXPECT(GetSetPokedexSpeciesFlag(SPECIES_KYUREM_COMPLETE, FLAG_GET_SEEN));
-    EXPECT(!GetSetPokedexSpeciesFlag(SPECIES_KYUREM_COMPLETE, FLAG_GET_CAUGHT));
+    EXPECT(GetSetPokedexSpeciesFlag(SPECIES_KYUREM_COMPLETE, FLAG_GET_SEEN));  /* COMPLETE_KYUREM */
+    EXPECT(!GetSetPokedexSpeciesFlag(SPECIES_KYUREM_COMPLETE, FLAG_GET_CAUGHT));  /* COMPLETE_KYUREM */
     EXPECT(!GetSetPokedexSpeciesFlag(NUM_SPECIES, FLAG_GET_SEEN));
     EXPECT_EQ(gSaveBlockWorldPtr->pokedexBitFlags2[0], 0);
     EXPECT_EQ(daycare[0], 0xA5);
 }
 
-TEST("ZA Mega graphics include all 35 shiny form icons and 45 separate stone graphics")
+TEST("ZA Mega graphics include all 35 shiny form icons and 45 separate stone graphics")  /* MEGA_ROSTER */
 {
     u32 count = 0;
     for (u32 species = SPECIES_CLEFABLE_MEGA; species <= SPECIES_GLIMMORA_MEGA; ++species) {
@@ -75,7 +75,7 @@ TEST("ZA Mega graphics include all 35 shiny form icons and 45 separate stone gra
     }
 }
 
-TEST("ZA Mega Swirling Blade follows the revised level and tutor lists and works with Sharpness")
+TEST("ZA Mega Swirling Blade follows the revised level and tutor lists and works with Sharpness")  /* MEGA_ROSTER SWIRLING_BLADE_MOVE */
 {
     static const u16 tutors[] = {
         SPECIES_COBALION, SPECIES_DOUBLADE, SPECIES_FARFETCHD, SPECIES_FARFETCHD_GALARIAN,
@@ -87,23 +87,23 @@ TEST("ZA Mega Swirling Blade follows the revised level and tutor lists and works
     };
     struct Pokemon mon = {0};
     mon.box.species = SPECIES_ABSOL_MEGA_Z;
-    EXPECT_EQ(GetSpeciesInnate(SPECIES_ABSOL_MEGA_Z), ABILITY_SUPER_LUCK);
-    EXPECT_EQ(gBattleMoves[MOVE_SWIRLING_BLADE].type, TYPE_STEEL);
-    EXPECT_EQ(gBattleMoves[MOVE_SWIRLING_BLADE].power, 70);
-    EXPECT_EQ(gBattleMoves[MOVE_SWIRLING_BLADE].pp, 15);
-    EXPECT(gBattleMoves[MOVE_SWIRLING_BLADE].highCritRatio);
-    EXPECT(gBattleMoves[MOVE_SWIRLING_BLADE].makesContact);
-    EXPECT_EQ(GetMonMovePower(&mon, MOVE_SWIRLING_BLADE, 70), 105);
+    EXPECT_EQ(GetSpeciesInnate(SPECIES_ABSOL_MEGA_Z), ABILITY_SUPER_LUCK);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
+    EXPECT_EQ(gBattleMoves[MOVE_SWIRLING_BLADE].type, TYPE_STEEL);  /* SWIRLING_BLADE_MOVE */
+    EXPECT_EQ(gBattleMoves[MOVE_SWIRLING_BLADE].power, 70);  /* SWIRLING_BLADE_MOVE */
+    EXPECT_EQ(gBattleMoves[MOVE_SWIRLING_BLADE].pp, 15);  /* SWIRLING_BLADE_MOVE */
+    EXPECT(gBattleMoves[MOVE_SWIRLING_BLADE].highCritRatio);  /* SWIRLING_BLADE_MOVE */
+    EXPECT(gBattleMoves[MOVE_SWIRLING_BLADE].makesContact);  /* SWIRLING_BLADE_MOVE */
+    EXPECT_EQ(GetMonMovePower(&mon, MOVE_SWIRLING_BLADE, 70), 105);  /* SWIRLING_BLADE_MOVE */
     for (u32 i = 0; i < ARRAY_COUNT(tutors); ++i) {
         const u16 *move = gRoguePokemonProfiles[tutors[i]].tutorMoves;
-        while (*move != MOVE_NONE && *move != MOVE_SWIRLING_BLADE)
+        while (*move != MOVE_NONE && *move != MOVE_SWIRLING_BLADE)  /* SWIRLING_BLADE_MOVE */
             ++move;
-        EXPECT_EQ(*move, MOVE_SWIRLING_BLADE);
+        EXPECT_EQ(*move, MOVE_SWIRLING_BLADE);  /* SWIRLING_BLADE_MOVE */
     }
     for (u32 i = 0; i < ARRAY_COUNT(byLevel); ++i) {
         const struct LevelUpMove *entry = gRoguePokemonProfiles[byLevel[i][0]].levelUpMoves;
-        while (entry->move != MOVE_NONE && (entry->move != MOVE_SWIRLING_BLADE || entry->level != byLevel[i][1]))
+        while (entry->move != MOVE_NONE && (entry->move != MOVE_SWIRLING_BLADE || entry->level != byLevel[i][1]))  /* SWIRLING_BLADE_MOVE */
             ++entry;
-        EXPECT_EQ(entry->move, MOVE_SWIRLING_BLADE);
+        EXPECT_EQ(entry->move, MOVE_SWIRLING_BLADE);  /* SWIRLING_BLADE_MOVE */
     }
 }

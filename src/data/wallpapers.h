@@ -172,7 +172,7 @@ static const u16 sBoxTitleColors[WALLPAPER_COUNT][2] =
 
 #define WALLPAPER_ENTRY(name) {sWallpaperTiles_##name, sWallpaperTilemap_##name, sWallpaperPalettes_##name[0]}
 
-static const struct Wallpaper sWallpapers[WALLPAPER_COUNT] =
+static const struct Wallpaper sWallpapers[WALLPAPER_COUNT] =  /* PC_BOX_EXPANSION RETIRED_SYSTEMS */
 {
     [WALLPAPER_FOREST]     = WALLPAPER_ENTRY(Forest),
     [WALLPAPER_CITY]       = WALLPAPER_ENTRY(City),

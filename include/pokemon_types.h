@@ -22,19 +22,19 @@ STATIC_ASSERT(sizeof(struct RoguePartyMon) == 4, SizeOfRoguePartyMon);
 // plus the two Rogue flags. Zero ability or innate means no override.
 // RogueSafariMon and BoxPokemon embed this same four-byte value. Copying it
 // preserves both slots and their overrides without saving a pointer.
-struct UniqueTraits
+struct UniqueTraits  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 {
     u32 ability:9;
     u32 innate:9;
     u32 types:2;
     u32 stats:6;
-    u32 customInnate:1; // Distinguish an override from a saved species innate.
+    u32 customInnate:1; // Distinguish an override from a saved species innate.  [DUAL_ABILITY_LOGIC UNIQUE_IDENTITY]
     u32 rarity:2;
     u32 reserved:3;
 };
-STATIC_ASSERT(sizeof(struct UniqueTraits) == 4, UniqueTraitsSize);
+STATIC_ASSERT(sizeof(struct UniqueTraits) == 4, UniqueTraitsSize);  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 
-struct BoxPokemon
+struct BoxPokemon  /* MON_DATA_ACCESS */
 {
     u32 personality;
 
@@ -53,7 +53,7 @@ struct BoxPokemon
     u32 move2:10;
     u32 move3:10;
     u32 abilityNum:2;
-    struct UniqueTraits traits;
+    struct UniqueTraits traits;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 
     u32 hpIV:5;
     u32 attackIV:5;
@@ -61,21 +61,21 @@ struct BoxPokemon
     u32 speedIV:5;
     u32 spAttackIV:5;
     u32 spDefenseIV:5;
-    u32 innateActive:1;
+    u32 innateActive:1;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     u32 gigantamaxFactor:1;
     
     // A unit is +10 base points. Unique rolls currently grant three units.
     // Keep stat order identical to MON_DATA_CUSTOM_HP ... CUSTOM_SPDEF.
-    u32 customHp:3;
-    u32 customAtk:3;
-    u32 customDef:3;
-    u32 customSpeed:3;
-    u32 customSpAtk:3;
-    u32 customSpDef:3;
+    u32 customHp:3;  /* UNIQUE_TYPES_AND_STATS */
+    u32 customAtk:3;  /* UNIQUE_TYPES_AND_STATS */
+    u32 customDef:3;  /* UNIQUE_TYPES_AND_STATS */
+    u32 customSpeed:3;  /* UNIQUE_TYPES_AND_STATS */
+    u32 customSpAtk:3;  /* UNIQUE_TYPES_AND_STATS */
+    u32 customSpDef:3;  /* UNIQUE_TYPES_AND_STATS */
     u32 reservedStats:6;
-    u32 customType1:8;
+    u32 customType1:8;  /* UNIQUE_TYPES_AND_STATS */
 
-    u8 customType2;
+    u8 customType2;  /* UNIQUE_TYPES_AND_STATS */
     u8 nature:7; 
     u8 isEgg:1;
     u8 ppBonuses;
@@ -89,7 +89,7 @@ struct BoxPokemon
     u8 friendship;
     u8 metLevel:7;
     u8 otGender:1;
-    u8 markings:4; // PC marks. The high four bits belong to ribbons.
+    u8 markings:4; // PC marks. The high four bits belong to ribbons.  [PC_MARKING_BITS]
     u8 championRibbon:1;
     u8 winningRibbon:1;
     u8 victoryRibbon:1;
@@ -109,7 +109,7 @@ struct BoxPokemon
 
 struct Pokemon
 {
-    struct BoxPokemon box;
+    struct BoxPokemon box;  /* MON_DATA_ACCESS */
     u16 status; // u16 probably enough, because only non-volatile statuses are stored here, rest is only for the BattleMons structure
     u16 hp;
     u16 maxHP;

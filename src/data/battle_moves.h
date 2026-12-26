@@ -2536,7 +2536,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .magicCoatAffected = TRUE,
     },
 
-    [MOVE_SKY_ATTACK] =
+    [MOVE_SKY_ATTACK] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_TWO_TURNS_ATTACK,
         .power = 140,
@@ -6349,7 +6349,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
-    [MOVE_ROOST] =
+    [MOVE_ROOST] =  /* ROOST_TYPES */
     {
         #if B_UPDATED_MOVE_DATA >= GEN_9
             .pp = 5,
@@ -7438,7 +7438,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .punchingMove = TRUE,
     },
 
-    [MOVE_AVALANCHE] =
+    [MOVE_AVALANCHE] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_REVENGE,
         .power = 60,
@@ -7650,7 +7650,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .sheerForceBoost = TRUE,
     },
 
-    [MOVE_DEFOG] =
+    [MOVE_DEFOG] =  /* TERRAIN_REMOVAL */
     {
         .effect = EFFECT_DEFOG,
         .power = 0,
@@ -7941,7 +7941,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .assistBanned = TRUE,
     },
 
-    [MOVE_JUDGMENT] =
+    [MOVE_JUDGMENT] =  /* LEGEND_TYPE_SELECTION */
     {
         .effect = EFFECT_CHANGE_TYPE_ON_ITEM,
         .power = 100,
@@ -8097,7 +8097,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .strikeCount = 2,
     },
 
-    [MOVE_ROAR_OF_TIME] =
+    [MOVE_ROAR_OF_TIME] =  /* MOVE_TABLE_FIXES MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
     {
         .effect = EFFECT_HIT,
         .power = 130,
@@ -8561,7 +8561,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
     },
 
     // Classic mode substitutes ratio-based power in CalcMoveBasePower.
-    [MOVE_ELECTRO_BALL] =
+    [MOVE_ELECTRO_BALL] =  /* ELECTRO_BALL_TWEAK */
     {
         .effect = EFFECT_ELECTRO_BALL,
         .power = 80,
@@ -9675,9 +9675,9 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .danceMove = TRUE,
     },
 
-    [MOVE_FREEZE_SHOCK] =
+    [MOVE_FREEZE_SHOCK] =  /* ICE_CHARGE_MOVES MOVE_TABLE_FIXES */
     {
-        .effect = EFFECT_FREEZE_SHOCK,
+        .effect = EFFECT_FREEZE_SHOCK,  /* ICE_CHARGE_MOVES */
         .power = 140,
         .type = TYPE_ICE,
         .accuracy = 100,
@@ -9695,9 +9695,9 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .instructBanned = TRUE,
     },
 
-    [MOVE_ICE_BURN] =
+    [MOVE_ICE_BURN] =  /* ICE_CHARGE_MOVES MOVE_TABLE_FIXES */
     {
-        .effect = EFFECT_ICE_BURN,
+        .effect = EFFECT_ICE_BURN,  /* ICE_CHARGE_MOVES */
         .power = 140,
         .type = TYPE_ICE,
         .accuracy = 100,
@@ -9816,7 +9816,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .skyBattleBanned = TRUE,
     },
 
-    [MOVE_MAT_BLOCK] =
+    [MOVE_MAT_BLOCK] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_MAT_BLOCK,
         .power = 0,
@@ -10066,7 +10066,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .soundMove = TRUE,
     },
 
-    [MOVE_PARTING_SHOT] =
+    [MOVE_PARTING_SHOT] =  /* PARTING_SHOT_REACTIONS */
     {
         .effect = EFFECT_PARTING_SHOT,
         .power = 0,
@@ -10729,7 +10729,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .healBlockBanned = B_HEAL_BLOCKING >= GEN_6,
     },
 
-    [MOVE_THOUSAND_ARROWS] =
+    [MOVE_THOUSAND_ARROWS] =  /* THOUSAND_ARROWS_TERA */
     {
         .effect = EFFECT_SMACK_DOWN,
         .power = 90,
@@ -11318,7 +11318,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
     },
 
     // The effect script checks turn order separately for each foe.
-    [MOVE_CORE_ENFORCER] =
+    [MOVE_CORE_ENFORCER] =  /* CORE_ENFORCER_SPREAD MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_CORE_ENFORCER,
         .power = 100,
@@ -11348,7 +11348,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .sheerForceBoost = TRUE,
     },
 
-    [MOVE_INSTRUCT] =
+    [MOVE_INSTRUCT] =  /* INSTRUCT_DANCER */
     {
         .effect = EFFECT_INSTRUCT,
         .power = 0,
@@ -11436,7 +11436,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .makesContact = TRUE,
     },
 
-    [MOVE_AURORA_VEIL] =
+    [MOVE_AURORA_VEIL] =  /* SCREEN_REDUCTION */
     {
         .effect = EFFECT_AURORA_VEIL,
         .power = 0,
@@ -11489,7 +11489,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .metronomeBanned = TRUE,
     },
 
-    [MOVE_PSYCHIC_FANGS] =
+    [MOVE_PSYCHIC_FANGS] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_BRICK_BREAK,
         .power = 85,
@@ -11581,7 +11581,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
-    [MOVE_SPECTRAL_THIEF] =
+    [MOVE_SPECTRAL_THIEF] =  /* SPECTRAL_THIEF_TIMING */
     {
         .effect = EFFECT_SPECTRAL_THIEF,
         .power = 90,
@@ -11677,7 +11677,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .metronomeBanned = B_UPDATED_MOVE_FLAGS >= GEN_8,
     },
 
-    [MOVE_MULTI_ATTACK] =
+    [MOVE_MULTI_ATTACK] =  /* LEGEND_TYPE_SELECTION */
     {
         #if B_UPDATED_MOVE_DATA >= GEN_8
             .power = 120,
@@ -12636,7 +12636,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
-    [MOVE_STEEL_ROLLER] =
+    [MOVE_STEEL_ROLLER] =  /* TERRAIN_REMOVAL */
     {
         .effect = EFFECT_HIT_SET_REMOVE_TERRAIN,
         .power = 130,
@@ -13180,7 +13180,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .slicingMove = TRUE,
     },
 
-    [MOVE_SPRINGTIDE_STORM] =
+    [MOVE_SPRINGTIDE_STORM] =  /* MOVE_TABLE_FIXES */
     {
         #if B_UPDATED_MOVE_DATA >= GEN_9
             .power = 100,
@@ -13273,7 +13273,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
-    [MOVE_MOUNTAIN_GALE] =
+    [MOVE_MOUNTAIN_GALE] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_FLINCH_HIT,
         .power = 100,
@@ -13288,7 +13288,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .sheerForceBoost = TRUE,
     },
 
-    [MOVE_VICTORY_DANCE] =
+    [MOVE_VICTORY_DANCE] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_VICTORY_DANCE,
         .power = 0,
@@ -13366,7 +13366,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .sheerForceBoost = TRUE,
     },
 
-    [MOVE_BITTER_MALICE] =
+    [MOVE_BITTER_MALICE] =  /* MOVE_TABLE_FIXES */
     {
         #if B_UPDATED_MOVE_DATA >= GEN_9
             .power = 75,
@@ -13519,7 +13519,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .windMove = TRUE,
     },
 
-    [MOVE_LUNAR_BLESSING] =
+    [MOVE_LUNAR_BLESSING] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_JUNGLE_HEALING,
         .power = 0,
@@ -13537,7 +13537,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .healBlockBanned = TRUE,
     },
 
-    [MOVE_TAKE_HEART] =
+    [MOVE_TAKE_HEART] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_TAKE_HEART,
         .power = 0,
@@ -13819,7 +13819,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .makesContact = TRUE,
     },
 
-    [MOVE_DOODLE] =
+    [MOVE_DOODLE] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_DOODLE,
         .power = 0,
@@ -14032,7 +14032,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .metronomeBanned = TRUE,
     },
 
-    [MOVE_TIDY_UP] =
+    [MOVE_TIDY_UP] =  /* TIDY_UP_CLEANUP */
     {
         .effect = EFFECT_TIDY_UP,
         .power = 0,
@@ -14480,7 +14480,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .metronomeBanned = TRUE,
     },
 
-    [MOVE_ELECTRO_SHOT] =
+    [MOVE_ELECTRO_SHOT] =  /* CHARGE_ANIMATION MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_ELECTRO_SHOT,
         .power = 130,
@@ -14514,7 +14514,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .sketchBanned = (B_SKETCH_BANS >= GEN_9),
     },
 
-    [MOVE_FICKLE_BEAM] =
+    [MOVE_FICKLE_BEAM] =  /* FICKLE_BEAM_ROLL */
     {
         .effect = EFFECT_FICKLE_BEAM,
         .power = 80,
@@ -14563,7 +14563,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
     },
 
     // Bypass protection for this hit only. Feint would also lift it for the ally.
-    [MOVE_MIGHTY_CLEAVE] =
+    [MOVE_MIGHTY_CLEAVE] =  /* MOVE_TABLE_FIXES */
     {
         .effect = EFFECT_HIT,
         .power = 95,
@@ -14717,7 +14717,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
-    [MOVE_SWIRLING_BLADE] =
+    [MOVE_SWIRLING_BLADE] =  /* SWIRLING_BLADE_MOVE */
     {
         .effect = EFFECT_HIT,
         .power = 70,
@@ -14734,7 +14734,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .slicingMove = TRUE,
     },
 
-    [MOVE_NIHIL_LIGHT] =
+    [MOVE_NIHIL_LIGHT] =  /* NIHIL_LIGHT_REPLACEMENT */
     {
         .effect = EFFECT_HIT,
         .power = 100,
@@ -14746,7 +14746,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .ignoresTargetDefenseEvasionStages = TRUE,
     },
 
-    [MOVE_WYRMFIRE] =
+    [MOVE_WYRMFIRE] =  /* WYRMFIRE_EFFECT */
     {
         .effect = EFFECT_HIT,
         .power = 90,
@@ -14758,9 +14758,9 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
-    [MOVE_ABSOLUTE_ZERO] =
+    [MOVE_ABSOLUTE_ZERO] =  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED */
     {
-        .effect = EFFECT_ABSOLUTE_ZERO,
+        .effect = EFFECT_ABSOLUTE_ZERO,  /* ABSOLUTE_ZERO_ATTACK */
         .power = 100,
         .type = TYPE_ICE,
         .accuracy = 0, // Guaranteed hit

@@ -12,7 +12,7 @@ bool8 Rogue_GetTrainerFlag(u16 trainerNum);
 u16 Rogue_GetDynamicTrainer(u16 i);
 void Rogue_SetDynamicTrainer(u16 i, u16 trainerNum);
 
-const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum);
+const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum);  /* TRAINER_ID_STABILITY */
 struct RogueBattleMusic const* Rogue_GetTrainerMusic(u16 trainerNum);
 const u8* Rogue_GetTrainerString(u16 trainerNum, u8 textId);
 
@@ -53,7 +53,7 @@ void Rogue_ChooseSpectatorTrainers(u16* writeBuffer, u16 bufferCapacity);
 
 void Rogue_GetPreferredElite4Map(u16 trainerNum, s8* mapGroup, s8* mapNum);
 
-void Rogue_CompleteDoubleBattleParty(u16 trainerNum);
+void Rogue_CompleteDoubleBattleParty(u16 trainerNum);  /* EVEN_DOUBLE_TEAMS */
 u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer);
 
 #endif

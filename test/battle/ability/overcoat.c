@@ -16,7 +16,7 @@ SINGLE_BATTLE_TEST("Overcoat blocks powder and spore moves")
     }
 }
 
-SINGLE_BATTLE_TEST("Overcoat prevents hail and sandstorm damage")
+SINGLE_BATTLE_TEST("Overcoat prevents hail and sandstorm damage")  /* BATTLE_TEST_COVERAGE */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_HAIL; }

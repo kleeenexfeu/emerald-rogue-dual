@@ -173,7 +173,7 @@ const struct RogueDifficultyPreset gRogueDifficultyPresets[DIFFICULTY_PRESET_COU
 
 static struct RogueDifficultyConfig* GetWritableDifficultyConfig()
 {
-    return &gRogueProgressPtr->difficultyConfig;
+    return &gRogueProgressPtr->difficultyConfig;  /* FOUR_SAVE_BLOCKS */
 }
 
 static struct RogueDifficultyConfig const* GetReadableDifficultyConfig()
@@ -297,7 +297,7 @@ struct GameModeRules const* Rogue_GetModeRules()
 
 bool8 Rogue_ShouldDisableMainQuests()
 {
-    struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];
+    struct AdventureReplay const* replay = &gRogueProgressPtr->adventureReplay[ROGUE_ADVENTURE_REPLAY_REMEMBERED];  /* FOUR_SAVE_BLOCKS */
 
     if(Rogue_GetModeRules()->disableMainQuests)
         return TRUE;
@@ -605,7 +605,7 @@ u8 Rogue_GetStartingMonCapacity()
 static u16 GetCurrentNicknameMode()
 {
     if(gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_SAFARI_ZONE_TUTORIAL)
-        return gSaveBlockPlayerPtr->optionsNicknameMode;
+        return gSaveBlockPlayerPtr->optionsNicknameMode;  /* FOUR_SAVE_BLOCKS */
 
     if(Rogue_InWildSafari())
         return OPTIONS_NICKNAME_MODE_NEVER;
@@ -628,7 +628,7 @@ static bool8 DoesPartyContainNickname(u8 const* str)
     return FALSE;
 }
 
-bool8 Rogue_ShouldSkipAssignNickname(struct Pokemon* mon)
+bool8 Rogue_ShouldSkipAssignNickname(struct Pokemon* mon)  /* RUN_CATCH_FLOW */
 {
     u32 customMonId;
 
@@ -670,7 +670,7 @@ bool8 Rogue_ShouldSkipAssignNickname(struct Pokemon* mon)
     return FALSE;
 }
 
-bool8 Rogue_ShouldSkipAssignNicknameYesNoMessage(void)
+bool8 Rogue_ShouldSkipAssignNicknameYesNoMessage(void)  /* RUN_CATCH_FLOW */
 {
     switch (GetCurrentNicknameMode())
     {

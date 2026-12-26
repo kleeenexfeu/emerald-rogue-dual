@@ -1143,7 +1143,7 @@ void CB2_InitCopyrightScreenAfterBootup(void)
 {
     if (!SetUpCopyrightScreen())
     {
-        InitSavePointers();
+        InitSavePointers();  /* FOUR_SAVE_BLOCKS */
         ResetMenuAndMonGlobals();
         Save_ResetSaveCounters();
         LoadGameSave(SAVE_NORMAL);

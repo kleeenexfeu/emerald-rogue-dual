@@ -69,7 +69,7 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         break;
     case 2:
         LoadBattleTextboxAndBackground();
-#if DEV_ANIMATION_LAB
+#if DEV_ANIMATION_LAB  /* ANIMATION_LAB_CONTROLS */
         if (DevLabActive())
         {
             // The battle frame uses indices 14/15 around the smaller
@@ -149,7 +149,7 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
             LoadAndCreateEnemyShadowSprites();
 
             opponentBattler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-            species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[opponentBattler]], MON_DATA_SPECIES, NULL);
+            species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[opponentBattler]], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             SetBattlerShadowSpriteCallback(opponentBattler, species);
 
             if (IsDoubleBattle())
@@ -159,7 +159,7 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
                 SetBattlerShadowSpriteCallback(opponentBattler, species);
             }
 
-#if DEV_ANIMATION_LAB
+#if DEV_ANIMATION_LAB  /* ANIMATION_LAB_CONTROLS */
             if (!DevLabActive())
 #endif
                 ActionSelectionCreateCursorAt(gActionSelectionCursor[gBattlerInMenuId], 0);
@@ -176,7 +176,7 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         ClearBattleBgCntBaseBlocks();
         BeginHardwarePaletteFade(0xFF, 0, 0x10, 0, 1);
         gPaletteFade.bufferTransferDisabled = 0;
-#if DEV_ANIMATION_LAB
+#if DEV_ANIMATION_LAB  /* ANIMATION_LAB_CONTROLS */
         if (DevLabActive())
             SetMainCallback2(CB2_DevPlayback);
         else
@@ -238,7 +238,7 @@ void CreateBattlerSprite(u32 battler)
 
         if (GetBattlerSide(battler) != B_SIDE_PLAYER)
         {
-            if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_HP, NULL) == 0)
+            if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_HP, NULL) == 0)  /* MON_DATA_ACCESS */
                 return;
             if (gBattleScripting.monCaught) // Don't create opponent sprite if it has been caught.
                 return;
@@ -279,7 +279,7 @@ void CreateBattlerSprite(u32 battler)
             if (!IsValidForBattle(&gPlayerParty[gBattlerPartyIndexes[battler]]))
                 return;
 
-            SetMultiuseSpriteTemplateToPokemon(GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL), GetBattlerPosition(battler));
+            SetMultiuseSpriteTemplateToPokemon(GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL), GetBattlerPosition(battler));  /* MON_DATA_ACCESS */
             gBattlerSpriteIds[battler] = CreateSprite(&gMultiuseSpriteTemplate, GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2), posY, GetBattlerSpriteSubpriority(battler));
             gSprites[gBattlerSpriteIds[battler]].oam.paletteNum = battler;
             gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
@@ -324,7 +324,7 @@ static void CreateHealthboxSprite(u8 battler)
 
         if (GetBattlerSide(battler) != B_SIDE_PLAYER)
         {
-            if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_HP, NULL) == 0)
+            if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_HP, NULL) == 0)  /* MON_DATA_ACCESS */
                 SetHealthboxSpriteInvisible(healthboxSpriteId);
         }
         else if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI))

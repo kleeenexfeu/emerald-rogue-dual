@@ -17,7 +17,7 @@ SINGLE_BATTLE_TEST("Salt Cure inflicts 1/8 of the target's maximum HP as damage 
         for (j = 0; j < 3; j++)
             TURN {}
     } SCENE {
-        s32 maxHP = GetMonData(&OPPONENT_PARTY[0], MON_DATA_MAX_HP, NULL);
+        s32 maxHP = GetMonData(&OPPONENT_PARTY[0], MON_DATA_MAX_HP, NULL);  /* BATTLE_TEST_COVERAGE */
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SALT_CURE, player);
         MESSAGE("Foe Wobbuffet is being salt cured!");
         for (j = 0; j < 4; j++) {

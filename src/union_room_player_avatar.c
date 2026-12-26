@@ -173,7 +173,7 @@ static void SetUnionRoomPlayerGfx(u32 leaderId, u32 gfxId)
 
 static void CreateUnionRoomPlayerObjectEvent(u32 leaderId)
 {
-    TrySpawnObjectEvent(sUnionRoomLocalIds[leaderId], gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+    TrySpawnObjectEvent(sUnionRoomLocalIds[leaderId], gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
 }
 
 static void RemoveUnionRoomPlayerObjectEvent(u32 leaderId)
@@ -199,7 +199,7 @@ static bool32 TryReleaseUnionRoomPlayerObjectEvent(u32 leaderId)
 {
     u8 objectId;
     struct ObjectEvent * object;
-    if (TryGetObjectEventIdByLocalIdAndMap(sUnionRoomLocalIds[leaderId], gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objectId))
+    if (TryGetObjectEventIdByLocalIdAndMap(sUnionRoomLocalIds[leaderId], gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objectId))  /* FOUR_SAVE_BLOCKS */
         return TRUE;
 
     object = &gObjectEvents[objectId];

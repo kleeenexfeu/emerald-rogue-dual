@@ -325,7 +325,7 @@ extern const u8 BattleScript_TrainerBSlideMsgEnd2[];
 extern const u8 BattleScript_MoveEffectFeint[];
 extern const u8 BattleScript_ProteanActivates[];
 extern const u8 BattleScript_DazzlingProtected[];
-extern const u8 BattleScript_RoarOfTimeQuash[];
+extern const u8 BattleScript_RoarOfTimeQuash[];  /* ROAR_OF_TIME_ATTACK */
 extern const u8 BattleScript_MoveUsedPsychicTerrainPrevents[];
 extern const u8 BattleScript_MoveUsedPowder[];
 extern const u8 BattleScript_SelectingNotAllowedStuffCheeks[];
@@ -336,7 +336,7 @@ extern const u8 BattleScript_PsychicSurgeActivates[];
 extern const u8 BattleScript_GrassySurgeActivates[];
 extern const u8 BattleScript_MistySurgeActivates[];
 extern const u8 BattleScript_ElectricSurgeActivates[];
-extern const u8 BattleScript_FickleBeamBoosted[];
+extern const u8 BattleScript_FickleBeamBoosted[];  /* FICKLE_BEAM_ROLL */
 extern const u8 BattleScript_SpectralThiefSteal[];
 extern const u8 BattleScript_StatUpMsg[];
 extern const u8 BattleScript_BothDefenderStats[];
@@ -447,7 +447,7 @@ extern const u8 BattleScript_SelectingNotAllowedMoveGorillaTactics[];
 extern const u8 BattleScript_SelectingNotAllowedMoveGorillaTacticsInPalace[];
 extern const u8 BattleScript_WanderingSpiritActivates[];
 extern const u8 BattleScript_MirrorArmorReflect[];
-extern const u8 BattleScript_GooeyActivates[];
+extern const u8 BattleScript_GooeyActivates[];  /* GOOEY_TARGET_RESTORE SCRIPT_BATTLER_RESTORE */
 extern const u8 BattleScript_PastelVeilActivates[];
 extern const u8 BattleScript_MimicryActivatesEnd3[];
 extern const u8 BattleScript_ApplyMimicry[];
@@ -474,7 +474,7 @@ extern const u8 BattleScript_WellBakedBodyActivates[];
 extern const u8 BattleScript_WindRiderActivatesMoveEnd[];
 extern const u8 BattleScript_WindPowerActivates[];
 extern const u8 BattleScript_WindPowerActivatesEnd2[];
-extern const u8 BattleScript_BoosterEnergyActivates[];
+extern const u8 BattleScript_BoosterEnergyActivates[];  /* BOOSTER_HANDOFF */
 extern const u8 BattleScript_ProtosynthesisActivates[];
 extern const u8 BattleScript_QuarkDriveActivates[];
 extern const u8 BattleScript_GoodAsGoldActivates[];
@@ -512,8 +512,8 @@ extern const u8 BattleScript_EffectCombinedPledge_Fire[];
 extern const u8 BattleScript_EffectCombinedPledge_Grass[];
 extern const u8 BattleScript_TheRainbowDisappeared[];
 extern const u8 BattleScript_HurtByTheSeaOfFire[];
-extern const u8 BattleScript_WyrmfireDamage[];
-extern const u8 BattleScript_GiveCaughtMonEnd[];
+extern const u8 BattleScript_WyrmfireDamage[];  /* WYRMFIRE_EFFECT */
+extern const u8 BattleScript_GiveCaughtMonEnd[];  /* RUN_CATCH_FLOW */
 extern const u8 BattleScript_TheSeaOfFireDisappeared[];
 extern const u8 BattleScript_TheSwampDisappeared[];
 

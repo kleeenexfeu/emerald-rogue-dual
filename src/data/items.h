@@ -987,9 +987,9 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_AbilityPatch,
     },
 
-    [ITEM_INNATE_PATCH] =
+    [ITEM_INNATE_PATCH] =  /* PERMANENT_INNATE */
     {
-        .name = _("Innate Patch"),
+        .name = _("Innate Patch"),  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         .price = 0,
         .holdEffectParam = 0,
         .description = sInnatePatchDesc,
@@ -2831,7 +2831,7 @@ const struct Item gItems[] =
 
 // Plates
 
-    [ITEM_LEGEND_PLATE] =
+    [ITEM_LEGEND_PLATE] =  /* LEGEND_TYPE_SELECTION */
     {
         .name = _("Legend Plate"),
         .price = 1000,
@@ -3138,7 +3138,7 @@ const struct Item gItems[] =
 
 // Memories
 
-    [ITEM_LEGEND_MEMORY] =
+    [ITEM_LEGEND_MEMORY] =  /* LEGEND_TYPE_SELECTION */
     {
         .name = _("Legend Memory"),
         .price = 1000,
@@ -9684,7 +9684,7 @@ const struct Item gItems[] =
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
     },
-    [ITEM_CLEFABLITE] =
+    [ITEM_CLEFABLITE] =  /* MEGA_ROSTER */
     {
         .name = _("Clefablite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9694,7 +9694,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_VICTREEBELITE] =
+    [ITEM_VICTREEBELITE] =  /* MEGA_ROSTER */
     {
         .name = _("Victreebelite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9704,7 +9704,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_STARMINITE] =
+    [ITEM_STARMINITE] =  /* MEGA_ROSTER */
     {
         .name = _("Starminite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9714,7 +9714,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_DRAGONINITE] =
+    [ITEM_DRAGONINITE] =  /* MEGA_ROSTER */
     {
         .name = _("Dragoninite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9724,7 +9724,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_MEGANIUMITE] =
+    [ITEM_MEGANIUMITE] =  /* MEGA_ROSTER */
     {
         .name = _("Meganiumite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9734,7 +9734,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_FERALIGITE] =
+    [ITEM_FERALIGITE] =  /* MEGA_ROSTER */
     {
         .name = _("Feraligite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9744,7 +9744,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_SKARMORITE] =
+    [ITEM_SKARMORITE] =  /* MEGA_ROSTER */
     {
         .name = _("Skarmorite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9754,7 +9754,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_FROSLASSITE] =
+    [ITEM_FROSLASSITE] =  /* MEGA_ROSTER */
     {
         .name = _("Froslassite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9764,7 +9764,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_EMBOARITE] =
+    [ITEM_EMBOARITE] =  /* MEGA_ROSTER */
     {
         .name = _("Emboarite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9774,7 +9774,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_EXCADRITE] =
+    [ITEM_EXCADRITE] =  /* MEGA_ROSTER */
     {
         .name = _("Excadrite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9784,7 +9784,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_SCOLIPITE] =
+    [ITEM_SCOLIPITE] =  /* MEGA_ROSTER */
     {
         .name = _("Scolipite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9794,7 +9794,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_SCRAFTINITE] =
+    [ITEM_SCRAFTINITE] =  /* MEGA_ROSTER */
     {
         .name = _("Scraftinite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9804,7 +9804,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_EELEKTROSSITE] =
+    [ITEM_EELEKTROSSITE] =  /* MEGA_ROSTER */
     {
         .name = _("Eelektrossite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9814,7 +9814,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_CHANDELURITE] =
+    [ITEM_CHANDELURITE] =  /* MEGA_ROSTER */
     {
         .name = _("Chandelurite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9824,7 +9824,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_CHESNAUGHTITE] =
+    [ITEM_CHESNAUGHTITE] =  /* MEGA_ROSTER */
     {
         .name = _("Chesnaughtite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9834,7 +9834,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_DELPHOXITE] =
+    [ITEM_DELPHOXITE] =  /* MEGA_ROSTER */
     {
         .name = _("Delphoxite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9844,7 +9844,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_GRENINJITE] =
+    [ITEM_GRENINJITE] =  /* MEGA_ROSTER */
     {
         .name = _("Greninjite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9854,7 +9854,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_PYROARITE] =
+    [ITEM_PYROARITE] =  /* MEGA_ROSTER */
     {
         .name = _("Pyroarite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9864,7 +9864,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_FLOETTITE] =
+    [ITEM_FLOETTITE] =  /* FLOETTE_SWITCH MEGA_ROSTER */
     {
         .name = _("Floettite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9874,7 +9874,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_FormChange,
         .flingPower = 80,
     },
-    [ITEM_MALAMARITE] =
+    [ITEM_MALAMARITE] =  /* MEGA_ROSTER */
     {
         .name = _("Malamarite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9884,7 +9884,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_BARBARACITE] =
+    [ITEM_BARBARACITE] =  /* MEGA_ROSTER */
     {
         .name = _("Barbaracite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9894,7 +9894,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_DRAGALGITE] =
+    [ITEM_DRAGALGITE] =  /* MEGA_ROSTER */
     {
         .name = _("Dragalgite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9904,7 +9904,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_HAWLUCHANITE] =
+    [ITEM_HAWLUCHANITE] =  /* MEGA_ROSTER */
     {
         .name = _("Hawluchanite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9914,7 +9914,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_ZYGARDITE] =
+    [ITEM_ZYGARDITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Zygardite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9924,7 +9924,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_DRAMPANITE] =
+    [ITEM_DRAMPANITE] =  /* MEGA_ROSTER */
     {
         .name = _("Drampanite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9934,7 +9934,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_FALINKSITE] =
+    [ITEM_FALINKSITE] =  /* MEGA_ROSTER */
     {
         .name = _("Falinksite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9944,7 +9944,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_HEATRANITE] =
+    [ITEM_HEATRANITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Heatranite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9954,7 +9954,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_DARKRANITE] =
+    [ITEM_DARKRANITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Darkranite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9964,7 +9964,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_ZERAORITE] =
+    [ITEM_ZERAORITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Zeraorite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9974,7 +9974,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_RAICHUNITE_X] =
+    [ITEM_RAICHUNITE_X] =  /* MEGA_ROSTER */
     {
         .name = _("Raichunite X"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9984,7 +9984,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_RAICHUNITE_Y] =
+    [ITEM_RAICHUNITE_Y] =  /* MEGA_ROSTER */
     {
         .name = _("Raichunite Y"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -9994,7 +9994,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_CHIMECHITE] =
+    [ITEM_CHIMECHITE] =  /* MEGA_ROSTER */
     {
         .name = _("Chimechite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10004,7 +10004,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_ABSOLITE_Z] =
+    [ITEM_ABSOLITE_Z] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Absolite Z"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10014,7 +10014,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_STARAPTITE] =
+    [ITEM_STARAPTITE] =  /* MEGA_ROSTER */
     {
         .name = _("Staraptite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10024,7 +10024,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_GARCHOMPITE_Z] =
+    [ITEM_GARCHOMPITE_Z] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Garchompite Z"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10034,7 +10034,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_LUCARIONITE_Z] =
+    [ITEM_LUCARIONITE_Z] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Lucarionite Z"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10044,7 +10044,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_GOLURKITE] =
+    [ITEM_GOLURKITE] =  /* MEGA_ROSTER */
     {
         .name = _("Golurkite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10054,7 +10054,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_MEOWSTICITE] =
+    [ITEM_MEOWSTICITE] =  /* MEGA_ROSTER */
     {
         .name = _("Meowsticite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10064,7 +10064,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_CRABOMINITE] =
+    [ITEM_CRABOMINITE] =  /* MEGA_ROSTER */
     {
         .name = _("Crabominite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10074,7 +10074,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_GOLISOPITE] =
+    [ITEM_GOLISOPITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Golisopite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10084,7 +10084,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_MAGEARNITE] =
+    [ITEM_MAGEARNITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Magearnite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10094,7 +10094,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_SCOVILLAINITE] =
+    [ITEM_SCOVILLAINITE] =  /* MEGA_ROSTER */
     {
         .name = _("Scovillainite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10104,7 +10104,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_BAXCALIBRITE] =
+    [ITEM_BAXCALIBRITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Baxcalibrite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10114,7 +10114,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_TATSUGIRINITE] =
+    [ITEM_TATSUGIRINITE] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .name = _("Tatsugirinite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,
@@ -10124,7 +10124,7 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 80,
     },
-    [ITEM_GLIMMORANITE] =
+    [ITEM_GLIMMORANITE] =  /* MEGA_ROSTER */
     {
         .name = _("Glimmoranite"),
         .holdEffect = HOLD_EFFECT_MEGA_STONE,

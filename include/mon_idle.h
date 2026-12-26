@@ -1,4 +1,4 @@
-#ifndef GUARD_MON_IDLE_H
+#ifndef GUARD_MON_IDLE_H  /* IDLE_PLAYBACK */
 #define GUARD_MON_IDLE_H
 
 // Kleen | Editing a species
@@ -10,7 +10,7 @@
 // A pose is a 64x64 image. A tick is one advance of the idle clock.
 // Four pictures fit the existing battle buffers. Reusing an image in a
 // longer sequence costs no extra tiles. See the constructors below.
-enum IdlePlayback
+enum IdlePlayback  /* IDLE_PLAYBACK */
 {
     IDLE_NONE,              // No pose or coordinate animation for this view.
     IDLE_FORWARD,           // 1 2 3 4, then repeat.
@@ -20,14 +20,14 @@ enum IdlePlayback
     // back 24/15/18/15. With wingBeat set, use 10/7/8/7 instead.
     IDLE_BREATHING,
     IDLE_TIMED_POSES,       // Explicit list with its own hold for each step.
-    IDLE_COORDINATES_ONLY,  // Move the existing picture without decoding tiles.
+    IDLE_COORDINATES_ONLY,  // Move the existing picture without decoding tiles.  [IDLE_MOTION_PATHS]
     IDLE_FLOATING_GLYPH,    // Generate four shifted copies of the loaded glyph.
 };
 
 // Offsets are measured in pixels from the resting position. Positive Y
 // points down. Each path has 48 points. At the default 2 display frames
 // per point a full trip lasts 96 frames, independent of the pose clock.
-enum IdlePath
+enum IdlePath  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
     IDLE_STILL,                // No displacement.
     IDLE_WIDE_FIGURE_EIGHT,    // +/-6 horizontally and +/-3 vertically.
@@ -42,7 +42,7 @@ enum IdlePath
 // Custom steps use artist-facing pose numbers 1..4. Each hold is 1..255
 // ticks. Adjacent steps may repeat the same pose. The first step must be
 // pose 1 (rest), whose hold also applies when resuming after a move.
-struct IdleStep
+struct IdleStep  /* IDLE_PLAYBACK */
 {
     u8 pose;
     u8 frames;
@@ -55,7 +55,7 @@ struct IdleSequence
     u8 count;
 };
 
-struct IdleView
+struct IdleView  /* IDLE_PLAYBACK */
 {
     const u32 *sheet; // Packed extension matching this exact base picture.
     const struct IdleSequence *sequence;
@@ -65,13 +65,13 @@ struct IdleView
     // Kleen | A back with no left margin can start its figure eight
     // at the left tip in the far-left doubles slot. Other slots stay centered.
     u8 startAtLeftTip:1;
-    u8 framesPerPoint:5; // 0 selects 2. Use 1..31 for a different path speed.
+    u8 framesPerPoint:5; // 0 selects 2. Use 1..31 for a different path speed.  [IDLE_MOTION_PATHS]
     u8 wingBeat:1;       // Use wing timing for breathing and a quick menu restart.
     u8 drawSpots:1;      // Decode clean tiles before adding personality spots.
     u8 narrowLeft:1;     // Limit left travel to 3 px at the left screen edge.
 };
 
-struct SpeciesIdle
+struct SpeciesIdle  /* IDLE_PLAYBACK */
 {
     struct IdleView front;
     struct IdleView back;
@@ -84,7 +84,7 @@ struct SpeciesIdle
     // disables them. ANIM_GLOW_BLACK is the supported effect. Its pulse
     // lasts 129 display frames. The interval is start-to-start in eligible
     // idle frames (129..65407), so 400 means roughly once every 6.7 s.
-    u16 periodicAnimationInterval;
+    u16 periodicAnimationInterval;  /* DARKRAI_PULSE */
     u8 periodicAnimation;
 
     // enemyMonElevation in the species entry enables the opponent shadow.
@@ -99,7 +99,7 @@ struct SpeciesIdle
 
 // Kleen | Initializers for the generation headers. A species without an
 // idle costs only a null pointer. No species-indexed fallback tables.
-#define BATTLE_IDLE(...) .idle = &(const struct SpeciesIdle){ __VA_ARGS__ },
+#define BATTLE_IDLE(...) .idle = &(const struct SpeciesIdle){ __VA_ARGS__ },  /* IDLE_PLAYBACK */
 #define IDLE_VARIANT(...) (&(const struct IdleView){ __VA_ARGS__ })
 
 // Base holds fit in five bits. Reject zero or truncation at compile time.
@@ -109,7 +109,7 @@ struct SpeciesIdle
 #define IDLE_HOLD(n) ((n) + 0 * sizeof(char[(n) >= 1 && (n) <= 31 ? 1 : -1]))
 #define IDLE_FORWARD_LOOP(n)      .playback = IDLE_FORWARD, .framesPerPose = IDLE_HOLD(n)
 #define IDLE_BACK_AND_FORTH(n)    .playback = IDLE_RETURN,  .framesPerPose = IDLE_HOLD(n)
-#define IDLE_ALTERNATING_PAIRS(n) .playback = IDLE_PAIRS,   .framesPerPose = IDLE_HOLD(n)
+#define IDLE_ALTERNATING_PAIRS(n) .playback = IDLE_PAIRS,   .framesPerPose = IDLE_HOLD(n)  /* IDLE_PLAYBACK */
 
 // IDLE_TIMELINE(finish, {pose, frames}, ...) accepts 1..64 steps.
 // Use NULL for finish to keep the ordinary second entry picture.
@@ -127,20 +127,20 @@ struct SpeciesIdle
                               && IDLE_STEP_COUNT(__VA_ARGS__) <= 64 ? 1 : -1]), \
     }
 
-struct BattlerIdle;
-struct IdleMotion;
+struct BattlerIdle;  /* IDLE_PLAYBACK */
+struct IdleMotion;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 struct Sprite;
 
 // The original picture must already be present in a four-pose buffer.
-void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bool32 front, u32 personality);
+void InitMonIdle(struct BattlerIdle *idle, u32 *slot, u32 species, u8 gender, bool32 front, u32 personality);  /* IDLE_PLAYBACK */
 void DrawSpindaPoseSpots(u32 personality, u8 *dest, u32 pose);
-void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 front, bool32 paused);
+void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 front, bool32 paused);  /* IDLE_PLAYBACK */
 
-void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gender);
+void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gender);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 u8 GetHoverShadowDrop(u16 species);
 u8 GetHoverGroundOffset(bool32 higherSlot, u16 species);
-s16 GetIdleShadowOffset(const struct IdleMotion *motion);
-void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
+s16 GetIdleShadowOffset(const struct IdleMotion *motion);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
                            struct IdleMotion *back, struct Sprite *backSprite);
 
 #endif

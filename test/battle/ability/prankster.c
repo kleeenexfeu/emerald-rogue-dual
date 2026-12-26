@@ -217,7 +217,7 @@ SINGLE_BATTLE_TEST("Prankster-affected moves that are bounced back by Magic Boun
     }
 }
 
-SINGLE_BATTLE_TEST("Prankster Nature Power cannot damage a Dark type")
+SINGLE_BATTLE_TEST("Prankster Nature Power cannot damage a Dark type")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_UMBREON);

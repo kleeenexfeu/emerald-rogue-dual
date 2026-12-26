@@ -30,7 +30,7 @@ SINGLE_BATTLE_TEST("Triple Kick damage is increased by its base damage for each 
     }
 }
 
-SINGLE_BATTLE_TEST("Triple Kick checks each hit unless Skill Link or Loaded Dice bypasses later rolls")
+SINGLE_BATTLE_TEST("Triple Kick checks each hit unless Skill Link or Loaded Dice bypasses later rolls")  /* BATTLE_TEST_COVERAGE */
 {
     u32 item, ability;
     PARAMETRIZE { ability = ABILITY_NONE; item = ITEM_NONE; }

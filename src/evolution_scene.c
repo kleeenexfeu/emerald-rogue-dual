@@ -257,7 +257,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
     StringCopy(gStringVar2, GetSpeciesName(postEvoSpecies));
 
     // preEvo sprite
-    currSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    currSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
     gender = GetMonGender(mon);
     personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
@@ -266,7 +266,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
                         personality,
                         gender,
                         TRUE);
-    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, currSpecies, gender, isShiny), OBJ_PLTT_ID(1), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, currSpecies, gender, isShiny), OBJ_PLTT_ID(1), PLTT_SIZE_4BPP);  /* UNIQUE_COLORS */
 
     SetMultiuseSpriteTemplateToPokemon(currSpecies, B_POSITION_OPPONENT_LEFT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -282,7 +282,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
                         personality,
                         gender,
                         TRUE);
-    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);  /* UNIQUE_COLORS */
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_RIGHT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -321,7 +321,7 @@ static void CB2_EvolutionSceneLoadGraphics(void)
     struct Pokemon *mon = &gPlayerParty[gTasks[sEvoStructPtr->evoTaskId].tPartyId];
 
     postEvoSpecies = gTasks[sEvoStructPtr->evoTaskId].tPostEvoSpecies;
-    isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
+    isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);  /* MON_DATA_ACCESS */
     gender = GetMonGender(mon);
     personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
 
@@ -361,7 +361,7 @@ static void CB2_EvolutionSceneLoadGraphics(void)
                         personality,
                         gender,
                         TRUE);
-    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);  /* UNIQUE_COLORS */
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_RIGHT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -425,7 +425,7 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
         break;
     case 4:
         {
-            u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
+            u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS */
             bool8 isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
             u8 gender = GetMonGender(mon);
             LoadSpecialPokePic(gMonSpritesGfxPtr->sprites.ptr[B_POSITION_OPPONENT_RIGHT],
@@ -433,7 +433,7 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
                                 personality,
                                 gender,
                                 TRUE);
-            LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+            LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);  /* UNIQUE_COLORS */
             gMain.state++;
         }
         break;
@@ -486,7 +486,7 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
     gAffineAnimsDisabled = TRUE;
 
     // preEvo sprite
-    currSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    currSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
     gender = GetMonGender(mon);
     personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
@@ -500,7 +500,7 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
                         gender,
                         TRUE);
 
-    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadCompressedPalette(GetIndividualMonPalette(&mon->box, postEvoSpecies, gender, isShiny), OBJ_PLTT_ID(2), PLTT_SIZE_4BPP);  /* UNIQUE_COLORS */
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_LEFT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
@@ -595,7 +595,7 @@ static void CreateShedinja(u16 preEvoSpecies, struct Pokemon *mon)
         GetSetPokedexSpeciesFlag(evo.targetSpecies, FLAG_SET_SEEN);
         GetSetPokedexSpeciesFlag(evo.targetSpecies, FLAG_SET_CAUGHT);
 
-        if (GetMonData(shedinja, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA
+        if (GetMonData(shedinja, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA  /* MON_DATA_ACCESS */
             && GetMonData(shedinja, MON_DATA_LANGUAGE, NULL) == LANGUAGE_JAPANESE
             && GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NINJASK)
                 SetMonData(shedinja, MON_DATA_NICKNAME, sText_ShedinjaJapaneseName);
@@ -989,7 +989,7 @@ static void Task_EvolutionScene(u8 taskId)
                 else
                 {
                     // Selected move to forget
-                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1, NULL);
+                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1, NULL);  /* MON_DATA_ACCESS */
                     if (IsMoveHM(move))
                     {
                         // Can't forget HMs
@@ -1379,7 +1379,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
                 else
                 {
                     // Selected move to forget
-                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1, NULL);
+                    u16 move = GetMonData(mon, var + MON_DATA_MOVE1, NULL);  /* MON_DATA_ACCESS */
                     if (IsMoveHM(move))
                     {
                         // Can't forget HMs

@@ -2,9 +2,9 @@
 #include "test/battle.h"
 #include "battle_util.h"
 
-SINGLE_BATTLE_TEST("Flash Fire stops Max Flare from Hidden Power Fire on Gigantamax Venusaur")
+SINGLE_BATTLE_TEST("Flash Fire stops Max Flare from Hidden Power Fire on Gigantamax Venusaur")  /* MAX_MOVE_ABSORPTION */
 {
-    bool32 innate;
+    bool32 innate;  /* DUAL_ABILITY_LOGIC */
     u32 move;
     PARAMETRIZE { innate = FALSE; move = MOVE_HIDDEN_POWER; }
     PARAMETRIZE { innate = TRUE;  move = MOVE_HIDDEN_POWER; }

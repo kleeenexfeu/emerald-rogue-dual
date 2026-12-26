@@ -31,7 +31,7 @@
 #include "constants/event_objects.h"
 #include "constants/rgb.h"
 
-enum {
+enum {  /* TRAINER_NAME_STORAGE */
     INPUT_NONE,
     INPUT_DPAD_UP,
     INPUT_DPAD_DOWN,
@@ -2060,7 +2060,7 @@ static bool8 IsWideLetter(u8 character)
 // Debug? Arguments aren't sensible for non-player screens.
 static void UNUSED Debug_NamingScreenPlayer(void)
 {
-    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
+    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);  /* TRAINER_NAME_STORAGE FOUR_SAVE_BLOCKS */
 }
 
 static void UNUSED Debug_NamingScreenBox(void)
@@ -2070,7 +2070,7 @@ static void UNUSED Debug_NamingScreenBox(void)
 
 static void UNUSED Debug_NamingScreenCaughtMon(void)
 {
-    DoNamingScreen(NAMING_SCREEN_CAUGHT_MON, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);
+    DoNamingScreen(NAMING_SCREEN_CAUGHT_MON, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldWithOpenMenu);  /* TRAINER_NAME_STORAGE FOUR_SAVE_BLOCKS */
 }
 
 static void UNUSED Debug_NamingScreenNickname(void)
@@ -2120,7 +2120,7 @@ static const struct NamingScreenTemplate sPokemonHubNamingScreenTemplate =
 {
     .copyExistingString = TRUE,
     .maxChars = POKEMON_HUB_NAME_LENGTH,
-    .iconFunction = 4, // NamingScreen_CreateSmallSignIcon
+    .iconFunction = 4, // NamingScreen_CreateSmallSignIcon  [TRAINER_NAME_STORAGE]
     .addGenderIcon = FALSE,
     .initialPage = KBPAGE_LETTERS_UPPER,
     .unused = 11,
@@ -2590,7 +2590,7 @@ static const struct SpritePalette sSpritePalettes[] =
 // still calls them from the party, PC, home and several hub NPC scripts.
 static void FinishPartyMonNickname(void)
 {
-    SetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_NICKNAME, gStringVar2);
+    SetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_NICKNAME, gStringVar2);  /* MON_DATA_ACCESS */
     ReturnToPartyMenuSubMenu();
 }
 
@@ -2606,7 +2606,7 @@ static void StartMonNickname(MainCallback callback)
     // Scripts can still compare the original nickname after the naming screen.
     GetMonData(mon, MON_DATA_NICKNAME, gStringVar3);
     StringCopy(gStringVar2, gStringVar3);
-    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar2, GetMonData(mon, MON_DATA_SPECIES, NULL),
+    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar2, GetMonData(mon, MON_DATA_SPECIES, NULL),  /* MON_DATA_ACCESS TRAINER_NAME_STORAGE */
                    GetMonGender(mon), GetMonData(mon, MON_DATA_PERSONALITY, NULL), callback);
 }
 
@@ -2628,7 +2628,7 @@ void ChangeBoxPokemonNickname(void)
     boxMon = GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos);
     GetBoxMonData(boxMon, MON_DATA_NICKNAME, gStringVar3);
     GetBoxMonData(boxMon, MON_DATA_NICKNAME, gStringVar2);
-    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar2, GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL), GetBoxMonGender(boxMon), GetBoxMonData(boxMon, MON_DATA_PERSONALITY, NULL), ChangeBoxPokemonNickname_CB);
+    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar2, GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL), GetBoxMonGender(boxMon), GetBoxMonData(boxMon, MON_DATA_PERSONALITY, NULL), ChangeBoxPokemonNickname_CB);  /* MON_DATA_ACCESS TRAINER_NAME_STORAGE */
 }
 
 static void ChangeBoxPokemonNickname_CB(void)
@@ -2645,7 +2645,7 @@ void BufferMonNickname(void)
 
 void ChangePlayerNickname(void)
 {
-    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldContinueScriptPlayMapMusic);
+    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_ReturnToFieldContinueScriptPlayMapMusic);  /* TRAINER_NAME_STORAGE FOUR_SAVE_BLOCKS */
 }
 
 void ChangePokemonHubName(void)
@@ -2655,7 +2655,7 @@ void ChangePokemonHubName(void)
 
 void IsMonOTIDNotPlayers(void)
 {
-    if (GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) == GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_OT_ID, NULL))
+    if (GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) == GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_OT_ID, NULL))  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
         gSpecialVar_Result = FALSE;
     else
         gSpecialVar_Result = TRUE;

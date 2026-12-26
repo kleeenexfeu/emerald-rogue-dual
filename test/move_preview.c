@@ -7,13 +7,13 @@
 #include "constants/abilities.h"
 #include "constants/moves.h"
 
-static void CheckPreview(struct Pokemon *mon, u32 move, u32 type, u32 power)
+static void CheckPreview(struct Pokemon *mon, u32 move, u32 type, u32 power)  /* MOVE_POWER_PREVIEW */
 {
     EXPECT_EQ(GetMonMoveType(mon, move), type);
     EXPECT_EQ(GetMonMovePower(mon, move, GetDisplayedMovePower(move)), power);
 }
 
-TEST("Summary shows the first applicable type conversion and stacks independent power modifiers")
+TEST("Summary shows the first applicable type conversion and stacks independent power modifiers")  /* MOVE_POWER_PREVIEW */
 {
     struct Pokemon mon = {0};
     mon.box.species = SPECIES_SALAMENCE;
@@ -21,8 +21,8 @@ TEST("Summary shows the first applicable type conversion and stacks independent 
     CheckPreview(&mon, MOVE_HYPER_VOICE, TYPE_FLYING, 108);
     CheckPreview(&mon, MOVE_DRAGON_CLAW, TYPE_DRAGON, 80);
     CheckPreview(&mon, MOVE_GROWL, TYPE_FLYING, 0);
-    mon.box.innateActive = TRUE;
-    mon.box.traits.customInnate = TRUE;
+    mon.box.innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+    mon.box.traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     mon.box.traits.innate = ABILITY_PIXILATE;
     CheckPreview(&mon, MOVE_HYPER_VOICE, TYPE_FLYING, 108);
     mon.box.traits.ability = ABILITY_PUNK_ROCK;
@@ -38,19 +38,19 @@ TEST("Summary shows the first applicable type conversion and stacks independent 
     CheckPreview(&mon, MOVE_HIDDEN_POWER, TYPE_FIGHTING, 60);
 }
 
-TEST("Summary respects locked innates and variable power without changing the saved unlock")
+TEST("Summary respects locked innates and variable power without changing the saved unlock")  /* MOVE_POWER_PREVIEW */
 {
     struct Pokemon mon = {0};
-    bool32 previous = AllInnatesEnabled();
+    bool32 previous = AllInnatesEnabled();  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
     mon.box.species = SPECIES_SALAMENCE;
     mon.box.traits.ability = ABILITY_TECHNICIAN;
-    mon.box.traits.customInnate = TRUE;
+    mon.box.traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     mon.box.traits.innate = ABILITY_AERILATE;
     SetAllInnatesEnabled(FALSE);
     CheckPreview(&mon, MOVE_TACKLE, TYPE_NORMAL, 60);
     SetAllInnatesEnabled(TRUE);
     CheckPreview(&mon, MOVE_TACKLE, TYPE_FLYING, 72);
-    EXPECT(!mon.box.innateActive);
+    EXPECT(!mon.box.innateActive);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     SetAllInnatesEnabled(previous);
     SetBattleTweak(TWEAK_SPEED_BALL, FALSE);
     CheckPreview(&mon, MOVE_ELECTRO_BALL, TYPE_ELECTRIC, 1);
@@ -58,7 +58,7 @@ TEST("Summary respects locked innates and variable power without changing the sa
     CheckPreview(&mon, MOVE_ELECTRO_BALL, TYPE_ELECTRIC, 80);
 }
 
-TEST("Charmander family inherits Turboblaze on v9 without replacing an explicit custom innate")
+TEST("Charmander family inherits Turboblaze on v9 without replacing an explicit custom innate")  /* MOVE_POWER_PREVIEW PERSONAL_SUN DUAL_ABILITY_LOGIC */
 {
     const u16 family[] = { SPECIES_CHARMANDER, SPECIES_CHARMELEON, SPECIES_CHARIZARD,
                            SPECIES_CHARIZARD_MEGA_X, SPECIES_CHARIZARD_MEGA_Y, SPECIES_CHARIZARD_GIGANTAMAX };
@@ -67,12 +67,12 @@ TEST("Charmander family inherits Turboblaze on v9 without replacing an explicit 
         struct Pokemon mon = {0};
         mon.box.species = family[i];
         u32 oldInnate = i < 3 ? ABILITY_TOUGH_CLAWS : ABILITY_FLAME_BODY;
-        EXPECT_EQ(GetMonData(&mon, MON_DATA_INNATE_ID, NULL), ABILITY_TURBOBLAZE);
+        EXPECT_EQ(GetMonData(&mon, MON_DATA_INNATE_ID, NULL), ABILITY_TURBOBLAZE);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
         mon.box.traits.innate = oldInnate;
-        mon.box.innateActive = TRUE;
+        mon.box.innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         EXPECT_EQ(GetMonData(&mon, MON_DATA_ABILITY_2, NULL), ABILITY_TURBOBLAZE);
         CheckPreview(&mon, MOVE_WEATHER_BALL, TYPE_FIRE, 100);
-        mon.box.traits.customInnate = TRUE;
+        mon.box.traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
         EXPECT_EQ(GetMonData(&mon, MON_DATA_ABILITY_2, NULL), oldInnate);
     }
 }

@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Opportunist only copies foe's positive stat changes in a turn", s16 damage)
+SINGLE_BATTLE_TEST("Opportunist only copies foe's positive stat changes in a turn", s16 damage)  /* OPPORTUNIST_COPY */
 {
     u32 ability;
     PARAMETRIZE { ability = ABILITY_FRISK; }
@@ -120,7 +120,7 @@ SINGLE_BATTLE_TEST("Opportunist does not accumulate opposing mon's stat changes"
 }
 
 
-DOUBLE_BATTLE_TEST("Opportunist ignores an ally and cannot copy a copy back from the foe")
+DOUBLE_BATTLE_TEST("Opportunist ignores an ally and cannot copy a copy back from the foe")  /* OPPORTUNIST_COPY */
 {
     GIVEN {
         PLAYER(SPECIES_MAGIKARP);
@@ -142,7 +142,7 @@ DOUBLE_BATTLE_TEST("Opportunist ignores an ally and cannot copy a copy back from
     }
 }
 
-SINGLE_BATTLE_TEST("Opportunist copies Swagger and Flatter even when it supplied the boost")
+SINGLE_BATTLE_TEST("Opportunist copies Swagger and Flatter even when it supplied the boost")  /* OPPORTUNIST_COPY */
 {
     u32 move, stat, stages;
     PARAMETRIZE { move = MOVE_SWAGGER; stat = STAT_ATK; stages = 2; }
@@ -161,7 +161,7 @@ SINGLE_BATTLE_TEST("Opportunist copies Swagger and Flatter even when it supplied
 }
 
 // Kleen | verify actual Speed stages after the end-turn abilities run.
-SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as main")
+SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as main")  /* OPPORTUNIST_COPY */
 {
     GIVEN {
         PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
@@ -178,7 +178,7 @@ SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as main")
 }
 
 // Kleen | verify actual Speed stages after the end-turn abilities run.
-SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as innate")
+SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as innate")  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
 {
     GIVEN {
         PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_FRISK); Innate(ABILITY_OPPORTUNIST); }
@@ -195,7 +195,7 @@ SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as innate")
 }
 
 // Kleen | both copies must resolve, including after a prior move raised Speed.
-DOUBLE_BATTLE_TEST("Opportunist end turn both allies after Agility")
+DOUBLE_BATTLE_TEST("Opportunist end turn both allies after Agility")  /* OPPORTUNIST_COPY */
 {
     GIVEN {
         PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
@@ -214,7 +214,7 @@ DOUBLE_BATTLE_TEST("Opportunist end turn both allies after Agility")
 }
 
 // Kleen | the two separate end-turn grants should add up without copying allies.
-DOUBLE_BATTLE_TEST("Opportunist end turn counts two opposing Speed Boosts and ignores its partner")
+DOUBLE_BATTLE_TEST("Opportunist end turn counts two opposing Speed Boosts and ignores its partner")  /* OPPORTUNIST_COPY */
 {
     GIVEN {
         PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
@@ -232,7 +232,7 @@ DOUBLE_BATTLE_TEST("Opportunist end turn counts two opposing Speed Boosts and ig
 }
 
 // Kleen | Clearing stages must leave only the current end-turn Speed Boost.
-SINGLE_BATTLE_TEST("Opportunist resumes from zero after Haze clears both Speed stages")
+SINGLE_BATTLE_TEST("Opportunist resumes from zero after Haze clears both Speed stages")  /* OPPORTUNIST_COPY */
 {
     GIVEN {
         PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
@@ -248,7 +248,7 @@ SINGLE_BATTLE_TEST("Opportunist resumes from zero after Haze clears both Speed s
 }
 
 // Kleen | There is no copy when Speed Boost cannot raise the foe any higher.
-SINGLE_BATTLE_TEST("Opportunist does not repeat a capped end turn Speed Boost")
+SINGLE_BATTLE_TEST("Opportunist does not repeat a capped end turn Speed Boost")  /* OPPORTUNIST_COPY */
 {
     GIVEN {
         PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }

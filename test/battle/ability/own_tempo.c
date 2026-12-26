@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Own Tempo prevents intimidate")
+SINGLE_BATTLE_TEST("Own Tempo prevents intimidate")  /* BATTLE_TEST_COVERAGE */
 {
     s16 turnOneHit;
     s16 turnTwoHit;

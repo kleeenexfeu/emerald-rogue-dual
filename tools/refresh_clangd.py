@@ -7,11 +7,11 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache" / "kleen-clangd" / "contexts"
-DATABASE = ROOT / "compile_commands.json"
+DATABASE = ROOT / "compile_commands.json"  # CLANGD_HEADERS
 
-# These headers are normally included in the middle of a C file. Give clangd
+# These headers are normally included in the middle of a C file. Give clangd  # CLANGD_HEADERS
 # the declarations that precede that include, even when opened on their own.
-CONTEXTS = {
+CONTEXTS = {  # CLANGD_HEADERS
     "item.c": ("text/item_descriptions.h", "items.h", "rogue_items.h"),
     "item_icon.c": ("item_icon_table.h",),
     "trade.c": ("trade.h",),
@@ -44,7 +44,7 @@ def system_headers():
     return [p.resolve() for p in paths + [newlib] if p.is_dir()]
 
 
-def main():
+def main():  # CLANGD_HEADERS
     args = ["clang", "--target=arm-none-eabi", "-mcpu=arm7tdmi", "-mthumb",
             "-mabi=apcs-gnu", "-std=gnu17", "-iquote", str(ROOT / "include"),
             "-iquote", str(ROOT / "gflib"), "-nostdinc", "-DMODERN=1",

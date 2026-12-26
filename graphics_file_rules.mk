@@ -88,7 +88,7 @@ $(TILESETGFXDIR)/secondary/pokemon_center/tiles.4bpp: %.4bpp: %.png
 $(TILESETGFXDIR)/secondary/cave/tiles.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -num_tiles 425 -Wnum_tiles
 
-# Window overlays use transparent tiles 279-281. Keep the full final row.
+# Window overlays use transparent tiles 279-281. Keep the full final row.  BUILD_WORKFLOW MAP_LOAD_BOUNDS
 $(TILESETGFXDIR)/secondary/pokemon_school/tiles.4bpp: %.4bpp: %.png graphics_file_rules.mk
 	$(GFX) $< $@ -num_tiles 288 -Wnum_tiles
 

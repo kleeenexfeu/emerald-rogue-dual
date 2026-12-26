@@ -119,9 +119,9 @@ void Rogue_OnHourPassed(void);
 
 bool8 Rogue_OnProcessPlayerFieldInput(void);
 bool8 Rogue_IsPartnerMonInTeam(void);
-u16 Rogue_PostRunRewardLvls(void);
+u16 Rogue_PostRunRewardLvls(void);  /* DAYCARE_REWARDS */
 #if TESTING
-void Rogue_TestPrepareDaycareForRun(void);
+void Rogue_TestPrepareDaycareForRun(void);  /* DAYCARE_EXCHANGE */
 #endif
 u16 Rogue_PostRunRewardMoney();
 
@@ -144,7 +144,7 @@ bool8 Rogue_TryGetCachedObjectEventId(u32 localId, u8* eventObjectId);
 
 void Rogue_GetHotTrackingData(u16* count, u16* average, u16* min, u16* max);
 
-// Finalize all run catches before restoring the hub party and daycare.
+// Finalize all run catches before restoring the hub party and daycare.  [RUN_CATCH_FLOW DAYCARE_EXCHANGE HUB_PARTNER_RETURN]
 void Rogue_EndRun(void);
 void Rogue_OnLoadMap(void);
 bool8 Rogue_ShouldSkipReloadMapTileView();
@@ -170,7 +170,7 @@ void Rogue_SelectMiniBossRewardMons();
 
 void Rogue_Battle_StartTrainerBattle(void);
 void Rogue_Battle_TrainerTeamReady(void);
-void Rogue_Battle_RestoreTrainerSeed(void);
+void Rogue_Battle_RestoreTrainerSeed(void);  /* EVEN_DOUBLE_TEAMS */
 void Rogue_Battle_EndTrainerBattle(u16 trainerNum);
 void Rogue_Battle_StartWildBattle(void);
 void Rogue_Battle_EndWildBattle(void);

@@ -474,7 +474,7 @@
  *     // Expect results[0].damage * 1.5 == results[1].damage.
  *     EXPECT_EQ(results[0].damage, Q_4_12(1.5), results[1].damage); */
 
-#ifndef GUARD_TEST_BATTLE_H
+#ifndef GUARD_TEST_BATTLE_H  /* BUILD_WORKFLOW DUAL_ABILITY_LOGIC */
 #define GUARD_TEST_BATTLE_H
 
 #include "global.h"
@@ -836,7 +836,7 @@ struct moveWithPP {
 #define Ability(ability) Ability_(__LINE__, ability)
 // Pair with Ability(...) to exercise both slots. This sets an active custom
 // innate in the fixture, independent of global options or species defaults.
-#define Innate(ability) Innate_(__LINE__, ability)
+#define Innate(ability) Innate_(__LINE__, ability)  /* DUAL_ABILITY_LOGIC */
 #define Level(level) Level_(__LINE__, level)
 #define MaxHP(maxHP) MaxHP_(__LINE__, maxHP)
 #define HP(hp) HP_(__LINE__, hp)

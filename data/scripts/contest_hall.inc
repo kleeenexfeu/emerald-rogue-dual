@@ -19,7 +19,7 @@ LilycoveCity_ContestLobby_EventScript_SpeakToContestReceptionist::
 	lock
 	faceplayer
 	goto_if_ne VAR_CONTEST_PRIZE_PICKUP, 0, LilycoveCity_ContestLobby_EventScript_PickUpPrize
-	call LilycoveCity_ContestLobby_EventScript_ReceptionWelcome
+	call LilycoveCity_ContestLobby_EventScript_ReceptionWelcome  @ RETIRED_SYSTEMS
 	goto LilycoveCity_ContestLobby_EventScript_AskEnterContest
 	end
 

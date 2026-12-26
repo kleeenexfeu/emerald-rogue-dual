@@ -7,7 +7,7 @@ SINGLE_BATTLE_TEST("(ROGUE) Background fade doesn't stall: Acrobatics")
 
     for(opt = 0; opt < OPTIONS_BATTLE_SCENE_COUNT; ++opt)
     {
-        PARAMETRIZE { gSaveBlockPlayerPtr->optionsTrainerBattleScene = i; }
+        PARAMETRIZE { gSaveBlockPlayerPtr->optionsTrainerBattleScene = i; }  /* BATTLE_TEST_COVERAGE */
     }
     GIVEN {
         PLAYER(SPECIES_CHANSEY);

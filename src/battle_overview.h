@@ -1,4 +1,4 @@
-// Read-only action-menu overlay. Pause both battle callbacks while open.
+// Read-only action-menu overlay. Pause both battle callbacks while open.  [BATTLE_OVERVIEW_MENU]
 // Kleen | The two screens share VRAM. Keep the current frame on the LCD while
 // drawing the next one in RAM. Only the VBlank callbacks publish a frame.
 #include "battle_util.h"
@@ -13,7 +13,7 @@
 // uses 0 to 31 per channel.
 enum { OV_HEADER = 1, OV_PANEL, OV_BODY, OV_INK, OV_TEXT, OV_MUTED,
        OV_ACCENT, OV_UP, OV_DOWN, OV_GOLD, OV_TRACK, OV_SELECTED };
-static const u16 sOverviewColors[16] =
+static const u16 sOverviewColors[16] =  /* BATTLE_OVERVIEW_MENU */
 {
     RGB(4,4,5), RGB(4,4,5), RGB(6,6,8), RGB(5,5,6), RGB(3,3,4),
     RGB(31,31,31), RGB(22,23,26), RGB(16,19,31), RGB(10,29,21),
@@ -55,11 +55,11 @@ struct BattleOverview
 STATIC_ASSERT(OV_MAP_BYTES + 5 * OV_STRIP_BYTES == sizeof(gDecompressionBuffer) + sizeof(((struct BattleOverview *)0)->tail),
               OverviewSnapshotSizeMismatch);
 
-static EWRAM_DATA struct BattleOverview *sOverview = NULL;
+static EWRAM_DATA struct BattleOverview *sOverview = NULL;  /* BATTLE_OVERVIEW_MENU */
 
 // Kleen | Each entry is one row in the right column. A zero amount hides the counter.
 // Layers use x2 or x3, while timed effects use 2T or 3T.
-static void OverviewAdd(const u8 *name, u8 color, u8 amount, bool8 layers)
+static void OverviewAdd(const u8 *name, u8 color, u8 amount, bool8 layers)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     if (o->length < ARRAY_COUNT(o->lines))
@@ -75,7 +75,7 @@ static void OverviewAdd(const u8 *name, u8 color, u8 amount, bool8 layers)
 // Kleen | Build a fresh list when the selection changes. The first section follows the
 // selected team, the middle section is shared, and the last section belongs to one battler.
 // Scrolling only moves the visible slice.
-static void OverviewEffects(u32 b)
+static void OverviewEffects(u32 b)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     u32 side = GetBattlerSide(b), sideFlags = gSideStatuses[side];
@@ -101,7 +101,7 @@ static void OverviewEffects(u32 b)
     // Kleen | Read the same counter used by residual damage. A hit on turn one leaves three
     // ticks to display when the next action menu opens.
     if (t->wyrmfireTimer)
-        OV_LINE("Wyrmfire", OV_GOLD, t->wyrmfireTimer);
+        OV_LINE("Wyrmfire", OV_GOLD, t->wyrmfireTimer);  /* BATTLE_OVERVIEW_MENU WYRMFIRE_EFFECT */
     OV_HAZARD(SIDE_STATUS_STEALTH_ROCK, "Stealth Rock", 0);
     OV_HAZARD(SIDE_STATUS_SPIKES, "Spikes", t->spikesAmount);
     OV_HAZARD(SIDE_STATUS_TOXIC_SPIKES, "Toxic Spikes", t->toxicSpikesAmount);
@@ -181,7 +181,7 @@ static void OverviewEffects(u32 b)
 
 // Kleen | Use the small game font on a transparent background. TEXT_SKIP_DRAW writes into
 // the temporary strip so we can transfer many labels together.
-static void OverviewText(u32 x, u32 y, u8 fg, const u8 *str)
+static void OverviewText(u32 x, u32 y, u8 fg, const u8 *str)  /* BATTLE_OVERVIEW_MENU */
 {
     u8 colors[] = {0, fg, OV_INK};
     AddTextPrinterParameterized3(0, FONT_SMALL, x, y, colors, TEXT_SKIP_DRAW, str);
@@ -189,14 +189,14 @@ static void OverviewText(u32 x, u32 y, u8 fg, const u8 *str)
 
 // Kleen | Each byte holds two four-bit pixels. PIXEL_FILL puts the same color in both
 // halves, including along the edges of a tiny arrow.
-static void OverviewRect(u32 x, u32 y, u32 w, u32 h, u8 color)
+static void OverviewRect(u32 x, u32 y, u32 w, u32 h, u8 color)  /* BATTLE_OVERVIEW_MENU */
 {
     FillWindowPixelRect(0, PIXEL_FILL(color), x, y, w, h);
 }
 
 // Kleen | The engine stores neutral as 6. Subtracting 6 gives the stages a player expects,
 // from -6 through +6. The arrow shows the sign and each filled pip represents one stage.
-static void OverviewStat(u32 b, u32 row, u32 y)
+static void OverviewStat(u32 b, u32 row, u32 y)  /* BATTLE_OVERVIEW_MENU */
 {
     static const u8 stats[] = {STAT_ATK, STAT_DEF, STAT_SPATK, STAT_SPDEF, STAT_SPEED, STAT_ACC, STAT_EVASION};
     static const u8 names[][10] = {_("Attack"), _("Defense"), _("Sp. Atk"), _("Sp. Def"), _("Speed"), _("Accuracy"), _("Evasion")};
@@ -221,7 +221,7 @@ static void OverviewStat(u32 b, u32 row, u32 y)
 // Kleen | The screen fits seven lines beside the seven stats. Add the scroll offset before
 // reading the entry. The gold value is aligned against the right edge even when a timer has
 // two digits.
-static void OverviewEffectRow(u32 row, u32 y)
+static void OverviewEffectRow(u32 row, u32 y)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     u32 idx = o->scroll + row;
@@ -256,7 +256,7 @@ static void OverviewEffectRow(u32 row, u32 y)
 
 // Kleen | Show the disguise while Illusion is intact. Reading the existing illusion record
 // here avoids setting up a new disguise just because the player opened a menu.
-static u16 OverviewSpecies(u32 b)
+static u16 OverviewSpecies(u32 b)  /* BATTLE_OVERVIEW_MENU */
 {
     struct Pokemon *illusion = gBattleStruct->illusion[b].mon;
     if (gBattleStruct->illusion[b].on && !gBattleStruct->illusion[b].broken && illusion != NULL)
@@ -268,7 +268,7 @@ static u16 OverviewSpecies(u32 b)
 // receive buffers exist even offline, and the next move fills its own animation
 // tiles. Borrow only that scratch space while battle callbacks are paused.
 // Leave the animation tilemap, battler sprites and overworld map alone.
-static u8 *OverviewBodyStrip(u32 index)
+static u8 *OverviewBodyStrip(u32 index)  /* BATTLE_OVERVIEW_MENU */
 {
     if (index < 2)
         return gBattleAnimBgTileBuffer + index * OV_STRIP_BYTES;
@@ -283,13 +283,13 @@ static u8 *OverviewBodyStrip(u32 index)
 // Arm this callback only after the last label and icon are ready. A 20 KiB
 // EWRAM-to-VRAM DMA takes about 41,000 cycles of the 83,776 in VBlank. If
 // another interrupt delayed us, keep the old frame and retry next VBlank.
-static bool32 OverviewCanTransfer(void)
+static bool32 OverviewCanTransfer(void)  /* BATTLE_OVERVIEW_MENU */
 {
     u16 line = REG_VCOUNT;
     return line >= DISPLAY_HEIGHT && line < DISPLAY_HEIGHT + 8;
 }
 
-static void VBlankCB_OverviewPresent(void)
+static void VBlankCB_OverviewPresent(void)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     u32 i;
@@ -312,7 +312,7 @@ static void VBlankCB_OverviewPresent(void)
 // Kleen | Point window zero at one RAM strip at a time. This keeps the usual
 // text printer and fits doubles without allocating a second full screen.
 // A VBlank during text drawing must still see the previous complete page.
-static void OverviewDraw(void)
+static void OverviewDraw(void)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     struct Window saved = gWindows[0];
@@ -377,7 +377,7 @@ static void OverviewDraw(void)
 // Kleen | B has the same hazard in reverse. Keep the overview visible until
 // the complete battle tiles, palette and scroll can change together. Neither
 // transition needs a white forced-blank frame or a visible backdrop.
-static void VBlankCB_OverviewRestore(void)
+static void VBlankCB_OverviewRestore(void)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     if (!OverviewCanTransfer())
@@ -396,7 +396,7 @@ static void VBlankCB_OverviewRestore(void)
 
 // Kleen | The IRQ only moves pixels and registers. Release memory on the
 // main thread after it has consumed the snapshot. No action was selected.
-static void OverviewFinishClose(void)
+static void OverviewFinishClose(void)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     if (gMain.vblankCallback != NULL)
@@ -410,7 +410,7 @@ static void OverviewFinishClose(void)
 
 // Kleen | Handle B first so it wins even when a direction is held. Left and Right wrap
 // through the visible icons. Up and Down stop at the ends of the effect list.
-static void OverviewInput(void)
+static void OverviewInput(void)  /* BATTLE_OVERVIEW_MENU */
 {
     struct BattleOverview *o = sOverview;
     // The main loop may call the new CB2 in the very frame L was pressed.
@@ -441,7 +441,7 @@ static void OverviewInput(void)
 
 // Kleen | Take a snapshot before replacing BG0. Pause battle logic and rendering together
 // so the turn stays put and the battle cannot overwrite the menu during a screen refresh.
-static void OverviewOpen(u32 battler)
+static void OverviewOpen(u32 battler)  /* BATTLE_OVERVIEW_MENU */
 {
     // Kleen | Group allies first and opponents second. The engine normally alternates teams
     // by battler ID, so walking the raw IDs would jump across the field.
@@ -506,7 +506,7 @@ static void OverviewOpen(u32 battler)
 #if TESTING
 // Kleen | Exercise the real key binding and command controller in the test ROM.
 static void HandleInputChooseAction(u32 battler);
-void TestBattleOverviewAction(u32 battler)
+void TestBattleOverviewAction(u32 battler)  /* BATTLE_OVERVIEW_MENU */
 {
     HandleInputChooseAction(battler);
 }

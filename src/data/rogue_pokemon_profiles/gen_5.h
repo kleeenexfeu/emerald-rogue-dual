@@ -1,4 +1,4 @@
-// Generation 5. Forms follow pokemon/species_info/gen_5.h.
+// Generation 5. Forms follow pokemon/species_info/gen_5.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -2357,7 +2357,7 @@ static u16 const sTutorMoves_SPECIES_SAMUROTT[] =
 	MOVE_WATERFALL,
 	MOVE_WHIRLPOOL,
 	MOVE_X_SCISSOR,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -36931,7 +36931,7 @@ static u16 const sTutorMoves_SPECIES_COBALION[] =
 	MOVE_VOLT_SWITCH,
 	MOVE_X_SCISSOR,
 	MOVE_ZEN_HEADBUTT,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -37377,7 +37377,7 @@ static u16 const sTutorMoves_SPECIES_TERRAKION[] =
 	MOVE_TERA_BLAST,
 	MOVE_X_SCISSOR,
 	MOVE_ZEN_HEADBUTT,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -38046,7 +38046,7 @@ static u16 const sTutorMoves_SPECIES_VIRIZION[] =
 	MOVE_VACUUM_WAVE,
 	MOVE_X_SCISSOR,
 	MOVE_ZEN_HEADBUTT,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -41367,7 +41367,7 @@ static u16 const sTutorMoves_SPECIES_KELDEO[] =
 	MOVE_VACUUM_WAVE,
 	MOVE_WATER_PULSE,
 	MOVE_X_SCISSOR,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -43855,7 +43855,7 @@ static u16 const sTutorMoves_SPECIES_SAMUROTT_HISUIAN[] =
 	MOVE_WATERFALL,
 	MOVE_WHIRLPOOL,
 	MOVE_X_SCISSOR,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -49641,7 +49641,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KINGAMBI
 };
 
 // Kyurem Complete uses both fusion forms' tutors and a mixed level-up pool.
-static struct LevelUpMove const sLevelUpMoves_SPECIES_KYUREM_COMPLETE[] =
+static struct LevelUpMove const sLevelUpMoves_SPECIES_KYUREM_COMPLETE[] =  /* COMPLETE_KYUREM GENERATION_LEARNSETS */
 {
     { .move = MOVE_DRAGON_BREATH, .level = 1 },
     { .move = MOVE_BREAKING_SWIPE, .level = 1 },
@@ -49656,7 +49656,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_KYUREM_COMPLETE[] =
     { .move = MOVE_DRAGON_CLAW, .level = 24 },
     { .move = MOVE_ICE_BEAM, .level = 32 },
     { .move = MOVE_GLACIATE, .level = 40 },
-    { .move = MOVE_ABSOLUTE_ZERO, .level = 40 },
+    { .move = MOVE_ABSOLUTE_ZERO, .level = 40 },  /* ABSOLUTE_ZERO_ATTACK GENERATION_LEARNSETS */
     { .move = MOVE_FUSION_FLARE, .level = 40 },
     { .move = MOVE_FUSION_BOLT, .level = 40 },
     { .move = MOVE_BLIZZARD, .level = 50 },
@@ -49670,7 +49670,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_KYUREM_COMPLETE[] =
     { .move = MOVE_NONE, .level = 0 },
 };
 
-static u16 const sTutorMoves_SPECIES_KYUREM_COMPLETE[] =
+static u16 const sTutorMoves_SPECIES_KYUREM_COMPLETE[] =  /* COMPLETE_KYUREM GENERATION_LEARNSETS */
 {
     MOVE_AERIAL_ACE,
     MOVE_AVALANCHE,
@@ -49733,12 +49733,12 @@ static u16 const sTutorMoves_SPECIES_KYUREM_COMPLETE[] =
     MOVE_NONE,
 };
 
-static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KYUREM_COMPLETE[] =
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KYUREM_COMPLETE[] =  /* COMPLETE_KYUREM GENERATION_LEARNSETS */
 {
     {
         .flags = MON_FLAGS_GEN8UBERS,
         .heldItem = ITEM_LIFE_ORB,
-        .ability = ABILITY_TRINITY_CORE,
+        .ability = ABILITY_TRINITY_CORE,  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN */
         .hiddenPowerType = TYPE_NONE,
         .teraType = TYPE_ICE,
         .nature = NATURE_NAIVE,
@@ -49747,7 +49747,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KYUREM_C
     {
         .flags = MON_FLAGS_GEN8UBERS,
         .heldItem = ITEM_LOADED_DICE,
-        .ability = ABILITY_TRINITY_CORE,
+        .ability = ABILITY_TRINITY_CORE,  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN */
         .hiddenPowerType = TYPE_NONE,
         .teraType = TYPE_DRAGON,
         .nature = NATURE_JOLLY,
@@ -49757,7 +49757,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KYUREM_C
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_VICTINI] = 
+	[SPECIES_VICTINI] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_VICTINI,
 		.tutorMoves = sTutorMoves_SPECIES_VICTINI,
@@ -51157,7 +51157,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KYUREM_C
 		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_KYUREM_BLACK),
 		.monFlags = MON_FLAGS_SPECIES_KYUREM_BLACK,
 	},
-	[SPECIES_KYUREM_COMPLETE] =
+	[SPECIES_KYUREM_COMPLETE] =  /* COMPLETE_KYUREM GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_KYUREM_COMPLETE,
 		.tutorMoves = sTutorMoves_SPECIES_KYUREM_COMPLETE,

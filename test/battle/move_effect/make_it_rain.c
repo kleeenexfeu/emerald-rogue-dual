@@ -2,7 +2,7 @@
 #include "battle_scripts.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* BATTLE_TEST_COVERAGE */
 {
     ASSUME(gBattleMoves[MOVE_MAKE_IT_RAIN].effect == EFFECT_PAY_DAY);
     ASSUME(gBattleMoves[MOVE_MAKE_IT_RAIN].argument2 == BattleScript_EffectMakeItRain);

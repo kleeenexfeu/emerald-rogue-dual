@@ -275,7 +275,7 @@ static u8 ChooseWildMonLevel(const struct WildPokemon *wildPokemon, u8 wildMonIn
         rand = Random() % range;
 
         // check ability for max level mon
-        if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))
+        if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         {
             u16 ability = GetMonAbility(&gPlayerParty[0]);
             if (ability == ABILITY_HUSTLE || ability == ABILITY_VITAL_SPIRIT || ability == ABILITY_PRESSURE)
@@ -310,7 +310,7 @@ static u16 GetCurrentMapWildMonHeaderId(void)
         if (wildHeader->mapGroup == MAP_GROUP(UNDEFINED))
             break;
 
-        if (gWildMonHeaders[i].mapGroup == gSaveBlockWorldPtr->location.mapGroup &&
+        if (gWildMonHeaders[i].mapGroup == gSaveBlockWorldPtr->location.mapGroup &&  /* FOUR_SAVE_BLOCKS */
             gWildMonHeaders[i].mapNum == gSaveBlockWorldPtr->location.mapNum)
         {
             return i;
@@ -324,7 +324,7 @@ u8 PickWildMonNature(void)
 {
     // check synchronize for a pokemon with the same ability
     if (OW_SYNCHRONIZE_NATURE < GEN_9
-        && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL)
+        && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL)  /* MON_DATA_ACCESS */
         && GetMonAbility(&gPlayerParty[0]) == ABILITY_SYNCHRONIZE
         && (OW_SYNCHRONIZE_NATURE == GEN_8 || Random() % 2 == 0))
     {
@@ -354,7 +354,7 @@ static void CreateWildMon(u16 species, u8 level, bool8 isShiny)
 
     {
         if (checkCuteCharm
-            && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL)
+            && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL)  /* MON_DATA_ACCESS */
             && GetMonAbility(&gPlayerParty[0]) == ABILITY_CUTE_CHARM
             && Random() % 3 != 0)
         {
@@ -477,7 +477,7 @@ static bool8 WildEncounterCheck(u32 encounterRate, bool8 ignoreAbility)
     ApplyCleanseTagEncounterRateMod(&encounterRate);
     if (LURE_STEP_COUNT != 0)
         encounterRate *= 2;
-    if (!ignoreAbility && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))
+    if (!ignoreAbility && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))  /* MON_DATA_ACCESS */
     {
         u32 ability = GetMonAbility(&gPlayerParty[0]);
 
@@ -489,7 +489,7 @@ static bool8 WildEncounterCheck(u32 encounterRate, bool8 ignoreAbility)
             encounterRate /= 2;
         else if (ability == ABILITY_ARENA_TRAP)
             encounterRate *= 2;
-        else if (ability == ABILITY_SAND_VEIL && gSaveBlockWorldPtr->weather == WEATHER_SANDSTORM)
+        else if (ability == ABILITY_SAND_VEIL && gSaveBlockWorldPtr->weather == WEATHER_SANDSTORM)  /* FOUR_SAVE_BLOCKS */
             encounterRate /= 2;
         else if (ability == ABILITY_SNOW_CLOAK && gSaveBlockWorldPtr->weather == WEATHER_SNOW)
             encounterRate /= 2;
@@ -809,7 +809,7 @@ static bool8 IsWildLevelAllowedByRepel(u8 wildLevel)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))
+        if (GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         {
             u8 ourLevel = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL, NULL);
 
@@ -833,7 +833,7 @@ static bool8 UNUSED IsAbilityAllowingEncounter(u8 level)
     ability = GetMonAbility(&gPlayerParty[0]);
     if (ability == ABILITY_KEEN_EYE || ability == ABILITY_INTIMIDATE)
     {
-        u8 playerMonLevel = GetMonData(&gPlayerParty[0], MON_DATA_LEVEL, NULL);
+        u8 playerMonLevel = GetMonData(&gPlayerParty[0], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
         if (playerMonLevel > 5 && level <= playerMonLevel - 5 && !(Random() % 2))
             return FALSE;
     }
@@ -896,7 +896,7 @@ static bool8 TryGetAbilityInfluencedWildMonIndex(const struct WildPokemon *wildM
 static bool8 TryGetAbilityInfluencedWildMonIndex(const struct WildPokemon *wildMon, u8 type, u16 ability, u8 *monIndex)
 #endif
 {
-    if (GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))
+    if (GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))  /* MON_DATA_ACCESS */
         return FALSE;
     else if (GetMonAbility(&gPlayerParty[0]) != ability)
         return FALSE;
@@ -920,7 +920,7 @@ static void ApplyFluteEncounterRateMod(u32 *encRate)
 
 static void ApplyCleanseTagEncounterRateMod(u32 *encRate)
 {
-    if (GetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM, NULL) == ITEM_CLEANSE_TAG)
+    if (GetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM, NULL) == ITEM_CLEANSE_TAG)  /* MON_DATA_ACCESS */
         *encRate = *encRate * 2 / 3;
 }
 

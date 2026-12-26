@@ -75,7 +75,7 @@ void CopyTrainerId(u8 *dst, u8 *src)
 static void InitPlayerTrainerId(void)
 {
     u32 trainerId = ((u32)(Random() << 16) | (u32)Random()) & OTID_FLAG_STANDARD_MASK;
-    SetTrainerId(trainerId, gSaveBlockPlayerPtr->playerTrainerId);
+    SetTrainerId(trainerId, gSaveBlockPlayerPtr->playerTrainerId);  /* FOUR_SAVE_BLOCKS */
 }
 
 // L=A isnt set here for some reason.
@@ -97,13 +97,13 @@ static void SetDefaultOptions(void)
     gSaveBlockPlayerPtr->timeOfDayVisuals = TRUE;
     gSaveBlockPlayerPtr->seasonVisuals = TRUE;
     gSaveBlockPlayerPtr->weatherVisuals = TRUE;
-    gSaveBlockPlayerPtr->regionMapZoom = FALSE;
-    SetAllInnatesEnabled(FALSE);
+    gSaveBlockPlayerPtr->regionMapZoom = FALSE;  /* FOUR_SAVE_BLOCKS */
+    SetAllInnatesEnabled(FALSE);  /* GLOBAL_INNATES */
     // Set defaults only on profile creation. Loading a v9 save keeps its choices.
-    gSaveBlockPlayerPtr->optionsAlwaysCatch = TRUE;
-    gSaveBlockPlayerPtr->optionsKeepFainted = TRUE;
+    gSaveBlockPlayerPtr->optionsAlwaysCatch = TRUE;  /* GUARANTEED_CATCH FOUR_SAVE_BLOCKS */
+    gSaveBlockPlayerPtr->optionsKeepFainted = TRUE;  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->disabledTweaks = 0;
-    gSaveBlockPlayerPtr->developmentTools = 0;
+    gSaveBlockPlayerPtr->developmentTools = 0;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
     
     Rogue_SetDefaultOptions();
 }
@@ -139,7 +139,7 @@ static void WarpToIntro(void)
     WarpIntoMap();
 }
 
-void ResetSaveBlockPlayerDefaults(void)
+void ResetSaveBlockPlayerDefaults(void)  /* FOUR_SAVE_BLOCKS */
 {
     ClearSaveBlockPlayer();
     SetDefaultOptions();
@@ -165,7 +165,7 @@ void NewGameInitData(void)
     ZeroEnemyPartyMons();
     ResetPokedex();
     ClearFrontierRecord();
-    ClearSaveBlockWorld();
+    ClearSaveBlockWorld();  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->specialSaveWarpFlags = 0;
     InitPlayerTrainerId();
     PlayTimeCounter_Reset();
@@ -183,7 +183,7 @@ void NewGameInitData(void)
     ResetPokemonStorageSystem();
     ClearRoamerData();
     ClearRoamerLocationData();
-    memset(gSaveBlockWorldPtr->registeredItems, 0, sizeof(gSaveBlockWorldPtr->registeredItems));
+    memset(gSaveBlockWorldPtr->registeredItems, 0, sizeof(gSaveBlockWorldPtr->registeredItems));  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
     ClearBag();
     NewGameInitPCItems();
     ClearDecorationInventories();

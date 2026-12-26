@@ -598,7 +598,7 @@ static void Task_ShowResetRtcPrompt(u8 taskId)
             WIN_TIME,
             0,
             49,
-            gSaveBlockPlayerPtr->lastBerryTreeUpdate.days,
+            gSaveBlockPlayerPtr->lastBerryTreeUpdate.days,  /* FOUR_SAVE_BLOCKS */
             gSaveBlockPlayerPtr->lastBerryTreeUpdate.hours,
             gSaveBlockPlayerPtr->lastBerryTreeUpdate.minutes,
             gSaveBlockPlayerPtr->lastBerryTreeUpdate.seconds);
@@ -673,7 +673,7 @@ static void Task_ResetRtcScreen(u8 taskId)
         {
             ClearStdWindowAndFrameToTransparent(WIN_TIME, FALSE);
             ShowMessage(gText_PleaseResetTime);
-            gLocalTime = gSaveBlockPlayerPtr->lastBerryTreeUpdate;
+            gLocalTime = gSaveBlockPlayerPtr->lastBerryTreeUpdate;  /* FOUR_SAVE_BLOCKS */
             tSubTaskId = CreateTask(Task_ResetRtc_Init, 80);
             tState = MAINSTATE_WAIT_SET_TIME;
         }
@@ -697,7 +697,7 @@ static void Task_ResetRtcScreen(u8 taskId)
                     gLocalTime.hours,
                     gLocalTime.minutes,
                     gLocalTime.seconds);
-                gSaveBlockPlayerPtr->lastBerryTreeUpdate = gLocalTime;
+                gSaveBlockPlayerPtr->lastBerryTreeUpdate = gLocalTime;  /* FOUR_SAVE_BLOCKS */
                 VarSet(VAR_DAYS, gLocalTime.days);
                 DisableResetRTC();
                 ShowMessage(gText_ClockHasBeenReset);

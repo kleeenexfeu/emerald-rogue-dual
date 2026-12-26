@@ -33,7 +33,7 @@ SINGLE_BATTLE_TEST("Hurricane bypasses accuracy checks in Rain")
     }
 }
 
-SINGLE_BATTLE_TEST("Hurricane can hit targets during Fly or Bounce")
+SINGLE_BATTLE_TEST("Hurricane can hit targets during Fly or Bounce")  /* BATTLE_TEST_COVERAGE */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_FLY; }

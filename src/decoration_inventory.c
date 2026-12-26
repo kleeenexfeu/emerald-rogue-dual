@@ -12,7 +12,7 @@ EWRAM_DATA struct DecorationInventory gDecorationInventories[DECORCAT_COUNT] = {
 
 void SetDecorationInventoriesPointers(void)
 {
-    //SET_DECOR_INV(DECORCAT_DESK, gSaveBlockWorldPtr->decorationDesks);
+    //SET_DECOR_INV(DECORCAT_DESK, gSaveBlockWorldPtr->decorationDesks);  [FOUR_SAVE_BLOCKS]
     //SET_DECOR_INV(DECORCAT_CHAIR, gSaveBlockWorldPtr->decorationChairs);
     //SET_DECOR_INV(DECORCAT_PLANT, gSaveBlockWorldPtr->decorationPlants);
     //SET_DECOR_INV(DECORCAT_ORNAMENT, gSaveBlockWorldPtr->decorationOrnaments);

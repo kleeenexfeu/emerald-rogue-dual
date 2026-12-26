@@ -12,7 +12,7 @@
 #include "palette.h"
 #include "window.h"
 
-extern void TestBattleOverviewAction(u32 battler);
+extern void TestBattleOverviewAction(u32 battler);  /* BATTLE_OVERVIEW_MENU */
 
 #define BATTLE_DISPLAY (DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP)
 #define BATTLE_BG0 0x9810
@@ -120,7 +120,7 @@ static void CheckOverview(bool32 doubles, u32 absent, u32 battler, u32 count, u3
 {
     static const u16 species[] = {SPECIES_CHARIZARD, SPECIES_TORNADUS, SPECIES_DIALGA, SPECIES_HYDREIGON};
     u32 i, pass;
-    u32 mode = gSaveBlockPlayerPtr->optionsButtonMode;
+    u32 mode = gSaveBlockPlayerPtr->optionsButtonMode;  /* FOUR_SAVE_BLOCKS */
     MainCallback saved1 = gMain.callback1, saved2 = gMain.callback2;
     IntrCallback savedVBlank = gMain.vblankCallback, savedHBlank = gMain.hblankCallback;
     struct Window window;
@@ -212,17 +212,17 @@ static void CheckOverview(bool32 doubles, u32 absent, u32 battler, u32 count, u3
     FreeBattleResources();
 }
 
-TEST("Kleen battle overview - singles keep the battle intact until VBlank")
+TEST("Kleen battle overview - singles keep the battle intact until VBlank")  /* BATTLE_OVERVIEW_MENU */
 {
     CheckOverview(FALSE, 0, 0, 2, 0);
 }
 
-TEST("Kleen battle overview - doubles cycle all four portraits and return to the second ally")
+TEST("Kleen battle overview - doubles cycle all four portraits and return to the second ally")  /* BATTLE_OVERVIEW_MENU */
 {
     CheckOverview(TRUE, 0, 2, 4, 1);
 }
 
-TEST("Kleen battle overview - doubles skip a missing opponent on both opens")
+TEST("Kleen battle overview - doubles skip a missing opponent on both opens")  /* BATTLE_OVERVIEW_MENU */
 {
     CheckOverview(TRUE, 1 << 1, 0, 3, 0);
 }

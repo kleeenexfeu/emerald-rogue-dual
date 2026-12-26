@@ -703,10 +703,10 @@
 #define STRINGID_PKMNMADESHELLGLEAM                   705
 #define STRINGID_ELECTROSHOTCHARGING                  706
 
-#define STRINGID_FICKLEBEAMBOOSTED                    707
+#define STRINGID_FICKLEBEAMBOOSTED                    707  /* FICKLE_BEAM_ROLL */
 
-#define STRINGID_WYRMFIREHURT                         708
-#define STRINGID_BOOSTERENERGYACTIVATED               709
+#define STRINGID_WYRMFIREHURT                         708  /* WYRMFIRE_EFFECT */
+#define STRINGID_BOOSTERENERGYACTIVATED               709  /* BOOSTER_HANDOFF */
 #define BATTLESTRINGS_COUNT                           710
 
 // This is the string id that gBattleStringsTable starts with.
@@ -766,7 +766,7 @@
 #define B_MSG_TURN1_SKY_DROP       11
 #define B_MSG_TURN1_METEOR_BEAM    12
 #define B_MSG_TURN1_ELECTRO_SHOT   13
-#define B_MSG_TURN1_ICE_BURN       14
+#define B_MSG_TURN1_ICE_BURN       14  /* ICE_CHARGE_MOVES */
 
 // gMoveWeatherChangeStringIds
 #define B_MSG_STARTED_RAIN      0

@@ -423,7 +423,7 @@ static const struct CompressedTilesPal sBerryPicTable[] =
     [ITEM_TO_BERRY(ITEM_APICOT_BERRY) - 1]          = {gBerryPic_Apicot, gBerryPalette_Apicot},
     [ITEM_TO_BERRY(ITEM_LANSAT_BERRY) - 1]          = {gBerryPic_Lansat, gBerryPalette_Lansat},
     [ITEM_TO_BERRY(ITEM_STARF_BERRY)  - 1]          = {gBerryPic_Starf,  gBerryPalette_Starf},
-    [ITEM_TO_BERRY(ITEM_ENIGMA_BERRY) - 1]          = {gBerryPic_Enigma, gBerryPalette_Enigma},
+    [ITEM_TO_BERRY(ITEM_ENIGMA_BERRY) - 1]          = {gBerryPic_Enigma, gBerryPalette_Enigma},  /* BAG_POKEBLOCKS BERRY_PICTURE_BOUNDS */
     [ITEM_TO_BERRY(ITEM_MICLE_BERRY)  - 1]          = {gBerryPic_Micle, gBerryPalette_Micle},
     [ITEM_TO_BERRY(ITEM_CUSTAP_BERRY) - 1]          = {gBerryPic_Custap, gBerryPalette_Custap},
     [ITEM_TO_BERRY(ITEM_JABOCA_BERRY) - 1]          = {gBerryPic_Jaboca, gBerryPalette_Jaboca},
@@ -682,12 +682,12 @@ static void ArrangeBerryGfx(void *src, void *dest)
     }
 }
 
-static void LoadBerryGfx(u8 berryId)
+static void LoadBerryGfx(u8 berryId)  /* BAG_POKEBLOCKS BERRY_PICTURE_BOUNDS */
 {
     struct CompressedSpritePalette pal;
 
-    if (berryId >= ARRAY_COUNT(sBerryPicTable))
-        berryId = 0;
+    if (berryId >= ARRAY_COUNT(sBerryPicTable))  /* BAG_POKEBLOCKS BERRY_PICTURE_BOUNDS */
+        berryId = 0;  /* BAG_POKEBLOCKS BERRY_PICTURE_BOUNDS */
     pal.data = sBerryPicTable[berryId].pal;
     pal.tag = TAG_BERRY_PIC_PAL;
     LoadCompressedSpritePalette(&pal);
@@ -697,7 +697,7 @@ static void LoadBerryGfx(u8 berryId)
 
 u8 CreateBerryTagSprite(u8 id, s16 x, s16 y)
 {
-    LoadBerryGfx(id);
+    LoadBerryGfx(id);  /* BAG_POKEBLOCKS BERRY_PICTURE_BOUNDS */
     return CreateSprite(&sBerryPicSpriteTemplate, x, y, 0);
 }
 
@@ -712,7 +712,7 @@ u8 CreateSpinningBerrySprite(u8 berryId, u8 x, u8 y, bool8 startAffine)
     u8 spriteId;
 
     FreeSpritePaletteByTag(TAG_BERRY_PIC_PAL);
-    LoadBerryGfx(berryId);
+    LoadBerryGfx(berryId);  /* BAG_POKEBLOCKS BERRY_PICTURE_BOUNDS */
     spriteId = CreateSprite(&sBerryPicRotatingSpriteTemplate, x, y, 0);
     if (startAffine == TRUE)
         StartSpriteAffineAnim(&gSprites[spriteId], 1);

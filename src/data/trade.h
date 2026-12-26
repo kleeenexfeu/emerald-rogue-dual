@@ -15,7 +15,7 @@
 // Exists unused in RS as well
 static const u32 sUnusedStructSizes[] =
 {
-    sizeof(struct SaveBlockPlayer),
+    sizeof(struct SaveBlockPlayer),  /* FOUR_SAVE_BLOCKS */
     sizeof(struct SaveBlockWorld),
     sizeof(struct MapHeader),
  // 0x00000530, in RS

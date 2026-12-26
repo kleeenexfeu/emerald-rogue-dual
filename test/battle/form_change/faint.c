@@ -13,6 +13,6 @@ SINGLE_BATTLE_TEST("Aegislash reverts to Shield Form upon fainting")
         MESSAGE("Foe Wobbuffet used Gust!");
         MESSAGE("Aegislash fainted!");
     } THEN {
-        EXPECT_EQ(GetMonData(&PLAYER_PARTY[0], MON_DATA_SPECIES, NULL), SPECIES_AEGISLASH_SHIELD);
+        EXPECT_EQ(GetMonData(&PLAYER_PARTY[0], MON_DATA_SPECIES, NULL), SPECIES_AEGISLASH_SHIELD);  /* BATTLE_TEST_COVERAGE */
     }
 }

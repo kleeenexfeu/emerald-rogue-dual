@@ -13,7 +13,7 @@ SINGLE_BATTLE_TEST("Zen Mode switches Darmanitan's form when HP is half or less 
         PLAYER(standardSpecies)
         {
             Ability(ABILITY_ZEN_MODE);
-            HP((GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL) / 2) + 1);
+            HP((GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL) / 2) + 1);  /* BATTLE_TEST_COVERAGE */
         }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {

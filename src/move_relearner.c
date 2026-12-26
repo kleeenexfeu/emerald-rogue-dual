@@ -529,7 +529,7 @@ static u8 GetMoveStatsYOffset(u8 yEnabledOffset)
 static bool8 HasEnoughMoneyToTeach(u16 chosenMove)
 {
     u32 cost = Rogue_CalculateMovePrice(chosenMove);
-    u32 playerMoney = GetMoney(&gSaveBlockWorldPtr->money);
+    u32 playerMoney = GetMoney(&gSaveBlockWorldPtr->money);  /* FOUR_SAVE_BLOCKS */
     return playerMoney >= cost;
 }
 
@@ -930,7 +930,7 @@ static void DoMoveRelearnerMain(void)
             else
             {
                 u32 startPpPerc;
-                u16 moveId = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_MOVE1 + sMoveRelearnerStruct->moveSlot, NULL);
+                u16 moveId = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_MOVE1 + sMoveRelearnerStruct->moveSlot, NULL);  /* MON_DATA_ACCESS */
 
                 // Log PP
                 if(DoesTeachingMaintainPP())
@@ -985,7 +985,7 @@ static void DoMoveRelearnerMain(void)
             if(DoesTeachingCostMoney())
             {
                 u32 cost = Rogue_CalculateMovePrice(GetCurrentSelectedMove());
-                RemoveMoney(&gSaveBlockWorldPtr->money, cost);
+                RemoveMoney(&gSaveBlockWorldPtr->money, cost);  /* FOUR_SAVE_BLOCKS */
                 PlaySE(SE_VEND);
             }
             else
@@ -1148,7 +1148,7 @@ static void CreateUISprites(void)
 
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
         {
             sMoveRelearnerStruct->partySpriteIds[i] = CreateMonIcon(
                 GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL), 
@@ -1333,7 +1333,7 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     x = 40;
     AddTextPrinterParameterized(0, FONT_NORMAL, gText_MoveRelearnerPower, x, yStatHeight, TEXT_SKIP_DRAW, NULL);
 
-    u32 power = GetDisplayedMovePower(chosenMove);
+    u32 power = GetDisplayedMovePower(chosenMove);  /* MOVE_POWER_PREVIEW */
     if (power < 2)
     {
         str = gText_ThreeDashes;
@@ -1366,7 +1366,7 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     if(DoesTeachingCostMoney())
     {
         u32 cost = Rogue_CalculateMovePrice(chosenMove);
-        u32 playerMoney = GetMoney(&gSaveBlockWorldPtr->money);
+        u32 playerMoney = GetMoney(&gSaveBlockWorldPtr->money);  /* FOUR_SAVE_BLOCKS */
 
         ConvertIntToDecimalStringN(gStringVar1, cost, STR_CONV_MODE_LEFT_ALIGN, 6);
         ConvertIntToDecimalStringN(gStringVar2, playerMoney, STR_CONV_MODE_LEFT_ALIGN, 6);
@@ -1377,7 +1377,7 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
 
 
     // Description
-    str = GetDisplayedMoveDescription(chosenMove);
+    str = GetDisplayedMoveDescription(chosenMove);  /* MOVE_POWER_PREVIEW */
     AddTextPrinterParameterized(0, FONT_NARROW, str, 0, yDescHeight, 0, NULL);
 }
 
@@ -1423,7 +1423,7 @@ void MoveRelearnerShowHideHearts(s32 moveId)
     
     for(i = 0; i < PARTY_SIZE; ++i)
     {
-        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+        if(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)  /* MON_DATA_ACCESS */
         {
             gSprites[sMoveRelearnerStruct->partySpriteIds[i]].invisible = (sMoveRelearnerStruct->partyMon != i);
         }

@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* RAMPAGE_INTERRUPTION */
 {
     ASSUME(gBattleMoves[MOVE_THRASH].effect == EFFECT_RAMPAGE);
 }
 
-SINGLE_BATTLE_TEST("Thrash lasts for 2 or 3 turns")
+SINGLE_BATTLE_TEST("Thrash lasts for 2 or 3 turns")  /* BATTLE_TEST_COVERAGE */
 {
     PASSES_RANDOMLY(1, 2, RNG_RAMPAGE_TURNS);
     GIVEN {

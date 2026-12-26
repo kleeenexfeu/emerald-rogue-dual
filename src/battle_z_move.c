@@ -146,7 +146,7 @@ bool8 IsZMove(u16 move)
 
 // A pending choice belongs to the current Pokémon, not its position.
 // Keep the trainer's once-per-battle usage and any active effects intact.
-void ClearQueuedZMove(u32 battler)
+void ClearQueuedZMove(u32 battler)  /* POWERED_MOVE_RULES */
 {
     gBattleStruct->zmove.toBeUsed[battler] = MOVE_NONE;
     gBattleStruct->zmove.baseMoves[battler] = MOVE_NONE;
@@ -160,7 +160,7 @@ void QueueZMove(u8 battler, u16 baseMove)
     // Resolve the actual move and held crystal again when committing it.
     if (baseMove == MOVE_NONE || !IsViableZMove(battler, baseMove))
     {
-        ClearQueuedZMove(battler);
+        ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
         return;
     }
 
@@ -280,7 +280,7 @@ void CreateZMoveTriggerSprite(u8 battler, bool8 viable)
     if (gBattleStruct->zmove.triggerSpriteId == 0xFF)
         gBattleStruct->zmove.triggerSpriteId = CreateSprite(&sSpriteTemplate_ZMoveTrigger, x, y, 0);
 
-    if (gBattleStruct->zmove.triggerSpriteId >= MAX_SPRITES)
+    if (gBattleStruct->zmove.triggerSpriteId >= MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
     {
         DestroyZMoveTriggerSprite();
         return;
@@ -291,7 +291,7 @@ void CreateZMoveTriggerSprite(u8 battler, bool8 viable)
 
 static void SpriteCB_ZMoveTrigger(struct Sprite *sprite)
 {
-    if (UpdateBattleTriggerSlide(sprite, TRUE))
+    if (UpdateBattleTriggerSlide(sprite, TRUE))  /* BATTLE_BUTTON_SLIDE */
         DestroyZMoveTriggerSprite();
 }
 
@@ -325,7 +325,7 @@ void DestroyZMoveTriggerSprite(void)
 {
     FreeSpritePaletteByTag(TAG_ZMOVE_TRIGGER_PAL);
     FreeSpriteTilesByTag(TAG_ZMOVE_TRIGGER_TILE);
-    if (gBattleStruct->zmove.triggerSpriteId < MAX_SPRITES)
+    if (gBattleStruct->zmove.triggerSpriteId < MAX_SPRITES)  /* BATTLE_BUTTON_SLIDE */
         DestroySprite(&gSprites[gBattleStruct->zmove.triggerSpriteId]);
 
     gBattleStruct->zmove.triggerSpriteId = 0xFF;

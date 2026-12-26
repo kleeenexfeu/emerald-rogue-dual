@@ -1009,7 +1009,7 @@ static void SpriteCB_ReleaseMonFromBall(struct Sprite *sprite)
 
             illusionMon = GetIllusionMonPtr(battlerId);
             if (illusionMon != NULL)
-                gTasks[taskId].tCryTaskSpecies = GetMonData(illusionMon, MON_DATA_SPECIES, NULL);
+                gTasks[taskId].tCryTaskSpecies = GetMonData(illusionMon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
             else
                 gTasks[taskId].tCryTaskSpecies = GetMonData(mon, MON_DATA_SPECIES, NULL);
 
@@ -1558,5 +1558,5 @@ static u16 GetBattlerPokeballItemId(u8 battlerId)
     if (illusionMon != NULL)
         mon = illusionMon;
 
-    return GetMonData(mon, MON_DATA_POKEBALL, NULL);
+    return GetMonData(mon, MON_DATA_POKEBALL, NULL);  /* MON_DATA_ACCESS */
 }

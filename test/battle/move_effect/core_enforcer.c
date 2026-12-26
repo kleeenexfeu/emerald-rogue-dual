@@ -2,7 +2,7 @@
 #include "test/battle.h"
 #include "battle_util.h"
 
-DOUBLE_BATTLE_TEST("Core Enforcer hits both foes but only suppresses the ability of a foe that already acted")
+DOUBLE_BATTLE_TEST("Core Enforcer hits both foes but only suppresses the ability of a foe that already acted")  /* TRAIT_SUPPRESSION CORE_ENFORCER_SPREAD */
 {
     GIVEN {
         PLAYER(SPECIES_ZYGARDE) { Speed(100); }

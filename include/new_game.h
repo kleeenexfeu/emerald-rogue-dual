@@ -11,6 +11,6 @@ u32 GetTrainerId(u8 *trainerId);
 void CopyTrainerId(u8 *dst, u8 *src);
 void NewGameInitData(void);
 void ResetMenuAndMonGlobals(void);
-void ResetSaveBlockPlayerDefaults(void);
+void ResetSaveBlockPlayerDefaults(void);  /* FOUR_SAVE_BLOCKS */
 
 #endif // GUARD_NEW_GAME_H

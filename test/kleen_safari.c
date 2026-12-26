@@ -13,7 +13,7 @@
 #include "util.h"
 #include "window.h"
 
-TEST("Kleen Safari swapping to Cherish Ball and throwing one matches a fresh one-ball display")
+TEST("Kleen Safari swapping to Cherish Ball and throwing one matches a fresh one-ball display")  /* SAFARI_SELECTION */
 {
     const struct WindowTemplate windows[] = { DUMMY_WIN_TEMPLATE };
     const struct CompressedSpriteSheet sheet = { gHealthboxSafariGfx, 0x1000, TAG_HEALTHBOX_SAFARI_TILE };

@@ -1058,7 +1058,7 @@ static bool32 UpdateMatchCallMinutesCounter(void)
 static bool32 CheckMatchCallChance(void)
 {
     int callChance = 1;
-    if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL) && GetMonAbility(&gPlayerParty[0]) == ABILITY_LIGHTNING_ROD)
+    if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL) && GetMonAbility(&gPlayerParty[0]) == ABILITY_LIGHTNING_ROD)  /* MON_DATA_ACCESS */
         callChance = 2;
 
     if (Random() % 10 < callChance * 3)
@@ -1780,7 +1780,7 @@ static bool32 ShouldTrainerRequestBattle(int matchCallId)
         return FALSE;
 
     dayCount = RtcGetLocalDayCount();
-    otId = GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) & 0xFFFF;
+    otId = GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) & 0xFFFF;  /* FOUR_SAVE_BLOCKS */
 
 
     numRematchTrainersFought = GetNumRematchTrainersFought();
@@ -1805,7 +1805,7 @@ static u16 GetFrontierStreakInfo(u16 facilityId, u32 *topicTextId)
     switch (facilityId)
     {
     case FRONTIER_FACILITY_DOME:
-        for (i = 0; i < (int)ARRAY_COUNT(gSaveBlockPlayerPtr->frontier.domeRecordWinStreaks); i++)
+        for (i = 0; i < (int)ARRAY_COUNT(gSaveBlockPlayerPtr->frontier.domeRecordWinStreaks); i++)  /* FOUR_SAVE_BLOCKS */
         {
             for (j = 0; j < FRONTIER_LVL_MODE_COUNT; j++)
             {
@@ -1828,7 +1828,7 @@ static u16 GetFrontierStreakInfo(u16 facilityId, u32 *topicTextId)
         {
             for (j = 0; j < FRONTIER_LVL_MODE_COUNT; j++)
             {
-                if (streak < gSaveBlockPlayerPtr->frontier.towerRecordWinStreaks[i][j])
+                if (streak < gSaveBlockPlayerPtr->frontier.towerRecordWinStreaks[i][j])  /* FOUR_SAVE_BLOCKS */
                     streak = gSaveBlockPlayerPtr->frontier.towerRecordWinStreaks[i][j];
             }
         }
@@ -1850,7 +1850,7 @@ static u16 GetFrontierStreakInfo(u16 facilityId, u32 *topicTextId)
         {
             for (j = 0; j < FRONTIER_LVL_MODE_COUNT; j++)
             {
-                if (streak < gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[i][j])
+                if (streak < gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[i][j])  /* FOUR_SAVE_BLOCKS */
                     streak = gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[i][j];
             }
         }

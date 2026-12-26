@@ -308,7 +308,7 @@ static void Task_Sparkles_ArcDown_Init(u8 taskId)
 
 static void Task_Sparkles_ArcDown(u8 taskId)
 {
-    gTasks[taskId].func = Task_Sparkles_ArcDown_End;
+    gTasks[taskId].func = Task_Sparkles_ArcDown_End;  /* RETIRED_SYSTEMS */
 }
 
 static void Task_Sparkles_ArcDown_End(u8 taskId)

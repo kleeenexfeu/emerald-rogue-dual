@@ -2637,7 +2637,7 @@ static const u8 sNaturesMadnessDescription[] = _(
     "the power of nature.");
 
 static const u8 sMultiAttackDescription[] = _(
-    "Legend Memory adapts its\n"
+    "Legend Memory adapts its\n"  /* LEGEND_TYPE_SELECTION */
     "type to the foe.");
 
 static const u8 sMindBlownDescription[] = _(
@@ -3332,9 +3332,9 @@ static const u8 sUpperHandDescription[] = _(
     "Makes the target flinch if\n"
     "readying a priority move.");
 
-static const u8 sWyrmfireDescription[] = _(
+static const u8 sWyrmfireDescription[] = _(  /* WYRMFIRE_EFFECT */
     "Dragon matchup. Scorches\nnon-Dragons for 4 turns.");
-static const u8 sAbsoluteZeroDescription[] = _(
+static const u8 sAbsoluteZeroDescription[] = _(  /* ABSOLUTE_ZERO_ATTACK */
     "Uses higher Atk or Sp. Atk.\n"
     "Breaks guards and screens.");
 
@@ -3809,7 +3809,7 @@ const u8 *const gMoveDescriptionPointers[MOVES_COUNT - 1] =
     [MOVE_HEAL_ORDER - 1] = sHealOrderDescription,
     [MOVE_HEAD_SMASH - 1] = sHeadSmashDescription,
     [MOVE_DOUBLE_HIT - 1] = sDoubleHitDescription,
-    [MOVE_ROAR_OF_TIME - 1] = sRoarOfTimeDescription,
+    [MOVE_ROAR_OF_TIME - 1] = sRoarOfTimeDescription,  /* ROAR_OF_TIME_ATTACK */
     [MOVE_SPACIAL_REND - 1] = sSpacialRendDescription,
     [MOVE_LUNAR_DANCE - 1] = sHealingWishDescription,
     [MOVE_CRUSH_GRIP - 1] = sWringOutDescription,
@@ -4190,7 +4190,7 @@ const u8 *const gMoveDescriptionPointers[MOVES_COUNT - 1] =
     [MOVE_FICKLE_BEAM - 1] = sFickleBeamDescription,
     [MOVE_BURNING_BULWARK - 1] = sBurningBulwarkDescription,
     [MOVE_THUNDERCLAP - 1] = sSuckerPunchDescription,
-    [MOVE_MIGHTY_CLEAVE - 1] = sMightyCleaveDescription,
+    [MOVE_MIGHTY_CLEAVE - 1] = sMightyCleaveDescription,  /* MOVE_TABLE_FIXES */
     [MOVE_TACHYON_CUTTER - 1] = sTachyonCutterDescription,
     [MOVE_HARD_PRESS - 1] = sWringOutDescription,
     [MOVE_DRAGON_CHEER - 1] = sDragonCheerDescription,
@@ -4200,8 +4200,8 @@ const u8 *const gMoveDescriptionPointers[MOVES_COUNT - 1] =
     [MOVE_PSYCHIC_NOISE - 1] = sPsychicNoiseDescription,
     [MOVE_UPPER_HAND - 1] = sUpperHandDescription,
     [MOVE_MALIGNANT_CHAIN - 1] = sMalignantChainDescription,
-    [MOVE_SWIRLING_BLADE - 1] = COMPOUND_STRING("A strike with a sword.\nHigh critical-hit ratio."),
-    [MOVE_NIHIL_LIGHT - 1] = COMPOUND_STRING("Hits both foes, even Fairies.\nIgnores Def and evasive boosts."),
-    [MOVE_WYRMFIRE - 1] = sWyrmfireDescription,
-    [MOVE_ABSOLUTE_ZERO - 1] = sAbsoluteZeroDescription,
+    [MOVE_SWIRLING_BLADE - 1] = COMPOUND_STRING("A strike with a sword.\nHigh critical-hit ratio."),  /* SWIRLING_BLADE_MOVE */
+    [MOVE_NIHIL_LIGHT - 1] = COMPOUND_STRING("Hits both foes, even Fairies.\nIgnores Def and evasive boosts."),  /* NIHIL_LIGHT_REPLACEMENT */
+    [MOVE_WYRMFIRE - 1] = sWyrmfireDescription,  /* WYRMFIRE_EFFECT */
+    [MOVE_ABSOLUTE_ZERO - 1] = sAbsoluteZeroDescription,  /* ABSOLUTE_ZERO_ATTACK */
 };

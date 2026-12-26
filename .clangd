@@ -67,3 +67,9 @@ If:
   PathMatch: 'src/data/rogue_pokemon_profiles(\.h|/gen_[0-9]+\.h)'
 CompileFlags:
   Add: ["-include", "global.h", "-include", "battle.h", "-include", "constants/abilities.h", "-include", "constants/items.h", "-include", "constants/moves.h", "-include", "rogue.h"]
+---
+# CLANGD_HEADERS BATTLE_OVERVIEW_MENU  Parse this private include in its controller context.
+If:
+  PathMatch: 'src/battle_overview\.h'
+CompileFlags:
+  Add: ["-include", "global.h", "-include", "battle.h", "-include", "battle_anim.h", "-include", "battle_controllers.h", "-include", "bg.h", "-include", "main.h", "-include", "palette.h", "-include", "sound.h", "-include", "string_util.h", "-include", "text.h", "-include", "window.h", "-include", "constants/songs.h", "-include", "constants/rgb.h"]

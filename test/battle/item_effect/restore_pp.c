@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Ether restores the PP of one of a battler's moves by 10 ")
+SINGLE_BATTLE_TEST("Ether restores the PP of one of a battler's moves by 10 ")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         ASSUME(gItems[ITEM_ETHER].battleUsage == EFFECT_ITEM_RESTORE_PP);
@@ -65,7 +65,7 @@ SINGLE_BATTLE_TEST("Max Elixir restores the PP of all of a battler's moves fully
     }
 }
 
-SINGLE_BATTLE_TEST("Ether on a full move cannot overflow or heal a different move")
+SINGLE_BATTLE_TEST("Ether on a full move cannot overflow or heal a different move")  /* BATTLE_ITEM_CHECKS */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { MovesWithPP({MOVE_TACKLE, 35}, {MOVE_CONFUSION, 0}); }

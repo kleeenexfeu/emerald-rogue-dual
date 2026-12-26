@@ -281,7 +281,7 @@ else
 endif
 
 ifeq ($(SCAN_DEPS),1)
-# ZIP overlays cannot remove old sources. Exclude retired units even when
+# ZIP overlays cannot remove old sources. Exclude retired units even when  BUILD_WORKFLOW RETIRED_SYSTEMS
 # invoking make directly. Only the explicit cleanup tool removes files.
 RETIRED_FILES := $(shell awk '/^[a-z]/ {print $$1}' tools/retired_files.txt)
 C_SRCS_IN := $(filter-out $(RETIRED_FILES),$(wildcard $(C_SUBDIR)/*.c $(C_SUBDIR)/*/*.c $(C_SUBDIR)/*/*/*.c))
@@ -407,7 +407,7 @@ IDLE_BASE += $(patsubst %.pal,%.gbapal.lz,$(wildcard $(addsuffix normalf.pal,$(I
 $(C_BUILDDIR)/pokemon.o: $(wildcard src/data/pokemon/species_info/gen_*.h) src/data/graphics/pokemon.h include/mon_idle.h
 .PHONY: idle-data
 idle-data: $(IDLE_DATA) $(IDLE_BASE) $(IDLE_FINISH)
-# Kleen | Species records now reference their idle extensions directly.
+# Kleen | Species records now reference their idle extensions directly.  BUILD_WORKFLOW IDLE_PLAYBACK IDLE_ASSETS
 $(C_BUILDDIR)/pokemon.o: $(IDLE_BASE) $(IDLE_DATA) $(IDLE_FINISH) src/data/mon_idle.h
 $(C_BUILDDIR)/battle_gfx_sfx_util.o: include/battle.h
 $(C_BUILDDIR)/battle_main.o: include/battle.h
@@ -423,18 +423,18 @@ $(TEST_BUILDDIR)/battler_idle.o: $(IDLE_DATA:.delta.lz=.4bpp) include/battle.h
 %/idle_backf.delta: %/backf.4bpp %/idle_backf.4bpp tools/pack_battler_idle.py
 	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
 
-# Trainer IDs live in the run save. Keep debug-only entries at the end of
+# Trainer IDs live in the run save. Keep debug-only entries at the end of  BUILD_WORKFLOW TRAINER_ID_STABILITY
 # trainers.json and rebuild the table even for incremental NODEP builds.
 # The generator emits included files before local groups. Moving the old
 # local misc_trainers group to misc.json keeps those IDs in place and lets
 # debug.json append both helpers last. Never patch the generated IDs by hand.
 $(C_BUILDDIR)/data.o: $(DATA_SRC_SUBDIR)/rogue/trainers.h $(DATA_SRC_SUBDIR)/rogue/trainers.json
-# Rebuild the public version and credits on incremental NODEP builds.
+# Rebuild the public version and credits on incremental NODEP builds.  BUILD_WORKFLOW TITLE_AND_CREDITS
 $(C_BUILDDIR)/data.o: src/data/rogue_strings.h
 $(C_BUILDDIR)/credits.o: src/data/credits.h
-# Rebuild species innates on NODEP builds when the table changes.
+# Rebuild species innates on NODEP builds when the table changes.  BUILD_WORKFLOW INNATE_ASSIGNMENTS
 $(C_BUILDDIR)/pokemon.o: src/data/rogue/species_innates.h
-# The Unique tracker now opens its portrait together with the details.
+# The Unique tracker now opens its portrait together with the details.  BUILD_WORKFLOW UNIQUE_PC_MENU
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
 # A change to the preview coordinates or cancellation API must also
 # invalidate cached viewer objects when automatic dependencies are off.

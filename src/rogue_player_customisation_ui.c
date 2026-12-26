@@ -732,7 +732,7 @@ static bool8 CanExitWithB()
         return TRUE;
 
     // In tutorial section, we cannot exit root using B button
-    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum  == MAP_NUM(ROGUE_INTRO))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum  == MAP_NUM(ROGUE_INTRO))  /* FOUR_SAVE_BLOCKS */
         return FALSE;
 
     return TRUE;
@@ -923,7 +923,7 @@ static bool8 RoguePlayerUI_LoadGraphics(void)
             LZDecompressWram(sRoguePlayerUITilemap, sBg1TilemapBuffer);
             sPlayerOutfitUIState->loadState++;
         }
-        LoadBgTiles(0, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
+        LoadBgTiles(0, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);  /* FOUR_SAVE_BLOCKS */
         break;
     case 2:
         LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, BG_PLTT_ID(BG_PAL_ID_WINDOW_FRAMES), PLTT_SIZE_4BPP);

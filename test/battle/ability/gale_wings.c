@@ -2,7 +2,7 @@
 #include "test/battle.h"
 #include "battle_main.h"
 
-SINGLE_BATTLE_TEST("Gale Wings only grants priority at full HP")
+SINGLE_BATTLE_TEST("Gale Wings only grants priority at full HP")  /* BATTLE_TEST_COVERAGE */
 {
     u16 hp;
     PARAMETRIZE { hp = 100; }

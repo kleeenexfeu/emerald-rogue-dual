@@ -375,7 +375,7 @@ void DoWhiteOut(void)
 {
     RunScriptImmediately(EventScript_WhiteOut);
     if (B_WHITEOUT_MONEY == GEN_3)
-        SetMoney(&gSaveBlockWorldPtr->money, GetMoney(&gSaveBlockWorldPtr->money) / 2);
+        SetMoney(&gSaveBlockWorldPtr->money, GetMoney(&gSaveBlockWorldPtr->money) / 2);  /* FOUR_SAVE_BLOCKS */
     HealPlayerParty();
     Overworld_ResetStateAfterWhiteOut();
 
@@ -511,7 +511,7 @@ u32 GetGameStat(u8 index)
     if (index >= NUM_USED_GAME_STATS)
         return 0;
 
-    return gSaveBlockWorldPtr->gameStats[index] ^ gSaveBlockPlayerPtr->encryptionKey;
+    return gSaveBlockWorldPtr->gameStats[index] ^ gSaveBlockPlayerPtr->encryptionKey;  /* FOUR_SAVE_BLOCKS */
 }
 
 void SetGameStat(u8 index, u32 value)
@@ -533,7 +533,7 @@ void LoadObjEventTemplatesFromHeader(void)
     u8 objectCount = gMapHeader.events->objectEventCount;
 
     // Clear map object templates
-    CpuFill32(0, gSaveBlockWorldPtr->objectEventTemplates, sizeof(gSaveBlockWorldPtr->objectEventTemplates));
+    CpuFill32(0, gSaveBlockWorldPtr->objectEventTemplates, sizeof(gSaveBlockWorldPtr->objectEventTemplates));  /* FOUR_SAVE_BLOCKS */
 
     // Copy map header events to save block
     CpuCopy32(gMapHeader.events->objectEvents,
@@ -566,7 +566,7 @@ void LoadSaveblockObjEventScripts(void)
         }
     }
 
-    Rogue_ModifyObjectEvents(&gMapHeader, TRUE, savObjTemplates, &objectCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));
+    Rogue_ModifyObjectEvents(&gMapHeader, TRUE, savObjTemplates, &objectCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));  /* FOUR_SAVE_BLOCKS */
     gSaveBlockWorldPtr->objectEventTemplatesCount = objectCount;
 }
 
@@ -591,7 +591,7 @@ void SetObjEventTemplateMovementType(u8 localId, u8 movementType)
 {
     s32 i;
 
-    struct ObjectEventTemplate *savObjTemplates = gSaveBlockWorldPtr->objectEventTemplates;
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlockWorldPtr->objectEventTemplates;  /* FOUR_SAVE_BLOCKS */
     for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
         struct ObjectEventTemplate *objectEventTemplate = &savObjTemplates[i];
@@ -619,7 +619,7 @@ const struct MapLayout *GetMapLayout(u16 mapLayoutId)
 
 void ApplyCurrentWarp(void)
 {
-    gLastUsedWarp = gSaveBlockWorldPtr->location;
+    gLastUsedWarp = gSaveBlockWorldPtr->location;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockWorldPtr->location = sWarpDestination;
     sFixedDiveWarp = sDummyWarpData;
     sFixedHoleWarp = sDummyWarpData;
@@ -671,7 +671,7 @@ struct MapHeader const *const GetDestinationWarpMapHeader(void)
 static void LoadCurrentMapData(void)
 {
     sLastMapSectionId = gMapHeader.regionMapSectionId;
-    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);  /* FOUR_SAVE_BLOCKS */
     gSaveBlockWorldPtr->mapLayoutId = gMapHeader.mapLayoutId;
     gMapHeader.mapLayout = GetMapLayout(gMapHeader.mapLayoutId);
 
@@ -694,7 +694,7 @@ static void SetPlayerCoordsFromWarp(void)
         gSaveBlockWorldPtr->pos.x = gMapHeader.events->warps[gSaveBlockWorldPtr->location.warpId].x;
         gSaveBlockWorldPtr->pos.y = gMapHeader.events->warps[gSaveBlockWorldPtr->location.warpId].y;
     }
-    else if (gSaveBlockWorldPtr->location.x >= 0 && gSaveBlockWorldPtr->location.y >= 0)
+    else if (gSaveBlockWorldPtr->location.x >= 0 && gSaveBlockWorldPtr->location.y >= 0)  /* FOUR_SAVE_BLOCKS */
     {
         // Invalid warpId given. The given coords are valid, use those instead.
         // WARP_ID_NONE is used to reach this intentionally.
@@ -711,12 +711,12 @@ static void SetPlayerCoordsFromWarp(void)
 
 void WarpIntoMap(void)
 {
-    // Kleen | The Town Map and scripted warps can skip the step/door hooks.
+    // Kleen | The Town Map and scripted warps can skip the step/door hooks.  [RIDE_WARP]
     // Once the warp commits, land before replacing the old rider's object so
     // its shadow and reflection are restored too. A mounted field reload
     // explicitly keeps the ride, and cancelling a menu never reaches here.
     if (sInitialPlayerAvatarState.transitionFlags != PLAYER_AVATAR_FLAG_RIDING)
-        Rogue_OnRideMonWarp();
+        Rogue_OnRideMonWarp();  /* MOUNT_REFLECTIONS RIDE_WARP REGISTERED_WHISTLE */
 
     ApplyCurrentWarp();
     LoadCurrentMapData();
@@ -738,7 +738,7 @@ void SetWarpDestinationToMapWarp(s8 mapGroup, s8 mapNum, s8 warpId)
 
 void SetDynamicWarp(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId)
 {
-    SetWarpData(&gSaveBlockWorldPtr->dynamicWarp, mapGroup, mapNum, warpId, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y);
+    SetWarpData(&gSaveBlockWorldPtr->dynamicWarp, mapGroup, mapNum, warpId, gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y);  /* FOUR_SAVE_BLOCKS */
 }
 
 void SetDynamicWarpWithCoords(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
@@ -760,7 +760,7 @@ void SetWarpDestinationToHealLocation(u8 healLocationId)
 
 void SetWarpDestinationToLastHealLocation(void)
 {
-    sWarpDestination = gSaveBlockWorldPtr->lastHealLocation;
+    sWarpDestination = gSaveBlockWorldPtr->lastHealLocation;  /* FOUR_SAVE_BLOCKS */
 }
 
 void SetLastHealLocationWarp(u8 healLocationId)
@@ -828,7 +828,7 @@ void SetWarpDestinationToFixedHoleWarp(s16 x, s16 y)
 
 static void SetWarpDestinationToContinueGameWarp(void)
 {
-    sWarpDestination = gSaveBlockWorldPtr->continueGameWarp;
+    sWarpDestination = gSaveBlockWorldPtr->continueGameWarp;  /* FOUR_SAVE_BLOCKS */
 }
 
 void SetContinueGameWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
@@ -853,7 +853,7 @@ void SetContinueGameWarpToHealLocation(u8 healLocationId)
 
 void SetContinueGameWarpToDynamicWarp(int unused)
 {
-    gSaveBlockWorldPtr->continueGameWarp = gSaveBlockWorldPtr->dynamicWarp;
+    gSaveBlockWorldPtr->continueGameWarp = gSaveBlockWorldPtr->dynamicWarp;  /* FOUR_SAVE_BLOCKS */
 }
 
 const struct MapConnection *GetMapConnection(u8 dir)
@@ -973,7 +973,7 @@ static void LoadMapFromWarp(bool32 a1)
     ClearTempFieldEventData();
     ResetCyclingRoadChallengeData();
     RestartWildEncounterImmunitySteps();
-    TryUpdateRandomTrainerRematches(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
+    TryUpdateRandomTrainerRematches(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);  /* FOUR_SAVE_BLOCKS */
 
 if (I_VS_SEEKER_CHARGING != 0)
      MapResetTrainerRematches(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
@@ -1092,7 +1092,7 @@ static u8 GetAdjustedInitialDirection(struct InitialPlayerAvatarState *playerStr
 
 static u16 GetCenterScreenMetatileBehavior(void)
 {
-    return MapGridGetMetatileBehaviorAt(gSaveBlockWorldPtr->pos.x + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + MAP_OFFSET);
+    return MapGridGetMetatileBehaviorAt(gSaveBlockWorldPtr->pos.x + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + MAP_OFFSET);  /* FOUR_SAVE_BLOCKS */
 }
 
 bool32 Overworld_IsBikingAllowed(void)
@@ -1114,7 +1114,7 @@ void SetDefaultFlashLevel(void)
     else if (FlagGet(FLAG_SYS_USE_FLASH))
         gSaveBlockWorldPtr->flashLevel = 1;
     else
-        gSaveBlockWorldPtr->flashLevel = gMaxFlashLevel - 1;
+        gSaveBlockWorldPtr->flashLevel = gMaxFlashLevel - 1;  /* FOUR_SAVE_BLOCKS */
 }
 
 void SetFlashLevel(s32 flashLevel)
@@ -1184,7 +1184,7 @@ u16 GetCurrLocationDefaultMusic(void)
 {
     u16 music;
 
-    music = GetLocationMusic(&gSaveBlockWorldPtr->location);
+    music = GetLocationMusic(&gSaveBlockWorldPtr->location);  /* FOUR_SAVE_BLOCKS */
     if (music != MUS_ROUTE118)
     {
         return music;
@@ -1222,7 +1222,7 @@ void Overworld_PlaySpecialMapMusic(void)
 
     if (music != MUS_ABNORMAL_WEATHER && music != MUS_NONE)
     {
-        if (gSaveBlockWorldPtr->savedMusic)
+        if (gSaveBlockWorldPtr->savedMusic)  /* FOUR_SAVE_BLOCKS */
             music = gSaveBlockWorldPtr->savedMusic;
         else if (GetCurrentMapType() == MAP_TYPE_UNDERWATER)
             music = MUS_UNDERWATER;
@@ -1248,7 +1248,7 @@ void Overworld_SetSavedMusic(u16 songNum)
 
 void Overworld_ClearSavedMusic(void)
 {
-    gSaveBlockWorldPtr->savedMusic = MUS_DUMMY;
+    gSaveBlockWorldPtr->savedMusic = MUS_DUMMY;  /* FOUR_SAVE_BLOCKS */
 }
 
 static void TransitionMapMusic(void)
@@ -1372,7 +1372,7 @@ void UpdateAmbientCry(s16 *state, u16 *delayCounter)
         monsCount = CalculatePlayerPartyCount();
         for (i = 0; i < monsCount; i++)
         {
-            if (!GetMonData(&gPlayerParty[i], MON_DATA_SANITY_IS_EGG, NULL)
+            if (!GetMonData(&gPlayerParty[i], MON_DATA_SANITY_IS_EGG, NULL)  /* MON_DATA_ACCESS */
                 && GetMonAbility(&gPlayerParty[0]) == ABILITY_SWARM)
             {
                 divBy = 2;
@@ -1399,7 +1399,7 @@ void UpdateAmbientCry(s16 *state, u16 *delayCounter)
 
 static void ChooseAmbientCrySpecies(void)
 {
-    //if ((gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROUTE130)
+    //if ((gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROUTE130)  [FOUR_SAVE_BLOCKS]
     // && gSaveBlockWorldPtr->location.mapNum == MAP_NUM(ROUTE130))
     // && !IsMirageIslandPresent())
     //{
@@ -1426,7 +1426,7 @@ u8 GetMapTypeByWarpData(struct WarpData *warp)
 
 u8 GetCurrentMapType(void)
 {
-    return GetMapTypeByWarpData(&gSaveBlockWorldPtr->location);
+    return GetMapTypeByWarpData(&gSaveBlockWorldPtr->location);  /* FOUR_SAVE_BLOCKS */
 }
 
 u8 GetLastUsedWarpMapType(void)
@@ -1468,7 +1468,7 @@ bool8 IsMapTypeIndoors(u8 mapType)
 
 u8 GetSavedWarpRegionMapSectionId(void)
 {
-    return Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->dynamicWarp.mapGroup, gSaveBlockWorldPtr->dynamicWarp.mapNum)->regionMapSectionId;
+    return Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->dynamicWarp.mapGroup, gSaveBlockWorldPtr->dynamicWarp.mapNum)->regionMapSectionId;  /* FOUR_SAVE_BLOCKS */
 }
 
 u8 GetCurrentRegionMapSectionId(void)
@@ -1583,13 +1583,13 @@ void CB1_Overworld(void)
         DoCB1_Overworld(gMain.newKeys, gMain.heldKeys);
 }
 
-extern const struct Tileset gTileset_General;
+extern const struct Tileset gTileset_General;  /* RIDER_OCCLUSION */
 extern const struct Tileset gTileset_GeneralHub;
 extern const struct Tileset gTileset_Fallarbor;
 
 // Only the raised wooden planks in the shared outdoor tileset. Flat
 // flooring is on BG2, and other tilesets can reuse the same tile numbers.
-static bool32 IsRaisedPlank(u16 entry)
+static bool32 IsRaisedPlank(u16 entry)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
 {
     u32 t = entry & 0x3FF;
     return (entry >> 12) == 3 && (t == 0x13D || t == 0x14D || t == 0x13E || t == 0x13C)
@@ -1600,7 +1600,7 @@ static bool32 IsRaisedPlank(u16 entry)
 // BG1 normally covers the 16px walking tile and one tile of headroom.
 // Compare the object's ground row with the base of the scenery, independently
 // of its animation, bobbing, facing and the size of its image.
-static s32 ForegroundBaseRow(u16 entry, s32 x, s32 row, s32 groundRow)
+static s32 ForegroundBaseRow(u16 entry, s32 x, s32 row, s32 groundRow)  /* RIDER_OCCLUSION */
 {
     const struct MapLayout *layout = gMapHeader.mapLayout;
     u32 tile = entry & 0x3FF;
@@ -1625,7 +1625,7 @@ static s32 ForegroundBaseRow(u16 entry, s32 x, s32 row, s32 groundRow)
     while (row + 1 < groundRow)
     {
         u32 offset = (((row + 1) & 15) * 64) + (x & 31);
-        if (!((gOverworldTilemapBuffer_Bg1[offset] | gOverworldTilemapBuffer_Bg1[offset + 32]) & 0x3FF))
+        if (!((gOverworldTilemapBuffer_Bg1[offset] | gOverworldTilemapBuffer_Bg1[offset + 32]) & 0x3FF))  /* RIDER_OCCLUSION */
             break;
         ++row;
     }
@@ -1635,7 +1635,7 @@ static s32 ForegroundBaseRow(u16 entry, s32 x, s32 row, s32 groundRow)
 // Kleen: a roof touching an empty corner of the OBJ must not force its entire
 // width behind a different obstacle. Use the same 1D 4bpp frame as the
 // sprite engine. VRAM can still contain the previous pose before VBlank.
-static const u32 *DepthFrame(const struct Sprite *sprite, u32 width, u32 height)
+static const u32 *DepthFrame(const struct Sprite *sprite, u32 width, u32 height)  /* RIDER_OCCLUSION */
 {
     const struct SpriteFrameImage *image;
     s32 frame;
@@ -1653,7 +1653,7 @@ static const u32 *DepthFrame(const struct Sprite *sprite, u32 width, u32 height)
 
 // Kleen: a map tile can straddle two OBJ columns after a step. Each tile row is
 // one little-endian word. Only nonzero palette indices in the overlap count.
-static bool32 DepthTouches(const u32 *frame, s32 x, s32 y, s32 width, s32 height)
+static bool32 DepthTouches(const u32 *frame, s32 x, s32 y, s32 width, s32 height)  /* RIDER_OCCLUSION */
 {
     s32 start = max(0, y), end = min(height, y + 8);
     s32 col, row;
@@ -1676,7 +1676,7 @@ static bool32 DepthTouches(const u32 *frame, s32 x, s32 y, s32 width, s32 height
 // 32x32 BG1 tilemap wraps at 256 pixels. Kleen: an unaligned 8px
 // strip can meet a rear tree on one side and a nearer tree on the other.
 // Track which halves touch the near tree in unflipped artwork coordinates.
-static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width, u32 height, s32 groundRow, s32 footColumn, s32 *limit, u8 *blocked)
+static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width, u32 height, s32 groundRow, s32 footColumn, s32 *limit, u8 *blocked)  /* RIDER_OCCLUSION */
 {
     const u32 *frame = DepthFrame(sprite, width, height);
     s32 x, y, rear = 0, front = height;
@@ -1695,7 +1695,7 @@ static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width
             // or deck priority. Resolve side overlap from the unbobbed foot
             // column for both actors. A lower route through the span stays
             // covered until the sprite clears the deck, even on dry land.
-            if (IsRaisedPlank(entry))
+            if (IsRaisedPlank(entry))  /* BRIDGE_LAYERS RIDER_OCCLUSION */
             {
                 // Kleen: a swimmer stays below even the side of a raised deck.
                 if (footColumn < 0 || IsRaisedPlank(row[footColumn & 31]))
@@ -1709,7 +1709,7 @@ static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width
                 else
                     rear = max(rear, (y + 1) * 8 - top);
             }
-            else if (ForegroundBaseRow(entry, x, y >> 1, groundRow) < groundRow)
+            else if (ForegroundBaseRow(entry, x, y >> 1, groundRow) < groundRow)  /* RIDER_OCCLUSION */
                 rear = max(rear, (y + 1) * 8 - top);
             else if (y * 8 - top <= front)
             {
@@ -1749,7 +1749,7 @@ static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width
 #define DEPTH_TOP DEPTH_PART(-32, -32, 64x32, 0, 1)
 #define DEPTH_BASE DEPTH_PART(-32, 0, 64x32, 32, 2)
 #define DEPTH_TABLE(n, ...) {n, (const struct Subsprite[]){__VA_ARGS__}}
-static const struct SubspriteTable sDepth64[] = {
+static const struct SubspriteTable sDepth64[] = {  /* RIDER_OCCLUSION */
     [1] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,2), DEPTH_ROW(2,2), DEPTH_ROW(3,2), DEPTH_BASE),
     [2] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,1), DEPTH_ROW(2,2), DEPTH_ROW(3,2), DEPTH_BASE),
     [3] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,1), DEPTH_ROW(2,1), DEPTH_ROW(3,2), DEPTH_BASE),
@@ -1774,7 +1774,7 @@ static const struct SubspriteTable sDepth64[] = {
     [6] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,1), EDGE_ROW(6,l,r), DEPTH_ROW(7,2)), \
     [7] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,1), DEPTH_ROW(6,1), EDGE_ROW(7,l,r)), \
 }
-static const struct SubspriteTable sDepthEdge[2][8] = { EDGE_TABLES(2,1), EDGE_TABLES(1,2) };
+static const struct SubspriteTable sDepthEdge[2][8] = { EDGE_TABLES(2,1), EDGE_TABLES(1,2) };  /* RIDER_OCCLUSION */
 #undef EDGE_TABLES
 #undef EDGE_ROW
 #define DEPTH_SMALL(w, stride) { \
@@ -1784,7 +1784,7 @@ static const struct SubspriteTable sDepthEdge[2][8] = { EDGE_TABLES(2,1), EDGE_T
     [4] = DEPTH_TABLE(1, DEPTH_PART(-w/2,-16,w##x32,0,1)), \
 }
 static const struct SubspriteTable sDepth16x32[] = DEPTH_SMALL(16, 2);
-static const struct SubspriteTable sDepth32[] = DEPTH_SMALL(32, 4);
+static const struct SubspriteTable sDepth32[] = DEPTH_SMALL(32, 4);  /* RIDER_OCCLUSION */
 #undef DEPTH_SMALL
 #undef DEPTH_TABLE
 #undef DEPTH_BASE
@@ -1794,7 +1794,7 @@ static const struct SubspriteTable sDepth32[] = DEPTH_SMALL(32, 4);
 
 struct DepthOverride
 {
-    struct Sprite *sprite;
+    struct Sprite *sprite;  /* RIDER_OCCLUSION */
     const struct SubspriteTable *tables;
     u8 mode, index;
 };
@@ -1808,7 +1808,7 @@ struct FieldDepth
     u8 blocked;
 };
 
-static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32 groundRow, s32 dx, s32 dy, s32 footColumn, bool32 paired)
+static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32 groundRow, s32 dx, s32 dy, s32 footColumn, bool32 paired)  /* RIDER_OCCLUSION */
 {
     const struct SubspriteTable *table;
     s32 width, height, left, top;
@@ -1820,7 +1820,7 @@ static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32
     if (sprite->oam.shape == SPRITE_SHAPE(64x64) && sprite->oam.size == SPRITE_SIZE(64x64))
     {
         width = height = 64;
-        table = sDepth64;
+        table = sDepth64;  /* RIDER_OCCLUSION */
     }
     else if (sprite->oam.shape == SPRITE_SHAPE(16x32) && sprite->oam.size == SPRITE_SIZE(16x32))
     {
@@ -1842,7 +1842,7 @@ static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32
         return FALSE;
 
     grass = sprite->subspriteTables && sprite->subspriteTableNum == 4 && height == 64;
-    if (sprite->subspriteTables && (sprite->subspriteMode != SUBSPRITES_ON
+    if (sprite->subspriteTables && (sprite->subspriteMode != SUBSPRITES_ON  /* RIDER_OCCLUSION LARGE_FOLLOWERS */
      || (sprite->subspriteTableNum != 1 && !grass)))
         return FALSE;
 
@@ -1855,7 +1855,7 @@ static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32
     plan->top = top;
     plan->height = height;
     plan->grass = grass;
-    plan->cut = GetDepthCut(sprite, left, top, width, height, groundRow, footColumn, &plan->limit, &plan->blocked);
+    plan->cut = GetDepthCut(sprite, left, top, width, height, groundRow, footColumn, &plan->limit, &plan->blocked);  /* RIDER_OCCLUSION */
     if (grass || !plan->cut)
         plan->blocked = 0;
     return TRUE;
@@ -1865,11 +1865,11 @@ static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32
 static const struct SubspriteTable *FieldDepthTable(const struct FieldDepth *plan)
 {
     if (plan->blocked && plan->cut == plan->limit && plan->cut < plan->height)
-        return &sDepthEdge[plan->blocked - 1][plan->cut / 8];
+        return &sDepthEdge[plan->blocked - 1][plan->cut / 8];  /* RIDER_OCCLUSION */
     return plan->table + (plan->grass ? 9 : plan->cut / 8);
 }
 
-static void ApplyFieldDepth(const struct FieldDepth *plan, struct DepthOverride *saved, u32 *count, u32 *spare)
+static void ApplyFieldDepth(const struct FieldDepth *plan, struct DepthOverride *saved, u32 *count, u32 *spare)  /* RIDER_OCCLUSION */
 {
     struct Sprite *sprite = plan->sprite;
     const struct SubspriteTable *table;
@@ -1891,7 +1891,7 @@ static void ApplyFieldDepth(const struct FieldDepth *plan, struct DepthOverride 
 // A wide mount may see a canopy outside the rider's much narrower box.
 // Do not let a promoted rear strip cover the front actor. Keep the two
 // cuts in world coordinates, since their local 8px rows need not align.
-static void MatchRideDepth(struct FieldDepth *front, struct FieldDepth *back)
+static void MatchRideDepth(struct FieldDepth *front, struct FieldDepth *back)  /* RIDER_OCCLUSION */
 {
     s32 end;
     // Kleen: include the exposed half-row when matching the rider. If
@@ -1919,7 +1919,7 @@ static void MatchRideDepth(struct FieldDepth *front, struct FieldDepth *back)
 // crossing (15) must disappear behind the actual deck. Use the center of
 // the unbobbed walking tile so the two sprites cross the edge together,
 // even halfway through a step or while the camera is panning.
-enum UrbanWaterDepth { WATER_NORMAL, WATER_BESIDE_DECK, WATER_UNDER_DECK };
+enum UrbanWaterDepth { WATER_NORMAL, WATER_BESIDE_DECK, WATER_UNDER_DECK };  /* BRIDGE_LAYERS RIDER_OCCLUSION */
 
 static enum UrbanWaterDepth UrbanWaterDepthAt(const struct ObjectEvent *obj, const struct Sprite *s)
 {
@@ -1934,7 +1934,7 @@ static enum UrbanWaterDepth UrbanWaterDepthAt(const struct ObjectEvent *obj, con
         y = obj->previousCoords.y;
 
     if (MapGridGetElevationAt(x, y) == 15)
-        return WATER_UNDER_DECK;
+        return WATER_UNDER_DECK;  /* BRIDGE_LAYERS RIDER_OCCLUSION */
     if (MapGridGetElevationAt(x, y) != 1)
         return WATER_NORMAL;
 
@@ -1952,7 +1952,7 @@ static enum UrbanWaterDepth UrbanWaterDepthAt(const struct ObjectEvent *obj, con
 // which puts the north walker over a follower standing closer to us.
 // Keep the two separate objects in foot order just for this draw. A
 // mounted pair instead uses the seating order defined by its ride data.
-static struct Sprite *UrbanRampFrontSprite(u8 *subpriority)
+static struct Sprite *UrbanRampFrontSprite(u8 *subpriority)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
 {
     const u16 ramp = 0x2D4; // Mauville metal slope, including its level-0 foot.
     u8 id = GetFollowerObjectId();
@@ -1981,7 +1981,7 @@ static struct Sprite *UrbanRampFrontSprite(u8 *subpriority)
     return front;
 }
 
-static void BuildOverworldOamBuffer(void)
+static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
 {
     struct DepthOverride saved[OBJECT_EVENTS_COUNT + 1 + NET_PLAYER_CAPACITY];
     u32 i, count = 0, used = 0, spare;
@@ -2003,14 +2003,14 @@ static void BuildOverworldOamBuffer(void)
                 ? max(1, s->subspriteTables[s->subspriteTableNum].subspriteCount) : 1;
     }
     spare = used < gOamLimit ? gOamLimit - used : 0;
-    for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)
+    for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)  /* RIDER_OCCLUSION */
     {
         struct ObjectEvent *obj = &gObjectEvents[i];
         struct Sprite *s;
         struct FieldDepth riderPlan, mountPlan;
         u8 mount;
         s32 groundRow, footColumn;
-        enum UrbanWaterDepth water = WATER_NORMAL;
+        enum UrbanWaterDepth water = WATER_NORMAL;  /* BRIDGE_LAYERS RIDER_OCCLUSION */
         if (!obj->active || obj->fixedPriority || obj->spriteId >= MAX_SPRITES
          || obj->previousElevation >= 13)
             continue;
@@ -2028,7 +2028,7 @@ static void BuildOverworldOamBuffer(void)
           && (obj->previousElevation != 1
            || obj->currentMetatileBehavior >= NUM_METATILE_BEHAVIORS
            || !MetatileBehavior_IsSurfableWaterOrUnderwater(obj->currentMetatileBehavior)))
-         || MetatileBehavior_IsBridgeOverWater(obj->currentMetatileBehavior)
+         || MetatileBehavior_IsBridgeOverWater(obj->currentMetatileBehavior)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
          || MetatileBehavior_IsBridgeOverWater(obj->previousMetatileBehavior)))
             continue;
         mount = Rogue_GetGroundMountSprite(i);
@@ -2044,7 +2044,7 @@ static void BuildOverworldOamBuffer(void)
         if (mount < MAX_SPRITES)
         {
             u32 extra = 0;
-            if (!PlanFieldDepth(&mountPlan, &gSprites[mount], groundRow, dx, dy, footColumn, TRUE))
+            if (!PlanFieldDepth(&mountPlan, &gSprites[mount], groundRow, dx, dy, footColumn, TRUE))  /* RIDER_OCCLUSION */
                 continue;
             if (water == WATER_BESIDE_DECK)
                 mountPlan.cut = mountPlan.height;
@@ -2054,7 +2054,7 @@ static void BuildOverworldOamBuffer(void)
                 MatchRideDepth(&mountPlan, &riderPlan);
             // Reserve both changes together or retain the native pair.
             if (riderPlan.cut)
-                extra += FieldDepthTable(&riderPlan)->subspriteCount - 1;
+                extra += FieldDepthTable(&riderPlan)->subspriteCount - 1;  /* RIDER_OCCLUSION */
             if (mountPlan.cut)
                 extra += FieldDepthTable(&mountPlan)->subspriteCount - 1;
             if (extra > spare || count + 2 > ARRAY_COUNT(saved))
@@ -2066,7 +2066,7 @@ static void BuildOverworldOamBuffer(void)
     // Give the nearer walker both the correct sort key and the same BG
     // depth as the walker on the ramp. No extra OBJ or tile is allocated.
     u8 order;
-    struct Sprite *front = gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+    struct Sprite *front = gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0  /* BRIDGE_LAYERS RIDER_OCCLUSION */
                          ? UrbanRampFrontSprite(&order) : NULL;
     if (front)
     {
@@ -2074,7 +2074,7 @@ static void BuildOverworldOamBuffer(void)
         u8 mode = front->subspriteMode;
         front->oam.priority = 1;
         front->subpriority = order;
-        if (mode == SUBSPRITES_ON)
+        if (mode == SUBSPRITES_ON)  /* RIDER_OCCLUSION LARGE_FOLLOWERS */
             front->subspriteMode = SUBSPRITES_IGNORE_PRIORITY;
         BuildOamBuffer();
         front->oam.priority = 2;
@@ -2085,7 +2085,7 @@ static void BuildOverworldOamBuffer(void)
         BuildOamBuffer();
     while (count)
     {
-        struct DepthOverride *old = &saved[--count];
+        struct DepthOverride *old = &saved[--count];  /* RIDER_OCCLUSION */
         old->sprite->subspriteTables = old->tables;
         old->sprite->subspriteMode = old->mode;
         old->sprite->subspriteTableNum = old->index;
@@ -2093,7 +2093,7 @@ static void BuildOverworldOamBuffer(void)
 }
 
 #if TESTING
-void TestBuildOverworldOamBuffer(void)
+void TestBuildOverworldOamBuffer(void)  /* RIDER_OCCLUSION */
 {
     BuildOverworldOamBuffer();
 }
@@ -2106,7 +2106,7 @@ static void OverworldBasic(void)
     AnimateSprites();
     CameraUpdate();
     UpdateCameraPanning();
-    BuildOverworldOamBuffer();
+    BuildOverworldOamBuffer();  /* RIDER_OCCLUSION */
     UpdatePaletteFade();
     UpdateTilesetAnimations();
     DoScheduledBgTilemapCopiesToVram();
@@ -2706,7 +2706,7 @@ static void DoMapLoadLoop(u8 *state)
 static void ResetMirageTowerAndSaveBlockPtrs(void)
 {
     ClearMirageTowerPulseBlend();
-    ResetHeapAndRefreshSavePointers();
+    ResetHeapAndRefreshSavePointers();  /* FOUR_SAVE_BLOCKS */
 }
 
 static void ResetScreenForMapLoad(void)
@@ -2808,7 +2808,7 @@ static void InitObjectEventsLocal(void)
     ResetObjectEvents();
     GetCameraFocusCoords(&x, &y);
     player = GetInitialPlayerAvatarState();
-    InitPlayerAvatar(x, y, player->direction, gSaveBlockPlayerPtr->playerGender);
+    InitPlayerAvatar(x, y, player->direction, gSaveBlockPlayerPtr->playerGender);  /* FOUR_SAVE_BLOCKS */
     SetPlayerAvatarTransitionFlags(player->transitionFlags);
     ResetInitialPlayerAvatarState();
     TrySpawnObjectEvents(0, 0);

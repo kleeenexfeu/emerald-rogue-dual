@@ -619,7 +619,7 @@ static void SetupRoomObjectEvents(void)
 
 static void GetBattlePikeData(void)
 {
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
 
     switch (gSpecialVar_0x8005)
     {
@@ -646,7 +646,7 @@ static void GetBattlePikeData(void)
 
 static void SetBattlePikeData(void)
 {
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
 
     switch (gSpecialVar_0x8005)
     {
@@ -669,7 +669,7 @@ static void SetBattlePikeData(void)
         if (lvlMode != FRONTIER_LVL_50)
         {
             if (gSpecialVar_0x8006)
-                gSaveBlockPlayerPtr->frontier.winStreakActiveFlags |= STREAK_PIKE_OPEN;
+                gSaveBlockPlayerPtr->frontier.winStreakActiveFlags |= STREAK_PIKE_OPEN;  /* FOUR_SAVE_BLOCKS */
             else
                 gSaveBlockPlayerPtr->frontier.winStreakActiveFlags &= ~(STREAK_PIKE_OPEN);
         }
@@ -709,7 +709,7 @@ static void ClearInWildMonRoom(void)
 
 static void SavePikeChallenge(void)
 {
-    gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8005;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8005;  /* FOUR_SAVE_BLOCKS */
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
     gSaveBlockPlayerPtr->frontier.challengePaused = TRUE;
     SaveMapView();
@@ -765,7 +765,7 @@ static void BufferNPCMessage(void)
 {
     int speechId;
 
-    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 4)
+    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 4)  /* FOUR_SAVE_BLOCKS */
         speechId = sNPCTable[sNpcId].speechId1;
     else if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 10)
         speechId = sNPCTable[sNpcId].speechId2;
@@ -790,7 +790,7 @@ static void HealMon(struct Pokemon *mon)
     for (i = 0; i < 4; i++)
         data[i] = 0;
 
-    hp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+    hp = GetMonData(mon, MON_DATA_MAX_HP, NULL);  /* MON_DATA_ACCESS */
     data[0] = hp;
     data[1] = hp >> 8;
     SetMonData(mon, MON_DATA_HP, data);
@@ -897,7 +897,7 @@ static bool8 TryInflictRandomStatus(void)
         SWAP(indices[i], indices[id], temp);
     }
 
-    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 4)
+    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 4)  /* FOUR_SAVE_BLOCKS */
         count = 1;
     else if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 9)
         count = 2;
@@ -930,7 +930,7 @@ static bool8 TryInflictRandomStatus(void)
             for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
             {
                 mon = &gPlayerParty[indices[i]];
-                if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE
+                if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE  /* MON_DATA_ACCESS */
                     && GetMonData(mon, MON_DATA_HP, NULL) != 0)
                 {
                     j++;
@@ -973,7 +973,7 @@ static bool8 TryInflictRandomStatus(void)
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
         mon = &gPlayerParty[indices[i]];
-        if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE
+        if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE  /* MON_DATA_ACCESS */
             && GetMonData(mon, MON_DATA_HP, NULL) != 0)
         {
             j++;
@@ -994,7 +994,7 @@ static bool8 AtLeastOneHealthyMon(void)
     u8 healthyMonsCount;
     u8 count;
 
-    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 4)
+    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 4)  /* FOUR_SAVE_BLOCKS */
         count = 1;
     else if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum <= 9)
         count = 2;
@@ -1005,7 +1005,7 @@ static bool8 AtLeastOneHealthyMon(void)
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
         struct Pokemon *mon = &gPlayerParty[i];
-        if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE
+        if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE  /* MON_DATA_ACCESS */
             && GetMonData(mon, MON_DATA_HP, NULL) != 0)
         {
             healthyMonsCount++;
@@ -1030,7 +1030,7 @@ static u8 GetNextRoomType(void)
     u8 *roomCandidates;
     u8 id;
 
-    if (gSaveBlockPlayerPtr->frontier.pikeHintedRoomType == PIKE_ROOM_BRAIN)
+    if (gSaveBlockPlayerPtr->frontier.pikeHintedRoomType == PIKE_ROOM_BRAIN)  /* FOUR_SAVE_BLOCKS */
         return gSaveBlockPlayerPtr->frontier.pikeHintedRoomType;
 
     // Check if the player walked into the same room that the lady gave a hint about.
@@ -1070,7 +1070,7 @@ static u8 GetNextRoomType(void)
     }
 
     // Remove healing room type candidates if healing rooms are disabled.
-    if (gSaveBlockPlayerPtr->frontier.pikeHealingRoomsDisabled)
+    if (gSaveBlockPlayerPtr->frontier.pikeHealingRoomsDisabled)  /* FOUR_SAVE_BLOCKS */
     {
         if (roomTypesDisabled[PIKE_ROOM_HEAL_FULL] != TRUE)
         {
@@ -1117,7 +1117,7 @@ bool32 TryGenerateBattlePikeWildMon(bool8 checkKeenEyeIntimidate)
     s32 monLevel;
     u32 exp;
     u8 headerId = GetBattlePikeWildMonHeaderId();
-    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u32 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     const struct PikeWildMon *const *const wildMons = sWildMons[lvlMode];
     u32 abilityNum;
     s32 pikeMonId = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);
@@ -1166,7 +1166,7 @@ bool32 TryGenerateBattlePikeWildMon(bool8 checkKeenEyeIntimidate)
 u8 GetBattlePikeWildMonHeaderId(void)
 {
     u8 headerId;
-    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u16 winStreak = gSaveBlockPlayerPtr->frontier.pikeWinStreaks[lvlMode];
 
     if (winStreak <= 20 * NUM_PIKE_ROOMS)
@@ -1295,7 +1295,7 @@ static void TryHealMons(u8 healCount)
     {
         bool32 canBeHealed = FALSE;
         struct Pokemon *mon = &gPlayerParty[indices[i]];
-        u16 curr = GetMonData(mon, MON_DATA_HP, NULL);
+        u16 curr = GetMonData(mon, MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
         u16 max = GetMonData(mon, MON_DATA_MAX_HP, NULL);
         if (curr < max)
         {
@@ -1349,7 +1349,7 @@ static void SetHintedRoom(void)
     if (GetPikeQueenFightType(1))
     {
         gSpecialVar_Result = TRUE;
-        gSaveBlockPlayerPtr->frontier.pikeHintedRoomIndex = Random() % 6;
+        gSaveBlockPlayerPtr->frontier.pikeHintedRoomIndex = Random() % 6;  /* FOUR_SAVE_BLOCKS */
         gSaveBlockPlayerPtr->frontier.pikeHintedRoomType = PIKE_ROOM_BRAIN;
     }
     else
@@ -1374,7 +1374,7 @@ static void SetHintedRoom(void)
             }
         }
 
-        gSaveBlockPlayerPtr->frontier.pikeHintedRoomType = roomCandidates[Random() % count];
+        gSaveBlockPlayerPtr->frontier.pikeHintedRoomType = roomCandidates[Random() % count];  /* FOUR_SAVE_BLOCKS */
         Free(roomCandidates);
         if (gSaveBlockPlayerPtr->frontier.pikeHintedRoomType == PIKE_ROOM_STATUS && !AtLeastOneHealthyMon())
             gSaveBlockPlayerPtr->frontier.pikeHintedRoomType = PIKE_ROOM_NPC;
@@ -1406,7 +1406,7 @@ static void PrepareOneTrainer(bool8 difficult)
     else
         battleNum = FRONTIER_STAGES_PER_CHALLENGE - 1;
 
-    lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     challengeNum = gSaveBlockPlayerPtr->frontier.pikeWinStreaks[lvlMode] / NUM_PIKE_ROOMS;
     do
     {
@@ -1429,7 +1429,7 @@ static void PrepareTwoTrainers(void)
 {
     int i;
     u16 trainerId;
-    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u16 challengeNum = gSaveBlockPlayerPtr->frontier.pikeWinStreaks[lvlMode] / NUM_PIKE_ROOMS;
 
     gFacilityTrainers = gBattleFrontierTrainers;
@@ -1453,7 +1453,7 @@ static void PrepareTwoTrainers(void)
     {
         // Pick the 2nd trainer, making sure it's not one that's been encountered yet in this challenge.
         trainerId = GetRandomScaledFrontierTrainerId(challengeNum, 1);
-        for (i = 0; i < gSaveBlockPlayerPtr->frontier.curChallengeBattleNum; i++)
+        for (i = 0; i < gSaveBlockPlayerPtr->frontier.curChallengeBattleNum; i++)  /* FOUR_SAVE_BLOCKS */
         {
             if (gSaveBlockPlayerPtr->frontier.trainerIds[i] == trainerId)
                 break;
@@ -1497,7 +1497,7 @@ static bool8 AtLeastTwoAliveMons(void)
     countDead = 0;
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++, mon++)
     {
-        if (GetMonData(mon, MON_DATA_HP, NULL) == 0)
+        if (GetMonData(mon, MON_DATA_HP, NULL) == 0)  /* MON_DATA_ACCESS */
             countDead++;
     }
 
@@ -1513,7 +1513,7 @@ static u8 GetPikeQueenFightType(u8 nextRoom)
 
     u8 facility = FRONTIER_FACILITY_PIKE;
     u8 ret = FRONTIER_BRAIN_NOT_READY;
-    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u16 winStreak = gSaveBlockPlayerPtr->frontier.pikeWinStreaks[lvlMode];
     winStreak += nextRoom;
     numPikeSymbols = GetPlayerSymbolCountForFacility(FRONTIER_FACILITY_PIKE);
@@ -1546,7 +1546,7 @@ static void GetCurrentRoomPikeQueenFightType(void)
 
 static void HealSomeMonsBeforePikeQueen(void)
 {
-    u8 toHealCount = sNumMonsToHealBeforePikeQueen[gSaveBlockPlayerPtr->frontier.pikeHintedRoomIndex][gSpecialVar_0x8007];
+    u8 toHealCount = sNumMonsToHealBeforePikeQueen[gSaveBlockPlayerPtr->frontier.pikeHintedRoomIndex][gSpecialVar_0x8007];  /* FOUR_SAVE_BLOCKS */
 
     TryHealMons(toHealCount);
     gSpecialVar_Result = toHealCount;
@@ -1566,7 +1566,7 @@ static void IsPartyFullHealed(void)
     {
         bool32 canBeHealed = FALSE;
         struct Pokemon *mon = &gPlayerParty[i];
-        u16 curr = GetMonData(mon, MON_DATA_HP, NULL);
+        u16 curr = GetMonData(mon, MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
         u16 max = GetMonData(mon, MON_DATA_MAX_HP, NULL);
         if (curr >= max && GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS, NULL)) == AILMENT_NONE)
         {
@@ -1602,7 +1602,7 @@ static void SaveMonHeldItems(void)
 
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
-        int heldItem = GetMonData(&gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1],
+        int heldItem = GetMonData(&gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1],  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                                   MON_DATA_HELD_ITEM, NULL);
         gSaveBlockPlayerPtr->frontier.pikeHeldItemsBackup[i] = heldItem;
     }
@@ -1624,7 +1624,7 @@ static void InitPikeChallenge(void)
 {
     u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
 
-    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;
+    gSaveBlockPlayerPtr->frontier.challengeStatus = 0;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.curChallengeBattleNum = 0;
     gSaveBlockPlayerPtr->frontier.challengePaused = FALSE;
     if (!(gSaveBlockPlayerPtr->frontier.winStreakActiveFlags & sWinStreakFlags[lvlMode]))
@@ -1636,7 +1636,7 @@ static void InitPikeChallenge(void)
 
 static bool8 CanEncounterWildMon(u8 enemyMonLevel)
 {
-    if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))
+    if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, NULL))  /* MON_DATA_ACCESS */
     {
         u16 monAbility = GetMonAbility(&gPlayerParty[0]);
         if (monAbility == ABILITY_KEEN_EYE || monAbility == ABILITY_INTIMIDATE)

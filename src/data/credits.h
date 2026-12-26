@@ -1,4 +1,4 @@
-#define CREDITS_FLAG_NONE                   0
+#define CREDITS_FLAG_NONE                   0  /* TITLE_AND_CREDITS */
 #define CREDITS_FLAG_TITLE                  (1 << 0)
 #define CREDITS_FLAG_BREAK                  (1 << 2)
 

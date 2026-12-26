@@ -1330,7 +1330,7 @@ static void Task_NewGameBirchSpeech_ChooseGender(u8 taskId)
     if(gTasks[taskId].tStyleSelectId == 0)
     {
         cursor2 = Menu_GetCursorPos();
-        if (cursor2 != gSaveBlockPlayerPtr->playerGender)
+        if (cursor2 != gSaveBlockPlayerPtr->playerGender)  /* FOUR_SAVE_BLOCKS */
         {
             gSaveBlockPlayerPtr->playerGender = cursor2;
             gSprites[gTasks[taskId].tPlayerSpriteId].oam.objMode = ST_OAM_OBJ_BLEND;
@@ -1354,7 +1354,7 @@ static void Task_NewGameBirchSpeech_ChooseGender(u8 taskId)
     else if(gTasks[taskId].tStyleSelectId == 2)
     {
         cursor2 = Menu_GetCursorPos();
-        if (cursor2 != gSaveBlockPlayerPtr->playerStyles[1])
+        if (cursor2 != gSaveBlockPlayerPtr->playerStyles[1])  /* FOUR_SAVE_BLOCKS */
         {
             gSaveBlockPlayerPtr->playerStyles[1] = cursor2;
             gSprites[gTasks[taskId].tPlayerSpriteId].oam.objMode = ST_OAM_OBJ_BLEND;
@@ -1391,7 +1391,7 @@ static void Task_NewGameBirchSpeech_SlideOutOldGenderSprite(u8 taskId)
 
         gSprites[spriteId].invisible = TRUE;
 
-        switch(gSaveBlockPlayerPtr->playerGender)
+        switch(gSaveBlockPlayerPtr->playerGender)  /* FOUR_SAVE_BLOCKS */
         {
             case(STYLE_EMR_BRENDAN):
                 spriteId = gTasks[taskId].tEmrBrendanSpriteId;
@@ -1508,7 +1508,7 @@ static void Task_NewGameBirchSpeech_StartNamingScreen(u8 taskId)
         FreeAndDestroyMonPicSprite(gTasks[taskId].tLotadSpriteId);
         NewGameBirchSpeech_SetDefaultPlayerName(Random() % NUM_PRESET_NAMES);
         DestroyTask(taskId);
-        DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_NewGameBirchSpeech_ReturnFromNamingScreen);
+        DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlockPlayerPtr->playerName, gSaveBlockPlayerPtr->playerGender, 0, 0, CB2_NewGameBirchSpeech_ReturnFromNamingScreen);  /* TRAINER_NAME_STORAGE FOUR_SAVE_BLOCKS */
     }
 }
 
@@ -1621,7 +1621,7 @@ static void Task_NewGameBirchSpeech_AreYouReady(u8 taskId)
             return;
         }
 
-        switch(gSaveBlockPlayerPtr->playerGender)
+        switch(gSaveBlockPlayerPtr->playerGender)  /* FOUR_SAVE_BLOCKS */
         {
             case(STYLE_EMR_BRENDAN):
                 spriteId = gTasks[taskId].tEmrBrendanSpriteId;
@@ -1748,7 +1748,7 @@ static void CB2_NewGameBirchSpeech_ReturnFromNamingScreen(void)
     ResetAllPicSprites();
     AddBirchSpeechObjects(taskId);
 
-    switch(gSaveBlockPlayerPtr->playerGender)
+    switch(gSaveBlockPlayerPtr->playerGender)  /* FOUR_SAVE_BLOCKS */
     {
         case(STYLE_EMR_BRENDAN):
             spriteId = gTasks[taskId].tEmrBrendanSpriteId;
@@ -2116,7 +2116,7 @@ void NewGameBirchSpeech_SetDefaultPlayerName(u8 nameId)
     const u8 *name;
     u8 i;
 
-    if ((gSaveBlockPlayerPtr->playerGender % 2) == MALE)
+    if ((gSaveBlockPlayerPtr->playerGender % 2) == MALE)  /* FOUR_SAVE_BLOCKS */
         name = sMalePresetNames[nameId];
     else
         name = sFemalePresetNames[nameId];
@@ -2148,7 +2148,7 @@ static void MainMenu_FormatSavegamePlayer(void)
 {
     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPlayer);
     AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 100), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gSaveBlockPlayerPtr->playerName);
+    AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 100), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gSaveBlockPlayerPtr->playerName);  /* OUTFIT_COLORS FOUR_SAVE_BLOCKS */
 }
 
 static void MainMenu_FormatSavegameTime(void)
@@ -2211,7 +2211,7 @@ static void MainMenu_FormatSavegameBadges(void)
 
 static void LoadMainMenuWindowFrameTiles(u8 bgId, u16 tileOffset)
 {
-    LoadBgTiles(bgId, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, tileOffset);
+    LoadBgTiles(bgId, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, tileOffset);  /* FOUR_SAVE_BLOCKS */
     LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
 }
 

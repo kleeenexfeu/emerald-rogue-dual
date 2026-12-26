@@ -1,12 +1,12 @@
 #include "global.h"
 #include "test/battle.h"
 
-ASSUMPTIONS
+ASSUMPTIONS  /* PIVOT_FAINT_CHECK */
 {
     ASSUME(gBattleMoves[MOVE_U_TURN].effect == EFFECT_HIT_ESCAPE);
 }
 
-SINGLE_BATTLE_TEST("U-turn switches the user out")
+SINGLE_BATTLE_TEST("U-turn switches the user out")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -179,7 +179,7 @@ SINGLE_BATTLE_TEST("Electric Seed boost is received by the right pokemon after U
     }
 }
 
-SINGLE_BATTLE_TEST("U-turn skips the pivot if Sheer Force Darmanitan faints to Life Orb after a KO")
+SINGLE_BATTLE_TEST("U-turn skips the pivot if Sheer Force Darmanitan faints to Life Orb after a KO")  /* PIVOT_FAINT_CHECK */
 {
     GIVEN {
         PLAYER(SPECIES_DARMANITAN) { HP(1); Item(ITEM_LIFE_ORB); Ability(ABILITY_SHEER_FORCE); }

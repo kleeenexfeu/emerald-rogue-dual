@@ -140,7 +140,7 @@ enum
 #define TILE_FILLED_JAM_HEART    0x103C
 #define TILE_EMPTY_JAM_HEART     0x103D
 
-struct SummaryScroll
+struct SummaryScroll  /* SUMMARY_SCROLLING */
 {
     const u8 *start;
     const u8 *next;
@@ -232,14 +232,14 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     // Zero disables comparison. Keep curMonIndex on the last real party slot.
     u8 caughtSlotPlusOne;
     bool8 viewingCatch;
-    bool8 isSafari; // curMonIndex is a physical Safari slot, never a party offset.
+    bool8 isSafari; // curMonIndex is a physical Safari slot, never a party offset.  [SAFARI_RETENTION SAFARI_SELECTION]
     u8 unk_filler4[3];
     u8 splitIconSpriteId;
-    struct SummaryScroll abilities[2];
+    struct SummaryScroll abilities[2];  /* SUMMARY_SCROLLING */
     struct SummaryScroll moveScroll;
     u8 moveLineWindow;
-    struct BattlerIdle idle;
-    struct IdleMotion motion;
+    struct BattlerIdle idle;  /* IDLE_PLAYBACK */
+    struct IdleMotion motion;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 } *sMonSummaryScreen = NULL;
 
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -249,8 +249,8 @@ ALIGNED(4) static EWRAM_DATA u8 sAnimDelayTaskId = 0;
 // forward declarations
 static bool8 LoadGraphics(void);
 static void CB2_InitSummaryScreen(void);
-static void StopDescriptionScrolling(void);
-static void UpdateDescriptionScrolling(void);
+static void StopDescriptionScrolling(void);  /* SUMMARY_SCROLLING */
+static void UpdateDescriptionScrolling(void);  /* SUMMARY_SCROLLING */
 static void InitBGs(void);
 static bool8 DecompressGraphics(void);
 static void CopyMonToSummaryStruct(struct Pokemon *);
@@ -764,7 +764,7 @@ static const u8 sTextColors[][3] =
     {0, 3, 4},
     {0, 5, 6},
     {0, 7, 8},
-    {0, 2, 4} // locked innate, light gray with dark gray shadow
+    {0, 2, 4} // locked innate, light gray with dark gray shadow  [DUAL_ABILITY_LOGIC]
 };
 
 static const u8 sButtons_Gfx[][4 * TILE_SIZE_4BPP] = {
@@ -1449,7 +1449,7 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
 
 // Keep only one read-only preview. The normal summary change task rebuilds
 // it when the player presses Up or Down, without allocating an entire party.
-void ShowSafariSummary(u8 index, MainCallback callback)
+void ShowSafariSummary(u8 index, MainCallback callback)  /* SAFARI_SELECTION */
 {
     // Pass the real slot through even on allocation failure, so B or a
     // failed open always brings the player back to the same entry.
@@ -1463,7 +1463,7 @@ void ShowSafariSummary(u8 index, MainCallback callback)
 
 // Kleen | Add one to the enemy party index because zero means comparison is off. This makes
 // the first enemy slot a valid catch too.
-void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback)
+void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback)  /* CATCH_COMPARISON */
 {
     ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, partyIndex, gPlayerPartyCount - 1, callback);
     if (sMonSummaryScreen != NULL)
@@ -1483,14 +1483,14 @@ void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, u8 ma
 void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
     ShowPokemonSummaryScreen(mode, mons, monIndex, maxMonIndex, callback);
-    if (sMonSummaryScreen != NULL)
+    if (sMonSummaryScreen != NULL)  /* MON_DATA_ACCESS */
         sMonSummaryScreen->handleDeoxys = TRUE;
 }
 
 static void MainCB2(void)
 {
     struct Sprite *portrait = NULL;
-    UpdateDescriptionScrolling();
+    UpdateDescriptionScrolling();  /* SUMMARY_SCROLLING */
     RunTasks();
     AnimateSprites();
     // Closing on this tick can already have released the summary and sprites.
@@ -1500,7 +1500,7 @@ static void MainCB2(void)
         if (id < MAX_SPRITES)
         {
             portrait = &gSprites[id];
-            UpdateMenuMonIdle(&sMonSummaryScreen->idle, portrait, TRUE, FALSE);
+            UpdateMenuMonIdle(&sMonSummaryScreen->idle, portrait, TRUE, FALSE);  /* IDLE_PLAYBACK */
         }
     }
     // Kleen | The summary has its own phase even when it borrows battle tiles.
@@ -1746,13 +1746,13 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
     {
         // Never index monList here. Safari records are smaller than a Pokemon
         // and are expanded into the summary's own buffer only when needed.
-        RogueSafari_CreatePreview(mon, sMonSummaryScreen->curMonIndex);
+        RogueSafari_CreatePreview(mon, sMonSummaryScreen->curMonIndex);  /* SAFARI_SELECTION */
         Rogue_CorrectMonDetails(mon, 1);
     }
     else if (sMonSummaryScreen->caughtSlotPlusOne)
     {
         // Use the existing display copy. Never edit either party during comparison.
-        if (sMonSummaryScreen->viewingCatch)
+        if (sMonSummaryScreen->viewingCatch)  /* CATCH_COMPARISON */
             *mon = gEnemyParty[sMonSummaryScreen->caughtSlotPlusOne - 1];
         else
             *mon = gPlayerParty[sMonSummaryScreen->curMonIndex];
@@ -1781,7 +1781,7 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
     switch (sMonSummaryScreen->switchCounter)
     {
     case 0:
-        sum->species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+        sum->species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
         sum->species2 = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
         sum->isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
         sum->genderFlag = GetMonData(mon, MON_DATA_GENDER_FLAG, NULL);
@@ -1804,7 +1804,7 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         if (sMonSummaryScreen->monList.mons == gPlayerParty || sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->handleDeoxys == TRUE)
         {
             sum->nature = GetNature(mon);
-            sum->currentHP = GetMonData(mon, MON_DATA_HP, NULL);
+            sum->currentHP = GetMonData(mon, MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
             sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
             sum->atk = GetMonData(mon, MON_DATA_ATK, NULL);
             sum->def = GetMonData(mon, MON_DATA_DEF, NULL);
@@ -1826,7 +1826,7 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
 
         sum->HPIV = GetMonData(mon, MON_DATA_HP_IV, NULL);
         sum->atkIV = GetMonData(mon, MON_DATA_ATK_IV, NULL);
-        sum->defIV = GetMonData(mon, MON_DATA_DEF_IV, NULL);
+        sum->defIV = GetMonData(mon, MON_DATA_DEF_IV, NULL);  /* MON_DATA_ACCESS */
         sum->spatkIV = GetMonData(mon, MON_DATA_SPATK_IV, NULL);
         sum->spdefIV = GetMonData(mon, MON_DATA_SPDEF_IV, NULL);
         sum->speedIV = GetMonData(mon, MON_DATA_SPEED_IV, NULL);
@@ -1839,8 +1839,8 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->speedEV = GetMonData(mon, MON_DATA_SPEED_EV, NULL);
         break;
     case 3:
-        GetMonData(mon, MON_DATA_OT_NAME, sum->OTName);
-        ConvertInternationalString(sum->OTName, GetMonData(mon, MON_DATA_LANGUAGE, NULL));
+        GetMonData(mon, MON_DATA_OT_NAME, sum->OTName);  /* TRAINER_NAME_STORAGE */
+        ConvertInternationalString(sum->OTName, GetMonData(mon, MON_DATA_LANGUAGE, NULL));  /* MON_DATA_ACCESS TRAINER_NAME_STORAGE */
         sum->ailment = GetMonAilment(mon);
         sum->OTGender = GetMonData(mon, MON_DATA_OT_GENDER, NULL);
         sum->OTID = GetMonData(mon, MON_DATA_OT_ID, NULL);
@@ -1984,7 +1984,7 @@ static void Task_HandleInput(u8 taskId)
             BeginCloseSummaryScreen(taskId);
         }
     #if DEBUG_POKEMON_MENU == TRUE
-        else if (JOY_NEW(SELECT_BUTTON) && !gMain.inBattle && DebugMenuEnabled())
+        else if (JOY_NEW(SELECT_BUTTON) && !gMain.inBattle && DebugMenuEnabled())  /* DEBUG_MENU_ACCESS */
         {
             sMonSummaryScreen->callback = CB2_Debug_Pokemon;
             StopPokemonAnimations();
@@ -1995,12 +1995,12 @@ static void Task_HandleInput(u8 taskId)
     }
 }
 
-// Up/down cycle through the party and the catch. Select toggles directly
+// Up/down cycle through the party and the catch. Select toggles directly  [CATCH_COMPARISON]
 // between the catch and the last real slot without closing this screen.
 // Kleen | Treat the catch as one extra page beyond either end of the party. A zero step
 // toggles back and forth without losing the highlighted slot. Eggs can only appear on the
 // info page.
-static s8 AdvanceCatchComparison(s8 delta)
+static s8 AdvanceCatchComparison(s8 delta)  /* CATCH_COMPARISON */
 {
     s8 index = sMonSummaryScreen->curMonIndex;
     s8 count = sMonSummaryScreen->maxMonIndex + 1;
@@ -2021,10 +2021,10 @@ static s8 AdvanceCatchComparison(s8 delta)
         {
             if (onCatch)
                 return -1;
-            sMonSummaryScreen->viewingCatch = TRUE;
+            sMonSummaryScreen->viewingCatch = TRUE;  /* CATCH_COMPARISON */
             return sMonSummaryScreen->curMonIndex;
         }
-        if (GetMonData(&gPlayerParty[index], MON_DATA_SPECIES, NULL) != SPECIES_NONE
+        if (GetMonData(&gPlayerParty[index], MON_DATA_SPECIES, NULL) != SPECIES_NONE  /* MON_DATA_ACCESS */
          && (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO || !GetMonData(&gPlayerParty[index], MON_DATA_IS_EGG, NULL)))
         {
             sMonSummaryScreen->viewingCatch = FALSE;
@@ -2045,11 +2045,11 @@ static void ChangeSummaryPokemon(u8 taskId, s8 delta)
     {
         if (sMonSummaryScreen->isSafari)
         {
-            monId = RogueSafari_NextOccupiedSlot(sMonSummaryScreen->curMonIndex, delta);
+            monId = RogueSafari_NextOccupiedSlot(sMonSummaryScreen->curMonIndex, delta);  /* SAFARI_SELECTION */
         }
         else if (sMonSummaryScreen->caughtSlotPlusOne)
         {
-            monId = AdvanceCatchComparison(delta);
+            monId = AdvanceCatchComparison(delta);  /* CATCH_COMPARISON */
         }
         else if (sMonSummaryScreen->isBoxMon == TRUE)
         {
@@ -2080,7 +2080,7 @@ static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 
         if (monId != -1)
         {
-            StopDescriptionScrolling();
+            StopDescriptionScrolling();  /* SUMMARY_SCROLLING */
             PlaySE(SE_SELECT);
             if (sMonSummaryScreen->summary.ailment != AILMENT_NONE)
             {
@@ -2188,7 +2188,7 @@ static s8 AdvanceMonIndex(s8 delta)
             index += delta;
             if (index < 0 || index > sMonSummaryScreen->maxMonIndex)
                 return -1;
-        } while (GetMonData(&mon[index], MON_DATA_IS_EGG, NULL));
+        } while (GetMonData(&mon[index], MON_DATA_IS_EGG, NULL));  /* MON_DATA_ACCESS */
         return index;
     }
 }
@@ -2223,7 +2223,7 @@ static s8 AdvanceMultiBattleMonIndex(s8 delta)
 
 static bool8 IsValidToViewInMulti(struct Pokemon *mon)
 {
-    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE)
+    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS */
         return FALSE;
     else if (sMonSummaryScreen->curMonIndex != 0 || !GetMonData(mon, MON_DATA_IS_EGG, NULL))
         return TRUE;
@@ -3260,7 +3260,7 @@ static void PrintNotEggInfo(void)
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     u16 dexNum = SpeciesToPokedexNum(summary->species);
 
-    if (sMonSummaryScreen->viewingCatch)
+    if (sMonSummaryScreen->viewingCatch)  /* CATCH_COMPARISON */
     {
         static const u8 sText_Caught[] = _("Caught");
         PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER, sText_Caught, 0, 1, 0, IsMonShiny(mon) ? 7 : 1);
@@ -3467,7 +3467,7 @@ static void PutPageWindowTilemaps(u8 page)
 static void ClearPageWindowTilemaps(u8 page)
 {
     u8 i;
-    StopDescriptionScrolling();
+    StopDescriptionScrolling();  /* SUMMARY_SCROLLING */
 
     switch (page)
     {
@@ -3544,7 +3544,7 @@ static void RemoveWindowByIndex(u8 windowIndex)
 static void PrintPageSpecificText(u8 pageIndex)
 {
     u16 i;
-    StopDescriptionScrolling();
+    StopDescriptionScrolling();  /* SUMMARY_SCROLLING */
     for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
     {
         if (sMonSummaryScreen->windowIds[i] != WINDOW_NONE)
@@ -3645,7 +3645,7 @@ static void PrintMonOTID(void)
         if(customMonId != 0 && RogueGift_DisplayCustomMonRarity(customMonId))
         {
             // This row is a rarity label, independent of the player's name.
-            u8 rarity = (customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON)
+            u8 rarity = (customMonId & OTID_FLAG_DYNAMIC_CUSTOM_MON)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
                 ? sMonSummaryScreen->currentMon.box.traits.rarity
                 : RogueGift_GetCustomMonRarity(customMonId);
             StringCopy(gStringVar1, RogueGift_GetRarityName(rarity));
@@ -3673,8 +3673,8 @@ static void PrintMonAbilityName(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
-    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);
-    bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);
+    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);  /* INNATE_ASSIGNMENTS MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
+    bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability], 0, 1, 0, 2);
     if (ability2 != ABILITY_NONE)
     {
@@ -3693,11 +3693,11 @@ static void PrintMonAbilityName(void)
 // Keep the compact move text and power consistent across the Summary,
 // Move Relearner and TM screens. The battle move table itself stays constant.
 static const u8 sSpeedBallDescription[] = _("Uses the user's Speed\ninstead of Sp. Atk.");
-static const u8 sIllusionBoostDescription[] = _("Appears as a partner. Deals 30% more damage while disguised.");
+static const u8 sIllusionBoostDescription[] = _("Appears as a partner. Deals 30% more damage while disguised.");  /* DISGUISE_DEFENDER ILLUSION_POWER */
 
-u32 GetDisplayedMovePower(u16 move)
+u32 GetDisplayedMovePower(u16 move)  /* MOVE_POWER_PREVIEW */
 {
-    if (move == MOVE_ELECTRO_BALL && !BattleTweakEnabled(TWEAK_SPEED_BALL))
+    if (move == MOVE_ELECTRO_BALL && !BattleTweakEnabled(TWEAK_SPEED_BALL))  /* ELECTRO_BALL_TWEAK */
         return 1; // Variable power is shown as dashes.
     return gBattleMoves[move].power;
 }
@@ -3711,7 +3711,7 @@ const u8 *GetDisplayedMoveDescription(u16 move)
 
 static const u8 *GetSummaryAbilityDescription(u16 ability)
 {
-    if (ability == ABILITY_ILLUSION && BattleTweakEnabled(TWEAK_ILLUSION_BOOST))
+    if (ability == ABILITY_ILLUSION && BattleTweakEnabled(TWEAK_ILLUSION_BOOST))  /* ILLUSION_POWER */
         return sIllusionBoostDescription;
     if (sSummaryAbilityDescriptions[ability] != NULL)
         return sSummaryAbilityDescriptions[ability];
@@ -3722,7 +3722,7 @@ static const u8 *GetSummaryMoveDescription(u16 move)
 {
     if (sSummaryMoveDescriptions[move] != NULL)
         return sSummaryMoveDescriptions[move];
-    return GetDisplayedMoveDescription(move);
+    return GetDisplayedMoveDescription(move);  /* MOVE_POWER_PREVIEW */
 }
 
 // Timings in frames at normal GBA speed (about 60 fps).
@@ -3738,7 +3738,7 @@ static const u8 *GetSummaryMoveDescription(u16 move)
 
 // Kleen | Stop the old text before changing pages. Otherwise the next frame could write
 // part of the old description into a newly reused window.
-static void StopDescriptionScrolling(void)
+static void StopDescriptionScrolling(void)  /* SUMMARY_SCROLLING */
 {
     sMonSummaryScreen->abilities[0].start = NULL;
     sMonSummaryScreen->abilities[1].start = NULL;
@@ -3752,7 +3752,7 @@ static u8 AbilityChar(u8 c)
 
 // Kleen | Prepare a separate scrolling position for each ability. Short text can stay still
 // while a longer description beside it keeps moving.
-static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)
+static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)  /* SUMMARY_SCROLLING DUAL_ABILITY_LOGIC */
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
     u8 line[ABILITY_WIDTH + 1];
@@ -3774,7 +3774,7 @@ static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)
             scroll->next = text + i;
             scroll->step = ABILITY_WIDTH - width;
             scroll->color = color;
-            scroll->wait = ABILITY_HOLD_FRAMES;
+            scroll->wait = ABILITY_HOLD_FRAMES;  /* SUMMARY_SCROLLING */
             line[i + (width < ABILITY_WIDTH)] = EOS;
             PrintTextOnWindow(window, line, 0, y, 0, color);
             return;
@@ -3798,7 +3798,7 @@ static u32 *WindowRow(u8 window, u32 y)
 // Kleen | Each step moves the description one pixel left. Decode the next letter a column
 // at a time and feed it into the right edge. The hold and pixel delays control reading time
 // and motion separately.
-static void UpdateAbilityScroll(u8 window, u8 index)
+static void UpdateAbilityScroll(u8 window, u8 index)  /* SUMMARY_SCROLLING */
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
     u32 rows[16], x, y;
@@ -3812,7 +3812,7 @@ static void UpdateAbilityScroll(u8 window, u8 index)
     if (*scroll->next == EOS)
     {
         FillWindowPixelRect(window, 0, 0, top, ABILITY_WIDTH, 15);
-        StartAbilityScroll(window, index, scroll->start, scroll->color);
+        StartAbilityScroll(window, index, scroll->start, scroll->color);  /* SUMMARY_SCROLLING DUAL_ABILITY_LOGIC */
         return;
     }
 
@@ -3842,7 +3842,7 @@ static void UpdateAbilityScroll(u8 window, u8 index)
         scroll->next++;
         scroll->step = 0;
     }
-    scroll->wait = *scroll->next == EOS ? ABILITY_HOLD_FRAMES : ABILITY_PIXEL_FRAMES;
+    scroll->wait = *scroll->next == EOS ? ABILITY_HOLD_FRAMES : ABILITY_PIXEL_FRAMES;  /* SUMMARY_SCROLLING */
 }
 
 // Keep hand-set newlines. Otherwise wrap at a space, splitting only oversized words.
@@ -3878,7 +3878,7 @@ static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
 
 // Kleen | Draw the two visible lines immediately. If they contain the entire description, a
 // null start pointer keeps the update routine idle.
-static void StartMoveScroll(u8 window, const u8 *text)
+static void StartMoveScroll(u8 window, const u8 *text)  /* SUMMARY_SCROLLING */
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
     const u8 *next = DrawMoveLine(window, 0, text);
@@ -3897,7 +3897,7 @@ static void StartMoveScroll(u8 window, const u8 *text)
 // Kleen | Draw the next line into a hidden window. Slide the visible text up one pixel per
 // step and copy in one row from the hidden line at the bottom. Pause after a full line so
 // the player can read it.
-static void UpdateMoveScroll(u8 window)
+static void UpdateMoveScroll(u8 window)  /* SUMMARY_SCROLLING */
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
     u8 scratch = sMonSummaryScreen->moveLineWindow;
@@ -3956,7 +3956,7 @@ static void UpdateMoveScroll(u8 window)
 
 // Kleen | This runs repeatedly while the summary is open. Only update the description
 // windows belonging to the current page.
-static void UpdateDescriptionScrolling(void)
+static void UpdateDescriptionScrolling(void)  /* SUMMARY_SCROLLING */
 {
     u8 window;
     if (gPaletteFade.active)
@@ -3982,10 +3982,10 @@ static void PrintMonAbilityDescription(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
-    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);
+    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);  /* INNATE_ASSIGNMENTS MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
     bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
     u8 window = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
-    StartAbilityScroll(window, 0, GetSummaryAbilityDescription(ability), 0);
+    StartAbilityScroll(window, 0, GetSummaryAbilityDescription(ability), 0);  /* SUMMARY_SCROLLING DUAL_ABILITY_LOGIC */
     sMonSummaryScreen->abilities[1].start = NULL;
     if (ability2 != ABILITY_NONE)
         StartAbilityScroll(window, 1, GetSummaryAbilityDescription(ability2), active ? 0 : 13);
@@ -4509,7 +4509,7 @@ static void PrintMovePowerAndAccuracy(u16 moveIndex)
     {
         FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(0), 53, 0, 19, 32);
 
-        u32 power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));
+        u32 power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));  /* MOVE_POWER_PREVIEW */
         if (power < 2)
         {
             text = gText_ThreeDashes;
@@ -4606,7 +4606,7 @@ static void PrintMoveDetails(u16 move)
 {
     u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
     u16 moveEffect;
-    sMonSummaryScreen->moveScroll.start = NULL;
+    sMonSummaryScreen->moveScroll.start = NULL;  /* SUMMARY_SCROLLING */
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
     if (move != MOVE_NONE)
     {
@@ -4688,7 +4688,7 @@ static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2)
 static void PrintHMMovesCantBeForgotten(void)
 {
     u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-    sMonSummaryScreen->moveScroll.start = NULL;
+    sMonSummaryScreen->moveScroll.start = NULL;  /* SUMMARY_SCROLLING */
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
     PrintTextOnWindow(windowId, gText_HMMovesCantBeForgotten2, 6, 1, 0, 0);
 }
@@ -4877,7 +4877,7 @@ static void SetMoveTypeIcons(void)
     {
         if (summary->moves[i] != MOVE_NONE)
         {
-            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, summary->moves[i]);
+            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, summary->moves[i]);  /* MOVE_POWER_PREVIEW */
             SetTypeSpritePosAndPal(type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
         }
         else
@@ -4909,7 +4909,7 @@ static void SetNewMoveTypeIcon(void)
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
             // The fifth row is a proposed move, not yet in the moveset.
-            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, sMonSummaryScreen->newMove);
+            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, sMonSummaryScreen->newMove);  /* MOVE_POWER_PREVIEW */
             SetTypeSpritePosAndPal(type, 85, 96, SPRITE_ARR_ID_TYPE + 4);
         }
         else
@@ -4968,14 +4968,14 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
         HandleLoadSpecialPokePic(TRUE, (u32 *)slot, summary->species2, summary->pid, gender);
         if (fits && !summary->isEgg && summary->currentHP)
         {
-            InitMonIdle(&sMonSummaryScreen->idle, (u32 *)slot, summary->species2, gender, TRUE, summary->pid);
-            InitIdleMotion(&sMonSummaryScreen->motion, summary->species2, TRUE, gender);
+            InitMonIdle(&sMonSummaryScreen->idle, (u32 *)slot, summary->species2, gender, TRUE, summary->pid);  /* IDLE_PLAYBACK */
+            InitIdleMotion(&sMonSummaryScreen->motion, summary->species2, TRUE, gender);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
         }
     }
         (*state)++;
         return 0xFF;
     case 1:
-        LoadCompressedSpritePaletteWithTag(GetIndividualMonPalette(&mon->box, summary->species2, GetGenderForSpecies(summary->species2, summary->genderFlag), summary->isShiny), summary->species2);
+        LoadCompressedSpritePaletteWithTag(GetIndividualMonPalette(&mon->box, summary->species2, GetGenderForSpecies(summary->species2, summary->genderFlag), summary->isShiny), summary->species2);  /* UNIQUE_COLORS */
         SetMultiuseSpriteTemplateToPokemon(summary->species2, B_POSITION_OPPONENT_LEFT);
         (*state)++;
         return 0xFF;
@@ -5075,7 +5075,7 @@ static void CreateMonMarkingsSprite(struct Pokemon *mon)
     sMonSummaryScreen->markingsSprite = sprite;
     if (sprite != NULL)
     {
-        StartSpriteAnim(sprite, GetMonData(mon, MON_DATA_MARKINGS, NULL));
+        StartSpriteAnim(sprite, GetMonData(mon, MON_DATA_MARKINGS, NULL));  /* PC_MARKING_BITS MON_DATA_ACCESS */
         sMonSummaryScreen->markingsSprite->x = 60;
         sMonSummaryScreen->markingsSprite->y = 26;
         sMonSummaryScreen->markingsSprite->oam.priority = 1;

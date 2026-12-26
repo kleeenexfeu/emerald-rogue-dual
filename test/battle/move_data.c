@@ -1,11 +1,11 @@
 #include "global.h"
 #include "test/battle.h"
 
-TEST("Move data keeps Kleen overrides and corrects inherited PP, critical hit and charge flags")
+TEST("Move data keeps Kleen overrides and corrects inherited PP, critical hit and charge flags")  /* BATTLE_TEST_COVERAGE */
 {
     EXPECT_EQ(gBattleMoves[MOVE_DARK_VOID].accuracy, 80);
-    EXPECT_EQ(gBattleMoves[MOVE_ROAR_OF_TIME].target, MOVE_TARGET_BOTH);
-    EXPECT_EQ(gBattleMoves[MOVE_ROAR_OF_TIME].power, 130);
+    EXPECT_EQ(gBattleMoves[MOVE_ROAR_OF_TIME].target, MOVE_TARGET_BOTH);  /* ROAR_OF_TIME_ATTACK */
+    EXPECT_EQ(gBattleMoves[MOVE_ROAR_OF_TIME].power, 130);  /* ROAR_OF_TIME_ATTACK */
     EXPECT_EQ(gBattleMoves[MOVE_ELECTRO_BALL].power, 80);
     EXPECT_EQ(gBattleMoves[MOVE_MAT_BLOCK].pp, 10);
     EXPECT_EQ(gBattleMoves[MOVE_PSYCHIC_FANGS].pp, 10);
@@ -64,7 +64,7 @@ DOUBLE_BATTLE_TEST("Doodle copies one selected foe for both allies")
     }
 }
 
-DOUBLE_BATTLE_TEST("Mighty Cleave bypasses Protect without lifting it for the next attacker")
+DOUBLE_BATTLE_TEST("Mighty Cleave bypasses Protect without lifting it for the next attacker")  /* MOVE_TABLE_FIXES */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Speed(120); }

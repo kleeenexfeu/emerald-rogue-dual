@@ -2369,7 +2369,7 @@ static u32 DpadInputToRegisteredItemIndex(bool32 check) {
     else if (JOY_NEW(DPAD_LEFT))
         i = 4;
     // If `check`, verify that slot actually has an item registered
-    if (i && check && gSaveBlockWorldPtr->registeredItems[i-1] == ITEM_NONE && CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i-1], 1))
+    if (i && check && gSaveBlockWorldPtr->registeredItems[i-1] == ITEM_NONE && CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i-1], 1))  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
         i = 0;
     return i;
 }
@@ -2390,7 +2390,7 @@ static void Task_RegisterUsingDpad(u8 taskId)
         return;
     PlaySE(SE_SELECT);
     // register and refresh menu
-    gSaveBlockWorldPtr->registeredItems[i - 1] = gSpecialVar_ItemId;
+    gSaveBlockWorldPtr->registeredItems[i - 1] = gSpecialVar_ItemId;  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
     DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
     LoadBagItemListBuffers(gBagPosition.pocket);
     tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
@@ -2447,7 +2447,7 @@ static void Task_RemoveItemFromBag(u8 taskId)
 static u32 CountRegisteredItems(void) {
     u32 i;
     u32 count = 0;
-    for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
+    for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
         if (gSaveBlockWorldPtr->registeredItems[i] != ITEM_NONE)
             count++;
     return count;
@@ -2457,7 +2457,7 @@ static u32 CountRegisteredItems(void) {
 s32 RegisteredItemIndex(u16 item) {
     s32 i;
     for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
-        if (gSaveBlockWorldPtr->registeredItems[i] && (!item || gSaveBlockWorldPtr->registeredItems[i] == item))
+        if (gSaveBlockWorldPtr->registeredItems[i] && (!item || gSaveBlockWorldPtr->registeredItems[i] == item))  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
             return i;
     return -1;
 }
@@ -2471,7 +2471,7 @@ static void ItemMenu_Register(u8 taskId)
     s32 count = CountRegisteredItems();
     // unregister/deselect item
     if (index >= 0) {
-        gSaveBlockWorldPtr->registeredItems[index] = ITEM_NONE;
+        gSaveBlockWorldPtr->registeredItems[index] = ITEM_NONE;  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
         index = 1; // ensure menu is closed
     // no items registered; register this one in slot 0
     } else if (count == 0) {
@@ -2622,13 +2622,13 @@ bool8 UseRegisteredKeyItemOnField(void)
     }
     else if(i == 1)
     {
-        for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
+        for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
             if (gSaveBlockWorldPtr->registeredItems[i] != ITEM_NONE)
             {
                 // Match the item wheel. Both whistles share one handler,
                 // which reads the selected item's secondary ID later.
-                gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i];
-                func = ItemId_GetFieldFunc(gSpecialVar_ItemId);
+                gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i];  /* REGISTERED_WHISTLE */
+                func = ItemId_GetFieldFunc(gSpecialVar_ItemId);  /* REGISTERED_WHISTLE */
                 break;
             }
     }
@@ -2713,7 +2713,7 @@ static void Task_KeyItemWheel(u8 taskId) {
     {
     case 0:
     {
-        // Kleen | The wheel shares the field's palette and tile pools.
+        // Kleen | The wheel shares the field's palette and tile pools.  [FIELD_EFFECT_LIFETIME]
         // Keep active effects and their script waits intact. The wheel
         // needs both resources before it can create the first box. Verify
         // the sheet by tag because tile zero is a valid starting tile.
@@ -2721,7 +2721,7 @@ static void Task_KeyItemWheel(u8 taskId) {
         // The usual close path assumes that the wheel was fully created.
         if (LoadSpritePalette(&sSpritePalette_KeyItemBox) != 0xFF)
             LoadSpriteSheetByTemplate(&sSpriteTemplate_KeyItemBox, 0);
-        if (IndexOfSpritePaletteTag(PAL_TAG_KEY_ITEM_WHEEL) == 0xFF
+        if (IndexOfSpritePaletteTag(PAL_TAG_KEY_ITEM_WHEEL) == 0xFF  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
             || GetSpriteTileStartByTag(PAL_TAG_KEY_ITEM_WHEEL) == TAG_NONE)
         {
             FreeSpritePaletteByTag(PAL_TAG_KEY_ITEM_WHEEL);
@@ -2740,13 +2740,13 @@ static void Task_KeyItemWheel(u8 taskId) {
             tBoxWinSprite[i] = MAX_SPRITES;
             // For each registered item the player has, create a window and blit its icon to it
             tIconWindow[i] = WINDOW_NONE;
-            if (!gSaveBlockWorldPtr->registeredItems[i] || !CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i], 1))
+            if (!gSaveBlockWorldPtr->registeredItems[i] || !CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i], 1))  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
                 continue;
             tIconWindow[i] = j = AddWindowParameterized(0, sKeyItemBoxXPos[i] / 8 - 2, sKeyItemBoxYPos[i] / 8 - 2, 4, 4, i == 3 ? 13 : 13 + i, 16*(i+10));
             if (j == WINDOW_NONE)
                 continue;
             PutWindowTilemap(j);
-            BlitItemIconToWindow(gSaveBlockWorldPtr->registeredItems[i], j, 4, 4, i == 3 ? sKeyItemWheelExtraPalette : NULL);
+            BlitItemIconToWindow(gSaveBlockWorldPtr->registeredItems[i], j, 4, 4, i == 3 ? sKeyItemWheelExtraPalette : NULL);  /* FIELD_EFFECT_LIFETIME FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
             CopyWindowToVram(j, COPYWIN_FULL);
         }
         SetHBlankCallback(HBlankCB_KeyItemWheel);
@@ -2767,7 +2767,7 @@ static void Task_KeyItemWheel(u8 taskId) {
         if (i == 0 || data[i] == MAX_SPRITES)
             break;
         // use item as if it was registered
-        gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i - 1];
+        gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i - 1];  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
         PlaySE(SE_SELECT);
         StartSpriteAffineAnim(&gSprites[data[i]], i + 4 - 1);
         data[15] = data[i];
@@ -2917,14 +2917,14 @@ static void SellItem(u8 taskId)
 
     PlaySE(SE_SHOP);
     RemoveBagItem(gSpecialVar_ItemId, tItemCount);
-    AddMoney(&gSaveBlockWorldPtr->money, (ItemId_GetPrice(gSpecialVar_ItemId) / ITEM_SELL_FACTOR) * tItemCount);
+    AddMoney(&gSaveBlockWorldPtr->money, (ItemId_GetPrice(gSpecialVar_ItemId) / ITEM_SELL_FACTOR) * tItemCount);  /* FOUR_SAVE_BLOCKS */
     DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
     UpdatePocketItemList(gBagPosition.pocket);
     UpdatePocketListPosition(gBagPosition.pocket);
     LoadBagItemListBuffers(gBagPosition.pocket);
     tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
     BagMenu_PrintCursor(tListTaskId, COLORID_GRAY_CURSOR);
-    PrintMoneyAmountInMoneyBox(gBagMenu->windowIds[ITEMWIN_MONEY], GetMoney(&gSaveBlockWorldPtr->money), 0);
+    PrintMoneyAmountInMoneyBox(gBagMenu->windowIds[ITEMWIN_MONEY], GetMoney(&gSaveBlockWorldPtr->money), 0);  /* VENDING_BALANCE FOUR_SAVE_BLOCKS */
     gTasks[taskId].func = WaitAfterItemSell;
 }
 
@@ -3091,7 +3091,7 @@ static void SortBagBy(u8 taskId, u8 sortMode)
     s16* data = gTasks[taskId].data;
 
     //PlaySE(SE_SELECT);
-    gSaveBlockWorldPtr->bagSortMode = sortMode;
+    gSaveBlockWorldPtr->bagSortMode = sortMode;  /* FOUR_SAVE_BLOCKS */
 
     SortItemsInBag();
 
@@ -3118,7 +3118,7 @@ static void SortBagBy(u8 taskId, u8 sortMode)
     // Print "sorted by" text
     FillWindowPixelBuffer(WIN_DESCRIPTION, PIXEL_FILL(0));
 
-    switch (gSaveBlockWorldPtr->bagSortMode)
+    switch (gSaveBlockWorldPtr->bagSortMode)  /* FOUR_SAVE_BLOCKS */
     {
     case ITEM_SORT_MODE_TYPE:
         BagMenu_Print(WIN_DESCRIPTION, FONT_NORMAL, gText_SortedByType, 3, 1, 0, 0, 0, COLORID_NORMAL);
@@ -3302,7 +3302,7 @@ void BagMenu_YesNo(u8 taskId, u8 windowType, const struct YesNoFuncTable *funcTa
 static void DisplayCurrentMoneyWindow(void)
 {
     u8 windowId = BagMenu_AddWindow(ITEMWIN_MONEY);
-    PrintMoneyAmountInMoneyBoxWithBorder(windowId, 1, 14, GetMoney(&gSaveBlockWorldPtr->money));
+    PrintMoneyAmountInMoneyBoxWithBorder(windowId, 1, 14, GetMoney(&gSaveBlockWorldPtr->money));  /* VENDING_BALANCE FOUR_SAVE_BLOCKS */
     AddMoneyLabelObject(19, 11);
 }
 
@@ -3326,7 +3326,7 @@ static void PrepareTMHMMoveWindow(void)
 
 static void BlitMonSlotIconForItem(u8 windowId, u16 slot, u16 itemId)
 {
-    u16 species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
 
     if(species != SPECIES_NONE)
@@ -3377,7 +3377,7 @@ static void PrintTMHMMoveData(u16 itemId)
         BlitMenuInfoIcon(WIN_TMHM_INFO, gBattleMoves[moveId].type + 1, 0, 0);
 
         // Print TMHM power
-        u32 power = GetDisplayedMovePower(moveId);
+        u32 power = GetDisplayedMovePower(moveId);  /* MOVE_POWER_PREVIEW */
         if (power <= 1)
         {
             text = gText_ThreeDashes;

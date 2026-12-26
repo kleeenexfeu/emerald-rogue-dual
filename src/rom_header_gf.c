@@ -66,7 +66,7 @@ struct GFRomHeader
     u8 unk16;
 #endif
     u8 unk17;
-    u32 saveBlockPlayerSize;
+    u32 saveBlockPlayerSize;  /* FOUR_SAVE_BLOCKS */
     u32 saveBlockWorldSize;
     u32 partyCountOffset;
     u32 partyOffset;
@@ -120,7 +120,7 @@ static const struct GFRomHeader sGFRomHeader = {
     //.monSpeciesNames = gSpeciesNames, // Handled in gSpeciesInfo
     .moveNames = gMoveNames,
     .decorations = NULL,
-    .flagsOffset = offsetof(struct SaveBlockWorld, flags),
+    .flagsOffset = offsetof(struct SaveBlockWorld, flags),  /* FOUR_SAVE_BLOCKS */
     .varsOffset = offsetof(struct SaveBlockWorld, vars),
     .pokedexOffset = offsetof(struct SaveBlockPlayer, pokedex),
     .seen1Offset = offsetof(struct SaveBlockWorld, pokedexBitFlags1),
@@ -153,7 +153,7 @@ static const struct GFRomHeader sGFRomHeader = {
     .unk16 = 8,
 #endif
     .unk17 = 12,
-    .saveBlockPlayerSize = sizeof(struct SaveBlockPlayer),
+    .saveBlockPlayerSize = sizeof(struct SaveBlockPlayer),  /* FOUR_SAVE_BLOCKS */
     .saveBlockWorldSize = sizeof(struct SaveBlockWorld),
     .partyCountOffset = offsetof(struct SaveBlockWorld, playerPartyCount),
     .partyOffset = offsetof(struct SaveBlockWorld, playerParty),
@@ -182,9 +182,9 @@ static const struct GFRomHeader sGFRomHeader = {
     .bagCountTMHMs = 0,//BAG_TMHM_COUNT,
     .bagCountBerries = 0,//BAG_BERRIES_COUNT,
     .pcItemsCount = PC_ITEMS_COUNT,
-    .pcItemsOffset = offsetof(struct SaveBlockWorld, pcItems),
+    .pcItemsOffset = offsetof(struct SaveBlockWorld, pcItems),  /* FOUR_SAVE_BLOCKS */
     .giftRibbonsOffset = offsetof(struct SaveBlockWorld, giftRibbons),
-    .enigmaBerryOffset = 0,
+    .enigmaBerryOffset = 0,  /* BAG_POKEBLOCKS */
     .enigmaBerrySize = 0,
     .moveDescriptions = NULL,
     .unk20 = 0x00000000, // 0xFFFFFFFF in FRLG

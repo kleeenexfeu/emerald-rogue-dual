@@ -1,5 +1,5 @@
 #include "BakeHelpers.h"
-#ifdef ROGUE_EXPANSION
+#ifdef ROGUE_EXPANSION  /* NATIONAL_DEX_LISTS SPECIES_QUERY_BOUNDS */
 const union AnimCmd sAnim_GeneralFrame0[] =
 {
     ANIMCMD_FRAME(0, 0),

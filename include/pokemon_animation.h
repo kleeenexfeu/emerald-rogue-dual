@@ -9,7 +9,7 @@ void SetSpriteCB_MonAnimDummy(struct Sprite *sprite);
 
 #if DEBUG_POKEMON_MENU == TRUE
 // The viewer can replace a live sprite before its normal animation ends.
-void CancelDebugMonAnimation(struct Sprite *sprite);
+void CancelDebugMonAnimation(struct Sprite *sprite);  /* SPRITE_VIEWER_CONTROLS */
 #endif
 
 // Pokémon back animation sets

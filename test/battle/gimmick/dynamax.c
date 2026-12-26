@@ -1241,7 +1241,7 @@ DOUBLE_BATTLE_TEST("(DYNAMAX) G-Max Replenish recycles allies' berries 50\% of t
     GIVEN {
         ASSUME(gBattleMoves[MOVE_G_MAX_REPLENISH].argument == MAX_EFFECT_RECYCLE_BERRIES);
         PLAYER(SPECIES_SNORLAX) { Item(ITEM_APICOT_BERRY); }
-        // Pickup would take an opponent's berry before G-Max Replenish gets a turn.
+        // Pickup would take an opponent's berry before G-Max Replenish gets a turn.  [BATTLE_TEST_COVERAGE]
         PLAYER(SPECIES_MUNCHLAX) { Ability(ABILITY_THICK_FAT); Item(ITEM_APICOT_BERRY); }
         OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_APICOT_BERRY); }
         OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_APICOT_BERRY); }

@@ -274,7 +274,7 @@ static void ItemUseOutOfBattle_RideMon2(u8 taskId)
     s16 coordsY;
     s16 coordsX;
     u8 behavior;
-    bool32 dismountOnBridge;
+    bool32 dismountOnBridge;  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
     PlayerGetDestCoords(&coordsX, &coordsY);
     behavior = MapGridGetMetatileBehaviorAt(coordsX, coordsY);
 
@@ -282,11 +282,11 @@ static void ItemUseOutOfBattle_RideMon2(u8 taskId)
     // lock when getting off a mount on the deck or a ramp entrance. Level
     // 15 can also be water or road below, so use the rider's actual level.
     // The usual ride callback still forbids dismounts in flight or water.
-    dismountOnBridge = gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+    dismountOnBridge = gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
         && Rogue_IsRideActive()
         && (PlayerGetElevation() == 4
          || (MapGridGetElevationAt(coordsX, coordsY) == 0 && MetatileBehavior_IsBridgeOverWaterNoEdge(behavior)));
-    if ((FlagGet(FLAG_SYS_CYCLING_ROAD) && !dismountOnBridge)
+    if ((FlagGet(FLAG_SYS_CYCLING_ROAD) && !dismountOnBridge)  /* BRIDGE_LAYERS REGISTERED_WHISTLE */
      || MetatileBehavior_IsVerticalRail(behavior) || MetatileBehavior_IsHorizontalRail(behavior)
      || MetatileBehavior_IsIsolatedVerticalRail(behavior) || MetatileBehavior_IsIsolatedHorizontalRail(behavior))
         DisplayCannotDismountBikeMessage(taskId, tUsingRegisteredKeyItem);
@@ -1273,7 +1273,7 @@ void ItemUseOutOfBattle_EvolutionStone(u8 taskId)
 }
 
 // Pass the configured flag explicitly. Zero means no map flag restricts catching.
-u32 GetBallThrowableState(u16 noCatchingFlag)
+u32 GetBallThrowableState(u16 noCatchingFlag)  /* GUARANTEED_CATCH */
 {
     if (IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))
      && IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT)))
@@ -1292,7 +1292,7 @@ u32 GetBallThrowableState(u16 noCatchingFlag)
 
 bool32 CanThrowBall(void)
 {
-    return (GetBallThrowableState(B_FLAG_NO_CATCHING) == BALL_THROW_ABLE);
+    return (GetBallThrowableState(B_FLAG_NO_CATCHING) == BALL_THROW_ABLE);  /* GUARANTEED_CATCH */
 }
 
 static const u8 sText_CantThrowPokeBall_TwoMons[] = _("Cannot throw a ball!\nThere are two Pokémon out there!\p");
@@ -1372,7 +1372,7 @@ static bool32 CannotUseBagBattleItem(u16 itemId)
 
     // Bag-only items have no party target. Reuse the execution-time check
     // so old party menu selections cannot block a ball or an escape item.
-    if (IsTrainerItemBlocked(gBattlerInMenuId, battleUsage, PARTY_SIZE))
+    if (IsTrainerItemBlocked(gBattlerInMenuId, battleUsage, PARTY_SIZE))  /* BATTLE_ITEM_CHECKS */
         cannotUse++;
     // X-Items
     if (battleUsage == EFFECT_ITEM_INCREASE_STAT
@@ -1401,7 +1401,7 @@ static bool32 CannotUseBagBattleItem(u16 itemId)
     // Poke Balls
     if (battleUsage == EFFECT_ITEM_THROW_BALL)
     {
-        switch (GetBallThrowableState(B_FLAG_NO_CATCHING))
+        switch (GetBallThrowableState(B_FLAG_NO_CATCHING))  /* GUARANTEED_CATCH */
         {
             case BALL_THROW_UNABLE_TWO_MONS:
                 failStr = sText_CantThrowPokeBall_TwoMons;

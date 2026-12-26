@@ -208,7 +208,7 @@ static void InitMainCallbacks(void)
     gMain.vblankCounter2 = 0;
     gMain.callback1 = NULL;
     SetMainCallback2(gInitialMainCB2);
-    gSaveBlockPlayerPtr = &gSaveBlockPlayer;
+    gSaveBlockPlayerPtr = &gSaveBlockPlayer;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPcPtr = &gSaveBlockPc;
     SaveBlockRogue_UpdatePointers();
 }
@@ -338,7 +338,7 @@ static void ReadKeys(void)
     gMain.heldKeys = gMain.heldKeysRaw;
 
     // Remap L to A if the L=A option is enabled.
-    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
+    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)  /* FOUR_SAVE_BLOCKS */
     {
         if (JOY_NEW(L_BUTTON))
             gMain.newKeys |= A_BUTTON;

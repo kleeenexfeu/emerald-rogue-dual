@@ -6,7 +6,7 @@ ASSUMPTIONS
     ASSUME(gBattleMoves[MOVE_TOXIC_SPIKES].effect == EFFECT_TOXIC_SPIKES);
 }
 
-SINGLE_BATTLE_TEST("Toxic Spikes inflicts poison on switch in")
+SINGLE_BATTLE_TEST("Toxic Spikes inflicts poison on switch in")  /* BATTLE_TEST_COVERAGE */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -187,7 +187,7 @@ SINGLE_BATTLE_TEST("Toxic Spikes are removed by grounded Poison-type Pokémon on
 }
 
 // Rogue deliberately keeps the grounding check even on a Baton Pass.
-SINGLE_BATTLE_TEST("A Poison type passed Magnet Rise leaves Toxic Spikes for the next grounded switch")
+SINGLE_BATTLE_TEST("A Poison type passed Magnet Rise leaves Toxic Spikes for the next grounded switch")  /* HAZARD_OWNERSHIP */
 {
     GIVEN {
         ASSUME(gSpeciesInfo[SPECIES_EKANS].types[0] == TYPE_POISON);

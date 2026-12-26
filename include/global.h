@@ -69,7 +69,7 @@
 #define SAFE_DIV(a, b) ((a) / (b))
 #endif
 
-// Wrap a nonnegative index. A power-of-two limit needs only a mask.
+// Wrap a nonnegative index. A power-of-two limit needs only a mask.  [NATIONAL_DEX_LISTS]
 // Pass a positive limit with no side effects because n is evaluated repeatedly.
 #define MOD(a, n)(((n) & ((n)-1)) ? ((a) % (n)) : ((a) & ((n)-1)))
 
@@ -110,7 +110,7 @@
 
 #define ROUND_BITS_TO_BYTES(numBits) DIV_ROUND_UP(numBits, 8)
 
-// Save v9 has two fixed 191-byte planes. Never grow them into daycare.
+// Save v9 has two fixed 191-byte planes. Never grow them into daycare.  [DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS]
 #define NUM_DEX_FLAG_BYTES 191
 #define DEX_SPECIES_CAPACITY 2048
 #define EXTRA_DEX_FLAG_BYTES (DEX_SPECIES_CAPACITY / 8 - NUM_DEX_FLAG_BYTES)
@@ -515,7 +515,7 @@ struct TrainerNameRecord
 // actual fields take EWRAM. Never add filler to reach a sector boundary.
 
 // 1. Trainer profile, preferences and records
-struct SaveBlockPlayer
+struct SaveBlockPlayer  /* FOUR_SAVE_BLOCKS */
 {
     // Trainer identity. The ROM header exports offsets for external readers.
     u8 playerName[PLAYER_NAME_LENGTH + 1];
@@ -547,10 +547,10 @@ struct SaveBlockPlayer
     u32 timeOfDayVisuals:1;
     u32 seasonVisuals:1;
     u32 weatherVisuals:1;
-    u32 optionsAllInnates:1; // Global override. Does not unlock individual Pokémon.
-    u32 optionsAlwaysCatch:1; // Guarantee eligible ball throws.
+    u32 optionsAllInnates:1; // Global override. Does not unlock individual Pokémon.  [GLOBAL_INNATES]
+    u32 optionsAlwaysCatch:1; // Guarantee eligible ball throws.  [GUARANTEED_CATCH]
     u32 regionMapZoom:1; // whether the map is zoomed in
-    u32 optionsKeepFainted:1; // Override release and include fainted party members at run heals.
+    u32 optionsKeepFainted:1; // Override release and include fainted party members at run heals.  [KEEP_FAINTED_RULES]
 
     // Player appearance and hub identity
     u8 titleScreenVariant;
@@ -578,8 +578,8 @@ struct SaveBlockPlayer
 
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    u32 developmentTools; // v9 reserved word. Bits 0-1 are legacy pins, bit 2 hides the debug menu.
-    u32 padSaveBlockPlayer[126];
+    u32 developmentTools; // v9 reserved word. Bits 0-1 are legacy pins, bit 2 hides the debug menu.  [DEBUG_MENU_ACCESS]
+    u32 padSaveBlockPlayer[126];  /* FOUR_SAVE_BLOCKS */
 };
 
 // 2. Current world, party and inventory
@@ -608,7 +608,7 @@ struct SaveBlockWorld
     u8 bagCapacityUpgrades;
     struct Pokemon playerParty[PARTY_SIZE];
     u32 money;
-    u16 registeredItems[MAX_REGISTERED_ITEMS];
+    u16 registeredItems[MAX_REGISTERED_ITEMS];  /* REGISTERED_WHISTLE */
     struct ItemSlot pcItems[PC_ITEMS_COUNT];
     struct ItemSlot bagPockets[BAG_ITEM_CAPACITY];
 
@@ -620,7 +620,7 @@ struct SaveBlockWorld
     u8 pokedexBitFlags2[NUM_DEX_FLAG_BYTES];
 
     // Pokémon care, berries and decorations
-    struct DayCare daycare;
+    struct DayCare daycare;  /* DAYCARE_EXCHANGE */
     struct BerryTree berryTrees[BERRY_TREES_COUNT];
     u32 padWorldCare[78]; // e-Reader and registry space. Room decorations are still live.
     u8 playerRoomDecorations[DECOR_MAX_PLAYERS_HOUSE];
@@ -650,14 +650,14 @@ struct SaveBlockWorld
     // Keep older fields in place. See the layout checks in src/save.c.
     u8 extraDexFlags[2][EXTRA_DEX_FLAG_BYTES] __attribute__((aligned(4)));
     u8 dexAlignment[2];
-    struct SafariTraining safariTraining[ROGUE_SAFARI_TOTAL_MONS] __attribute__((aligned(4)));
-    u32 padSaveBlockWorld[53]; // 680 bytes consumed, all existing offsets retained.
+    struct SafariTraining safariTraining[ROGUE_SAFARI_TOTAL_MONS] __attribute__((aligned(4)));  /* SAFARI_RETENTION */
+    u32 padSaveBlockWorld[53]; // 680 bytes consumed, all existing offsets retained.  [FOUR_SAVE_BLOCKS]
 };
 
 // 3. PC boxes and labels
 // Change only TOTAL_BOXES_COUNT to expose more boxes. Existing save offsets
 // stay fixed, including names and wallpapers. Never shrink a populated PC.
-#define TOTAL_BOXES_COUNT       15
+#define TOTAL_BOXES_COUNT       15  /* PC_BOX_EXPANSION */
 #define PC_ORIGINAL_BOXES       15
 #define PC_BOX_CAPACITY         18
 #define IN_BOX_ROWS             5 // Number of rows, 6 Pokémon per row
@@ -674,13 +674,13 @@ ROWS        0   1   2   3   4   5
             24  25  26  27  28  29
 */
 
-struct SaveBlockPc
+struct SaveBlockPc  /* FOUR_SAVE_BLOCKS */
 {
     u8 currentBox;
-    u8 boxNames[PC_ORIGINAL_BOXES][BOX_NAME_LENGTH + 1];
+    u8 boxNames[PC_ORIGINAL_BOXES][BOX_NAME_LENGTH + 1];  /* PC_BOX_EXPANSION */
     u8 boxWallpapers[PC_ORIGINAL_BOXES];
     // Box 16 starts exactly where the original v8 PC ended.
-    struct BoxPokemon boxes[PC_BOX_CAPACITY][IN_BOX_COUNT];
+    struct BoxPokemon boxes[PC_BOX_CAPACITY][IN_BOX_COUNT];  /* MON_DATA_ACCESS */
     u8 extraNames[PC_BOX_CAPACITY - PC_ORIGINAL_BOXES][BOX_NAME_LENGTH + 1];
     u8 extraWallpapers[PC_BOX_CAPACITY - PC_ORIGINAL_BOXES];
     u32 padSaveBlockPc[22]; // 88 bytes after the three future boxes and their labels.
@@ -689,7 +689,7 @@ struct SaveBlockPc
 // 4. Permanent Rogue progress, run snapshot and hub return data
 // These 198 quest IDs precede the campaign records in v9. New quest
 // states live at the end of SaveBlockRogue, never inside this array.
-#define V9_ORIGINAL_QUEST_COUNT 198
+#define V9_ORIGINAL_QUEST_COUNT 198  /* MASTERY_REWARDS */
 #define V9_EXTRA_QUEST_CAPACITY 36
 struct RogueProgress
 {
@@ -700,9 +700,9 @@ struct RogueProgress
     u8 monMasteryFlags[MON_MASTERY_BYTE_COUNT];
 
     // Each Safari entry owns its custom identity, including during compaction.
-    struct RogueSafariMon safariMons[ROGUE_SAFARI_TOTAL_MONS];
-    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];
-    struct UniqueMon dynamicUniquePokemon[DYNAMIC_UNIQUE_MON_COUNT];
+    struct RogueSafariMon safariMons[ROGUE_SAFARI_TOTAL_MONS];  /* SAFARI_RETENTION */
+    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];  /* DAYCARE_EXCHANGE */
+    struct UniqueMon dynamicUniquePokemon[DYNAMIC_UNIQUE_MON_COUNT];  /* UNIQUE_PC_MENU */
 
     // Hub construction, settings and calendar
     struct RogueHubMap hubMap;
@@ -714,7 +714,7 @@ struct RogueProgress
 // Persistent fields must contain values or stable IDs, never live pointers.
 // The same image is used by release and debug builds. Its header must fit
 // inside one sector so the loader can check it before choosing a save slot.
-struct SaveBlockRogueHeader
+struct SaveBlockRogueHeader  /* FOUR_SAVE_BLOCKS */
 {
     u32 magic;
     u16 version;
@@ -729,21 +729,21 @@ struct SaveBlockRogueHeader
 
 // Snapshot taken once on departure. Keep this separate from the current party,
 // bag and money in SaveBlockWorld so an in-run save cannot overwrite hub progress.
-struct HubReturnSave
+struct HubReturnSave  /* HUB_PARTNER_RETURN */
 {
     struct Pokemon playerParty[PARTY_SIZE];
     struct ItemSlot bagItems[BAG_ITEM_CAPACITY];
-    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];
+    struct RogueDaycarePokemon daycarePokemon[DAYCARE_SLOT_COUNT];  /* DAYCARE_EXCHANGE */
     struct RogueDifficultyConfig difficultyConfig;
     u32 money;
     u32 playTime;
 };
 
-struct SaveBlockRogue
+struct SaveBlockRogue  /* FOUR_SAVE_BLOCKS */
 {
     struct SaveBlockRogueHeader header;
     struct RogueProgress progress;
-    struct HubReturnSave hubReturn;
+    struct HubReturnSave hubReturn;  /* HUB_PARTNER_RETURN */
 
     // Freeze the active run before a full or frame-by-frame save. Quicksave
     // uses this same snapshot, including its single-use validity flag. Only
@@ -758,14 +758,14 @@ struct SaveBlockRogue
 
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    struct RogueQuestState extraQuestStates[V9_EXTRA_QUEST_CAPACITY] __attribute__((aligned(4)));
-    struct SafariCustomization safariCustom[ROGUE_SAFARI_TOTAL_MONS];
+    struct RogueQuestState extraQuestStates[V9_EXTRA_QUEST_CAPACITY] __attribute__((aligned(4)));  /* MASTERY_REWARDS */
+    struct SafariCustomization safariCustom[ROGUE_SAFARI_TOTAL_MONS];  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
     u32 padSaveBlockRogue[34]; // 85 x 12 bytes in the original v9 growth area.
 };
 
 // Fixed EWRAM objects, in the same order as the flash layout in save.h.
 // The Assistant reads the player, world and progress pointers indirectly.
-extern struct SaveBlockPlayer gSaveBlockPlayer;
+extern struct SaveBlockPlayer gSaveBlockPlayer;  /* FOUR_SAVE_BLOCKS */
 extern struct SaveBlockWorld gSaveBlockWorld;
 extern struct SaveBlockPc gSaveBlockPc;
 extern struct SaveBlockRogue gSaveBlockRogue;

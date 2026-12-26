@@ -1,4 +1,4 @@
-# Relative path followed by SHA-256 values (LF for text, raw bytes for binary).
+# Relative path followed by SHA-256 values (LF for text, raw bytes for binary).  RETIRED_SYSTEMS
 # Used by both Makefile and tools/cleanup_retired.py. One path per line.
 data/mystery_event_script_cmd_table.s 6a8f51f116d473b6fe69cbcda6c80cc4c78f3db6101e8c8a5644659a54e15cc6
 data/mystery_gift.s 20ef51c723d0e300cee30167e7411402a74e8abff72c5942807360a73c5514ff

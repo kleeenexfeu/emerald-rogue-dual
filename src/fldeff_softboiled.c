@@ -21,7 +21,7 @@ bool8 SetUpFieldMove_SoftBoiled(void)
     u16 hp;
     u16 minHp;
 
-    maxHp = GetMonData(&gPlayerParty[GetCursorSelectionMonId()], MON_DATA_MAX_HP, NULL);
+    maxHp = GetMonData(&gPlayerParty[GetCursorSelectionMonId()], MON_DATA_MAX_HP, NULL);  /* MON_DATA_ACCESS */
     hp = GetMonData(&gPlayerParty[GetCursorSelectionMonId()], MON_DATA_HP, NULL);
 
     minHp = (maxHp / 5);
@@ -53,7 +53,7 @@ void Task_TryUseSoftboiledOnPartyMon(u8 taskId)
         return;
     }
 
-    hp = GetMonData(&gPlayerParty[recipientPartyId], MON_DATA_HP, NULL);
+    hp = GetMonData(&gPlayerParty[recipientPartyId], MON_DATA_HP, NULL);  /* MON_DATA_ACCESS */
     if(hp == 0 || userPartyId == recipientPartyId || GetMonData(&gPlayerParty[recipientPartyId], MON_DATA_MAX_HP, NULL) == hp)
     {
         CantUseSoftboiledOnMon(taskId);

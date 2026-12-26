@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Revive restores a fainted battler's HP to half")
+SINGLE_BATTLE_TEST("Revive restores a fainted battler's HP to half")  /* BATTLE_ITEM_CHECKS */
 {
     GIVEN {
         ASSUME(gItems[ITEM_REVIVE].battleUsage == EFFECT_ITEM_REVIVE);
@@ -73,7 +73,7 @@ SINGLE_BATTLE_TEST("Max Honey restores a fainted battler's HP fully")
     }
 }
 
-SINGLE_BATTLE_TEST("Revive cannot heal an injured but conscious Pokemon")
+SINGLE_BATTLE_TEST("Revive cannot heal an injured but conscious Pokemon")  /* BATTLE_ITEM_CHECKS */
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { HP(1); }

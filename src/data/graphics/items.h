@@ -752,7 +752,7 @@ const u32 gItemIconPalette_ChillDrive[] = INCBIN_U32("graphics/items/icon_palett
 
 // Memories
 
-const u32 gItemIconPalette_LegendMemory[] = INCBIN_U32("graphics/items/icon_palettes/legend_memory.gbapal.lz");
+const u32 gItemIconPalette_LegendMemory[] = INCBIN_U32("graphics/items/icon_palettes/legend_memory.gbapal.lz");  /* LEGEND_TYPE_SELECTION */
 const u32 gItemIcon_FireMemory[] = INCBIN_U32("graphics/items/icons/fire_memory.4bpp.lz");
 const u32 gItemIconPalette_FireMemory[] = INCBIN_U32("graphics/items/icon_palettes/fire_memory.gbapal.lz");
 

@@ -5,7 +5,7 @@
 
 // Base Power and STAB Checks
 
-SINGLE_BATTLE_TEST("(TERA) Terastallizing into a different type preserves other STAB boosts", s16 damage1, s16 damage2)
+SINGLE_BATTLE_TEST("(TERA) Terastallizing into a different type preserves other STAB boosts", s16 damage1, s16 damage2)  /* BATTLE_TEST_COVERAGE */
 {
     bool32 tera;
     PARAMETRIZE { tera = FALSE; }
@@ -478,7 +478,7 @@ SINGLE_BATTLE_TEST("(TERA) Revelation Dance uses a Terastallized Pokemon's Tera 
 //    }
 //}
 
-SINGLE_BATTLE_TEST("(TERA) Transform copies base types but preserves Ditto's own Tera type")
+SINGLE_BATTLE_TEST("(TERA) Transform copies base types but preserves Ditto's own Tera type")  /* ROOST_TYPES */
 {
     bool32 tera;
     PARAMETRIZE { tera = FALSE; }

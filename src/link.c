@@ -301,7 +301,7 @@ static void UNUSED LinkTestScreen(void)
     OpenLink();
     SeedRng(gMain.vblankCounter2);
     for (i = 0; i < TRAINER_ID_LENGTH; i++)
-        gSaveBlockPlayerPtr->playerTrainerId[i] = Random() % 256;
+        gSaveBlockPlayerPtr->playerTrainerId[i] = Random() % 256;  /* FOUR_SAVE_BLOCKS */
 
     InitLinkTestBG(0, 2, 4, 0, 0);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON);
@@ -323,7 +323,7 @@ void SetLocalLinkPlayerId(u8 playerId)
 
 static void InitLocalLinkPlayer(void)
 {
-    gLocalLinkPlayer.trainerId = gSaveBlockPlayerPtr->playerTrainerId[0] | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8) | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16) | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);
+    gLocalLinkPlayer.trainerId = gSaveBlockPlayerPtr->playerTrainerId[0] | (gSaveBlockPlayerPtr->playerTrainerId[1] << 8) | (gSaveBlockPlayerPtr->playerTrainerId[2] << 16) | (gSaveBlockPlayerPtr->playerTrainerId[3] << 24);  /* FOUR_SAVE_BLOCKS */
     StringCopy(gLocalLinkPlayer.name, gSaveBlockPlayerPtr->playerName);
     gLocalLinkPlayer.gender = gSaveBlockPlayerPtr->playerGender;
     gLocalLinkPlayer.linkType = gLinkType;

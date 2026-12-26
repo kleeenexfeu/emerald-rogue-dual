@@ -4,7 +4,7 @@
 
 // Exercise the same eligibility check used before the party menu spends an
 // item. Leave slot one full and a later slot empty to catch early exits.
-TEST("Elixir scans all moves while Ether and Leppa Berry check only the selection")
+TEST("Elixir scans all moves while Ether and Leppa Berry check only the selection")  /* BATTLE_ITEM_CHECKS */
 {
     struct Pokemon mon = {0};
     u8 pp = 0;

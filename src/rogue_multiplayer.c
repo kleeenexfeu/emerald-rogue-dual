@@ -159,7 +159,7 @@ static void CreatePlayerProfile(struct RogueNetPlayerProfile* profile)
     u8 i;
 
     // Setup profile that we want to connect using
-    StringCopy_PlayerName(profile->trainerName, gSaveBlockPlayerPtr->playerName);
+    StringCopy_PlayerName(profile->trainerName, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
     StringCopyN(profile->pokemonHubName, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);
     memcpy(profile->playerTrainerId, gSaveBlockPlayerPtr->playerTrainerId, sizeof(gSaveBlockPlayerPtr->playerTrainerId));
 
@@ -614,7 +614,7 @@ static void Host_HandleHandshakeRequest()
         return;
     }
 
-    if(gRogueMultiplayer->pendingHandshake.saveVersionId != SaveBlockRogue_GetVersionId())
+    if(gRogueMultiplayer->pendingHandshake.saveVersionId != SaveBlockRogue_GetVersionId())  /* FOUR_SAVE_BLOCKS */
     {
         // Save version doesn't match
         gRogueMultiplayer->pendingHandshake.saveVersionId = SaveBlockRogue_GetVersionId();
@@ -638,7 +638,7 @@ static void Client_SetupHandshakeRequest()
     CreatePlayerProfile(&gRogueMultiplayer->pendingHandshake.profile);
 
     // TODO - Setup versioning vars
-    gRogueMultiplayer->pendingHandshake.saveVersionId = SaveBlockRogue_GetVersionId();
+    gRogueMultiplayer->pendingHandshake.saveVersionId = SaveBlockRogue_GetVersionId();  /* FOUR_SAVE_BLOCKS */
     gRogueMultiplayer->pendingHandshake.isVersionEx = IsExVersion();
 
     gRogueMultiplayer->pendingHandshake.state = NET_HANDSHAKE_STATE_SEND_TO_HOST;
@@ -669,7 +669,7 @@ static void Host_UpdateGameState()
         switch (gRogueMultiplayer->localCounter % 2)
         {
         case 0:
-            memcpy(&gRogueMultiplayer->gameState.hub.hubMap, &gRogueProgressPtr->hubMap, sizeof(gRogueProgressPtr->hubMap));
+            memcpy(&gRogueMultiplayer->gameState.hub.hubMap, &gRogueProgressPtr->hubMap, sizeof(gRogueProgressPtr->hubMap));  /* FOUR_SAVE_BLOCKS */
             break;
         
         case 1:
@@ -768,7 +768,7 @@ static void WritePlayerState(struct RogueNetPlayer* player)
         player->playerPos.y = gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y;
         player->currentElevation = gObjectEvents[gPlayerAvatar.objectEventId].currentElevation;
         player->facingDirection = gObjectEvents[gPlayerAvatar.objectEventId].facingDirection;
-        player->mapGroup = gSaveBlockWorldPtr->location.mapGroup;
+        player->mapGroup = gSaveBlockWorldPtr->location.mapGroup;  /* FOUR_SAVE_BLOCKS */
         player->mapNum = gSaveBlockWorldPtr->location.mapNum;
         player->adventureTileNum = GetLocalAdventureTileNum();
         player->adventureDifficulty = GetLocalAdventureDifficulty();
@@ -1000,7 +1000,7 @@ static bool8 ShouldSyncObjectBeVisible(struct SyncedObjectEventInfo* syncInfo)
         return FALSE;
 
     if(
-        syncInfo->mapGroup == gSaveBlockWorldPtr->location.mapGroup && 
+        syncInfo->mapGroup == gSaveBlockWorldPtr->location.mapGroup &&   /* FOUR_SAVE_BLOCKS */
         syncInfo->mapNum == gSaveBlockWorldPtr->location.mapNum &&
         syncInfo->adventureTileNum == GetLocalAdventureTileNum() &&
         syncInfo->adventureDifficulty == GetLocalAdventureDifficulty()

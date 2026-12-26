@@ -118,10 +118,10 @@ struct DisableStruct
     u8 terrainAbilityDone:1;
     u8 usedProteanLibero:1;
     // Volatile. Switching (even Baton Pass) clears both snapshots.
-    u8 protoStat:3;
-    u8 quarkStat:3;
-    u8 protoFromItem:1;
-    u8 quarkFromItem:1;
+    u8 protoStat:3;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
+    u8 quarkStat:3;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
+    u8 protoFromItem:1;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
+    u8 quarkFromItem:1;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
 };
 
 struct ProtectStruct
@@ -170,7 +170,7 @@ struct ProtectStruct
     u16 silkTrapped:1;
     u16 burningBulwarked:1;
     u16 eatMirrorHerb:1;
-    u16 activateOpportunist:2; // 2 - to copy stats. 1 - stats copied (do not repeat). 0 - no stats to copy
+    u16 activateOpportunist:2; // 2 - to copy stats. 1 - stats copied (do not repeat). 0 - no stats to copy  [OPPORTUNIST_COPY]
     u32 physicalDmg;
     u32 specialDmg;
     u8 physicalBattlerId;
@@ -215,14 +215,14 @@ struct SpecialStatus
     u8 dancerOriginalTarget:3;
     // End of byte
     // Use spare bits. Do not extend the battle mon or the save format.
-    u8 innateEntryDone:1;
-    u8 innateDefensePending:1;
-    u8 innateAttackPending:1;
+    u8 innateEntryDone:1;  /* DUAL_ABILITY_LOGIC */
+    u8 innateDefensePending:1;  /* DUAL_ABILITY_LOGIC */
+    u8 innateAttackPending:1;  /* DUAL_ABILITY_LOGIC */
     u8 emergencyExited:1;
     u8 afterYou:1;
     u8 preventLifeOrbDamage:1; // So that Life Orb doesn't activate various effects.
-    u8 fickleBeamBoosted:1; // One roll per use, including a possible Parental Bond follow-up.
-    u16 shellBellTotal; // Actual damage dealt by this attacker across hits and targets. Uses existing padding.
+    u8 fickleBeamBoosted:1; // One roll per use, including a possible Parental Bond follow-up.  [FICKLE_BEAM_ROLL]
+    u16 shellBellTotal; // Actual damage dealt by this attacker across hits and targets. Uses existing padding.  [SHELL_BELL_HEALING]
 };
 
 struct SideTimer
@@ -252,7 +252,7 @@ struct SideTimer
     u8 followmeTimer;
     u8 followmeTarget:3;
     u8 followmePowder:1; // Rage powder, does not affect grass type pokemon.
-    u8 wyrmfireTimer:3; // Remaining end-of-turn ticks on this side.
+    u8 wyrmfireTimer:3; // Remaining end-of-turn ticks on this side.  [WYRMFIRE_EFFECT]
     u8 retaliateTimer;
     u8 damageNonTypesTimer;
     u8 damageNonTypesType;
@@ -517,7 +517,7 @@ struct LostItem
 {
     u16 originalItem:13;
     // Indexed by party slot on each side. Follow the item across switches.
-    u16 playerHasRestorableItem:1;
+    u16 playerHasRestorableItem:1;  /* CAPTURE_ITEM_OWNERSHIP */
     u16 foeHasRestorableItem:1;
     u16 stolen:1;
 };
@@ -700,7 +700,7 @@ struct BattleStruct
 // The assert below is to ensure palaceFlags is large enough to store these flags without overlap.
 STATIC_ASSERT(sizeof(((struct BattleStruct *)0)->palaceFlags) * 8 >= MAX_BATTLERS_COUNT + MAX_MON_MOVES, PalaceFlagsTooSmall)
 
-#define DYNAMIC_TYPE_MASK                 ((1 << 6) - 1)
+#define DYNAMIC_TYPE_MASK                 ((1 << 6) - 1)  /* UNIQUE_TYPES_AND_STATS */
 #define F_DYNAMIC_TYPE_IGNORE_PHYSICALITY  (1 << 6) // If set, the dynamic type's physicality won't be used for certain move effects.
 #define F_DYNAMIC_TYPE_SET                 (1 << 7) // Set for all dynamic types to distinguish a dynamic type of Normal (0) from no dynamic type.
 
@@ -890,7 +890,7 @@ struct BattleSpriteData
 // Battle already allocates four pictures per position. Keep the two-frame
 // limit used by summary, storage and other non-battle consumers unchanged.
 #define BATTLER_PIC_FRAMES 4
-struct BattlerIdle
+struct BattlerIdle  /* IDLE_PLAYBACK */
 {
     u8 enabled:1, wingBeat:1, sweep:1, ticks:5;
     // Kleen | The 6-bit cursor addresses up to 64 timeline steps. Motion
@@ -903,10 +903,10 @@ struct BattlerIdle
     const struct IdleSequence *sequence;
 };
 
-void UpdateBattlerIdles(void);
+void UpdateBattlerIdles(void);  /* IDLE_PLAYBACK */
 void BuildBattlerOamBuffer(void);
 
-struct IdleMotion
+struct IdleMotion  /* IDLE_MOTION_PATHS */
 {
     u16 phase; // A slow path can last more than 255 display frames.
     u16 glowClock;
@@ -915,7 +915,7 @@ struct IdleMotion
     u8 framesPerPoint:5, followShadow:1, narrowLeft:1, startAtLeftTip:1;
 };
 
-STATIC_ASSERT((sizeof(struct BattlerIdle) + sizeof(struct IdleMotion)) * MAX_BATTLERS_COUNT == 64, IdleStateFitsGraphicsBlock);
+STATIC_ASSERT((sizeof(struct BattlerIdle) + sizeof(struct IdleMotion)) * MAX_BATTLERS_COUNT == 64, IdleStateFitsGraphicsBlock);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 
 struct MonSpritesGfx
 {
@@ -927,8 +927,8 @@ struct MonSpritesGfx
     struct SpriteTemplate templates[MAX_BATTLERS_COUNT];
     struct SpriteFrameImage frameImages[MAX_BATTLERS_COUNT][BATTLER_PIC_FRAMES];
     // Kleen | These two arrays now use all 64 bytes reserved here.
-    struct BattlerIdle idle[MAX_BATTLERS_COUNT];
-    struct IdleMotion motion[MAX_BATTLERS_COUNT];
+    struct BattlerIdle idle[MAX_BATTLERS_COUNT];  /* IDLE_PLAYBACK */
+    struct IdleMotion motion[MAX_BATTLERS_COUNT];  /* IDLE_MOTION_PATHS */
     u8 *barFontGfx;
     void *unusedPtr;
     u16 *buffer;

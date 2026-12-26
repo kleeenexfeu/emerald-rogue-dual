@@ -24,7 +24,7 @@ SINGLE_BATTLE_TEST("Population Bomb can hit ten times")
     }
 }
 
-SINGLE_BATTLE_TEST("Population Bomb checks each hit unless Skill Link or Loaded Dice bypasses later rolls")
+SINGLE_BATTLE_TEST("Population Bomb checks each hit unless Skill Link or Loaded Dice bypasses later rolls")  /* BATTLE_TEST_COVERAGE */
 {
     u32 item, ability;
     PARAMETRIZE { ability = ABILITY_NONE; item = ITEM_NONE; }

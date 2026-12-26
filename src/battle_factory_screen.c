@@ -1302,7 +1302,7 @@ static void Select_InitMonsData(void)
     for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
         sFactorySelectScreen->mons[i].selectedId = 0;
 
-    if (gSaveBlockPlayerPtr->frontier.lvlMode != FRONTIER_LVL_TENT)
+    if (gSaveBlockPlayerPtr->frontier.lvlMode != FRONTIER_LVL_TENT)  /* FOUR_SAVE_BLOCKS */
         CreateFrontierFactorySelectableMons(0);
     else
         CreateSlateportTentSelectableMons(0);
@@ -1743,7 +1743,7 @@ static void CreateFrontierFactorySelectableMons(u8 firstMonId)
     u8 friendship = 0;
     u32 otId = 0;
     u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
     u8 challengeNum = gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode] / 7;
     u8 rentalRank = 0;
 
@@ -1788,7 +1788,7 @@ static void CreateSlateportTentSelectableMons(u8 firstMonId)
     u32 otId = 0;
 
     gFacilityTrainerMons = gSlateportBattleTentMons;
-    otId = T1_READ_32(gSaveBlockPlayerPtr->playerTrainerId);
+    otId = T1_READ_32(gSaveBlockPlayerPtr->playerTrainerId);  /* FOUR_SAVE_BLOCKS */
 
     for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
     {
@@ -1820,8 +1820,8 @@ static void Select_CopyMonsToPlayerParty(void)
             if (sFactorySelectScreen->mons[j].selectedId == i + 1)
             {
                 gPlayerParty[i] = sFactorySelectScreen->mons[j].monData;
-                gSaveBlockPlayerPtr->frontier.rentalMons[i].monId = sFactorySelectScreen->mons[j].monId;
-                gSaveBlockPlayerPtr->frontier.rentalMons[i].personality = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL);
+                gSaveBlockPlayerPtr->frontier.rentalMons[i].monId = sFactorySelectScreen->mons[j].monId;  /* FOUR_SAVE_BLOCKS */
+                gSaveBlockPlayerPtr->frontier.rentalMons[i].personality = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                 gSaveBlockPlayerPtr->frontier.rentalMons[i].abilityNum = GetBoxMonData(&gPlayerParty[i].box, MON_DATA_ABILITY_NUM, NULL);
                 gSaveBlockPlayerPtr->frontier.rentalMons[i].ivs = GetBoxMonData(&gPlayerParty[i].box, MON_DATA_ATK_IV, NULL);
                 break;
@@ -2360,9 +2360,9 @@ static void CopySwappedMonData(void)
     gPlayerParty[sFactorySwapScreen->playerMonId] = gEnemyParty[sFactorySwapScreen->enemyMonId];
     friendship = 0;
     SetMonData(&gPlayerParty[sFactorySwapScreen->playerMonId], MON_DATA_FRIENDSHIP, &friendship);
-    gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->playerMonId].monId = gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->enemyMonId + FRONTIER_PARTY_SIZE].monId;
+    gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->playerMonId].monId = gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->enemyMonId + FRONTIER_PARTY_SIZE].monId;  /* FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->playerMonId].ivs = gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->enemyMonId + FRONTIER_PARTY_SIZE].ivs;
-    gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->playerMonId].personality = GetMonData(&gEnemyParty[sFactorySwapScreen->enemyMonId], MON_DATA_PERSONALITY, NULL);
+    gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->playerMonId].personality = GetMonData(&gEnemyParty[sFactorySwapScreen->enemyMonId], MON_DATA_PERSONALITY, NULL);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
     gSaveBlockPlayerPtr->frontier.rentalMons[sFactorySwapScreen->playerMonId].abilityNum = GetBoxMonData(&gEnemyParty[sFactorySwapScreen->enemyMonId].box, MON_DATA_ABILITY_NUM, NULL);
 }
 

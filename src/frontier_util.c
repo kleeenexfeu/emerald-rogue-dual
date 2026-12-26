@@ -52,7 +52,7 @@ static void GetPlayerHallRecords(struct PlayerHallRecords *dst)
     {
         for (j = 0; j < FRONTIER_LVL_MODE_COUNT; j++)
         {
-            CopyTrainerId(dst->onePlayer[i][j].id, gSaveBlockPlayerPtr->playerTrainerId);
+            CopyTrainerId(dst->onePlayer[i][j].id, gSaveBlockPlayerPtr->playerTrainerId);  /* FOUR_SAVE_BLOCKS */
             dst->onePlayer[i][j].language = GAME_LANGUAGE;
             StringCopy(dst->onePlayer[i][j].name, gSaveBlockPlayerPtr->playerName);
         }
@@ -74,7 +74,7 @@ static void GetPlayerHallRecords(struct PlayerHallRecords *dst)
         dst->onePlayer[RANKING_HALL_TOWER_MULTIS][i].winStreak = gSaveBlockPlayerPtr->frontier.towerRecordWinStreaks[FRONTIER_MODE_MULTIS][i];
         dst->onePlayer[RANKING_HALL_DOME][i].winStreak = gSaveBlockPlayerPtr->frontier.domeRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
         dst->onePlayer[RANKING_HALL_PALACE][i].winStreak = gSaveBlockPlayerPtr->frontier.palaceRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
-        dst->onePlayer[RANKING_HALL_ARENA][i].winStreak = gSaveBlockPlayerPtr->frontier.arenaRecordStreaks[i];
+        dst->onePlayer[RANKING_HALL_ARENA][i].winStreak = gSaveBlockPlayerPtr->frontier.arenaRecordStreaks[i];  /* FOUR_SAVE_BLOCKS */
         dst->onePlayer[RANKING_HALL_FACTORY][i].winStreak = gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
         dst->onePlayer[RANKING_HALL_PIKE][i].winStreak = gSaveBlockPlayerPtr->frontier.pikeRecordStreaks[i];
         dst->onePlayer[RANKING_HALL_PYRAMID][i].winStreak = gSaveBlockPlayerPtr->frontier.pyramidRecordStreaks[i];
@@ -792,7 +792,7 @@ void CallFrontierUtilFunc(void)
 static void GetChallengeStatus(void)
 {
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0xFF);
-    switch (gSaveBlockPlayerPtr->frontier.challengeStatus)
+    switch (gSaveBlockPlayerPtr->frontier.challengeStatus)  /* FOUR_SAVE_BLOCKS */
     {
     case 0:
         break;
@@ -824,7 +824,7 @@ static void GetFrontierData(void)
     switch (gSpecialVar_0x8005)
     {
     case FRONTIER_DATA_CHALLENGE_STATUS:
-        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.challengeStatus;
+        gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.challengeStatus;  /* FOUR_SAVE_BLOCKS */
         break;
     case FRONTIER_DATA_LVL_MODE:
         gSpecialVar_Result = gSaveBlockPlayerPtr->frontier.lvlMode;
@@ -859,7 +859,7 @@ static void SetFrontierData(void)
     switch (gSpecialVar_0x8005)
     {
     case FRONTIER_DATA_CHALLENGE_STATUS:
-        gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8006;
+        gSaveBlockPlayerPtr->frontier.challengeStatus = gSpecialVar_0x8006;  /* FOUR_SAVE_BLOCKS */
         break;
     case FRONTIER_DATA_LVL_MODE:
         gSaveBlockPlayerPtr->frontier.lvlMode = gSpecialVar_0x8006;
@@ -889,7 +889,7 @@ static void SetSelectedPartyOrder(void)
 
     ClearSelectedPartyOrder();
     for (i = 0; i < gSpecialVar_0x8005; i++)
-        gSelectedOrderFromParty[i] = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i];
+        gSelectedOrderFromParty[i] = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i];  /* FOUR_SAVE_BLOCKS */
     ReducePlayerPartyToSelectedMons();
 }
 
@@ -911,7 +911,7 @@ static void SaveSelectedParty(void)
     {
         u16 monId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1;
         if (monId < PARTY_SIZE)
-            gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1] = gPlayerParty[i];
+            gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1] = gPlayerParty[i];  /* FOUR_SAVE_BLOCKS */
     }
 }
 
@@ -950,7 +950,7 @@ static void ShowFacilityResultsWindow(void)
 
 static bool8 IsWinStreakActive(u32 challenge)
 {
-    if (gSaveBlockPlayerPtr->frontier.winStreakActiveFlags & challenge)
+    if (gSaveBlockPlayerPtr->frontier.winStreakActiveFlags & challenge)  /* FOUR_SAVE_BLOCKS */
         return TRUE;
     else
         return FALSE;
@@ -989,7 +989,7 @@ static void TowerPrintStreak(const u8 *str, u16 num, u8 x1, u8 x2, u8 y)
 
 static void TowerPrintRecordStreak(u8 battleMode, u8 lvlMode, u8 x1, u8 x2, u8 y)
 {
-    u16 num = gSaveBlockPlayerPtr->frontier.towerRecordWinStreaks[battleMode][lvlMode];
+    u16 num = gSaveBlockPlayerPtr->frontier.towerRecordWinStreaks[battleMode][lvlMode];  /* FOUR_SAVE_BLOCKS */
     TowerPrintStreak(gText_Record, num, x1, x2, y);
 }
 
@@ -1070,7 +1070,7 @@ static void ShowTowerResultsWindow(u8 battleMode)
 // Battle Dome records.
 static u16 DomeGetWinStreak(u8 battleMode, u8 lvlMode)
 {
-    u16 winStreak = gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode];
+    u16 winStreak = gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode];  /* FOUR_SAVE_BLOCKS */
     if (winStreak > MAX_STREAK)
         return MAX_STREAK;
     else
@@ -1127,7 +1127,7 @@ static void ShowDomeResultsWindow(u8 battleMode)
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 8, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     DomePrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_50, 64, 121, 33);
-    PrintTwoStrings(gText_Record, gText_ClearStreak, gSaveBlockPlayerPtr->frontier.domeRecordWinStreaks[battleMode][FRONTIER_LVL_50], 64, 121, 49);
+    PrintTwoStrings(gText_Record, gText_ClearStreak, gSaveBlockPlayerPtr->frontier.domeRecordWinStreaks[battleMode][FRONTIER_LVL_50], 64, 121, 49);  /* FOUR_SAVE_BLOCKS */
     PrintTwoStrings(gText_Total, gText_Championships, gSaveBlockPlayerPtr->frontier.domeTotalChampionships[battleMode][FRONTIER_LVL_50], 64, 112, 65);
     DomePrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_OPEN, 64, 121, 97);
     PrintTwoStrings(gText_Record, gText_ClearStreak, gSaveBlockPlayerPtr->frontier.domeRecordWinStreaks[battleMode][FRONTIER_LVL_OPEN], 64, 121, 113);
@@ -1149,7 +1149,7 @@ static void PalacePrintStreak(const u8 *str, u16 num, u8 x1, u8 x2, u8 y)
 
 static void PalacePrintRecordStreak(u8 battleMode, u8 lvlMode, u8 x1, u8 x2, u8 y)
 {
-    u16 num = gSaveBlockPlayerPtr->frontier.palaceRecordWinStreaks[battleMode][lvlMode];
+    u16 num = gSaveBlockPlayerPtr->frontier.palaceRecordWinStreaks[battleMode][lvlMode];  /* FOUR_SAVE_BLOCKS */
     PalacePrintStreak(gText_Record, num, x1, x2, y);
 }
 
@@ -1213,7 +1213,7 @@ static void ShowPalaceResultsWindow(u8 battleMode)
 // Battle Pike records.
 static u16 PikeGetWinStreak(u8 lvlMode)
 {
-    u16 winStreak = gSaveBlockPlayerPtr->frontier.pikeWinStreaks[lvlMode];
+    u16 winStreak = gSaveBlockPlayerPtr->frontier.pikeWinStreaks[lvlMode];  /* FOUR_SAVE_BLOCKS */
     if (winStreak > MAX_STREAK)
         return MAX_STREAK;
     else
@@ -1255,7 +1255,7 @@ static void ShowPikeResultsWindow(void)
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 8, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     PikePrintPrevOrCurrentStreak(FRONTIER_LVL_50, 64, 114, 33);
-    PikePrintCleared(gText_Record, gText_RoomsCleared, gSaveBlockPlayerPtr->frontier.pikeRecordStreaks[FRONTIER_LVL_50], 64, 114, 49);
+    PikePrintCleared(gText_Record, gText_RoomsCleared, gSaveBlockPlayerPtr->frontier.pikeRecordStreaks[FRONTIER_LVL_50], 64, 114, 49);  /* FOUR_SAVE_BLOCKS */
     PikePrintCleared(gText_Total, gText_TimesCleared, gSaveBlockPlayerPtr->frontier.pikeTotalStreaks[FRONTIER_LVL_50], 64, 114, 65);
     PikePrintPrevOrCurrentStreak(FRONTIER_LVL_OPEN, 64, 114, 97);
     PikePrintCleared(gText_Record, gText_RoomsCleared, gSaveBlockPlayerPtr->frontier.pikeRecordStreaks[FRONTIER_LVL_OPEN], 64, 114, 113);
@@ -1277,7 +1277,7 @@ static void ArenaPrintStreak(const u8 *str, u16 num, u8 x1, u8 x2, u8 y)
 
 static void ArenaPrintRecordStreak(u8 lvlMode, u8 x1, u8 x2, u8 y)
 {
-    u16 num = gSaveBlockPlayerPtr->frontier.arenaRecordStreaks[lvlMode];
+    u16 num = gSaveBlockPlayerPtr->frontier.arenaRecordStreaks[lvlMode];  /* FOUR_SAVE_BLOCKS */
     ArenaPrintStreak(gText_Record, num, x1, x2, y);
 }
 
@@ -1341,7 +1341,7 @@ static void FactoryPrintStreak(const u8 *str, u16 num1, u16 num2, u8 x1, u8 x2, 
 
 static void FactoryPrintRecordStreak(u8 battleMode, u8 lvlMode, u8 x1, u8 x2, u8 x3, u8 y)
 {
-    u16 num1 = gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[battleMode][lvlMode];
+    u16 num1 = gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[battleMode][lvlMode];  /* FOUR_SAVE_BLOCKS */
     u16 num2 = gSaveBlockPlayerPtr->frontier.factoryRecordRentsCount[battleMode][lvlMode];
     FactoryPrintStreak(gText_Record, num1, num2, x1, x2, x3, y);
 }
@@ -1428,7 +1428,7 @@ static void PyramidPrintStreak(const u8 *str, u16 num, u8 x1, u8 x2, u8 y)
 
 static void PyramidPrintRecordStreak(u8 lvlMode, u8 x1, u8 x2, u8 y)
 {
-    u16 num = gSaveBlockPlayerPtr->frontier.pyramidRecordStreaks[lvlMode];
+    u16 num = gSaveBlockPlayerPtr->frontier.pyramidRecordStreaks[lvlMode];  /* FOUR_SAVE_BLOCKS */
     PyramidPrintStreak(gText_Record, num, x1, x2, y);
 }
 
@@ -1517,7 +1517,7 @@ static void ShowLinkContestResultsWindow(void)
     {
         for (j = 0; j < CONTESTANT_COUNT; j++)
         {
-            ConvertIntToDecimalStringN(gStringVar4, gSaveBlockPlayerPtr->contestLinkResults[i][j], STR_CONV_MODE_RIGHT_ALIGN, 4);
+            ConvertIntToDecimalStringN(gStringVar4, gSaveBlockPlayerPtr->contestLinkResults[i][j], STR_CONV_MODE_RIGHT_ALIGN, 4);  /* FOUR_SAVE_BLOCKS */
             AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, (j * 38) + 64, (i * 16) + 41, TEXT_SKIP_DRAW, NULL);
         }
     }
@@ -1543,7 +1543,7 @@ static void CheckPutFrontierTVShowOnAir(void)
             {
                 StringCopy(name, gLinkPlayers[gBattleScripting.multiplayerId ^ 1].name);
                 StripExtCtrlCodes(name);
-                StringCopy(gSaveBlockPlayerPtr->frontier.opponentNames[lvlMode], name);
+                StringCopy(gSaveBlockPlayerPtr->frontier.opponentNames[lvlMode], name);  /* FOUR_SAVE_BLOCKS */
                 SetTrainerId(gLinkPlayers[gBattleScripting.multiplayerId ^ 1].trainerId, gSaveBlockPlayerPtr->frontier.opponentTrainerIds[lvlMode]);
             }
         }
@@ -1567,7 +1567,7 @@ static void CheckPutFrontierTVShowOnAir(void)
         }
         break;
     case FRONTIER_FACILITY_FACTORY:
-        if (gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode] > gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[battleMode][lvlMode])
+        if (gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode] > gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[battleMode][lvlMode])  /* FOUR_SAVE_BLOCKS */
         {
             gSaveBlockPlayerPtr->frontier.factoryRecordWinStreaks[battleMode][lvlMode] = gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode];
             gSaveBlockPlayerPtr->frontier.factoryRecordRentsCount[battleMode][lvlMode] = gSaveBlockPlayerPtr->frontier.factoryRentsCount[battleMode][lvlMode];
@@ -1645,7 +1645,7 @@ void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
         else if (trainerId < FRONTIER_TRAINERS_COUNT)
             FrontierSpeechToString(gFacilityTrainers[trainerId].speechBefore);
         else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
-            FrontierSpeechToString(gSaveBlockPlayerPtr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].greeting);
+            FrontierSpeechToString(gSaveBlockPlayerPtr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].greeting);  /* FOUR_SAVE_BLOCKS */
         else
             gStringVar4[0] = EOS;
         break;
@@ -1667,7 +1667,7 @@ void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
             if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
                 FrontierSpeechToString(GetRecordedBattleEasyChatSpeech());
             else
-                FrontierSpeechToString(gSaveBlockPlayerPtr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechWon);
+                FrontierSpeechToString(gSaveBlockPlayerPtr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechWon);  /* FOUR_SAVE_BLOCKS */
         }
         else
         {
@@ -1695,7 +1695,7 @@ void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
             if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
                 FrontierSpeechToString(GetRecordedBattleEasyChatSpeech());
             else
-                FrontierSpeechToString(gSaveBlockPlayerPtr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechLost);
+                FrontierSpeechToString(gSaveBlockPlayerPtr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechLost);  /* FOUR_SAVE_BLOCKS */
         }
         else
         {
@@ -1717,7 +1717,7 @@ void ResetWinStreaks(void)
             gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode] = 0;
             if (battleMode < FRONTIER_MODE_MULTIS)
             {
-                gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode] = 0;
+                gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode] = 0;  /* FOUR_SAVE_BLOCKS */
                 gSaveBlockPlayerPtr->frontier.palaceWinStreaks[battleMode][lvlMode] = 0;
                 gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode] = 0;
             }
@@ -1742,7 +1742,7 @@ u32 GetCurrentFacilityWinStreak(void)
     switch (facility)
     {
     case FRONTIER_FACILITY_TOWER:
-        return gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode];
+        return gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode];  /* FOUR_SAVE_BLOCKS */
     case FRONTIER_FACILITY_DOME:
         return gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode];
     case FRONTIER_FACILITY_PALACE:
@@ -1764,7 +1764,7 @@ void ResetFrontierTrainerIds(void)
 {
     s32 i;
 
-    for (i = 0; i < (int)ARRAY_COUNT(gSaveBlockPlayerPtr->frontier.trainerIds); i++)
+    for (i = 0; i < (int)ARRAY_COUNT(gSaveBlockPlayerPtr->frontier.trainerIds); i++)  /* FOUR_SAVE_BLOCKS */
         gSaveBlockPlayerPtr->frontier.trainerIds[i] = 0xFFFF;
 }
 
@@ -1793,7 +1793,7 @@ static void GiveBattlePoints(void)
     switch (facility)
     {
     case FRONTIER_FACILITY_TOWER:
-        challengeNum = gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+        challengeNum = gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;  /* FOUR_SAVE_BLOCKS */
         break;
     case FRONTIER_FACILITY_DOME:
         challengeNum = gSaveBlockPlayerPtr->frontier.domeWinStreaks[battleMode][lvlMode];
@@ -1823,7 +1823,7 @@ static void GiveBattlePoints(void)
     points = sBattlePointAwards[facility][battleMode][challengeNum];
     if (gTrainerBattleOpponent_A == TRAINER_FRONTIER_BRAIN)
         points += 10;
-    gSaveBlockPlayerPtr->frontier.battlePoints += points;
+    gSaveBlockPlayerPtr->frontier.battlePoints += points;  /* FOUR_SAVE_BLOCKS */
     ConvertIntToDecimalStringN(gStringVar1, points, STR_CONV_MODE_LEFT_ALIGN, 2);
     if (gSaveBlockPlayerPtr->frontier.battlePoints > MAX_BATTLE_FRONTIER_POINTS)
         gSaveBlockPlayerPtr->frontier.battlePoints = MAX_BATTLE_FRONTIER_POINTS;
@@ -1961,7 +1961,7 @@ static void CheckPartyIneligibility(void)
         numEligibleMons = 0;
         do
         {
-            u16 species = GetMonData(&gPlayerParty[monId], MON_DATA_SPECIES_OR_EGG, NULL);
+            u16 species = GetMonData(&gPlayerParty[monId], MON_DATA_SPECIES_OR_EGG, NULL);  /* MON_DATA_ACCESS */
             u16 heldItem = GetMonData(&gPlayerParty[monId], MON_DATA_HELD_ITEM, NULL);
             u8 level = GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL, NULL);
             u16 hp = GetMonData(&gPlayerParty[monId], MON_DATA_HP, NULL);
@@ -2015,7 +2015,7 @@ static void CheckPartyIneligibility(void)
     else
     {
         gSpecialVar_0x8004 = FALSE;
-        gSaveBlockPlayerPtr->frontier.lvlMode = gSpecialVar_Result;
+        gSaveBlockPlayerPtr->frontier.lvlMode = gSpecialVar_Result;  /* FOUR_SAVE_BLOCKS */
     }
     #undef numEligibleMons
 }
@@ -2037,7 +2037,7 @@ static void IncrementWinStreak(void)
     case FRONTIER_FACILITY_TOWER:
         if (gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode] < MAX_STREAK)
         {
-            gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode]++;
+            gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode]++;  /* FOUR_SAVE_BLOCKS */
             if (battleMode == FRONTIER_MODE_SINGLES)
             {
                 //SetGameStat(GAME_STAT_BATTLE_TOWER_BEST_STREAK, gSaveBlockPlayerPtr->frontier.towerWinStreaks[battleMode][lvlMode]);
@@ -2060,7 +2060,7 @@ static void IncrementWinStreak(void)
             gSaveBlockPlayerPtr->frontier.arenaWinStreaks[lvlMode]++;
         break;
     case FRONTIER_FACILITY_FACTORY:
-        if (gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode] < MAX_STREAK)
+        if (gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode] < MAX_STREAK)  /* FOUR_SAVE_BLOCKS */
             gSaveBlockPlayerPtr->frontier.factoryWinStreaks[battleMode][lvlMode]++;
         break;
     case FRONTIER_FACILITY_PIKE:
@@ -2082,7 +2082,7 @@ static void RestoreHeldItems(void)
     {
         if (gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] != 0)
         {
-            u16 item = GetMonData(&gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_HELD_ITEM, NULL);
+            u16 item = GetMonData(&gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
             SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &item);
         }
     }
@@ -2113,14 +2113,14 @@ static void ResetSketchedMoves(void)
 
     for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
     {
-        u16 monId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1;
+        u16 monId = gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1;  /* FOUR_SAVE_BLOCKS */
         if (monId < PARTY_SIZE)
         {
             for (j = 0; j < MAX_MON_MOVES; j++)
             {
                 for (k = 0; k < MAX_MON_MOVES; k++)
                 {
-                    if (GetMonData(&gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_MOVE1 + k, NULL)
+                    if (GetMonData(&gSaveBlockWorldPtr->playerParty[gSaveBlockPlayerPtr->frontier.selectedPartyMons[i] - 1], MON_DATA_MOVE1 + k, NULL)  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
                         == GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j, NULL))
                         break;
                 }
@@ -2147,7 +2147,7 @@ static void Print1PRecord(s32 position, s32 x, s32 y, struct RankingHall1P *hall
     hallRecord->name[PLAYER_NAME_LENGTH] = EOS;
     if (hallRecord->winStreak)
     {
-        CopyInternationalRecordName(text, hallRecord->name, hallRecord->language);
+        CopyInternationalRecordName(text, hallRecord->name, hallRecord->language);  /* RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY */
         AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, text, (x + 2) * 8, (8 * (y + 5 * position)) + 1, TEXT_SKIP_DRAW, NULL);
         winStreak = hallRecord->winStreak;
         if (winStreak > MAX_STREAK)
@@ -2168,10 +2168,10 @@ static void Print2PRecord(s32 position, s32 x, s32 y, struct RankingHall2P *hall
     {
         hallRecord->name1[PLAYER_NAME_LENGTH] = EOS;
         hallRecord->name2[PLAYER_NAME_LENGTH] = EOS;
-        CopyInternationalRecordName(text, hallRecord->name1, hallRecord->language);
+        CopyInternationalRecordName(text, hallRecord->name1, hallRecord->language);  /* RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY */
         AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, text, (x + 2) * 8, (8 * (y + 5 * position - 1)) + 1, TEXT_SKIP_DRAW, NULL);
         if (IsStringJapanese(hallRecord->name2))
-            CopyInternationalRecordName(text, hallRecord->name2, LANGUAGE_JAPANESE);
+            CopyInternationalRecordName(text, hallRecord->name2, LANGUAGE_JAPANESE);  /* RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY */
         else
             StringCopy(text, hallRecord->name2);
         AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, text, (x + 4) * 8, (8 * (y + 5 * position + 1)) + 1, TEXT_SKIP_DRAW, NULL);
@@ -2193,7 +2193,7 @@ static void Fill1PRecords(struct RankingHall1P *dst, s32 hallFacilityId, s32 lvl
     GetPlayerHallRecords(playerHallRecords);
 
     for (i = 0; i < HALL_RECORDS_COUNT; i++)
-        record1P[i] = gSaveBlockPlayerPtr->hallRecords1P[hallFacilityId][lvlMode][i];
+        record1P[i] = gSaveBlockPlayerPtr->hallRecords1P[hallFacilityId][lvlMode][i];  /* FOUR_SAVE_BLOCKS */
 
     record1P[HALL_RECORDS_COUNT] = playerHallRecords->onePlayer[hallFacilityId][lvlMode];
 
@@ -2227,7 +2227,7 @@ static void Fill2PRecords(struct RankingHall2P *dst, s32 lvlMode)
     GetPlayerHallRecords(playerHallRecords);
 
     for (i = 0; i < HALL_RECORDS_COUNT; i++)
-        record2P[i] = gSaveBlockPlayerPtr->hallRecords2P[lvlMode][i];
+        record2P[i] = gSaveBlockPlayerPtr->hallRecords2P[lvlMode][i];  /* FOUR_SAVE_BLOCKS */
 
     record2P[HALL_RECORDS_COUNT] = playerHallRecords->twoPlayers[lvlMode];
 
@@ -2267,7 +2267,7 @@ static void PrintHallRecords(s32 hallFacilityId, s32 lvlMode)
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, sLevelModeText[lvlMode], x, 1, TEXT_SKIP_DRAW, NULL);
     if (hallFacilityId == RANKING_HALL_TOWER_LINK)
     {
-        gSaveBlockPlayerPtr->frontier.opponentNames[0][PLAYER_NAME_LENGTH] = EOS;
+        gSaveBlockPlayerPtr->frontier.opponentNames[0][PLAYER_NAME_LENGTH] = EOS;  /* FOUR_SAVE_BLOCKS */
         gSaveBlockPlayerPtr->frontier.opponentNames[1][PLAYER_NAME_LENGTH] = EOS;
         Fill2PRecords(records2P, lvlMode);
         for (i = 0; i < HALL_RECORDS_COUNT; i++)
@@ -2316,7 +2316,7 @@ void ClearRankingHallRecords(void)
         {
             for (k = 0; k < HALL_RECORDS_COUNT; k++)
             {
-                CopyTrainerId(gSaveBlockPlayerPtr->hallRecords1P[i][j][k].id, ZERO);
+                CopyTrainerId(gSaveBlockPlayerPtr->hallRecords1P[i][j][k].id, ZERO);  /* FOUR_SAVE_BLOCKS */
                 gSaveBlockPlayerPtr->hallRecords1P[i][j][k].name[0] = EOS;
                 gSaveBlockPlayerPtr->hallRecords1P[i][j][k].winStreak = 0;
             }

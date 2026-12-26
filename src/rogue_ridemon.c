@@ -93,10 +93,10 @@ struct RideMonData
 
 EWRAM_DATA struct RideMonData sRideMonData = {0};
 
-// Kleen | Descent clears flyingState before the last frame removes the
+// Kleen | Descent clears flyingState before the last frame removes the  [RIDE_WARP]
 // height offset. Either field alone can make a newly created mount hover.
 // Keep this independent of sprite and object IDs, which may have been reused.
-static void ClearRideFlight(struct RogueRideMonState *state)
+static void ClearRideFlight(struct RogueRideMonState *state)  /* RIDE_WARP */
 {
     state->flyingState = FALSE;
     state->flyingHeight = 0;
@@ -110,7 +110,7 @@ void ResetRideObject(struct RideObjectEvent* rideObject)
     rideObject->monSpriteId = SPRITE_NONE;
 
     rideObject->state.desiredRideSpecies = SPECIES_NONE;
-    ClearRideFlight(&rideObject->state);
+    ClearRideFlight(&rideObject->state);  /* RIDE_WARP */
     rideObject->state.whistleType = RIDE_WHISTLE_BASIC;
     rideObject->state.monGfx = SPECIES_NONE;
 }
@@ -156,7 +156,7 @@ static bool8 IsValidSpeciesToRideNow(u16 species)
 
 static bool8 IsValidMonToRideNow(struct Pokemon* mon)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
     return IsValidSpeciesToRideNow(species);
 }
 
@@ -291,7 +291,7 @@ static void PlayRideMonCry()
 }
 
 // Based on GetOnOffBike
-void Rogue_GetOnOffRideMon(u8 whistleType, bool8 forWarp)
+void Rogue_GetOnOffRideMon(u8 whistleType, bool8 forWarp)  /* RIDE_WARP REGISTERED_WHISTLE */
 {
     FollowMon_ClearCachedPartnerSpecies();
 
@@ -315,11 +315,11 @@ void Rogue_GetOnOffRideMon(u8 whistleType, bool8 forWarp)
 
         if(CalculateInitialRideSpecies())
         {
-            // Kleen | Old saves can contain an airborne mount while the
+            // Kleen | Old saves can contain an airborne mount while the  [RIDE_WARP REGISTERED_WHISTLE]
             // player is on foot. Only a successful new ride starts grounded.
             // Keep the selected species, whistle and remaining charges, and
             // leave refused midair dismounts alone.
-            ClearRideFlight(Rogue_GetPlayerRideMonStatePtr());
+            ClearRideFlight(Rogue_GetPlayerRideMonStatePtr());  /* RIDE_WARP REGISTERED_WHISTLE */
             SetPlayerAvatarTransitionFlags(PLAYER_AVATAR_FLAG_RIDING);
             PlayRideMonCry();
         }
@@ -345,18 +345,18 @@ static bool8 CanCycleRideMons()
     return !Rogue_IsRideMonFlying() && !Rogue_IsRideMonSwimming();
 }
 
-bool8 Rogue_HandleRideMonInput()
+bool8 Rogue_HandleRideMonInput()  /* MOUNT_CONTROLS */
 {
     if(Rogue_IsRideActive())
     {
         // Cycle through mons, when pressing L or R
-        if(sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.whistleType == RIDE_WHISTLE_BASIC || (FlagGet(FLAG_SYS_RIDING_ACCESS_DAYCARE) && sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.whistleType == RIDE_WHISTLE_GOLD))
+        if(sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.whistleType == RIDE_WHISTLE_BASIC || (FlagGet(FLAG_SYS_RIDING_ACCESS_DAYCARE) && sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.whistleType == RIDE_WHISTLE_GOLD))  /* MOUNT_CONTROLS REGISTERED_WHISTLE */
         {
-            if(JOY_NEW(L_BUTTON))
+            if(JOY_NEW(L_BUTTON))  /* MOUNT_CONTROLS */
             {
                 if(CanCycleRideMons())
                 {
-                    CalculateRideSpecies(-1);
+                    CalculateRideSpecies(-1);  /* MOUNT_CONTROLS */
                     PlayRideMonCry();
                 }
                 else
@@ -710,14 +710,14 @@ static void UpdateRideMonSprites(u8 rideObjectId, struct RideObjectEvent* rideOb
 
             if (rideObjectId == RIDE_OBJECT_PLAYER)
             {
-                FollowMon_ClearCachedPartnerSpecies();
+                FollowMon_ClearCachedPartnerSpecies();  /* FIELD_SPAWN_LIMITS */
                 rideObject->monSpriteId = CreateObjectGraphicsSpriteInObjectEventSpace(OBJ_EVENT_GFX_FOLLOW_MON_PARTNER, SpriteCallbackDummy, spriteX, spriteY, 0);
             }
             else
             {
                 // A remote rider replaces its follower, which already owns
                 // the dedicated multiplayer graphics and palette slot.
-                FollowMon_SetGraphicsRaw(OBJ_EVENT_GFX_MP_FOLLOW_MON - OBJ_EVENT_GFX_FOLLOW_MON_0, rideObject->state.monGfx);
+                FollowMon_SetGraphicsRaw(OBJ_EVENT_GFX_MP_FOLLOW_MON - OBJ_EVENT_GFX_FOLLOW_MON_0, rideObject->state.monGfx);  /* LARGE_FOLLOWERS */
                 rideObject->monSpriteId = CreateObjectGraphicsSpriteInObjectEventSpace(OBJ_EVENT_GFX_MP_FOLLOW_MON, SpriteCallbackDummy, spriteX, spriteY, 0);
             }
 
@@ -728,14 +728,14 @@ static void UpdateRideMonSprites(u8 rideObjectId, struct RideObjectEvent* rideOb
                 rideObject->monSpriteId = SPRITE_NONE;
                 return;
             }
-            gSprites[rideObject->monSpriteId].disableAnimOffsets = TRUE;
+            gSprites[rideObject->monSpriteId].disableAnimOffsets = TRUE;  /* LARGE_FOLLOWERS */
             gSprites[rideObject->monSpriteId].oam.priority = 2;
             StartSpriteAnim(&gSprites[rideObject->monSpriteId], ANIM_STD_GO_SOUTH);
             
             // Ground effects run before the mount is allocated. At a shore
             // the rider may already have a reflection, even without moving.
             if (rideObjectId == RIDE_OBJECT_PLAYER)
-                RefreshRideMonReflection(&gObjectEvents[rideObject->riderObjectEventId]);
+                RefreshRideMonReflection(&gObjectEvents[rideObject->riderObjectEventId]);  /* LARGE_FOLLOWERS MOUNT_REFLECTIONS */
 
             // Handle returning to the screen after flying
             if(IsRideObjectFlying(rideObject))
@@ -798,16 +798,16 @@ static void UpdateRideMonSprites(u8 rideObjectId, struct RideObjectEvent* rideOb
 
             rideObject->monSpriteId = SPRITE_NONE;
             if (rideObjectId == RIDE_OBJECT_PLAYER)
-                RefreshRideMonReflection(&gObjectEvents[rideObject->riderObjectEventId]);
+                RefreshRideMonReflection(&gObjectEvents[rideObject->riderObjectEventId]);  /* MOUNT_REFLECTIONS */
             rideObject->riderObjectEventId = OBJECT_EVENTS_COUNT;
         }
     }
 }
 
-static void FinishRideLanding(struct RideObjectEvent *ride)
+static void FinishRideLanding(struct RideObjectEvent *ride)  /* MOUNT_REFLECTIONS RIDE_WARP */
 {
-    ClearRideFlight(&ride->state);
-    if (ride->riderObjectEventId < OBJECT_EVENTS_COUNT)
+    ClearRideFlight(&ride->state);  /* RIDE_WARP */
+    if (ride->riderObjectEventId < OBJECT_EVENTS_COUNT)  /* FIELD_SPAWN_LIMITS RIDE_WARP */
     {
         struct ObjectEvent *rider = &gObjectEvents[ride->riderObjectEventId];
         SetShadowFieldEffectVisible(rider, FALSE);
@@ -815,7 +815,7 @@ static void FinishRideLanding(struct RideObjectEvent *ride)
     }
 }
 
-void Rogue_OnRideMonWarp()
+void Rogue_OnRideMonWarp()  /* RIDE_WARP REGISTERED_WHISTLE */
 {
     struct RideObjectEvent *ride = &sRideMonData.rideObjects[RIDE_OBJECT_PLAYER];
 
@@ -825,18 +825,18 @@ void Rogue_OnRideMonWarp()
     if (!IsRideObjectFlying(ride))
         return;
 
-    if (Rogue_IsRideActive() && ride->riderObjectEventId == gPlayerAvatar.objectEventId)
-        FinishRideLanding(ride);
+    if (Rogue_IsRideActive() && ride->riderObjectEventId == gPlayerAvatar.objectEventId)  /* RIDER_OCCLUSION RIDE_WARP */
+        FinishRideLanding(ride);  /* MOUNT_REFLECTIONS RIDE_WARP */
     else
-        ClearRideFlight(&ride->state);
+        ClearRideFlight(&ride->state);  /* RIDE_WARP */
 }
 
-u8 Rogue_GetGroundMountSprite(u8 objectEventId)
+u8 Rogue_GetGroundMountSprite(u8 objectEventId)  /* RIDER_OCCLUSION */
 {
     u32 i;
     for (i = 0; i < RIDE_OBJECT_COUNT; ++i)
     {
-        struct RideObjectEvent *ride = &sRideMonData.rideObjects[i];
+        struct RideObjectEvent *ride = &sRideMonData.rideObjects[i];  /* RIDE_WARP */
         if (ride->isActive && ride->riderObjectEventId == objectEventId && !IsRideObjectFlying(ride))
             return ride->monSpriteId;
     }
@@ -853,7 +853,7 @@ u8 Rogue_GetRideMonSprite(struct ObjectEvent* objectEvent)
     return SPRITE_NONE;
 }
 
-bool8 Rogue_CanRideMonInvJumpLedge()
+bool8 Rogue_CanRideMonInvJumpLedge()  /* REVERSE_LEDGES */
 {
     if(FlagGet(FLAG_SYS_RIDING_LEDGE_JUMP))
     {
@@ -883,7 +883,7 @@ bool8 Rogue_CanRideMonSwim()
     return FALSE;
 }
 
-bool8 Rogue_CanRideMonFly()
+bool8 Rogue_CanRideMonFly()  /* MOUNT_CONTROLS */
 {
     if(FlagGet(FLAG_SYS_RIDING_FLY))
     {
@@ -1086,7 +1086,7 @@ bool8 Rogue_IsRideMonSwimming()
         if(Rogue_IsRideMonFlying())
             return FALSE;
 
-        // Kleen | Urban 0 uses the same ocean-bridge behavior on the
+        // Kleen | Urban 0 uses the same ocean-bridge behavior on the  [BRIDGE_LAYERS]
         // ramps, deck and water. A shared tile keeps the level we entered
         // on. Only swimmers (1) must stay mounted, including under the span.
         if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0)
@@ -1359,14 +1359,14 @@ void ForceRunRidemonTrappedCheck();
 
 static void PlayerOnRideMonNotMoving(u8 direction, u16 newKeys, u16 heldKeys)
 {
-    if(newKeys & R_BUTTON && (Rogue_IsRideMonFlying() || Rogue_CanRideMonFly()))
+    if(newKeys & R_BUTTON && (Rogue_IsRideMonFlying() || Rogue_CanRideMonFly()))  /* MOUNT_CONTROLS */
     {
         // Toggle between flying modes
-        bool8 desiredFlyState = !sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.flyingState;
+        bool8 desiredFlyState = !sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.flyingState;  /* MOUNT_CONTROLS */
 
         if(desiredFlyState)
         {
-            if(Rogue_GetRemainingFlightCharges() == 0)
+            if(Rogue_GetRemainingFlightCharges() == 0)  /* MOUNT_CONTROLS */
             {
                 // No charges remaining
                 //Rogue_PushPopup_FlightChargeUsed(0, Rogue_GetMaxFlightCharges());
@@ -1530,7 +1530,7 @@ static bool8 AdjustFlyingAnimation(struct RideObjectEvent* rideObject)
             --rideObject->state.flyingHeight;
 
             if (rideObject->state.flyingHeight == 0)
-                FinishRideLanding(rideObject);
+                FinishRideLanding(rideObject);  /* MOUNT_REFLECTIONS RIDE_WARP */
             return TRUE;
         }
     }

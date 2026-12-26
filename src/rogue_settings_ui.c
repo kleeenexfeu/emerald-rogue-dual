@@ -30,7 +30,7 @@
 #include "rogue_settings.h"
 #include "rogue_quest.h"
 
-#define QUICK_JUMP_AMOUNT 4
+#define QUICK_JUMP_AMOUNT 4  /* BOSS_ROTATION DEBUG_MENU_ACCESS */
 
 extern const u8 gText_16Spaces[];
 extern const u8 gText_32Spaces[];
@@ -1219,7 +1219,7 @@ void CB2_InitDifficultyConfigMenu(void)
         gMain.state++;
         break;
     case 3:
-        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);
+        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);  /* FOUR_SAVE_BLOCKS */
         gMain.state++;
         break;
     case 4:
@@ -1293,7 +1293,7 @@ static bool8 IsMenuOptionActive(u8 menuOption)
 #ifdef ROGUE_DEBUG
     // The configuration NPC can open this list without using Start.
     case MENUITEM_MENU_DEBUG_SUBMENU:
-        return DebugMenuEnabled();
+        return DebugMenuEnabled();  /* DEBUG_MENU_ACCESS */
 #endif
     case MENUITEM_MENU_TRAINERS_SUBMENU:
     case MENUITEM_MENU_GAME_MODES_SUBMENU:
@@ -1337,7 +1337,7 @@ static bool8 CanExitWithB(u8 submenuSelection)
         return TRUE;
 
     // In tutorial section, we cannot exit root using B button
-    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum  == MAP_NUM(ROGUE_INTRO))
+    if(gSaveBlockWorldPtr->location.mapGroup == MAP_GROUP(ROGUE_INTRO) && gSaveBlockWorldPtr->location.mapNum  == MAP_NUM(ROGUE_INTRO))  /* FOUR_SAVE_BLOCKS */
         return FALSE;
 
     return TRUE;

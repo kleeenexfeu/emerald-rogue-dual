@@ -1,6 +1,6 @@
-// Mechanics from expansion-dev where defined. Use base or earlier Mega art only when this branch lacks the new form.
+// Mechanics from expansion-dev where defined. Use base or earlier Mega art only when this branch lacks the new form.  [MEGA_ROSTER]
 
-    [SPECIES_CLEFABLE_MEGA] =
+    [SPECIES_CLEFABLE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 95,
         .baseAttack = 80,
@@ -51,7 +51,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_VICTREEBEL_MEGA] =
+    [SPECIES_VICTREEBEL_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 80,
         .baseAttack = 125,
@@ -101,7 +101,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_STARMIE_MEGA] =
+    [SPECIES_STARMIE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 60,
         .baseAttack = 100,
@@ -151,7 +151,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_DRAGONITE_MEGA] =
+    [SPECIES_DRAGONITE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 91,
         .baseAttack = 124,
@@ -201,7 +201,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_MEGANIUM_MEGA] =
+    [SPECIES_MEGANIUM_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 80,
         .baseAttack = 92,
@@ -211,7 +211,7 @@
         .baseSpeed = 80,
         .types = { TYPE_GRASS, TYPE_FAIRY },
         .weight = 1005,
-        .abilities = { ABILITY_MEGA_SOL, ABILITY_MEGA_SOL, ABILITY_MEGA_SOL },
+        .abilities = { ABILITY_MEGA_SOL, ABILITY_MEGA_SOL, ABILITY_MEGA_SOL },  /* PERSONAL_SUN */
         .catchRate = 45,
         .expYield = 236,
         .evYield_Defense = 1,
@@ -252,7 +252,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_FERALIGATR_MEGA] =
+    [SPECIES_FERALIGATR_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 85,
         .baseAttack = 160,
@@ -262,7 +262,7 @@
         .baseSpeed = 78,
         .types = { TYPE_WATER, TYPE_DRAGON },
         .weight = 888,
-        .abilities = { ABILITY_DRAGONIZE, ABILITY_DRAGONIZE, ABILITY_DRAGONIZE },
+        .abilities = { ABILITY_DRAGONIZE, ABILITY_DRAGONIZE, ABILITY_DRAGONIZE },  /* DRAGONIZE_CONVERSION */
         .catchRate = 45,
         .expYield = 239,
         .evYield_Attack = 2,
@@ -304,7 +304,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_SKARMORY_MEGA] =
+    [SPECIES_SKARMORY_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 65,
         .baseAttack = 140,
@@ -354,7 +354,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_FROSLASS_MEGA] =
+    [SPECIES_FROSLASS_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 70,
         .baseAttack = 80,
@@ -405,7 +405,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_EMBOAR_MEGA] =
+    [SPECIES_EMBOAR_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 110,
         .baseAttack = 148,
@@ -415,7 +415,7 @@
         .baseSpeed = 75,
         .types = { TYPE_FIRE, TYPE_FIGHTING },
         .weight = 1500,
-        .abilities = { ABILITY_MOLD_BREAKER, ABILITY_MOLD_BREAKER, ABILITY_MOLD_BREAKER },
+        .abilities = { ABILITY_MOLD_BREAKER, ABILITY_MOLD_BREAKER, ABILITY_MOLD_BREAKER },  /* TRAIT_SUPPRESSION */
         .catchRate = 45,
         .expYield = 238,
         .evYield_Attack = 3,
@@ -456,7 +456,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_EXCADRILL_MEGA] =
+    [SPECIES_EXCADRILL_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 110,
         .baseAttack = 165,
@@ -466,7 +466,7 @@
         .baseSpeed = 103,
         .types = { TYPE_GROUND, TYPE_STEEL },
         .weight = 404,
-        .abilities = { ABILITY_PIERCING_DRILL, ABILITY_PIERCING_DRILL, ABILITY_PIERCING_DRILL },
+        .abilities = { ABILITY_PIERCING_DRILL, ABILITY_PIERCING_DRILL, ABILITY_PIERCING_DRILL },  /* PIERCING_DRILL_CONTACT */
         .catchRate = 60,
         .expYield = 178,
         .evYield_Attack = 2,
@@ -507,7 +507,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_SCOLIPEDE_MEGA] =
+    [SPECIES_SCOLIPEDE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 60,
         .baseAttack = 140,
@@ -557,7 +557,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_SCRAFTY_MEGA] =
+    [SPECIES_SCRAFTY_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 65,
         .baseAttack = 130,
@@ -608,7 +608,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_EELEKTROSS_MEGA] =
+    [SPECIES_EELEKTROSS_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 85,
         .baseAttack = 145,
@@ -618,7 +618,7 @@
         .baseSpeed = 80,
         .types = { TYPE_ELECTRIC, TYPE_ELECTRIC },
         .weight = 805,
-        .abilities = { ABILITY_EELEVATE, ABILITY_EELEVATE, ABILITY_EELEVATE },
+        .abilities = { ABILITY_EELEVATE, ABILITY_EELEVATE, ABILITY_EELEVATE },  /* EELEVATE_EFFECT */
         .catchRate = 30,
         .expYield = 232,
         .evYield_Attack = 3,
@@ -659,7 +659,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_CHANDELURE_MEGA] =
+    [SPECIES_CHANDELURE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 60,
         .baseAttack = 75,
@@ -710,7 +710,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_CHESNAUGHT_MEGA] =
+    [SPECIES_CHESNAUGHT_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 88,
         .baseAttack = 137,
@@ -760,7 +760,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_DELPHOX_MEGA] =
+    [SPECIES_DELPHOX_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 75,
         .baseAttack = 69,
@@ -810,7 +810,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_GRENINJA_MEGA] =
+    [SPECIES_GRENINJA_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 72,
         .baseAttack = 125,
@@ -856,7 +856,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_PYROAR_MEGA] =
+    [SPECIES_PYROAR_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 86,
         .baseAttack = 88,
@@ -866,7 +866,7 @@
         .baseSpeed = 126,
         .types = { TYPE_FIRE, TYPE_NORMAL },
         .weight = 815,
-        .abilities = { ABILITY_FIRE_MANE, ABILITY_FIRE_MANE, ABILITY_FIRE_MANE },
+        .abilities = { ABILITY_FIRE_MANE, ABILITY_FIRE_MANE, ABILITY_FIRE_MANE },  /* FIRE_MANE_BOOST */
         .catchRate = 65,
         .expYield = 177,
         .evYield_SpAttack = 2,
@@ -906,7 +906,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_MALAMAR_MEGA] =
+    [SPECIES_MALAMAR_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 86,
         .baseAttack = 102,
@@ -916,7 +916,7 @@
         .baseSpeed = 88,
         .types = { TYPE_DARK, TYPE_PSYCHIC },
         .weight = 470,
-        .abilities = { ABILITY_CONTRARY, ABILITY_CONTRARY, ABILITY_CONTRARY },
+        .abilities = { ABILITY_CONTRARY, ABILITY_CONTRARY, ABILITY_CONTRARY },  /* STAT_STAGE_RULES */
         .catchRate = 80,
         .expYield = 169,
         .evYield_Attack = 2,
@@ -956,7 +956,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_DRAGALGE_MEGA] =
+    [SPECIES_DRAGALGE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 65,
         .baseAttack = 85,
@@ -1006,7 +1006,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_HAWLUCHA_MEGA] =
+    [SPECIES_HAWLUCHA_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 78,
         .baseAttack = 137,
@@ -1056,7 +1056,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_FLOETTE_MEGA] =
+    [SPECIES_FLOETTE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 74,
         .baseAttack = 85,
@@ -1107,7 +1107,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_BARBARACLE_MEGA] =
+    [SPECIES_BARBARACLE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 72,
         .baseAttack = 140,
@@ -1158,7 +1158,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_ZYGARDE_MEGA] =
+    [SPECIES_ZYGARDE_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER NIHIL_LIGHT_REPLACEMENT */
     {
         .baseHP = 216,
         .baseAttack = 70,
@@ -1205,7 +1205,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_DRAMPA_MEGA] =
+    [SPECIES_DRAMPA_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 78,
         .baseAttack = 85,
@@ -1255,7 +1255,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_FALINKS_MEGA] =
+    [SPECIES_FALINKS_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 65,
         .baseAttack = 135,
@@ -1302,7 +1302,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_HEATRAN_MEGA] =
+    [SPECIES_HEATRAN_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 91,
         .baseAttack = 120,
@@ -1348,7 +1348,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_DARKRAI_MEGA] =
+    [SPECIES_DARKRAI_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 70,
         .baseAttack = 120,
@@ -1396,7 +1396,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_ZERAORA_MEGA] =
+    [SPECIES_ZERAORA_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 88,
         .baseAttack = 157,
@@ -1441,7 +1441,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_RAICHU_MEGA_X] =
+    [SPECIES_RAICHU_MEGA_X] =  /* MEGA_ROSTER */
     {
         .baseHP = 60,
         .baseAttack = 135,
@@ -1491,7 +1491,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_RAICHU_MEGA_Y] =
+    [SPECIES_RAICHU_MEGA_Y] =  /* MEGA_ROSTER */
     {
         .baseHP = 60,
         .baseAttack = 100,
@@ -1541,7 +1541,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_CHIMECHO_MEGA] =
+    [SPECIES_CHIMECHO_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 75,
         .baseAttack = 50,
@@ -1593,7 +1593,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_ABSOL_MEGA_Z] =
+    [SPECIES_ABSOL_MEGA_Z] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 65,
         .baseAttack = 154,
@@ -1640,7 +1640,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_STARAPTOR_MEGA] =
+    [SPECIES_STARAPTOR_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 85,
         .baseAttack = 140,
@@ -1650,7 +1650,7 @@
         .baseSpeed = 110,
         .types = { TYPE_FIGHTING, TYPE_FLYING },
         .weight = 249,
-        .abilities = { ABILITY_CONTRARY, ABILITY_CONTRARY, ABILITY_CONTRARY },
+        .abilities = { ABILITY_CONTRARY, ABILITY_CONTRARY, ABILITY_CONTRARY },  /* STAT_STAGE_RULES */
         .catchRate = 45,
         .expYield = 218,
         .evYield_Attack = 3,
@@ -1690,7 +1690,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_GARCHOMP_MEGA_Z] =
+    [SPECIES_GARCHOMP_MEGA_Z] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 108,
         .baseAttack = 130,
@@ -1735,7 +1735,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_LUCARIO_MEGA_Z] =
+    [SPECIES_LUCARIO_MEGA_Z] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 70,
         .baseAttack = 100,
@@ -1745,7 +1745,7 @@
         .baseSpeed = 151,
         .types = { TYPE_FIGHTING, TYPE_STEEL },
         .weight = 494,
-        .abilities = { ABILITY_AURA_GUARD, ABILITY_AURA_GUARD, ABILITY_AURA_GUARD },
+        .abilities = { ABILITY_AURA_GUARD, ABILITY_AURA_GUARD, ABILITY_AURA_GUARD },  /* AURA_GUARD_REDUCTION */
         .catchRate = 45,
         .evYield_Attack = 1,
         .evYield_SpAttack = 1,
@@ -1781,7 +1781,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_GOLURK_MEGA] =
+    [SPECIES_GOLURK_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 89,
         .baseAttack = 159,
@@ -1832,7 +1832,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_MEOWSTIC_MALE_MEGA] =
+    [SPECIES_MEOWSTIC_MALE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 74,
         .baseAttack = 48,
@@ -1882,7 +1882,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_MEOWSTIC_FEMALE_MEGA] =
+    [SPECIES_MEOWSTIC_FEMALE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 74,
         .baseAttack = 48,
@@ -1932,7 +1932,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_CRABOMINABLE_MEGA] =
+    [SPECIES_CRABOMINABLE_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 97,
         .baseAttack = 157,
@@ -1981,7 +1981,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_GOLISOPOD_MEGA] =
+    [SPECIES_GOLISOPOD_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 75,
         .baseAttack = 150,
@@ -2025,7 +2025,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_MAGEARNA_MEGA] =
+    [SPECIES_MAGEARNA_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 80,
         .baseAttack = 125,
@@ -2070,7 +2070,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA] =
+    [SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 80,
         .baseAttack = 125,
@@ -2115,7 +2115,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_SCOVILLAIN_MEGA] =
+    [SPECIES_SCOVILLAIN_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 65,
         .baseAttack = 138,
@@ -2125,7 +2125,7 @@
         .baseSpeed = 75,
         .types = { TYPE_GRASS, TYPE_FIRE },
         .weight = 150,
-        .abilities = { ABILITY_SPICY_SPRAY, ABILITY_SPICY_SPRAY, ABILITY_SPICY_SPRAY },
+        .abilities = { ABILITY_SPICY_SPRAY, ABILITY_SPICY_SPRAY, ABILITY_SPICY_SPRAY },  /* SPICY_SPRAY_BURN */
         .catchRate = 75,
         .expYield = 170,
         .evYield_Attack = 2,
@@ -2162,7 +2162,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_BAXCALIBUR_MEGA] =
+    [SPECIES_BAXCALIBUR_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 115,
         .baseAttack = 175,
@@ -2204,7 +2204,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_TATSUGIRI_CURLY_MEGA] =
+    [SPECIES_TATSUGIRI_CURLY_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 68,
         .baseAttack = 65,
@@ -2214,7 +2214,7 @@
         .baseSpeed = 92,
         .types = { TYPE_DRAGON, TYPE_WATER },
         .weight = 240,
-        .abilities = { ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER },
+        .abilities = { ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER },  /* SPECIAL_ORDER_BOOST */
         .catchRate = 100,
         .expYield = 166,
         .evYield_SpAttack = 2,
@@ -2246,7 +2246,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_TATSUGIRI_DROOPY_MEGA] =
+    [SPECIES_TATSUGIRI_DROOPY_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 68,
         .baseAttack = 65,
@@ -2256,7 +2256,7 @@
         .baseSpeed = 92,
         .types = { TYPE_DRAGON, TYPE_WATER },
         .weight = 240,
-        .abilities = { ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER },
+        .abilities = { ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER },  /* SPECIAL_ORDER_BOOST */
         .catchRate = 100,
         .expYield = 166,
         .evYield_SpAttack = 2,
@@ -2288,7 +2288,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_TATSUGIRI_STRETCHY_MEGA] =
+    [SPECIES_TATSUGIRI_STRETCHY_MEGA] =  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
     {
         .baseHP = 68,
         .baseAttack = 65,
@@ -2298,7 +2298,7 @@
         .baseSpeed = 92,
         .types = { TYPE_DRAGON, TYPE_WATER },
         .weight = 240,
-        .abilities = { ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER },
+        .abilities = { ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER, ABILITY_SPECIAL_ORDER },  /* SPECIAL_ORDER_BOOST */
         .catchRate = 100,
         .expYield = 166,
         .evYield_SpAttack = 2,
@@ -2330,7 +2330,7 @@
         .isMegaEvolution = TRUE,
     },
 
-    [SPECIES_GLIMMORA_MEGA] =
+    [SPECIES_GLIMMORA_MEGA] =  /* MEGA_ROSTER */
     {
         .baseHP = 83,
         .baseAttack = 90,

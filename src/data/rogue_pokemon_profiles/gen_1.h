@@ -1,4 +1,4 @@
-// Generation 1. Forms follow pokemon/species_info/gen_1.h.
+// Generation 1. Forms follow pokemon/species_info/gen_1.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -1620,7 +1620,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_CHARMANDER[] =
 	{ .move=MOVE_FIRE_SPIN, .level=32 },
 	{ .move=MOVE_INFERNO, .level=36 },
 	{ .move=MOVE_FLARE_BLITZ, .level=40 },
-	{ .move=MOVE_WYRMFIRE, .level=50 },
+	{ .move=MOVE_WYRMFIRE, .level=50 },  /* GENERATION_LEARNSETS WYRMFIRE_EFFECT */
 	{ .move=MOVE_NONE, .level=0 },
 };
 
@@ -1825,7 +1825,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_CHARMELEON[] =
 	{ .move=MOVE_FLAMETHROWER, .level=30 },
 	{ .move=MOVE_SCARY_FACE, .level=37 },
 	{ .move=MOVE_INFERNO, .level=48 },
-	{ .move=MOVE_WYRMFIRE, .level=50 },
+	{ .move=MOVE_WYRMFIRE, .level=50 },  /* GENERATION_LEARNSETS WYRMFIRE_EFFECT */
 	{ .move=MOVE_FLARE_BLITZ, .level=54 },
 	{ .move=MOVE_NONE, .level=0 },
 };
@@ -1914,7 +1914,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_CHARIZARD[] =
 	{ .move=MOVE_FLAMETHROWER, .level=30 },
 	{ .move=MOVE_SCARY_FACE, .level=39 },
 	{ .move=MOVE_FIRE_SPIN, .level=46 },
-	{ .move=MOVE_WYRMFIRE, .level=50 },
+	{ .move=MOVE_WYRMFIRE, .level=50 },  /* GENERATION_LEARNSETS WYRMFIRE_EFFECT */
 	{ .move=MOVE_INFERNO, .level=54 },
 	{ .move=MOVE_FLARE_BLITZ, .level=62 },
 	{ .move=MOVE_NONE, .level=0 },
@@ -22003,7 +22003,7 @@ static u16 const sTutorMoves_SPECIES_FARFETCHD[] =
 	MOVE_U_TURN,
 	MOVE_UPROAR,
 	MOVE_WORK_UP,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -58665,7 +58665,7 @@ static u16 const sTutorMoves_SPECIES_SIRFETCHD[] =
 	MOVE_SWORDS_DANCE,
 	MOVE_THROAT_CHOP,
 	MOVE_WORK_UP,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -64675,7 +64675,7 @@ static u16 const sTutorMoves_SPECIES_FARFETCHD_GALARIAN[] =
 	MOVE_SWORDS_DANCE,
 	MOVE_THROAT_CHOP,
 	MOVE_WORK_UP,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -69179,7 +69179,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_TAUROS_P
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_BULBASAUR] = 
+	[SPECIES_BULBASAUR] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_BULBASAUR,
 		.tutorMoves = sTutorMoves_SPECIES_BULBASAUR,

@@ -517,7 +517,7 @@ void SpawnLinkPartnerObjectEvent(void)
     {
     case DIR_WEST:
         j = 2;
-        x = gSaveBlockWorldPtr->pos.x - 1;
+        x = gSaveBlockWorldPtr->pos.x - 1;  /* FOUR_SAVE_BLOCKS */
         y = gSaveBlockWorldPtr->pos.y;
         break;
     case DIR_NORTH:
@@ -579,7 +579,7 @@ static void LoadLinkPartnerObjectEventSpritePalette(u16 graphicsId, u8 localEven
         graphicsId == OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL ||
         graphicsId == OBJ_EVENT_GFX_RIVAL_MAY_NORMAL)
     {
-        u8 obj = GetObjectEventIdByLocalIdAndMap(localEventId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+        u8 obj = GetObjectEventIdByLocalIdAndMap(localEventId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
         if (obj != OBJECT_EVENTS_COUNT)
         {
             u8 spriteId = gObjectEvents[obj].spriteId;
@@ -718,7 +718,7 @@ void ShowFieldMessageStringVar4(void)
 
 void StorePlayerCoordsInVars(void)
 {
-    gSpecialVar_0x8004 = gSaveBlockWorldPtr->pos.x;
+    gSpecialVar_0x8004 = gSaveBlockWorldPtr->pos.x;  /* FOUR_SAVE_BLOCKS */
     gSpecialVar_0x8005 = gSaveBlockWorldPtr->pos.y;
 }
 
@@ -892,7 +892,7 @@ static void PCTurnOnEffect_SetMetatile(s16 isScreenOn, s8 dx, s8 dy)
         else if (gSpecialVar_0x8004 == PC_LOCATION_MAYS_HOUSE)
             metatileId = METATILE_BrendansMaysHouse_MayPC_On;
     }
-    MapGridSetMetatileIdAt(gSaveBlockWorldPtr->pos.x + dx + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + dy + MAP_OFFSET, metatileId | MAPGRID_COLLISION_MASK);
+    MapGridSetMetatileIdAt(gSaveBlockWorldPtr->pos.x + dx + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + dy + MAP_OFFSET, metatileId | MAPGRID_COLLISION_MASK);  /* FOUR_SAVE_BLOCKS */
 }
 
 // For this special, gSpecialVar_0x8004 is expected to be some PC_LOCATION_* value.
@@ -939,7 +939,7 @@ static void PCTurnOffEffect(void)
     else if (gSpecialVar_0x8004 == PC_LOCATION_MAYS_HOUSE)
         metatileId = METATILE_BrendansMaysHouse_MayPC_Off;
 
-    MapGridSetMetatileIdAt(gSaveBlockWorldPtr->pos.x + dx + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + dy + MAP_OFFSET, metatileId | MAPGRID_COLLISION_MASK);
+    MapGridSetMetatileIdAt(gSaveBlockWorldPtr->pos.x + dx + MAP_OFFSET, gSaveBlockWorldPtr->pos.y + dy + MAP_OFFSET, metatileId | MAPGRID_COLLISION_MASK);  /* FOUR_SAVE_BLOCKS */
     DrawWholeMapView();
 }
 
@@ -1028,7 +1028,7 @@ bool8 CheckLeadMonTough(void){return 0;}
 
 u8 GetLeadMonLevel(void)
 {
-    return GetMonData(&gPlayerParty[GetLeadMonIndex()], MON_DATA_LEVEL, NULL);
+    return GetMonData(&gPlayerParty[GetLeadMonIndex()], MON_DATA_LEVEL, NULL);  /* MON_DATA_ACCESS */
 }
 
 void IsGrassTypeInParty(void)
@@ -1055,7 +1055,7 @@ u8 SpawnCameraObjectInternal(void)
     u8 obj = SpawnSpecialObjectEventParameterized(OBJ_EVENT_GFX_BOY_1,
                                                   MOVEMENT_TYPE_FACE_DOWN,
                                                   OBJ_EVENT_ID_CAMERA,
-                                                  gSaveBlockWorldPtr->pos.x + MAP_OFFSET,
+                                                  gSaveBlockWorldPtr->pos.x + MAP_OFFSET,  /* FOUR_SAVE_BLOCKS */
                                                   gSaveBlockWorldPtr->pos.y + MAP_OFFSET,
                                                   3); // elevation
     gObjectEvents[obj].invisible = TRUE;
@@ -1080,7 +1080,7 @@ void SpawnCameraObjectAtCoords(void)
 void RemoveCameraObject(void)
 {
     CameraObjectSetFollowedSpriteId(GetPlayerAvatarSpriteId());
-    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_CAMERA, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_CAMERA, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
 }
 
 void ShowPlayerObject(void)
@@ -1121,7 +1121,7 @@ u16 GetSlotMachineId(void)
         SLOT_MACHINE_LUCKIER,
         SLOT_MACHINE_LUCKIEST
     };
-    u32 rnd = GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) + sSlotMachineRandomSeeds[gSpecialVar_0x8004];
+    u32 rnd = GetTrainerId(gSaveBlockPlayerPtr->playerTrainerId) + sSlotMachineRandomSeeds[gSpecialVar_0x8004];  /* FOUR_SAVE_BLOCKS */
 
     return sSlotMachineIds[rnd % SLOT_MACHINE_COUNT];
 }
@@ -1363,7 +1363,7 @@ u16 SetPacifidlogTMReceivedDay(void)
 
 bool8 MonOTNameNotPlayer(void)
 {
-    if (GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_LANGUAGE, NULL) != GAME_LANGUAGE)
+    if (GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_LANGUAGE, NULL) != GAME_LANGUAGE)  /* MON_DATA_ACCESS */
         return TRUE;
 
     return IsTradedMon(&gPlayerParty[gSpecialVar_0x8004]);
@@ -1673,7 +1673,7 @@ void BufferVarsForIVRater(void)
     u8 i;
     u32 ivStorage[NUM_STATS];
 
-    ivStorage[STAT_HP] = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_HP_IV, NULL);
+    ivStorage[STAT_HP] = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_HP_IV, NULL);  /* MON_DATA_ACCESS */
     ivStorage[STAT_ATK] = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_ATK_IV, NULL);
     ivStorage[STAT_DEF] = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_DEF_IV, NULL);
     ivStorage[STAT_SPEED] = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPEED_IV, NULL);
@@ -1744,7 +1744,7 @@ void BufferBattleTowerElevatorFloors(void)
 
     u8 i;
     u16 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;
+    u8 lvlMode = gSaveBlockPlayerPtr->frontier.lvlMode;  /* FOUR_SAVE_BLOCKS */
 
     if (battleMode == FRONTIER_MODE_MULTIS && !FlagGet(FLAG_CHOSEN_MULTI_BATTLE_NPC_PARTNER))
     {
@@ -2363,7 +2363,7 @@ void UpdateBattlePointsWindow(void)
 {
     u8 string[32];
     u32 x;
-    StringCopy(ConvertIntToDecimalStringN(string, gSaveBlockPlayerPtr->frontier.battlePoints, STR_CONV_MODE_RIGHT_ALIGN, 4), gText_BP);
+    StringCopy(ConvertIntToDecimalStringN(string, gSaveBlockPlayerPtr->frontier.battlePoints, STR_CONV_MODE_RIGHT_ALIGN, 4), gText_BP);  /* FOUR_SAVE_BLOCKS */
     x = GetStringRightAlignXOffset(FONT_NORMAL, string, 48);
     AddTextPrinterParameterized(sBattlePointsWindowId, FONT_NORMAL, string, x, 1, 0, NULL);
 }
@@ -2395,7 +2395,7 @@ void CloseBattlePointsWindow(void)
 
 void TakeFrontierBattlePoints(void)
 {
-    if (gSaveBlockPlayerPtr->frontier.battlePoints < gSpecialVar_0x8004)
+    if (gSaveBlockPlayerPtr->frontier.battlePoints < gSpecialVar_0x8004)  /* FOUR_SAVE_BLOCKS */
         gSaveBlockPlayerPtr->frontier.battlePoints = 0;
     else
         gSaveBlockPlayerPtr->frontier.battlePoints -= gSpecialVar_0x8004;
@@ -3057,7 +3057,7 @@ static void Task_CloseBattlePikeCurtain(u8 taskId)
         {
             for (x = 0; x < CURTAIN_WIDTH; x++)
             {
-                MapGridSetMetatileIdAt(gSaveBlockWorldPtr->pos.x + x + MAP_OFFSET - 1,
+                MapGridSetMetatileIdAt(gSaveBlockWorldPtr->pos.x + x + MAP_OFFSET - 1,  /* FOUR_SAVE_BLOCKS */
                                        gSaveBlockWorldPtr->pos.y + y + MAP_OFFSET - 3,
                                        (x + METATILE_BattlePike_CurtainFrames_Start) + (y * METATILE_ROW_WIDTH) + (tCurrentFrame * CURTAIN_HEIGHT * METATILE_ROW_WIDTH));
             }
@@ -3199,7 +3199,7 @@ void BufferFanClubTrainerName(void)
     case FANCLUB_MEMBER8:
         break;
     }
-    BufferFanClubTrainerName_(&gSaveBlockWorldPtr->linkBattleRecords, whichLinkTrainer, whichNPCTrainer);
+    BufferFanClubTrainerName_(&gSaveBlockWorldPtr->linkBattleRecords, whichLinkTrainer, whichNPCTrainer);  /* FOUR_SAVE_BLOCKS */
 }
 
 static void BufferFanClubTrainerName_(struct LinkBattleRecords *linkRecords, u8 whichLinkTrainer, u8 whichNPCTrainer)

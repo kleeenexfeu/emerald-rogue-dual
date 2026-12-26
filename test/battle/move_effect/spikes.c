@@ -25,7 +25,7 @@ SINGLE_BATTLE_TEST("Spikes damage on switch in")
         TURN { SWITCH(opponent, 1); }
     } SCENE {
         u32 count;
-        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP, NULL);
+        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP, NULL);  /* BATTLE_TEST_COVERAGE */
         for (count = 0; count < layers; ++count) {
             ANIMATION(ANIM_TYPE_MOVE, MOVE_SPIKES, player);
             MESSAGE("Spikes were scattered all around the opposing team!");

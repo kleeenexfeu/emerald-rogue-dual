@@ -17,7 +17,7 @@ enum {
     MON_DATA_LANGUAGE,
     MON_DATA_SANITY_HAS_SPECIES,
     MON_DATA_SANITY_IS_EGG,
-    MON_DATA_OT_NAME, // Read-only. The current player supplies the display name.
+    MON_DATA_OT_NAME, // Read-only. The current player supplies the display name.  [TRAINER_NAME_STORAGE]
     MON_DATA_MARKINGS,
     MON_DATA_SPECIES,
     MON_DATA_HELD_ITEM,
@@ -80,21 +80,21 @@ enum {
     MON_DATA_TERA_TYPE,
     MON_DATA_GIGANTAMAX_FACTOR,
     MON_DATA_NATURE,
-    MON_DATA_CUSTOM_HP,
-    MON_DATA_CUSTOM_ATK,
-    MON_DATA_CUSTOM_DEF,
-    MON_DATA_CUSTOM_SPEED,
-    MON_DATA_CUSTOM_SPATK,
-    MON_DATA_CUSTOM_SPDEF,
-    MON_DATA_CUSTOM_ABILITY,
-    MON_DATA_CUSTOM_TYPE1,
-    MON_DATA_CUSTOM_TYPE2,
+    MON_DATA_CUSTOM_HP,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_ATK,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_DEF,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_SPEED,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_SPATK,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_SPDEF,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_ABILITY,  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    MON_DATA_CUSTOM_TYPE1,  /* UNIQUE_TYPES_AND_STATS */
+    MON_DATA_CUSTOM_TYPE2,  /* UNIQUE_TYPES_AND_STATS */
     MON_DATA_ABILITY,
-    MON_DATA_ABILITY_2,
+    MON_DATA_ABILITY_2,  /* DUAL_ABILITY_LOGIC */
     MON_DATA_TYPE1,
     MON_DATA_TYPE2,
-    MON_DATA_INNATE_ID,     // Displayed choice, including when locked
-    MON_DATA_INNATE_ACTIVE, // Activation survives evolution and storage
+    MON_DATA_INNATE_ID,     // Displayed choice, including when locked  [INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC]
+    MON_DATA_INNATE_ACTIVE, // Activation survives evolution and storage  [PERMANENT_INNATE DUAL_ABILITY_LOGIC]
 };
 
 
@@ -169,9 +169,9 @@ struct BattlePokemon
 };
 
 STATIC_ASSERT(sizeof(struct BattlePokemon) == 96, InnateBattleSize);
-STATIC_ASSERT(__builtin_offsetof(struct BattlePokemon, innate) == 70, InnateBattleOffset);
+STATIC_ASSERT(__builtin_offsetof(struct BattlePokemon, innate) == 70, InnateBattleOffset);  /* DUAL_ABILITY_LOGIC */
 STATIC_ASSERT(__builtin_offsetof(struct BattlePokemon, experience) == 72, ExperienceBattleOffset);
-STATIC_ASSERT(__builtin_offsetof(struct BoxPokemon, nickname) == 50, InnateBoxNicknameOffset);
+STATIC_ASSERT(__builtin_offsetof(struct BoxPokemon, nickname) == 50, InnateBoxNicknameOffset);  /* MON_DATA_ACCESS */
 
 struct Evolution
 {
@@ -449,8 +449,8 @@ void SetMultiuseSpriteTemplateToTrainerFront(u16 trainerPicId, u8 battlerPositio
 void SetMonPersonality(struct Pokemon* mon, u32 personality);
 
 /* Pass NULL for scalar fields, or an output buffer for string fields. */
-u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data);
-u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data);
+u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data);  /* MON_DATA_ACCESS */
+u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data);  /* MON_DATA_ACCESS */
 
 void SetMonData(struct Pokemon *mon, s32 field, const void *dataArg);
 void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg);
@@ -464,10 +464,10 @@ u8 GetMonsStateToDoubles(void);
 u8 GetMonsStateToDoubles_2(void);
 u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId);
 u16 GetMonAbility(struct Pokemon *mon);
-u16 GetSpeciesInnate(u16 species);
-u16 GetInnateToUnlock(struct Pokemon *mon);
-bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected);
-void RestoreBoxMonInnate(struct BoxPokemon *mon);
+u16 GetSpeciesInnate(u16 species);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
+u16 GetInnateToUnlock(struct Pokemon *mon);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+void RestoreBoxMonInnate(struct BoxPokemon *mon);  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 bool8 IsPlayerPartyAndPokemonStorageFull(void);
 bool8 IsPokemonStorageFull(void);
 const u8 *GetSpeciesName(u16 species);
@@ -528,7 +528,7 @@ u16 GetBattleBGM(void);
 void PlayBattleBGM(void);
 void PlayMapChosenOrBattleBGM(u16 songId);
 void CreateTask_PlayMapChosenOrBattleBGM(u16 songId);
-const u32 *GetIndividualMonPalette(const struct BoxPokemon *box, u16 species, u8 gender, bool8 shiny);
+const u32 *GetIndividualMonPalette(const struct BoxPokemon *box, u16 species, u8 gender, bool8 shiny);  /* MON_DATA_ACCESS UNIQUE_COLORS */
 const u32 *GetMonFrontSpritePal(struct Pokemon *mon);
 const u32 *GetMonSpritePalFromSpecies(u16 species, u8 gender, bool8 shiny);
 bool32 CanUseHMMove2(u16 move);

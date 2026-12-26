@@ -40,7 +40,7 @@
 #include "rogue_baked.h"
 #include "rogue_popup.h"
 
-enum {
+enum {  /* BAG_POKEBLOCKS */
     SCORE_BEST,
     SCORE_GOOD,
     SCORE_MISS,
@@ -1180,7 +1180,7 @@ static void InitLocalPlayers(u8 opponentsNum)
     case 1:
         gInGameOpponentsNo = 1;
         sBerryBlender->numPlayers = 2;
-        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);
+        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
 
         if (!FlagGet(FLAG_HIDE_LILYCOVE_CONTEST_HALL_BLEND_MASTER))
             StringCopy(gLinkPlayers[1].name, sBlenderOpponentsNames[BLENDER_MASTER]);
@@ -1204,7 +1204,7 @@ static void InitLocalPlayers(u8 opponentsNum)
     case 3:
         gInGameOpponentsNo = 3;
         sBerryBlender->numPlayers = 4;
-        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);
+        StringCopy(gLinkPlayers[0].name, gSaveBlockPlayerPtr->playerName);  /* FOUR_SAVE_BLOCKS */
         StringCopy(gLinkPlayers[1].name, sBlenderOpponentsNames[BLENDER_MISS]);
         StringCopy(gLinkPlayers[2].name, sBlenderOpponentsNames[BLENDER_LADDIE]);
         StringCopy(gLinkPlayers[3].name, sBlenderOpponentsNames[BLENDER_LASSIE]);
@@ -2108,7 +2108,7 @@ static void HandlePlayerInput(void)
 
     if (sBerryBlender->gameEndState == 0)
     {
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A && JOY_NEW(A_BUTTON))
+        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A && JOY_NEW(A_BUTTON))  /* FOUR_SAVE_BLOCKS */
         {
             if (JOY_HELD_RAW(A_BUTTON | L_BUTTON) != (A_BUTTON | L_BUTTON))
                 pressedA = TRUE;
@@ -2458,7 +2458,7 @@ static bool8 LinkPlayAgainHandleSaving(void)
         }
         break;
     case 2:
-        BeginIncrementalSave();
+        BeginIncrementalSave();  /* FLASH_RECOVERY */
         sBerryBlender->linkPlayAgainState++;
         sBerryBlender->framesToWait = 0;
         break;
@@ -2472,7 +2472,7 @@ static bool8 LinkPlayAgainHandleSaving(void)
     case 4:
         if (IsLinkTaskFinished())
         {
-            if (ContinueIncrementalSave())
+            if (ContinueIncrementalSave())  /* FLASH_RECOVERY */
             {
                 sBerryBlender->linkPlayAgainState = 5;
             }
@@ -3211,7 +3211,7 @@ static bool8 PrintBlendingResults(void)
                 }
             }
         
-            PrintMadePokeblockString(pokeblockItemId, pokeblockItemCount, sBerryBlender->stringVar);
+            PrintMadePokeblockString(pokeblockItemId, pokeblockItemCount, sBerryBlender->stringVar);  /* BAG_POKEBLOCKS */
 
             CreateTask(Task_PlayPokeblockFanfare, 6);
 

@@ -37,7 +37,7 @@ static const s16 sFarawayIslandRockCoords[4][2] =
 static u8 GetMewObjectEventId(void)
 {
     u8 objectEventId;
-    TryGetObjectEventIdByLocalIdAndMap(LOCALID_FARAWAY_ISLAND_MEW, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objectEventId);
+    TryGetObjectEventIdByLocalIdAndMap(LOCALID_FARAWAY_ISLAND_MEW, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, &objectEventId);  /* FOUR_SAVE_BLOCKS */
     return objectEventId;
 }
 

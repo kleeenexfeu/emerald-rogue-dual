@@ -31,7 +31,7 @@ extern u16 *const gSpecialVars[];
 
 void InitEventData(void)
 {
-    memset(gSaveBlockWorldPtr->flags, 0, sizeof(gSaveBlockWorldPtr->flags));
+    memset(gSaveBlockWorldPtr->flags, 0, sizeof(gSaveBlockWorldPtr->flags));  /* FOUR_SAVE_BLOCKS */
     memset(gSaveBlockWorldPtr->vars, 0, sizeof(gSaveBlockWorldPtr->vars));
     memset(sSpecialFlags, 0, sizeof(sSpecialFlags));
 }
@@ -55,7 +55,7 @@ void ClearDailyFlags(void)
 void DisableNationalPokedex(void)
 {
     u16 *nationalDexVar = GetVarPointer(VAR_NATIONAL_DEX);
-    gSaveBlockPlayerPtr->pokedex.nationalMagic = 0;
+    gSaveBlockPlayerPtr->pokedex.nationalMagic = 0;  /* FOUR_SAVE_BLOCKS */
     *nationalDexVar = 0;
     FlagClear(FLAG_SYS_NATIONAL_DEX);
 }
@@ -104,7 +104,7 @@ u16 *GetVarPointer(u16 id)
     if (id < VARS_START)
         return NULL;
     else if (id < SPECIAL_VARS_START)
-        return &gSaveBlockWorldPtr->vars[id - VARS_START];
+        return &gSaveBlockWorldPtr->vars[id - VARS_START];  /* FOUR_SAVE_BLOCKS */
     else if(id <= SPECIAL_VARS_END)
         return gSpecialVars[id - SPECIAL_VARS_START];
 
@@ -146,7 +146,7 @@ u8 *GetFlagPointer(u16 id)
     if (id == 0)
         return NULL;
     else if (id < SPECIAL_FLAGS_START)
-        return &gSaveBlockWorldPtr->flags[id / 8];
+        return &gSaveBlockWorldPtr->flags[id / 8];  /* FOUR_SAVE_BLOCKS */
     else
         return &sSpecialFlags[(id - SPECIAL_FLAGS_START) / 8];
 }

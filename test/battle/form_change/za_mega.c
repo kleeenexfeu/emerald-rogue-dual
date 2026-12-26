@@ -1,5 +1,5 @@
 #include "global.h"
-#include "config/za_megas.h"
+#include "config/za_megas.h"  /* MEGA_ROSTER */
 #include "test/battle.h"
 #include "battle_util.h"
 #include "constants/form_change_types.h"
@@ -8,14 +8,14 @@
 #include "rogue_baked.h"
 #include "pokedex.h"
 
-SINGLE_BATTLE_TEST("ZA Mega stones evolve the exact form, keep its learnset and revert on battle end")
+SINGLE_BATTLE_TEST("ZA Mega stones evolve the exact form, keep its learnset and revert on battle end")  /* MEGA_ROSTER */
 {
     u32 species, item, mega, ability;
     PARAMETRIZE { species = SPECIES_CLEFABLE; item = ITEM_CLEFABLITE; mega = SPECIES_CLEFABLE_MEGA; ability = ABILITY_MAGIC_BOUNCE; }
     PARAMETRIZE { species = SPECIES_VICTREEBEL; item = ITEM_VICTREEBELITE; mega = SPECIES_VICTREEBEL_MEGA; ability = ABILITY_INNARDS_OUT; }
     PARAMETRIZE { species = SPECIES_STARMIE; item = ITEM_STARMINITE; mega = SPECIES_STARMIE_MEGA; ability = ABILITY_HUGE_POWER; }
     PARAMETRIZE { species = SPECIES_DRAGONITE; item = ITEM_DRAGONINITE; mega = SPECIES_DRAGONITE_MEGA; ability = ABILITY_MULTISCALE; }
-    PARAMETRIZE { species = SPECIES_MEGANIUM; item = ITEM_MEGANIUMITE; mega = SPECIES_MEGANIUM_MEGA; ability = ABILITY_MEGA_SOL; }
+    PARAMETRIZE { species = SPECIES_MEGANIUM; item = ITEM_MEGANIUMITE; mega = SPECIES_MEGANIUM_MEGA; ability = ABILITY_MEGA_SOL; }  /* PERSONAL_SUN */
     PARAMETRIZE { species = SPECIES_FERALIGATR; item = ITEM_FERALIGITE; mega = SPECIES_FERALIGATR_MEGA; ability = ABILITY_DRAGONIZE; }
     PARAMETRIZE { species = SPECIES_SKARMORY; item = ITEM_SKARMORITE; mega = SPECIES_SKARMORY_MEGA; ability = ABILITY_STALWART; }
     PARAMETRIZE { species = SPECIES_FROSLASS; item = ITEM_FROSLASSITE; mega = SPECIES_FROSLASS_MEGA; ability = ABILITY_SNOW_WARNING; }
@@ -103,7 +103,7 @@ SINGLE_BATTLE_TEST("ZA Mega stones evolve the exact form, keep its learnset and 
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega Floette requires Eternal Flower and ordinary Raichu stones exclude Alolan Raichu")
+SINGLE_BATTLE_TEST("ZA Mega Floette requires Eternal Flower and ordinary Raichu stones exclude Alolan Raichu")  /* FLOETTE_SWITCH MEGA_ROSTER */
 {
     u32 species, stone;
     PARAMETRIZE { species = SPECIES_FLOETTE; stone = ITEM_FLOETTITE; }
@@ -121,7 +121,7 @@ SINGLE_BATTLE_TEST("ZA Mega Floette requires Eternal Flower and ordinary Raichu 
 }
 
 #if KLEEN_PREVIEW_MEGAS
-SINGLE_BATTLE_TEST("ZA Mega Zygarde uses Nihil Light through Fairy immunity without rewriting the party move")
+SINGLE_BATTLE_TEST("ZA Mega Zygarde uses Nihil Light through Fairy immunity without rewriting the party move")  /* MEGA_ROSTER NIHIL_LIGHT_REPLACEMENT */
 {
     GIVEN {
         PLAYER(SPECIES_ZYGARDE_COMPLETE) { Item(ITEM_ZYGARDITE); Moves(MOVE_CORE_ENFORCER); }
@@ -129,16 +129,16 @@ SINGLE_BATTLE_TEST("ZA Mega Zygarde uses Nihil Light through Fairy immunity with
     } WHEN {
         TURN { MOVE(player, MOVE_CORE_ENFORCER, megaEvolve: TRUE); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_NIHIL_LIGHT, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_NIHIL_LIGHT, player);  /* NIHIL_LIGHT_REPLACEMENT */
         HP_BAR(opponent);
     } THEN {
-        EXPECT_EQ(player->moves[0], MOVE_NIHIL_LIGHT);
+        EXPECT_EQ(player->moves[0], MOVE_NIHIL_LIGHT);  /* NIHIL_LIGHT_REPLACEMENT */
         EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_MOVE1, NULL), MOVE_CORE_ENFORCER);
         EXPECT_EQ(player->pp[0], 9);
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega Tatsugiri gains one Sp. Atk on evolution")
+SINGLE_BATTLE_TEST("ZA Mega Tatsugiri gains one Sp. Atk on evolution")  /* MEGA_ROSTER */
 {
     GIVEN {
         PLAYER(SPECIES_TATSUGIRI_CURLY) { Item(ITEM_TATSUGIRINITE); }
@@ -154,7 +154,7 @@ SINGLE_BATTLE_TEST("ZA Mega Tatsugiri gains one Sp. Atk on evolution")
 
 #endif
 
-SINGLE_BATTLE_TEST("ZA Mega Excadrill bypasses Protect with contact only")
+SINGLE_BATTLE_TEST("ZA Mega Excadrill bypasses Protect with contact only")  /* MEGA_ROSTER */
 {
     GIVEN {
         PLAYER(SPECIES_EXCADRILL) { Item(ITEM_EXCADRITE); }
@@ -171,7 +171,7 @@ SINGLE_BATTLE_TEST("ZA Mega Excadrill bypasses Protect with contact only")
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega Scovillain burns even ranged attackers")
+SINGLE_BATTLE_TEST("ZA Mega Scovillain burns even ranged attackers")  /* MEGA_ROSTER */
 {
     GIVEN {
         PLAYER(SPECIES_SCOVILLAIN) { Item(ITEM_SCOVILLAINITE); }
@@ -184,7 +184,7 @@ SINGLE_BATTLE_TEST("ZA Mega Scovillain burns even ranged attackers")
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega Eelektross avoids Ground and boosts after a KO")
+SINGLE_BATTLE_TEST("ZA Mega Eelektross avoids Ground and boosts after a KO")  /* MEGA_ROSTER */
 {
     GIVEN {
         PLAYER(SPECIES_EELEKTROSS) { Item(ITEM_EELEKTROSSITE); }
@@ -201,7 +201,7 @@ SINGLE_BATTLE_TEST("ZA Mega Eelektross avoids Ground and boosts after a KO")
 }
 
 #if KLEEN_PREVIEW_MEGAS
-SINGLE_BATTLE_TEST("ZA Mega Aura Guard halves contact damage and leaves ranged moves alone")
+SINGLE_BATTLE_TEST("ZA Mega Aura Guard halves contact damage and leaves ranged moves alone")  /* AURA_GUARD_REDUCTION MEGA_ROSTER */
 {
     u32 move;
     PARAMETRIZE { move = MOVE_TACKLE; }
@@ -224,7 +224,7 @@ SINGLE_BATTLE_TEST("ZA Mega Aura Guard halves contact damage and leaves ranged m
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega Zygarde reverts to its original Power Construct form after two transformations")
+SINGLE_BATTLE_TEST("ZA Mega Zygarde reverts to its original Power Construct form after two transformations")  /* MEGA_ROSTER */
 {
     u32 species;
     PARAMETRIZE { species = SPECIES_ZYGARDE_10_POWER_CONSTRUCT; }
@@ -237,7 +237,7 @@ SINGLE_BATTLE_TEST("ZA Mega Zygarde reverts to its original Power Construct form
         TURN { MOVE(player, MOVE_CORE_ENFORCER, megaEvolve: TRUE); }
     } THEN {
         EXPECT_EQ(player->species, SPECIES_ZYGARDE_MEGA);
-        EXPECT_EQ(player->moves[0], MOVE_NIHIL_LIGHT);
+        EXPECT_EQ(player->moves[0], MOVE_NIHIL_LIGHT);  /* NIHIL_LIGHT_REPLACEMENT */
         EXPECT(TryBattleFormChange(B_POSITION_PLAYER_LEFT, FORM_CHANGE_END_BATTLE));
         EXPECT_EQ(player->species, species);
         EXPECT_EQ(player->moves[0], MOVE_CORE_ENFORCER);
@@ -247,7 +247,7 @@ SINGLE_BATTLE_TEST("ZA Mega Zygarde reverts to its original Power Construct form
 }
 #else
 
-SINGLE_BATTLE_TEST("ZA Mega a saved stone cannot activate any of the 14 deferred forms")
+SINGLE_BATTLE_TEST("ZA Mega a saved stone cannot activate any of the 14 deferred forms")  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER */
 {
     u32 species, item;
     PARAMETRIZE { species = SPECIES_ZYGARDE_COMPLETE; item = ITEM_ZYGARDITE; }
@@ -276,7 +276,7 @@ SINGLE_BATTLE_TEST("ZA Mega a saved stone cannot activate any of the 14 deferred
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega ordinary Absol, Garchomp and Lucario still evolve with their original stones")
+SINGLE_BATTLE_TEST("ZA Mega ordinary Absol, Garchomp and Lucario still evolve with their original stones")  /* MEGA_ROSTER */
 {
     u32 species, item, mega;
     PARAMETRIZE { species = SPECIES_ABSOL; item = ITEM_ABSOLITE; mega = SPECIES_ABSOL_MEGA; }
@@ -292,7 +292,7 @@ SINGLE_BATTLE_TEST("ZA Mega ordinary Absol, Garchomp and Lucario still evolve wi
     }
 }
 
-SINGLE_BATTLE_TEST("ZA Mega Power Construct still reaches Complete and keeps Core Enforcer with a deferred stone")
+SINGLE_BATTLE_TEST("ZA Mega Power Construct still reaches Complete and keeps Core Enforcer with a deferred stone")  /* CORE_ENFORCER_SPREAD PREVIEW_ONLY_MEGAS MEGA_ROSTER */
 {
     u32 species;
     PARAMETRIZE { species = SPECIES_ZYGARDE_10_POWER_CONSTRUCT; }

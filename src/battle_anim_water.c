@@ -1356,7 +1356,7 @@ static u8 GetWaterSpoutPowerForAnim(void)
     {
         partyIndex = gBattlerPartyIndexes[gBattleAnimAttacker];
         slot =  &gPlayerParty[partyIndex];
-        maxhp = GetMonData(slot, MON_DATA_MAX_HP, NULL);
+        maxhp = GetMonData(slot, MON_DATA_MAX_HP, NULL);  /* MON_DATA_ACCESS */
         hp = GetMonData(slot, MON_DATA_HP, NULL);
         maxhp /= 4;
     }

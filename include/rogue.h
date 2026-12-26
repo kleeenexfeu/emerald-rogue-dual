@@ -3,7 +3,7 @@
 
 #include "pokemon_types.h"
 
-// Keep the v9 Safari table at its original stride. Two parallel arrays
+// Keep the v9 Safari table at its original stride. Two parallel arrays  [SAFARI_RECONSTRUCTION]
 // in previously zeroed save padding hold the exact values that the old
 // Unique recipe could only approximate. Every slot has its own storage.
 struct SafariCustomization
@@ -18,7 +18,7 @@ struct SafariTraining
     u8 hp, atk, def, speed, spAtk, spDef, friendship, metLevel;
 };
 
-_Static_assert(sizeof(struct SafariCustomization) == 12, "Safari custom data must fit v9.");
+_Static_assert(sizeof(struct SafariCustomization) == 12, "Safari custom data must fit v9.");  /* SAFARI_RECONSTRUCTION */
 _Static_assert(sizeof(struct SafariTraining) == 8, "Safari training must fit v9.");
 
 struct RogueSafariMon
@@ -36,20 +36,20 @@ struct RogueSafariMon
     u32 pokeball    : 5;
     u32 abilityNum  : 2;
     u32 gigantamaxFactor : 1;
-    u32 innateActive : 1;
+    u32 innateActive : 1;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     u32 genderFlag  : 3;
-    u32 markings    : 4;
+    u32 markings    : 4;  /* PC_MARKING_BITS */
     u32 hasCustomization : 1; // Zero on legacy v9 entries.
 
     u8 nickname[POKEMON_NAME_LENGTH];
     u8 priorityCounter;
     u8 teraType;
     u32 personality;
-    u32 customMonId; // Zero for an ordinary encounter. Dynamic IDs contain three tutor moves.
-    struct UniqueTraits traits; // Includes all nine bits of the saved innate.
+    u32 customMonId; // Zero for an ordinary encounter. Dynamic IDs contain three tutor moves.  [UNIQUE_IDENTITY]
+    struct UniqueTraits traits; // Includes all nine bits of the saved innate.  [SAFARI_RETENTION DUAL_ABILITY_LOGIC UNIQUE_IDENTITY]
 };
 
-_Static_assert(sizeof(struct RogueSafariMon) == 32, "Changing a Safari record moves every later slot.");
+_Static_assert(sizeof(struct RogueSafariMon) == 32, "Changing a Safari record moves every later slot.");  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
 _Static_assert(NUM_SPECIES <= 2048, "Safari species IDs must fit in 11 bits.");
 
 struct RogueRoamerMon
@@ -235,7 +235,7 @@ struct RogueWildEncounters
 // next slot aligned, including in the hub snapshot used on the return trip.
 struct RogueDaycarePokemon
 {
-    struct BoxPokemon box;
+    struct BoxPokemon box;  /* MON_DATA_ACCESS */
     bool8 isSafariIllegal;
     u8 reserved[3];
 };
@@ -567,7 +567,7 @@ struct RogueAssistantHeader
     u32 homeDestMonSize;
     u32 homeRemoteIndexOrderOffset;
     u32 homeTrainerIdOffset;
-    void const* saveBlockWorldPtr;
+    void const* saveBlockWorldPtr;  /* FOUR_SAVE_BLOCKS */
     void const* saveBlockPlayerPtr;
     void const* rogueProgressPtr;
     void const* assistantState;
@@ -660,15 +660,15 @@ struct AdventureReplay
     u8 isValid : 1;
 };
 
-struct UniqueMon
+struct UniqueMon  /* UNIQUE_RARITY_ROLLS UNIQUE_IDENTITY */
 {
     u32 customMonId;
-    struct UniqueTraits traits;
+    struct UniqueTraits traits;  /* SAFARI_RETENTION DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     u32 species:11;   // 0..2047
     u32 countDown:14; // 0..16383, including manually extended encounters
     u32 reserved:7;
 };
-STATIC_ASSERT(sizeof(struct UniqueMon) == 12, UniqueMonSize);
+STATIC_ASSERT(sizeof(struct UniqueMon) == 12, UniqueMonSize);  /* UNIQUE_RARITY_ROLLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 STATIC_ASSERT(NUM_SPECIES <= 2048, UniqueSpeciesWidth);
 
 struct RogueSpeciesBakedData

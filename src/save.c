@@ -15,7 +15,7 @@
 
 #include "rogue_save.h"
 
-static u16 CalculateChecksum(void *, u16);
+static u16 CalculateChecksum(void *, u16);  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
 static bool8 ReadFlashSector(u8, struct SaveSector *);
 static u8 GetSaveValidStatus(const struct SaveSectorLocation *);
 static u8 TryWriteSector(u8, u8 *);
@@ -25,7 +25,7 @@ static u8 HandleReplaceSector(u16, const struct SaveSectorLocation *);
 // Each slot rotates over fifteen physical positions. Keep the two original
 // contiguous ranges and skip the Hall of Fame for the extra position.
 // All readers and writers, including the final link commit, go through here.
-static u16 PhysicalSector(u16 slot, u16 position)
+static u16 PhysicalSector(u16 slot, u16 position)  /* FLASH_RECOVERY */
 {
     if (position == SLOT_BASE_SECTORS)
         return SLOT_EXTENSION_FIRST + slot;
@@ -35,7 +35,7 @@ static u16 PhysicalSector(u16 slot, u16 position)
 static u16 CurrentWriteSector(u16 id)
 {
     return PhysicalSector(gSaveCounter % NUM_SAVE_SLOTS,
-                          (gLastWrittenSector + id) % NUM_SECTORS_PER_SLOT);
+                          (gLastWrittenSector + id) % NUM_SECTORS_PER_SLOT);  /* FLASH_RECOVERY */
 }
 
 STATIC_ASSERT(sizeof(struct SaveSector) == 4096, PhysicalFlashSector);
@@ -46,12 +46,12 @@ STATIC_ASSERT(SECTORS_COUNT <= 32 && NUM_SECTORS_PER_SLOT < 32, SectorBitMasks);
 STATIC_ASSERT(SECTOR_DATA_SIZE % 4 == 0, SectorWordAlignment);
 // These numbers describe the on-flash layout. A larger struct can still fit
 // in flash and silently move existing fields, so check both sizes and offsets.
-_Static_assert(TOTAL_BOXES_COUNT >= PC_ORIGINAL_BOXES && TOTAL_BOXES_COUNT <= PC_BOX_CAPACITY,
+_Static_assert(TOTAL_BOXES_COUNT >= PC_ORIGINAL_BOXES && TOTAL_BOXES_COUNT <= PC_BOX_CAPACITY,  /* PC_BOX_EXPANSION */
                "PC supports 15 to 18 boxes. More requires a new flash layout and migration.");
 _Static_assert(IN_BOX_COUNT == 30 && BOX_NAME_LENGTH == 8, "Changing the PC grid or name length moves existing data.");
-_Static_assert(sizeof(struct BoxPokemon) == 60, "BoxPokemon must stay 60 bytes. Changing its stride corrupts every PC box.");
-_Static_assert(sizeof(struct Pokemon) == 72, "Pokemon must stay 72 bytes. Migrate party, daycare and hub copies first.");
-_Static_assert(sizeof(struct SaveBlockPlayer) == 3784, "SaveBlockPlayer size changed. Append before padSaveBlockPlayer and resize the pad.");
+_Static_assert(sizeof(struct BoxPokemon) == 60, "BoxPokemon must stay 60 bytes. Changing its stride corrupts every PC box.");  /* MON_DATA_ACCESS */
+_Static_assert(sizeof(struct Pokemon) == 72, "Pokemon must stay 72 bytes. Migrate party, daycare and hub copies first.");  /* DAYCARE_EXCHANGE MON_DATA_ACCESS */
+_Static_assert(sizeof(struct SaveBlockPlayer) == 3784, "SaveBlockPlayer size changed. Append before padSaveBlockPlayer and resize the pad.");  /* FOUR_SAVE_BLOCKS */
 _Static_assert(sizeof(struct SaveBlockWorld) == 10748, "SaveBlockWorld size changed. Append before padSaveBlockWorld and resize the pad.");
 _Static_assert(sizeof(struct SaveBlockPc) == 32672, "SaveBlockPc size changed. Use TOTAL_BOXES_COUNT or consume padSaveBlockPc.");
 _Static_assert(sizeof(struct SaveBlockRogue) == 9216, "SaveBlockRogue size changed. Append before padSaveBlockRogue and resize the pad.");
@@ -61,7 +61,7 @@ _Static_assert(sizeof(struct RogueProgress) == 4364 && sizeof(struct HubReturnSa
     _Static_assert(offsetof(struct type, member) == (offset), #type "." #member " moved. Restore the offset or migrate existing saves.")
 // Check stride as well as the first address. Misaligned word loads can
 // rotate data on the ARM7 even if a desktop build reads the same bytes fine.
-_Static_assert(sizeof(struct RogueDaycarePokemon) == 64, "Daycare slots need 60 bytes for the box and 4 for metadata.");
+_Static_assert(sizeof(struct RogueDaycarePokemon) == 64, "Daycare slots need 60 bytes for the box and 4 for metadata.");  /* DAYCARE_EXCHANGE */
 _Static_assert(offsetof(struct RogueProgress, daycarePokemon) % 4 == 0
             && offsetof(struct HubReturnSave, daycarePokemon) % 4 == 0
             && offsetof(struct RogueRunData, labParty) % 4 == 0,
@@ -73,22 +73,22 @@ CHECK_SAVE_OFFSET(SaveBlockPlayer, pokedex, 80);
 CHECK_SAVE_OFFSET(SaveBlockPlayer, encryptionKey, 112);
 CHECK_SAVE_OFFSET(SaveBlockPlayer, contestLinkResults, 3232);
 CHECK_SAVE_OFFSET(SaveBlockPlayer, disabledTweaks, 3272);
-CHECK_SAVE_OFFSET(SaveBlockPlayer, developmentTools, 3276);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, developmentTools, 3276);  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
 CHECK_SAVE_OFFSET(SaveBlockWorld, playerParty, 2680);
 CHECK_SAVE_OFFSET(SaveBlockWorld, bagPockets, 3324);
 CHECK_SAVE_OFFSET(SaveBlockWorld, flags, 5124);
 CHECK_SAVE_OFFSET(SaveBlockWorld, vars, 5424);
-_Static_assert(SPECIES_KYUREM_COMPLETE == 1525, "Append new forms after Kyurem Complete.");
+_Static_assert(SPECIES_KYUREM_COMPLETE == 1525, "Append new forms after Kyurem Complete.");  /* COMPLETE_KYUREM */
 _Static_assert(NUM_SPECIES <= DEX_SPECIES_CAPACITY, "New species exceed the saved Pokedex.");
 CHECK_SAVE_OFFSET(SaveBlockWorld, pokedexBitFlags1, 6192);
 CHECK_SAVE_OFFSET(SaveBlockWorld, pokedexBitFlags2, 6383);
-CHECK_SAVE_OFFSET(SaveBlockWorld, daycare, 6576);
+CHECK_SAVE_OFFSET(SaveBlockWorld, daycare, 6576);  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
 CHECK_SAVE_OFFSET(SaveBlockWorld, extraDexFlags, 9724);
 CHECK_SAVE_OFFSET(SaveBlockWorld, playerRoomDecorations, 8048);
 CHECK_SAVE_OFFSET(SaveBlockWorld, rogueWords, 8096);
 CHECK_SAVE_OFFSET(SaveBlockWorld, trainerHillTimes, 9144);
 CHECK_SAVE_OFFSET(SaveBlockWorld, registeredTexts, 9511);
-CHECK_SAVE_OFFSET(SaveBlockPc, boxNames, 1);
+CHECK_SAVE_OFFSET(SaveBlockPc, boxNames, 1);  /* PC_BOX_EXPANSION FOUR_SAVE_BLOCKS */
 CHECK_SAVE_OFFSET(SaveBlockPc, boxWallpapers, 136);
 CHECK_SAVE_OFFSET(SaveBlockPc, boxes, 152);
 CHECK_SAVE_OFFSET(SaveBlockPc, extraNames, 32552);
@@ -97,8 +97,8 @@ CHECK_SAVE_OFFSET(SaveBlockRogue, progress, 20);
 CHECK_SAVE_OFFSET(SaveBlockRogue, hubReturn, 4384);
 CHECK_SAVE_OFFSET(SaveBlockRogue, run, 6828);
 CHECK_SAVE_OFFSET(SaveBlockRogue, debug, 7980);
-CHECK_SAVE_OFFSET(RogueProgress, safariMons, 528);
-CHECK_SAVE_OFFSET(RogueProgress, daycarePokemon, 3248);
+CHECK_SAVE_OFFSET(RogueProgress, safariMons, 528);  /* SAFARI_RETENTION FOUR_SAVE_BLOCKS */
+CHECK_SAVE_OFFSET(RogueProgress, daycarePokemon, 3248);  /* DAYCARE_EXCHANGE FOUR_SAVE_BLOCKS */
 CHECK_SAVE_OFFSET(RogueProgress, dynamicUniquePokemon, 3440);
 CHECK_SAVE_OFFSET(RogueProgress, difficultyConfig, 4348);
 #undef CHECK_SAVE_OFFSET
@@ -107,7 +107,7 @@ STATIC_ASSERT(sizeof(struct SaveBlockPlayer) <= SAVE_PLAYER_BYTES, PlayerCapacit
 STATIC_ASSERT(sizeof(struct SaveBlockWorld) <= SAVE_WORLD_BYTES, WorldCapacity);
 STATIC_ASSERT(sizeof(struct SaveBlockPc) <= SAVE_PC_BYTES, PcCapacity);
 STATIC_ASSERT(sizeof(struct SaveBlockRogue) <= SAVE_ROGUE_BYTES, RogueCapacity);
-STATIC_ASSERT(offsetof(struct SaveBlockPc, currentBox) < SECTOR_DATA_SIZE, CurrentBoxInFirstSector);
+STATIC_ASSERT(offsetof(struct SaveBlockPc, currentBox) < SECTOR_DATA_SIZE, CurrentBoxInFirstSector);  /* FLASH_RECOVERY FOUR_SAVE_BLOCKS */
 
 u16 gLastWrittenSector;
 u32 gLastSaveCounter;
@@ -167,7 +167,7 @@ static void BeginSlotWrite(void)
 {
     gLastKnownGoodSector = gLastWrittenSector;
     gLastSaveCounter = gSaveCounter;
-    gLastWrittenSector = (gLastWrittenSector + 1) % NUM_SECTORS_PER_SLOT;
+    gLastWrittenSector = (gLastWrittenSector + 1) % NUM_SECTORS_PER_SLOT;  /* FLASH_RECOVERY */
     gSaveCounter++;
     gIncrementalSectorId = 0;
     gDamagedSaveSectors = 0;
@@ -180,7 +180,7 @@ static void WriteSaveSlot(const struct SaveSectorLocation *locations)
     u16 i;
     BeginSlotWrite();
 
-    for (i = 0; i < NUM_SECTORS_PER_SLOT; ++i)
+    for (i = 0; i < NUM_SECTORS_PER_SLOT; ++i)  /* FLASH_RECOVERY */
         HandleWriteSector(i, locations);
 
     if (gDamagedSaveSectors)
@@ -196,7 +196,7 @@ static void WriteSaveSlot(const struct SaveSectorLocation *locations)
 static void PrepareSaveSector(u16 id, const struct SaveSectorLocation *locations)
 {
     struct SaveSector *sector = &gSaveDataBuffer;
-    memset(sector->data, 0, SECTOR_DATA_SIZE);
+    memset(sector->data, 0, SECTOR_DATA_SIZE);  /* FLASH_RECOVERY */
     if (locations[id].size != 0)
         memcpy(sector->data, locations[id].data, locations[id].size);
     sector->id = id;
@@ -226,7 +226,7 @@ static u8 HandleWriteSectorNBytes(u8 sectorId, u8 *data, u16 size)
     for (i = 0; i < size; i++)
         sector->data[i] = data[i];
 
-    // Hall of Fame sectors store the checksum in the ID field.
+    // Hall of Fame sectors store the checksum in the ID field.  [FLASH_RECOVERY]
     sector->id = CalculateChecksum(data, size);
     return TryWriteSector(sectorId, sector->data);
 }
@@ -323,7 +323,7 @@ static u8 HandleReplaceSector(u16 sectorId, const struct SaveSectorLocation *loc
         status = SAVE_STATUS_OK;
 
         // Write signature (skipping the first byte) and counter fields.
-        // The byte of signature that is skipped is instead written by CopySectorSignatureByte
+        // The byte of signature that is skipped is instead written by CopySectorSignatureByte  [FLASH_RECOVERY]
         for (i = 0; i < SECTOR_SIZE - (SECTOR_SIGNATURE_OFFSET + 1); i++)
         {
             if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET + 1 + i, ((u8 *)&gSaveDataBuffer)[SECTOR_SIGNATURE_OFFSET + 1 + i]))
@@ -354,7 +354,7 @@ static u8 CopySectorSignatureByte(u16 sectorId, const struct SaveSectorLocation 
     u16 sector = CurrentWriteSector(sectorId - 1);
 
     // Copy just the first byte of the signature field from the read/write buffer
-    if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET, ((u8 *)&gSaveDataBuffer)[SECTOR_SIGNATURE_OFFSET]))
+    if (ProgramFlashByte(sector, SECTOR_SIGNATURE_OFFSET, ((u8 *)&gSaveDataBuffer)[SECTOR_SIGNATURE_OFFSET]))  /* FLASH_RECOVERY */
     {
         // Sector is damaged, so enable the bit in gDamagedSaveSectors and restore the last written sector and save counter.
         SetDamagedSectorBits(ENABLE, sector);
@@ -374,7 +374,7 @@ static u8 CopySectorSignatureByte(u16 sectorId, const struct SaveSectorLocation 
 // is read again with copy=TRUE. An interrupted write can leave a mixture of
 // two generations whose individual checksums all pass. Require one counter,
 // the correct physical slot, and exactly one of each logical sector ID.
-static u8 InspectSaveSlot(u8 slot, const struct SaveSectorLocation *locations, u32 *counter, bool8 copy)
+static u8 InspectSaveSlot(u8 slot, const struct SaveSectorLocation *locations, u32 *counter, bool8 copy)  /* FLASH_RECOVERY */
 {
     u32 seen = 0;
     u16 i;
@@ -384,7 +384,7 @@ static u8 InspectSaveSlot(u8 slot, const struct SaveSectorLocation *locations, u
     {
         u16 id;
         ReadFlashSector(PhysicalSector(slot, i), sector);
-        if (sector->signature != SECTOR_SIGNATURE)
+        if (sector->signature != SECTOR_SIGNATURE)  /* FLASH_RECOVERY */
             continue;
 
         id = sector->id;
@@ -395,13 +395,13 @@ static u8 InspectSaveSlot(u8 slot, const struct SaveSectorLocation *locations, u
             *counter = sector->counter;
         if (sector->counter != *counter || sector->counter % NUM_SAVE_SLOTS != slot)
             return SAVE_STATUS_ERROR;
-        if (sector->checksum != CalculateChecksum(sector->data, SECTOR_DATA_SIZE)
-            || !SaveBlockRogue_IsSectorValid(id, sector->data))
+        if (sector->checksum != CalculateChecksum(sector->data, SECTOR_DATA_SIZE)  /* FLASH_RECOVERY */
+            || !SaveBlockRogue_IsSectorValid(id, sector->data))  /* FOUR_SAVE_BLOCKS */
             return SAVE_STATUS_ERROR;
 
         // Validate counts before selecting a slot, so a valid backup can
         // still win even when a malformed count has a matching checksum.
-        if (id == SAVE_PC_FIRST && sector->data[offsetof(struct SaveBlockPc, currentBox)] >= TOTAL_BOXES_COUNT)
+        if (id == SAVE_PC_FIRST && sector->data[offsetof(struct SaveBlockPc, currentBox)] >= TOTAL_BOXES_COUNT)  /* PC_BOX_EXPANSION FOUR_SAVE_BLOCKS */
             return SAVE_STATUS_ERROR;
         if (id == SAVE_WORLD_FIRST + offsetof(struct SaveBlockWorld, playerPartyCount) / SECTOR_DATA_SIZE
             && sector->data[offsetof(struct SaveBlockWorld, playerPartyCount) % SECTOR_DATA_SIZE] > PARTY_SIZE)
@@ -419,7 +419,7 @@ static u8 InspectSaveSlot(u8 slot, const struct SaveSectorLocation *locations, u
 
     if (!seen)
         return SAVE_STATUS_EMPTY;
-    return seen == (1u << NUM_SECTORS_PER_SLOT) - 1 ? SAVE_STATUS_OK : SAVE_STATUS_ERROR;
+    return seen == (1u << NUM_SECTORS_PER_SLOT) - 1 ? SAVE_STATUS_OK : SAVE_STATUS_ERROR;  /* FLASH_RECOVERY */
 }
 
 static u8 TryLoadSaveSlot(const struct SaveSectorLocation *locations)
@@ -544,7 +544,7 @@ static void MapSaveRegion(u16 first, u16 count, void *data, u32 remaining)
     for (i = 0; i < count; ++i)
     {
         struct SaveSectorLocation *chunk = &gRamSaveSectorLocations[first + i];
-        chunk->size = min(remaining, SECTOR_DATA_SIZE);
+        chunk->size = min(remaining, SECTOR_DATA_SIZE);  /* FLASH_RECOVERY */
         chunk->data = cursor;
         cursor += chunk->size;
         remaining -= chunk->size;
@@ -553,7 +553,7 @@ static void MapSaveRegion(u16 first, u16 count, void *data, u32 remaining)
 
 static void UpdateSaveAddresses(void)
 {
-    MapSaveRegion(SAVE_PLAYER_FIRST, SAVE_PLAYER_SECTORS, gSaveBlockPlayerPtr, sizeof(*gSaveBlockPlayerPtr));
+    MapSaveRegion(SAVE_PLAYER_FIRST, SAVE_PLAYER_SECTORS, gSaveBlockPlayerPtr, sizeof(*gSaveBlockPlayerPtr));  /* FOUR_SAVE_BLOCKS */
     MapSaveRegion(SAVE_WORLD_FIRST, SAVE_WORLD_SECTORS, gSaveBlockWorldPtr, sizeof(*gSaveBlockWorldPtr));
     MapSaveRegion(SAVE_PC_FIRST, SAVE_PC_SECTORS, gSaveBlockPcPtr, sizeof(*gSaveBlockPcPtr));
     MapSaveRegion(SAVE_ROGUE_FIRST, SAVE_ROGUE_SECTORS, &gSaveBlockRogue, sizeof(gSaveBlockRogue));
@@ -581,7 +581,7 @@ u8 HandleSavingData(u8 saveType)
 
         // Write the full save slot first
         CopyPartyAndObjectsToSave();
-        SaveBlockRogue_FormatForWriting();
+        SaveBlockRogue_FormatForWriting();  /* FOUR_SAVE_BLOCKS */
         WriteSaveSlot(gRamSaveSectorLocations);
 
         // Save the Hall of Fame
@@ -606,7 +606,7 @@ u8 HandleSavingData(u8 saveType)
 
         // Overwrite save slot
         CopyPartyAndObjectsToSave();
-        SaveBlockRogue_FormatForWriting();
+        SaveBlockRogue_FormatForWriting();  /* FOUR_SAVE_BLOCKS */
         WriteSaveSlot(gRamSaveSectorLocations);
         break;
     }
@@ -643,7 +643,7 @@ bool8 LinkFullSave_Init(void)
         return TRUE;
     UpdateSaveAddresses();
     CopyPartyAndObjectsToSave();
-    SaveBlockRogue_FormatForWriting();
+    SaveBlockRogue_FormatForWriting();  /* FOUR_SAVE_BLOCKS */
     BeginSlotWrite();
     return FALSE;
 }
@@ -681,12 +681,12 @@ bool8 LinkFullSave_SetLastSectorSignature(void)
 
 // Existing link tasks use these two entry points. Reuse the full incremental
 // writer so the previous slot survives an interruption at any stage.
-bool8 BeginIncrementalSave(void)
+bool8 BeginIncrementalSave(void)  /* FLASH_RECOVERY */
 {
     return LinkFullSave_Init();
 }
 
-bool8 ContinueIncrementalSave(void)
+bool8 ContinueIncrementalSave(void)  /* FLASH_RECOVERY */
 {
     if (!gFlashMemoryPresent)
         return TRUE;
@@ -715,7 +715,7 @@ u8 LoadGameSave(u8 saveType)
         status = TryLoadSaveSlot(gRamSaveSectorLocations);
         if (status == SAVE_STATUS_OK || status == SAVE_STATUS_ERROR)
         {
-            if (!SaveBlockRogue_FormatForReading())
+            if (!SaveBlockRogue_FormatForReading())  /* FOUR_SAVE_BLOCKS */
                 status = SAVE_STATUS_CORRUPT;
             else
             {

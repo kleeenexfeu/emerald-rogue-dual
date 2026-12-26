@@ -29,7 +29,7 @@ void GameShow_RestartGameShow()
     VarSet(VAR_CURRENT_ROUND, 1);
 
     // Reset default answer
-    gSaveBlockWorldPtr->rogueWords.gameShow[0] = 0;
+    gSaveBlockWorldPtr->rogueWords.gameShow[0] = 0;  /* FOUR_SAVE_BLOCKS */
 }
 
 static void BeginGameshowSpeciesQuery()
@@ -186,7 +186,7 @@ static void BufferTriviaQuestion(u8 question)
 
             for(i = 0; i < gPlayerPartyCount; ++i)
             {
-                u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+                u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
                 RoguePokedex_GetSpeciesStatArray(species, stats, NUM_STATS);
 
                 if(stats[statNum] > highestStat)
@@ -211,7 +211,7 @@ static void BufferTriviaQuestion(u8 question)
                         while(rand == slot)
                         {
                             rand = RogueRandom() % gPlayerPartyCount;
-                            StringCopy_Nickname(stringBuffers[i], RoguePokedex_GetSpeciesName(GetMonData(&gPlayerParty[rand], MON_DATA_SPECIES, NULL)));
+                            StringCopy_Nickname(stringBuffers[i], RoguePokedex_GetSpeciesName(GetMonData(&gPlayerParty[rand], MON_DATA_SPECIES, NULL)));  /* MON_DATA_ACCESS */
                         }
                     }
                 }

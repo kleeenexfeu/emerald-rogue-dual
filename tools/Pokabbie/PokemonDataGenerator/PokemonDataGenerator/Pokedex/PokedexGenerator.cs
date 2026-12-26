@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json.Linq;  /* NATIONAL_DEX_LISTS */
 using PokemonDataGenerator.Utils;
 using System;
 using System.Collections.Generic;
@@ -13,7 +13,7 @@ namespace PokemonDataGenerator.Pokedex
 	public static class PokedexGenerator
 	{
 
-		private static readonly int[] LastNationalNumber = { 0, 151, 251, 386, 493, 649, 721, 809, 905, 1025 };
+		private static readonly int[] LastNationalNumber = { 0, 151, 251, 386, 493, 649, 721, 809, 905, 1025 };  /* NATIONAL_DEX_LISTS */
 
 		private class PokedexData
 		{
@@ -212,7 +212,7 @@ namespace PokemonDataGenerator.Pokedex
 				// Exclude species here
 				if (dexId.StartsWith("national"))
 				{
-					// Internal species IDs include forms and can change. PokéAPI's
+					// Internal species IDs include forms and can change. PokéAPI's  [NATIONAL_DEX_LISTS]
 					// national entry_number is stable across builds.
 					if (target.GenLimit < 1 || target.GenLimit >= LastNationalNumber.Length)
 						throw new InvalidDataException($"Missing National Dex limit for Gen {target.GenLimit}");

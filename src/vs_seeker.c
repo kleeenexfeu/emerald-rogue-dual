@@ -180,7 +180,7 @@ u16 VsSeekerConvertLocalIdToTableId(u16 localId)
 
 void VsSeekerResetObjectMovementAfterChargeComplete(void)
 {
-    struct ObjectEventTemplate * templates = gSaveBlockWorldPtr->objectEventTemplates;
+    struct ObjectEventTemplate * templates = gSaveBlockWorldPtr->objectEventTemplates;  /* FOUR_SAVE_BLOCKS */
     u32 i;
     u32 movementType;
     u8 objEventId;
@@ -291,7 +291,7 @@ static void Task_VsSeeker_PlaySoundAndGetResponseCode(u8 taskId)
         data[2] = 0;
         VsSeekerResetInBagStepCounter();
         sVsSeeker->responseCode = GetVsSeekerResponseInArea();
-        ScriptMovement_StartObjectMovementScript(0xFF, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, sMovementScript_Wait48);
+        ScriptMovement_StartObjectMovementScript(0xFF, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, sMovementScript_Wait48);  /* FOUR_SAVE_BLOCKS */
         gTasks[taskId].func = Task_VsSeeker_ShowResponseToPlayer;
     }
 }
@@ -323,7 +323,7 @@ static void GatherNearbyTrainerInfo(void)
 
 static void Task_VsSeeker_ShowResponseToPlayer(u8 taskId)
 {
-    if (!ScriptMovement_IsObjectMovementFinished(0xFF, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup))
+    if (!ScriptMovement_IsObjectMovementFinished(0xFF, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup))  /* FOUR_SAVE_BLOCKS */
         return;
 
     if (sVsSeeker->responseCode == VSSEEKER_RESPONSE_NO_RESPONSE)
@@ -345,7 +345,7 @@ static void Task_VsSeeker_ShowResponseToPlayer(u8 taskId)
 
 static u8 CanUseVsSeeker(void)
 {
-    //u8 vsSeekerChargeSteps = gSaveBlockWorldPtr->trainerRematchStepCounter;
+    //u8 vsSeekerChargeSteps = gSaveBlockWorldPtr->trainerRematchStepCounter;  [FOUR_SAVE_BLOCKS]
 //
     //if ((vsSeekerChargeSteps == VSSEEKER_RECHARGE_STEPS) && (GetRematchableTrainerLocalId() == 0xFF))
     //    return VSSEEKER_NO_ONE_IN_RANGE;
@@ -406,7 +406,7 @@ static u8 GetVsSeekerResponseInArea(void)
             }
             else
             {
-                //gSaveBlockWorldPtr->trainerRematches[VsSeekerConvertLocalIdToTableId(sVsSeeker->trainerInfo[vsSeekerIdx].localId)] = rematchTrainerIdx;
+                //gSaveBlockWorldPtr->trainerRematches[VsSeekerConvertLocalIdToTableId(sVsSeeker->trainerInfo[vsSeekerIdx].localId)] = rematchTrainerIdx;  [FOUR_SAVE_BLOCKS]
                 ShiftStillObjectEventCoords(&gObjectEvents[sVsSeeker->trainerInfo[vsSeekerIdx].objectEventId]);
                 StartTrainerObjectMovementScript(&sVsSeeker->trainerInfo[vsSeekerIdx], sMovementScript_TrainerRematch);
                 sVsSeeker->trainerIdxArray[sVsSeeker->numRematchableTrainers] = trainerIdx;
@@ -436,7 +436,7 @@ void ClearRematchMovementByTrainerId(void)
 {
     //s32 i;
     //u8 objEventId = 0;
-    //struct ObjectEventTemplate *objectEventTemplates = gSaveBlockWorldPtr->objectEventTemplates;
+    //struct ObjectEventTemplate *objectEventTemplates = gSaveBlockWorldPtr->objectEventTemplates;  [FOUR_SAVE_BLOCKS]
     //struct ObjectEvent *objectEvent;
 //
     //int vsSeekerDataIdx = TrainerIdToRematchTableId(gRematchTable, gTrainerBattleOpponent_A);
@@ -650,7 +650,7 @@ static void ClearAllTrainerRematchStates(void)
     //if (!CheckBagHasItem(ITEM_VS_SEEKER, 1))
     //    return;
 //
-    //for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->trainerRematches); i++)
+    //for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->trainerRematches); i++)  [FOUR_SAVE_BLOCKS]
     //    gSaveBlockWorldPtr->trainerRematches[i] = 0;
 }
 
@@ -691,7 +691,7 @@ static u32 UNUSED GetRematchableTrainerLocalId(void)
 static void StartTrainerObjectMovementScript(struct VsSeekerTrainerInfo * trainerInfo, const u8 * script)
 {
     UnfreezeObjectEvent(&gObjectEvents[trainerInfo->objectEventId]);
-    ScriptMovement_StartObjectMovementScript(trainerInfo->localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, script);
+    ScriptMovement_StartObjectMovementScript(trainerInfo->localId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, script);  /* FOUR_SAVE_BLOCKS */
 }
 
 static u8 GetCurVsSeekerResponse(s32 vsSeekerIdx, u16 trainerIdx)

@@ -25,7 +25,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
-#ifdef __linux__
+#ifdef __linux__  /* BUILD_WORKFLOW */
 #include <sys/prctl.h>
 #endif
 #include <sys/stat.h>

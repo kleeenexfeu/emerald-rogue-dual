@@ -52,7 +52,7 @@ static EWRAM_DATA struct FollowMonData sFollowMonData = { 0 };
 
 extern const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES];
 
-static u16 MonSpeciesToFollowSpecies(u16 species, bool8 isShiny)
+static u16 MonSpeciesToFollowSpecies(u16 species, bool8 isShiny)  /* FUSED_KYUREM */
 {
     if(species == SPECIES_NONE)
         return SPECIES_NONE;
@@ -205,8 +205,8 @@ static u16 MonSpeciesToFollowSpecies(u16 species, bool8 isShiny)
 
 u16 FollowMon_GetMonGraphics(struct Pokemon* mon)
 {
-    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
-    return MonSpeciesToFollowSpecies(species, IsMonShiny(mon));
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
+    return MonSpeciesToFollowSpecies(species, IsMonShiny(mon));  /* FUSED_KYUREM */
 }
 
 u16 FollowMon_GetBoxMonGraphics(struct BoxPokemon* mon)
@@ -281,11 +281,11 @@ void SetupFollowParterMonObjectEvent()
         if(!FollowMon_IsPartnerMonActive())
         {
             u16 localId = OBJ_EVENT_ID_FOLLOWER;
-            // Kleen | When dismounting on Urban 0's shared tiles the
+            // Kleen | When dismounting on Urban 0's shared tiles the  [BRIDGE_LAYERS FIELD_SPAWN_LIMITS]
             // bridge cannot infer a new follower's level. Spawn on the
             // player's deck instead of leaving the partner underneath.
             u8 level = 3;
-            if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+            if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0  /* BRIDGE_LAYERS FIELD_SPAWN_LIMITS */
              && gPlayerAvatar.objectEventId < OBJECT_EVENTS_COUNT
              && gObjectEvents[gPlayerAvatar.objectEventId].active
              && PlayerGetElevation() == 4)
@@ -294,7 +294,7 @@ void SetupFollowParterMonObjectEvent()
                 OBJ_EVENT_GFX_FOLLOW_MON_PARTNER,
                 MOVEMENT_TYPE_FACE_DOWN,
                 localId,
-                gSaveBlockWorldPtr->pos.x + MAP_OFFSET,
+                gSaveBlockWorldPtr->pos.x + MAP_OFFSET,  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
                 gSaveBlockWorldPtr->pos.y + MAP_OFFSET,
                 level
             );
@@ -306,7 +306,7 @@ void SetupFollowParterMonObjectEvent()
 
             // Newly summoned partners start on the player tile. Use the
             // normal post-warp reveal on the first step, not a facing turn.
-            if (gPlayerAvatar.objectEventId < OBJECT_EVENTS_COUNT)
+            if (gPlayerAvatar.objectEventId < OBJECT_EVENTS_COUNT)  /* FIELD_SPAWN_LIMITS */
             {
                 struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
                 struct ObjectEvent *partner = &gObjectEvents[objectEventId];
@@ -364,7 +364,7 @@ u8 GetWildChainCount()
 
 void FollowMon_SetGraphics(u16 id, u16 species, bool8 isShiny)
 {
-    u16 gfxSpecies = MonSpeciesToFollowSpecies(species, isShiny);
+    u16 gfxSpecies = MonSpeciesToFollowSpecies(species, isShiny);  /* FUSED_KYUREM */
     VarSet(VAR_FOLLOW_MON_0 + id, gfxSpecies);
 }
 
@@ -399,8 +399,8 @@ u16 FollowMon_GetGraphics(u16 id)
 
 u16 const* FollowMon_GetGraphicsForPalSlot(u16 palSlot)
 {
-    static EWRAM_DATA u16 tinted[16] = {0};
-    u16 species = palSlot == 0 ? FollowMon_GetPartnerFollowSpecies(TRUE) : FollowMon_GetGraphics(palSlot - 1);
+    static EWRAM_DATA u16 tinted[16] = {0};  /* FIELD_PALETTE_LIMITS */
+    u16 species = palSlot == 0 ? FollowMon_GetPartnerFollowSpecies(TRUE) : FollowMon_GetGraphics(palSlot - 1);  /* FIELD_PALETTE_LIMITS FIELD_SPAWN_LIMITS */
     bool8 shiny = species >= FOLLOWMON_SHINY_OFFSET;
     const u16 *base;
     u8 i;
@@ -412,12 +412,12 @@ u16 const* FollowMon_GetGraphicsForPalSlot(u16 palSlot)
         for (i = 0; i < gPlayerPartyCount; i++)
         {
             struct Pokemon *mon = &gPlayerParty[i];
-            if (!GetMonData(mon, MON_DATA_IS_EGG, NULL) && GetMonData(mon, MON_DATA_HP, NULL))
+            if (!GetMonData(mon, MON_DATA_IS_EGG, NULL) && GetMonData(mon, MON_DATA_HP, NULL))  /* MON_DATA_ACCESS FIELD_PALETTE_LIMITS */
             {
                 if (mon->box.traits.types && FollowMon_GetMonGraphics(mon) == species + (shiny ? FOLLOWMON_SHINY_OFFSET : 0))
                 {
                     memcpy(tinted, base, sizeof(tinted));
-                    if (RogueGift_TintPalette(mon->box.otId, mon->box.traits.types, shiny, tinted))
+                    if (RogueGift_TintPalette(mon->box.otId, mon->box.traits.types, shiny, tinted))  /* FIELD_PALETTE_LIMITS UNIQUE_COLORS */
                         return tinted;
                 }
                 break;
@@ -451,7 +451,7 @@ u16 GetPartnerFollowSpeciesInternal()
 
         for(i = 0; i < gPlayerPartyCount; ++i)
         {
-            if(!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL))
+            if(!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL) && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL))  /* MON_DATA_ACCESS */
             {
                 species = FollowMon_GetMonGraphics(&gPlayerParty[i]);
                 break;
@@ -691,7 +691,7 @@ void FollowMon_GetSpeciesFromLastInteracted(u16* species, bool8* isShiny, u8* sp
     }
     else
     {
-        u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+        u8 objEventId = GetObjectEventIdByLocalIdAndMap(lastTalkedId, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
 
         *species = FALSE;
         *isShiny = FALSE;
@@ -850,7 +850,7 @@ static u16 NextSpawnMonSlot()
         return INVALID_SPAWN_SLOT;
 
     // Remove any existing id by this slot
-    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_FOLLOW_MON_FIRST + slot, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);
+    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_FOLLOW_MON_FIRST + slot, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
     
     // Check that we don't have too many sprites on screen before spawning
     // (lag reduction)
@@ -1075,7 +1075,7 @@ void FollowMon_OverworldCB()
                         MapGridGetElevationAt(x, y)
                     );
 
-                    // Kleen | A free wild spawn slot does not guarantee
+                    // Kleen | A free wild spawn slot does not guarantee  [FIELD_SPAWN_LIMITS]
                     // a free object event or enough sprite tiles. Those
                     // pools can fill independently of the OBJ palettes.
                     // On failure OBJECT_EVENTS_COUNT is past the array.
@@ -1086,7 +1086,7 @@ void FollowMon_OverworldCB()
                         gObjectEvents[objectEventId].rangeX = 8;
                         gObjectEvents[objectEventId].rangeY = 8;
                         if (IsSpawningWaterMons())
-                            gObjectEvents[objectEventId].hideReflection = TRUE;
+                            gObjectEvents[objectEventId].hideReflection = TRUE;  /* MOUNT_REFLECTIONS FIELD_SPAWN_LIMITS */
                     }
 
                     // Slower replacement spawning

@@ -13,7 +13,7 @@ mapscripts Rogue_Area_DayCare_MapScripts
     MAP_SCRIPT_ON_LOAD: Rogue_Area_DayCare_OnMapLoad
 }
 
-script Rogue_Area_DayCare_OnMapLoad
+script Rogue_Area_DayCare_OnMapLoad  // DAYCARE_EXCHANGE
 {
     special(Rogue_SetupDaycareSpeciesGraphics)
 
@@ -101,7 +101,7 @@ script Rogue_Area_DayCare_TalkEggBreeder
 
         giveegg(VAR_ROGUE_DAYCARE_EGG_SPECIES)
 
-        // Keep the ready egg until party or PC storage accepts it.
+        // Keep the ready egg until party or PC storage accepts it.  // DAYCARE_EXCHANGE
         if(var(VAR_RESULT) == MON_CANT_GIVE)
         {
             msgbox(format("Your party and Boxes are full.\pI'll keep the Egg safe until you make room."))
@@ -113,7 +113,7 @@ script Rogue_Area_DayCare_TalkEggBreeder
             setvar(VAR_ROGUE_DAYCARE_EGG_CYCLES, 0)
             if(var(VAR_RESULT) == MON_GIVEN_TO_PC)
             {
-                msgbox(format("Your party is full, so I sent the Egg to your PC."))
+                msgbox(format("Your party is full, so I sent the Egg to your PC."))  // DAYCARE_EXCHANGE
             }
         }
     }

@@ -227,7 +227,7 @@ CableClub_EventScript_UnusedWelcomeToCableClub::
 
 CableClub_EventScript_SelectCableClubRoom::
 	setvar VAR_0x8004, 0
-	@ No record exchange task exists. Keep the trade and battle choices.
+	@ No record exchange task exists. Keep the trade and battle choices.  @ RETIRED_SYSTEMS SCRIPT_NUMBER_STABILITY
 	multichoice 0, 0, MULTI_CABLE_CLUB_NO_RECORD_MIX, FALSE
 	switch VAR_RESULT
 	case 0, CableClub_EventScript_TradeCenter

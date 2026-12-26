@@ -1,4 +1,4 @@
-// Generation 6. Forms follow pokemon/species_info/gen_6.h.
+// Generation 6. Forms follow pokemon/species_info/gen_6.h.  [GENERATION_LEARNSETS]
 // Included twice by rogue_pokemon_profiles.h. Keep definitions above the
 // separator and designated profile entries below it. Do not add pragma once.
 #ifndef ROGUE_PROFILE_INDEX
@@ -6350,7 +6350,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_HONEDGE[] =
 	{ .move=MOVE_METAL_SOUND, .level=16 },
 	{ .move=MOVE_SLASH, .level=20 },
 	{ .move=MOVE_NIGHT_SLASH, .level=24 },
-	{ .move=MOVE_SWIRLING_BLADE, .level=26 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=26 },  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	{ .move=MOVE_RETALIATE, .level=28 },
 	{ .move=MOVE_IRON_DEFENSE, .level=32 },
 	{ .move=MOVE_IRON_HEAD, .level=36 },
@@ -6478,11 +6478,11 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_DOUBLADE[] =
 	{ .move=MOVE_METAL_SOUND, .level=16 },
 	{ .move=MOVE_SLASH, .level=20 },
 	{ .move=MOVE_NIGHT_SLASH, .level=24 },
-	{ .move=MOVE_SWIRLING_BLADE, .level=26 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=26 },  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	{ .move=MOVE_RETALIATE, .level=28 },
 	{ .move=MOVE_IRON_DEFENSE, .level=32 },
 	{ .move=MOVE_IRON_HEAD, .level=38 },
-	{ .move=MOVE_SWIRLING_BLADE, .level=38 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=38 },  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	{ .move=MOVE_POWER_TRICK, .level=44 },
 	{ .move=MOVE_SWORDS_DANCE, .level=50 },
 	{ .move=MOVE_SACRED_SWORD, .level=56 },
@@ -6520,7 +6520,7 @@ static u16 const sTutorMoves_SPECIES_DOUBLADE[] =
 	MOVE_STEEL_BEAM,
 	MOVE_SUBSTITUTE,
 	MOVE_SWORDS_DANCE,
-	MOVE_SWIRLING_BLADE,
+	MOVE_SWIRLING_BLADE,  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	MOVE_NONE,
 };
 
@@ -6702,7 +6702,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_AEGISLASH[] =
 	{ .move=MOVE_AUTOTOMIZE, .level=1 },
 	{ .move=MOVE_RETALIATE, .level=1 },
 	{ .move=MOVE_SACRED_SWORD, .level=1 },
-	{ .move=MOVE_SWIRLING_BLADE, .level=1 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=1 },  /* GENERATION_LEARNSETS SWIRLING_BLADE_MOVE */
 	{ .move=MOVE_NONE, .level=0 },
 };
 
@@ -21915,7 +21915,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_HOOPA_UN
 
 #else // Entries in gRoguePokemonProfiles
 
-	[SPECIES_CHESPIN] = 
+	[SPECIES_CHESPIN] =   /* GENERATION_LEARNSETS */
 	{
 		.levelUpMoves = sLevelUpMoves_SPECIES_CHESPIN,
 		.tutorMoves = sTutorMoves_SPECIES_CHESPIN,

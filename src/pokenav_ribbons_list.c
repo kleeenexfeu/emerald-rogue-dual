@@ -257,7 +257,7 @@ static u32 BuildPartyMonRibbonList(s32 state)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         struct Pokemon *pokemon = &gPlayerParty[i];
-        if (!GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL))
+        if (!GetMonData(pokemon, MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS */
             return LT_INC_AND_CONTINUE;
         if (!GetMonData(pokemon, MON_DATA_SANITY_IS_EGG, NULL))
         {
@@ -349,7 +349,7 @@ static bool32 UNUSED PlayerHasRibbonsMon(void)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         struct Pokemon *mon = &gPlayerParty[i];
-        if (!GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES, NULL))
+        if (!GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES, NULL))  /* MON_DATA_ACCESS */
             continue;
         if (GetMonData(mon, MON_DATA_SANITY_IS_EGG, NULL))
             continue;
