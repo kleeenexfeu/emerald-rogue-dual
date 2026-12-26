@@ -685,10 +685,14 @@ struct SaveBlockPc
 };
 
 // 4. Permanent Rogue progress, run snapshot and hub return data
+// These 198 quest IDs precede the campaign records in v9. New quest
+// states live at the end of SaveBlockRogue, never inside this array.
+#define V9_ORIGINAL_QUEST_COUNT 198
+#define V9_EXTRA_QUEST_CAPACITY 36
 struct RogueProgress
 {
     // Progress and records
-    struct RogueQuestState questStates[QUEST_SAVE_COUNT];
+    struct RogueQuestState questStates[V9_ORIGINAL_QUEST_COUNT];
     struct RogueCampaignState campaignData[ROGUE_CAMPAIGN_COUNT];
     struct AdventureReplay adventureReplay[ROGUE_ADVENTURE_REPLAY_COUNT];
     u8 monMasteryFlags[MON_MASTERY_BYTE_COUNT];
@@ -752,7 +756,8 @@ struct SaveBlockRogue
 
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    u32 padSaveBlockRogue[307]; // v9 uses 820 bytes of the old reserve for Safari records.
+    struct RogueQuestState extraQuestStates[V9_EXTRA_QUEST_CAPACITY] __attribute__((aligned(4)));
+    u32 padSaveBlockRogue[289];
 };
 
 // Fixed EWRAM objects, in the same order as the flash layout in save.h.

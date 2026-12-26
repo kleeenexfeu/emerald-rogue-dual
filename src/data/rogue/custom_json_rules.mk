@@ -39,3 +39,11 @@ $(DATA_SRC_SUBDIR)/rogue/decorations.h: $(DATA_SRC_SUBDIR)/rogue/decorations.jso
 
 include/constants/generated/decorations.h: $(DATA_SRC_SUBDIR)/rogue/decorations.json $(DATA_SRC_SUBDIR)/rogue/decorations/*.json
 	$(CUSTOMJSON) decoration_h $(DATA_SRC_SUBDIR)/rogue/decorations.json $@
+# Quest IDs are compiled into the menu, reward loop and shop filters. Rebuild
+# those consumers even for incremental builds without header scanning.
+ifeq ($(NODEP),1)
+QUEST_OBJECTS := rogue_controller rogue_debug rogue_gifts rogue_hub rogue_quest rogue_questmenu rogue_script
+$(addprefix $(C_BUILDDIR)/,$(addsuffix .o,$(QUEST_OBJECTS))) $(TEST_BUILDDIR)/kleen_masteries.o: include/constants/generated/quests.h include/constants/generated/quest_consts.h
+$(C_BUILDDIR)/rogue_quest.o: $(DATA_SRC_SUBDIR)/rogue/quests.h
+$(DATA_ASM_BUILDDIR)/event_scripts.o: $(ROGUEPORYSCRIPTSDIR)/Generated/quests.inc
+endif

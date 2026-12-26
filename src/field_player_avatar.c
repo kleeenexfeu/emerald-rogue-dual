@@ -682,11 +682,56 @@ static u8 CheckForPlayerAvatarStaticCollision(u8 direction)
     return CheckForObjectEventStaticCollision(playerObjEvent, x, y, direction, MapGridGetMetatileBehaviorAt(x, y));
 }
 
+// x,y is the ledge. A climbing jump crosses it and lands one tile farther.
+static bool8 CanLandAfterClimb(const struct ObjectEvent *player, s16 x, s16 y, u8 direction)
+{
+    struct ObjectEvent probe = *player;
+    u8 behavior, elevation;
+
+    MoveCoords(direction, &x, &y);
+    if (MapGridIsImpassableAt(x, y) || GetMapBorderIdAt(x, y) == CONNECTION_INVALID)
+        return FALSE;
+
+    behavior = MapGridGetMetatileBehaviorAt(x, y);
+    elevation = MapGridGetElevationAt(x, y);
+    if (MetatileBehavior_IsWaterfall(behavior))
+        return FALSE;
+    if (MetatileBehavior_IsSurfableAndNotWaterfall(behavior))
+    {
+        if (!Rogue_CanRideMonSwim())
+            return FALSE;
+        probe.currentElevation = elevation;
+    }
+    else if (elevation == 3 && Rogue_IsRideMonSwimming())
+    {
+        probe.currentElevation = elevation;
+    }
+
+    // Test objects at the landing elevation, including their previous
+    // positions. A jump cannot take a diagonal stair detour or push a rock.
+    return CheckForObjectEventStaticCollision(&probe, x, y, direction, behavior) == COLLISION_NONE
+        && probe.directionOverwrite == DIR_NONE;
+}
+
 u8 CheckForObjectEventCollision(struct ObjectEvent *objectEvent, s16 x, s16 y, u8 direction, u8 metatileBehavior)
 {
     u8 collision = GetCollisionAtCoords(objectEvent, x, y, direction);
     //u8 currentBehavior = MapGridGetMetatileBehaviorAt(objectEvent->currentCoords.x, objectEvent->currentCoords.y);
     bool8 isFlying = Rogue_IsRideMonFlying();
+
+    // Resolve a reverse ledge before shoreline handling can turn it into
+    // a one-tile hop. Ordinary downhill jumps and flight are unchanged.
+    if (!isFlying && Rogue_IsRideActive()
+        && ((direction == DIR_NORTH && MetatileBehavior_IsJumpSouth(metatileBehavior))
+         || (direction == DIR_SOUTH && MetatileBehavior_IsJumpNorth(metatileBehavior))
+         || (direction == DIR_EAST && MetatileBehavior_IsJumpWest(metatileBehavior))
+         || (direction == DIR_WEST && MetatileBehavior_IsJumpEast(metatileBehavior))))
+    {
+        if (!ShouldJumpLedge(x, y, direction) || !CanLandAfterClimb(objectEvent, x, y, direction))
+            return COLLISION_IMPASSABLE;
+        IncrementGameStat(GAME_STAT_JUMPED_DOWN_LEDGES);
+        return COLLISION_LEDGE_JUMP;
+    }
 
     if (collision == COLLISION_ELEVATION_MISMATCH && CanStopSurfing(x, y, direction))
         return COLLISION_STOP_SURFING;

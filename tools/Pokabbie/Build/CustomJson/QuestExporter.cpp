@@ -1,5 +1,6 @@
 #include "main.h"
 
+#include <algorithm>
 #include <functional>
 #include <sstream>
 #include <vector>
@@ -139,6 +140,7 @@ struct QuestInfo
 	json groupObj;
 	json questObj;
 	int importIndex;
+	int displayIndex;
 	std::string questId;
 	std::string preprocessorCondition;
 	std::string displayGroup;
@@ -615,6 +617,8 @@ void ExportQuestData_C(std::ofstream& fileStream, std::string const& dataPath, j
 				}
 				else
 				{
+					if (a.displayIndex != b.displayIndex)
+						return a.displayIndex < b.displayIndex;
 					return a.importIndex < b.importIndex;
 				}
 			}
@@ -1051,6 +1055,7 @@ static void GatherQuests(std::string const& dataPath, json const& rawJsonData, Q
 			// Quest ID
 			quest.questId = FormatQuestId(GetQuestName(quest));
 			quest.importIndex = counter++;
+			quest.displayIndex = quest.importIndex;
 
 			// Display Group Name
 			if (quest.questObj.contains("display_group"))
@@ -1167,6 +1172,20 @@ static void GatherQuests(std::string const& dataPath, json const& rawJsonData, Q
 
 			outQuestData.questInfo.push_back(quest);
 		}
+	}
+
+	// Appending quests keeps save IDs stable. In the quest book, group a
+	// new entry with a named earlier quest, preserving ties in import order.
+	for (auto& quest : outQuestData.questInfo)
+	{
+		if (!quest.questObj.contains("display_after"))
+			continue;
+		auto id = quest.questObj["display_after"].get<std::string>();
+		auto anchor = std::find_if(outQuestData.questInfo.begin(), outQuestData.questInfo.end(),
+			[&](QuestInfo const& other) { return other.questId == id && other.displayGroup == quest.displayGroup; });
+		if (anchor == outQuestData.questInfo.end() || anchor->importIndex >= quest.importIndex)
+			FATAL_ERROR("Invalid display_after anchor: %s", id.c_str());
+		quest.displayIndex = anchor->displayIndex;
 	}
 
 	// Figure out the display order here based on the groups

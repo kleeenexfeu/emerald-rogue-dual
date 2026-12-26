@@ -8,6 +8,7 @@
 #include "item_menu.h"
 #include "task.h"
 #include "constants/weather.h"
+#include "constants/game_stat.h"
 #include "rogue_player_customisation.h"
 #include "event_data.h"
 #include "event_object_movement.h"
@@ -700,4 +701,138 @@ TEST("Kleen overworld failed Reshiram respawn leaves player transition flags int
     EXPECT(!PlayerHasFollower());
     EXPECT_EQ(gPlayerAvatar.transitionFlags, flags);
     ResetSpriteData();
+}
+
+// A small map with a full two-tile approach from every direction.
+static const u16 sLedgeAttributes[] = {
+    MB_NORMAL, MB_JUMP_NORTH, MB_JUMP_SOUTH, MB_JUMP_EAST, MB_JUMP_WEST,
+    MB_POND_WATER, MB_WATERFALL, MB_IMPASSABLE_SOUTH,
+};
+static const struct Tileset sLedgeTiles = { .metatileAttributes = sLedgeAttributes };
+static const struct MapLayout sLedgeMap = { .width = 5, .height = 6, .primaryTileset = &sLedgeTiles };
+
+static struct ObjectEvent *AtLedge(u16 *blocks)
+{
+    struct ObjectEvent *player;
+    InitField();
+    gBackupMapLayout = (struct BackupMapLayout){20, 20, blocks};
+    gMapHeader.mapLayout = &sLedgeMap;
+    gMapHeader.allowCycling = TRUE;
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 2;
+    blocks[9 * 20 + 9] = 0x3000;
+    RoguePlayer_SetNewGameOutfit();
+    InitPlayerAvatar(9, 9, DIR_NORTH, 0);
+    player = &gObjectEvents[gPlayerAvatar.objectEventId];
+    FlagSet(FLAG_SYS_RIDING_LEDGE_JUMP);
+    FlagSet(FLAG_SYS_RIDING_SURF);
+    TestSetAllRideSkills(SPECIES_RESHIRAM);
+    MountReshiram();
+    gSprites[player->spriteId].callback(&gSprites[player->spriteId]);
+    EXPECT_EQ((u32)player->currentElevation, 3);
+    return player;
+}
+
+TEST("Kleen ledge reverse jumps check the second tile in all four directions before counting a jump")
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtLedge(blocks);
+    u32 dir;
+    for (dir = DIR_SOUTH; dir <= DIR_EAST; ++dir)
+    {
+        s16 x = 9, y = 9, tx, ty;
+        u32 count = GetGameStat(GAME_STAT_JUMPED_DOWN_LEDGES);
+        MoveCoords(dir, &x, &y);
+        tx = x;
+        ty = y;
+        MoveCoords(dir, &tx, &ty);
+        blocks[y * 20 + x] = 0x400 | dir;
+        blocks[ty * 20 + tx] = 0x3400;
+        EXPECT_EQ(CheckForObjectEventCollision(player, x, y, dir, sLedgeAttributes[dir]), COLLISION_IMPASSABLE);
+        EXPECT_EQ(GetGameStat(GAME_STAT_JUMPED_DOWN_LEDGES), count);
+        blocks[ty * 20 + tx] = 0x3000;
+        EXPECT_EQ(CheckForObjectEventCollision(player, x, y, dir, sLedgeAttributes[dir]), COLLISION_LEDGE_JUMP);
+        EXPECT_EQ(GetGameStat(GAME_STAT_JUMPED_DOWN_LEDGES), count + 1);
+    }
+    TestSetAllRideSkills(SPECIES_NONE);
+}
+
+TEST("Kleen ledge a wall, elevation mismatch, occupied square or waterfall blocks a climb")
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtLedge(blocks);
+    struct ObjectEvent *npc = &gObjectEvents[(gPlayerAvatar.objectEventId + 1) % OBJECT_EVENTS_COUNT];
+    const u16 invalid[] = {0x3400, 0x5000, 0x1006, 0x1405, 0x3007};
+    u32 i;
+    blocks[8 * 20 + 9] = 0x402;
+    for (i = 0; i < ARRAY_COUNT(invalid); ++i)
+    {
+        blocks[7 * 20 + 9] = invalid[i];
+        EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_IMPASSABLE);
+    }
+    blocks[7 * 20 + 9] = 0x3000;
+    npc->active = TRUE;
+    npc->currentElevation = 3;
+    npc->currentCoords.x = 9;
+    npc->currentCoords.y = 7;
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_IMPASSABLE);
+    npc->previousCoords = npc->currentCoords;
+    npc->currentCoords.x = 10;
+    npc->currentElevation = 1;
+    blocks[7 * 20 + 9] = 0x1005;
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_IMPASSABLE);
+    npc->active = FALSE;
+    FlagClear(FLAG_SYS_RIDING_SURF);
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_IMPASSABLE);
+    FlagSet(FLAG_SYS_RIDING_SURF);
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_LEDGE_JUMP);
+    TestSetAllRideSkills(SPECIES_NONE);
+}
+
+TEST("Kleen ledge riding into a blocked climb stays in place and an open pond allows a full jump")
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtLedge(blocks);
+    struct Sprite *sprite = &gSprites[player->spriteId];
+    u32 frame;
+    blocks[8 * 20 + 9] = 0x402;
+    blocks[7 * 20 + 9] = 0x3400;
+    MovePlayerOnRideMon(DIR_NORTH, 0, 0);
+    for (frame = 0; frame < 64 && !player->heldMovementFinished; ++frame)
+        sprite->callback(sprite);
+    EXPECT_EQ(player->currentCoords.y, 9);
+    ObjectEventClearHeldMovement(player);
+    blocks[7 * 20 + 9] = 0x1005;
+    MovePlayerOnRideMon(DIR_NORTH, 0, 0);
+    EXPECT_EQ(player->movementActionId, GetJump2MovementAction(DIR_NORTH));
+    for (frame = 0; frame < 64 && !player->heldMovementFinished; ++frame)
+        sprite->callback(sprite);
+    EXPECT(player->heldMovementFinished);
+    EXPECT_EQ(player->currentCoords.y, 7);
+    EXPECT(Rogue_IsRideMonSwimming());
+    TestSetAllRideSkills(SPECIES_NONE);
+}
+
+TEST("Kleen ledge a climb-only mount cannot land in water or outside the map")
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtLedge(blocks);
+    TestSetAllRideSkills(SPECIES_NONE);
+    Rogue_ClearRideObject(0);
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_VENUSAUR, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT(Rogue_CanRideMonInvJumpLedge());
+    EXPECT(!Rogue_CanRideMonSwim());
+    blocks[8 * 20 + 9] = 0x402;
+    blocks[7 * 20 + 9] = 0x1005;
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_IMPASSABLE);
+    blocks[7 * 20 + 9] = 0x3000;
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 8, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_LEDGE_JUMP);
+    player->currentCoords.y = 8;
+    blocks[7 * 20 + 9] = 0x402;
+    blocks[6 * 20 + 9] = 0x3000; // Unconnected map border, even though its collision bits are clear.
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 7, DIR_NORTH, MB_JUMP_SOUTH), COLLISION_IMPASSABLE);
+    FlagClear(FLAG_SYS_RIDING_LEDGE_JUMP);
+    blocks[9 * 20 + 9] = 0x402;
+    blocks[10 * 20 + 9] = 0x3000;
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 9, DIR_SOUTH, MB_JUMP_SOUTH), COLLISION_LEDGE_JUMP);
 }

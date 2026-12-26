@@ -15,7 +15,7 @@ Use **Y** for eight Python suites running compiled ARM code in Unicorn. Use **A*
 
 ## C tests
 
-This build registers 1,449 C tests, including 19 overworld tests and 18 battle and interface tests added since [the Paradox and Mega update](Paradox-and-Megas.md). A parameterized test can run several scenarios under one name. Use **Build.cmd → A** to run them with all eight ARM suites.
+This build registers 1,458 C tests, including 19 overworld tests, four ledge tests, five mastery tests and 18 battle and interface tests added since [the Paradox and Mega update](Paradox-and-Megas.md). A parameterized test can run several scenarios under one name. Use **Build.cmd → A** to run them with all eight ARM suites.
 
 ### Overworld Pokémon
 
@@ -31,6 +31,19 @@ Run `make -j8 check TESTS='Kleen overworld'` to run the 19 tests in `test/kleen_
 - A partner that spawns on the player waits for the first step before appearing. Reloading a partner without a map template and failing to allocate its 64 tiles must leave player state intact.
 
 For a separate in-game check, approach Zorua in the ride park with Reshiram following. Register Reshiram, use the Gold Whistle, dismount, then clear the registration. Check that Zorua returns to its small sprite, the whistle no longer calls Reshiram and the partner reappears after a step. In normal gameplay Reshiram can ride and fly. The extra skills are confined to testing.
+
+### Masteries and uphill ledges
+
+Apply this incremental ZIP over the Overworld Combined update in the directory containing `Makefile`. Back up your in-game save. Rebuild with `Build.cmd`, keep the ROM and save filenames paired and start the game with **Continue**. An emulator save state can retain code or data from the earlier build.
+
+Run `make -j8 check TESTS='Kleen mastery'` for five tests in `test/kleen_masteries.c`. The table in that file maps all 47 shop rewards to their quests.
+
+- Claim Silvally Mastery for Legend Memory and Arceus Mastery for Legend Plate. The 45 new stones cover 49 Mega forms. Pichu Mastery unlocks both Raichu stones. Mastery controls hub purchases. Normal run item rules still apply.
+- The 34 stones available in the supplied expansion-dev source follow the same mastery lines here. That source disables 11 more stones for Zygarde, Heatran, Darkrai, Zeraora, Absol Z, Garchomp Z, Lucario Z, Golisopod, Magearna, Baxcalibur and Tatsugiri. Kleen adds mastery rewards for all 11.
+- All 198 original quest IDs remain fixed. The 36 new quests use reserved v9 save space and appear beside related entries in the Quest Book. Ten existing quests gained rewards. A previously claimed quest unlocks its new shop items automatically.
+- If the lifetime tracker already records a newly added mastery, collect the standard reward once at the Quest Board. The tracker stores no difficulty. Save and reload to verify the reward stays claimed. A run in progress can qualify when it reaches the Hall of Fame.
+
+Run `make -j8 check TESTS='Kleen ledge'` for four tests in `test/kleen_overworld.c`. Approach a ledge from below on a climbing mount. A blocked or occupied landing two tiles away must keep the rider in place without counting a jump. Check open ground, a waterfall and open water with and without swimming. Only open ground and water the mount can swim in should allow the climb. Check the return jump downhill.
 
 ### Battle and interface fixes
 

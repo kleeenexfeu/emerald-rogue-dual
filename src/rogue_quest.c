@@ -98,12 +98,12 @@ bool8 PartyContainsBaseSpecies(struct Pokemon *party, u8 partyCount, u16 species
 // ensure we are serializing the exact correct amount
 STATIC_ASSERT(QUEST_SAVE_COUNT == QUEST_ID_COUNT, saveQuestCountMissmatch);
 
-//static u8* RogueQuest_GetExtraState(size_t size)
-//{
-//    // todo
-//    AGB_ASSERT(FALSE);
-//    return NULL;
-//}
+STATIC_ASSERT(QUEST_ID_COUNT <= V9_ORIGINAL_QUEST_COUNT + V9_EXTRA_QUEST_CAPACITY, questStateOverflow);
+STATIC_ASSERT(offsetof(struct SaveBlockRogue, extraQuestStates) == 7988, v9QuestReserve);
+#ifdef ROGUE_EXPANSION
+STATIC_ASSERT(QUEST_ID_TERAPAGOS_MASTERY + 1 == V9_ORIGINAL_QUEST_COUNT, originalMasteryIds);
+STATIC_ASSERT(QUEST_ID_CLEFFA_MASTERY == V9_ORIGINAL_QUEST_COUNT, firstAddedMastery);
+#endif
 
 static struct RogueQuestEntry const* RogueQuest_GetEntry(u16 questId)
 {
@@ -117,8 +117,10 @@ static struct RogueQuestEntry const* RogueQuest_GetEntry(u16 questId)
 static struct RogueQuestState* RogueQuest_GetState(u16 questId)
 {
     AGB_ASSERT(questId < QUEST_ID_COUNT);
-    if(questId < QUEST_ID_COUNT)
+    if (questId < V9_ORIGINAL_QUEST_COUNT)
         return &gRogueProgressPtr->questStates[questId];
+    if (questId < QUEST_ID_COUNT)
+        return &gSaveBlockRogue.extraQuestStates[questId - V9_ORIGINAL_QUEST_COUNT];
 
     return NULL;
 }
@@ -869,17 +871,12 @@ static void EnsureUnlockedDefaultQuests()
 void RogueQuest_OnNewGame()
 {
     memset(gRogueProgressPtr->questStates, 0, sizeof(gRogueProgressPtr->questStates));
+    memset(gSaveBlockRogue.extraQuestStates, 0, sizeof(gSaveBlockRogue.extraQuestStates));
     EnsureUnlockedDefaultQuests();
 }
 
-void RogueQuest_OnLoadGame()
+static void CompleteQuest(u16 questId, u8 currentDifficulty, bool8 notify)
 {
-    EnsureUnlockedDefaultQuests();
-}
-
-static void CompleteQuest(u16 questId)
-{
-    u8 currentDifficulty = Rogue_GetDifficultyRewardLevel();
     struct RogueQuestState* questState = RogueQuest_GetState(questId);
 
     questState->highestCompleteDifficulty = currentDifficulty;
@@ -915,14 +912,39 @@ static void CompleteQuest(u16 questId)
     RogueQuest_SetStateFlag(questId, QUEST_STATE_ACTIVE, FALSE);
     RogueQuest_SetStateFlag(questId, QUEST_STATE_HAS_COMPLETE, TRUE);
 
-    if(!IsQuestSurpressed(questId))
+    if (notify && !IsQuestSurpressed(questId))
         Rogue_PushPopup_QuestComplete(questId);
+}
+
+void RogueQuest_OnLoadGame(void)
+{
+    u16 id;
+
+    // Earlier v9 images have zeroes here. Only seed newly introduced
+    // masteries once, leaving pins, pending rewards and run state alone.
+    for (id = V9_ORIGINAL_QUEST_COUNT; id < QUEST_ID_COUNT; ++id)
+    {
+        const struct RogueQuestEntry *entry = RogueQuest_GetEntry(id);
+        if (!RogueQuest_GetConstFlag(id, QUEST_CONST_IS_MON_MASTERY)
+            || !RogueQuest_GetConstFlag(id, QUEST_CONST_UNLOCKED_BY_DEFAULT)
+            || !RogueQuest_TryUnlockQuest(id))
+            continue;
+
+        // The lifetime tracker records no difficulty. Credit the standard
+        // reward tier quietly and leave collection to the Quest Board.
+        if (entry->triggerCount == 1 && entry->triggers[0].callback == QuestCondition_SpeciesMasteryComplete
+            && QuestCondition_SpeciesMasteryComplete(id, &entry->triggers[0]))
+            CompleteQuest(id, DIFFICULTY_LEVEL_EASY, FALSE);
+        else if (Rogue_IsRunActive() && CanActivateQuest(id))
+            RogueQuest_SetStateFlag(id, QUEST_STATE_ACTIVE, TRUE);
+    }
+    EnsureUnlockedDefaultQuests();
 }
 
 void Debug_RogueQuest_CompleteQuest(u16 questId)
 {
 #ifdef ROGUE_DEBUG
-    CompleteQuest(questId);
+    CompleteQuest(questId, Rogue_GetDifficultyRewardLevel(), TRUE);
 #endif
 }
 
@@ -957,7 +979,7 @@ static void ExecuteQuestTriggers(u16 questId, u32 triggerFlag)
                 break;
 
             case QUEST_STATUS_SUCCESS:
-                CompleteQuest(questId);
+                CompleteQuest(questId, Rogue_GetDifficultyRewardLevel(), TRUE);
                 return;
                 break;
 
