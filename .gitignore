@@ -47,3 +47,11 @@ tools/poryscript/*
 tools/ups/*
 !tools/Pokabbie/Build
 pokeemerald-*.png
+
+# Local clangd files and generated idle graphics. Track the PNG sources.
+/.cache/
+/compile_commands.json
+/graphics/pokemon/**/idle_front.delta
+/graphics/pokemon/**/idle_back.delta
+/graphics/pokemon/**/idle_frontf.delta
+/graphics/pokemon/**/idle_backf.delta
