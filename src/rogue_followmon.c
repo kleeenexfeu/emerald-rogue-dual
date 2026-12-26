@@ -281,13 +281,22 @@ void SetupFollowParterMonObjectEvent()
         if(!FollowMon_IsPartnerMonActive())
         {
             u16 localId = OBJ_EVENT_ID_FOLLOWER;
+            // Kleen | When dismounting on Urban 0's shared tiles the
+            // bridge cannot infer a new follower's level. Spawn on the
+            // player's deck instead of leaving the partner underneath.
+            u8 level = 3;
+            if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+             && gPlayerAvatar.objectEventId < OBJECT_EVENTS_COUNT
+             && gObjectEvents[gPlayerAvatar.objectEventId].active
+             && PlayerGetElevation() == 4)
+                level = 4;
             u8 objectEventId = SpawnSpecialObjectEventParameterized(
                 OBJ_EVENT_GFX_FOLLOW_MON_PARTNER,
                 MOVEMENT_TYPE_FACE_DOWN,
                 localId,
                 gSaveBlockWorldPtr->pos.x + MAP_OFFSET,
                 gSaveBlockWorldPtr->pos.y + MAP_OFFSET,
-                3
+                level
             );
 
             if (objectEventId == OBJECT_EVENTS_COUNT)
@@ -1066,14 +1075,14 @@ void FollowMon_OverworldCB()
                         MapGridGetElevationAt(x, y)
                     );
 
-                    gObjectEvents[objectEventId].rangeX = 8;
-                    gObjectEvents[objectEventId].rangeY = 8;
-
-                    // Hide reflections for spawns in water
-                    // (It just looks weird)
-                    if(IsSpawningWaterMons())
+                    // Kleen | A busy route can run out of object slots or
+                    // sprite tiles. The failure value is past the array.
+                    if (objectEventId < OBJECT_EVENTS_COUNT)
                     {
-                        gObjectEvents[objectEventId].hideReflection = TRUE; 
+                        gObjectEvents[objectEventId].rangeX = 8;
+                        gObjectEvents[objectEventId].rangeY = 8;
+                        if (IsSpawningWaterMons())
+                            gObjectEvents[objectEventId].hideReflection = TRUE;
                     }
 
                     // Slower replacement spawning

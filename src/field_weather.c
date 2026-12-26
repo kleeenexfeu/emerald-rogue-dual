@@ -161,8 +161,13 @@ void StartWeather(void)
     if (!FuncIsActiveTask(Task_WeatherMain))
     {
         u8 index = AllocSpritePalette(PALTAG_WEATHER);
-        CpuCopy32(gFogPalette, &gPlttBufferUnfaded[OBJ_PLTT_ID(index)], PLTT_SIZE_4BPP);
-        Rogue_ModifyOverworldPalette(OBJ_PLTT_ID(index), PLTT_SIZE_4BPP);
+        // Kleen | Weather tasks still have to run if no color slot is
+        // available. Never turn the allocator's 0xFF into a buffer offset.
+        if (index != 0xFF)
+        {
+            CpuCopy32(gFogPalette, &gPlttBufferUnfaded[OBJ_PLTT_ID(index)], PLTT_SIZE_4BPP);
+            Rogue_ModifyOverworldPalette(OBJ_PLTT_ID(index), PLTT_SIZE_4BPP);
+        }
 
         BuildColorMaps();
         gWeatherPtr->contrastColorMapSpritePalIndex = index;
@@ -840,6 +845,10 @@ void UpdateSpritePaletteWithWeather(u8 spritePaletteIndex)
     u16 paletteIndex = 16 + spritePaletteIndex;
     u16 i;
 
+    // Kleen | Field effects can request lighting while all slots are busy.
+    if (spritePaletteIndex >= 16)
+        return;
+
     switch (gWeatherPtr->palProcessingState)
     {
     case WEATHER_PAL_STATE_SCREEN_FADING_IN:
@@ -888,6 +897,9 @@ static bool8 UNUSED IsFirstFrameOfWeatherFadeIn(void)
 
 void LoadCustomWeatherSpritePalette(const u16 *palette)
 {
+    // Kleen | The second weather allocation can fail independently of fog.
+    if (gWeatherPtr->weatherPicSpritePalIndex >= 16)
+        return;
     LoadPalette(palette, OBJ_PLTT_ID(gWeatherPtr->weatherPicSpritePalIndex), PLTT_SIZE_4BPP);
     UpdateSpritePaletteWithWeather(gWeatherPtr->weatherPicSpritePalIndex);
     Rogue_ModifyOverworldPalette(OBJ_PLTT_ID(gWeatherPtr->weatherPicSpritePalIndex), PLTT_SIZE_4BPP);

@@ -913,10 +913,21 @@ static u32 SelectUnusedUnlockedExoticMon()
     return 0;
 }
 
-void RogueGift_EnsureDynamicCustomMonsAreValid()
+static void FillDynamicCustomMons(bool8 fillOnly)
 {
     u8 i, write;
-    u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT];
+    u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT] = {0};
+    u32 vacancies = 0;
+
+    // Looking at a full tracker must not perform a query or draw randomness.
+    if (fillOnly)
+    {
+        for (i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
+            if (IsSlotUnlocked(i) && !IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
+                vacancies |= 1u << i;
+        if (!vacancies)
+            return;
+    }
 
     // We use query below, so grab some new unique species now
     {
@@ -947,6 +958,10 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
 
         for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
+            if (fillOnly && !(vacancies & (1u << i)))
+                continue;
+            if (!RogueWeightQuery_HasAnyWeights())
+                break;
             newSpecies[i] = RogueWeightQuery_SelectRandomFromWeightsWithUpdate(Random(), 0);
         }
 
@@ -957,23 +972,26 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
         RoguePokedex_SetDexVariant(dexVariantToRestore);
     }
 
-    // Shift all the empty slots up 
-    write = 0;
-    for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
+    // Lab refreshes compact the list. An in-run consultation preserves indices.
+    if (!fillOnly)
     {
-        if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
+        write = 0;
+        for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
-            if(write != i)
+            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
             {
-                memcpy(&gRogueProgressPtr->dynamicUniquePokemon[write], &gRogueProgressPtr->dynamicUniquePokemon[i], sizeof(struct UniqueMon));
+                if(write != i)
+                {
+                    memcpy(&gRogueProgressPtr->dynamicUniquePokemon[write], &gRogueProgressPtr->dynamicUniquePokemon[i], sizeof(struct UniqueMon));
+                    memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
+                }
+
+                write++;
+            }
+            else
+            {
                 memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
             }
-
-            write++;
-        }
-        else
-        {
-            memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
         }
     }
 
@@ -981,12 +999,13 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
     for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
         // We don't want to populate slots that aren't active
-        if(!IsSlotUnlocked(i))
+        if (!IsSlotUnlocked(i) || newSpecies[i] == SPECIES_NONE)
             continue;
 
         if(!IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))
         {
             u8 rarity = RandomRarity();
+            gRogueProgressPtr->dynamicUniquePokemon[i] = (struct UniqueMon){0};
 
             gRogueProgressPtr->dynamicUniquePokemon[i].countDown = 60 + 30 * i; // Time remaining is based on the slot
 
@@ -1013,6 +1032,17 @@ void RogueGift_EnsureDynamicCustomMonsAreValid()
         }
     }
 
+}
+
+void RogueGift_EnsureDynamicCustomMonsAreValid(void)
+{
+    FillDynamicCustomMons(FALSE);
+}
+
+// Called by Bill's tracking script before displaying slot zero.
+void RogueGift_FillEmptyRunSlots(void)
+{
+    FillDynamicCustomMons(TRUE);
 }
 
 void RogueGift_ClearDynamicCustomMons()

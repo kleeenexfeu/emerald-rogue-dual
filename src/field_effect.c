@@ -791,20 +791,26 @@ void FieldEffectScript_LoadTiles(u8 **script)
     (*script) += 4;
 }
 
+// Kleen | Spawns choose their visual at runtime. Use the same lighting
+// as scripted effects and return the slot so the caller can skip a visual
+// if all palettes are busy. Never pass the failure value to a color write.
+u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette)
+{
+    bool8 freshLoad = IndexOfSpritePaletteTag(palette->tag) == 0xFF;
+    u8 palIndex = LoadSpritePalette(palette);
+
+    if (palIndex != 0xFF)
+    {
+        if (freshLoad)
+            Rogue_ModifyOverworldPalette(OBJ_PLTT_ID(palIndex), PLTT_SIZE_4BPP);
+        UpdateSpritePaletteWithWeather(palIndex);
+    }
+    return palIndex;
+}
+
 void FieldEffectScript_LoadFadedPalette(u8 **script)
 {
-    u8 palIndex;
-    struct SpritePalette *palette = (struct SpritePalette *)FieldEffectScript_ReadWord(script);
-    bool8 freshLoad = IndexOfSpritePaletteTag(palette->tag) == 0xFF;
-
-    palIndex = LoadSpritePalette(palette);
-
-    if(palIndex != 0xFF && freshLoad)
-    {
-        Rogue_ModifyOverworldPalette(OBJ_PLTT_ID(palIndex), PLTT_SIZE_4BPP);
-    }
-
-    UpdateSpritePaletteWithWeather(IndexOfSpritePaletteTag(palette->tag));
+    LoadFadedFieldEffectPalette((const struct SpritePalette *)FieldEffectScript_ReadWord(script));
     (*script) += 4;
 }
 
@@ -835,8 +841,13 @@ void FieldEffectFreeGraphicsResources(struct Sprite *sprite)
 {
     u16 sheetTileStart = sprite->sheetTileStart;
     u32 paletteNum = sprite->oam.paletteNum;
+    bool8 usingSheet = sprite->usingSheet;
+
+    // Kleen | DestroySprite already returns individual image tiles.
+    // Their unused sheetTileStart can point at somebody else's sheet.
     DestroySprite(sprite);
-    FieldEffectFreeTilesIfUnused(sheetTileStart);
+    if (usingSheet)
+        FieldEffectFreeTilesIfUnused(sheetTileStart);
     FieldEffectFreePaletteIfUnused(paletteNum);
 }
 
@@ -863,7 +874,14 @@ void FieldEffectFreeTilesIfUnused(u16 tileStart)
 void FieldEffectFreePaletteIfUnused(u8 paletteNum)
 {
     u8 i;
-    u16 tag = GetSpritePaletteTagByPaletteNum(paletteNum);
+    u16 tag;
+
+    // Kleen | Grass impacts borrow a permanent NPC slot. Only temporary
+    // palettes can be returned here, and a failed lookup has no slot.
+    if (paletteNum < gReservedSpritePaletteCount || paletteNum >= 16)
+        return;
+
+    tag = GetSpritePaletteTagByPaletteNum(paletteNum);
 
     if (tag != TAG_NONE)
     {
@@ -871,38 +889,6 @@ void FieldEffectFreePaletteIfUnused(u8 paletteNum)
             if (gSprites[i].inUse && gSprites[i].oam.paletteNum == paletteNum)
                 return;
         FreeSpritePaletteByTag(tag);
-    }
-}
-
-static bool8 IsFieldEffectSprite(struct Sprite* sprite)
-{
-    u8 i;
-
-    for(i = 0; i <= FLDEFFOBJ_RAYQUAZA; ++i)
-    {
-        if(gFieldEffectObjectTemplatePointers[i]->paletteTag == TAG_NONE)
-            continue;
-
-        if(sprite->inUse && sprite->template->paletteTag == gFieldEffectObjectTemplatePointers[i]->paletteTag)
-        {
-            return TRUE;
-        }
-    }
-
-    return FALSE;
-}
-
-void FieldEffectFreeAllSprites()
-{
-    u8 i;
-    FieldEffectActiveListClear();
-
-    for (i = 0; i < MAX_SPRITES; i++)
-    {
-        if (IsFieldEffectSprite(&gSprites[i]))
-        {
-            FieldEffectFreeGraphicsResources(&gSprites[i]);
-        }
     }
 }
 
@@ -1035,7 +1021,12 @@ void FreeResourcesAndDestroySprite(struct Sprite *sprite, u8 spriteId)
 void MultiplyInvertedPaletteRGBComponents(u16 i, u8 r, u8 g, u8 b)
 {
     int curRed, curGreen, curBlue;
-    u16 color = gPlttBufferUnfaded[i];
+    u16 color;
+
+    // Kleen | The healing glow can also lose its palette on a busy map.
+    if (i >= PLTT_BUFFER_SIZE)
+        return;
+    color = gPlttBufferUnfaded[i];
 
     curRed   = (color & RGB_RED);
     curGreen = (color & RGB_GREEN) >>  5;

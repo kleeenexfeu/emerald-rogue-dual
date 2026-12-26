@@ -4,6 +4,8 @@
 #include "follow_me.h"
 #include "item.h"
 #include "item_use.h"
+#include "script.h"
+#include "constants/maps.h"
 #include "bike.h"
 #include "item_menu.h"
 #include "task.h"
@@ -25,6 +27,8 @@
 #include "constants/event_objects.h"
 #include "constants/event_object_movement.h"
 #include "constants/metatile_behaviors.h"
+#include "constants/layouts.h"
+#include "constants/metatile_labels.h"
 #include "constants/rogue.h"
 
 extern const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES];
@@ -462,6 +466,10 @@ TEST("Kleen overworld Reshiram flight clears shadow and hidden reflections befor
     MountReshiram();
     FlagSet(FLAG_SYS_RIDING_FLY);
     FlagSet(FLAG_SYS_RIDING_FLY_INFINITE_CHARGES);
+    // Kleen: a previous test can leave run mode active. Infinite charges
+    // prevent spending a charge but takeoff still checks the current count.
+    VarSet(VAR_ROGUE_REMAINING_FLIGHT_CHARGES, Rogue_GetMaxFlightCharges());
+    EXPECT(Rogue_GetRemainingFlightCharges() != 0);
     MovePlayerOnRideMon(DIR_NONE, R_BUTTON, R_BUTTON);
     for (i = 0; i < 12; i++)
         MovePlayerOnRideMon(DIR_NONE, 0, 0);
@@ -642,11 +650,11 @@ TEST("Kleen overworld exhausted tile memory never creates rain from invalid grap
     ResetSpriteData();
 }
 
-static struct ObjectEvent *SpawnReshiramPartner(void)
+static struct ObjectEvent *SpawnWalkingPartner(u16 species)
 {
     u32 id;
     ZeroPlayerPartyMons();
-    CreateMon(&gPlayerParty[0], SPECIES_RESHIRAM, 50, 31, TRUE, 123, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gPlayerParty[0], species, 50, 31, TRUE, 123, OT_ID_PLAYER_ID, 0);
     CalculatePlayerPartyCount();
     FollowMon_ClearCachedPartnerSpecies();
     FlagSet(FLAG_SYS_SHOW_POKE_FOLLOWER);
@@ -657,8 +665,14 @@ static struct ObjectEvent *SpawnReshiramPartner(void)
     SetupFollowParterMonObjectEvent();
     id = GetFollowerObjectId();
     EXPECT(id < OBJECT_EVENTS_COUNT);
-    EXPECT_EQ(gSprites[gObjectEvents[id].spriteId].images[0].size, 2048);
     return &gObjectEvents[id];
+}
+
+static struct ObjectEvent *SpawnReshiramPartner(void)
+{
+    struct ObjectEvent *partner = SpawnWalkingPartner(SPECIES_RESHIRAM);
+    EXPECT_EQ(gSprites[partner->spriteId].images[0].size, 2048);
+    return partner;
 }
 
 TEST("Kleen overworld Reshiram steps out from the player after spawning on the same tile")
@@ -835,4 +849,945 @@ TEST("Kleen ledge a climb-only mount cannot land in water or outside the map")
     blocks[9 * 20 + 9] = 0x402;
     blocks[10 * 20 + 9] = 0x3000;
     EXPECT_EQ(CheckForObjectEventCollision(player, 9, 9, DIR_SOUTH, MB_JUMP_SOUTH), COLLISION_LEDGE_JUMP);
+}
+
+extern void TestBuildOverworldOamBuffer(void);
+
+// Resolve the emitted strip by tile offset, including horizontally flipped
+// half-rows. The same picture can use one, two, three or nine OAM entries.
+// Kleen: on a shared strip the left and right sides may use different
+// priorities. Negative X retains the old whole-row checks.
+static u32 FieldPriorityAtXY(struct Sprite *sprite, s32 x, s32 y)
+{
+    u32 i, width = -2 * sprite->centerToCornerVecX;
+    u32 h = -2 * sprite->centerToCornerVecY;
+    u32 line = (y - sprite->oam.y) & 255;
+    EXPECT(line < h);
+    for (i = 0; i < gOamLimit; i++)
+    {
+        const struct OamData *o = &gMain.oamBuffer[i];
+        u32 offset = o->tileNum - sprite->oam.tileNum;
+        u32 height, w;
+        if (offset >= width * h / 64 || o->affineMode != ST_OAM_AFFINE_OFF)
+            continue;
+        w = o->shape == ST_OAM_H_RECTANGLE ? (16 << (o->size == 3 ? 2 : !!o->size))
+            : o->shape == ST_OAM_V_RECTANGLE ? 16 : 8 << o->size;
+        height = o->shape == ST_OAM_H_RECTANGLE ? (o->size == 3 ? 32 : o->size == 2 ? 16 : 8)
+            : o->shape == ST_OAM_V_RECTANGLE ? 32 : w;
+        if ((x >= 0 && ((x - o->x) & 511) >= w) || ((y - o->y) & 255) >= height)
+            continue;
+        EXPECT_EQ((u32)o->y, (sprite->oam.y + (offset / (width / 8)) * 8) & 255);
+        EXPECT_EQ((u32)o->x, (sprite->oam.x + ((sprite->oam.matrixNum & ST_OAM_HFLIP)
+                       ? width - w - (offset * 8 % width) : offset * 8 % width)) & 511);
+        return o->priority;
+    }
+    EXPECT(FALSE);
+    return 0;
+}
+
+static u32 FieldPriorityAt(struct Sprite *sprite, s32 y)
+{
+    return FieldPriorityAtXY(sprite, -1, y);
+}
+
+static void CheckCanopyPriority(struct Sprite *rider, struct Sprite *mount, u32 priority)
+{
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(rider, 61 + gSpriteCoordOffsetY), priority);
+    EXPECT_EQ(FieldPriorityAt(mount, 61 + gSpriteCoordOffsetY), priority);
+    EXPECT_EQ((u32)rider->oam.priority, 2);
+    EXPECT_EQ((u32)mount->oam.priority, 2);
+    EXPECT(!mount->subspriteTables);
+    EXPECT_EQ((u32)rider->subspriteTableNum, 1);
+}
+
+static void CheckMountedArceus(u8 facing)
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct Sprite *rider = &gSprites[player->spriteId];
+    struct Sprite *mount;
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_MOUNTAIN3);
+    s32 mapX = facing == DIR_NORTH ? 29 : 75;
+    s32 mapY = facing == DIR_NORTH ? 5 : 3;
+    s32 x, y, i;
+    blocks[9 * 20 + 8] = 0x3001;
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    ObjectEventTurn(player, facing);
+    player->previousElevation = player->currentElevation = 3;
+    TestApplyOverworldLayers(player, rider);
+    rider->x = 120;
+    rider->y = 80;
+    rider->subpriority = 100;
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_RIDING;
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_ARCEUS, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT(Rogue_GetRideMonSprite(player) < MAX_SPRITES);
+    mount = &gSprites[Rogue_GetRideMonSprite(player)];
+    for (i = 0; i < MAX_SPRITES; ++i)
+        if (&gSprites[i] != rider && &gSprites[i] != mount)
+            gSprites[i].invisible = TRUE;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    CheckCanopyPriority(rider, mount, 2);
+    // Draw the two real Fallarbor tree clusters from Mountain3. The
+    // player's tile is at (7,5) in the camera, with screen origin (0,0).
+    gMapHeader.mapLayout = route;
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (y = -3; y <= 1; ++y)
+        for (x = -2; x <= 2; ++x)
+        {
+            blocks[(5 + y) * 20 + 7 + x] = route->map[(mapY + y) * route->width + mapX + x];
+            CurrentMapDrawMetatileAt(7 + x, 5 + y);
+        }
+    EXPECT_EQ(MapGridGetElevationAt(7, 5), 3);
+    CheckCanopyPriority(rider, mount, 1);
+    if (facing == DIR_EAST)
+    {
+        // A second tree is IN FRONT at the same time. Its leaves must
+        // still mask the hind leg even though the hat is now visible.
+        EXPECT_EQ(FieldPriorityAt(mount, 88), 2);
+        EXPECT_EQ(FieldPriorityAt(mount, 81), 2);
+        gOamLimit = 2;
+        TestBuildOverworldOamBuffer();
+        EXPECT_EQ(FieldPriorityAt(mount, 88), 2);
+        EXPECT_EQ((u32)gMain.oamBuffer[1].size, SPRITE_SIZE(64x64));
+        gOamLimit = 64;
+    }
+    // Camera motion shifts the screen origin and sprites in opposite directions.
+    SetCameraPanning(9, -35);
+    gSpriteCoordOffsetX = -9;
+    gSpriteCoordOffsetY = -5;
+    CheckCanopyPriority(rider, mount, 1);
+    player->previousElevation = 1;
+    CheckCanopyPriority(rider, mount, 2);
+    player->previousElevation = 3;
+    player->fixedPriority = TRUE;
+    CheckCanopyPriority(rider, mount, 2);
+    player->fixedPriority = FALSE;
+    gOverworldTilemapBuffer_Bg1[9 * 32 + 15] = 0x2201; // unrelated foreground
+    CheckCanopyPriority(rider, mount, 1);
+    EXPECT_EQ(FieldPriorityAt(mount, 75 + gSpriteCoordOffsetY), 2);
+    gOverworldTilemapBuffer_Bg1[9 * 32 + 15] = 0;
+    CheckCanopyPriority(rider, mount, 1);
+    // A standard grass tree should work as well. Its foreground uses
+    // different tile indices from the ash trees.
+    memset(gOverworldTilemapBuffer_Bg1, 0, 0x800);
+    gMapHeader.mapLayout = &sShore;
+    blocks[4 * 20 + 7] = METATILE_General_Grass_TreeUp;
+    CurrentMapDrawMetatileAt(7, 4);
+    CheckCanopyPriority(rider, mount, 2);
+    blocks[4 * 20 + 7] = 1;
+    blocks[3 * 20 + 7] = METATILE_General_Grass_TreeUp;
+    CurrentMapDrawMetatileAt(7, 4);
+    CurrentMapDrawMetatileAt(7, 3);
+    CheckCanopyPriority(rider, mount, 1);
+    rider->x2 = rider->y2 = 0;
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_ON_FOOT;
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ((u32)gMain.oamBuffer[0].priority, 2);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    SetCameraPanning(0, 0);
+    Free(gOverworldTilemapBuffer_Bg2);
+    Free(gOverworldTilemapBuffer_Bg3);
+    gOverworldTilemapBuffer_Bg2 = gOverworldTilemapBuffer_Bg3 = NULL;
+    Free(gOverworldTilemapBuffer_Bg1);
+    gOverworldTilemapBuffer_Bg1 = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+    gMapHeader.mapLayout = NULL;
+}
+
+TEST("Kleen overworld mounted Arceus facing north keeps the rider visible under a tree cap")
+{
+    CheckMountedArceus(DIR_NORTH);
+}
+
+TEST("Kleen overworld mounted Arceus facing east clears the hat but hides the hind leg")
+{
+    CheckMountedArceus(DIR_EAST);
+}
+
+TEST("Kleen overworld the same tree hides a distant Pokemon and sits behind a nearer one")
+{
+    struct ObjectEvent *a, *b;
+    struct Sprite *far, *near;
+    u32 i;
+    InitField();
+    VarSet(VAR_FOLLOW_MON_1, SPECIES_KYUREM);
+    VarSet(VAR_FOLLOW_MON_2, SPECIES_RAYQUAZA);
+    a = SpawnMon(OBJ_EVENT_GFX_FOLLOW_MON_1, 20);
+    b = SpawnMon(OBJ_EVENT_GFX_FOLLOW_MON_2, 21);
+    far = &gSprites[a->spriteId];
+    near = &gSprites[b->spriteId];
+    far->invisible = near->invisible = FALSE;
+    far->x = 106;
+    near->x = 132;
+    far->y = 48;
+    near->y = 80;
+    a->previousElevation = b->previousElevation = 3;
+    TestApplyOverworldLayers(a, far);
+    TestApplyOverworldLayers(b, near);
+    gMapHeader.mapLayout = &sShore;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg1[8 * 32 + 14] = 0x2006;
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(far, 68), 2);
+    EXPECT_EQ(FieldPriorityAt(near, 68), 1);
+    // A second obstacle at the near Pokemon's feet. Sweep over a step
+    // and check the same two world coordinates with the image flipped.
+    gOverworldTilemapBuffer_Bg1[12 * 32 + 14] = 0x2201;
+    for (i = 0; i <= 7; ++i)
+    {
+        near->y = 80 + i;
+        near->oam.matrixNum = i & 1 ? ST_OAM_HFLIP : 0;
+        TestBuildOverworldOamBuffer();
+        EXPECT_EQ(FieldPriorityAt(near, 68), 1);
+        EXPECT_EQ(FieldPriorityAt(near, 99), 2);
+        EXPECT_EQ(FieldPriorityAt(far, 68), 2);
+    }
+    near->y = 80;
+    b->previousMetatileBehavior = b->currentMetatileBehavior = MB_LONG_GRASS;
+    TestApplyOverworldLayers(b, near);
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(near, 68), 1);
+    EXPECT_EQ(FieldPriorityAt(near, 99), 3);
+    EXPECT_EQ((u32)near->subspriteTableNum, 4);
+    SetCameraPanning(0, 0);
+    Free(gOverworldTilemapBuffer_Bg1);
+    gOverworldTilemapBuffer_Bg1 = NULL;
+    gMapHeader.mapLayout = NULL;
+}
+
+TEST("Kleen overworld continuous high foreground stays in front until the actor passes its base")
+{
+    struct ObjectEvent *mon;
+    struct Sprite *sprite;
+    u32 i;
+    InitField();
+    VarSet(VAR_FOLLOW_MON_1, SPECIES_KYUREM);
+    mon = SpawnMon(OBJ_EVENT_GFX_FOLLOW_MON_1, 21);
+    sprite = &gSprites[mon->spriteId];
+    sprite->invisible = FALSE;
+    sprite->x = 120;
+    sprite->y = 80;
+    mon->previousElevation = 3;
+    TestApplyOverworldLayers(mon, sprite);
+    gMapHeader.mapLayout = &sShore;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    for (i = 8; i <= 11; ++i)
+        gOverworldTilemapBuffer_Bg1[i * 32 + 15] = 0x2201;
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(sprite, 70), 2);
+    EXPECT_EQ(FieldPriorityAt(sprite, 88), 2);
+    sprite->y += 16;
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(sprite, 70), 1);
+    EXPECT_EQ(FieldPriorityAt(sprite, 88), 1);
+    mon->currentMetatileBehavior = MB_BRIDGE_OVER_POND_LOW;
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(sprite, 70), 2);
+    Free(gOverworldTilemapBuffer_Bg1);
+    gOverworldTilemapBuffer_Bg1 = NULL;
+    gMapHeader.mapLayout = NULL;
+    SetCameraPanning(0, 0);
+}
+
+// A wide mount can reach a roof or canopy outside the rider's bounding box.
+// Include the clear spot on the same cliff as a control, then other tilesets.
+TEST("Kleen overworld riding on routes keeps the cap and rider in front of Arceus")
+{
+    static const struct { u16 layout; u8 x, y; } positions[] = {
+        {LAYOUT_ROGUE_ROUTE_MOUNTAIN3, 30, 5},
+        {LAYOUT_ROGUE_ROUTE_MOUNTAIN1, 34, 8},
+        {LAYOUT_ROGUE_ROUTE_MOUNTAIN1, 37, 21},
+        {LAYOUT_ROGUE_ROUTE_MOUNTAIN1, 37, 19},
+        {LAYOUT_ROGUE_ROUTE_MOUNTAIN1, 37, 17},
+        {LAYOUT_ROGUE_ROUTE_FOREST0, 32, 4},
+        {LAYOUT_ROGUE_ROUTE_URBAN0, 23, 5},
+        {LAYOUT_ROGUE_ROUTE_WATER_FRONT0, 29, 20},
+        {LAYOUT_ROGUE_ROUTE_KANTO_FOREST0, 28, 4},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 20, 11},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_ETERNA_FOREST, 75, 5},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_MT_CORONET, 13, 33},
+        {LAYOUT_ROGUE_AREA_SAFARI_ZONE, 16, 19},
+    };
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct Sprite *rider = &gSprites[player->spriteId], *mount;
+    const struct MapLayout *route;
+    s32 i, x, y, bob, pos, step;
+    blocks[9 * 20 + 8] = 0x3001;
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    ObjectEventTurn(player, DIR_NORTH);
+    player->previousElevation = player->currentElevation = 3;
+    TestApplyOverworldLayers(player, rider);
+    rider->x = 120;
+    rider->y = 80;
+    rider->subpriority = 100;
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_RIDING;
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_ARCEUS, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT(Rogue_GetRideMonSprite(player) < MAX_SPRITES);
+    mount = &gSprites[Rogue_GetRideMonSprite(player)];
+    for (i = 0; i < MAX_SPRITES; ++i)
+        if (&gSprites[i] != rider && &gSprites[i] != mount)
+            gSprites[i].invisible = TRUE;
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (pos = 0; pos < ARRAY_COUNT(positions); pos++)
+    {
+        gMapHeader.mapLayout = route = GetMapLayout(positions[pos].layout);
+        for (y = -4; y <= 2; ++y)
+            for (x = -3; x <= 3; ++x)
+            {
+                blocks[(5 + y) * 20 + 7 + x] = route->map[(positions[pos].y + y) * route->width + positions[pos].x + x];
+                CurrentMapDrawMetatileAt(7 + x, 5 + y);
+            }
+        // Kleen: one tile east of the original Mountain3 check, the
+        // house at (32,2) meets only Arceus's right-hand padding. Follow
+        // the tip of the head and the cap over a step in both directions.
+        if (positions[pos].layout == LAYOUT_ROGUE_ROUTE_MOUNTAIN3)
+        {
+            s32 flip;
+            for (flip = 0; flip < 2; ++flip)
+            {
+                mount->oam.matrixNum = flip ? ST_OAM_HFLIP : 0;
+                for (step = -8; step <= 8; ++step)
+                {
+                    rider->x = mount->x = 120 + step;
+                    for (bob = -1; bob <= 0; ++bob)
+                    {
+                        rider->y2 = -15 + bob;
+                        mount->y2 = -16 + bob;
+                        TestBuildOverworldOamBuffer();
+                        EXPECT_EQ(FieldPriorityAt(mount, 55 + bob), 1);
+                        EXPECT_EQ(FieldPriorityAt(mount, 60 + bob), 1);
+                        EXPECT_EQ(FieldPriorityAt(rider, 61 + bob), 1);
+                    }
+                }
+            }
+            rider->x = mount->x = 120;
+            mount->oam.matrixNum = 0;
+            // Shift the actual roof over the head. This time its front
+            // edge must win, even with trees immediately behind the pair.
+            for (y = 2; y <= 4; ++y)
+            {
+                blocks[y * 20 + 7] = route->map[y * route->width + 32];
+                CurrentMapDrawMetatileAt(7, y);
+            }
+            TestBuildOverworldOamBuffer();
+            EXPECT_EQ(FieldPriorityAt(mount, 60), 2);
+            for (y = 2; y <= 4; ++y)
+            {
+                blocks[y * 20 + 7] = route->map[y * route->width + 30];
+                CurrentMapDrawMetatileAt(7, y);
+            }
+        }
+        for (step = -8; step <= 8; ++step)
+        {
+            rider->y = mount->y = 80 + step;
+            for (bob = -1; bob <= 0; ++bob)
+            {
+                rider->y2 = -15 + bob;
+                mount->y2 = -16 + bob;
+                TestBuildOverworldOamBuffer();
+                EXPECT_EQ((u32)gMain.oamBuffer[0].tileNum, (u32)rider->oam.tileNum);
+                for (y = 49 + step + bob; y < 81 + step + bob; ++y)
+                    EXPECT(FieldPriorityAt(rider, y) <= FieldPriorityAt(mount, y));
+                EXPECT(!mount->subspriteTables);
+                EXPECT_EQ((u32)rider->subspriteTableNum, 1);
+            }
+        }
+    }
+    Free(gOverworldTilemapBuffer_Bg1);
+    Free(gOverworldTilemapBuffer_Bg2);
+    Free(gOverworldTilemapBuffer_Bg3);
+    gOverworldTilemapBuffer_Bg1 = gOverworldTilemapBuffer_Bg2 = gOverworldTilemapBuffer_Bg3 = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+    gMapHeader.mapLayout = NULL;
+    SetCameraPanning(0, 0);
+}
+
+// Exercise both approach histories, both deck levels and both land and
+// water below the span. Coordinates are relative to the source layouts.
+TEST("Kleen overworld wooden bridges distinguish banks from the lower path")
+{
+    static const struct { u16 layout; u8 x, y, elevation, priority; } positions[] = {
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 6, 16, 3, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 6, 16, 4, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 6, 15, 3, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 6, 14, 3, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 6, 14, 4, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 13, 16, 3, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 13, 9, 3, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 7, 16, 4, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 9, 15, 4, 1},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 9, 15, 1, 2},
+        {LAYOUT_ROGUE_ROUTE_JOHTO_MOUNTAIN0, 10, 16, 1, 2},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_210, 17, 16, 3, 1},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_210, 20, 15, 3, 2},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_210, 20, 16, 3, 2},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_210, 20, 16, 4, 1},
+        {LAYOUT_ROGUE_ROUTE_CAVE0, 30, 18, 3, 2},
+        {LAYOUT_ROGUE_ROUTE_CAVE0, 30, 18, 4, 1},
+        {LAYOUT_ROGUE_ROUTE_SINNOH_MT_CORONET, 9, 38, 3, 2},
+        {LAYOUT_ROGUE_ROUTE_WATER_FRONT0, 17, 34, 1, 2},
+        {LAYOUT_ROGUE_ROUTE_WATER_FRONT1, 11, 16, 1, 2},
+    };
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct Sprite *rider = &gSprites[player->spriteId], *mount;
+    const struct MapLayout *route;
+    s32 i, x, y, pos, step, facing;
+    blocks[9 * 20 + 8] = 0x3001;
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    ObjectEventTurn(player, DIR_EAST);
+    player->previousElevation = player->currentElevation = 3;
+    TestApplyOverworldLayers(player, rider);
+    rider->x = 120;
+    rider->y = 80;
+    rider->subpriority = 100;
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_RIDING;
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_ARCEUS, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT(Rogue_GetRideMonSprite(player) < MAX_SPRITES);
+    mount = &gSprites[Rogue_GetRideMonSprite(player)];
+    for (i = 0; i < MAX_SPRITES; ++i)
+        if (&gSprites[i] != rider && &gSprites[i] != mount)
+            gSprites[i].invisible = TRUE;
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (pos = 0; pos < ARRAY_COUNT(positions); pos++)
+    {
+        gMapHeader.mapLayout = route = GetMapLayout(positions[pos].layout);
+        for (y = -4; y <= 2; ++y)
+            for (x = -3; x <= 3; ++x)
+            {
+                blocks[(5 + y) * 20 + 7 + x] = route->map[(positions[pos].y + y) * route->width + positions[pos].x + x];
+                CurrentMapDrawMetatileAt(7 + x, 5 + y);
+            }
+        for (facing = DIR_SOUTH; facing <= DIR_EAST; facing++)
+        {
+            ObjectEventTurn(player, facing);
+            player->previousElevation = positions[pos].elevation;
+            player->currentElevation = MapGridGetElevationAt(7, 5);
+            player->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(7, 5);
+            TestApplyOverworldLayers(player, rider);
+            rider->x2 = rider->y2 = 0;
+            Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+            for (step = -7; step <= 7; step++)
+            {
+                s32 py = 81 + (step & 1);
+                rider->x = mount->x = 120 + step;
+                TestBuildOverworldOamBuffer();
+                EXPECT_EQ(FieldPriorityAt(mount, py), positions[pos].priority);
+                EXPECT_EQ(FieldPriorityAt(mount, 68), positions[pos].priority);
+                EXPECT_EQ((u32)mount->oam.priority, (u32)rider->oam.priority);
+            }
+        }
+    }
+
+    // A ground path passes north to south beneath Route 210's deck.
+    // Walk the mounted pair through both edges, including camera panning.
+    gMapHeader.mapLayout = route = GetMapLayout(LAYOUT_ROGUE_ROUTE_SINNOH_210);
+    for (y = -4; y <= 4; ++y)
+        for (x = -3; x <= 3; ++x)
+        {
+            blocks[(5 + y) * 20 + 7 + x] = route->map[(16 + y) * route->width + 20 + x];
+            CurrentMapDrawMetatileAt(7 + x, 5 + y);
+        }
+    EXPECT_EQ(MapGridGetElevationAt(7, 5), 15);
+    for (facing = DIR_SOUTH; facing <= DIR_NORTH; facing++)
+    {
+        ObjectEventTurn(player, facing);
+        player->previousElevation = player->currentElevation = 3;
+        player->previousMetatileBehavior = player->currentMetatileBehavior = MB_NORMAL;
+        TestApplyOverworldLayers(player, rider);
+        rider->x = 120;
+        rider->x2 = rider->y2 = 0;
+        Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+        for (step = -31; step <= 44; ++step)
+        {
+            s32 pan = step & 7;
+            SetCameraPanning(0, -40 + pan);
+            gSpriteCoordOffsetY = -pan;
+            rider->y = mount->y = 80 + step;
+            TestBuildOverworldOamBuffer();
+            for (y = 64; y < 96; y++)
+                if (((y - pan - mount->oam.y) & 255) < 64)
+                    EXPECT_EQ(FieldPriorityAt(mount, y - pan), 2);
+        }
+    }
+    gSpriteCoordOffsetY = 0;
+    Free(gOverworldTilemapBuffer_Bg1);
+    Free(gOverworldTilemapBuffer_Bg2);
+    Free(gOverworldTilemapBuffer_Bg3);
+    gOverworldTilemapBuffer_Bg1 = gOverworldTilemapBuffer_Bg2 = gOverworldTilemapBuffer_Bg3 = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+    gMapHeader.mapLayout = NULL;
+    SetCameraPanning(0, 0);
+}
+
+// Kleen: the two reported Mountain1 positions, with the original trees,
+// shoreline and wooden crossing. Cover both mount bob phases.
+static void CheckShoreDepth(bool32 water)
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct Sprite *rider = &gSprites[player->spriteId];
+    struct Sprite *mount;
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_MOUNTAIN1);
+    u8 facing = water ? DIR_NORTH : DIR_EAST;
+    s32 mapX = water ? 20 : 33;
+    s32 mapY = water ? 21 : 19;
+    s32 x, y, i;
+    blocks[9 * 20 + 8] = 0x3001;
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    ObjectEventTurn(player, facing);
+    player->previousElevation = player->currentElevation = 3;
+    TestApplyOverworldLayers(player, rider);
+    rider->x = 120;
+    rider->y = 80;
+    rider->subpriority = 100;
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_RIDING;
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_ARCEUS, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT(Rogue_GetRideMonSprite(player) < MAX_SPRITES);
+    mount = &gSprites[Rogue_GetRideMonSprite(player)];
+    for (i = 0; i < MAX_SPRITES; ++i)
+        if (&gSprites[i] != rider && &gSprites[i] != mount)
+            gSprites[i].invisible = TRUE;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+
+    // The local player tile is (7,5).
+    gMapHeader.mapLayout = route;
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (y = -3; y <= 1; ++y)
+        for (x = -2; x <= 2; ++x)
+        {
+            blocks[(5 + y) * 20 + 7 + x] = route->map[(mapY + y) * route->width + mapX + x];
+            CurrentMapDrawMetatileAt(7 + x, 5 + y);
+        }
+
+    player->previousElevation = player->currentElevation = MapGridGetElevationAt(7, 5);
+    player->previousMetatileBehavior = player->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(7, 5);
+    EXPECT_EQ((u32)player->previousElevation, water ? 1 : 3);
+    TestApplyOverworldLayers(player, rider);
+    rider->x2 = rider->y2 = 0;
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    mount->oam.matrixNum = water ? 0 : ST_OAM_HFLIP;
+    for (i = 0; i < 2; ++i)
+    {
+        rider->y2 = (water ? -15 : -14) - i;
+        mount->y2 = (water ? -16 : -15) - i;
+        TestBuildOverworldOamBuffer();
+        EXPECT_EQ(FieldPriorityAt(mount, 61), 1);
+        EXPECT_EQ(FieldPriorityAt(rider, 61), 1);
+        EXPECT_EQ(FieldPriorityAtXY(mount, 128, 74), 1);
+        if (!water)
+        {
+            // The western half of this strip must remain behind the
+            // foreground tree. The eastern half contains the jaw.
+            EXPECT_EQ(FieldPriorityAtXY(mount, 110, 80), 2);
+            EXPECT_EQ(FieldPriorityAtXY(mount, 110, 87), 2);
+            EXPECT_EQ(FieldPriorityAtXY(mount, 129, 79), 1);
+            EXPECT(!mount->subspriteTables);
+            // The camera scrolls relative to the same map-space boundary.
+            SetCameraPanning(5, -37);
+            gSpriteCoordOffsetX = -5;
+            gSpriteCoordOffsetY = -3;
+            TestBuildOverworldOamBuffer();
+            EXPECT_EQ(FieldPriorityAtXY(mount, 124, 76), 1);
+            EXPECT_EQ(FieldPriorityAtXY(mount, 105, 77), 2);
+            SetCameraPanning(0, -40);
+            gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+            mount->oam.matrixNum = 0;
+            TestBuildOverworldOamBuffer();
+            EXPECT_EQ(FieldPriorityAtXY(mount, 129, 79), 1);
+            EXPECT_EQ(FieldPriorityAtXY(mount, 110, 80), 2);
+            mount->oam.matrixNum = ST_OAM_HFLIP;
+        }
+        else
+        {
+            for (x = -7; x <= 7; ++x)
+            {
+                rider->x = mount->x = 120 + x;
+                TestBuildOverworldOamBuffer();
+                EXPECT_EQ(FieldPriorityAtXY(mount, 120 + x, 55), 1);
+                EXPECT_EQ(FieldPriorityAtXY(rider, 120 + x, 63), 1);
+            }
+            rider->x = mount->x = 120;
+            // A raised plank intruding from the side of another bank
+            // still hides a swimmer whose feet are outside its column.
+            gOverworldTilemapBuffer_Bg1[9 * 32 + 16] = 0x313D;
+            TestBuildOverworldOamBuffer();
+            EXPECT_EQ(FieldPriorityAtXY(mount, 129, 74), 2);
+            CurrentMapDrawMetatileAt(8, 4);
+            // Invalid or dry elevation-1 tiles cannot promote the mount.
+            player->currentMetatileBehavior = MB_INVALID;
+            CheckCanopyPriority(rider, mount, 2);
+            player->currentMetatileBehavior = MB_NORMAL;
+            CheckCanopyPriority(rider, mount, 2);
+            // Preserve bridge priority on entry and exit.
+            player->currentMetatileBehavior = MB_BRIDGE_OVER_POND_LOW;
+            CheckCanopyPriority(rider, mount, 2);
+            player->currentMetatileBehavior = MB_OCEAN_WATER;
+            player->previousMetatileBehavior = MB_BRIDGE_OVER_POND_LOW;
+            CheckCanopyPriority(rider, mount, 2);
+            player->previousMetatileBehavior = MB_OCEAN_WATER;
+        }
+    }
+    Free(gOverworldTilemapBuffer_Bg1);
+    Free(gOverworldTilemapBuffer_Bg2);
+    Free(gOverworldTilemapBuffer_Bg3);
+    gOverworldTilemapBuffer_Bg1 = gOverworldTilemapBuffer_Bg2 = gOverworldTilemapBuffer_Bg3 = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+    gMapHeader.mapLayout = NULL;
+    SetCameraPanning(0, 0);
+}
+
+TEST("Kleen Mountain1 surf at the north bank keeps Arceus and cap in front")
+{
+    CheckShoreDepth(TRUE);
+}
+
+TEST("Kleen Mountain1 east neck clears rear tree while tail stays behind near tree")
+{
+    CheckShoreDepth(FALSE);
+}
+
+// Kleen | Use the actual metal bridge. A block marked 15 shares the
+// physical tile between different levels, so test both approach histories.
+TEST("Kleen Urban 0 deck edges block drops to water and land but keep both ramps open")
+{
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_URBAN0);
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtLedge(blocks);
+    u32 i, dir, water = 0, road = 0, ramps = 0;
+    gMapHeader.mapLayout = route;
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_ROUTE_URBAN0;
+    player->previousElevation = player->currentElevation = 4;
+    EXPECT(Rogue_CanRideMonSwim() && Rogue_CanRideMonInvJumpLedge());
+    for (i = 0; i < route->width * route->height; ++i)
+    {
+        u32 src = route->map[i], level = src >> MAPGRID_ELEVATION_SHIFT;
+        if ((level != 15 && level != 4) || (src & MAPGRID_COLLISION_MASK))
+            continue;
+        blocks[9 * 20 + 9] = src;
+        EXPECT(!Rogue_IsRideMonSwimming());
+        for (dir = DIR_SOUTH; dir <= DIR_EAST; ++dir)
+        {
+            s16 x = 9, y = 9;
+            u32 dst, collision;
+            MoveCoords(dir, &x, &y);
+            dst = route->map[i + (y - 9) * route->width + (x - 9)];
+            if (dst & MAPGRID_COLLISION_MASK)
+                continue;
+            level = dst >> MAPGRID_ELEVATION_SHIFT;
+            if (level == 4 || level == 15)
+                continue;
+            blocks[y * 20 + x] = dst;
+            collision = CheckForObjectEventCollision(player, x, y, dir, MapGridGetMetatileBehaviorAt(x, y));
+            if (level == 0)
+            {
+                EXPECT_EQ(collision, COLLISION_NONE);
+                ++ramps;
+            }
+            else
+            {
+                EXPECT_EQ(collision, COLLISION_IMPASSABLE);
+                if (level == 1)
+                    ++water;
+                if (level == 3)
+                    ++road;
+            }
+        }
+    }
+    EXPECT(road && water);
+    EXPECT_EQ(ramps, 4); // Two columns at each end.
+    // The span at (31,78) can be crossed by land or by water.
+    blocks[9 * 20 + 9] = route->map[78 * route->width + 31];
+    blocks[10 * 20 + 9] = route->map[79 * route->width + 31];
+    EXPECT_EQ(MapGridGetElevationAt(9, 9), 15);
+    player->previousElevation = player->currentElevation = 1;
+    EXPECT(Rogue_IsRideMonSwimming());
+    EXPECT_EQ(CheckForObjectEventCollision(player, 9, 10, DIR_SOUTH, MapGridGetMetatileBehaviorAt(9, 10)), COLLISION_NONE);
+    Rogue_GetOnOffRideMon(0, FALSE);
+    EXPECT(Rogue_IsRideActive());
+    blocks[9 * 20 + 9] = route->map[40 * route->width + 18];
+    blocks[9 * 20 + 8] = route->map[40 * route->width + 17];
+    player->previousElevation = player->currentElevation = 3;
+    EXPECT(!Rogue_IsRideMonSwimming());
+    EXPECT_EQ(CheckForObjectEventCollision(player, 8, 9, DIR_WEST, MapGridGetMetatileBehaviorAt(8, 9)), COLLISION_NONE);
+    player->previousElevation = player->currentElevation = 4;
+    EXPECT(!IsBikingDisallowedByPlayer());
+    ZeroPlayerPartyMons();
+    CreateMon(&gPlayerParty[0], SPECIES_CHARIZARD, 50, 31, TRUE, 123, OT_ID_PLAYER_ID, 0);
+    CalculatePlayerPartyCount();
+    FlagSet(FLAG_SYS_SHOW_POKE_FOLLOWER);
+    FlagClear(FLAG_SCRIPT_HIDE_FOLLOWER);
+    Rogue_GetOnOffRideMon(0, FALSE);
+    EXPECT(!Rogue_IsRideActive());
+    EXPECT(TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_ON_FOOT));
+    EXPECT(GetFollowerObjectId() < OBJECT_EVENTS_COUNT);
+    struct ObjectEvent *partner = &gObjectEvents[GetFollowerObjectId()];
+    ObjectEventUpdateElevation(partner);
+    EXPECT_EQ((u32)partner->currentElevation, 4);
+    EXPECT_EQ((u32)partner->previousElevation, 4);
+    DestroyFollower();
+    TestSetAllRideSkills(SPECIES_NONE);
+    gMapHeader.mapLayoutId = 0;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+// A walking partner occupies a separate tile. Check actual hardware
+// ordering for 32px and 64px partners, including the return downhill.
+static void CheckUrbanRampOrder(u16 species)
+{
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_URBAN0);
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct ObjectEvent *partner = SpawnWalkingPartner(species);
+    u32 end, direction, i;
+    s32 step;
+    gMapHeader.mapLayout = route;
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_ROUTE_URBAN0;
+    for (i = 0; i < MAX_SPRITES; ++i)
+        gSprites[i].invisible = i != player->spriteId && i != partner->spriteId;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    for (end = 0; end < 2; ++end)
+    {
+        u32 foot = (end ? 91 : 13) * route->width + (end ? 35 : 28);
+        for (direction = 0; direction < 2; ++direction)
+        {
+            struct ObjectEvent *near = direction ? player : partner;
+            struct ObjectEvent *far = direction ? partner : player;
+            struct Sprite *front = &gSprites[near->spriteId], *back = &gSprites[far->spriteId];
+            blocks[8 * 20 + 8] = route->map[foot + (direction ? 0 : -route->width)];
+            blocks[9 * 20 + 8] = route->map[foot + (direction ? route->width : 0)];
+            near->currentCoords.y = 9;
+            far->currentCoords.y = 8;
+            near->previousElevation = 3;
+            far->previousElevation = 4;
+            near->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(8, 9);
+            far->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(8, 8);
+            TestApplyOverworldLayers(near, front);
+            TestApplyOverworldLayers(far, back);
+            front->x = back->x = 120;
+            for (step = -7; step <= 7; ++step)
+            {
+                front->y = 96 + step + front->centerToCornerVecY;
+                back->y = 80 + step + back->centerToCornerVecY;
+                SetObjectSubpriorityByElevation(3, front, 1);
+                SetObjectSubpriorityByElevation(4, back, 1);
+                u8 sub = front->subpriority;
+                TestBuildOverworldOamBuffer();
+                EXPECT_EQ((u32)gMain.oamBuffer[0].tileNum, (u32)front->oam.tileNum);
+                EXPECT_EQ((u32)gMain.oamBuffer[0].priority, 1);
+                EXPECT_EQ((u32)gMain.oamBuffer[1].tileNum, (u32)back->oam.tileNum);
+                EXPECT_EQ((u32)front->oam.priority, 2);
+                EXPECT_EQ(front->subpriority, sub);
+            }
+        }
+    }
+    DestroyFollower();
+    Free(gOverworldTilemapBuffer_Bg1);
+    gOverworldTilemapBuffer_Bg1 = NULL;
+    gMapHeader.mapLayoutId = 0;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+TEST("Kleen Urban 0 Charizard and large walking followers are in front on the lower ramp tile")
+{
+    CheckUrbanRampOrder(SPECIES_CHARIZARD);
+    CheckUrbanRampOrder(SPECIES_RESHIRAM);
+}
+
+TEST("Kleen Urban 0 swimming pair clears the metal side and passes under the deck together")
+{
+    static const struct {u8 x, y, priority;} samples[] = {
+        {31, 82, 1}, {31, 80, 1}, {31, 79, 1}, // Water and front fascia.
+        {31, 78, 2}, {31, 77, 2},               // Under the horizontal deck.
+        {33, 82, 1}, {34, 82, 2}, {37, 82, 1}, // Either side of the vertical span.
+        {26, 33, 1}, {26, 31, 2},               // The northern crossing.
+    };
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_URBAN0);
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct Sprite *rider = &gSprites[player->spriteId], *mount;
+    s32 i, x, y, facing;
+    blocks[9 * 20 + 8] = 0x3001;
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    player->previousElevation = player->currentElevation = 1;
+    TestApplyOverworldLayers(player, rider);
+    rider->x = 120;
+    rider->y = 80;
+    rider->subpriority = 100;
+    MountReshiram();
+    EXPECT(Rogue_GetRideMonSprite(player) < MAX_SPRITES);
+    mount = &gSprites[Rogue_GetRideMonSprite(player)];
+    for (i = 0; i < MAX_SPRITES; ++i)
+        if (&gSprites[i] != rider && &gSprites[i] != mount)
+            gSprites[i].invisible = TRUE;
+    gMapHeader.mapLayout = route;
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_ROUTE_URBAN0;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gTotalCameraPixelOffsetX = gTotalCameraPixelOffsetY = 0;
+    gSaveBlockWorldPtr->pos.x = 1;
+    gSaveBlockWorldPtr->pos.y = 3;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (i = 0; i < ARRAY_COUNT(samples); ++i)
+    {
+        for (y = -4; y <= 2; ++y)
+            for (x = -3; x <= 3; ++x)
+            {
+                blocks[(8 + y) * 20 + 8 + x] = route->map[(samples[i].y + y) * route->width + samples[i].x + x];
+                CurrentMapDrawMetatileAt(8 + x, 8 + y);
+            }
+        player->previousMetatileBehavior = player->currentMetatileBehavior;
+        player->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(8, 8);
+        for (facing = DIR_SOUTH; facing <= DIR_EAST; ++facing)
+        {
+            ObjectEventTurn(player, facing);
+            rider->x2 = rider->y2 = 0;
+            Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+            CheckCanopyPriority(rider, mount, samples[i].priority);
+        }
+    }
+    // A one-tile northward step through the edge. Object coordinates
+    // change at movement start, the foot crosses eight pixels later.
+    player->previousCoords.y = 9;
+    for (i = 0; i <= 16; ++i)
+    {
+        s32 pan = i & 7;
+        SetCameraPanning(0, -40 + pan);
+        gSpriteCoordOffsetY = -pan;
+        rider->y = mount->y = 96 - i;
+        TestBuildOverworldOamBuffer();
+        EXPECT_EQ(FieldPriorityAt(rider, rider->y - 10 - pan), i <= 8 ? 1 : 2);
+        EXPECT_EQ(FieldPriorityAt(mount, rider->y - 10 - pan), i <= 8 ? 1 : 2);
+    }
+    Free(gOverworldTilemapBuffer_Bg1);
+    Free(gOverworldTilemapBuffer_Bg2);
+    Free(gOverworldTilemapBuffer_Bg3);
+    gOverworldTilemapBuffer_Bg1 = gOverworldTilemapBuffer_Bg2 = gOverworldTilemapBuffer_Bg3 = NULL;
+    gMapHeader.mapLayoutId = 0;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+    gMapHeader.mapLayout = NULL;
+    gSpriteCoordOffsetY = 0;
+    SetCameraPanning(0, 0);
+}
+
+// Kleen | Exercise Select and the Gold Whistle item tasks, including
+// the bicycle checks that run before Rogue_GetOnOffRideMon.
+static void UseUrbanGoldWhistle(void)
+{
+    u32 tick;
+    EXPECT(UseRegisteredKeyItemOnField());
+    EXPECT_EQ(gSpecialVar_ItemId, ITEM_GOLD_RIDING_WHISTLE);
+    EXPECT(FuncIsActiveTask(ItemUseOutOfBattle_RideMon));
+    for (tick = 0; tick < 10; ++tick)
+        RunTasks();
+    EXPECT(!ArePlayerFieldControlsLocked());
+}
+
+static void CheckUrbanGoldWhistle(u32 x, u32 y, bool32 cyclingRoad)
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct MapHeader previous = gMapHeader;
+    ResetTasks();
+    FlagClear(FLAG_SYS_CYCLING_ROAD);
+    FlagClear(FLAG_SYS_SHOW_POKE_FOLLOWER);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(ROGUE_ROUTE_URBAN0), MAP_NUM(ROGUE_ROUTE_URBAN0));
+    EXPECT_EQ(gMapHeader.mapLayoutId, LAYOUT_ROGUE_ROUTE_URBAN0);
+    const struct MapLayout *route = gMapHeader.mapLayout;
+    blocks[8 * 20 + 8] = route->map[y * route->width + x];
+    // Walk up to the ramp from level 3. Shared spans retain level 4.
+    player->previousElevation = player->currentElevation = MapGridGetElevationAt(8, 8) == 0 ? 3 : 4;
+    ObjectEventUpdateElevation(player);
+    player->previousMetatileBehavior = player->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(8, 8);
+    VarSet(VAR_ROGUE_REGISTERED_RIDE_MON, SPECIES_RESHIRAM);
+    memset(gSaveBlockWorldPtr->registeredItems, 0, sizeof(gSaveBlockWorldPtr->registeredItems));
+    gSaveBlockWorldPtr->registeredItems[0] = ITEM_GOLD_RIDING_WHISTLE;
+    UseUrbanGoldWhistle();
+    EXPECT(Rogue_IsRideActive());
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    EXPECT_EQ(Rogue_GetRideMonSpeciesGfx(0), SPECIES_RESHIRAM);
+    if (MapGridGetElevationAt(8, 8) == 15)
+    {
+        // The same square can also be occupied by a swimmer below.
+        player->previousElevation = player->currentElevation = 1;
+        UseUrbanGoldWhistle();
+        EXPECT(Rogue_IsRideActive());
+        player->previousElevation = player->currentElevation = 4;
+    }
+    if (cyclingRoad)
+        FlagSet(FLAG_SYS_CYCLING_ROAD);
+    UseUrbanGoldWhistle();
+    EXPECT(!Rogue_IsRideActive());
+    EXPECT(TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_ON_FOOT));
+    EXPECT_EQ(FlagGet(FLAG_SYS_CYCLING_ROAD), cyclingRoad);
+    FlagClear(FLAG_SYS_CYCLING_ROAD);
+    gMapHeader = previous;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+TEST("Kleen Gold Whistle dismounts on Urban 0 deck but stays mounted in water below")
+{
+    CheckUrbanGoldWhistle(31, 78, FALSE);
+}
+
+TEST("Kleen Gold Whistle dismounts on Urban 0 solid bridge with Cycling Road set")
+{
+    CheckUrbanGoldWhistle(35, 86, TRUE);
+}
+
+TEST("Kleen Gold Whistle dismounts on Urban 0 shared span with Cycling Road set")
+{
+    CheckUrbanGoldWhistle(31, 78, TRUE);
+}
+
+TEST("Kleen Gold Whistle dismounts at the lower end of the Urban 0 ramp with Cycling Road set")
+{
+    CheckUrbanGoldWhistle(35, 91, TRUE);
+}
+
+TEST("Kleen Gold Whistle dismounts over the Urban 0 barrier with Cycling Road set")
+{
+    CheckUrbanGoldWhistle(19, 38, TRUE);
 }

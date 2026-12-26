@@ -1628,11 +1628,14 @@ void BattleMainCB2(void)
     if(PrevPaletteFadeResult() == PALETTE_FADE_STATUS_LOADING)
         speedScale = 1;
 
+    // Once per rendered frame, outside the native battle speed loop.
+    UpdateBattlerIdles();
+
     if(speedScale <= 1)
     {
         // Maintain OG order for compat
         AnimateSprites();
-        BuildOamBuffer();
+        BuildBattlerOamBuffer();
         RunTextPrinters();
         UpdatePaletteFade();
         RunTasks();
@@ -1656,7 +1659,7 @@ void BattleMainCB2(void)
             if(fadeResult == PALETTE_FADE_STATUS_LOADING)
             {
                 // minimal final update as we've just started a fade
-                BuildOamBuffer();
+                BuildBattlerOamBuffer();
                 RunTasks();
                 break;
             }
@@ -1677,7 +1680,7 @@ void BattleMainCB2(void)
         {
             // final update
             AnimateSprites();
-            BuildOamBuffer();
+            BuildBattlerOamBuffer();
             RunTextPrinters();
             UpdatePaletteFade();
             RunTasks();
@@ -3807,6 +3810,10 @@ void BattleTurnPassed(void)
         if (DoFieldEndTurnEffects())
             return;
         if (DoBattlerEndTurnEffects())
+            return;
+        // Kleen | Resolve queued Speed Boost and other end-turn gains before cleanup.
+        // Each copy runs a script. Resume here for the second ally in doubles.
+        if (AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, 0, 0, 0, 0))
             return;
     }
     if (HandleFaintedMonActions())

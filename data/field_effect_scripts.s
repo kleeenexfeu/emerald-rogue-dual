@@ -122,7 +122,8 @@ gFieldEffectScript_GroundImpactDust::
 	field_eff_end
 
 gFieldEffectScript_JumpTallGrass::
-	field_eff_loadfadedpal_callnative gSpritePalette_GeneralFieldEffect1, FldEff_JumpTallGrass
+	@ Kleen | The landing uses the permanent grass colors in NPC slot 3.
+	field_eff_callnative FldEff_JumpTallGrass
 	field_eff_end
 
 gFieldEffectScript_SandFootprints::
@@ -280,7 +281,8 @@ gFieldEffectScript_SandPillar::
 	field_eff_end
 
 gFieldEffectScript_Bubbles::
-	field_eff_loadfadedpal_callnative gSpritePalette_GeneralFieldEffect0, FldEff_Bubbles
+	@ Kleen | Only water, dust and bubbles need a temporary palette.
+	field_eff_callnative FldEff_Bubbles
 	field_eff_end
 
 gFieldEffectScript_Sparkle::

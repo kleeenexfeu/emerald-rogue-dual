@@ -236,6 +236,9 @@ struct PartyMenuInternal
     u16 previewItem;
     u8 previewSprite;
     u8 previewMarker;
+    // Kleen: share the two-slot cursor and highlight with Switch, but never
+    // slide or reorder Pokémon when moving their items.
+    bool8 movingItem;
 };
 
 struct PartyMenuBox
@@ -513,7 +516,8 @@ static bool8 SetUpFieldMove_Surf(void);
 static bool8 SetUpFieldMove_Fly(void);
 static bool8 SetUpFieldMove_Waterfall(void);
 static bool8 SetUpFieldMove_Dive(void);
-void TryItemHoldFormChange(struct Pokemon *mon);
+static bool8 TryItemHoldFormChange(u8 slot);
+static void MovePartyItem(u8 taskId);
 static void ShowMoveSelectWindow(u8 slot);
 static void Task_HandleWhichMoveInput(u8 taskId);
 static bool32 CannotUsePartyBattleItem(u16 itemId, struct Pokemon* mon);
@@ -537,6 +541,7 @@ static void InitPartyMenu(u8 menuType, u8 layout, u8 partyAction, bool8 keepCurs
         sPartyMenuInternal->previewSprite = SPRITE_NONE;
         sPartyMenuInternal->previewMarker = SPRITE_NONE;
         sPartyMenuInternal->previewItem = ITEM_NONE;
+        sPartyMenuInternal->movingItem = FALSE;
         gPartyMenu.menuType = menuType;
         gPartyMenu.exitCallback = callback;
         gPartyMenu.action = partyAction;
@@ -1313,6 +1318,30 @@ u8 GetPartyMenuType(void)
     return gPartyMenu.menuType;
 }
 
+// Kleen: ordinary field party only. Bag targeting, scripted choices, link
+// menus and battle parties retain their original button assignments.
+static bool8 FieldPartyShortcutsEnabled(void)
+{
+    return !gMain.inBattle && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD
+        && gPartyMenu.layout == PARTY_LAYOUT_SINGLE
+        && (gPartyMenu.action == PARTY_ACTION_CHOOSE_MON || gPartyMenu.action == PARTY_ACTION_SWITCH)
+        && gPlayerPartyCount > 1 && !InMultiPartnerRoom() && !MenuHelpers_IsLinkActive();
+}
+
+static bool8 CanMovePartyItem(u8 slot)
+{
+    u16 item;
+
+    if (slot >= gPlayerPartyCount || slot >= PARTY_SIZE
+        || GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL) == SPECIES_NONE
+        || GetMonData(&gPlayerParty[slot], MON_DATA_IS_EGG, NULL))
+        return FALSE;
+
+    // Mail has separate message data tied to its owner.
+    item = GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM, NULL);
+    return item < ITEMS_COUNT && (item < FIRST_MAIL_INDEX || item > LAST_MAIL_INDEX);
+}
+
 void Task_HandleChooseMonInput(u8 taskId)
 {
     if (!gPaletteFade.active && MenuHelpers_ShouldWaitForLinkRecv() != TRUE)
@@ -1321,6 +1350,20 @@ void Task_HandleChooseMonInput(u8 taskId)
 
         switch (PartyMenuButtonHandler(slotPtr))
         {
+        case SELECT_BUTTON:
+            if (!CanMovePartyItem(*slotPtr)
+                || GetMonData(&gPlayerParty[*slotPtr], MON_DATA_HELD_ITEM, NULL) == ITEM_NONE)
+            {
+                PlaySE(SE_FAILURE);
+                break;
+            }
+            sPartyMenuInternal->movingItem = TRUE;
+            CursorCb_Switch(taskId);
+            break;
+        case L_BUTTON:
+        case R_BUTTON:
+            CursorCb_Switch(taskId);
+            break;
         case A_BUTTON: // Selected mon
             HandleChooseMonSelection(taskId, slotPtr);
             break;
@@ -1392,8 +1435,13 @@ static void HandleChooseMonSelection(u8 taskId, s8 *slotPtr)
             }
             break;
         case PARTY_ACTION_SWITCH:
-            PlaySE(SE_SELECT);
-            SwitchSelectedMons(taskId);
+            if (sPartyMenuInternal->movingItem)
+                MovePartyItem(taskId);
+            else
+            {
+                PlaySE(SE_SELECT);
+                SwitchSelectedMons(taskId);
+            }
             break;
         case PARTY_ACTION_CHOOSE_AND_CLOSE:
             PlaySE(SE_SELECT);
@@ -1519,6 +1567,29 @@ static void Task_HandleCancelChooseMonYesNoInput(u8 taskId)
 static u16 PartyMenuButtonHandler(s8 *slotPtr)
 {
     s8 movementDir;
+    bool8 shortcuts = FieldPartyShortcutsEnabled();
+
+    // Kleen: consume fresh shoulder presses before the L=A alias, and
+    // ignore shoulder auto-repeat so holding a shortcut cannot move or drop.
+    if (shortcuts)
+    {
+        u16 shortcut = JOY_NEW(SELECT_BUTTON | L_BUTTON | R_BUTTON);
+        if (JOY_NEW(B_BUTTON))
+            return B_BUTTON;
+        if (shortcut)
+        {
+            if ((u8)*slotPtr >= gPlayerPartyCount)
+                return gPartyMenu.action == PARTY_ACTION_SWITCH ? B_BUTTON : 0;
+            if (gPartyMenu.action == PARTY_ACTION_SWITCH)
+            {
+                u16 confirm = sPartyMenuInternal->movingItem ? SELECT_BUTTON : (L_BUTTON | R_BUTTON);
+                return (shortcut & confirm) ? A_BUTTON : 0;
+            }
+            if (shortcut & SELECT_BUTTON)
+                return SELECT_BUTTON;
+            return (shortcut & L_BUTTON) ? L_BUTTON : R_BUTTON;
+        }
+    }
 
     switch (gMain.newAndRepeatedKeys)
     {
@@ -1535,7 +1606,7 @@ static u16 PartyMenuButtonHandler(s8 *slotPtr)
         movementDir = MENU_DIR_RIGHT;
         break;
     default:
-        switch (GetLRKeysPressedAndHeld())
+        switch (shortcuts ? 0 : GetLRKeysPressedAndHeld())
         {
         case MENU_L_PRESSED:
             movementDir = MENU_DIR_UP;
@@ -1867,7 +1938,7 @@ static void GiveItemToMon(struct Pokemon *mon, u16 item)
     itemBytes[0] = item;
     itemBytes[1] = item >> 8;
     SetMonData(mon, MON_DATA_HELD_ITEM, itemBytes);
-    TryItemHoldFormChange(&gPlayerParty[gPartyMenu.slotId]);
+    TryItemHoldFormChange(gPartyMenu.slotId);
 }
 
 static u8 TryTakeMonItem(struct Pokemon *mon)
@@ -1881,7 +1952,7 @@ static u8 TryTakeMonItem(struct Pokemon *mon)
 
     item = ITEM_NONE;
     SetMonData(mon, MON_DATA_HELD_ITEM, &item);
-    TryItemHoldFormChange(&gPlayerParty[gPartyMenu.slotId]);
+    TryItemHoldFormChange(gPartyMenu.slotId);
     return 2;
 }
 
@@ -2491,6 +2562,11 @@ static void PartyMenuRemoveWindow(u8 *ptr)
     }
 }
 
+// Kleen: the field menu has a 21-tile prompt, including the button glyphs.
+static const u8 sPartyShortcuts[] = _("{A_BUTTON} Menu  {SELECT_BUTTON} Item  {L_BUTTON}{R_BUTTON} Move");
+static const u8 sPartyMoveItem[] = _("{A_BUTTON} Move or swap item  {B_BUTTON} Cancel");
+static const u8 sPartyMoveMon[] = _("{A_BUTTON} Switch Pokémon  {B_BUTTON} Cancel");
+
 void DisplayPartyMenuStdMessage(u32 stringId)
 {
     u8 *windowPtr = &sPartyMenuInternal->windowId[1];
@@ -2536,6 +2612,10 @@ void DisplayPartyMenuStdMessage(u32 stringId)
         DrawStdFrameWithCustomTileAndPalette(*windowPtr, FALSE, 0x4F, 13);
         if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && CanCompareCatch())
             StringCopy(gStringVar4, sText_CompareCatch);
+        else if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && FieldPartyShortcutsEnabled())
+            StringCopy(gStringVar4, sPartyShortcuts);
+        else if (stringId == PARTY_MSG_MOVE_TO_WHERE && FieldPartyShortcutsEnabled())
+            StringCopy(gStringVar4, sPartyMenuInternal->movingItem ? sPartyMoveItem : sPartyMoveMon);
         else
             StringExpandPlaceholders(gStringVar4, sActionStringTable[stringId]);
         AddTextPrinterParameterized(*windowPtr, FONT_NORMAL, gStringVar4, 0, 1, 0, 0);
@@ -2960,8 +3040,8 @@ static void CursorCb_Switch(u8 taskId)
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     DisplayPartyMenuStdMessage(PARTY_MSG_MOVE_TO_WHERE);
-    AnimatePartySlot(gPartyMenu.slotId, 1);
     gPartyMenu.slotId2 = gPartyMenu.slotId;
+    AnimatePartySlot(gPartyMenu.slotId, 1);
     gTasks[taskId].func = Task_HandleChooseMonInput;
 }
 
@@ -3193,9 +3273,46 @@ static void SwitchPartyMon(void)
     SwitchMenuBoxSprites(&menuBoxes[0]->statusSpriteId, &menuBoxes[1]->statusSpriteId);
 }
 
-// Finish switching mons or using Softboiled
+// Kleen: nothing is removed while choosing a target. Snapshot both items
+// before either write, so even a full bag needs no temporary space.
+static void MovePartyItem(u8 taskId)
+{
+    u8 from = gPartyMenu.slotId;
+    u8 to = gPartyMenu.slotId2;
+    u16 held, other;
+
+    if (!CanMovePartyItem(from) || !CanMovePartyItem(to))
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
+    held = GetMonData(&gPlayerParty[from], MON_DATA_HELD_ITEM, NULL);
+    if (held == ITEM_NONE)
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
+
+    PlaySE(SE_SELECT);
+    other = GetMonData(&gPlayerParty[to], MON_DATA_HELD_ITEM, NULL);
+    if (held != other)
+    {
+        SetMonData(&gPlayerParty[from], MON_DATA_HELD_ITEM, &other);
+        SetMonData(&gPlayerParty[to], MON_DATA_HELD_ITEM, &held);
+        if (TryItemHoldFormChange(from))
+            DisplayPartyPokemonData(from);
+        if (TryItemHoldFormChange(to))
+            DisplayPartyPokemonData(to);
+        UpdatePartyMonHeldItemSprite(&gPlayerParty[from], &sPartyMenuBoxes[from]);
+        UpdatePartyMonHeldItemSprite(&gPlayerParty[to], &sPartyMenuBoxes[to]);
+    }
+    FinishTwoMonAction(taskId);
+}
+
+// Finish switching mons, moving an item or using Softboiled.
 static void FinishTwoMonAction(u8 taskId)
 {
+    sPartyMenuInternal->movingItem = FALSE;
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
     gPartyMenu.action = PARTY_ACTION_CHOOSE_MON;
     AnimatePartySlot(gPartyMenu.slotId, 0);
@@ -4307,11 +4424,38 @@ static void UpdatePartyItemPreview(void)
         icon->y = badge->y + 1;
         icon->x2 = badge->x2;
         icon->y2 = badge->y2;
-        icon->oam.priority = 0;
+        // Kleen: match the party icons on the BG0 plane. Subpriority 0
+        // keeps the item above its Pokémon, while BG2 covers both during
+        // dialogue and actions. Equal priority with BG2 would put OBJ first.
+        icon->oam.priority = sPartyMenuBgTemplates[0].priority;
     }
 }
 
 #if TESTING
+// Kleen: exercise the field party's input task and slide animation against
+// real windows, party icons and held-item markers in the ROM tests.
+void TestSetupPartyMoves(void)
+{
+    u32 i;
+    MainCallback saved = gMain.callback2;
+    CB2_PartyMenuFromStartMenu();
+    SetMainCallback2(saved);
+    AllocPartyMenuBg();
+    InitPartyMenuWindows(PARTY_LAYOUT_SINGLE);
+    InitPartyMenuBoxes(PARTY_LAYOUT_SINGLE);
+    LoadHeldItemIcons();
+    LoadPartyMenuPokeballGfx();
+    LoadPartyMenuAilmentGfx();
+    LoadMonIconPalettes();
+    for (i = 0; i < gPlayerPartyCount; i++)
+    {
+        CreatePartyMonSprites(i);
+        RenderPartyMenuBox(i);
+    }
+    CreateCancelConfirmPokeballSprites();
+    DisplayPartyMenuStdMessage(PARTY_MSG_CHOOSE_MON);
+}
+
 // Exercise the real cursor, marker and icon paths without the overworld loop.
 void TestInitPartyItemPreview(u8 *markers)
 {
@@ -6837,18 +6981,22 @@ static void CursorCb_ChangeAbility(u8 taskId)
     TryMultichoiceFormChange(taskId);
 }
 
-void TryItemHoldFormChange(struct Pokemon *mon)
+// Kleen: a direct swap can change both forms. Refresh each owner's
+// icon and stats by slot, independently of the current cursor.
+static bool8 TryItemHoldFormChange(u8 slot)
 {
+    struct Pokemon *mon = &gPlayerParty[slot];
     u16 targetSpecies = GetFormChangeTargetSpecies(mon, FORM_CHANGE_ITEM_HOLD, 0);
-    if (targetSpecies != SPECIES_NONE)
-    {
-        PlayCry_NormalNoDucking(targetSpecies, 0, CRY_VOLUME_RS, CRY_VOLUME_RS);
-        SetMonData(mon, MON_DATA_SPECIES, &targetSpecies);
-        FreeAndDestroyMonIconSprite(&gSprites[sPartyMenuBoxes[gPartyMenu.slotId].monSpriteId]);
-        CreatePartyMonIconSpriteParameterized(targetSpecies, GetMonData(mon, MON_DATA_PERSONALITY, NULL), GetMonGender(mon), IsMonShiny(mon), &sPartyMenuBoxes[gPartyMenu.slotId], 1);
-        CalculateMonStats(mon);
-        UpdatePartyMonHeldItemSprite(mon, &sPartyMenuBoxes[gPartyMenu.slotId]);
-    }
+    if (targetSpecies == SPECIES_NONE)
+        return FALSE;
+
+    PlayCry_NormalNoDucking(targetSpecies, 0, CRY_VOLUME_RS, CRY_VOLUME_RS);
+    SetMonData(mon, MON_DATA_SPECIES, &targetSpecies);
+    CalculateMonStats(mon);
+    FreeAndDestroyMonIconSprite(&gSprites[sPartyMenuBoxes[slot].monSpriteId]);
+    CreatePartyMonIconSprite(mon, &sPartyMenuBoxes[slot], slot);
+    UpdatePartyMonHeldItemSprite(mon, &sPartyMenuBoxes[slot]);
+    return TRUE;
 }
 
 #undef tState

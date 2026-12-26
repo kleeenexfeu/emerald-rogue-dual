@@ -10532,6 +10532,8 @@ static void Cmd_various(void)
                         SET_STATCHANGER(i + 1, gQueuedStatBoosts[battler].statChanges[i], FALSE);
 
                     gQueuedStatBoosts[battler].stats &= ~(1 << i);
+                    // Kleen | The next gain of this stat can arrive in the same turn.
+                    gQueuedStatBoosts[battler].statChanges[i] = 0;
                     gBattleScripting.battler = battler;
                     gBattlerTarget = battler;
                     if (gQueuedStatBoosts[battler].stats & 0x80)

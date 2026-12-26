@@ -16,13 +16,16 @@ u16 GetIconSpeciesNoPersonality(u16 speciesId);
 const u16* GetValidMonIconPalettePtr(u16 species);
 void LoadMonIconPalettes(void);
 void LoadMonIconPalette(u16 species);
-void LoadMonIconPaletteCustomOffset(u16 species, u16 paletteOffset);
 void FreeMonIconPalettes(void);
 u8 CreateMonIconNoPersonality(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority);
-u8 CreateMonIconCustomPaletteOffset(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u16 paletteOffset);
 u8 CreateMissingMonIcon(void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u16 paletteOffset);
 void FreeMonIconPalette(u16 species);
-void FreeMonIconPaletteCustomOffset(u16 species, u16 paletteOffset);
+// Kleen | Start owns one shared palette for its whole row of icons.
+// Only create icons after a successful load. Destroy them with DestroySprite
+// and release this palette once, after the last icon is gone.
+bool8 TryLoadEncounterIconPalette(u16 species);
+u8 CreateEncounterIcon(u16 species, s16 x, s16 y);
+void FreeEncounterIconPalette(void);
 void FreeAndDestroyMonIconSprite(struct Sprite *sprite);
 u8 CreateMonIcon(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality, u8 gender);
 u8 UpdateMonIconFrame(struct Sprite *sprite);

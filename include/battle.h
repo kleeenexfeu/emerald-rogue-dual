@@ -887,6 +887,36 @@ struct BattleSpriteData
 
 #include "sprite.h"
 
+// Battle already allocates four pictures per position. Keep the two-frame
+// limit used by summary, storage and other non-battle consumers unchanged.
+#define BATTLER_PIC_FRAMES 4
+struct BattlerIdle
+{
+    u8 enabled:1, wingBeat:1, sweep:1, ticks:5;
+    // Kleen | The 6-bit cursor addresses up to 64 timeline steps. Motion
+    // alone never queues a frame copy. The ROM pointer follows this clock.
+    u8 step:6, flicker:1, motionOnly:1;
+    u8 delay;
+    u8 frame:2;
+    // Kleen | This points into the selected species or female view in ROM.
+    // It replaces the six-bit lookup into a separate front-only table.
+    const struct IdleSequence *sequence;
+};
+
+void UpdateBattlerIdles(void);
+void BuildBattlerOamBuffer(void);
+
+struct IdleMotion
+{
+    u16 phase; // A slow path can last more than 255 display frames.
+    u16 glowClock;
+    u16 glowInterval; // Zero disables the independent palette clock.
+    u8 path;
+    u8 framesPerPoint:5, followShadow:1, narrowLeft:1, startAtLeftTip:1;
+};
+
+STATIC_ASSERT((sizeof(struct BattlerIdle) + sizeof(struct IdleMotion)) * MAX_BATTLERS_COUNT == 64, IdleStateFitsGraphicsBlock);
+
 struct MonSpritesGfx
 {
     void *firstDecompressed; // ptr to the decompressed sprite of the first pokemon
@@ -895,8 +925,10 @@ struct MonSpritesGfx
         u8 *byte[MAX_BATTLERS_COUNT];
     } sprites;
     struct SpriteTemplate templates[MAX_BATTLERS_COUNT];
-    struct SpriteFrameImage frameImages[MAX_BATTLERS_COUNT][MAX_MON_PIC_FRAMES];
-    u8 unusedArr[0x80];
+    struct SpriteFrameImage frameImages[MAX_BATTLERS_COUNT][BATTLER_PIC_FRAMES];
+    // Kleen | These two arrays now use all 64 bytes reserved here.
+    struct BattlerIdle idle[MAX_BATTLERS_COUNT];
+    struct IdleMotion motion[MAX_BATTLERS_COUNT];
     u8 *barFontGfx;
     void *unusedPtr;
     u16 *buffer;

@@ -5,6 +5,7 @@
 #include "gpu_regs.h"
 #include "task.h"
 #include "constants/rgb.h"
+#include "constants/battle.h"
 
 #include "rogue_controller.h"
 
@@ -106,6 +107,45 @@ void FillPalette(u16 value, u16 offset, u16 size)
     CpuFill16(value, &gPlttBufferFaded[offset], size);
 }
 
+// Kleen | One atomic request per visible battler, consumed at the next
+// transfer. Keep the two software palettes intact for status, weather,
+// switch animations and the next species to occupy this palette slot.
+static EWRAM_DATA volatile u16 sIdleGlow[MAX_BATTLERS_COUNT] = {0};
+
+void QueueIdleGlow(u32 slot, u32 paletteNum, u32 amount)
+{
+    if (slot < ARRAY_COUNT(sIdleGlow) && paletteNum < 16 && amount <= 16)
+        sIdleGlow[slot] = amount ? (paletteNum << 8) | amount : 0;
+}
+
+static void TransferIdleGlow(void)
+{
+    u32 slot;
+    for (slot = 0; slot < ARRAY_COUNT(sIdleGlow); slot++)
+    {
+        u32 request = sIdleGlow[slot];
+        if (request)
+        {
+            u32 offset = OBJ_PLTT_ID(request >> 8);
+            u32 scale = 16 - (request & 0xFF);
+            u32 i;
+            sIdleGlow[slot] = 0;
+            if (gPaletteFade.active || gPaletteFade.bufferTransferDisabled)
+                continue;
+            // Blend towards black with the same 4-bit weight as BlendPalette.
+            // Start with the actual displayed colors, including shiny palettes.
+            for (i = offset; i < offset + 16; ++i)
+            {
+                u32 color = gPlttBufferFaded[i];
+                u32 red = ((color & 31) * scale) >> 4;
+                u32 green = (((color >> 5) & 31) * scale) >> 4;
+                u32 blue = (((color >> 10) & 31) * scale) >> 4;
+                ((volatile u16 *)PLTT)[i] = RGB(red, green, blue);
+            }
+        }
+    }
+}
+
 void TransferPlttBuffer(void)
 {
     if (!gPaletteFade.bufferTransferDisabled)
@@ -117,6 +157,7 @@ void TransferPlttBuffer(void)
         if (gPaletteFade.mode == HARDWARE_FADE && gPaletteFade.active)
             UpdateBlendRegisters();
     }
+    TransferIdleGlow();
 }
 
 u8 UpdatePaletteFade(void)

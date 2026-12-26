@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/layouts.h"
 #include "main.h"
 #include "bike.h"
 #include "event_data.h"
@@ -718,6 +719,15 @@ u8 CheckForObjectEventCollision(struct ObjectEvent *objectEvent, s16 x, s16 y, u
     u8 collision = GetCollisionAtCoords(objectEvent, x, y, direction);
     //u8 currentBehavior = MapGridGetMetatileBehaviorAt(objectEvent->currentCoords.x, objectEvent->currentCoords.y);
     bool8 isFlying = Rogue_IsRideMonFlying();
+
+    // Kleen | Urban 0 shares its crossing tiles (15) between the deck
+    // (4), road (3) and water (1). On top, a mismatch is a drop off the
+    // side, never a shoreline. Both ramps pass through level 0 normally.
+    // Leave flight and the two routes beneath the deck alone.
+    if (!isFlying && collision == COLLISION_ELEVATION_MISMATCH
+     && gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+     && objectEvent->currentElevation == 4)
+        return COLLISION_IMPASSABLE;
 
     // Resolve a reverse ledge before shoreline handling can turn it into
     // a one-tile hop. Ordinary downhill jumps and flight are unchanged.

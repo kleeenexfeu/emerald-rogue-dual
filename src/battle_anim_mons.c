@@ -9,6 +9,7 @@
 #include "dma3.h"
 #include "gpu_regs.h"
 #include "malloc.h"
+#include "mon_idle.h"
 #include "palette.h"
 #include "pokemon_icon.h"
 #include "sprite.h"
@@ -194,15 +195,18 @@ u8 GetBattlerYDelta(u8 battlerId, u16 species)
     return ret;
 }
 
-u8 GetBattlerElevation(u8 battlerId, u16 species)
+// Kleen | A tall hover can lower the ground by more than its nominal
+// elevation in the upper doubles slot. Keep this adjustment signed.
+s16 GetBattlerElevation(u8 battlerId, u16 species)
 {
-    u8 ret = 0;
+    s16 ret = 0;
     if (GetBattlerSide(battlerId) == B_SIDE_OPPONENT)
     {
         if (!IsContest())
         {
             species = SanitizeSpeciesId(species);
             ret = gSpeciesInfo[species].enemyMonElevation;
+            ret -= GetHoverGroundOffset(GetBattlerPosition(battlerId) == B_POSITION_OPPONENT_RIGHT && IsDoubleBattle(), species);
         }
     }
     return ret;
@@ -213,7 +217,7 @@ u8 GetBattlerElevation(u8 battlerId, u16 species)
 // swapping to Mega X.
 u8 GetBattlerSpriteFinal_Y(u8 battlerId, u16 species, bool8 a3)
 {
-    u16 offset;
+    s16 offset;
     u8 y;
 
     if (GetBattlerSide(battlerId) == B_SIDE_PLAYER || IsContest())

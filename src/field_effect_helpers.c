@@ -17,6 +17,8 @@
 #include "rogue_controller.h"
 #include "rogue_ridemon.h"
 
+extern const struct SpritePalette gSpritePalette_GeneralFieldEffect0;
+
 #define OBJ_EVENT_PAL_TAG_NONE 0x11FF // duplicate of define in event_object_movement.c
 
 static void UpdateObjectReflectionSprite(struct Sprite *);
@@ -375,6 +377,15 @@ u32 FldEff_TallGrass(void)
     u8 spriteId;
     s16 x = gFieldEffectArguments[0];
     s16 y = gFieldEffectArguments[1];
+    u8 palette = IndexOfSpritePaletteTag(FLDEFF_PAL_TAG_GENERAL_1);
+
+    // Kleen | A failed tag lookup would be truncated to slot 15 by OAM.
+    // Skip these blades instead of borrowing the menu or another effect.
+    if (palette == 0xFF)
+    {
+        FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
+        return 0;
+    }
     SetSpritePosToOffsetMapCoords(&x, &y, 8, 8);
     spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_TALL_GRASS], x, y, 0);
     if (spriteId != MAX_SPRITES)
@@ -393,6 +404,11 @@ u32 FldEff_TallGrass(void)
 
         if (gFieldEffectArguments[7])
             SeekSpriteAnim(sprite, 4); // Skip to end of anim
+    }
+    else
+    {
+        FieldEffectFreePaletteIfUnused(palette);
+        FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
     }
     return 0;
 }
@@ -453,6 +469,12 @@ u32 FldEff_JumpTallGrass(void)
         sprite->oam.priority = gFieldEffectArguments[3];
         sprite->sJumpElevation = gFieldEffectArguments[2];
         sprite->sJumpFldEff = FLDEFF_JUMP_TALL_GRASS;
+        sprite->oam.paletteNum = PALSLOT_NPC_3;
+    }
+    else
+    {
+        // Kleen | No callback will run if the sprite pool is full.
+        FieldEffectActiveListRemove(FLDEFF_JUMP_TALL_GRASS);
     }
     return 0;
 }
@@ -1339,78 +1361,67 @@ void UpdateSandPileFieldEffect(struct Sprite *sprite)
 #undef sPrevX
 #undef sPrevY
 
-// This is hacky :3
-#define OBJ_EVENT_PAL_TAG_NPC_1                   0x1103
-#define OBJ_EVENT_PAL_TAG_NPC_2                   0x1104
-#define OBJ_EVENT_PAL_TAG_NPC_3                   0x1105
-#define OBJ_EVENT_PAL_TAG_NPC_4                   0x1106
-#define OBJ_EVENT_PAL_TAG_FOLLOW_MON_1            0x1107 // OBJ_EVENT_PAL_TAG_NPC_1_REFLECTION
-#define OBJ_EVENT_PAL_TAG_FOLLOW_MON_2            0x1108 // OBJ_EVENT_PAL_TAG_NPC_2_REFLECTION
-#define OBJ_EVENT_PAL_TAG_FOLLOW_MON_3            0x1109 // OBJ_EVENT_PAL_TAG_NPC_3_REFLECTION
-#define OBJ_EVENT_PAL_TAG_FOLLOW_MON_4            0x110A // OBJ_EVENT_PAL_TAG_NPC_4_REFLECTION
-
-// RogueNote: Called from MovementAction_EmoteFollowMonSpawn
+// Kleen | Rogue reuses the underwater bubble effect for wild spawns.
+// Keep the original ROM templates alive for the lifetime of each sprite.
 u32 FldEff_Bubbles(void)
 {
-    u8 spriteId;
-    u8 visual;
+    u8 spriteId, visual, palette;
     struct Sprite *sprite;
-    struct SpriteTemplate template;
-    s16 xOffset, yOffset;
-    //u8 spriteData;
-    u16 paletteNum = 255;
+    s16 yOffset;
 
     switch (gFieldEffectArguments[3])
     {
-    case 0: // Grass spawn
+    case SPAWN_VISUAL_GRASS:
         visual = FLDEFFOBJ_JUMP_TALL_GRASS;
-        xOffset = 0;
         yOffset = 8;
         break;
-
-    case 1: // Water spawn
-        visual = FLDEFFOBJ_JUMP_BIG_SPLASH; //FldEff_SecretPowerShrub
-        xOffset = 0;
+    case SPAWN_VISUAL_WATER:
+        visual = FLDEFFOBJ_JUMP_BIG_SPLASH;
         yOffset = 0;
-        //spriteData = FLDEFF_WATER_SURFACING;
         break;
-
-    case 2: // Cave spawn
+    case SPAWN_VISUAL_CAVE:
         visual = FLDEFFOBJ_GROUND_IMPACT_DUST;
-        xOffset = 0;
         yOffset = 8;
         break;
-    
-    default: // Shiny spawn
+    default:
         visual = FLDEFFOBJ_BUBBLES;
-        xOffset = 0;
         yOffset = 0;
         break;
     }
 
-    // RogueNote: This is hacky, calling through FldEff_Bubbles will expect this to go through FLDEFF_PAL_TAG_GENERAL_0, so override this here
-    memcpy(&template, gFieldEffectObjectTemplatePointers[visual], sizeof(template));
-    //template.paletteTag = FLDEFF_PAL_TAG_GENERAL_0; // <- enable this to free up the palette slots
+    // The two grass colors already live in the NPC palette. Loading a
+    // splash palette here used to leave it behind after every grass spawn.
+    if (visual == FLDEFFOBJ_JUMP_TALL_GRASS)
+        palette = PALSLOT_NPC_3;
+    else
+        palette = LoadFadedFieldEffectPalette(&gSpritePalette_GeneralFieldEffect0);
 
-    // Share overworld sprites
-    if(template.paletteTag >= OBJ_EVENT_PAL_TAG_NPC_1 && template.paletteTag <= OBJ_EVENT_PAL_TAG_FOLLOW_MON_4)
+    if (palette == 0xFF)
     {
-        paletteNum = 2 + template.paletteTag - OBJ_EVENT_PAL_TAG_NPC_1; 
-        template.paletteTag = TAG_NONE;
+        FieldEffectActiveListRemove(FLDEFF_BUBBLES);
+        return 0;
     }
 
     SetSpritePosToOffsetMapCoords((s16 *)&gFieldEffectArguments[0], (s16 *)&gFieldEffectArguments[1], 8, 0);
-    spriteId = CreateSpriteAtEnd(&template, gFieldEffectArguments[0] + xOffset, gFieldEffectArguments[1] + yOffset, 0x52);
-    if (spriteId != MAX_SPRITES)
+    spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[visual],
+                                 gFieldEffectArguments[0], gFieldEffectArguments[1] + yOffset, 0x52);
+    if (spriteId == MAX_SPRITES)
     {
-        sprite = &gSprites[spriteId];
-        sprite->coordOffsetEnabled = TRUE;
-        sprite->oam.priority = 1;//gFieldEffectArguments[2];
-        //sprite->data[0] = spriteData;
-
-        if(paletteNum != 255)
-            sprite->oam.paletteNum = paletteNum;
+        FieldEffectFreePaletteIfUnused(palette);
+        FieldEffectActiveListRemove(FLDEFF_BUBBLES);
+        return 0;
     }
+
+    sprite = &gSprites[spriteId];
+    sprite->coordOffsetEnabled = TRUE;
+    sprite->oam.priority = 1;
+    sprite->oam.paletteNum = palette;
+
+    // Grass, splash and dust share the jump callback, which reads its
+    // cleanup ID from data[1]. Zero would clear an unrelated "!" effect
+    // and leave a stale spawn in the active list. Bubbles clean themselves.
+    if (visual != FLDEFFOBJ_BUBBLES)
+        sprite->sJumpFldEff = FLDEFF_BUBBLES;
     return 0;
 }
 

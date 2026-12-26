@@ -6,6 +6,7 @@
 #include "constants/abilities.h"
 #include "main.h"
 #include "battle.h"
+#include "mon_idle.h"
 #include "battle_util.h"
 #include "battle_anim.h"
 #include "frontier_util.h"
@@ -237,6 +238,8 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     struct SummaryScroll abilities[2];
     struct SummaryScroll moveScroll;
     u8 moveLineWindow;
+    struct BattlerIdle idle;
+    struct IdleMotion motion;
 } *sMonSummaryScreen = NULL;
 
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -1486,10 +1489,25 @@ void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 m
 
 static void MainCB2(void)
 {
+    struct Sprite *portrait = NULL;
     UpdateDescriptionScrolling();
     RunTasks();
     AnimateSprites();
-    BuildOamBuffer();
+    // Closing on this tick can already have released the summary and sprites.
+    if (sMonSummaryScreen && sMonSummaryScreen->idle.enabled && sAnimDelayTaskId == TASK_NONE)
+    {
+        u8 id = sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON];
+        if (id < MAX_SPRITES)
+        {
+            portrait = &gSprites[id];
+            UpdateMenuMonIdle(&sMonSummaryScreen->idle, portrait, TRUE, FALSE);
+        }
+    }
+    // Kleen | The summary has its own phase even when it borrows battle tiles.
+    if (portrait)
+        BuildMenuMonOamBuffer(&sMonSummaryScreen->motion, portrait, NULL, NULL);
+    else
+        BuildOamBuffer();
     DoScheduledBgTilemapCopiesToVram();
     UpdatePaletteFade();
 }
@@ -2088,6 +2106,7 @@ static void Task_ChangeSummaryMon(u8 taskId)
         StopCryAndClearCrySongs();
         break;
     case 1:
+        sMonSummaryScreen->idle.enabled = FALSE;
         SummaryScreen_DestroyAnimDelayTask();
         DestroySpriteAndFreeResources(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]]);
         break;
@@ -4926,33 +4945,33 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
     default:
         return CreateMonSprite(mon);
     case 0:
-        if (gMain.inBattle)
+    {
+        u8 gender = GetGenderForSpecies(summary->species2, summary->genderFlag);
+        u8 *slot;
+        bool32 fits = TRUE;
+
+        sMonSummaryScreen->idle.enabled = FALSE;
+        if (gMonSpritesGfxPtr != NULL)
         {
-            HandleLoadSpecialPokePic(TRUE,
-                                     gMonSpritesGfxPtr->sprites.ptr[B_POSITION_OPPONENT_LEFT],
-                                     summary->species2,
-                                     summary->pid,
-                                     GetGenderForSpecies(summary->species2, summary->genderFlag));
+            // Battle reshow reloads the battlers. Do not advance their clocks here.
+            slot = gMonSpritesGfxPtr->sprites.byte[B_POSITION_OPPONENT_LEFT];
         }
         else
         {
-            if (gMonSpritesGfxPtr != NULL)
-            {
-                HandleLoadSpecialPokePic(TRUE,
-                                         gMonSpritesGfxPtr->sprites.ptr[B_POSITION_OPPONENT_LEFT],
-                                         summary->species2,
-                                         summary->pid,
-                                         GetGenderForSpecies(summary->species2, summary->genderFlag));
-            }
-            else
-            {
-                HandleLoadSpecialPokePic(TRUE,
-                                         MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT),
-                                         summary->species2,
-                                         summary->pid,
-                                         GetGenderForSpecies(summary->species2, summary->genderFlag));
-            }
+            // The summary owns manager A and shows one large sprite. Its normal
+            // pool has four two-pose slots. Pair slots 1 and 2 only if contiguous.
+            slot = MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT);
+            fits = MAX_MON_PIC_FRAMES * 2 >= BATTLER_PIC_FRAMES
+                && slot + MAX_MON_PIC_FRAMES * MON_PIC_SIZE ==
+                   MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT + 1);
         }
+        HandleLoadSpecialPokePic(TRUE, (u32 *)slot, summary->species2, summary->pid, gender);
+        if (fits && !summary->isEgg && summary->currentHP)
+        {
+            InitMonIdle(&sMonSummaryScreen->idle, (u32 *)slot, summary->species2, gender, TRUE, summary->pid);
+            InitIdleMotion(&sMonSummaryScreen->motion, summary->species2, TRUE, gender);
+        }
+    }
         (*state)++;
         return 0xFF;
     case 1:
@@ -5035,6 +5054,7 @@ static void StopPokemonAnimations(void)  // A subtle effect, this function stops
     u16 i;
     u16 paletteIndex;
 
+    sMonSummaryScreen->idle.enabled = FALSE;
     gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].animPaused = TRUE;
     gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].callback = SpriteCallbackDummy;
     StopPokemonAnimationDelayTask();

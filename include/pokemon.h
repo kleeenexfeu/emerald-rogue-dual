@@ -180,7 +180,7 @@ struct Evolution
     u16 targetSpecies;
 };
 
-struct SpeciesInfo /*0x8C*/
+struct SpeciesInfo
 {
  /* 0x00 */ u8 baseHP;
  /* 0x01 */ u8 baseAttack;
@@ -272,6 +272,9 @@ struct SpeciesInfo /*0x8C*/
  /* 0x88 */ const struct Evolution *evolutions;
  /* 0x84 */ const u16 *formSpeciesIdTable;
  /* 0x84 */ const struct FormChange *formChangeTable;
+            // Kleen | Optional ROM-only playback settings. Keep the existing
+            // fields in place. No addition to saved Pokémon or boxed data.
+            const struct SpeciesIdle *idle;
 };
 
 struct BattleMove

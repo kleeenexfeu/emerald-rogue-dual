@@ -354,6 +354,7 @@ clean-check-tools:
 	@$(foreach tooldir,$(CHECKTOOLDIRS),$(MAKE) clean -C $(tooldir);)
 
 mostlyclean: tidynonmodern tidymodern tidycheck
+	rm -f $(IDLE_DATA:.lz=)
 	find sound -iname '*.bin' -exec rm {} +
 	rm -f $(MID_SUBDIR)/*.s
 	find . \( -iname '*.1bpp' -o -iname '*.4bpp' -o -iname '*.8bpp' -o -iname '*.gbapal' -o -iname '*.lz' -o -iname '*.rl' -o -iname '*.latfont' -o -iname '*.hwjpnfont' -o -iname '*.fwjpnfont' \) -exec rm {} +
@@ -389,6 +390,39 @@ include json_data_rules.mk
 include songs.mk
 include $(DATA_SRC_SUBDIR)/rogue/custom_json_rules.mk
 
+# Additional poses are only decoded in four-frame buffers.
+# Use only the poses present for each view. Some imports are one-sided.
+IDLE_PNG := $(foreach view,front back frontf backf,\
+    $(wildcard graphics/pokemon/*/idle_$(view).png graphics/pokemon/*/*/idle_$(view).png))
+# All Unown forms use the same runtime float, even on older checkouts.
+IDLE_PNG := $(filter-out graphics/pokemon/unown/%,$(IDLE_PNG))
+IDLE_DATA := $(IDLE_PNG:.png=.delta.lz)
+IDLE_FINISH := $(patsubst %.png,%.4bpp,$(wildcard graphics/pokemon/*/idle_finish*.png))
+IDLE_DIRS := $(sort $(dir $(IDLE_PNG)))
+IDLE_PALETTE_DIRS := $(IDLE_DIRS) $(addprefix graphics/pokemon/deerling/,summer/ autumn/ winter/)
+IDLE_BASE := $(addsuffix anim_front.4bpp.lz,$(IDLE_DIRS)) $(addsuffix back.4bpp.lz,$(IDLE_DIRS))
+IDLE_BASE += $(addsuffix normal.gbapal.lz,$(IDLE_PALETTE_DIRS)) $(addsuffix shiny.gbapal.lz,$(IDLE_PALETTE_DIRS))
+IDLE_BASE += $(patsubst %.png,%.4bpp.lz,$(wildcard $(addsuffix anim_frontf.png,$(IDLE_DIRS)) $(addsuffix backf.png,$(IDLE_DIRS))))
+IDLE_BASE += $(patsubst %.pal,%.gbapal.lz,$(wildcard $(addsuffix normalf.pal,$(IDLE_DIRS)) $(addsuffix shinyf.pal,$(IDLE_DIRS))))
+$(C_BUILDDIR)/pokemon.o: $(wildcard src/data/pokemon/species_info/gen_*.h) src/data/graphics/pokemon.h include/mon_idle.h
+.PHONY: idle-data
+idle-data: $(IDLE_DATA) $(IDLE_BASE) $(IDLE_FINISH)
+# Kleen | Species records now reference their idle extensions directly.
+$(C_BUILDDIR)/pokemon.o: $(IDLE_BASE) $(IDLE_DATA) $(IDLE_FINISH) src/data/mon_idle.h
+$(C_BUILDDIR)/battle_gfx_sfx_util.o: include/battle.h
+$(C_BUILDDIR)/battle_main.o: include/battle.h
+$(C_BUILDDIR)/battle_gfx_sfx_util.o $(C_BUILDDIR)/pokemon_summary_screen.o $(C_BUILDDIR)/pokemon_debug.o $(C_BUILDDIR)/script_menu.o: include/mon_idle.h
+$(TEST_BUILDDIR)/battler_idle.o: $(IDLE_DATA:.delta.lz=.4bpp) include/battle.h
+
+%/idle_front.delta: %/anim_front.4bpp %/idle_front.4bpp tools/pack_battler_idle.py
+	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
+%/idle_frontf.delta: %/anim_frontf.4bpp %/idle_frontf.4bpp tools/pack_battler_idle.py
+	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
+%/idle_back.delta: %/back.4bpp %/idle_back.4bpp tools/pack_battler_idle.py
+	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
+%/idle_backf.delta: %/backf.4bpp %/idle_backf.4bpp tools/pack_battler_idle.py
+	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
+
 # Trainer IDs live in the run save. Keep debug-only entries at the end of
 # trainers.json and rebuild the table even for incremental NODEP builds.
 # The generator emits included files before local groups. Moving the old
@@ -404,6 +438,7 @@ $(C_BUILDDIR)/pokemon.o: src/data/rogue/species_innates.h
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
 # A change to the preview coordinates or cancellation API must also
 # invalidate cached viewer objects when automatic dependencies are off.
+$(C_BUILDDIR)/pokemon_debug.o: include/pokemon_debug.h
 $(C_BUILDDIR)/pokemon_debug.o: include/constants/pokemon_debug.h include/pokemon_animation.h
 $(C_BUILDDIR)/pokemon_animation.o: include/pokemon_animation.h
 

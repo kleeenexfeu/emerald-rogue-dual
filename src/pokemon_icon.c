@@ -8,19 +8,6 @@
 
 #define POKE_ICON_BASE_PAL_TAG 56000
 
-struct MonIconSpriteTemplate
-{
-    const struct OamData *oam;
-    const u8 *image;
-    const union AnimCmd *const *anims;
-    const union AffineAnimCmd *const *affineAnims;
-    void (*callback)(struct Sprite *);
-    u16 paletteTag;
-};
-
-static u8 CreateMonIconSprite(struct MonIconSpriteTemplate *, s16, s16, u8);
-static void FreeAndDestroyMonIconSprite_(struct Sprite *sprite);
-
 extern const u8 gMonIcon_QuestionMark[];
 
 // Kept this commented out table to keep PoryMap compatibility.
@@ -1626,97 +1613,122 @@ const u8 *GetMonIconWithShiny(u16 species, u32 personality, u8 gender, bool32 sh
     return GetMonIconPtr(species, personality, gender);
 }
 
-u8 CreateMonIconWithShiny(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality, u8 gender, bool32 shiny)
+// Kleen | CreateSprite keeps the template pointer. A temporary template used
+// to point into a reused stack frame by the time Start looked up the tag,
+// occasionally turning a valid palette into 0xFF. Give each normal palette
+// its own permanent template. Only the image and callback vary per sprite.
+static const struct SpriteFrameImage sIconAllocation = { NULL, 32 * 32 / 2 };
+#define ICON_TEMPLATE(index) {                                    \
+    .tileTag = TAG_NONE, .paletteTag = POKE_ICON_BASE_PAL_TAG + (index), \
+    .oam = &sMonIconOamData, .anims = sMonIconAnims,               \
+    .images = &sIconAllocation, .affineAnims = sMonIconAffineAnims, \
+    .callback = SpriteCallbackDummy,                              \
+}
+static const struct SpriteTemplate sIconTemplates[] =
+{
+    ICON_TEMPLATE(0), ICON_TEMPLATE(1), ICON_TEMPLATE(2),
+    ICON_TEMPLATE(3), ICON_TEMPLATE(4), ICON_TEMPLATE(5),
+};
+#undef ICON_TEMPLATE
+STATIC_ASSERT(ARRAY_COUNT(sIconTemplates) == ARRAY_COUNT(gMonIconPaletteTable), IconTemplatePerPalette);
+
+static u8 CreateMonIconSprite(const u8 *image, u16 palette, SpriteCallback callback, s16 x, s16 y, u8 subpriority)
 {
     u8 spriteId;
-    struct MonIconSpriteTemplate iconTemplate =
-    {
-        .oam = &sMonIconOamData,
-        .image = GetMonIconWithShiny(species, personality, gender, shiny),
-        .anims = sMonIconAnims,
-        .affineAnims = sMonIconAffineAnims,
-        .callback = callback,
-        .paletteTag = POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndex,
-    };
-    species = SanitizeSpeciesId(species);
+    struct Sprite *sprite;
 
-    if (species > NUM_SPECIES)
-        iconTemplate.paletteTag = POKE_ICON_BASE_PAL_TAG;
-    else if (gSpeciesInfo[species].iconSpriteFemale != NULL && gender == MON_FEMALE)
-        iconTemplate.paletteTag = POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndexFemale;
+    if (palette >= ARRAY_COUNT(sIconTemplates))
+        return MAX_SPRITES;
 
-    spriteId = CreateMonIconSprite(&iconTemplate, x, y, subpriority);
+    spriteId = CreateSprite(&sIconTemplates[palette], x, y, subpriority);
+    if (spriteId >= MAX_SPRITES)
+        return MAX_SPRITES;
 
-    UpdateMonIconFrame(&gSprites[spriteId]);
-
+    // Icons stream raw tiles themselves. Keep the allocation size in ROM
+    // for destruction, and never queue a copy for a failed allocation.
+    sprite = &gSprites[spriteId];
+    sprite->callback = callback;
+    sprite->animPaused = TRUE;
+    sprite->animBeginning = FALSE;
+    sprite->images = (const struct SpriteFrameImage *)image;
+    UpdateMonIconFrame(sprite);
     return spriteId;
 }
 
+u8 CreateMonIconWithShiny(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality, u8 gender, bool32 shiny)
+{
+    u8 palette;
+    species = SanitizeSpeciesId(species);
+    palette = gSpeciesInfo[species].iconPalIndex;
+    if (gSpeciesInfo[species].iconSpriteFemale != NULL && gender == MON_FEMALE)
+        palette = gSpeciesInfo[species].iconPalIndexFemale;
+
+    return CreateMonIconSprite(GetMonIconWithShiny(species, personality, gender, shiny),
+                               palette, callback, x, y, subpriority);
+}
 
 u8 CreateMonIconNoPersonality(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority)
 {
-    u8 spriteId;
-    struct MonIconSpriteTemplate iconTemplate =
-    {
-        .oam = &sMonIconOamData,
-        .image = NULL,
-        .anims = sMonIconAnims,
-        .affineAnims = sMonIconAffineAnims,
-        .callback = callback,
-        .paletteTag = POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndex,
-    };
-
-    iconTemplate.image = GetMonIconTiles(species, 0, GetGenderForSpecies(species, 0));
-    spriteId = CreateMonIconSprite(&iconTemplate, x, y, subpriority);
-
-    UpdateMonIconFrame(&gSprites[spriteId]);
-
-    return spriteId;
+    species = SanitizeSpeciesId(species);
+    return CreateMonIconSprite(GetMonIconTiles(species, 0, GetGenderForSpecies(species, 0)),
+                               gSpeciesInfo[species].iconPalIndex, callback, x, y, subpriority);
 }
 
-//#define PAL_TAG_CUSTOM            0x1000
-#define PAL_TAG_CUSTOM            (POKE_ICON_BASE_PAL_TAG)
+// Kleen | Reserve a separate tag after the normal icon palettes. The route
+// preview must never tint or free a field sprite's existing palette.
+#define PAL_TAG_ENCOUNTER_ICON (POKE_ICON_BASE_PAL_TAG + ARRAY_COUNT(gMonIconPaletteTable))
 
-u8 CreateMonIconCustomPaletteOffset(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u16 paletteOffset)
+bool8 TryLoadEncounterIconPalette(u16 species)
 {
-    u8 spriteId;
-    struct MonIconSpriteTemplate iconTemplate =
+    u16 colors[16];
+    const struct SpritePalette palette = { colors, PAL_TAG_ENCOUNTER_ICON };
+
+    if (IndexOfSpritePaletteTag(palette.tag) != 0xFF)
+        return FALSE;
+
+    // Kleen | Tint a local copy. LoadSpritePalette checks for a free slot
+    // before writing. Using its failure value (0xFF) as a palette number
+    // would overwrite the end of gRogueRun and the current room in RAM.
+    CpuCopy16(GetValidMonIconPalettePtr(species), colors, sizeof(colors));
+    TintPalette_GrayScale2(colors, ARRAY_COUNT(colors));
+    return LoadSpritePalette(&palette) != 0xFF;
+}
+
+void FreeEncounterIconPalette(void)
+{
+    FreeSpritePaletteByTag(PAL_TAG_ENCOUNTER_ICON);
+}
+
+u8 CreateEncounterIcon(u16 species, s16 x, s16 y)
+{
+    // Kleen | Preview icons display only frame zero. Keep the template and
+    // tile allocation size valid for the whole menu, including cleanup.
+    static const struct SpriteTemplate template =
     {
+        .tileTag = TAG_NONE,
+        .paletteTag = PAL_TAG_ENCOUNTER_ICON,
         .oam = &sMonIconOamData,
-        .image = NULL,
-        .anims = sMonIconAnims,
-        .affineAnims = sMonIconAffineAnims,
-        .callback = callback,
-        .paletteTag = PAL_TAG_CUSTOM + paletteOffset,
+        .anims = gDummySpriteAnimTable,
+        .images = &sIconAllocation,
+        .affineAnims = gDummySpriteAffineAnimTable,
+        .callback = SpriteCallbackDummy,
     };
-
-    iconTemplate.image = GetMonIconTiles(species, TRUE, GetGenderForSpecies(species, 0));
-    spriteId = CreateMonIconSprite(&iconTemplate, x, y, subpriority);
-
-    UpdateMonIconFrame(&gSprites[spriteId]);
-
+    u8 spriteId = CreateSprite(&template, x, y, 0);
+    if (spriteId < MAX_SPRITES)
+    {
+        struct Sprite *sprite = &gSprites[spriteId];
+        const u8 *tiles = species == SPECIES_NONE ? gMonIcon_QuestionMark
+            : GetMonIconTiles(species, TRUE, GetGenderForSpecies(species, 0));
+        sprite->animPaused = TRUE;
+        sprite->animBeginning = FALSE;
+        RequestSpriteCopy(tiles, (void *)(OBJ_VRAM0 + sprite->oam.tileNum * TILE_SIZE_4BPP), sIconAllocation.size);
+    }
     return spriteId;
 }
 
 u8 CreateMissingMonIcon(void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u16 paletteOffset)
 {
-    u8 spriteId;
-    struct MonIconSpriteTemplate iconTemplate =
-    {
-        .oam = &sMonIconOamData,
-        .image = NULL,
-        .anims = sMonIconAnims,
-        .affineAnims = sMonIconAffineAnims,
-        .callback = callback,
-        .paletteTag = PAL_TAG_CUSTOM + paletteOffset,
-    };
-
-    iconTemplate.image = gMonIcon_QuestionMark;
-    spriteId = CreateMonIconSprite(&iconTemplate, x, y, subpriority);
-
-    UpdateMonIconFrame(&gSprites[spriteId]);
-
-    return spriteId;
+    return CreateMonIconSprite(gMonIcon_QuestionMark, paletteOffset, callback, x, y, subpriority);
 }
 
 u16 GetIconSpecies(u16 species, u32 personality)
@@ -1749,7 +1761,10 @@ const u8 *GetMonIconPtr(u16 species, u32 personality, u8 gender)
 
 void FreeAndDestroyMonIconSprite(struct Sprite *sprite)
 {
-    FreeAndDestroyMonIconSprite_(sprite);
+    // Kleen | Restore the allocation descriptor before DestroySprite
+    // reads its size. While animating, images points at raw icon pixels.
+    sprite->images = &sIconAllocation;
+    DestroySprite(sprite);
 }
 
 void LoadMonIconPalettes(void)
@@ -1787,15 +1802,6 @@ void LoadMonIconPaletteGender(u16 species, u8 gender)
         LoadSpritePalette(&gMonIconPaletteTable[palIndex]);
 }
 
-void LoadMonIconPaletteCustomOffset(u16 species, u16 paletteOffset)
-{
-    u8 palIndex = gSpeciesInfo[SanitizeSpeciesId(species)].iconPalIndex;
-    struct SpritePalette customIconPalette = { gMonIconPaletteTable[palIndex].data, PAL_TAG_CUSTOM + paletteOffset };
-
-    if (IndexOfSpritePaletteTag(customIconPalette.tag) == 0xFF)
-        LoadSpritePalette(&customIconPalette);
-}
-
 void FreeMonIconPalettes(void)
 {
     u8 i;
@@ -1816,12 +1822,6 @@ void FreeMonIconPalette(u16 species)
     u8 palIndex;
     palIndex = gSpeciesInfo[SanitizeSpeciesId(species)].iconPalIndex;
     FreeSpritePaletteByTag(gMonIconPaletteTable[palIndex].tag);
-}
-
-void FreeMonIconPaletteCustomOffset(u16 species, u16 paletteOffset)
-{
-    u16 tag = PAL_TAG_CUSTOM + paletteOffset;
-    FreeSpritePaletteByTag(tag);
 }
 
 void SpriteCB_MonIcon(struct Sprite *sprite)
@@ -1908,37 +1908,6 @@ u8 UpdateMonIconFrame(struct Sprite *sprite)
         sprite->animDelayCounter--;
     }
     return result;
-}
-
-static u8 CreateMonIconSprite(struct MonIconSpriteTemplate *iconTemplate, s16 x, s16 y, u8 subpriority)
-{
-    u8 spriteId;
-
-    struct SpriteFrameImage image = { NULL, sSpriteImageSizes[iconTemplate->oam->shape][iconTemplate->oam->size] };
-
-    struct SpriteTemplate spriteTemplate =
-    {
-        .tileTag = TAG_NONE,
-        .paletteTag = iconTemplate->paletteTag,
-        .oam = iconTemplate->oam,
-        .anims = iconTemplate->anims,
-        .images = &image,
-        .affineAnims = iconTemplate->affineAnims,
-        .callback = iconTemplate->callback,
-    };
-
-    spriteId = CreateSprite(&spriteTemplate, x, y, subpriority);
-    gSprites[spriteId].animPaused = TRUE;
-    gSprites[spriteId].animBeginning = FALSE;
-    gSprites[spriteId].images = (const struct SpriteFrameImage *)iconTemplate->image;
-    return spriteId;
-}
-
-static void FreeAndDestroyMonIconSprite_(struct Sprite *sprite)
-{
-    struct SpriteFrameImage image = { NULL, sSpriteImageSizes[sprite->oam.shape][sprite->oam.size] };
-    sprite->images = &image;
-    DestroySprite(sprite);
 }
 
 void SetPartyHPBarSprite(struct Sprite *sprite, u8 animNum)

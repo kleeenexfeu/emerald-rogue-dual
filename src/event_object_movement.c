@@ -7432,8 +7432,8 @@ bool8 MovementAction_FollowMonGrassSpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
-    gFieldEffectArguments[3] = 0;
-    FieldEffectStart(FLDEFF_BUBBLES); // Commandeer this field effect for the spawn anims
+    gFieldEffectArguments[3] = SPAWN_VISUAL_GRASS;
+    FieldEffectStart(FLDEFF_BUBBLES);
     return TRUE;
 }
 
@@ -7442,8 +7442,8 @@ bool8 MovementAction_FollowMonWaterSpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
-    gFieldEffectArguments[3] = 1;
-    FieldEffectStart(FLDEFF_BUBBLES); // Commandeer this field effect for the spawn anims
+    gFieldEffectArguments[3] = SPAWN_VISUAL_WATER;
+    FieldEffectStart(FLDEFF_BUBBLES);
     return TRUE;
 }
 
@@ -7452,8 +7452,8 @@ bool8 MovementAction_FollowMonCaveSpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
-    gFieldEffectArguments[3] = 2;
-    FieldEffectStart(FLDEFF_BUBBLES); // Commandeer this field effect for the spawn anims
+    gFieldEffectArguments[3] = SPAWN_VISUAL_CAVE;
+    FieldEffectStart(FLDEFF_BUBBLES);
     return TRUE;
 }
 
@@ -7462,8 +7462,8 @@ bool8 MovementAction_FollowMonShinySpawn(struct ObjectEvent *objEvent)
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
     gFieldEffectArguments[2] = gSprites[objEvent->spriteId].oam.priority + 1;
-    gFieldEffectArguments[3] = 3;
-    FieldEffectStart(FLDEFF_BUBBLES); // Commandeer this field effect for the spawn anims
+    gFieldEffectArguments[3] = SPAWN_VISUAL_BUBBLES;
+    FieldEffectStart(FLDEFF_BUBBLES);
     return TRUE;
 }
 
@@ -9131,6 +9131,8 @@ void GroundEffect_Seaweed(struct ObjectEvent *objEvent, struct Sprite *sprite)
 {
     gFieldEffectArguments[0] = objEvent->currentCoords.x;
     gFieldEffectArguments[1] = objEvent->currentCoords.y;
+    // Kleen | The previous spawn may have left any visual in argument 3.
+    gFieldEffectArguments[3] = SPAWN_VISUAL_BUBBLES;
     FieldEffectStart(FLDEFF_BUBBLES);
 }
 

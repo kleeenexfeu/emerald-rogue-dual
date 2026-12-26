@@ -62,11 +62,13 @@
 #include "constants/abilities.h"
 #include "constants/layouts.h"
 #include "constants/map_types.h"
+#include "constants/metatile_behaviors.h"
 #include "constants/region_map_sections.h"
 #include "constants/songs.h"
 #include "constants/trainer_hill.h"
 #include "constants/weather.h"
 #include "constants/event_object_movement.h"
+#include "constants/event_objects.h"
 
 #include "constants/heal_locations.h"
 
@@ -79,6 +81,7 @@
 #include "rogue_followmon.h"
 #include "rogue_quest.h"
 #include "rogue_popup.h"
+#include "rogue_ridemon.h"
 
 
 struct CableClubPlayer
@@ -1573,6 +1576,522 @@ void CB1_Overworld(void)
         DoCB1_Overworld(gMain.newKeys, gMain.heldKeys);
 }
 
+extern const struct Tileset gTileset_General;
+extern const struct Tileset gTileset_GeneralHub;
+extern const struct Tileset gTileset_Fallarbor;
+
+// Only the raised wooden planks in the shared outdoor tileset. Flat
+// flooring is on BG2, and other tilesets can reuse the same tile numbers.
+static bool32 IsRaisedPlank(u16 entry)
+{
+    u32 t = entry & 0x3FF;
+    return (entry >> 12) == 3 && (t == 0x13D || t == 0x14D || t == 0x13E || t == 0x13C)
+        && (gMapHeader.mapLayout->primaryTileset == &gTileset_General
+         || gMapHeader.mapLayout->primaryTileset == &gTileset_GeneralHub);
+}
+
+// BG1 normally covers the 16px walking tile and one tile of headroom.
+// Compare the object's ground row with the base of the scenery, independently
+// of its animation, bobbing, facing and the size of its image.
+static s32 ForegroundBaseRow(u16 entry, s32 x, s32 row, s32 groundRow)
+{
+    const struct MapLayout *layout = gMapHeader.mapLayout;
+    u32 tile = entry & 0x3FF;
+
+    // The shallow cap of a full-size tree has two trunk rows below it.
+    if ((layout->primaryTileset == &gTileset_General || layout->primaryTileset == &gTileset_GeneralHub)
+     && (entry >> 12) == 2 && (tile == 0xCC || tile == 0xCD))
+        return row + 2;
+    // The lower half of an overlapping ash tree contains the trunk itself.
+    if (layout->secondaryTileset == &gTileset_Fallarbor && (entry >> 12) == 9
+     && (tile & ~0x13) == 0x2E0)
+        return row;
+    // A tall overhang may run down several contiguous metatiles.
+    // Keep the actor behind the same near edge instead of exposing
+    // the actor halfway through a roof. Tree crowns have explicit bases.
+    if ((layout->primaryTileset == &gTileset_General || layout->primaryTileset == &gTileset_GeneralHub)
+     && (entry >> 12) == 2 && (tile == 6 || tile == 7 || tile == 0x16))
+        return row + 1;
+    if (layout->secondaryTileset == &gTileset_Fallarbor && (entry >> 12) == 9
+     && ((tile & ~0x13) == 0x2C0 || ((tile & ~0x10) >= 0x286 && (tile & ~0x10) <= 0x289)))
+        return row + 1;
+    while (row + 1 < groundRow)
+    {
+        u32 offset = (((row + 1) & 15) * 64) + (x & 31);
+        if (!((gOverworldTilemapBuffer_Bg1[offset] | gOverworldTilemapBuffer_Bg1[offset + 32]) & 0x3FF))
+            break;
+        ++row;
+    }
+    return row + 1;
+}
+
+// Kleen: a roof touching an empty corner of the OBJ must not force its entire
+// width behind a different obstacle. Use the same 1D 4bpp frame as the
+// sprite engine. VRAM can still contain the previous pose before VBlank.
+static const u32 *DepthFrame(const struct Sprite *sprite, u32 width, u32 height)
+{
+    const struct SpriteFrameImage *image;
+    s32 frame;
+    if (!sprite->images || !sprite->anims || !sprite->anims[sprite->animNum]
+     || sprite->oam.bpp != ST_OAM_4BPP)
+        return NULL;
+    frame = sprite->anims[sprite->animNum][sprite->animBeginning ? 0 : sprite->animCmdIndex].type;
+    if (frame < 0)
+        return NULL;
+    image = &sprite->images[frame];
+    if (image->size != width * height / 2 || ((u32)image->data & 3))
+        return NULL;
+    return image->data;
+}
+
+// Kleen: a map tile can straddle two OBJ columns after a step. Each tile row is
+// one little-endian word. Only nonzero palette indices in the overlap count.
+static bool32 DepthTouches(const u32 *frame, s32 x, s32 y, s32 width, s32 height)
+{
+    s32 start = max(0, y), end = min(height, y + 8);
+    s32 col, row;
+    if (!frame)
+        return TRUE;
+    for (col = max(0, x) & ~7; col < min(width, x + 8); col += 8)
+    {
+        u32 mask = (0xFFFFFFFFu << (max(0, x - col) * 4))
+                 & (0xFFFFFFFFu >> (max(0, col - x) * 4));
+        for (row = start; row < end; row++)
+        {
+            if (frame[(row >> 3) * width + col + (row & 7)] & mask)
+                return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// Find a gap between rear and front scenery in sprite coordinates. The
+// 32x32 BG1 tilemap wraps at 256 pixels. Kleen: an unaligned 8px
+// strip can meet a rear tree on one side and a nearer tree on the other.
+// Track which halves touch the near tree in unflipped artwork coordinates.
+static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width, u32 height, s32 groundRow, s32 footColumn, s32 *limit, u8 *blocked)
+{
+    const u32 *frame = DepthFrame(sprite, width, height);
+    s32 x, y, rear = 0, front = height;
+    u8 mask = 0;
+    s32 right = (left + (s32)width - 1) >> 3;
+    s32 bottom = (top + (s32)height - 1) >> 3;
+    for (y = top >> 3; y <= bottom; y++)
+    {
+        const u16 *row = &gOverworldTilemapBuffer_Bg1[(y & 31) * 32];
+        for (x = left >> 3; x <= right; x++)
+        {
+            u16 entry = row[x & 31];
+            if (!(entry & 0x3FF))
+                continue;
+            // The approaches have elevation zero and inherit either the bank
+            // or deck priority. Resolve side overlap from the unbobbed foot
+            // column for both actors. A lower route through the span stays
+            // covered until the sprite clears the deck, even on dry land.
+            if (IsRaisedPlank(entry))
+            {
+                // Kleen: a swimmer stays below even the side of a raised deck.
+                if (footColumn < 0 || IsRaisedPlank(row[footColumn & 31]))
+                {
+                    if (y * 8 - top <= front)
+                    {
+                        mask = 3;
+                        front = y * 8 - top;
+                    }
+                }
+                else
+                    rear = max(rear, (y + 1) * 8 - top);
+            }
+            else if (ForegroundBaseRow(entry, x, y >> 1, groundRow) < groundRow)
+                rear = max(rear, (y + 1) * 8 - top);
+            else if (y * 8 - top <= front)
+            {
+                // Kleen: sample in artwork coordinates, even on mirrored frames.
+                s32 localX = x * 8 - left;
+                if (sprite->oam.matrixNum & ST_OAM_HFLIP)
+                    localX = (s32)width - 8 - localX;
+                if (DepthTouches(frame, localX, y * 8 - top, width, height))
+                {
+                    front = y * 8 - top;
+                    if (localX < 32)
+                        mask |= 1;
+                    if (localX + 8 > 32)
+                        mask |= 2;
+                }
+            }
+        }
+    }
+    *limit = max(0, front) & ~7;
+    // Kleen: keep a full-width cut unless the two depths meet within
+    // an OBJ strip and only one of its halves needs foreground coverage.
+    *blocked = width == 64 && rear > *limit && mask != 3 ? mask : 0;
+    if (!rear || front < 8)
+        return 0;
+    if (front == (s32)height)
+        return height;
+    // Prefer two equal hardware rectangles wherever the gap allows it.
+    if (rear <= (s32)height / 2 && front >= (s32)height / 2)
+        return height / 2;
+    return front & ~7;
+}
+
+// 1D OBJ data must retain the original row stride. For a 64-wide image
+// 64x32 is the only full-width strip. Other rows need two 32x8 pieces.
+#define DEPTH_PART(x, y, dim, offset, p) {x, y, SPRITE_SHAPE(dim), SPRITE_SIZE(dim), offset, p}
+#define DEPTH_ROW(n, p) DEPTH_PART(-32, (n)*8-32, 32x8, (n)*8, p), DEPTH_PART(0, (n)*8-32, 32x8, (n)*8+4, p)
+#define DEPTH_TOP DEPTH_PART(-32, -32, 64x32, 0, 1)
+#define DEPTH_BASE DEPTH_PART(-32, 0, 64x32, 32, 2)
+#define DEPTH_TABLE(n, ...) {n, (const struct Subsprite[]){__VA_ARGS__}}
+static const struct SubspriteTable sDepth64[] = {
+    [1] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,2), DEPTH_ROW(2,2), DEPTH_ROW(3,2), DEPTH_BASE),
+    [2] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,1), DEPTH_ROW(2,2), DEPTH_ROW(3,2), DEPTH_BASE),
+    [3] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,1), DEPTH_ROW(2,1), DEPTH_ROW(3,2), DEPTH_BASE),
+    [4] = DEPTH_TABLE(2, DEPTH_TOP, DEPTH_BASE),
+    [5] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,2), DEPTH_ROW(6,2), DEPTH_ROW(7,2)),
+    [6] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,1), DEPTH_ROW(6,2), DEPTH_ROW(7,2)),
+    [7] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,1), DEPTH_ROW(6,1), DEPTH_ROW(7,2)),
+    [8] = DEPTH_TABLE(1, DEPTH_PART(-32, -32, 64x64, 0, 1)),
+    // Preserve the long-grass table's bottom 16px at priority 3.
+    [9] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,2), DEPTH_ROW(5,2), DEPTH_ROW(6,3), DEPTH_ROW(7,3)),
+};
+// Kleen: preserve the 64px image stride. Two 32x8 pieces on the
+// boundary have separate priorities. The hardware mirrors them with the
+// rest of the artwork. No new tiles, sprite IDs or temporary allocations.
+#define EDGE_ROW(n,l,r) DEPTH_PART(-32,(n)*8-32,32x8,(n)*8,l), DEPTH_PART(0,(n)*8-32,32x8,(n)*8+4,r)
+#define EDGE_TABLES(l,r) { \
+    [1] = DEPTH_TABLE(9, DEPTH_ROW(0,1), EDGE_ROW(1,l,r), DEPTH_ROW(2,2), DEPTH_ROW(3,2), DEPTH_BASE), \
+    [2] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,1), EDGE_ROW(2,l,r), DEPTH_ROW(3,2), DEPTH_BASE), \
+    [3] = DEPTH_TABLE(9, DEPTH_ROW(0,1), DEPTH_ROW(1,1), DEPTH_ROW(2,1), EDGE_ROW(3,l,r), DEPTH_BASE), \
+    [4] = DEPTH_TABLE(9, DEPTH_TOP, EDGE_ROW(4,l,r), DEPTH_ROW(5,2), DEPTH_ROW(6,2), DEPTH_ROW(7,2)), \
+    [5] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), EDGE_ROW(5,l,r), DEPTH_ROW(6,2), DEPTH_ROW(7,2)), \
+    [6] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,1), EDGE_ROW(6,l,r), DEPTH_ROW(7,2)), \
+    [7] = DEPTH_TABLE(9, DEPTH_TOP, DEPTH_ROW(4,1), DEPTH_ROW(5,1), DEPTH_ROW(6,1), EDGE_ROW(7,l,r)), \
+}
+static const struct SubspriteTable sDepthEdge[2][8] = { EDGE_TABLES(2,1), EDGE_TABLES(1,2) };
+#undef EDGE_TABLES
+#undef EDGE_ROW
+#define DEPTH_SMALL(w, stride) { \
+    [1] = DEPTH_TABLE(3, DEPTH_PART(-w/2,-16,w##x8,0,1), DEPTH_PART(-w/2,-8,w##x8,stride,2), DEPTH_PART(-w/2,0,w##x16,2*stride,2)), \
+    [2] = DEPTH_TABLE(2, DEPTH_PART(-w/2,-16,w##x16,0,1), DEPTH_PART(-w/2,0,w##x16,2*stride,2)), \
+    [3] = DEPTH_TABLE(3, DEPTH_PART(-w/2,-16,w##x16,0,1), DEPTH_PART(-w/2,0,w##x8,2*stride,1), DEPTH_PART(-w/2,8,w##x8,3*stride,2)), \
+    [4] = DEPTH_TABLE(1, DEPTH_PART(-w/2,-16,w##x32,0,1)), \
+}
+static const struct SubspriteTable sDepth16x32[] = DEPTH_SMALL(16, 2);
+static const struct SubspriteTable sDepth32[] = DEPTH_SMALL(32, 4);
+#undef DEPTH_SMALL
+#undef DEPTH_TABLE
+#undef DEPTH_BASE
+#undef DEPTH_TOP
+#undef DEPTH_ROW
+#undef DEPTH_PART
+
+struct DepthOverride
+{
+    struct Sprite *sprite;
+    const struct SubspriteTable *tables;
+    u8 mode, index;
+};
+
+struct FieldDepth
+{
+    struct Sprite *sprite;
+    const struct SubspriteTable *table;
+    s32 top, height, cut, limit;
+    bool8 grass;
+    u8 blocked;
+};
+
+static bool32 PlanFieldDepth(struct FieldDepth *plan, struct Sprite *sprite, s32 groundRow, s32 dx, s32 dy, s32 footColumn, bool32 paired)
+{
+    const struct SubspriteTable *table;
+    s32 width, height, left, top;
+    bool32 grass;
+    if (!sprite->inUse || sprite->invisible || !sprite->coordOffsetEnabled
+     || sprite->oam.priority != 2 || sprite->oam.affineMode != ST_OAM_AFFINE_OFF
+     || (sprite->oam.matrixNum & ST_OAM_VFLIP) || sprite->usingSheet)
+        return FALSE;
+    if (sprite->oam.shape == SPRITE_SHAPE(64x64) && sprite->oam.size == SPRITE_SIZE(64x64))
+    {
+        width = height = 64;
+        table = sDepth64;
+    }
+    else if (sprite->oam.shape == SPRITE_SHAPE(16x32) && sprite->oam.size == SPRITE_SIZE(16x32))
+    {
+        width = 16;
+        height = 32;
+        table = sDepth16x32;
+    }
+    else if (sprite->oam.shape == SPRITE_SHAPE(32x32) && sprite->oam.size == SPRITE_SIZE(32x32))
+    {
+        width = height = 32;
+        table = sDepth32;
+    }
+    else
+        return FALSE;
+
+    // Exclude custom composites such as the 48x48 truck. Their base OAM
+    // rectangle describes one piece, not the size or stride of the artwork.
+    if (-sprite->centerToCornerVecX * 2 != width || -sprite->centerToCornerVecY * 2 != height)
+        return FALSE;
+
+    grass = sprite->subspriteTables && sprite->subspriteTableNum == 4 && height == 64;
+    if (sprite->subspriteTables && (sprite->subspriteMode != SUBSPRITES_ON
+     || (sprite->subspriteTableNum != 1 && !grass)))
+        return FALSE;
+
+    left = sprite->x + sprite->x2 + dx + sprite->centerToCornerVecX;
+    top = sprite->y + sprite->y2 + dy + sprite->centerToCornerVecY;
+    if (!paired && top >= (groundRow - 1) * 16 && height == 32)
+        return FALSE;
+    plan->sprite = sprite;
+    plan->table = table;
+    plan->top = top;
+    plan->height = height;
+    plan->grass = grass;
+    plan->cut = GetDepthCut(sprite, left, top, width, height, groundRow, footColumn, &plan->limit, &plan->blocked);
+    if (grass || !plan->cut)
+        plan->blocked = 0;
+    return TRUE;
+}
+
+// Kleen: use exactly the same table when budgeting and emitting OAM.
+static const struct SubspriteTable *FieldDepthTable(const struct FieldDepth *plan)
+{
+    if (plan->blocked && plan->cut == plan->limit && plan->cut < plan->height)
+        return &sDepthEdge[plan->blocked - 1][plan->cut / 8];
+    return plan->table + (plan->grass ? 9 : plan->cut / 8);
+}
+
+static void ApplyFieldDepth(const struct FieldDepth *plan, struct DepthOverride *saved, u32 *count, u32 *spare)
+{
+    struct Sprite *sprite = plan->sprite;
+    const struct SubspriteTable *table;
+    u32 extra;
+    if (!plan->cut || (plan->grass && plan->cut < 32)
+     || *count >= OBJECT_EVENTS_COUNT + 1 + NET_PLAYER_CAPACITY)
+        return;
+
+    table = FieldDepthTable(plan);
+    extra = plan->grass ? 0 : table->subspriteCount - 1;
+    if (extra > *spare)
+        return;
+    *spare -= extra;
+    saved[*count] = (struct DepthOverride){sprite, sprite->subspriteTables, sprite->subspriteMode, sprite->subspriteTableNum};
+    ++*count;
+    SetSubspriteTables(sprite, table);
+}
+
+// A wide mount may see a canopy outside the rider's much narrower box.
+// Do not let a promoted rear strip cover the front actor. Keep the two
+// cuts in world coordinates, since their local 8px rows need not align.
+static void MatchRideDepth(struct FieldDepth *front, struct FieldDepth *back)
+{
+    s32 end;
+    // Kleen: include the exposed half-row when matching the rider. If
+    // the rider cannot cover it, give both halves their normal priority.
+    s32 backEnd = back->top + back->cut + (back->blocked ? 8 : 0);
+    if (!back->cut || front->top >= backEnd
+     || back->top >= front->top + front->height)
+        return;
+    end = min(backEnd, front->top + front->height);
+    if (front->top + front->cut < end)
+    {
+        // With no actual foreground in the way the full rectangle is cheapest.
+        front->cut = front->limit == front->height ? front->height
+                   : min(front->limit, (end - front->top + 7) & ~7);
+        if (front->top + front->cut < end)
+        {
+            back->blocked = 0;
+            back->cut = max(0, front->top + front->cut - back->top) & ~7;
+        }
+    }
+}
+
+// Kleen | The metal deck and its exposed fascia share BG1. A swimmer
+// beside the span is in front of the fascia, but a swimmer on a shared
+// crossing (15) must disappear behind the actual deck. Use the center of
+// the unbobbed walking tile so the two sprites cross the edge together,
+// even halfway through a step or while the camera is panning.
+enum UrbanWaterDepth { WATER_NORMAL, WATER_BESIDE_DECK, WATER_UNDER_DECK };
+
+static enum UrbanWaterDepth UrbanWaterDepthAt(const struct ObjectEvent *obj, const struct Sprite *s)
+{
+    s32 x = obj->currentCoords.x, y = obj->currentCoords.y;
+    s32 dx, dy;
+    s16 left, top;
+
+    GetMapCoordsFromSpritePos(x, y, &left, &top);
+    if (s->x < left || s->x >= left + 16)
+        x = obj->previousCoords.x;
+    if (s->y - s->centerToCornerVecY - 8 < top || s->y - s->centerToCornerVecY - 8 >= top + 16)
+        y = obj->previousCoords.y;
+
+    if (MapGridGetElevationAt(x, y) == 15)
+        return WATER_UNDER_DECK;
+    if (MapGridGetElevationAt(x, y) != 1)
+        return WATER_NORMAL;
+
+    // A 64px mount can overlap the bridge up to two columns away and
+    // four rows overhead. Leave distant shores to the canopy renderer.
+    for (dy = 0; dy <= 4; ++dy)
+        for (dx = -2; dx <= 2; ++dx)
+            if (MapGridGetElevationAt(x + dx, y - dy) == 15)
+                return WATER_BESIDE_DECK;
+    return WATER_NORMAL;
+}
+
+// Kleen | On the metal slopes two walking actors can be a step apart
+// but still have different inherited levels. OAM sorts level before Y,
+// which puts the north walker over a follower standing closer to us.
+// Keep the two separate objects in foot order just for this draw. A
+// mounted pair instead uses the seating order defined by its ride data.
+static struct Sprite *UrbanRampFrontSprite(u8 *subpriority)
+{
+    const u16 ramp = 0x2D4; // Mauville metal slope, including its level-0 foot.
+    u8 id = GetFollowerObjectId();
+    const struct ObjectEvent *a, *b;
+    struct Sprite *front, *rear;
+    if (id >= OBJECT_EVENTS_COUNT || gPlayerAvatar.objectEventId >= OBJECT_EVENTS_COUNT)
+        return NULL;
+    a = &gObjectEvents[gPlayerAvatar.objectEventId];
+    b = &gObjectEvents[id];
+    if (!a->active || !b->active || a->fixedPriority || b->fixedPriority
+     || a->spriteId >= MAX_SPRITES || b->spriteId >= MAX_SPRITES
+     || b->graphicsId != OBJ_EVENT_GFX_FOLLOW_MON_PARTNER
+     || !((a->previousElevation == 3 && b->previousElevation == 4)
+       || (a->previousElevation == 4 && b->previousElevation == 3)))
+        return NULL;
+    if (MapGridGetMetatileIdAt(a->currentCoords.x, a->currentCoords.y) != ramp
+     && MapGridGetMetatileIdAt(b->currentCoords.x, b->currentCoords.y) != ramp)
+        return NULL;
+    front = &gSprites[a->previousElevation == 3 ? a->spriteId : b->spriteId];
+    rear  = &gSprites[a->previousElevation == 4 ? a->spriteId : b->spriteId];
+    if (!front->inUse || !rear->inUse || front->invisible || rear->invisible
+     || front->oam.priority != 2 || rear->oam.priority != 1 || !rear->subpriority
+     || front->y - front->centerToCornerVecY <= rear->y - rear->centerToCornerVecY)
+        return NULL;
+    *subpriority = rear->subpriority - 1;
+    return front;
+}
+
+static void BuildOverworldOamBuffer(void)
+{
+    struct DepthOverride saved[OBJECT_EVENTS_COUNT + 1 + NET_PLAYER_CAPACITY];
+    u32 i, count = 0, used = 0, spare;
+    s16 dx, dy;
+    if (!gMapHeader.mapLayout || !gOverworldTilemapBuffer_Bg1)
+    {
+        BuildOamBuffer();
+        return;
+    }
+    GetCameraOffsetWithPan(&dx, &dy);
+    dx += gSpriteCoordOffsetX;
+    dy += gSpriteCoordOffsetY;
+    // Reserve room for all existing objects, including grass and field effects.
+    for (i = 0; i < MAX_SPRITES; ++i)
+    {
+        const struct Sprite *s = &gSprites[i];
+        if (s->inUse && !s->invisible)
+            used += s->subspriteMode && s->subspriteTables
+                ? max(1, s->subspriteTables[s->subspriteTableNum].subspriteCount) : 1;
+    }
+    spare = used < gOamLimit ? gOamLimit - used : 0;
+    for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)
+    {
+        struct ObjectEvent *obj = &gObjectEvents[i];
+        struct Sprite *s;
+        struct FieldDepth riderPlan, mountPlan;
+        u8 mount;
+        s32 groundRow, footColumn;
+        enum UrbanWaterDepth water = WATER_NORMAL;
+        if (!obj->active || obj->fixedPriority || obj->spriteId >= MAX_SPRITES
+         || obj->previousElevation >= 13)
+            continue;
+        s = &gSprites[obj->spriteId];
+        if (!s->inUse || s->invisible || s->oam.priority != 2)
+            continue;
+        if (obj->previousElevation == 1 && gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0)
+            water = UrbanWaterDepthAt(obj, s);
+        if (water == WATER_UNDER_DECK)
+            continue;
+
+        // Only genuine shore water gets the canopy correction. Keep other
+        // bridges, lower dry routes, flying mounts and reflections unchanged.
+        if (water == WATER_NORMAL && ((obj->previousElevation < 3
+          && (obj->previousElevation != 1
+           || obj->currentMetatileBehavior >= NUM_METATILE_BEHAVIORS
+           || !MetatileBehavior_IsSurfableWaterOrUnderwater(obj->currentMetatileBehavior)))
+         || MetatileBehavior_IsBridgeOverWater(obj->currentMetatileBehavior)
+         || MetatileBehavior_IsBridgeOverWater(obj->previousMetatileBehavior)))
+            continue;
+        mount = Rogue_GetGroundMountSprite(i);
+        if (mount == SPRITE_NONE && Rogue_IsActiveRideMonObject(i))
+            continue;
+        groundRow = (s->y - s->centerToCornerVecY + dy - 8) >> 4;
+        // Reserve -1 for the water path, even when the map wraps to the left.
+        footColumn = obj->previousElevation == 1 ? -1 : (((s->x + dx) >> 3) & 31);
+        if (!PlanFieldDepth(&riderPlan, s, groundRow, dx, dy, footColumn, mount < MAX_SPRITES))
+            continue;
+        if (water == WATER_BESIDE_DECK)
+            riderPlan.cut = riderPlan.height;
+        if (mount < MAX_SPRITES)
+        {
+            u32 extra = 0;
+            if (!PlanFieldDepth(&mountPlan, &gSprites[mount], groundRow, dx, dy, footColumn, TRUE))
+                continue;
+            if (water == WATER_BESIDE_DECK)
+                mountPlan.cut = mountPlan.height;
+            if (s->subpriority < gSprites[mount].subpriority)
+                MatchRideDepth(&riderPlan, &mountPlan);
+            else
+                MatchRideDepth(&mountPlan, &riderPlan);
+            // Reserve both changes together or retain the native pair.
+            if (riderPlan.cut)
+                extra += FieldDepthTable(&riderPlan)->subspriteCount - 1;
+            if (mountPlan.cut)
+                extra += FieldDepthTable(&mountPlan)->subspriteCount - 1;
+            if (extra > spare || count + 2 > ARRAY_COUNT(saved))
+                continue;
+            ApplyFieldDepth(&mountPlan, saved, &count, &spare);
+        }
+        ApplyFieldDepth(&riderPlan, saved, &count, &spare);
+    }
+    // Give the nearer walker both the correct sort key and the same BG
+    // depth as the walker on the ramp. No extra OBJ or tile is allocated.
+    u8 order;
+    struct Sprite *front = gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+                         ? UrbanRampFrontSprite(&order) : NULL;
+    if (front)
+    {
+        u8 subpriority = front->subpriority;
+        u8 mode = front->subspriteMode;
+        front->oam.priority = 1;
+        front->subpriority = order;
+        if (mode == SUBSPRITES_ON)
+            front->subspriteMode = SUBSPRITES_IGNORE_PRIORITY;
+        BuildOamBuffer();
+        front->oam.priority = 2;
+        front->subpriority = subpriority;
+        front->subspriteMode = mode;
+    }
+    else
+        BuildOamBuffer();
+    while (count)
+    {
+        struct DepthOverride *old = &saved[--count];
+        old->sprite->subspriteTables = old->tables;
+        old->sprite->subspriteMode = old->mode;
+        old->sprite->subspriteTableNum = old->index;
+    }
+}
+
+#if TESTING
+void TestBuildOverworldOamBuffer(void)
+{
+    BuildOverworldOamBuffer();
+}
+#endif
+
 static void OverworldBasic(void)
 {
     ScriptContext_RunScript();
@@ -1580,7 +2099,7 @@ static void OverworldBasic(void)
     AnimateSprites();
     CameraUpdate();
     UpdateCameraPanning();
-    BuildOamBuffer();
+    BuildOverworldOamBuffer();
     UpdatePaletteFade();
     UpdateTilesetAnimations();
     DoScheduledBgTilemapCopiesToVram();

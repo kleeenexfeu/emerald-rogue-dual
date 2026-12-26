@@ -13,8 +13,8 @@
 #include "rogue.h"
 #include "rogue_quest.h"
 
-EWRAM_DATA static u8 sMoneyBoxWindowId = 0;
-EWRAM_DATA static u8 sMoneyLabelSpriteId = 0;
+EWRAM_DATA static u8 sMoneyBoxWindowId = WINDOW_NONE;
+EWRAM_DATA static u8 sMoneyLabelSpriteId = SPRITE_NONE;
 
 #define MONEY_LABEL_TAG 0x2722
 
@@ -176,8 +176,24 @@ void PrintMoneyAmountInMoneyBoxWithBorderCustom(u8 windowId, u16 tileStart, u8 p
     PrintMoneyAmountInMoneyBoxCustom(windowId, amount, 0, expandStr);
 }
 
+// Kleen: the vending script closes before giveitem, then reaches a
+// common hide after the reward. A closed box must never touch a reused ID.
+static bool32 MoneyBoxIsOpen(void)
+{
+    if (sMoneyBoxWindowId < WINDOWS_MAX)
+    {
+        const struct Window *win = &gWindows[sMoneyBoxWindowId];
+        return win->tileData && win->window.bg == 0
+            && win->window.width == 10 && win->window.height == 2;
+    }
+    return FALSE;
+}
+
 void ChangeAmountInMoneyBox(int amount)
 {
+    if (!MoneyBoxIsOpen())
+        return;
+    FillWindowPixelBuffer(sMoneyBoxWindowId, PIXEL_FILL(1));
     PrintMoneyAmountInMoneyBox(sMoneyBoxWindowId, amount, 0);
 }
 
@@ -185,31 +201,55 @@ void DrawMoneyBox(int amount, u8 x, u8 y)
 {
     struct WindowTemplate template;
 
+    if (MoneyBoxIsOpen())
+        HideMoneyBox();
     SetWindowTemplateFields(&template, 0, x + 1, y + 1, 10, 2, 15, 8);
     sMoneyBoxWindowId = AddWindow(&template);
-    FillWindowPixelBuffer(sMoneyBoxWindowId, PIXEL_FILL(0));
-    PutWindowTilemap(sMoneyBoxWindowId);
-    CopyWindowToVram(sMoneyBoxWindowId, COPYWIN_MAP);
+    if (sMoneyBoxWindowId == WINDOW_NONE)
+        return;
+
+    // Kleen: finish both the frame and the amount before publishing BG0.
     PrintMoneyAmountInMoneyBoxWithBorder(sMoneyBoxWindowId, 0x214, 14, amount);
+    CopyWindowToVram(sMoneyBoxWindowId, COPYWIN_MAP);
     AddMoneyLabelObject((8 * x) + 19, (8 * y) + 11);
 }
 
 void HideMoneyBox(void)
 {
+    if (!MoneyBoxIsOpen())
+        return;
     RemoveMoneyLabelObject();
     ClearStdWindowAndFrameToTransparent(sMoneyBoxWindowId, FALSE);
-    CopyWindowToVram(sMoneyBoxWindowId, COPYWIN_GFX);
+    // Kleen: remove tile references, border included. A GFX upload here
+    // would read freed pixels on the next VBlank and leave the old map up.
+    CopyWindowToVram(sMoneyBoxWindowId, COPYWIN_MAP);
     RemoveWindow(sMoneyBoxWindowId);
+    sMoneyBoxWindowId = WINDOW_NONE;
 }
 
 void AddMoneyLabelObject(u16 x, u16 y)
 {
+    // Kleen: a crowded route can run out of object tiles, palettes or
+    // sprites independently. Keep the amount usable without the label.
+    sMoneyLabelSpriteId = SPRITE_NONE;
     LoadCompressedSpriteSheet(&sSpriteSheet_MoneyLabel);
+    if (GetSpriteTileStartByTag(MONEY_LABEL_TAG) == TAG_NONE)
+        return;
     LoadCompressedSpritePalette(&sSpritePalette_MoneyLabel);
-    sMoneyLabelSpriteId = CreateSprite(&sSpriteTemplate_MoneyLabel, x, y, 0);
+    if (IndexOfSpritePaletteTag(MONEY_LABEL_TAG) != 0xFF)
+        sMoneyLabelSpriteId = CreateSprite(&sSpriteTemplate_MoneyLabel, x, y, 0);
+    if (sMoneyLabelSpriteId >= MAX_SPRITES)
+    {
+        FreeSpriteTilesByTag(MONEY_LABEL_TAG);
+        FreeSpritePaletteByTag(MONEY_LABEL_TAG);
+        sMoneyLabelSpriteId = SPRITE_NONE;
+    }
 }
 
 void RemoveMoneyLabelObject(void)
 {
-    DestroySpriteAndFreeResources(&gSprites[sMoneyLabelSpriteId]);
+    if (sMoneyLabelSpriteId < MAX_SPRITES && gSprites[sMoneyLabelSpriteId].inUse
+     && gSprites[sMoneyLabelSpriteId].template == &sSpriteTemplate_MoneyLabel)
+        DestroySpriteAndFreeResources(&gSprites[sMoneyLabelSpriteId]);
+    sMoneyLabelSpriteId = SPRITE_NONE;
 }

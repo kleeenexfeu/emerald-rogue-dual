@@ -20,9 +20,11 @@ enum {
     PALSLOT_NPC_3_REFLECTION,
     PALSLOT_NPC_4_REFLECTION,
     PALSLOT_NPC_SPECIAL,
-    PALSLOT_NPC_SPECIAL_REFLECTION,
+    // Kleen | Rogue reflections share the original sprite's colors. Slot
+    // 10 is still used by special NPCs and wild Pokémon. Freeing the old
+    // reflection slot 11 leaves room for both weather palettes, grass,
+    // a splash or dust cloud and the Start preview at the same time.
     OBJ_PALSLOT_COUNT
-    // the remaining sprite palette slots (12-15) are used by field effects, the interface, etc.
 };
 
 enum SpinnerRunnerFollowPatterns

@@ -2,6 +2,8 @@
 #include "innate_options.h"
 #include "main.h"
 #include "battle_main.h"
+#include "battle.h"
+#include "mon_idle.h"
 #include "data.h"
 #include "event_data.h"
 #include "field_effect.h"
@@ -605,7 +607,14 @@ static void Task_PokemonPicWindow(u8 taskId)
         task->tState++;
         break;
     case 1:
-        // Wait until state is advanced by ScriptMenu_HidePokemonPic
+        // CreateTask zeroes unused data. Only Unique portraits opt in.
+        if (task->data[6])
+        {
+            struct BattlerIdle idle;
+            memcpy(&idle, &task->data[6], sizeof(idle));
+            UpdateMenuMonIdle(&idle, &gSprites[task->tMonSpriteId], TRUE, FALSE);
+            memcpy(&task->data[6], &idle, sizeof(idle));
+        }
         break;
     case 2:
         FreeResourcesAndDestroySprite(&gSprites[task->tMonSpriteId], task->tMonSpriteId);
@@ -645,6 +654,42 @@ static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)
     DrawSummaryTypeIconsInWindow(windowId, types[0], types[1], 77);
 }
 
+// Keep the details usable on crowded maps. The picture needs one sprite,
+// one private palette and 64 consecutive tiles, regardless of pose count.
+static bool32 CanShowUniquePortrait(u16 species)
+{
+    u32 i, consecutive = 0;
+    const struct MemBlock *block = HeapHead();
+    if (GetTaskCount() + 2 > NUM_TASKS || IndexOfSpritePaletteTag(TAG_NONE) == 0xFF
+     || IndexOfSpritePaletteTag(species) != 0xFF)
+        return FALSE;
+    for (i = 0; i < MAX_SPRITES; ++i)
+        if (!gSprites[i].inUse)
+            break;
+    if (i == MAX_SPRITES)
+        return FALSE;
+    for (i = gReservedSpriteTileCount; i < TOTAL_OBJ_TILE_COUNT; ++i)
+    {
+        consecutive = SpriteTileAllocBitmapOp(i, 2) ? 0 : consecutive + 1;
+        if (consecutive == MON_PIC_SIZE / TILE_SIZE_4BPP)
+            break;
+    }
+    if (i == TOTAL_OBJ_TILE_COUNT)
+        return FALSE;
+
+    // Reserve room for the existing picture allocation, both window buffers,
+    // descriptors and allocator headers before creating the optional portrait.
+    do
+    {
+        if (!block->allocated && block->size >= MON_PIC_SIZE * BATTLER_PIC_FRAMES
+          + (UNIQUE_PIC_WIDTH * UNIQUE_PIC_HEIGHT + UNIQUE_INFO_WIDTH * UNIQUE_INFO_HEIGHT)
+          * TILE_SIZE_4BPP + 256)
+            return TRUE;
+        block = block->next;
+    } while (block != HeapHead());
+    return FALSE;
+}
+
 static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const struct UniqueMon *unique)
 {
     u8 width = unique ? UNIQUE_PIC_WIDTH : 8;
@@ -652,6 +697,9 @@ static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const str
     u8 windowId, taskId, spriteId;
 
     if (FindTaskIdByFunc(Task_PokemonPicWindow) != TASK_NONE)
+        return FALSE;
+
+    if (unique && !CanShowUniquePortrait(species))
         return FALSE;
 
     spriteId = CreateMonSprite_PicBox(species, (x + 1) * 8 + width * 4, y * 8 + (unique ? 44 : 40), 0);
@@ -681,6 +729,16 @@ static bool8 ShowPokemonPic(u16 species, u8 x, u8 y, bool8 isObscured, const str
         if (RogueGift_TintPalette(unique->customMonId, unique->traits.types, FALSE, pal))
             LoadPalette(pal, offset, sizeof(pal));
         DrawUniqueTypes(windowId, unique);
+
+        // CreatePicSprite uses max(mon, trainer) for the frame count and size.
+        // Leave the picture static if its backing store ever gets smaller.
+        if (MAX_TRAINER_PIC_FRAMES >= BATTLER_PIC_FRAMES && TRAINER_PIC_SIZE == MON_PIC_SIZE)
+        {
+            struct BattlerIdle idle;
+            InitMonIdle(&idle, (u32 *)gSprites[spriteId].images[0].data,
+                        species, GetGenderForSpecies(species, 0), TRUE, 0x8000);
+            memcpy(&gTasks[taskId].data[6], &idle, sizeof(idle));
+        }
     }
     CopyWindowToVram(windowId, COPYWIN_FULL);
     ScheduleBgCopyTilemapToVram(0);
@@ -1140,6 +1198,11 @@ void ScriptMenu_DisplayUniqueMonInfo(void)
     // Portrait tiles 100-207, details 208-387, dialogue starts at 404.
     // The two frames occupy columns 1-11 and 12-28 above the message box.
     struct UniqueMon preview = *entry;
+    if (GetTaskCount() == NUM_TASKS)
+    {
+        ScriptContext_Enable();
+        return;
+    }
     preview.traits.types = RogueGift_ResolveTypeFlags(preview.customMonId, preview.traits.types);
     ShowPokemonPic(preview.species, 1, 0, FALSE, &preview);
     windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, UNIQUE_INFO_WIDTH, UNIQUE_INFO_HEIGHT,

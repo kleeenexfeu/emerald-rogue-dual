@@ -810,6 +810,18 @@ void Rogue_OnRideMonWarp()
         FinishRideLanding(&sRideMonData.rideObjects[RIDE_OBJECT_PLAYER]);
 }
 
+u8 Rogue_GetGroundMountSprite(u8 objectEventId)
+{
+    u32 i;
+    for (i = 0; i < RIDE_OBJECT_COUNT; ++i)
+    {
+        struct RideObjectEvent *ride = &sRideMonData.rideObjects[i];
+        if (ride->isActive && ride->riderObjectEventId == objectEventId && !IsRideObjectFlying(ride))
+            return ride->monSpriteId;
+    }
+    return SPRITE_NONE;
+}
+
 u8 Rogue_GetRideMonSprite(struct ObjectEvent* objectEvent)
 {
     if(objectEvent->localId == OBJ_EVENT_ID_PLAYER)
@@ -1052,6 +1064,12 @@ bool8 Rogue_IsRideMonSwimming()
 
         if(Rogue_IsRideMonFlying())
             return FALSE;
+
+        // Kleen | Urban 0 uses the same ocean-bridge behavior on the
+        // ramps, deck and water. A shared tile keeps the level we entered
+        // on. Only swimmers (1) must stay mounted, including under the span.
+        if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0)
+            return PlayerGetElevation() == 1;
 
         PlayerGetDestCoords(&x, &y);
         tileBehavior = MapGridGetMetatileBehaviorAt(x, y);

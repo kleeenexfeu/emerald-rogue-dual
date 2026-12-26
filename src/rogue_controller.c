@@ -112,7 +112,8 @@ extern const u8 gText_TrainerName_Default[];
 
 struct RouteMonPreview
 {
-    u8 monSpriteId;
+    u8 spriteIds[WILD_ENCOUNTER_GRASS_CAPACITY];
+    u8 count;
 };
 
 struct RogueCatchingContest
@@ -129,7 +130,7 @@ struct RogueCatchingContest
 // Temp data only ever stored in RAM
 struct RogueLocalData
 {
-    struct RouteMonPreview encounterPreview[WILD_ENCOUNTER_GRASS_CAPACITY];
+    struct RouteMonPreview encounterPreview;
     struct RogueGameShow gameShow;
     struct RogueCatchingContest catchingContest;
     RAND_TYPE rngSeedToRestore;
@@ -2875,92 +2876,62 @@ static u16 GetMenuWildEncounterSpecies(u8 i)
 
 void Rogue_CreateMiniMenuExtraGFX(void)
 {
+    struct RouteMonPreview *preview = &gRogueLocal.encounterPreview;
+    u16 count, yOffset;
     u8 i;
-    u8 palIndex;
-    u8 oamPriority = 0; // Render infront of background
-    u16 palBuffer[16];
+
+    if (preview->count)
+        return;
 
 #if defined(ROGUE_DEBUG)
-    // Don't show whilst info panel is visible
-    if(RogueDebug_GetConfigToggle(DEBUG_TOGGLE_INFO_PANEL))
+    if (RogueDebug_GetConfigToggle(DEBUG_TOGGLE_INFO_PANEL))
         return;
 #endif
 
-    // Ensure we have a palette free
-    FieldEffectFreeAllSprites();
+    // Kleen | A menu may open mid-step. Keep live grass, splashes and
+    // script waits intact, even when there is no room for the preview.
+    if (gRogueAdvPath.currentRoomType != ADVPATH_ROOM_ROUTE && !GetSafariZoneFlag())
+        return;
 
-    if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE || GetSafariZoneFlag())
+    count = GetMenuWildEncounterCount();
+    count = min(count, ARRAY_COUNT(preview->spriteIds));
+    yOffset = 24 + Rogue_MiniMenuHeight() * 8;
+    for (i = 0; i < count; ++i)
     {
-        bool8 isVisible;
-        u16 yOffset = 24 + Rogue_MiniMenuHeight() * 8;
+        u16 species = GetMenuWildEncounterSpecies(i);
+        u8 spriteId;
 
-        //LoadMonIconPalettes();
+        if (!GetSetPokedexSpeciesFlag(species, FLAG_GET_SEEN))
+            species = SPECIES_NONE;
 
-        for(i = 0; i < GetMenuWildEncounterCount(); ++i)
+        // Kleen | Every icon, including the question mark, shares the first
+        // icon's grayscale palette. Omit the preview if the field is full.
+        if (i == 0 && !TryLoadEncounterIconPalette(species))
+            return;
+
+        spriteId = CreateEncounterIcon(species, 14 + (i % 3) * 32, yOffset + (i / 3) * 32);
+        if (spriteId >= MAX_SPRITES)
         {
-            //u8 paletteOffset = i;
-            u8 paletteOffset = 0; // No palette offset as we're going to greyscale and share anyway
-            u16 targetSpecies = GetMenuWildEncounterSpecies(i);
-
-            isVisible = GetSetPokedexSpeciesFlag(targetSpecies, FLAG_GET_SEEN);
-
-            if(isVisible)
-            {
-                LoadMonIconPaletteCustomOffset(targetSpecies, paletteOffset);
-
-                gRogueLocal.encounterPreview[i].monSpriteId = CreateMonIconCustomPaletteOffset(targetSpecies, SpriteCallbackDummy, (14 + (i % 3) * 32), yOffset + (i / 3) * 32, oamPriority, paletteOffset);
-            }
-            else
-            {
-                LoadMonIconPaletteCustomOffset(SPECIES_NONE, paletteOffset);
-                gRogueLocal.encounterPreview[i].monSpriteId = CreateMissingMonIcon(SpriteCallbackDummy, (14 + (i % 3) * 32), yOffset + (i / 3) * 32, 0, paletteOffset);
-            }
-
-            // Have to grey out icon as I can't figure out why custom palette offsets still seem to be stomping over each other
-            // The best guess I have is that the overworld palette is doing some extra behaviour but who knows
-            palIndex = IndexOfSpritePaletteTag(gSprites[gRogueLocal.encounterPreview[i].monSpriteId].template->paletteTag);
-            CpuCopy16(&gPlttBufferUnfaded[0x100 + palIndex * 16], &palBuffer[0], 32);
-            //TintPalette_CustomTone(&palBuffer[0], 16, 510, 510, 510);
-            TintPalette_GrayScale2(&palBuffer[0], 16);
-            LoadPalette(&palBuffer[0], 0x100 + palIndex * 16, 32);
+            if (!preview->count)
+                FreeEncounterIconPalette();
+            break;
         }
+        preview->spriteIds[preview->count++] = spriteId;
     }
 }
 
 void Rogue_RemoveMiniMenuExtraGFX(void)
 {
-    u8 i;
+    struct RouteMonPreview *preview = &gRogueLocal.encounterPreview;
 
-#if defined(ROGUE_DEBUG)
-    // Don't show whilst info panel is visible
-    if(RogueDebug_GetConfigToggle(DEBUG_TOGGLE_INFO_PANEL))
+    // Kleen | Clean up only successful allocations. The available sprites
+    // and even the encounter list may have changed since opening Start.
+    if (!preview->count)
         return;
-#endif
 
-    if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE || GetSafariZoneFlag())
-    {
-        bool8 isVisible;
-
-        for(i = 0; i < GetMenuWildEncounterCount(); ++i)
-        {
-            u8 paletteOffset = i;
-            u16 targetSpecies = GetMenuWildEncounterSpecies(i);
-
-            isVisible = GetSetPokedexSpeciesFlag(targetSpecies, FLAG_GET_SEEN);
-
-            if(isVisible)
-                FreeMonIconPaletteCustomOffset(GetIconSpeciesNoPersonality(targetSpecies), paletteOffset);
-            else
-                FreeMonIconPaletteCustomOffset(GetIconSpeciesNoPersonality(SPECIES_NONE), paletteOffset);
-
-            if(gRogueLocal.encounterPreview[i].monSpriteId != SPRITE_NONE)
-                FreeAndDestroyMonIconSprite(&gSprites[gRogueLocal.encounterPreview[i].monSpriteId]);
-
-            gRogueLocal.encounterPreview[i].monSpriteId = SPRITE_NONE;
-        }
-
-        //FreeMonIconPalettes();
-    }
+    while (preview->count)
+        DestroySprite(&gSprites[preview->spriteIds[--preview->count]]);
+    FreeEncounterIconPalette();
 }
 
 struct StarterSelectionData
@@ -3651,7 +3622,7 @@ void Rogue_OnLoadMap(void)
     if(GetSafariZoneFlag())
     {
         // Reset preview data
-        memset(&gRogueLocal.encounterPreview[0], 0, sizeof(gRogueLocal.encounterPreview));
+        gRogueLocal.encounterPreview.count = 0;
         Rogue_ClearPopupQueue();
 
         RandomiseSafariWildEncounters();
@@ -5405,7 +5376,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
     VarSet(VAR_ROGUE_ALWAYS_ZERO, 0);
 
     // Reset preview data
-    memset(&gRogueLocal.encounterPreview[0], 0, sizeof(gRogueLocal.encounterPreview));
+    gRogueLocal.encounterPreview.count = 0;
 
     if(Rogue_IsRunActive())
     {

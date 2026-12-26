@@ -1,6 +1,7 @@
 //Credits: Gamer2020, AsparagusEduardo, TheXaman, ShinyDragonHunter
 #include "global.h"
 #include "battle.h"
+#include "mon_idle.h"
 #include "battle_anim.h"
 #include "battle_gfx_sfx_util.h"
 #include "bg.h"
@@ -398,6 +399,7 @@ static bool32 TryMoveDigit(struct PokemonDebugModifyArrows *modArrows, bool32 mo
 static void CB2_Debug_Runner(void);
 static void ResetBGs_Debug_Menu(u16);
 static void Handle_Input_Debug_Pokemon(u8);
+static void Task_AnimateAfterDelay(u8 taskId);
 static void ReloadPokemonSprites(struct PokemonDebugMenu *data);
 static void Exit_Debug_Pokemon(u8);
 
@@ -748,7 +750,7 @@ static u8 GetBattlerSpriteFinal_YCustom(u16 species, s8 offset_picCoords, s8 off
     offset -= gSpeciesInfo[species].enemyMonElevation + offset_elevation;
 
     //Main position
-    y = offset + sBattlerCoords[0][1].y;
+    y = offset + sBattlerCoords[0][1].y + GetHoverGroundOffset(FALSE, species);
 
     if (y < 0)
         y = 0;
@@ -785,9 +787,9 @@ static void LoadAndCreateEnemyShadowSpriteCustom(struct PokemonDebugMenu *data, 
     LoadCompressedSpriteSheet(&gSpriteSheet_EnemyShadow);
     LoadSpritePalette(&sSpritePalettes_HealthBoxHealthBar[0]);
     x = sBattlerCoords[0][1].x;
-    y = sBattlerCoords[0][1].y;
+    y = sBattlerCoords[0][1].y + GetHoverGroundOffset(FALSE, species);
 
-    data->frontShadowSpriteId = CreateSprite(&gSpriteTemplate_EnemyShadow, x, y + 29, 0xC8);
+    data->frontShadowSpriteId = CreateSprite(&gSpriteTemplate_EnemyShadow, x, y + 29 + GetHoverShadowDrop(species), 0xC8);
     gSprites[data->frontShadowSpriteId].data[0] = data->frontspriteId;
 
     gSprites[data->frontShadowSpriteId].callback = SpriteCB_EnemyShadowCustom;
@@ -1124,9 +1126,39 @@ void CB2_Debug_Pokemon(void)
 
 static void CB2_Debug_Runner(void)
 {
+    u8 taskId;
     RunTasks();
     AnimateSprites();
-    BuildOamBuffer();
+    // Kleen | Reacquire the preview after input, which can reload both
+    // sprites or leave the viewer. Let L/R and delayed intros take priority.
+    taskId = FindTaskIdByFunc(Handle_Input_Debug_Pokemon);
+    if (taskId != TASK_NONE && gMonSpritesGfxPtr && !JOY_NEW(L_BUTTON | R_BUTTON)
+     && !FuncIsActiveTask(Task_AnimateAfterDelay))
+    {
+        struct PokemonDebugMenu *data = GetStructPtr(taskId);
+        struct Sprite *front = &gSprites[data->frontspriteId];
+        struct Sprite *back = &gSprites[data->backspriteId];
+        if (front->callback == SpriteCallbackDummy && back->callback == SpriteCallbackDummy
+         && front->animEnded && back->animEnded)
+        {
+            // Kleen | Match the battle shadow for the duration of this OAM build.
+            s16 offset = GetIdleShadowOffset(&gMonSpritesGfxPtr->motion[1]);
+            struct Sprite *shadow = data->frontShadowSpriteId < MAX_SPRITES
+                                  ? &gSprites[data->frontShadowSpriteId] : NULL;
+            if (shadow && !front->invisible && !front->animPaused && !front->animBeginning && !gPaletteFade.active)
+                shadow->x2 += offset;
+            else
+                shadow = NULL;
+            BuildMenuMonOamBuffer(&gMonSpritesGfxPtr->motion[1], front,
+                                  &gMonSpritesGfxPtr->motion[2], back);
+            if (shadow)
+                shadow->x2 -= offset;
+        }
+        else
+            BuildOamBuffer();
+    }
+    else
+        BuildOamBuffer();
     UpdatePaletteFade();
 }
 
@@ -1386,6 +1418,14 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
     struct Sprite *Frontsprite = &gSprites[data->frontspriteId];
     struct Sprite *Backsprite = &gSprites[data->backspriteId];
 
+    // Restore the resting poses before L/R starts the preview. Neither
+    // side should idle while an intro or its delay task owns the display.
+    bool32 paused = JOY_NEW(L_BUTTON | R_BUTTON) || FuncIsActiveTask(Task_AnimateAfterDelay)
+        || Frontsprite->callback != SpriteCallbackDummy || Backsprite->callback != SpriteCallbackDummy
+        || !Frontsprite->animEnded || !Backsprite->animEnded;
+    UpdateMenuMonIdle(&gMonSpritesGfxPtr->idle[1], Frontsprite, TRUE, paused);
+    UpdateMenuMonIdle(&gMonSpritesGfxPtr->idle[2], Backsprite, FALSE, paused);
+
     if (JOY_NEW(L_BUTTON)  && (Backsprite->callback == SpriteCallbackDummy))
     {
         PlayCryInternal(data->currentmonId, 0, 120, 10, 0);
@@ -1633,6 +1673,7 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     const u32 *palette;
     u16 species = data->currentmonId;
     s16 offset_y;
+    u32 personality = (species == SPECIES_UNOWN || data->isFemale) ? FEMALE_PERSONALITY : MALE_PERSONALITY;
     u8 front_x = sBattlerCoords[0][1].x;
     u8 front_y;
 
@@ -1660,7 +1701,11 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     palette = GetMonSpritePalStructCustom(species, data->isFemale, data->isShiny);
     LoadCompressedSpritePaletteWithTag(palette, species);
     //Front
-    HandleLoadSpecialPokePic(TRUE, gMonSpritesGfxPtr->sprites.ptr[1], species, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE));
+    HandleLoadSpecialPokePic(TRUE, gMonSpritesGfxPtr->sprites.ptr[1], species, personality, (data->isFemale ? MON_FEMALE : MON_MALE));
+    InitMonIdle(&gMonSpritesGfxPtr->idle[1], gMonSpritesGfxPtr->sprites.ptr[1], species,
+                data->isFemale ? MON_FEMALE : MON_MALE, TRUE, personality);
+    if (gMonSpritesGfxPtr->idle[1].enabled)
+        InitIdleMotion(&gMonSpritesGfxPtr->motion[1], species, TRUE, data->isFemale ? MON_FEMALE : MON_MALE);
     BattleLoadOpponentMonSpriteGfxCustom(species, data->isFemale, data->isShiny, 1);
     SetMultiuseSpriteTemplateToPokemon(species, 1);
     gMultiuseSpriteTemplate.paletteTag = species;
@@ -1672,7 +1717,11 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
     LoadAndCreateEnemyShadowSpriteCustom(data, species);
 
     //Back
-    HandleLoadSpecialPokePic(FALSE, gMonSpritesGfxPtr->sprites.ptr[2], species, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE));
+    HandleLoadSpecialPokePic(FALSE, gMonSpritesGfxPtr->sprites.ptr[2], species, personality, (data->isFemale ? MON_FEMALE : MON_MALE));
+    InitMonIdle(&gMonSpritesGfxPtr->idle[2], gMonSpritesGfxPtr->sprites.ptr[2], species,
+                data->isFemale ? MON_FEMALE : MON_MALE, FALSE, personality);
+    if (gMonSpritesGfxPtr->idle[2].enabled)
+        InitIdleMotion(&gMonSpritesGfxPtr->motion[2], species, FALSE, data->isFemale ? MON_FEMALE : MON_MALE);
     BattleLoadOpponentMonSpriteGfxCustom(species, data->isFemale, data->isShiny, 5);
     SetMultiuseSpriteTemplateToPokemon(species, 2);
     offset_y = gSpeciesInfo[species].backPicYOffset;
@@ -1687,7 +1736,7 @@ static void ReloadPokemonSprites(struct PokemonDebugMenu *data)
 
     //Icon Sprite
     // The icon needs the same gender and shiny choice as the battlers.
-    data->iconspriteId = CreateMonIconWithShiny(species, SpriteCB_MonIcon, DEBUG_ICON_X, DEBUG_ICON_Y, 4, (data->isFemale ? FEMALE_PERSONALITY : MALE_PERSONALITY), (data->isFemale ? MON_FEMALE : MON_MALE), data->isShiny);
+    data->iconspriteId = CreateMonIconWithShiny(species, SpriteCB_MonIcon, DEBUG_ICON_X, DEBUG_ICON_Y, 4, personality, (data->isFemale ? MON_FEMALE : MON_MALE), data->isShiny);
     gSprites[data->iconspriteId].oam.priority = 0;
 
     CreateFollowerPreview(data);

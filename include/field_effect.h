@@ -17,7 +17,6 @@ struct TrainerSpriteInfo
 
 u32 FieldEffectStart(u8);
 bool8 FieldEffectActiveListContains(u8 id);
-void FieldEffectFreeAllSprites(void);
 void FieldEffectActiveListClear(void);
 void ReturnToFieldFromFlyMapSelect(void);
 u8 AddNewGameBirchObject(s16, s16, u8);
@@ -29,6 +28,7 @@ void FieldEffectActiveListRemove(u8 id);
 void MultiplyInvertedPaletteRGBComponents(u16 i, u8 r, u8 g, u8 b);
 void FieldEffectActiveListAdd(u8 id);
 void FieldEffectScript_LoadTiles(u8 **script);
+u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette);
 void FieldEffectScript_LoadFadedPalette(u8 **script);
 void FieldEffectScript_LoadPalette(u8 **script);
 void FieldEffectScript_CallNative(u8 **script, u32 *val);

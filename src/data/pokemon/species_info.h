@@ -223,6 +223,12 @@ const u8 gOgerponCornerstoneMaskPokedexText[] = _(
 #define FLIP    0
 #define NO_FLIP 1
 
+// Kleen | The offline Pokémon query baker reads these same entries
+// with its own SpeciesInfo layout and no battle graphics or idle state.
+#ifndef BATTLE_IDLE
+#define BATTLE_IDLE(...)
+#endif
+
 const struct SpeciesInfo gSpeciesInfo[] =
 {
     [SPECIES_NONE] =

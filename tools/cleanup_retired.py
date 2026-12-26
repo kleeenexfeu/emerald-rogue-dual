@@ -52,6 +52,8 @@ def plan():
             not re.fullmatch(
                 r"(?:(?:src|include|data)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:c|h|inc|s)"
                 r"|graphics/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_-]+\.(?:png|pal|bin|gbapal|4bpp|8bpp)(?:\.lz)?"
+                r"|graphics/ramanimator/(?:[a-z0-9_]+/(?:front|back)f?\.ram|LICENSE)"
+                r"|docs/sprite-review/(?:README\.md|choices\.csv)"
                 r"|sound/songs/midi/[A-Za-z0-9_-]+\.(?:mid|s))",
                 name,
             )
@@ -63,9 +65,13 @@ def plan():
         info = inspect(path)
         if info:
             contents = path.read_bytes()
-            if path.suffix in (".c", ".h", ".inc", ".s", ".pal"):
+            if path.suffix in (".c", ".h", ".inc", ".s", ".pal", ".md", ".csv") or name == "graphics/ramanimator/LICENSE":
                 contents = contents.replace(b"\r\n", b"\n")
             if hashlib.sha256(contents).hexdigest() not in hashes:
+                # A completed review sheet belongs to the player.
+                if name == "docs/sprite-review/choices.csv":
+                    print("Keeping edited review sheet", name)
+                    continue
                 changed.append(name)
             else:
                 pending[path] = info
@@ -107,6 +113,15 @@ def main():
                     raise ValueError(f"File changed during cleanup: {path}")
                 path.unlink()
             print("Removed" if args.apply else "Would remove", path.relative_to(ROOT))
+        if args.apply:
+            # Remove only empty, previously inspected comparison folders.
+            parents = {p.parent for p in pending if p.suffix == ".ram"}
+            for folder in sorted(parents) + [ROOT / "graphics/ramanimator", ROOT / "docs/sprite-review"]:
+                if folder in parents or any(p.parent == folder for p in pending):
+                    try:
+                        folder.rmdir()
+                    except OSError:
+                        pass  # Keep local additions.
         print(
             "Rogue cleanup:",
             len(pending),

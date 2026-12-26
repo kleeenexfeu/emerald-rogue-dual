@@ -2713,11 +2713,21 @@ static void Task_KeyItemWheel(u8 taskId) {
     {
     case 0:
     {
-        // Ensure we have a palette free
-        FieldEffectFreeAllSprites();
-
-        LoadSpritePalette(&sSpritePalette_KeyItemBox);
-        LoadSpriteSheetByTemplate(&sSpriteTemplate_KeyItemBox, 0);
+        // Kleen | The wheel can open during the same effects as Start.
+        // Leave them alive and cancel cleanly if the wheel cannot fit.
+        // A tile start of zero is valid, so check the allocated tag.
+        if (LoadSpritePalette(&sSpritePalette_KeyItemBox) != 0xFF)
+            LoadSpriteSheetByTemplate(&sSpriteTemplate_KeyItemBox, 0);
+        if (IndexOfSpritePaletteTag(PAL_TAG_KEY_ITEM_WHEEL) == 0xFF
+            || GetSpriteTileStartByTag(PAL_TAG_KEY_ITEM_WHEEL) == TAG_NONE)
+        {
+            FreeSpritePaletteByTag(PAL_TAG_KEY_ITEM_WHEEL);
+            ScriptUnfreezeObjectEvents();
+            UnlockPlayerFieldControls();
+            PlaySE(SE_FAILURE);
+            DestroyTask(taskId);
+            return;
+        }
 
         for (i = 0; i < MAX_REGISTERED_ITEMS; i++) {
             // Create box sprite

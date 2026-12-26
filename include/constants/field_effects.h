@@ -72,6 +72,13 @@
 #define FLDEFF_X_ICON                    68
 #define FLDEFF_DOUBLE_EXCL_MARK_ICON     69
 
+// Kleen | Argument 3 of FLDEFF_BUBBLES selects the spawn visual.
+// Underwater seaweed uses the original bubble animation too.
+#define SPAWN_VISUAL_GRASS   0
+#define SPAWN_VISUAL_WATER   1
+#define SPAWN_VISUAL_CAVE    2
+#define SPAWN_VISUAL_BUBBLES 3
+
 #define FLDEFFOBJ_SHADOW_S              0
 #define FLDEFFOBJ_SHADOW_M              1
 #define FLDEFFOBJ_SHADOW_L              2

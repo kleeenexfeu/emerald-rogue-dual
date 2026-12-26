@@ -70,3 +70,44 @@ TEST("Unique preview shortcut requires both the lab upgrade and meeting Bill")
     FlagClear(FLAG_ROGUE_RUN_ACTIVE);
     FlagClear(FLAG_ROGUE_MET_BILL);
 }
+
+extern void RogueGift_FillEmptyRunSlots(void);
+
+TEST("Unique preview fills only unlocked vacant run slots and preserves existing rolls")
+{
+    struct UniqueMon before[DYNAMIC_UNIQUE_MON_COUNT];
+    u32 i, j;
+    SaveBlockRogue_ClearData();
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB, TRUE);
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS0, FALSE);
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS1, FALSE);
+    memset(RogueGift_GetDynamicUniqueMon(0), 0, sizeof(before));
+    *RogueGift_GetDynamicUniqueMon(1) = (struct UniqueMon){
+        .species = SPECIES_PIDGEY, .customMonId = TRACKED_ID(MOVE_SURF, MOVE_THUNDERBOLT),
+        .traits = {.types = 1}, .countDown = 17
+    };
+    before[1] = *RogueGift_GetDynamicUniqueMon(1);
+    *RogueGift_GetDynamicUniqueMon(2) = before[1];
+    RogueGift_GetDynamicUniqueMon(2)->countDown = 0;
+    RogueGift_FillEmptyRunSlots();
+    EXPECT_EQ(memcmp(&before[1], RogueGift_GetDynamicUniqueMon(1), sizeof(before[1])), 0);
+    for (i = 0; i < 3; ++i)
+    {
+        EXPECT(RogueGift_IsDynamicMonSlotEnabled(i));
+        for (j = 0; j < i; ++j)
+            EXPECT(RogueGift_GetDynamicUniqueMon(i)->species != RogueGift_GetDynamicUniqueMon(j)->species);
+    }
+    for (i = 3; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
+        EXPECT_EQ(RogueGift_GetDynamicUniqueMon(i)->customMonId, 0);
+    memcpy(before, RogueGift_GetDynamicUniqueMon(0), sizeof(before));
+    RogueGift_FillEmptyRunSlots();
+    EXPECT_EQ(memcmp(before, RogueGift_GetDynamicUniqueMon(0), sizeof(before)), 0);
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS0, TRUE);
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS1, TRUE);
+    RogueGift_FillEmptyRunSlots();
+    EXPECT_EQ(memcmp(before, RogueGift_GetDynamicUniqueMon(0), 3 * sizeof(before[0])), 0);
+    EXPECT(RogueGift_IsDynamicMonSlotEnabled(3));
+    EXPECT(RogueGift_IsDynamicMonSlotEnabled(4));
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+}

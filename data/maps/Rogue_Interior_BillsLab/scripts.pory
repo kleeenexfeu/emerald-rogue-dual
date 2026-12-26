@@ -100,9 +100,12 @@ script Rogue_Interior_BillsLab_ConsultFromMenu
 
 script Rogue_Interior_BillsLab_ConsultTracking
 {
-    // The run already has a tracking list. Never refill caught or expired
-    // slots or advance the encounter RNG just by looking at it.
-    if(!flag(FLAG_ROGUE_RUN_ACTIVE))
+    // Keep active entries in their original slots during a run.
+    if(flag(FLAG_ROGUE_RUN_ACTIVE))
+    {
+        callnative(RogueGift_FillEmptyRunSlots)
+    }
+    else
     {
         special(RogueGift_EnsureDynamicCustomMonsAreValid)
     }

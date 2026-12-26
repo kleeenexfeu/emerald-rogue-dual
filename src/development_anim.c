@@ -344,6 +344,13 @@ void CB2_DevPlayback(void)
             else
                 LeaveScene(TRUE);
         }
+        // A completed preview can breathe without ticking the script, tasks
+        // or counters. Leave timeout and manually stepped frames untouched.
+        if (!a->stopped && !sLab.paused && a->speed != 3)
+        {
+            UpdateBattlerIdles();
+            BuildOamBuffer();
+        }
         return;
     }
     if (sLab.phase == RUNNING)

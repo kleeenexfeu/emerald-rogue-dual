@@ -1,5 +1,6 @@
 #include "global.h"
 #include "mon_markings.h"
+#include "mon_idle.h"
 #if TESTING
 #include "test_runner.h"
 #endif
@@ -413,6 +414,7 @@ const s8 gNatureStatTable[NUM_NATURES][NUM_NATURE_STATS] =
 #include "data/pokemon/form_species_tables.h"
 #include "data/pokemon/form_change_tables.h"
 
+#include "data/mon_idle.h"
 #include "data/pokemon/species_info.h"
 
 #define PP_UP_SHIFTS(val)           val,        (val) << 2,        (val) << 4,        (val) << 6
@@ -4267,30 +4269,33 @@ u16 HoennToNationalOrder(u16 hoennNum)
 */
 void DrawSpindaSpots(u32 personality, u8 *dest, bool32 isSecondFrame)
 {
+    DrawSpindaPoseSpots(personality, dest, isSecondFrame ? 1 : 0);
+}
+
+// The two entry poses occupy slots 0 and 1. The idle sweep visits
+// 0, 2, 3, 1, so the cheeks shift two pixels between entry poses.
+void DrawSpindaPoseSpots(u32 personality, u8 *dest, u32 pose)
+{
+    static const s8 headX[] = {0, 2, 0, 1};
+    static const s8 earY[] = {0, -1, 0, -1};
     s32 i;
+    if (pose >= ARRAY_COUNT(headX))
+        return;
+    dest += pose * MON_PIC_SIZE;
     for (i = 0; i < (s32)ARRAY_COUNT(gSpindaSpotGraphics); i++)
     {
         s32 row;
-        u8 x = gSpindaSpotGraphics[i].x + (personality & 0x0F);
-        u8 y = gSpindaSpotGraphics[i].y + ((personality & 0xF0) >> 4);
+        s32 x = gSpindaSpotGraphics[i].x + (s32)(personality & 0x0F) - 8 + headX[pose];
+        s32 y = gSpindaSpotGraphics[i].y + (s32)((personality >> 4) & 0x0F) - 5;
+        if (i < 2)
+            y += earY[pose];
 
-        if (isSecondFrame)
-        {
-            x -= 12;
-            y += 56;
-        }
-        else
-        {
-            x -= 8;
-            y -= 8;
-        }
-
-        for (row = 0; row < SPINDA_SPOT_HEIGHT; row++)
+        for (row = 0; row < SPINDA_SPOT_HEIGHT && y < 41; row++)
         {
             s32 column;
             s32 spotPixelRow = gSpindaSpotGraphics[i].image[row];
 
-            for (column = x; column < x + SPINDA_SPOT_WIDTH; column++)
+            for (column = x; column < x + SPINDA_SPOT_WIDTH && column < 64; column++)
             {
                 /* Get target pixels on Spinda's sprite */
                 u8 *destPixels = dest + ((column / 8) * TILE_SIZE_4BPP) +

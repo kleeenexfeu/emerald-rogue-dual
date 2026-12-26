@@ -39,6 +39,7 @@
     "editor.formatOnSave": false,
     "editor.codeLens": false,
     "editor.stickyScroll.enabled": false,
+    "editor.inlayHints.enabled": "off",
 
     "git.autofetch": false,
     "files.eol": "\n",

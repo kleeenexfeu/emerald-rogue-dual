@@ -41,6 +41,7 @@
 #include "constants/event_objects.h"
 #include "constants/item_effects.h"
 #include "constants/items.h"
+#include "constants/layouts.h"
 #include "constants/songs.h"
 #include "constants/map_types.h"
 
@@ -273,9 +274,21 @@ static void ItemUseOutOfBattle_RideMon2(u8 taskId)
     s16 coordsY;
     s16 coordsX;
     u8 behavior;
+    bool32 dismountOnBridge;
     PlayerGetDestCoords(&coordsX, &coordsY);
     behavior = MapGridGetMetatileBehaviorAt(coordsX, coordsY);
-    if (FlagGet(FLAG_SYS_CYCLING_ROAD) == TRUE || MetatileBehavior_IsVerticalRail(behavior) == TRUE || MetatileBehavior_IsHorizontalRail(behavior) == TRUE || MetatileBehavior_IsIsolatedVerticalRail(behavior) == TRUE || MetatileBehavior_IsIsolatedHorizontalRail(behavior) == TRUE)
+
+    // Kleen | Urban 0 reuses Cycling Road's bridge. Only ignore its bike
+    // lock when getting off a mount on the deck or a ramp entrance. Level
+    // 15 can also be water or road below, so use the rider's actual level.
+    // The usual ride callback still forbids dismounts in flight or water.
+    dismountOnBridge = gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_URBAN0
+        && Rogue_IsRideActive()
+        && (PlayerGetElevation() == 4
+         || (MapGridGetElevationAt(coordsX, coordsY) == 0 && MetatileBehavior_IsBridgeOverWaterNoEdge(behavior)));
+    if ((FlagGet(FLAG_SYS_CYCLING_ROAD) && !dismountOnBridge)
+     || MetatileBehavior_IsVerticalRail(behavior) || MetatileBehavior_IsHorizontalRail(behavior)
+     || MetatileBehavior_IsIsolatedVerticalRail(behavior) || MetatileBehavior_IsIsolatedHorizontalRail(behavior))
         DisplayCannotDismountBikeMessage(taskId, tUsingRegisteredKeyItem);
     else
     {

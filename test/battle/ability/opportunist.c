@@ -159,3 +159,114 @@ SINGLE_BATTLE_TEST("Opportunist copies Swagger and Flatter even when it supplied
         EXPECT_EQ(opponent->statStages[stat], DEFAULT_STAT_STAGE + stages);
     }
 }
+
+// Kleen | verify actual Speed stages after the end-turn abilities run.
+SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as main")
+{
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        ABILITY_POPUP(opponent, ABILITY_SPEED_BOOST);
+        ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+// Kleen | verify actual Speed stages after the end-turn abilities run.
+SINGLE_BATTLE_TEST("Opportunist end turn Speed Boost as innate")
+{
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_FRISK); Innate(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        ABILITY_POPUP(opponent, ABILITY_SPEED_BOOST);
+        ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+// Kleen | both copies must resolve, including after a prior move raised Speed.
+DOUBLE_BATTLE_TEST("Opportunist end turn both allies after Agility")
+{
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_FRISK); Innate(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+        OPPONENT(SPECIES_FEEBAS);
+    } WHEN {
+        TURN { MOVE(opponentLeft, MOVE_AGILITY); }
+        TURN { MOVE(opponentLeft, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(opponentLeft->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 4);
+        EXPECT_EQ(opponentRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(playerLeft->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 4);
+        EXPECT_EQ(playerRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 4);
+    }
+}
+
+// Kleen | the two separate end-turn grants should add up without copying allies.
+DOUBLE_BATTLE_TEST("Opportunist end turn counts two opposing Speed Boosts and ignores its partner")
+{
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        PLAYER(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+        OPPONENT(SPECIES_FEEBAS) { Innate(ABILITY_SPEED_BOOST); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(playerRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponentLeft->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponentRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(playerLeft->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 2);
+    }
+}
+
+// Kleen | Clearing stages must leave only the current end-turn Speed Boost.
+SINGLE_BATTLE_TEST("Opportunist resumes from zero after Haze clears both Speed stages")
+{
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_AGILITY); }
+        TURN { MOVE(opponent, MOVE_AGILITY); }
+        TURN { MOVE(player, MOVE_HAZE); MOVE(opponent, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+// Kleen | There is no copy when Speed Boost cannot raise the foe any higher.
+SINGLE_BATTLE_TEST("Opportunist does not repeat a capped end turn Speed Boost")
+{
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_SPEED_BOOST); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_AGILITY); }
+        TURN { MOVE(opponent, MOVE_AGILITY); }
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_AGILITY, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_AGILITY, opponent);
+        MESSAGE("Espathra used Celebrate!");
+        NONE_OF {
+            ABILITY_POPUP(opponent, ABILITY_SPEED_BOOST);
+            ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+        }
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_SPEED], MAX_STAT_STAGE);
+        EXPECT_EQ(player->statStages[STAT_SPEED], MAX_STAT_STAGE);
+    }
+}
