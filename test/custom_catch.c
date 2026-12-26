@@ -163,3 +163,89 @@ CHECK_ROUTE("a forfeit", RETIRE_EARLY)
 CHECK_ROUTE("run daycare", PARK_IN_DAYCARE)
 CHECK_ROUTE("release on fainting", RELEASE_FAINTED)
 CHECK_ROUTE("keep on fainting", KEEP_FAINTED)
+
+TEST("Safari keeps released Articuno and finishing Moltres in the legendary list")
+{
+    const u32 first = ROGUE_SAFARI_LEGENDS_START_INDEX;
+    u32 i;
+    struct RogueSafariMon *entries;
+
+    ClearSaveBlockWorld();
+    ClearSaveBlockPlayer();
+    SaveBlockRogue_ClearData();
+    RogueSafari_ResetSpawns();
+    memset(&gRogueRun, 0, sizeof(gRogueRun));
+    memset(gPlayerParty, 0, sizeof(gPlayerParty));
+    gPlayerPartyCount = 0;
+    SaveBlockRogue_SaveHubStates();
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    Rogue_SetCurrentDifficulty(ROGUE_MAX_BOSS_COUNT);
+    CreateMon(&gPlayerParty[0], SPECIES_ARTICUNO, 50, 31, TRUE, 123, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gPlayerParty[1], SPECIES_MOLTRES, 50, 31, TRUE, 456, OT_ID_PLAYER_ID, 0);
+    gPlayerParty[0].box.metLevel = gPlayerParty[1].box.metLevel = 10;
+    gPlayerParty[0].box.isShiny = gPlayerParty[1].box.isShiny = FALSE;
+    CalculatePlayerPartyCount();
+
+    RemoveMonAtSlot(0, TRUE, TRUE);
+    EXPECT_EQ(gPlayerPartyCount, 1);
+    EXPECT_EQ((u32)gPlayerParty[0].box.species, SPECIES_MOLTRES);
+    gBattleOutcome = B_OUTCOME_WON;
+    Rogue_EndRun();
+    SaveBlockRogue_FormatForWriting();
+    EXPECT(SaveBlockRogue_FormatForReading());
+    entries = gRogueProgressPtr->safariMons;
+    EXPECT_EQ((u32)entries[first].species, SPECIES_ARTICUNO);
+    EXPECT_EQ((u32)entries[first + 1].species, SPECIES_MOLTRES);
+    EXPECT_EQ(entries[first].priorityCounter, 0);
+    EXPECT_EQ(entries[first + 1].priorityCounter, 16);
+    for (i = 0; i < ROGUE_SAFARI_TOTAL_MONS; i++)
+        if (i != first && i != first + 1)
+            EXPECT_EQ((u32)entries[i].species, SPECIES_NONE);
+    RogueSafari_CreatePreview(&gEnemyParty[0], first);
+    EXPECT_EQ((u32)gEnemyParty[0].box.species, SPECIES_ARTICUNO);
+    EXPECT_EQ(gEnemyParty[0].box.personality, 123);
+
+    gBattleOutcome = 0;
+    memset(&gRogueRun, 0, sizeof(gRogueRun));
+    ClearSaveBlockWorld();
+    SaveBlockRogue_ClearData();
+}
+
+TEST("Safari fills holes before comparing priority within each group")
+{
+    struct RogueSafariMon *entries;
+    const u32 first = ROGUE_SAFARI_LEGENDS_START_INDEX;
+    const u32 last = ROGUE_SAFARI_TOTAL_MONS - 1;
+    const u16 species[] = { SPECIES_RATTATA, SPECIES_ARTICUNO, SPECIES_PIDGEY, SPECIES_ZAPDOS };
+    u32 i;
+
+    ClearSaveBlockWorld();
+    ClearSaveBlockPlayer();
+    SaveBlockRogue_ClearData();
+    RogueSafari_ResetSpawns();
+    memset(&gRogueRun, 0, sizeof(gRogueRun));
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    entries = gRogueProgressPtr->safariMons;
+    for (i = 0; i <= last; ++i)
+    {
+        entries[i].species = i < first ? SPECIES_BULBASAUR : SPECIES_MOLTRES;
+        entries[i].priorityCounter = 20;
+    }
+    entries[first - 1].species = entries[last].species = SPECIES_NONE;
+
+    for (i = 0; i < ARRAY_COUNT(species); ++i)
+    {
+        CreateMon(&gPlayerParty[0], species[i], 50, 31, TRUE, 123, OT_ID_PLAYER_ID, 0);
+        gPlayerParty[0].box.isShiny = FALSE;
+        gPlayerPartyCount = 1;
+        RemoveMonAtSlot(0, TRUE, TRUE);
+        EXPECT_EQ((u32)entries[i % 2 ? last : first - 1].species, species[i]);
+        EXPECT_EQ(entries[i % 2 ? last : first - 1].priorityCounter, 0);
+        EXPECT_EQ(entries[0].priorityCounter, i < 2 ? 20 : 19);
+        EXPECT_EQ(entries[first].priorityCounter, i < 3 ? 20 : 19);
+    }
+    EXPECT_EQ((u32)entries[first - 1].species, SPECIES_PIDGEY);
+    EXPECT_EQ((u32)entries[last].species, SPECIES_ZAPDOS);
+    ClearSaveBlockWorld();
+    SaveBlockRogue_ClearData();
+}

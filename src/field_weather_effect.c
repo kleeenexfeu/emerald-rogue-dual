@@ -665,7 +665,10 @@ static void InitRainSpriteMovement(struct Sprite *sprite, u16 val)
 
 static void LoadRainSpriteSheet(void)
 {
-    LoadSpriteSheet(&sRainSpriteSheet);
+    // Rain, thunderstorms and downpours retain the same drops between
+    // transitions. Loading their shared sheet again leaks 48 OBJ tiles.
+    if (GetSpriteTileStartByTag(GFXTAG_RAIN) == TAG_NONE)
+        LoadSpriteSheet(&sRainSpriteSheet);
 }
 
 static bool8 CreateRainSprite(void)
@@ -673,7 +676,9 @@ static bool8 CreateRainSprite(void)
     u8 spriteIndex;
     u8 spriteId;
 
-    if (gWeatherPtr->rainSpriteCount == MAX_RAIN_SPRITES)
+    // A missing sheet would otherwise give the sprite tile number 0xFFFF.
+    if (gWeatherPtr->rainSpriteCount == MAX_RAIN_SPRITES
+        || GetSpriteTileStartByTag(GFXTAG_RAIN) == TAG_NONE)
         return FALSE;
 
     spriteIndex = gWeatherPtr->rainSpriteCount;
@@ -691,16 +696,15 @@ static bool8 CreateRainSprite(void)
         InitRainSpriteMovement(&gSprites[spriteId], spriteIndex * 9);
         gSprites[spriteId].invisible = TRUE;
         gWeatherPtr->sprites.s1.rainSprites[spriteIndex] = &gSprites[spriteId];
-    }
-    else
-    {
-        gWeatherPtr->sprites.s1.rainSprites[spriteIndex] = NULL;
+        ++gWeatherPtr->rainSpriteCount;
     }
 
-    if (++gWeatherPtr->rainSpriteCount == MAX_RAIN_SPRITES)
+    // Only the contiguous prefix of allocated sprites may be animated.
+    // Finish setup even when a crowded map has no free slots left.
+    if (spriteId == MAX_SPRITES || gWeatherPtr->rainSpriteCount == MAX_RAIN_SPRITES)
     {
         u16 i;
-        for (i = 0; i < MAX_RAIN_SPRITES; i++)
+        for (i = 0; i < gWeatherPtr->rainSpriteCount; i++)
         {
             if (gWeatherPtr->sprites.s1.rainSprites[i])
             {
@@ -719,13 +723,14 @@ static bool8 CreateRainSprite(void)
 
 static bool8 UpdateVisibleRainSprites(void)
 {
-    if (gWeatherPtr->curRainSpriteIndex == gWeatherPtr->targetRainSpriteCount)
+    u8 target = min(gWeatherPtr->targetRainSpriteCount, gWeatherPtr->rainSpriteCount);
+    if (gWeatherPtr->curRainSpriteIndex == target)
         return FALSE;
 
     if (++gWeatherPtr->rainSpriteVisibleCounter > gWeatherPtr->rainSpriteVisibleDelay)
     {
         gWeatherPtr->rainSpriteVisibleCounter = 0;
-        if (gWeatherPtr->curRainSpriteIndex < gWeatherPtr->targetRainSpriteCount)
+        if (gWeatherPtr->curRainSpriteIndex < target)
         {
             gWeatherPtr->sprites.s1.rainSprites[gWeatherPtr->curRainSpriteIndex++]->tActive = TRUE;
         }

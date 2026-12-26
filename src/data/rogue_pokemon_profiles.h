@@ -1372,6 +1372,7 @@ struct RoguePokemonProfile const gRoguePokemonProfiles[NUM_SPECIES] =
 #include "rogue_pokemon_profiles/gen_6.h"
 #include "rogue_pokemon_profiles/gen_7.h"
 #include "rogue_pokemon_profiles/gen_8.h"
+#include "rogue_pokemon_profiles/za_megas.h"
 #include "rogue_pokemon_profiles/gen_9.h"
 };
 #undef ROGUE_PROFILE_INDEX

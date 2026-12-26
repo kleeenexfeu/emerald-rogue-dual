@@ -4200,6 +4200,8 @@ const u8 *const gMoveDescriptionPointers[MOVES_COUNT - 1] =
     [MOVE_PSYCHIC_NOISE - 1] = sPsychicNoiseDescription,
     [MOVE_UPPER_HAND - 1] = sUpperHandDescription,
     [MOVE_MALIGNANT_CHAIN - 1] = sMalignantChainDescription,
+    [MOVE_SWIRLING_BLADE - 1] = COMPOUND_STRING("A strike with a sword.\nHigh critical-hit ratio."),
+    [MOVE_NIHIL_LIGHT - 1] = COMPOUND_STRING("Hits both foes, even Fairies.\nIgnores Def and evasive boosts."),
     [MOVE_WYRMFIRE - 1] = sWyrmfireDescription,
     [MOVE_ABSOLUTE_ZERO - 1] = sAbsoluteZeroDescription,
 };

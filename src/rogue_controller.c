@@ -1267,7 +1267,7 @@ u16 Rogue_ModifyItemPickupAmount(u16 itemId, u16 amount)
 #endif
             }
 
-            if(Rogue_IsEvolutionItem(itemId) || Rogue_IsFormItem(itemId))
+            if(Rogue_IsEvolutionItem(itemId) || Rogue_IsFormItem(itemId) || IS_ZA_STONE(itemId))
                 amount = 1;
 
 #ifdef ROGUE_EXPANSION
@@ -1891,7 +1891,7 @@ u8 SpeciesToGen(u16 species)
         return 4;
 
     // Just treat megas as gen 1 as they are controlled by a different mechanism
-    if(species >= SPECIES_VENUSAUR_MEGA && species <= SPECIES_GROUDON_PRIMAL)
+    if((species >= SPECIES_VENUSAUR_MEGA && species <= SPECIES_GROUDON_PRIMAL) || (species >= SPECIES_CLEFABLE_MEGA && species <= SPECIES_GLIMMORA_MEGA))
         return 1;
     if(species >= SPECIES_VENUSAUR_GIGANTAMAX && species <= SPECIES_URSHIFU_RAPID_STRIKE_STYLE_GIGANTAMAX)
         return 1;
@@ -2167,8 +2167,64 @@ static bool8 GetEvolutionItemFlag(u16 itemId)
     return (gRogueRun.activeEvoItemFlags[idx] & bitMask) != 0;
 }
 
+// The old run has 120 baked form items and only 128 bits. Resolve
+// new stones from the run dex instead of renumbering or overrunning that array.
+static bool8 IsZaStoneAvailable(u16 itemId)
+{
+    static const u16 owners[] = {
+        [ITEM_CLEFABLITE - ITEM_CLEFABLITE] = SPECIES_CLEFABLE,
+        [ITEM_VICTREEBELITE - ITEM_CLEFABLITE] = SPECIES_VICTREEBEL,
+        [ITEM_STARMINITE - ITEM_CLEFABLITE] = SPECIES_STARMIE,
+        [ITEM_DRAGONINITE - ITEM_CLEFABLITE] = SPECIES_DRAGONITE,
+        [ITEM_MEGANIUMITE - ITEM_CLEFABLITE] = SPECIES_MEGANIUM,
+        [ITEM_FERALIGITE - ITEM_CLEFABLITE] = SPECIES_FERALIGATR,
+        [ITEM_SKARMORITE - ITEM_CLEFABLITE] = SPECIES_SKARMORY,
+        [ITEM_FROSLASSITE - ITEM_CLEFABLITE] = SPECIES_FROSLASS,
+        [ITEM_EMBOARITE - ITEM_CLEFABLITE] = SPECIES_EMBOAR,
+        [ITEM_EXCADRITE - ITEM_CLEFABLITE] = SPECIES_EXCADRILL,
+        [ITEM_SCOLIPITE - ITEM_CLEFABLITE] = SPECIES_SCOLIPEDE,
+        [ITEM_SCRAFTINITE - ITEM_CLEFABLITE] = SPECIES_SCRAFTY,
+        [ITEM_EELEKTROSSITE - ITEM_CLEFABLITE] = SPECIES_EELEKTROSS,
+        [ITEM_CHANDELURITE - ITEM_CLEFABLITE] = SPECIES_CHANDELURE,
+        [ITEM_CHESNAUGHTITE - ITEM_CLEFABLITE] = SPECIES_CHESNAUGHT,
+        [ITEM_DELPHOXITE - ITEM_CLEFABLITE] = SPECIES_DELPHOX,
+        [ITEM_GRENINJITE - ITEM_CLEFABLITE] = SPECIES_GRENINJA,
+        [ITEM_PYROARITE - ITEM_CLEFABLITE] = SPECIES_PYROAR,
+        [ITEM_FLOETTITE - ITEM_CLEFABLITE] = SPECIES_FLOETTE,
+        [ITEM_MALAMARITE - ITEM_CLEFABLITE] = SPECIES_MALAMAR,
+        [ITEM_BARBARACITE - ITEM_CLEFABLITE] = SPECIES_BARBARACLE,
+        [ITEM_DRAGALGITE - ITEM_CLEFABLITE] = SPECIES_DRAGALGE,
+        [ITEM_HAWLUCHANITE - ITEM_CLEFABLITE] = SPECIES_HAWLUCHA,
+        [ITEM_ZYGARDITE - ITEM_CLEFABLITE] = SPECIES_ZYGARDE,
+        [ITEM_DRAMPANITE - ITEM_CLEFABLITE] = SPECIES_DRAMPA,
+        [ITEM_FALINKSITE - ITEM_CLEFABLITE] = SPECIES_FALINKS,
+        [ITEM_HEATRANITE - ITEM_CLEFABLITE] = SPECIES_HEATRAN,
+        [ITEM_DARKRANITE - ITEM_CLEFABLITE] = SPECIES_DARKRAI,
+        [ITEM_ZERAORITE - ITEM_CLEFABLITE] = SPECIES_ZERAORA,
+        [ITEM_RAICHUNITE_X - ITEM_CLEFABLITE] = SPECIES_RAICHU,
+        [ITEM_RAICHUNITE_Y - ITEM_CLEFABLITE] = SPECIES_RAICHU,
+        [ITEM_CHIMECHITE - ITEM_CLEFABLITE] = SPECIES_CHIMECHO,
+        [ITEM_ABSOLITE_Z - ITEM_CLEFABLITE] = SPECIES_ABSOL,
+        [ITEM_STARAPTITE - ITEM_CLEFABLITE] = SPECIES_STARAPTOR,
+        [ITEM_GARCHOMPITE_Z - ITEM_CLEFABLITE] = SPECIES_GARCHOMP,
+        [ITEM_LUCARIONITE_Z - ITEM_CLEFABLITE] = SPECIES_LUCARIO,
+        [ITEM_GOLURKITE - ITEM_CLEFABLITE] = SPECIES_GOLURK,
+        [ITEM_MEOWSTICITE - ITEM_CLEFABLITE] = SPECIES_MEOWSTIC,
+        [ITEM_CRABOMINITE - ITEM_CLEFABLITE] = SPECIES_CRABOMINABLE,
+        [ITEM_GOLISOPITE - ITEM_CLEFABLITE] = SPECIES_GOLISOPOD,
+        [ITEM_MAGEARNITE - ITEM_CLEFABLITE] = SPECIES_MAGEARNA,
+        [ITEM_SCOVILLAINITE - ITEM_CLEFABLITE] = SPECIES_SCOVILLAIN,
+        [ITEM_BAXCALIBRITE - ITEM_CLEFABLITE] = SPECIES_BAXCALIBUR,
+        [ITEM_TATSUGIRINITE - ITEM_CLEFABLITE] = SPECIES_TATSUGIRI,
+        [ITEM_GLIMMORANITE - ITEM_CLEFABLITE] = SPECIES_GLIMMORA,
+    };
+    return IsMegaEvolutionEnabled() && Query_IsSpeciesEnabledForceDexChecking(owners[itemId - ITEM_CLEFABLITE]);
+}
+
 static void SetFormItemFlag(u16 itemId, bool8 state)
 {
+    if (IS_ZA_STONE(itemId))
+        return;
     u16 elem = Rogue_GetFormItemIndex(itemId);
     u16 idx = elem / 8;
     u16 bit = elem % 8;
@@ -2396,6 +2452,9 @@ bool8 Rogue_IsItemEnabled(u16 itemId)
         }
 
 #ifdef ROGUE_EXPANSION
+        if (IS_ZA_STONE(itemId))
+            return IsZaStoneAvailable(itemId);
+
         // Mass exclude mega, Z moves & Tera Shards
         // Only show tera shards if we have teras enabled
         if((itemId >= ITEM_BUG_TERA_SHARD && itemId <= ITEM_WATER_TERA_SHARD) || itemId == ITEM_STELLAR_TERA_SHARD)
@@ -5752,7 +5811,7 @@ void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave
                                 break;
 #ifdef ROGUE_EXPANSION
                             case POCKET_STONES:
-                                if(itemId >= ITEM_RED_ORB && itemId <= ITEM_DIANCITE)
+                                if((itemId >= ITEM_RED_ORB && itemId <= ITEM_DIANCITE) || IS_ZA_STONE(itemId))
                                     objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_MEGA_STONE;
                                 else if(itemId >= ITEM_NORMALIUM_Z && itemId <= ITEM_ULTRANECROZIUM_Z)
                                     objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_Z_CRYSTAL;
@@ -5952,6 +6011,12 @@ void RemoveMonAtSlot(u8 slot, bool8 keepItems, bool8 compactPartySlots)
 
             // Forget about re-equipping the held item
             gRogueRun.partyHeldItems[slot] = ITEM_NONE;
+
+            // Both a field release and making room for a catch remove a teammate.
+            // Record it before the lab copy and slot clear. Temporary teams belong
+            // to contests, simulations or the opposing trainer.
+            if (Rogue_IsRunActive() && !gRogueLocal.hasUsePlayerTeamTempSave)
+                RogueSafari_PushLowPriorityMon(&gPlayerParty[slot]);
 
             PushFaintedMonToLab(&gPlayerParty[slot]);
 

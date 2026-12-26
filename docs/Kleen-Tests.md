@@ -8,14 +8,43 @@ Use **Y** for eight Python suites running compiled ARM code in Unicorn. Use **A*
 | `test_double_trainer_parties.py` | Single and paired trainers, team size and party restoration |
 | `test_dual_abilities.py` | Trait assignment, activation, suppression, forms, damage and options |
 | `test_kleen.py` | PC markings, item IDs, catch checks, fainted allies, rewards and naming dispatch |
-| `test_kleen_ui.py` | Five battle buttons, nine Dex lists and membership masks, background size |
+| `test_kleen_ui.py` | Five battle buttons, 34 Dex lists and masks, nine National orders, grid limits, window layout, name widths, learnsets and background size |
 | `test_shell_bell.py` | Healing from actual damage, spread and repeated hits, Quash targeting |
 | `test_summary_scroll.py` | Both ability rows, move descriptions, wrapping and scroll bounds |
-| `test_unique_save.py` | v9 format, v8 rejection, PC limits, quicksave, interrupted writes, custom catches, Safari scrolling, Rogue EXP, market blenders and field Pokéblocks |
+| `test_unique_save.py` | v9 format, v8 rejection, PC limits, quicksave, interrupted writes, custom catches, release and replacement through Safari recapture, Safari scrolling, Rogue EXP, market blenders and field Pokéblocks |
 
-## C battle tests
+## C tests
 
-This build registers 1,383 C tests. A parameterized test can run several scenarios under one name. Use **Build.cmd → A** to run them with all eight ARM suites.
+This build registers 1,449 C tests, including 19 overworld tests and 18 battle and interface tests added since [the Paradox and Mega update](Paradox-and-Megas.md). A parameterized test can run several scenarios under one name. Use **Build.cmd → A** to run them with all eight ARM suites.
+
+### Overworld Pokémon
+
+Run `make -j8 check TESTS='Kleen overworld'` to run the 19 tests in `test/kleen_overworld.c`.
+
+- Zorua can change size without releasing a nearby sprite’s tiles. Reverting from Groudon or Wailord returns all 64 tiles across 32 cycles.
+- Every 64×64 follower is checked in long grass at two elevations, with opposite facing directions, and again on leaving the grass. When there are too few hardware sprite slots for the grass effect, the game draws the Pokémon whole to keep other objects visible.
+- Split water tiles trigger reflections only within the follower’s width. Mount tests cover the local player, a simulated remote rider, dismounting near water and a retry after sprite memory runs out.
+- With only the Gold Whistle registered to Select, it calls Reshiram even when Charizard leads and the previously selected item was the Basic Whistle.
+- Mounting at the water’s edge creates a reflection for both rider and Pokémon. Reshiram’s wings reach water two tiles to the side. Warping during flight clears the shadow and restores normal reflection behavior.
+- One test temporarily grants Reshiram swimming and climbing alongside riding and flight. It checks uphill ledge access, tracks the sprite through eight shoreline jumps in rain, then verifies that its normal skills return.
+- Rain, thunderstorms and downpours share a single sprite sheet. Tests check tile usage after the rain clears, with only three free sprite slots and with no free tiles.
+- A partner that spawns on the player waits for the first step before appearing. Reloading a partner without a map template and failing to allocate its 64 tiles must leave player state intact.
+
+For a separate in-game check, approach Zorua in the ride park with Reshiram following. Register Reshiram, use the Gold Whistle, dismount, then clear the registration. Check that Zorua returns to its small sprite, the whistle no longer calls Reshiram and the partner reappears after a step. In normal gameplay Reshiram can ride and fly. The extra skills are confined to testing.
+
+### Battle and interface fixes
+
+Run `make -j8 check TESTS='Kleen '` to include all 18 cases below and the earlier tests with that prefix.
+
+| File | What the tests check |
+| --- | --- |
+| `test/battle/kleen_reports.c` | Tidy Up boosts the user, Substitute keeps Air Balloon intact, and catch restoration preserves exactly one copy of each exchanged item. Mega Gengar retains its hit-time traits at faint. Annihilape gets Defiant on switching into Rock Tomb as either a main ability or an innate. |
+| `test/battle/kleen_reports.c` | Max and Z turn order, normal and Z-status priority, Max Guard, a pending Stoked Sparksurfer during switch cleanup, and a separate doubles switch from Alolan Raichu to Charizard using Heat Wave in the same slot. |
+| `test/kleen_party.c` | The selected item matches its icon pixels, empty slots clear the preview and closing the menu releases resources. |
+| `test/kleen_safari.c` | The trainer sprite stays independent of the ball display after the bag closes. Switching from Poké Ball to Cherish Ball and using one leaves the same pixels as a fresh display, even with a fragment of the old count injected into the border. |
+| `test/kleen_animations.c` | Spread targeting, sprite and palette tags, graphics limits and control flow in selected compiled animations, including Mega Evolution, Core Enforcer and Sacred Sword. |
+
+Recorded battles skip the move-selection UI. The pending Z-Move case queues the real signature move and runs switch cleanup directly. The catch case supplies the pre-battle held-item snapshot before running Rogue's normal end-of-battle restoration. The Safari test simulates the stray pixels because the original overlap did not appear consistently in the emulator.
 
 ### Paralysis
 

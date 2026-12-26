@@ -54,6 +54,7 @@
 #include "rogue_charms.h"
 #include "rogue_safari.h"
 #include "rogue_quest.h"
+#include "rogue_pokedex.h"
 
 /*
 NOTE: The data and functions in this file up until (but not including) sSoundMovesTable
@@ -81,6 +82,8 @@ static const u8 sGoNearCounterToEscapeFactor[] = {4, 4, 4, 4};
 // The suppression check alone cannot stop a move from rewriting the slot.
 static const u16 sSkillSwapBannedAbilities[] =
 {
+    ABILITY_PROTOSYNTHESIS,
+    ABILITY_QUARK_DRIVE,
     ABILITY_WONDER_GUARD,
     ABILITY_MULTITYPE,
     ABILITY_ILLUSION,
@@ -103,6 +106,8 @@ static const u16 sSkillSwapBannedAbilities[] =
 
 static const u16 sRolePlayBannedAbilities[] =
 {
+    ABILITY_PROTOSYNTHESIS,
+    ABILITY_QUARK_DRIVE,
     ABILITY_TRACE,
     ABILITY_WONDER_GUARD,
     ABILITY_FORECAST,
@@ -865,6 +870,8 @@ static const u8 sAbilitiesAffectedByMoldBreaker[ABILITIES_COUNT] =
     [ABILITY_INSOMNIA] = 1,
     [ABILITY_KEEN_EYE] = 1,
     [ABILITY_LEAF_GUARD] = 1,
+    [ABILITY_EELEVATE] = 1,
+    [ABILITY_AURA_GUARD] = 1,
     [ABILITY_LEVITATE] = 1,
     [ABILITY_LIGHTNING_ROD] = 1,
     [ABILITY_LIMBER] = 1,
@@ -928,6 +935,8 @@ static const u8 sAbilitiesAffectedByMoldBreaker[ABILITIES_COUNT] =
 
 static const u8 sAbilitiesNotTraced[ABILITIES_COUNT] =
 {
+    [ABILITY_PROTOSYNTHESIS] = 1,
+    [ABILITY_QUARK_DRIVE] = 1,
     [ABILITY_AS_ONE_ICE_RIDER] = 1,
     [ABILITY_AS_ONE_SHADOW_RIDER] = 1,
     [ABILITY_BATTLE_BOND] = 1,
@@ -1857,15 +1866,16 @@ u32 GetBattlerAffectionHearts(u32 battler)
     return GetMonAffectionHearts(&party[gBattlerPartyIndexes[battler]]);
 }
 
-static void TryToRevertMimicryAndFlags(void)
+void ResetTerrainAbilities(void)
 {
     u32 i;
 
     for (i = 0; i < gBattlersCount; i++)
     {
+        // The terrain belongs to the field, not just its setter.
+        if (gDisableStructs[i].terrainAbilityDone && IsBattlerAlive(i) && !IsTerastallized(i))
+            FillBattlerTypesFromParty(i);
         gDisableStructs[i].terrainAbilityDone = FALSE;
-        if (BattlerHasTrait(i, ABILITY_MIMICRY))
-                FillBattlerTypesFromParty(i);;
     }
 }
 
@@ -1917,7 +1927,7 @@ static bool32 EndTurnTerrain(u32 terrainFlag, u32 stringTableId)
         if (!(gFieldStatuses & STATUS_FIELD_TERRAIN_PERMANENT) && --gFieldTimers.terrainTimer == 0)
         {
             gFieldStatuses &= ~terrainFlag;
-            TryToRevertMimicryAndFlags();
+            ResetTerrainAbilities();
             gBattleCommunication[MULTISTRING_CHOOSER] = stringTableId;
             BattleScriptExecute(BattleScript_TerrainEnds);
             return TRUE;
@@ -2242,8 +2252,6 @@ u8 DoFieldEndTurnEffects(void)
                  && --gWishFutureKnock.weatherDuration == 0)
                 {
                     gBattleWeather &= ~B_WEATHER_SUN_TEMPORARY;
-                    for (i = 0; i < gBattlersCount; i++)
-                        gDisableStructs[i].weatherAbilityDone = FALSE;
                     gBattlescriptCurrInstr = BattleScript_SunlightFaded;
                 }
                 else
@@ -4145,7 +4153,7 @@ static bool32 TryChangeBattleTerrain(u32 battler, u32 statusFlag, u8 *timer)
     {
         gFieldStatuses &= ~(STATUS_FIELD_MISTY_TERRAIN | STATUS_FIELD_GRASSY_TERRAIN | STATUS_FIELD_ELECTRIC_TERRAIN | STATUS_FIELD_PSYCHIC_TERRAIN | STATUS_FIELD_TERRAIN_PERMANENT);
         gFieldStatuses |= statusFlag;
-        gDisableStructs[battler].terrainAbilityDone = FALSE;
+        ResetTerrainAbilities();
 
         if (GetBattlerHoldEffect(battler, TRUE) == HOLD_EFFECT_TERRAIN_EXTENDER)
             *timer = 8;
@@ -4381,6 +4389,122 @@ static bool32 TryPickupUsedItem(u32 battler)
     MarkBattlerForControllerExec(battler);
     BattleScriptPushCursorAndCallback(BattleScript_PickupActivates);
     return TRUE;
+}
+
+// Beast Boost uses raw stats. Paradox abilities instead take a snapshot after
+// stages, breaking ties in cartridge order (Speed is last, not third).
+static u32 PickParadoxStat(u32 battler)
+{
+    const struct BattlePokemon *mon = &gBattleMons[battler];
+    const u16 values[] = {mon->attack, mon->defense, mon->spAttack, mon->spDefense, mon->speed};
+    static const u8 order[] = {STAT_ATK, STAT_DEF, STAT_SPATK, STAT_SPDEF, STAT_SPEED};
+    u32 i, best = STAT_ATK, highest = 0;
+
+    for (i = 0; i < ARRAY_COUNT(order); i++)
+    {
+        u32 stage = mon->statStages[order[i]];
+        u32 value = (u32)values[i] * gStatStageRatios[stage][0] / gStatStageRatios[stage][1];
+        if (value > highest)
+        {
+            highest = value;
+            best = order[i];
+        }
+    }
+    return best;
+}
+
+static bool32 ParadoxFieldActive(u32 ability)
+{
+    // Utility Umbrella and grounding do not matter. Move-local sun or
+    // terrain from the custom abilities is not a field change.
+    if (ability == ABILITY_PROTOSYNTHESIS)
+        return (gBattleWeather & B_WEATHER_SUN) && WEATHER_HAS_EFFECT;
+    return (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN) != 0;
+}
+
+// Read only. Damage previews and AI simulations must never consume an item.
+u32 GetParadoxStat(u32 battler, u32 ability)
+{
+    const struct DisableStruct *state = &gDisableStructs[battler];
+    if (gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+        return 0;
+    if (ability == ABILITY_PROTOSYNTHESIS)
+        return state->protoFromItem || ParadoxFieldActive(ability) ? state->protoStat : 0;
+    if (ability == ABILITY_QUARK_DRIVE)
+        return state->quarkFromItem || ParadoxFieldActive(ability) ? state->quarkStat : 0;
+    return 0;
+}
+
+static bool32 TryParadoxAbility(u32 battler, u32 ability, bool32 allowItem)
+{
+    struct DisableStruct *state = &gDisableStructs[battler];
+    bool32 proto = ability == ABILITY_PROTOSYNTHESIS;
+    bool32 field;
+    u32 stat;
+
+    if (!proto && ability != ABILITY_QUARK_DRIVE)
+        return FALSE;
+    if (proto ? state->protoFromItem : state->quarkFromItem)
+        return FALSE;
+    field = ParadoxFieldActive(ability);
+    if (field && (proto ? state->protoStat : state->quarkStat))
+        return FALSE;
+    if (!field)
+    {
+        if (proto)
+            state->protoStat = 0;
+        else
+            state->quarkStat = 0;
+        if (!allowItem || gBattleMons[battler].item != ITEM_BOOSTER_ENERGY
+         || GetBattlerHoldEffect(battler, TRUE) != HOLD_EFFECT_BOOSTER_ENERGY)
+            return FALSE;
+    }
+
+    stat = PickParadoxStat(battler);
+    if (proto)
+    {
+        state->protoStat = stat;
+        state->protoFromItem = !field;
+    }
+    else
+    {
+        state->quarkStat = stat;
+        state->quarkFromItem = !field;
+    }
+    gBattlerAbility = gBattleScripting.battler = battler;
+    gLastUsedAbility = gBattleScripting.abilityPopupOverwrite = ability;
+    PREPARE_STAT_BUFFER(gBattleTextBuff1, stat);
+    if (!field)
+        gLastUsedItem = ITEM_BOOSTER_ENERGY;
+    RecordAbilityBattle(battler, ability);
+    BattleScriptPushCursorAndCallback(!field ? BattleScript_BoosterEnergyActivates
+                                  : proto ? BattleScript_ProtosynthesisActivates
+                                          : BattleScript_QuarkDriveActivates);
+    return TRUE;
+}
+
+bool32 TryUpdateParadoxBoosts(bool32 allowItem)
+{
+    u32 i;
+    if ((gBattleTypeFlags & BATTLE_TYPE_SAFARI) || !TraitScriptSpace())
+        return FALSE;
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        u32 battler = gBattlerByTurnOrder[i];
+        const struct BattlePokemon *mon;
+        if (battler >= gBattlersCount || !IsBattlerAlive(battler))
+            continue;
+        mon = &gBattleMons[battler];
+        if (mon->status2 & STATUS2_TRANSFORMED)
+            continue;
+        if (mon->ability != ABILITY_PROTOSYNTHESIS && mon->ability != ABILITY_QUARK_DRIVE
+         && mon->innate != ABILITY_PROTOSYNTHESIS && mon->innate != ABILITY_QUARK_DRIVE)
+            continue;
+        if (TryParadoxAbility(battler, GetBattlerAbility(battler), allowItem)
+         || TryParadoxAbility(battler, GetBattlerInnate(battler), allowItem))
+            return TRUE;
+    }
+    return FALSE;
 }
 
 // Kleen | Give the main ability the first chance to handle the event. Only the cases listed
@@ -4950,6 +5074,16 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             {
                 gBattlerAttacker = battler;
                 BattleScriptPushCursorAndCallback(BattleScript_AttackerFormChangeEnd3);
+                effect++;
+            }
+            break;
+        case ABILITY_SPECIAL_ORDER:
+            if (!gSpecialStatuses[battler].switchInAbilityDone && CompareStat(battler, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN))
+            {
+                gBattlerAttacker = battler;
+                gSpecialStatuses[battler].switchInAbilityDone = TRUE;
+                SET_STATCHANGER(STAT_SPATK, 1, FALSE);
+                BattleScriptPushCursorAndCallback(BattleScript_BattlerAbilityStatRaiseOnSwitchIn);
                 effect++;
             }
             break;
@@ -5910,14 +6044,17 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 effect++;
             }
             break;
+        case ABILITY_SPICY_SPRAY:
         case ABILITY_FLAME_BODY:
             if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
              && gBattleMons[gBattlerAttacker].hp != 0
              && !gProtectStructs[gBattlerAttacker].confusionSelfDmg
-             && (IsMoveMakingContact(move, gBattlerAttacker))
+             && (gLastUsedAbility == ABILITY_SPICY_SPRAY
+                 ? (gBattleMoves[move].soundMove || !(gBattleMons[battler].status2 & STATUS2_SUBSTITUTE))
+                 : IsMoveMakingContact(move, gBattlerAttacker))
              && TARGET_TURN_DAMAGED
              && CanBeBurned(gBattlerAttacker)
-             && RandomWeighted(RNG_FLAME_BODY, 2, 1))
+             && (gLastUsedAbility == ABILITY_SPICY_SPRAY || RandomWeighted(RNG_FLAME_BODY, 2, 1)))
             {
                 gBattleScripting.moveEffect = MOVE_EFFECT_AFFECTS_USER | MOVE_EFFECT_BURN;
                 BattleScriptPushCursor();
@@ -6503,16 +6640,6 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 effect++;
             }
             break;
-        case ABILITY_PROTOSYNTHESIS:
-            if (!gDisableStructs[battler].weatherAbilityDone && IsBattlerWeatherAffected(battler, B_WEATHER_SUN))
-            {
-                gDisableStructs[battler].weatherAbilityDone = TRUE;
-                PREPARE_STAT_BUFFER(gBattleTextBuff1, GetHighestStatId(battler));
-                gBattlerAbility = gBattleScripting.battler = battler;
-                BattleScriptPushCursorAndCallback(BattleScript_ProtosynthesisActivates);
-                effect++;
-            }
-            break;
         }
         break;
     case ABILITYEFFECT_ON_TERRAIN:  // For ability effects that activate when the field terrain changes.
@@ -6520,22 +6647,12 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
         switch (gLastUsedAbility)
         {
         case ABILITY_MIMICRY:
-            if (!gDisableStructs[battler].terrainAbilityDone && ChangeTypeBasedOnTerrain(battler))
+            if (IsBattlerAlive(battler) && !IsTerastallized(battler)
+             && !gDisableStructs[battler].terrainAbilityDone && ChangeTypeBasedOnTerrain(battler))
             {
                 gDisableStructs[battler].terrainAbilityDone = TRUE;
-                ChangeTypeBasedOnTerrain(battler);
                 gBattlerAbility = gBattleScripting.battler = battler;
                 BattleScriptPushCursorAndCallback(BattleScript_MimicryActivates_End3);
-                effect++;
-            }
-            break;
-        case ABILITY_QUARK_DRIVE:
-            if (!gDisableStructs[battler].terrainAbilityDone && IsBattlerTerrainAffected(battler, STATUS_FIELD_ELECTRIC_TERRAIN))
-            {
-                gDisableStructs[battler].terrainAbilityDone = TRUE;
-                PREPARE_STAT_BUFFER(gBattleTextBuff1, GetHighestStatId(battler));
-                gBattlerAbility = gBattleScripting.battler = battler;
-                BattleScriptPushCursorAndCallback(BattleScript_QuarkDriveActivates);
                 effect++;
             }
             break;
@@ -8691,7 +8808,7 @@ bool32 IsBattlerProtected(u32 battler, u32 move)
 
     // Protective Pads doesn't stop Unseen Fist from bypassing Protect effects, so IsMoveMakingContact() isn't used here.
     // This means extra logic is needed to handle Shell Side Arm.
-    if (BattlerHasTrait(gBattlerAttacker, ABILITY_UNSEEN_FIST)
+    if ((BattlerHasTrait(gBattlerAttacker, ABILITY_UNSEEN_FIST) || BattlerHasTrait(gBattlerAttacker, ABILITY_PIERCING_DRILL))
         && (gBattleMoves[move].makesContact || (gBattleMoves[move].effect == EFFECT_SHELL_SIDE_ARM && gBattleStruct->swapDamageCategory))
         && !gProtectStructs[battler].maxGuarded) // Max Guard cannot be bypassed by Unseen Fist
         return FALSE;
@@ -8748,7 +8865,7 @@ static bool32 IsBattlerGrounded2(u32 battler, bool32 considerInverse)
         return FALSE;
     if (holdEffect == HOLD_EFFECT_AIR_BALLOON)
         return FALSE;
-    if (BattlerHasTrait(battler, ABILITY_LEVITATE))
+    if (BattlerHasTrait(battler, ABILITY_LEVITATE) || BattlerHasTrait(battler, ABILITY_EELEVATE))
         return FALSE;
     if (IS_BATTLER_OF_TYPE(battler, TYPE_FLYING) && (!considerInverse || !FlagGet(B_FLAG_INVERSE_BATTLE)))
         return FALSE;
@@ -9269,6 +9386,7 @@ u32 GetTraitMoveType(u32 move, u32 ability, bool32 teraTypeLocked)
     {
     case ABILITY_PIXILATE:    return TYPE_FAIRY;
     case ABILITY_REFRIGERATE: return TYPE_ICE;
+    case ABILITY_DRAGONIZE:   return TYPE_DRAGON;
     case ABILITY_AERILATE:    return TYPE_FLYING;
     case ABILITY_GALVANIZE:   return TYPE_ELECTRIC;
     default:                  return TYPE_NONE;
@@ -9324,6 +9442,14 @@ static uq4_12_t ApplyTraitPower(uq4_12_t modifier, u32 ability, u32 move, u32 mo
     case ABILITY_REFRIGERATE:
         if (moveType == TYPE_ICE && ateBoost)
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_DRAGONIZE:
+        if (moveType == TYPE_DRAGON && ateBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_FIRE_MANE:
+        if (moveType == TYPE_FIRE)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
     case ABILITY_AERILATE:
         if (moveType == TYPE_FLYING && ateBoost)
@@ -9576,22 +9702,6 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
         if (IS_MOVE_PHYSICAL(move))
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
-    case ABILITY_PROTOSYNTHESIS:
-        {
-            u8 atkHighestStat = GetHighestStatId(battlerAtk);
-            if (weather & B_WEATHER_SUN
-            && ((IS_MOVE_PHYSICAL(move) && atkHighestStat == STAT_ATK) || (IS_MOVE_SPECIAL(move) && atkHighestStat == STAT_SPATK)))
-                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        }
-        break;
-    case ABILITY_QUARK_DRIVE:
-        {
-            u8 atkHighestStat = GetHighestStatId(battlerAtk);
-            if (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN
-            && ((IS_MOVE_PHYSICAL(move) && atkHighestStat == STAT_ATK) || (IS_MOVE_SPECIAL(move) && atkHighestStat == STAT_SPATK)))
-                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        }
-        break;
     case ABILITY_ORICHALCUM_PULSE:
         if (weather & B_WEATHER_SUN)
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
@@ -9642,6 +9752,10 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
     FOR_EACH_TRAIT(battlerDef, defAbility)
     switch (traitId)
     {
+    case ABILITY_AURA_GUARD:
+        if (IsMoveMakingContact(move, battlerAtk))
+            modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
+        break;
     case ABILITY_HEATPROOF:
     case ABILITY_WATER_BUBBLE:
         if (moveType == TYPE_FIRE)
@@ -9654,22 +9768,6 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
     case ABILITY_DRY_SKIN:
         if (moveType == TYPE_FIRE)
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.25));
-        break;
-    case ABILITY_PROTOSYNTHESIS:
-        {
-            u8 defHighestStat = GetHighestStatId(battlerDef);
-            if (weather & B_WEATHER_SUN
-            && ((IS_MOVE_PHYSICAL(move) && defHighestStat == STAT_DEF) || (IS_MOVE_SPECIAL(move) && defHighestStat == STAT_SPDEF)))
-                modifier = uq4_12_multiply(modifier, UQ_4_12(0.7));
-        }
-        break;
-    case ABILITY_QUARK_DRIVE:
-        {
-            u8 defHighestStat = GetHighestStatId(battlerDef);
-            if (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN
-            && ((IS_MOVE_PHYSICAL(move) && defHighestStat == STAT_DEF) || (IS_MOVE_SPECIAL(move) && defHighestStat == STAT_SPDEF)))
-                modifier = uq4_12_multiply(modifier, UQ_4_12(0.7));
-        }
         break;
     }
 
@@ -9836,13 +9934,26 @@ static inline u32 CalcAttackStat(u32 move, u32 battlerAtk, u32 battlerDef, u32 m
     atkStat *= gStatStageRatios[atkStage][0];
     atkStat /= gStatStageRatios[atkStage][1];
 
-    // apply attack stat modifiers
+    // Paradox effects modify a stat, never the move's base power.
     modifier = UQ_4_12(1.0);
 
     // attacker's abilities
     FOR_EACH_TRAIT(battlerAtk, atkAbility)
     switch (traitId)
     {
+    case ABILITY_PROTOSYNTHESIS:
+    case ABILITY_QUARK_DRIVE:
+    {
+        u32 stat = GetParadoxStat(battlerAtk, traitId);
+        if (gBattleMoves[move].effect == EFFECT_ELECTRO_BALL && BattleTweakEnabled(TWEAK_SPEED_BALL))
+        {
+            if (stat == STAT_SPEED)
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+        }
+        else if (stat == (IS_MOVE_PHYSICAL(move) ? STAT_ATK : STAT_SPATK))
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.3));
+        break;
+    }
     case ABILITY_HUGE_POWER:
     case ABILITY_PURE_POWER:
         if (IS_MOVE_PHYSICAL(move))
@@ -10058,6 +10169,11 @@ static inline u32 CalcDefenseStat(u32 move, u32 battlerAtk, u32 battlerDef, u32 
     FOR_EACH_TRAIT(battlerDef, defAbility)
     switch (traitId)
     {
+    case ABILITY_PROTOSYNTHESIS:
+    case ABILITY_QUARK_DRIVE:
+        if (GetParadoxStat(battlerDef, traitId) == (usesDefStat ? STAT_DEF : STAT_SPDEF))
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.3));
+        break;
     case ABILITY_MARVEL_SCALE:
         if (gBattleMons[battlerDef].status1 & STATUS1_ANY && usesDefStat)
         {
@@ -10593,7 +10709,7 @@ static inline void MulByTypeEffectiveness(uq4_12_t *modifier, u32 move, u32 move
     u32 abilityAtk = GetBattlerAbility(battlerAtk);
 
     // Neutralize only the Fairy component. The other type still applies.
-    if (move == MOVE_ROAR_OF_TIME && moveType == TYPE_DRAGON && defType == TYPE_FAIRY)
+    if ((move == MOVE_ROAR_OF_TIME || move == MOVE_NIHIL_LIGHT) && moveType == TYPE_DRAGON && defType == TYPE_FAIRY)
         mod = UQ_4_12(1.0);
     else if (mod == UQ_4_12(0.0) && GetBattlerHoldEffect(battlerDef, TRUE) == HOLD_EFFECT_RING_TARGET)
     {
@@ -10749,13 +10865,13 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(u32 move, u32 mov
     else if (moveType == TYPE_GROUND && !IsBattlerGrounded2(battlerDef, TRUE) && !(gBattleMoves[move].ignoreTypeIfFlyingAndUngrounded))
     {
         modifier = UQ_4_12(0.0);
-        if (recordAbilities && HasTraitWithAbility(battlerDef, defAbility, ABILITY_LEVITATE))
+        if (recordAbilities && (HasTraitWithAbility(battlerDef, defAbility, ABILITY_LEVITATE) || HasTraitWithAbility(battlerDef, defAbility, ABILITY_EELEVATE)))
         {
-            gLastUsedAbility = ABILITY_LEVITATE;
+            gLastUsedAbility = HasTraitWithAbility(battlerDef, defAbility, ABILITY_EELEVATE) ? ABILITY_EELEVATE : ABILITY_LEVITATE;
             gMoveResultFlags |= (MOVE_RESULT_MISSED | MOVE_RESULT_DOESNT_AFFECT_FOE);
             gLastLandedMoves[battlerDef] = 0;
             gBattleCommunication[MISS_TYPE] = B_MSG_GROUND_MISS;
-            RecordAbilityBattle(battlerDef, ABILITY_LEVITATE);
+            RecordAbilityBattle(battlerDef, gLastUsedAbility);
         }
     }
     else if (B_SHEER_COLD_IMMUNITY >= GEN_7 && move == MOVE_SHEER_COLD && IS_BATTLER_OF_TYPE(battlerDef, TYPE_ICE))
@@ -10817,13 +10933,13 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierForUIInternal(u32 move, u3
     else if (moveType == TYPE_GROUND && !IsBattlerGrounded2(battlerDef, TRUE) && !(gBattleMoves[move].ignoreTypeIfFlyingAndUngrounded))
     {
         modifier = UQ_4_12(0.0);
-        if (recordAbilities && HasTraitWithAbility(battlerDef, defAbility, ABILITY_LEVITATE))
+        if (recordAbilities && (HasTraitWithAbility(battlerDef, defAbility, ABILITY_LEVITATE) || HasTraitWithAbility(battlerDef, defAbility, ABILITY_EELEVATE)))
         {
-            gLastUsedAbility = ABILITY_LEVITATE;
+            gLastUsedAbility = HasTraitWithAbility(battlerDef, defAbility, ABILITY_EELEVATE) ? ABILITY_EELEVATE : ABILITY_LEVITATE;
             gMoveResultFlags |= (MOVE_RESULT_MISSED | MOVE_RESULT_DOESNT_AFFECT_FOE);
             gLastLandedMoves[battlerDef] = 0;
             gBattleCommunication[MISS_TYPE] = B_MSG_GROUND_MISS;
-            RecordAbilityBattle(battlerDef, ABILITY_LEVITATE);
+            RecordAbilityBattle(battlerDef, gLastUsedAbility);
         }
     }
     else if (B_SHEER_COLD_IMMUNITY >= GEN_7 && move == MOVE_SHEER_COLD && IS_BATTLER_OF_TYPE(battlerDef, TYPE_ICE))
@@ -10867,7 +10983,7 @@ uq4_12_t CalcPartyMonTypeEffectivenessMultiplier(u16 move, u16 speciesDef, u16 a
         if (gSpeciesInfo[speciesDef].types[1] != gSpeciesInfo[speciesDef].types[0])
             MulByTypeEffectiveness(&modifier, move, moveType, 0, gSpeciesInfo[speciesDef].types[1], 0, FALSE);
 
-        if (moveType == TYPE_GROUND && abilityDef == ABILITY_LEVITATE && !(gFieldStatuses & STATUS_FIELD_GRAVITY))
+        if (moveType == TYPE_GROUND && (abilityDef == ABILITY_LEVITATE || abilityDef == ABILITY_EELEVATE) && !(gFieldStatuses & STATUS_FIELD_GRAVITY))
             modifier = UQ_4_12(0.0);
         if (abilityDef == ABILITY_WONDER_GUARD && modifier <= UQ_4_12(1.0) && gBattleMoves[move].power)
             modifier = UQ_4_12(0.0);
@@ -11311,11 +11427,17 @@ bool32 TryBattleFormChange(u32 battler, u16 method)
         {
             // Reverts the original species
             u32 abilityForm = gBattleMons[battler].ability;
+            u32 innateForm = gBattleMons[battler].innate;
             TryToSetBattleFormChangeMoves(&party[monId], method);
             SetMonData(&party[monId], MON_DATA_SPECIES, &gBattleStruct->changedSpecies[side][monId]);
+            gBattleMons[battler].species = gBattleStruct->changedSpecies[side][monId];
             RecalcBattlerStats(battler, &party[monId]);
+            // The knockout still resolves against the traits present at impact.
             if (method == FORM_CHANGE_FAINT)
+            {
                 gBattleMons[battler].ability = abilityForm;
+                gBattleMons[battler].innate = innateForm;
+            }
             return TRUE;
         }
     }
@@ -11349,6 +11471,17 @@ bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId)
     u16 holdEffect = ItemId_GetHoldEffect(itemId);
 
 
+
+    // Evolved forms have no forward form-change entry. Their own stones
+    // must still be protected after the animation, including on re-entry.
+    if (holdEffect == HOLD_EFFECT_MEGA_STONE
+     && ((gSpeciesInfo[species].isMegaEvolution && gBattleMons[battler].item == itemId)
+      || (itemId == ITEM_ZYGARDITE && (species == SPECIES_ZYGARDE_10_POWER_CONSTRUCT
+                                   || species == SPECIES_ZYGARDE_50_POWER_CONSTRUCT))))
+        return FALSE;
+
+    if (holdEffect == HOLD_EFFECT_BOOSTER_ENERGY && RoguePokedex_IsSpeciesParadox(species))
+        return FALSE;
 
     // Mail can be stolen now
     if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
@@ -11954,6 +12087,21 @@ void CopyMonLevelAndBaseStatsToBattleMon(u32 battler, struct Pokemon *mon)
 
 void CopyMonAbilityAndTypesToBattleMon(u32 battler)
 {
+    u32 slot;
+    // Keep Core Enforcer and its PP slot in the party. Only the live Mega
+    // uses Nihil Light, including on the evolution turn and after switching.
+    for (slot = 0; slot < MAX_MON_MOVES; slot++)
+    {
+        if (gBattleMons[battler].species == SPECIES_ZYGARDE_MEGA && gBattleMons[battler].moves[slot] == MOVE_CORE_ENFORCER)
+        {
+            gBattleMons[battler].moves[slot] = MOVE_NIHIL_LIGHT;
+            if (gChosenMoveByBattler[battler] == MOVE_CORE_ENFORCER)
+                gChosenMoveByBattler[battler] = MOVE_NIHIL_LIGHT;
+        }
+        else if (gBattleMons[battler].moves[slot] == MOVE_NIHIL_LIGHT && gBattleMons[battler].species != SPECIES_ZYGARDE_MEGA
+              && GetMonDataFromBattler(battler, MON_DATA_MOVE1 + slot) == MOVE_CORE_ENFORCER)
+            gBattleMons[battler].moves[slot] = MOVE_CORE_ENFORCER;
+    }
     FillBattlerTypesFromParty(battler);
     gBattleMons[battler].ability = GetMonDataFromBattler(battler, MON_DATA_ABILITY);
     gBattleMons[battler].innate = GetMonDataFromBattler(battler, MON_DATA_ABILITY_2);
@@ -12071,7 +12219,7 @@ bool8 CanMonParticipateInSkyBattle(struct Pokemon *mon)
     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u16 monAbilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
 
-    bool8 hasLevitateAbility = gSpeciesInfo[species].abilities[monAbilityNum] == ABILITY_LEVITATE;
+    bool8 hasLevitateAbility = gSpeciesInfo[species].abilities[monAbilityNum] == ABILITY_LEVITATE || gSpeciesInfo[species].abilities[monAbilityNum] == ABILITY_EELEVATE;
     bool8 isFlyingType = gSpeciesInfo[species].types[0] == TYPE_FLYING || gSpeciesInfo[species].types[1] == TYPE_FLYING;
     bool8 monIsValidAndNotEgg = GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES, NULL) && !GetMonData(mon, MON_DATA_IS_EGG, NULL);
 

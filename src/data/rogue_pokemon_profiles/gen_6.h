@@ -6350,6 +6350,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_HONEDGE[] =
 	{ .move=MOVE_METAL_SOUND, .level=16 },
 	{ .move=MOVE_SLASH, .level=20 },
 	{ .move=MOVE_NIGHT_SLASH, .level=24 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=26 },
 	{ .move=MOVE_RETALIATE, .level=28 },
 	{ .move=MOVE_IRON_DEFENSE, .level=32 },
 	{ .move=MOVE_IRON_HEAD, .level=36 },
@@ -6477,9 +6478,11 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_DOUBLADE[] =
 	{ .move=MOVE_METAL_SOUND, .level=16 },
 	{ .move=MOVE_SLASH, .level=20 },
 	{ .move=MOVE_NIGHT_SLASH, .level=24 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=26 },
 	{ .move=MOVE_RETALIATE, .level=28 },
 	{ .move=MOVE_IRON_DEFENSE, .level=32 },
 	{ .move=MOVE_IRON_HEAD, .level=38 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=38 },
 	{ .move=MOVE_POWER_TRICK, .level=44 },
 	{ .move=MOVE_SWORDS_DANCE, .level=50 },
 	{ .move=MOVE_SACRED_SWORD, .level=56 },
@@ -6517,6 +6520,7 @@ static u16 const sTutorMoves_SPECIES_DOUBLADE[] =
 	MOVE_STEEL_BEAM,
 	MOVE_SUBSTITUTE,
 	MOVE_SWORDS_DANCE,
+	MOVE_SWIRLING_BLADE,
 	MOVE_NONE,
 };
 
@@ -6698,6 +6702,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_AEGISLASH[] =
 	{ .move=MOVE_AUTOTOMIZE, .level=1 },
 	{ .move=MOVE_RETALIATE, .level=1 },
 	{ .move=MOVE_SACRED_SWORD, .level=1 },
+	{ .move=MOVE_SWIRLING_BLADE, .level=1 },
 	{ .move=MOVE_NONE, .level=0 },
 };
 

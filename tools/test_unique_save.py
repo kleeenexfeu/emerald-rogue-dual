@@ -812,6 +812,14 @@ def check_catch_route(route, active, outcome, badges):
     else:
         call("Cmd_givecaughtmon")
         assert r("gPlayerPartyCount", 1) == 1 and identity(mon) == before, (route, r("gPlayerPartyCount",1), before, identity(mon))
+        if route in ("release", "replace"):
+            # Fill the empty slot the way the catch script does after a replacement.
+            call("RemoveMonAtSlot", 0, 1, int(route == "release"))
+            assert get(mon, "SPECIES") == 0
+            if route == "replace":
+                call("CreateMon", wild, 144, 50, 31, 1, 123, 0, 0)
+                call("Cmd_givecaughtmon")
+                assert get(mon, "SPECIES") == 144
         if route == "daycare":
             call("Rogue_SwapMonInDaycare", mon, 2)
             call("CalculatePlayerPartyCount")
@@ -833,9 +841,12 @@ def check_catch_route(route, active, outcome, badges):
     U.mem_write(addr("gSaveBlockRogue"), raw)
     assert call("SaveBlockRogue_FormatForReading")
     entries = [i for i in range(85) if r(rb + 528 + i * 32, 2) & 2047]
-    assert len(entries) == 1, (route, entries)
+    if route == "replace":
+        assert entries == [0, 60] and r(rb + 528 + 60 * 32, 2) & 2047 == 144
+    else:
+        assert len(entries) == 1, (route, entries)
     idx = entries[0]
-    assert r(rb + 528 + idx * 32 + 18, 1) == (42 if route == "discard" else 58)
+    assert r(rb + 528 + idx * 32 + 18, 1) == (42 if route in ("discard", "release", "replace") else 58)
     call("RogueSafari_CreatePreview", preview, idx)
     assert get(preview, "SPECIES") == 4
     assert identity(preview) == before, (route, before, identity(preview))
@@ -856,7 +867,8 @@ def check_catch_route(route, active, outcome, badges):
     print("Capture through Safari recapture:", route, "active", active, "PASS", flush=True)
 
 
-for path, result, badges in [("discard", 9, 0), ("win", 1, 14), ("loss", 2, 3),
+for path, result, badges in [("discard", 9, 0), ("release", 9, 3), ("replace", 9, 3),
+                             ("win", 1, 14), ("loss", 2, 3),
                              ("forfeit", 9, 4), ("daycare", 9, 2), ("fainted", 1, 3), ("kept", 2, 3)]:
     for active in (0, 1):
         check_catch_route(path, active, result, badges)

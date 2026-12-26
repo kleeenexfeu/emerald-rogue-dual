@@ -513,9 +513,30 @@ static u16 ToRideSpecies(u16 species)
 #endif
 }
 
+#if TESTING
+// Optional test fixture. Keep the species' real sprite and saddle offsets.
+static EWRAM_DATA u16 sTestAllSkillsSpecies = SPECIES_NONE;
+static EWRAM_DATA struct RideMonInfo sTestAllSkillsInfo = {0};
+
+void TestSetAllRideSkills(u16 species)
+{
+    sTestAllSkillsSpecies = species;
+    if (species != SPECIES_NONE)
+    {
+        sTestAllSkillsInfo = sRideMonInfo[species];
+        sTestAllSkillsInfo.flags |= RIDE_MON_FLAG_CAN_RIDE | RIDE_MON_FLAG_CAN_SWIM
+                                  | RIDE_MON_FLAG_CAN_CLIMB | RIDE_MON_FLAG_CAN_FLY;
+    }
+}
+#endif
+
 static const struct RideMonInfo* GetRideMonInfoForSpecies(u16 species)
 {
     const struct RideMonInfo* rideInfo = &sRideMonInfo[ToRideSpecies(species)];
+#if TESTING
+    if (species != SPECIES_NONE && species == sTestAllSkillsSpecies)
+        return &sTestAllSkillsInfo;
+#endif
 
 #ifdef ROGUE_DEBUG
     //if(sTestData.useDebugInfo)
@@ -674,34 +695,35 @@ static void UpdateRideMonSprites(u8 rideObjectId, struct RideObjectEvent* rideOb
 
             rideObject->state.monGfx = rideObject->state.desiredRideSpecies;
 
-            if(rideObjectId == RIDE_OBJECT_PLAYER)
-                FollowMon_ClearCachedPartnerSpecies();
-
-            if(rideObjectId)
+            if (rideObjectId == RIDE_OBJECT_PLAYER)
             {
+                FollowMon_ClearCachedPartnerSpecies();
                 rideObject->monSpriteId = CreateObjectGraphicsSpriteInObjectEventSpace(OBJ_EVENT_GFX_FOLLOW_MON_PARTNER, SpriteCallbackDummy, spriteX, spriteY, 0);
-                gSprites[rideObject->monSpriteId].disableAnimOffsets = TRUE;
             }
             else
             {
-                u16 gfxId = rideObjectId - 1;
-                u16 species = rideObject->state.monGfx;
-                bool8 isShiny = FALSE;
-
-                if(species >= FOLLOWMON_SHINY_OFFSET)
-                {
-                    species -= FOLLOWMON_SHINY_OFFSET;
-                    isShiny = TRUE;
-                }
-                
-                FollowMon_SetGraphics(gfxId, species, isShiny);
-                rideObject->monSpriteId = CreateObjectGraphicsSpriteInObjectEventSpace(OBJ_EVENT_GFX_FOLLOW_MON_0 + gfxId, SpriteCallbackDummy, spriteX, spriteY, 0);
-                gSprites[rideObject->monSpriteId].disableAnimOffsets = TRUE;
+                // A remote rider replaces its follower, which already owns
+                // the dedicated multiplayer graphics and palette slot.
+                FollowMon_SetGraphicsRaw(OBJ_EVENT_GFX_MP_FOLLOW_MON - OBJ_EVENT_GFX_FOLLOW_MON_0, rideObject->state.monGfx);
+                rideObject->monSpriteId = CreateObjectGraphicsSpriteInObjectEventSpace(OBJ_EVENT_GFX_MP_FOLLOW_MON, SpriteCallbackDummy, spriteX, spriteY, 0);
             }
 
+            // A large frame needs 64 contiguous tiles. Retry on the next
+            // update if either tiles or sprite slots are currently exhausted.
+            if (rideObject->monSpriteId >= MAX_SPRITES)
+            {
+                rideObject->monSpriteId = SPRITE_NONE;
+                return;
+            }
+            gSprites[rideObject->monSpriteId].disableAnimOffsets = TRUE;
             gSprites[rideObject->monSpriteId].oam.priority = 2;
             StartSpriteAnim(&gSprites[rideObject->monSpriteId], ANIM_STD_GO_SOUTH);
             
+            // Ground effects run before the mount is allocated. At a shore
+            // the rider may already have a reflection, even without moving.
+            if (rideObjectId == RIDE_OBJECT_PLAYER)
+                RefreshRideMonReflection(&gObjectEvents[rideObject->riderObjectEventId]);
+
             // Handle returning to the screen after flying
             if(IsRideObjectFlying(rideObject))
             {
@@ -762,23 +784,30 @@ static void UpdateRideMonSprites(u8 rideObjectId, struct RideObjectEvent* rideOb
             }
 
             rideObject->monSpriteId = SPRITE_NONE;
+            if (rideObjectId == RIDE_OBJECT_PLAYER)
+                RefreshRideMonReflection(&gObjectEvents[rideObject->riderObjectEventId]);
             rideObject->riderObjectEventId = OBJECT_EVENTS_COUNT;
         }
     }
 }
 
+static void FinishRideLanding(struct RideObjectEvent *ride)
+{
+    ride->state.flyingState = FALSE;
+    ride->state.flyingHeight = 0;
+    if (ride->riderObjectEventId < OBJECT_EVENTS_COUNT)
+    {
+        struct ObjectEvent *rider = &gObjectEvents[ride->riderObjectEventId];
+        SetShadowFieldEffectVisible(rider, FALSE);
+        rider->hideReflection = FALSE;
+    }
+}
+
 void Rogue_OnRideMonWarp()
 {
-    // dismount when warping
-    // Rogue_GetOnOffRideMon(TRUE);
-
-    if(Rogue_IsRideMonFlying())
-    {
-        // Instantly snap to ground
-        sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.flyingState = FALSE;
-        sRideMonData.rideObjects[RIDE_OBJECT_PLAYER].state.flyingHeight = 0;
-        AdjustFlyingAnimation(&sRideMonData.rideObjects[RIDE_OBJECT_PLAYER]);
-    }
+    // A warp skips the descent frames, but still needs their cleanup.
+    if (Rogue_IsRideMonFlying())
+        FinishRideLanding(&sRideMonData.rideObjects[RIDE_OBJECT_PLAYER]);
 }
 
 u8 Rogue_GetRideMonSprite(struct ObjectEvent* objectEvent)
@@ -1461,11 +1490,8 @@ static bool8 AdjustFlyingAnimation(struct RideObjectEvent* rideObject)
         {
             --rideObject->state.flyingHeight;
 
-            if(rideObject->state.flyingHeight == 0)
-            {
-                SetShadowFieldEffectVisible(&gObjectEvents[rideObject->riderObjectEventId], FALSE);
-                gObjectEvents[rideObject->riderObjectEventId].hideReflection = FALSE;
-            }
+            if (rideObject->state.flyingHeight == 0)
+                FinishRideLanding(rideObject);
             return TRUE;
         }
     }

@@ -31,9 +31,11 @@ constants = run(
     ["arm-none-eabi-gcc", "-E", "-P", "-Iinclude", "-x", "c", "-"],
     input="\n".join(lines) + "\n",
 )
+# Expanded form IDs can be nested sums such as ((1525 + 49) + 1).
+# Keep parsing restricted to decimal addition.
 ids = {
-    a: sum(map(int, b.split("+")))
-    for a, b in re.findall(r"^ID_(\w+) ([ 0-9+]+)$", constants, re.M)
+    a: sum(map(int, b.replace("(", "").replace(")", "").split("+")))
+    for a, b in re.findall(r"^ID_(\w+) ([ 0-9+()]+)$", constants, re.M)
 }
 abilities = {k: n[8:] for n, k in ids.items() if n.startswith("ABILITY_")}
 newrom = Path("emeraldrogue.gba").read_bytes()
@@ -88,6 +90,7 @@ def call(n, *args):
                 5000000
                 if n
                 in (
+                    "RemoveBagItem",
                     "Task_AbilityPatch",
                     "RogueGift_CreateDynamicMonId",
                     "RogueGift_CreateMon",
@@ -195,8 +198,20 @@ if __name__ == "__main__":
     init()
     for i, slots in data.items():
         a = call("GetSpeciesInnate", i)
-        assert a and a not in slots
+        assert a and a not in slots, (i, a, slots)
     print("verified table", len(data))
+    # These IDs are deliberately fixed for save compatibility. ID 303 is
+    # Venusaurite. Test each item through the compiled bag and shop functions.
+    call("InitHeap", 0x2019000, 0x10000)
+    call("UpdateBagItemsPointers")
+    for item in range(1028, 1073):
+        assert call("Rogue_IsItemEnabled", item), item
+        assert call("ItemId_GetPocket", item) == call("ItemId_GetPocket", 303), item
+        assert call("ItemId_GetPrice", item) == call("ItemId_GetPrice", 303), item
+        assert call("AddBagItem", item, 1) and call("GetItemCountInBag", item) == 1, item
+        assert call("RemoveBagItem", item, 1) and call("GetItemCountInBag", item) == 0, item
+    print("All 45 new stone pocket, price and inventory checks passed")
+    init()
     for i in [646, 1104, 1105]:
         for shiny in [0, 1]:
             assert call("MonSpeciesToFollowSpecies", i, shiny) == i + shiny * 10000

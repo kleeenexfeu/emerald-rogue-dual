@@ -115,9 +115,13 @@ struct DisableStruct
     u8 syrupBombTimer;
     u8 syrupBombIsShiny:1;
     u8 steelSurgeDone:1;
-    u8 weatherAbilityDone:1;
     u8 terrainAbilityDone:1;
     u8 usedProteanLibero:1;
+    // Volatile. Switching (even Baton Pass) clears both snapshots.
+    u8 protoStat:3;
+    u8 quarkStat:3;
+    u8 protoFromItem:1;
+    u8 quarkFromItem:1;
 };
 
 struct ProtectStruct
@@ -511,7 +515,10 @@ struct DynamaxData
 
 struct LostItem
 {
-    u16 originalItem:15;
+    u16 originalItem:13;
+    // Indexed by party slot on each side. Follow the item across switches.
+    u16 playerHasRestorableItem:1;
+    u16 foeHasRestorableItem:1;
     u16 stolen:1;
 };
 

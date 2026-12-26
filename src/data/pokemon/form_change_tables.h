@@ -316,6 +316,7 @@ static const struct FormChange sBanetteFormChangeTable[] = {
 
 #if P_FAMILY_ABSOL
 static const struct FormChange sAbsolFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_ABSOL_MEGA_Z, ITEM_ABSOLITE_Z},
     {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM,    SPECIES_ABSOL_MEGA, ITEM_ABSOLITE},
     {FORM_CHANGE_TERMINATOR},
 };
@@ -471,6 +472,7 @@ static const struct FormChange sLopunnyFormChangeTable[] = {
 
 #if P_FAMILY_GIBLE
 static const struct FormChange sGarchompFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_GARCHOMP_MEGA_Z, ITEM_GARCHOMPITE_Z},
     {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM,    SPECIES_GARCHOMP_MEGA, ITEM_GARCHOMPITE},
     {FORM_CHANGE_TERMINATOR},
 };
@@ -478,6 +480,7 @@ static const struct FormChange sGarchompFormChangeTable[] = {
 
 #if P_FAMILY_RIOLU
 static const struct FormChange sLucarioFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_LUCARIO_MEGA_Z, ITEM_LUCARIONITE_Z},
     {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM,    SPECIES_LUCARIO_MEGA, ITEM_LUCARIONITE},
     {FORM_CHANGE_TERMINATOR},
 };
@@ -719,6 +722,7 @@ static const struct FormChange sZygarde10PowerConstructFormChangeTable[] = {
 };
 
 static const struct FormChange sZygardeCompleteFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_ZYGARDE_MEGA, ITEM_ZYGARDITE},
     {FORM_CHANGE_FAINT},
     {FORM_CHANGE_END_BATTLE},
     {FORM_CHANGE_TERMINATOR},
@@ -1113,3 +1117,230 @@ static const struct FormChange sTerapagosFormChangeTable[] = {
 
 #undef WHEN_LEARNED
 #undef WHEN_FORGOTTEN
+
+static const struct FormChange sClefableFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_CLEFABLE_MEGA, ITEM_CLEFABLITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sVictreebelFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_VICTREEBEL_MEGA, ITEM_VICTREEBELITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sStarmieFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_STARMIE_MEGA, ITEM_STARMINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sDragoniteFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_DRAGONITE_MEGA, ITEM_DRAGONINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sMeganiumFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_MEGANIUM_MEGA, ITEM_MEGANIUMITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sFeraligatrFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_FERALIGATR_MEGA, ITEM_FERALIGITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sSkarmoryFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_SKARMORY_MEGA, ITEM_SKARMORITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sFroslassFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_FROSLASS_MEGA, ITEM_FROSLASSITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sEmboarFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_EMBOAR_MEGA, ITEM_EMBOARITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sExcadrillFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_EXCADRILL_MEGA, ITEM_EXCADRITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sScolipedeFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_SCOLIPEDE_MEGA, ITEM_SCOLIPITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sScraftyFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_SCRAFTY_MEGA, ITEM_SCRAFTINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sEelektrossFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_EELEKTROSS_MEGA, ITEM_EELEKTROSSITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sChandelureFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_CHANDELURE_MEGA, ITEM_CHANDELURITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sChesnaughtFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_CHESNAUGHT_MEGA, ITEM_CHESNAUGHTITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sDelphoxFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_DELPHOX_MEGA, ITEM_DELPHOXITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sGreninjaFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_GRENINJA_MEGA, ITEM_GRENINJITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sPyroarFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_PYROAR_MEGA, ITEM_PYROARITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sMalamarFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_MALAMAR_MEGA, ITEM_MALAMARITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sDragalgeFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_DRAGALGE_MEGA, ITEM_DRAGALGITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sHawluchaFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_HAWLUCHA_MEGA, ITEM_HAWLUCHANITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+// Floettite can change a red flower to Eternal Flower in the bag.
+static const struct FormChange sFloetteRedFlowerFormChangeTable[] = {
+    {FORM_CHANGE_ITEM_USE, SPECIES_FLOETTE_ETERNAL_FLOWER, ITEM_FLOETTITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+static const struct FormChange sFloetteEternalFlowerFormChangeTable[] = {
+    {FORM_CHANGE_ITEM_USE, SPECIES_FLOETTE_RED_FLOWER, ITEM_FLOETTITE},
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_FLOETTE_MEGA, ITEM_FLOETTITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sBarbaracleFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_BARBARACLE_MEGA, ITEM_BARBARACITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sDrampaFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_DRAMPA_MEGA, ITEM_DRAMPANITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sFalinksFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_FALINKS_MEGA, ITEM_FALINKSITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sHeatranFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_HEATRAN_MEGA, ITEM_HEATRANITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sDarkraiFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_DARKRAI_MEGA, ITEM_DARKRANITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sZeraoraFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_ZERAORA_MEGA, ITEM_ZERAORITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sRaichuFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_RAICHU_MEGA_X, ITEM_RAICHUNITE_X},
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_RAICHU_MEGA_Y, ITEM_RAICHUNITE_Y},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sChimechoFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_CHIMECHO_MEGA, ITEM_CHIMECHITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sStaraptorFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_STARAPTOR_MEGA, ITEM_STARAPTITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sGolurkFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_GOLURK_MEGA, ITEM_GOLURKITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sMeowsticMaleFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_MEOWSTIC_MALE_MEGA, ITEM_MEOWSTICITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sMeowsticFemaleFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_MEOWSTIC_FEMALE_MEGA, ITEM_MEOWSTICITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sCrabominableFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_CRABOMINABLE_MEGA, ITEM_CRABOMINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sGolisopodFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_GOLISOPOD_MEGA, ITEM_GOLISOPITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sMagearnaFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_MAGEARNA_MEGA, ITEM_MAGEARNITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sMagearnaOriginalColorFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA, ITEM_MAGEARNITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sScovillainFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_SCOVILLAIN_MEGA, ITEM_SCOVILLAINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sBaxcaliburFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_BAXCALIBUR_MEGA, ITEM_BAXCALIBRITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sTatsugiriCurlyFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_TATSUGIRI_CURLY_MEGA, ITEM_TATSUGIRINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sTatsugiriDroopyFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_TATSUGIRI_DROOPY_MEGA, ITEM_TATSUGIRINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sTatsugiriStretchyFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_TATSUGIRI_STRETCHY_MEGA, ITEM_TATSUGIRINITE},
+    {FORM_CHANGE_TERMINATOR},
+};
+
+static const struct FormChange sGlimmoraFormChangeTable[] = {
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, SPECIES_GLIMMORA_MEGA, ITEM_GLIMMORANITE},
+    {FORM_CHANGE_TERMINATOR},
+};

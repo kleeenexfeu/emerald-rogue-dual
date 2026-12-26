@@ -459,7 +459,8 @@ void AnimRockFragment(struct Sprite *sprite)
 // step and width.
 void AnimParticleInVortex(struct Sprite *sprite)
 {
-    InitSpritePosToAnimBattler(gBattleAnimArgs[6], sprite, FALSE);
+    if (!InitSpritePosToAnimBattler(gBattleAnimArgs[6], sprite, FALSE))
+        return;
     sprite->data[0] = gBattleAnimArgs[3];
     sprite->data[1] = gBattleAnimArgs[2];
     sprite->data[2] = gBattleAnimArgs[4];

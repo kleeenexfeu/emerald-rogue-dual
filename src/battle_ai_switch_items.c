@@ -1246,7 +1246,7 @@ static bool32 IsMonGrounded(const struct BattlePokemon *mon)
     u32 effect = gItems[CandidateItem(mon)].holdEffect;
     if (effect == HOLD_EFFECT_IRON_BALL || (gFieldStatuses & STATUS_FIELD_GRAVITY))
         return TRUE;
-    return !CandidateHasType(mon, TYPE_FLYING) && !CandidateHasTrait(mon, ABILITY_LEVITATE)
+    return !CandidateHasType(mon, TYPE_FLYING) && !CandidateHasTrait(mon, ABILITY_LEVITATE) && !CandidateHasTrait(mon, ABILITY_EELEVATE)
         && effect != HOLD_EFFECT_AIR_BALLOON;
 }
 

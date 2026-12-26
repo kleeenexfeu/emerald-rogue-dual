@@ -1820,8 +1820,16 @@ static void RemoveObjectEventInternal(struct ObjectEvent *objectEvent)
     
     Rogue_OnRemoveObjectEvent(objectEvent);
 
-    image.size = GetObjectEventGraphicsInfo(objectEvent->graphicsId)->size;
-    gSprites[objectEvent->spriteId].images = &image;
+    // A follower slot can already point at the next species (e.g. Zorua
+    // transforming or a multiplayer update). Its live frame still describes
+    // the tiles that were actually allocated. Other objects such as berry
+    // trees can deliberately reserve more tiles than their current frame.
+    if (objectEvent->graphicsId < OBJ_EVENT_GFX_FOLLOW_MON_FIRST
+        || objectEvent->graphicsId > OBJ_EVENT_GFX_FOLLOW_MON_LAST)
+    {
+        image.size = GetObjectEventGraphicsInfo(objectEvent->graphicsId)->size;
+        gSprites[objectEvent->spriteId].images = &image;
+    }
     DestroySprite(&gSprites[objectEvent->spriteId]);
 }
 
@@ -8670,18 +8678,33 @@ static u8 ObjectEventGetNearbyReflectionType(struct ObjectEvent *objEvent)
 {
     const struct ObjectEventGraphicsInfo *info = GetObjectEventGraphicsInfo(objEvent->graphicsId);
 
-    // ceil div by tile width?
-    s16 width = (info->width + 8) >> 4;
+    // The sprite is centred on its tile. A 64px image extends 24px
+    // past each edge of that tile, reaching two neighbours per side.
+    s16 radius = (info->width + 15) >> 5;
     s16 height = (info->height + 8) >> 4;
     s16 i, j;
     u8 result, b; // used by RETURN_REFLECTION_TYPE_AT
     s16 one = 1;
 
+    // A mount shares the rider's centre, but can extend past both edges
+    // and farther down the water than the rider's own reflection.
+    if (objEvent->localId == OBJ_EVENT_ID_PLAYER && Rogue_IsRideActive())
+    {
+        u8 id = Rogue_GetRideMonSprite(objEvent);
+        if (id < MAX_SPRITES && gSprites[id].inUse)
+        {
+            s16 halfWidth = -gSprites[id].centerToCornerVecX;
+            s16 halfHeight = -gSprites[id].centerToCornerVecY;
+            radius = max(radius, (halfWidth + 7) >> 4);
+            height = max(height, (info->height / 2 + halfHeight + 15) >> 4);
+        }
+    }
+
     for (i = 0; i < height; i++)
     {
         RETURN_REFLECTION_TYPE_AT(objEvent->currentCoords.x, objEvent->currentCoords.y + one + i)
         RETURN_REFLECTION_TYPE_AT(objEvent->previousCoords.x, objEvent->previousCoords.y + one + i)
-        for (j = 1; j < width; j++)
+        for (j = 1; j <= radius; j++)
         {
             RETURN_REFLECTION_TYPE_AT(objEvent->currentCoords.x + j, objEvent->currentCoords.y + one + i)
             RETURN_REFLECTION_TYPE_AT(objEvent->currentCoords.x - j, objEvent->currentCoords.y + one + i)
@@ -8694,6 +8717,18 @@ static u8 ObjectEventGetNearbyReflectionType(struct ObjectEvent *objEvent)
 }
 
 #undef RETURN_REFLECTION_TYPE_AT
+
+void RefreshRideMonReflection(struct ObjectEvent *player)
+{
+    u8 type;
+    if (!player->active || player->spriteId >= MAX_SPRITES || !gMapHeader.mapLayout || !gBackupMapLayout.map)
+        return;
+
+    type = ObjectEventGetNearbyReflectionType(player);
+    player->hasReflection = type != REFL_TYPE_NONE;
+    if (player->hasReflection)
+        SetUpReflection(player, &gSprites[player->spriteId], type == REFL_TYPE_ICE);
+}
 
 static u8 GetReflectionTypeByMetatileBehavior(u32 behavior)
 {
@@ -10143,3 +10178,16 @@ bool8 MovementActionFunc_RunSlow_Step1(struct ObjectEvent *objectEvent, struct S
     }
     return FALSE;
 }
+
+#if TESTING
+void TestApplyOverworldLayers(struct ObjectEvent *objEvent, struct Sprite *sprite)
+{
+    InitObjectPriorityByElevation(sprite, objEvent->previousElevation);
+    SetObjectEventSpriteOamTableForLongGrass(objEvent, sprite);
+}
+
+bool32 TestHasNearbyReflection(struct ObjectEvent *objEvent)
+{
+    return ObjectEventGetNearbyReflectionType(objEvent) != REFL_TYPE_NONE;
+}
+#endif

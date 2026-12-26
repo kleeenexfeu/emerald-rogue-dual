@@ -1609,11 +1609,30 @@ static const u16 sSpriteImageSizes[3][4] =
 
 u8 CreateMonIcon(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality, u8 gender)
 {
+    return CreateMonIconWithShiny(species, callback, x, y, subpriority, personality, gender, FALSE);
+}
+
+// Only the new forms have separate shiny tiles in this build. Keep their
+// optional pointers in ROM without increasing the species or saved mon layout.
+const u8 *GetMonIconWithShiny(u16 species, u32 personality, u8 gender, bool32 shiny)
+{
+    extern const u8 *const gZaShinyIcons[];
+    if (shiny && species >= SPECIES_CLEFABLE_MEGA && species <= SPECIES_GLIMMORA_MEGA)
+    {
+        const u8 *icon = gZaShinyIcons[species - SPECIES_CLEFABLE_MEGA];
+        if (icon != NULL)
+            return icon;
+    }
+    return GetMonIconPtr(species, personality, gender);
+}
+
+u8 CreateMonIconWithShiny(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality, u8 gender, bool32 shiny)
+{
     u8 spriteId;
     struct MonIconSpriteTemplate iconTemplate =
     {
         .oam = &sMonIconOamData,
-        .image = GetMonIconPtr(species, personality, gender),
+        .image = GetMonIconWithShiny(species, personality, gender, shiny),
         .anims = sMonIconAnims,
         .affineAnims = sMonIconAffineAnims,
         .callback = callback,

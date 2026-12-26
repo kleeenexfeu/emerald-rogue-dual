@@ -114,7 +114,7 @@ EWRAM_DATA static u16 sSoundAnimFramesToWait = 0;
 EWRAM_DATA static u8 sMonAnimTaskIdArray[2] = {0};
 EWRAM_DATA u8 gAnimMoveTurn = 0;
 EWRAM_DATA static u8 sAnimBackgroundFadeState = 0;
-EWRAM_DATA u16 gAnimMoveIndex = 0; // Set but unused.
+EWRAM_DATA u16 gAnimMoveIndex = 0;
 EWRAM_DATA u8 gBattleAnimAttacker = 0;
 EWRAM_DATA u8 gBattleAnimTarget = 0;
 EWRAM_DATA u16 gAnimBattlerSpecies[MAX_BATTLERS_COUNT] = {0};
@@ -454,40 +454,37 @@ static void Cmd_unloadspritegfx(void)
     ClearSpriteIndex(GET_TRUE_SPRITE_INDEX(index));
 }
 
+// The script and callbacks use ANIM_* selectors. Only presence checks,
+// coordinates and drawing order use absolute battler IDs.
 static u8 GetBattleAnimMoveTargets(u8 battlerArgIndex, u8 *targets)
 {
-    u8 numTargets = 0;
-    int idx = 0;
-    u32 battler = gBattleAnimArgs[battlerArgIndex];
-    switch (GetBattlerMoveTargetType(gBattleAnimAttacker, gAnimMoveIndex))
+    u32 selector = gBattleAnimArgs[battlerArgIndex];
+    u32 kind = GetBattlerMoveTargetType(gBattleAnimAttacker, gAnimMoveIndex);
+    u8 count = 0;
+
+    if (selector != ANIM_TARGET || (kind != MOVE_TARGET_BOTH && kind != MOVE_TARGET_FOES_AND_ALLY))
     {
-    case MOVE_TARGET_FOES_AND_ALLY:
-        if (IS_ALIVE_AND_PRESENT(BATTLE_PARTNER(BATTLE_OPPOSITE(battler)))) {
-            targets[idx++] = BATTLE_PARTNER(BATTLE_OPPOSITE(battler));
-            numTargets++;
-        }
-        // fallthrough
-    case MOVE_TARGET_BOTH:
-        if (IS_ALIVE_AND_PRESENT(battler)) {
-            targets[idx++] = battler;
-            numTargets++;
-        }
-        battler = BATTLE_PARTNER(battler);
-        if (IS_ALIVE_AND_PRESENT(battler)) {
-            targets[idx++] = battler;
-            numTargets++;
-        }
-        break;
-    default:
-        targets[0] = gBattleAnimArgs[battlerArgIndex]; // original
-        numTargets = 1;
-        break;
+        targets[0] = selector;
+        return 1;
     }
 
-    return numTargets;
+    if (kind == MOVE_TARGET_FOES_AND_ALLY && IS_ALIVE_AND_PRESENT(BATTLE_PARTNER(gBattleAnimAttacker)))
+        targets[count++] = ANIM_ATK_PARTNER;
+    if (IS_ALIVE_AND_PRESENT(gBattleAnimTarget))
+        targets[count++] = ANIM_TARGET;
+    if (IS_ALIVE_AND_PRESENT(BATTLE_PARTNER(gBattleAnimTarget)))
+        targets[count++] = ANIM_DEF_PARTNER;
+    return count;
 }
 
-static s16 GetSubpriorityForMoveAnim(u8 argVar)
+#if TESTING
+u8 TestBattleAnimMoveTargets(u8 *targets)
+{
+    return GetBattleAnimMoveTargets(0, targets);
+}
+#endif
+
+static s16 GetSubpriorityForMoveAnim(u8 argVar, u8 target)
 {
     s16 subpriority;
 
@@ -499,7 +496,7 @@ static s16 GetSubpriorityForMoveAnim(u8 argVar)
         else
             argVar *= -1;
 
-        subpriority = GetBattlerSpriteSubpriority(gBattleAnimTarget) + (s8)(argVar);
+        subpriority = GetBattlerSpriteSubpriority(target) + (s8)(argVar);
     }
     else
     {
@@ -543,7 +540,7 @@ static void Cmd_createsprite(void)
         sBattleAnimScriptPtr += 2;
     }
 
-    subpriority = GetSubpriorityForMoveAnim(argVar);
+    subpriority = GetSubpriorityForMoveAnim(argVar, gBattleAnimTarget);
 
     if (CreateSpriteAndAnimate(template,
         GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2),
@@ -559,7 +556,7 @@ static void CreateSpriteOnTargets(const struct SpriteTemplate *template, u8 argV
     u32 i;
     u8 targets[MAX_BATTLERS_COUNT];
     int ntargets;
-    s16 subpriority;
+    s16 selector;
 
     for (i = 0; i < argsCount; i++)
     {
@@ -567,25 +564,29 @@ static void CreateSpriteOnTargets(const struct SpriteTemplate *template, u8 argV
         sBattleAnimScriptPtr += 2;
     }
 
-    subpriority = GetSubpriorityForMoveAnim(argVar);
+    selector = gBattleAnimArgs[battlerArgIndex];
 
     ntargets = GetBattleAnimMoveTargets(battlerArgIndex, targets);
     if (ntargets == 0)
         return;
 
-    for (i = 0; i < ntargets; i++) {
+    for (i = 0; i < ntargets; i++)
+    {
+        u8 battler = GetAnimBattlerId(targets[i]);
+        s16 subpriority = GetSubpriorityForMoveAnim(argVar, battler);
 
         if (overwriteAnimTgt)
             gBattleAnimArgs[battlerArgIndex] = targets[i];
 
         if (CreateSpriteAndAnimate(template,
-            GetBattlerSpriteCoord(targets[i], BATTLER_COORD_X_2),
-            GetBattlerSpriteCoord(targets[i], BATTLER_COORD_Y_PIC_OFFSET),
+            GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2),
+            GetBattlerSpriteCoord(battler, BATTLER_COORD_Y_PIC_OFFSET),
             subpriority) != MAX_SPRITES) // Don't increment the task count if the sprite couldn't be created(i.e. there are too many created sprites atm).
         {
             gAnimVisualTaskCount++;
         }
     }
+    gBattleAnimArgs[battlerArgIndex] = selector;
 }
 
 // will NOT overwrite gBattleAnimArgs
@@ -675,7 +676,8 @@ static void Cmd_createvisualtaskontargets(void)
     u8 taskPriority;
     u8 taskId;
     u8 numArgs;
-    u8 battlerArgIndex; // index in gBattleAnimArgs that has the battlerId
+    u8 battlerArgIndex;
+    s16 selector;
     s32 i;
     u8 targets[MAX_BATTLERS_COUNT] = {0};
 
@@ -699,6 +701,7 @@ static void Cmd_createvisualtaskontargets(void)
         sBattleAnimScriptPtr += 2;
     }
 
+    selector = gBattleAnimArgs[battlerArgIndex];
     numArgs = GetBattleAnimMoveTargets(battlerArgIndex, targets);
     if (numArgs == 0)
         return;
@@ -710,6 +713,7 @@ static void Cmd_createvisualtaskontargets(void)
         taskFunc(taskId);
         gAnimVisualTaskCount++;
     }
+    gBattleAnimArgs[battlerArgIndex] = selector;
 }
 
 
@@ -743,10 +747,12 @@ static void Cmd_waitforvisualfinish(void)
 
 static void Cmd_nop(void)
 {
+    sBattleAnimScriptPtr++;
 }
 
 static void Cmd_nop2(void)
 {
+    sBattleAnimScriptPtr++;
 }
 
 static void Cmd_end(void)

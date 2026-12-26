@@ -706,7 +706,8 @@
 #define STRINGID_FICKLEBEAMBOOSTED                    707
 
 #define STRINGID_WYRMFIREHURT                         708
-#define BATTLESTRINGS_COUNT                           709
+#define STRINGID_BOOSTERENERGYACTIVATED               709
+#define BATTLESTRINGS_COUNT                           710
 
 // This is the string id that gBattleStringsTable starts with.
 // String ids before this (e.g. STRINGID_INTROMSG) are not in the table,

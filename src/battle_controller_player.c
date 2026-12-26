@@ -457,6 +457,20 @@ static void HandleInputChooseAction(u32 battler)
 #endif
 }
 
+static void CancelTargetSelection(u32 battler)
+{
+    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)
+    {
+        struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+        ClearQueuedZMove(battler);
+        GetUsableZMoves(battler, moveInfo->moves);
+        ReloadMoveNames(battler);
+    }
+    gBattlerControllerFuncs[battler] = HandleInputChooseMove;
+    DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
+    DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+}
+
 static void HandleInputChooseTarget(u32 battler)
 {
     s32 i;
@@ -499,9 +513,7 @@ static void HandleInputChooseTarget(u32 battler)
     {
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
-        gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
-        DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+        CancelTargetSelection(battler);
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
     }
     else if (JOY_NEW(DPAD_LEFT | DPAD_UP))
@@ -661,9 +673,7 @@ static void HandleInputShowEntireFieldTargets(u32 battler)
     {
         PlaySE(SE_SELECT);
         HideAllTargets();
-        gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
-        DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+        CancelTargetSelection(battler);
     }
 }
 
@@ -696,9 +706,7 @@ static void HandleInputShowTargets(u32 battler)
     {
         PlaySE(SE_SELECT);
         HideShownTargets(battler);
-        gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
-        DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+        CancelTargetSelection(battler);
     }
 }
 
@@ -841,6 +849,7 @@ static void HandleInputChooseMove(u32 battler)
             gBattleStruct->burst.playerSelect = FALSE;
             gBattleStruct->dynamax.playerSelect = FALSE;
             gBattleStruct->tera.playerSelect = FALSE;
+            ClearQueuedZMove(battler);
             gBattleStruct->zmove.viable = FALSE;
             BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, 0xFFFF);
             HideTriggerSprites();
@@ -936,7 +945,7 @@ static void HandleInputChooseMove(u32 battler)
             // show z move name / info
             //TODO: brighten z move symbol
             PlaySE(SE_SELECT);
-            if (!gBattleStruct->zmove.viewing)
+            if (!gBattleStruct->zmove.viewing && IsViableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]))
                 MoveSelectionDisplayZMove(gBattleStruct->zmove.chosenZMove, battler);
             else
                 ReloadMoveNames(battler);

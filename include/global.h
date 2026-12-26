@@ -110,7 +110,10 @@
 
 #define ROUND_BITS_TO_BYTES(numBits) DIV_ROUND_UP(numBits, 8)
 
-#define NUM_DEX_FLAG_BYTES ROUND_BITS_TO_BYTES(NUM_SPECIES) // RogueNote: We track each individual species
+// Save v9 has two fixed 191-byte planes. Never grow them into daycare.
+#define NUM_DEX_FLAG_BYTES 191
+#define DEX_SPECIES_CAPACITY 2048
+#define EXTRA_DEX_FLAG_BYTES (DEX_SPECIES_CAPACITY / 8 - NUM_DEX_FLAG_BYTES)
 #define NUM_FLAG_BYTES ROUND_BITS_TO_BYTES(FLAGS_COUNT)
 #define NUM_TRENDY_SAYING_BYTES ROUND_BITS_TO_BYTES(NUM_TRENDY_SAYINGS)
 
@@ -644,7 +647,9 @@ struct SaveBlockWorld
 
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    u32 padSaveBlockWorld[256];
+    u8 extraDexFlags[2][EXTRA_DEX_FLAG_BYTES] __attribute__((aligned(4)));
+    u8 dexAlignment[2];
+    u32 padSaveBlockWorld[223];
 };
 
 // 3. PC boxes and labels

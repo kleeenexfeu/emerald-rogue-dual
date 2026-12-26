@@ -281,8 +281,7 @@ void SetupFollowParterMonObjectEvent()
         if(!FollowMon_IsPartnerMonActive())
         {
             u16 localId = OBJ_EVENT_ID_FOLLOWER;
-            //u8 objectEventId = 
-            SpawnSpecialObjectEventParameterized(
+            u8 objectEventId = SpawnSpecialObjectEventParameterized(
                 OBJ_EVENT_GFX_FOLLOW_MON_PARTNER,
                 MOVEMENT_TYPE_FACE_DOWN,
                 localId,
@@ -291,8 +290,24 @@ void SetupFollowParterMonObjectEvent()
                 3
             );
 
+            if (objectEventId == OBJECT_EVENTS_COUNT)
+                return;
             SetUpFollowerSprite(localId, FOLLOWER_FLAG_CAN_LEAVE_ROUTE | FOLLOWER_FLAG_FOLLOW_DURING_SCRIPT); // Check FOLLOWER_FLAG_ALL
             gSaveBlockPlayerPtr->follower.scriptId = FOLLOW_SCRIPT_ID_FOLLOW_MON;
+
+            // Newly summoned partners start on the player tile. Use the
+            // normal post-warp reveal on the first step, not a facing turn.
+            if (gPlayerAvatar.objectEventId < OBJECT_EVENTS_COUNT)
+            {
+                struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
+                struct ObjectEvent *partner = &gObjectEvents[objectEventId];
+                if (player->active && player->currentCoords.x == partner->currentCoords.x
+                    && player->currentCoords.y == partner->currentCoords.y)
+                {
+                    partner->invisible = TRUE;
+                    gSaveBlockPlayerPtr->follower.warpEnd = TRUE;
+                }
+            }
         }
     }
     else

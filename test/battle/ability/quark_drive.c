@@ -80,7 +80,7 @@ SINGLE_BATTLE_TEST("Quark Drive either boosts Defense or Special Defense, not bo
         HP_BAR(player, captureDamage: &damage[1]);
     } THEN {
         if ((move == MOVE_TACKLE && species == SPECIES_ONIX) || (move == MOVE_ROUND && species == SPECIES_BLASTOISE))
-            EXPECT_MUL_EQ(damage[0], Q_4_12(0.7), damage[1]);
+            EXPECT_MUL_EQ(damage[0], Q_4_12(1.0 / 1.3), damage[1]);
         else
             EXPECT_EQ(damage[0], damage[1]);
     }

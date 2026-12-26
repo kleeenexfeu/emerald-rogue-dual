@@ -348,7 +348,14 @@
 
 #define IS_FORECAST_ABILITY(a) (a == ABILITY_FORECAST || a == ABILITY_FORECAST_PRIORITY)
 
-#define ABILITIES_COUNT_ROGUE       316
+#define ABILITY_DRAGONIZE                316
+#define ABILITY_PIERCING_DRILL           317
+#define ABILITY_EELEVATE                 318
+#define ABILITY_FIRE_MANE                319
+#define ABILITY_SPICY_SPRAY              320
+#define ABILITY_AURA_GUARD               321
+#define ABILITY_SPECIAL_ORDER            322
+#define ABILITIES_COUNT_ROGUE       323
 
 #define ABILITIES_COUNT ABILITIES_COUNT_ROGUE
 

@@ -117,8 +117,8 @@ script Rogue_Area_RideTraining_SpeakDitto
                 {
                     special(Rogue_RegisterRideMon)
 
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     removeobject(NPC_OBJ_DITTO)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)
@@ -132,8 +132,8 @@ script Rogue_Area_RideTraining_SpeakDitto
                 {
                     setvar(VAR_ROGUE_REGISTERED_RIDE_MON, SPECIES_NONE)
 
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     removeobject(NPC_OBJ_DITTO)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)
@@ -150,8 +150,8 @@ script Rogue_Area_RideTraining_SpeakDitto
                 {
                     special(Rogue_RegisterRideMon)
 
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     removeobject(NPC_OBJ_DITTO)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)
@@ -165,8 +165,8 @@ script Rogue_Area_RideTraining_SpeakDitto
                 {
                     setvar(VAR_ROGUE_REGISTERED_RIDE_MON, SPECIES_NONE)
 
-                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     removeobject(NPC_OBJ_DITTO)
+                    call(Rogue_Area_RideTraining_SetDittoGraphics)
                     addobject(NPC_OBJ_DITTO)
 
                     special(Rogue_GetFollowMonSpecies)

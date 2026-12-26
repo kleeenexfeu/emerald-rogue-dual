@@ -2669,6 +2669,7 @@ static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
     u16 species;
 
     // Reset Pokedex to emtpy
+    memset(gSaveBlockWorldPtr->extraDexFlags, 0, sizeof(gSaveBlockWorldPtr->extraDexFlags));
     memset(&gSaveBlockWorldPtr->pokedexBitFlags1, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags1));
     memset(&gSaveBlockWorldPtr->pokedexBitFlags2, 0, sizeof(gSaveBlockWorldPtr->pokedexBitFlags2));
 

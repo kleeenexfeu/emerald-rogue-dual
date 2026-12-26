@@ -10,6 +10,7 @@
 #include "sound.h"
 #include "sprite.h"
 #include "trig.h"
+#include "constants/event_objects.h"
 #include "constants/field_effects.h"
 #include "constants/songs.h"
 
@@ -51,8 +52,11 @@ static u32 ShowDisguiseFieldEffect(u8, u8, u8);
 static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Sprite *sprite, bool8 stillReflection, bool8 isRideMon)
 {
     struct Sprite *reflectionSprite;
+    u8 id = CreateCopySpriteAt(sprite, sprite->x, sprite->y, 152);
+    if (id >= MAX_SPRITES)
+        return;
 
-    reflectionSprite = &gSprites[CreateCopySpriteAt(sprite, sprite->x, sprite->y, 152)];
+    reflectionSprite = &gSprites[id];
     reflectionSprite->callback = UpdateObjectReflectionSprite;
     reflectionSprite->oam.priority = 3;
     reflectionSprite->oam.paletteNum = sprite->oam.paletteNum;
@@ -64,7 +68,10 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
     reflectionSprite->affineAnims = gDummySpriteAffineAnimTable;
     reflectionSprite->affineAnimBeginning = TRUE;
     reflectionSprite->subspriteMode = SUBSPRITES_OFF;
-    reflectionSprite->sReflectionObjEventId = sprite->data[0];
+    // A mount is a separate sprite. Its data fields do not identify
+    // the rider and must not supply a movement offset to the reflection.
+    reflectionSprite->sReflectionObjEventId = objectEvent - gObjectEvents;
+    reflectionSprite->sReflectionVerticalOffset = 0;
     reflectionSprite->sReflectionObjEventLocalId = objectEvent->localId;
     reflectionSprite->sIsStillReflection = stillReflection;
     reflectionSprite->sIsRideMon = isRideMon;
@@ -78,13 +85,27 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
 
 void SetUpReflection(struct ObjectEvent *objectEvent, struct Sprite *sprite, bool8 stillReflection)
 {
+    // A whistle can change the player and mount without a step. Replace
+    // the previous copies as a pair. They share tiles with their owners.
+    if (objectEvent->localId == OBJ_EVENT_ID_PLAYER)
+    {
+        u32 i;
+        for (i = 0; i < MAX_SPRITES; ++i)
+        {
+            struct Sprite *copy = &gSprites[i];
+            if (copy->inUse && copy->callback == UpdateObjectReflectionSprite
+                && copy->sReflectionObjEventId == objectEvent - gObjectEvents
+                && copy->sReflectionObjEventLocalId == objectEvent->localId)
+                copy->inUse = FALSE;
+        }
+    }
     SetUpReflectionInternal(objectEvent, sprite, stillReflection, FALSE);
 
     if(gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_RIDING)
     {
         u8 spriteId = Rogue_GetRideMonSprite(objectEvent);
 
-        if(spriteId != SPRITE_NONE)
+        if (spriteId < MAX_SPRITES)
             SetUpReflectionInternal(objectEvent, &gSprites[spriteId], stillReflection, TRUE);
     }
 }
@@ -147,49 +168,51 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
 {
     struct ObjectEvent *objectEvent;
     struct Sprite *mainSprite;
+    u8 id;
 
     objectEvent = &gObjectEvents[reflectionSprite->sReflectionObjEventId];
-
-    if(reflectionSprite->sIsRideMon)
-        mainSprite = &gSprites[Rogue_GetRideMonSprite(objectEvent)];
-    else
-        mainSprite = &gSprites[objectEvent->spriteId];
 
     if (!objectEvent->active || !objectEvent->hasReflection || objectEvent->localId != reflectionSprite->sReflectionObjEventLocalId)
     {
         reflectionSprite->inUse = FALSE;
+        return;
     }
-    else
+
+    id = reflectionSprite->sIsRideMon ? Rogue_GetRideMonSprite(objectEvent) : objectEvent->spriteId;
+    if (id >= MAX_SPRITES || !gSprites[id].inUse)
     {
-        //reflectionSprite->oam.paletteNum = gReflectionEffectPaletteMap[mainSprite->oam.paletteNum];
-        reflectionSprite->oam.shape = mainSprite->oam.shape;
-        reflectionSprite->oam.size = mainSprite->oam.size;
-        reflectionSprite->oam.matrixNum = mainSprite->oam.matrixNum | ST_OAM_VFLIP;
-        reflectionSprite->oam.tileNum = mainSprite->oam.tileNum;
-        reflectionSprite->subpriority = mainSprite->subpriority;
-        reflectionSprite->subspriteTables = mainSprite->subspriteTables;
-        reflectionSprite->subspriteTableNum = mainSprite->subspriteTableNum;
-        reflectionSprite->invisible = mainSprite->invisible;
-        reflectionSprite->x = mainSprite->x;
-        reflectionSprite->y = mainSprite->y + GetReflectionVerticalOffset(objectEvent) + reflectionSprite->sReflectionVerticalOffset;
-        reflectionSprite->centerToCornerVecX = mainSprite->centerToCornerVecX;
-        reflectionSprite->centerToCornerVecY = mainSprite->centerToCornerVecY;
-        reflectionSprite->x2 = mainSprite->x2;
-        reflectionSprite->y2 = -mainSprite->y2;
-        reflectionSprite->coordOffsetEnabled = mainSprite->coordOffsetEnabled;
+        reflectionSprite->inUse = FALSE;
+        return;
+    }
+    mainSprite = &gSprites[id];
+    //reflectionSprite->oam.paletteNum = gReflectionEffectPaletteMap[mainSprite->oam.paletteNum];
+    reflectionSprite->oam.shape = mainSprite->oam.shape;
+    reflectionSprite->oam.size = mainSprite->oam.size;
+    reflectionSprite->oam.matrixNum = mainSprite->oam.matrixNum | ST_OAM_VFLIP;
+    reflectionSprite->oam.tileNum = mainSprite->oam.tileNum;
+    reflectionSprite->subpriority = mainSprite->subpriority;
+    reflectionSprite->subspriteTables = mainSprite->subspriteTables;
+    reflectionSprite->subspriteTableNum = mainSprite->subspriteTableNum;
+    reflectionSprite->invisible = mainSprite->invisible;
+    reflectionSprite->x = mainSprite->x;
+    reflectionSprite->y = mainSprite->y + GetReflectionVerticalOffset(objectEvent) + reflectionSprite->sReflectionVerticalOffset;
+    reflectionSprite->centerToCornerVecX = mainSprite->centerToCornerVecX;
+    reflectionSprite->centerToCornerVecY = mainSprite->centerToCornerVecY;
+    reflectionSprite->x2 = mainSprite->x2;
+    reflectionSprite->y2 = -mainSprite->y2;
+    reflectionSprite->coordOffsetEnabled = mainSprite->coordOffsetEnabled;
 
-        if (objectEvent->hideReflection == TRUE)
-            reflectionSprite->invisible = TRUE;
+    if (objectEvent->hideReflection == TRUE)
+        reflectionSprite->invisible = TRUE;
 
-        if (reflectionSprite->sIsStillReflection == FALSE)
-        {
-            // Sets the reflection sprite's rot/scale matrix to the appropriate
-            // matrix based on whether or not the main sprite is horizontally flipped.
-            // If the sprite is facing to the east, then it is flipped, and its matrixNum is 8.
-            reflectionSprite->oam.matrixNum = 0;
-            if (mainSprite->oam.matrixNum & ST_OAM_HFLIP)
-                reflectionSprite->oam.matrixNum = 1;
-        }
+    if (reflectionSprite->sIsStillReflection == FALSE)
+    {
+        // Sets the reflection sprite's rot/scale matrix to the appropriate
+        // matrix based on whether or not the main sprite is horizontally flipped.
+        // If the sprite is facing to the east, then it is flipped, and its matrixNum is 8.
+        reflectionSprite->oam.matrixNum = 0;
+        if (mainSprite->oam.matrixNum & ST_OAM_HFLIP)
+            reflectionSprite->oam.matrixNum = 1;
     }
 }
 

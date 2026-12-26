@@ -1140,9 +1140,26 @@ void FollowMe_HandleSprite(void)
     }
 }
 
+// The party partner is created at runtime. Unlike an NPC it has no
+// template in the original map and no event flag to set on dismissal.
+static struct ObjectEventTemplate GetFollowerTemplate(void)
+{
+    const struct Follower *follower = &gSaveBlockPlayerPtr->follower;
+    const struct ObjectEventTemplate *template = NULL;
+    if (follower->map.id != OBJ_EVENT_ID_FOLLOWER)
+        template = GetObjectEventTemplateByLocalIdAndMap(follower->map.id, follower->map.number, follower->map.group);
+    if (template != NULL)
+        return *template;
+
+    return (struct ObjectEventTemplate){
+        .localId = follower->map.id,
+        .graphicsId = follower->graphicsId,
+        .movementType = MOVEMENT_TYPE_NONE,
+    };
+}
+
 void SetFollowerSprite(u8 spriteIndex)
 {
-    u8 oldSpriteId;
     u8 newSpriteId;
     u16 newGraphicsId;
     struct ObjectEventTemplate clone;
@@ -1158,8 +1175,10 @@ void SetFollowerSprite(u8 spriteIndex)
     //Save sprite
     follower = &gObjectEvents[GetFollowerMapObjId()];
     gSaveBlockPlayerPtr->follower.currentSprite = spriteIndex;
-    oldSpriteId = follower->spriteId;
     newGraphicsId = GetFollowerSprite();
+    // A party Pokémon uses the same overworld graphics in each mode.
+    if (follower->localId == OBJ_EVENT_ID_FOLLOWER && follower->graphicsId == newGraphicsId)
+        return;
 
     //Reload the entire event object.
     //It would usually be enough just to change the sprite Id, but if the original
@@ -1168,14 +1187,18 @@ void SetFollowerSprite(u8 spriteIndex)
     backupFollower = *follower;
     backupFollower.graphicsId = newGraphicsId;
     //backupFollower.graphicsIdUpperByte = newGraphicsId >> 8;
-    DestroySprite(&gSprites[oldSpriteId]);
-    RemoveObjectEvent(&gObjectEvents[GetFollowerMapObjId()]);
+    RemoveObjectEvent(follower);
 
-    clone = *GetObjectEventTemplateByLocalIdAndMap(gSaveBlockPlayerPtr->follower.map.id, gSaveBlockPlayerPtr->follower.map.number, gSaveBlockPlayerPtr->follower.map.group);
+    clone = GetFollowerTemplate();
     clone.graphicsId = newGraphicsId;
     //clone.graphicsIdUpperByte = newGraphicsId >> 8;
     gSaveBlockPlayerPtr->follower.objId = TrySpawnObjectEventTemplate(&clone, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, clone.x, clone.y);
 
+    if (gSaveBlockPlayerPtr->follower.objId == OBJECT_EVENTS_COUNT)
+    {
+        gSaveBlockPlayerPtr->follower.inProgress = FALSE;
+        return;
+    }
     follower = &gObjectEvents[GetFollowerMapObjId()];
     newSpriteId = follower->spriteId;
     *follower = backupFollower;
@@ -1215,7 +1238,7 @@ void CreateFollowerAvatar(void)
         return;
 
     player = &gObjectEvents[gPlayerAvatar.objectEventId];
-    clone = *GetObjectEventTemplateByLocalIdAndMap(gSaveBlockPlayerPtr->follower.map.id, gSaveBlockPlayerPtr->follower.map.number, gSaveBlockPlayerPtr->follower.map.group);
+    clone = GetFollowerTemplate();
 
     clone.localId = gSaveBlockPlayerPtr->follower.map.id; // if fail to get template, can stomp over otherwise valid NPC
     clone.graphicsId = GetFollowerSprite();
@@ -1240,7 +1263,11 @@ void CreateFollowerAvatar(void)
     // Create NPC and store ID
     gSaveBlockPlayerPtr->follower.objId = TrySpawnObjectEventTemplate(&clone, gSaveBlockPlayerPtr->follower.map.number, gSaveBlockPlayerPtr->follower.map.group, clone.x, clone.y);
     if (gSaveBlockPlayerPtr->follower.objId == OBJECT_EVENTS_COUNT)
-        gSaveBlockPlayerPtr->follower.inProgress = FALSE; //Cancel the following because couldn't load sprite
+    {
+        // The failure sentinel points past gObjectEvents, into player state.
+        gSaveBlockPlayerPtr->follower.inProgress = FALSE;
+        return;
+    }
 
     if (gMapHeader.mapType == MAP_TYPE_UNDERWATER)
         gSaveBlockPlayerPtr->follower.createSurfBlob = 0;
@@ -1253,7 +1280,7 @@ static void TurnNPCIntoFollower(u8 localId, u16 followerFlags)
     struct ObjectEvent* follower;
     u8 eventObjId;
     //const u8 *script;
-    u16 flag;
+    const struct ObjectEventTemplate *template;
     
     if (gSaveBlockPlayerPtr->follower.inProgress)
         return; //Only 1 NPC following at a time
@@ -1274,7 +1301,7 @@ static void TurnNPCIntoFollower(u8 localId, u16 followerFlags)
             //else
             //    script = GetObjectEventScriptPointerByObjectEventId(eventObjId);
             
-            flag = GetObjectEventTemplateByLocalIdAndMap(follower->localId, follower->mapNum, follower->mapGroup)->flagId;
+            template = GetObjectEventTemplateByLocalIdAndMap(follower->localId, follower->mapNum, follower->mapGroup);
             gSaveBlockPlayerPtr->follower.inProgress = TRUE;
             gSaveBlockPlayerPtr->follower.objId = eventObjId;
             gSaveBlockPlayerPtr->follower.graphicsId = follower->graphicsId;
@@ -1283,7 +1310,7 @@ static void TurnNPCIntoFollower(u8 localId, u16 followerFlags)
             gSaveBlockPlayerPtr->follower.map.group = gSaveBlockWorldPtr->location.mapGroup;
             //gSaveBlockPlayerPtr->follower.script = script;
             gSaveBlockPlayerPtr->follower.scriptId = FOLLOW_SCRIPT_ID_NONE;
-            gSaveBlockPlayerPtr->follower.flag = flag;
+            gSaveBlockPlayerPtr->follower.flag = template ? template->flagId : 0;
             gSaveBlockPlayerPtr->follower.flags = followerFlags;
             gSaveBlockPlayerPtr->follower.createSurfBlob = 0;
             gSaveBlockPlayerPtr->follower.comeOutDoorStairs = 0;
@@ -1429,7 +1456,8 @@ void DestroyFollower(void)
     if (gSaveBlockPlayerPtr->follower.inProgress)
     {
         RemoveObjectEvent(&gObjectEvents[gSaveBlockPlayerPtr->follower.objId]);
-        FlagSet(gSaveBlockPlayerPtr->follower.flag);
+        if (gSaveBlockPlayerPtr->follower.map.id != OBJ_EVENT_ID_FOLLOWER)
+            FlagSet(gSaveBlockPlayerPtr->follower.flag);
         gSaveBlockPlayerPtr->follower.inProgress = FALSE;
     }
 }

@@ -144,8 +144,26 @@ bool8 IsZMove(u16 move)
     return move >= FIRST_Z_MOVE && move <= LAST_Z_MOVE;
 }
 
+// A pending choice belongs to the current Pokémon, not its position.
+// Keep the trainer's once-per-battle usage and any active effects intact.
+void ClearQueuedZMove(u32 battler)
+{
+    gBattleStruct->zmove.toBeUsed[battler] = MOVE_NONE;
+    gBattleStruct->zmove.baseMoves[battler] = MOVE_NONE;
+    gBattleStruct->zmove.splits[battler] = 0;
+    gBattleStruct->zmove.possibleZMoves[battler] = 0;
+}
+
 void QueueZMove(u8 battler, u16 baseMove)
 {
+    // chosenZMove is also used by other battlers and by the menu scan.
+    // Resolve the actual move and held crystal again when committing it.
+    if (baseMove == MOVE_NONE || !IsViableZMove(battler, baseMove))
+    {
+        ClearQueuedZMove(battler);
+        return;
+    }
+
     gBattleStruct->zmove.toBeUsed[battler] = gBattleStruct->zmove.chosenZMove;
     gBattleStruct->zmove.baseMoves[battler] = baseMove;
     if (gBattleStruct->zmove.chosenZMove == MOVE_LIGHT_THAT_BURNS_THE_SKY)

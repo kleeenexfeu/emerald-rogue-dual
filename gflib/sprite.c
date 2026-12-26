@@ -403,7 +403,21 @@ void BuildOamBuffer(void)
 
     for (i = 0, oamIndex = 0; i < toSort; i++)
     {
-        if (AddSpriteToOamBuffer(&gSprites[spritePriorities[i] & 0xFF], &oamIndex))
+        struct Sprite *sprite = &gSprites[spritePriorities[i] & 0xFF];
+        // A 64x64 overworld frame can be drawn intact when the split
+        // strips would exhaust OAM. Leave one entry per remaining sprite.
+        if (sprite->oam.shape == SPRITE_SHAPE(64x64) && sprite->oam.size == SPRITE_SIZE(64x64)
+            && !sprite->usingSheet && sprite->oam.affineMode == ST_OAM_AFFINE_OFF
+            && sprite->subspriteMode == SUBSPRITES_ON && sprite->subspriteTables && oamIndex < gOamLimit)
+        {
+            u32 parts = sprite->subspriteTables[sprite->subspriteTableNum].subspriteCount;
+            if (parts > 1 && oamIndex + parts + (toSort - i - 1) > gOamLimit)
+            {
+                gMain.oamBuffer[oamIndex++] = sprite->oam;
+                continue;
+            }
+        }
+        if (AddSpriteToOamBuffer(sprite, &oamIndex))
             break;
     }
 

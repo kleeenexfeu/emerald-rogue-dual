@@ -145,6 +145,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON(Chesnaught, 1),
         .footprint = gMonFootprint_Chesnaught,
         LEARNSETS(Chesnaught),
+        .formSpeciesIdTable = sChesnaughtFormSpeciesIdTable,
+        .formChangeTable = sChesnaughtFormChangeTable,
     },
 #endif //P_FAMILY_CHESPIN
 
@@ -290,6 +292,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON(Delphox, 0),
         .footprint = gMonFootprint_Delphox,
         LEARNSETS(Delphox),
+        .formSpeciesIdTable = sDelphoxFormSpeciesIdTable,
+        .formChangeTable = sDelphoxFormChangeTable,
     },
 #endif //P_FAMILY_FENNEKIN
 
@@ -439,6 +443,7 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         .abilities = { ABILITY_TORRENT, ABILITY_NONE, ABILITY_PROTEAN },
         .frontAnimId = ANIM_V_STRETCH,
         .backAnimId = BACK_ANIM_JOLT_RIGHT,
+        .formChangeTable = sGreninjaFormChangeTable,
     },
 
     [SPECIES_GRENINJA_BATTLE_BOND] =
@@ -1148,6 +1153,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON_FEMALE(Pyroar, 2),
         .footprint = gMonFootprint_Pyroar,
         LEARNSETS(Pyroar),
+        .formSpeciesIdTable = sPyroarFormSpeciesIdTable,
+        .formChangeTable = sPyroarFormChangeTable,
     },
 #endif //P_FAMILY_LITLEO
 
@@ -1290,6 +1297,7 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
     [SPECIES_FLOETTE_RED_FLOWER] =
     {
         FLOETTE_NORMAL_INFO(Red, RED, 1),
+        .formChangeTable = sFloetteRedFlowerFormChangeTable,
         .description = POKEDEX_DESC_STRING(
             "This Pokémon uses red wavelengths\n"
             "of light to pour its own energy\n"
@@ -1355,6 +1363,7 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         BACK_PIC(FloetteEternalFlower, 64, 64),
         .backPicYOffset = 2,
         LEARNSETS(FloetteEternalFlower),
+        .formChangeTable = sFloetteEternalFlowerFormChangeTable,
     },
 
 #define FLORGES_MISC_INFO(Form, iconPal)                                        \
@@ -1879,6 +1888,7 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         PALETTES(MeowsticMale),
         ICON(MeowsticMale, 0),
         LEARNSETS(MeowsticMale),
+        .formChangeTable = sMeowsticMaleFormChangeTable,
     },
 
     [SPECIES_MEOWSTIC_FEMALE] =
@@ -1898,6 +1908,7 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         PALETTES(MeowsticFemale),
         ICON(MeowsticFemale, 0),
         LEARNSETS(MeowsticFemale),
+        .formChangeTable = sMeowsticFemaleFormChangeTable,
     },
 #endif //P_FAMILY_ESPURR
 
@@ -2377,6 +2388,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON(Malamar, 2),
         .footprint = gMonFootprint_Malamar,
         LEARNSETS(Malamar),
+        .formSpeciesIdTable = sMalamarFormSpeciesIdTable,
+        .formChangeTable = sMalamarFormChangeTable,
     },
 #endif //P_FAMILY_INKAY
 
@@ -2475,6 +2488,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON(Barbaracle, 2),
         .footprint = gMonFootprint_Barbaracle,
         LEARNSETS(Barbaracle),
+        .formSpeciesIdTable = sBarbaracleFormSpeciesIdTable,
+        .formChangeTable = sBarbaracleFormChangeTable,
     },
 #endif //P_FAMILY_BINACLE
 
@@ -2572,6 +2587,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON(Dragalge, 5),
         .footprint = gMonFootprint_Dragalge,
         LEARNSETS(Dragalge),
+        .formSpeciesIdTable = sDragalgeFormSpeciesIdTable,
+        .formChangeTable = sDragalgeFormChangeTable,
     },
 #endif //P_FAMILY_SKRELP
 
@@ -3017,6 +3034,8 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         ICON(Hawlucha, 0),
         .footprint = gMonFootprint_Hawlucha,
         LEARNSETS(Hawlucha),
+        .formSpeciesIdTable = sHawluchaFormSpeciesIdTable,
+        .formChangeTable = sHawluchaFormChangeTable,
     },
 #endif //P_FAMILY_HAWLUCHA
 

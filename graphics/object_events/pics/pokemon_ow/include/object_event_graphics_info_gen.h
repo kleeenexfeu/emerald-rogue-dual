@@ -19567,6 +19567,300 @@ const struct RogueFollowMonGraphicsInfo gFollowMonGraphicsInfo[NUM_SPECIES] = {
 		.normalPal = gObjectEventPal_Overworld_kyurem_white,
 		.shinyPal = gObjectEventPal_Overworld_kyurem_white_shiny,
 	},
+	[SPECIES_CLEFABLE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_clefable,
+		.normalPal = gObjectEventPal_Overworld_clefable,
+		.shinyPal = gObjectEventPal_Overworld_clefable_shiny,
+	},
+	[SPECIES_VICTREEBEL_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_victreebel,
+		.normalPal = gObjectEventPal_Overworld_victreebel,
+		.shinyPal = gObjectEventPal_Overworld_victreebel_shiny,
+	},
+	[SPECIES_STARMIE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_starmie,
+		.normalPal = gObjectEventPal_Overworld_starmie,
+		.shinyPal = gObjectEventPal_Overworld_starmie_shiny,
+	},
+	[SPECIES_DRAGONITE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_dragonite,
+		.normalPal = gObjectEventPal_Overworld_dragonite,
+		.shinyPal = gObjectEventPal_Overworld_dragonite_shiny,
+	},
+	[SPECIES_MEGANIUM_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_meganium,
+		.normalPal = gObjectEventPal_Overworld_meganium,
+		.shinyPal = gObjectEventPal_Overworld_meganium_shiny,
+	},
+	[SPECIES_FERALIGATR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_feraligatr,
+		.normalPal = gObjectEventPal_Overworld_feraligatr,
+		.shinyPal = gObjectEventPal_Overworld_feraligatr_shiny,
+	},
+	[SPECIES_SKARMORY_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_skarmory,
+		.normalPal = gObjectEventPal_Overworld_skarmory,
+		.shinyPal = gObjectEventPal_Overworld_skarmory_shiny,
+	},
+	[SPECIES_FROSLASS_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_froslass,
+		.normalPal = gObjectEventPal_Overworld_froslass,
+		.shinyPal = gObjectEventPal_Overworld_froslass_shiny,
+	},
+	[SPECIES_EMBOAR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_emboar,
+		.normalPal = gObjectEventPal_Overworld_emboar,
+		.shinyPal = gObjectEventPal_Overworld_emboar_shiny,
+	},
+	[SPECIES_EXCADRILL_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_excadrill,
+		.normalPal = gObjectEventPal_Overworld_excadrill,
+		.shinyPal = gObjectEventPal_Overworld_excadrill_shiny,
+	},
+	[SPECIES_SCOLIPEDE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_scolipede,
+		.normalPal = gObjectEventPal_Overworld_scolipede,
+		.shinyPal = gObjectEventPal_Overworld_scolipede_shiny,
+	},
+	[SPECIES_SCRAFTY_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_scrafty,
+		.normalPal = gObjectEventPal_Overworld_scrafty,
+		.shinyPal = gObjectEventPal_Overworld_scrafty_shiny,
+	},
+	[SPECIES_EELEKTROSS_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_eelektross,
+		.normalPal = gObjectEventPal_Overworld_eelektross,
+		.shinyPal = gObjectEventPal_Overworld_eelektross_shiny,
+	},
+	[SPECIES_CHANDELURE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_chandelure,
+		.normalPal = gObjectEventPal_Overworld_chandelure,
+		.shinyPal = gObjectEventPal_Overworld_chandelure_shiny,
+	},
+	[SPECIES_CHESNAUGHT_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_chesnaught,
+		.normalPal = gObjectEventPal_Overworld_chesnaught,
+		.shinyPal = gObjectEventPal_Overworld_chesnaught_shiny,
+	},
+	[SPECIES_DELPHOX_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_delphox,
+		.normalPal = gObjectEventPal_Overworld_delphox,
+		.shinyPal = gObjectEventPal_Overworld_delphox_shiny,
+	},
+	[SPECIES_GRENINJA_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_greninja,
+		.normalPal = gObjectEventPal_Overworld_greninja,
+		.shinyPal = gObjectEventPal_Overworld_greninja_shiny,
+	},
+	[SPECIES_PYROAR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_pyroar,
+		.normalPal = gObjectEventPal_Overworld_pyroar,
+		.shinyPal = gObjectEventPal_Overworld_pyroar_shiny,
+	},
+	[SPECIES_MALAMAR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_malamar,
+		.normalPal = gObjectEventPal_Overworld_malamar,
+		.shinyPal = gObjectEventPal_Overworld_malamar_shiny,
+	},
+	[SPECIES_DRAGALGE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_dragalge,
+		.normalPal = gObjectEventPal_Overworld_dragalge,
+		.shinyPal = gObjectEventPal_Overworld_dragalge_shiny,
+	},
+	[SPECIES_HAWLUCHA_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_hawlucha,
+		.normalPal = gObjectEventPal_Overworld_hawlucha,
+		.shinyPal = gObjectEventPal_Overworld_hawlucha_shiny,
+	},
+	[SPECIES_FLOETTE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_floette,
+		.normalPal = gObjectEventPal_Overworld_floette,
+		.shinyPal = gObjectEventPal_Overworld_floette_shiny,
+	},
+	[SPECIES_BARBARACLE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_barbaracle,
+		.normalPal = gObjectEventPal_Overworld_barbaracle,
+		.shinyPal = gObjectEventPal_Overworld_barbaracle_shiny,
+	},
+	[SPECIES_ZYGARDE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_zygarde_complete,
+		.normalPal = gObjectEventPal_Overworld_zygarde_complete,
+		.shinyPal = gObjectEventPal_Overworld_zygarde_complete_shiny,
+	},
+	[SPECIES_DRAMPA_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_drampa,
+		.normalPal = gObjectEventPal_Overworld_drampa,
+		.shinyPal = gObjectEventPal_Overworld_drampa_shiny,
+	},
+	[SPECIES_FALINKS_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_falinks,
+		.normalPal = gObjectEventPal_Overworld_falinks,
+		.shinyPal = gObjectEventPal_Overworld_falinks_shiny,
+	},
+	[SPECIES_HEATRAN_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_heatran,
+		.normalPal = gObjectEventPal_Overworld_heatran,
+		.shinyPal = gObjectEventPal_Overworld_heatran_shiny,
+	},
+	[SPECIES_DARKRAI_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_darkrai,
+		.normalPal = gObjectEventPal_Overworld_darkrai,
+		.shinyPal = gObjectEventPal_Overworld_darkrai_shiny,
+	},
+	[SPECIES_ZERAORA_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_zeraora,
+		.normalPal = gObjectEventPal_Overworld_zeraora,
+		.shinyPal = gObjectEventPal_Overworld_zeraora_shiny,
+	},
+	[SPECIES_RAICHU_MEGA_X] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_raichu,
+		.normalPal = gObjectEventPal_Overworld_raichu,
+		.shinyPal = gObjectEventPal_Overworld_raichu_shiny,
+	},
+	[SPECIES_RAICHU_MEGA_Y] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_raichu,
+		.normalPal = gObjectEventPal_Overworld_raichu,
+		.shinyPal = gObjectEventPal_Overworld_raichu_shiny,
+	},
+	[SPECIES_CHIMECHO_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_chimecho,
+		.normalPal = gObjectEventPal_Overworld_chimecho,
+		.shinyPal = gObjectEventPal_Overworld_chimecho_shiny,
+	},
+	[SPECIES_ABSOL_MEGA_Z] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_absol,
+		.normalPal = gObjectEventPal_Overworld_absol,
+		.shinyPal = gObjectEventPal_Overworld_absol_shiny,
+	},
+	[SPECIES_STARAPTOR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_staraptor,
+		.normalPal = gObjectEventPal_Overworld_staraptor,
+		.shinyPal = gObjectEventPal_Overworld_staraptor_shiny,
+	},
+	[SPECIES_GARCHOMP_MEGA_Z] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_garchomp,
+		.normalPal = gObjectEventPal_Overworld_garchomp,
+		.shinyPal = gObjectEventPal_Overworld_garchomp_shiny,
+	},
+	[SPECIES_LUCARIO_MEGA_Z] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_lucario,
+		.normalPal = gObjectEventPal_Overworld_lucario,
+		.shinyPal = gObjectEventPal_Overworld_lucario_shiny,
+	},
+	[SPECIES_GOLURK_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_golurk,
+		.normalPal = gObjectEventPal_Overworld_golurk,
+		.shinyPal = gObjectEventPal_Overworld_golurk_shiny,
+	},
+	[SPECIES_MEOWSTIC_MALE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_meowstic,
+		.normalPal = gObjectEventPal_Overworld_meowstic,
+		.shinyPal = gObjectEventPal_Overworld_meowstic_shiny,
+	},
+	[SPECIES_MEOWSTIC_FEMALE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_meowstic_female,
+		.normalPal = gObjectEventPal_Overworld_meowstic_female,
+		.shinyPal = gObjectEventPal_Overworld_meowstic_female_shiny,
+	},
+	[SPECIES_CRABOMINABLE_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_crabominable,
+		.normalPal = gObjectEventPal_Overworld_crabominable,
+		.shinyPal = gObjectEventPal_Overworld_crabominable_shiny,
+	},
+	[SPECIES_GOLISOPOD_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_golisopod,
+		.normalPal = gObjectEventPal_Overworld_golisopod,
+		.shinyPal = gObjectEventPal_Overworld_golisopod_shiny,
+	},
+	[SPECIES_MAGEARNA_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_magearna,
+		.normalPal = gObjectEventPal_Overworld_magearna,
+		.shinyPal = gObjectEventPal_Overworld_magearna_shiny,
+	},
+	[SPECIES_MAGEARNA_ORIGINAL_COLOR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_magearna,
+		.normalPal = gObjectEventPal_Overworld_magearna,
+		.shinyPal = gObjectEventPal_Overworld_magearna_shiny,
+	},
+	[SPECIES_SCOVILLAIN_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_scovillain,
+		.normalPal = gObjectEventPal_Overworld_scovillain,
+		.shinyPal = gObjectEventPal_Overworld_scovillain_shiny,
+	},
+	[SPECIES_BAXCALIBUR_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_baxcalibur,
+		.normalPal = gObjectEventPal_Overworld_baxcalibur,
+		.shinyPal = gObjectEventPal_Overworld_baxcalibur_shiny,
+	},
+	[SPECIES_TATSUGIRI_CURLY_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_tatsugiri_curly,
+		.normalPal = gObjectEventPal_Overworld_tatsugiri_curly,
+		.shinyPal = gObjectEventPal_Overworld_tatsugiri_curly_shiny,
+	},
+	[SPECIES_TATSUGIRI_DROOPY_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_tatsugiri_droopy,
+		.normalPal = gObjectEventPal_Overworld_tatsugiri_droopy,
+		.shinyPal = gObjectEventPal_Overworld_tatsugiri_droopy_shiny,
+	},
+	[SPECIES_TATSUGIRI_STRETCHY_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_tatsugiri_stretchy,
+		.normalPal = gObjectEventPal_Overworld_tatsugiri_stretchy,
+		.shinyPal = gObjectEventPal_Overworld_tatsugiri_stretchy_shiny,
+	},
+	[SPECIES_GLIMMORA_MEGA] =
+	{
+		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_glimmora,
+		.normalPal = gObjectEventPal_Overworld_glimmora,
+		.shinyPal = gObjectEventPal_Overworld_glimmora_shiny,
+	},
 	[SPECIES_KYUREM_COMPLETE] =
 	{
 		.objectEventGfxInfo = &gObjectEventGraphicsInfo_Mon_kyurem_complete,

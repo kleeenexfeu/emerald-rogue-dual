@@ -1413,7 +1413,7 @@ bool32 AI_IsBattlerGrounded(u32 battlerId)
         return FALSE;
     else if (holdEffect == HOLD_EFFECT_AIR_BALLOON)
         return FALSE;
-    else if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_LEVITATE))
+    else if ((HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_LEVITATE) || HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_EELEVATE)))
         return FALSE;
     else if (IS_BATTLER_OF_TYPE(battlerId, TYPE_FLYING))
         return FALSE;
@@ -2628,7 +2628,7 @@ static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
         hazardDamage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, type1, type2, maxHp);
 
     if (flags & SIDE_STATUS_SPIKES && ((type1 != TYPE_FLYING && type2 != TYPE_FLYING
-        && ability != ABILITY_LEVITATE && GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_LEVITATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
+        && ability != ABILITY_LEVITATE && ability != ABILITY_EELEVATE && GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_LEVITATE && GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_EELEVATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)
         || holdEffect == HOLD_EFFECT_IRON_BALL || gFieldStatuses & STATUS_FIELD_GRAVITY))
     {
         s32 spikesDmg = maxHp / ((5 - gSideTimers[GetBattlerSide(currBattler)].spikesAmount) * 2);

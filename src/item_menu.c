@@ -2625,7 +2625,10 @@ bool8 UseRegisteredKeyItemOnField(void)
         for (i = 0; i < ARRAY_COUNT(gSaveBlockWorldPtr->registeredItems); i++)
             if (gSaveBlockWorldPtr->registeredItems[i] != ITEM_NONE)
             {
-                func = ItemId_GetFieldFunc(gSaveBlockWorldPtr->registeredItems[i]);
+                // Match the item wheel. Both whistles share one handler,
+                // which reads the selected item's secondary ID later.
+                gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i];
+                func = ItemId_GetFieldFunc(gSpecialVar_ItemId);
                 break;
             }
     }

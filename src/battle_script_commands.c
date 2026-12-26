@@ -2980,7 +2980,7 @@ static void Cmd_resultmessage(void)
         {
             gBattlerAbility = gBattlerTarget;
             if (gBattleCommunication[MISS_TYPE] == B_MSG_GROUND_MISS)
-                gLastUsedAbility = ABILITY_LEVITATE;
+                gLastUsedAbility = BattlerHasTrait(gBattlerTarget, ABILITY_EELEVATE) ? ABILITY_EELEVATE : ABILITY_LEVITATE;
             CreateAbilityPopUp(gBattlerTarget, ScriptAbility(gBattlerTarget), (gBattleTypeFlags & BATTLE_TYPE_DOUBLE) != 0);
         }
         stringId = gMissStringIds[gBattleCommunication[MISS_TYPE]];
@@ -3198,9 +3198,41 @@ static void CheckSetUnburden(u8 battler)
     }
 }
 
+STATIC_ASSERT(ITEMS_COUNT <= (1 << 13), RestorableItemIdFits);
+
+// Rogue restores the party's original items after a run battle. Follow those
+// copies through successful transfers instead of comparing item IDs on catch.
+// Two legitimately held Flame Orbs must still be two different items.
+static bool32 HasRestorableItem(u32 battler)
+{
+    const struct LostItem *slot = &gBattleStruct->itemLost[gBattlerPartyIndexes[battler]];
+    return gBattleMons[battler].item != ITEM_NONE
+        && (GetBattlerSide(battler) == B_SIDE_PLAYER ? slot->playerHasRestorableItem : slot->foeHasRestorableItem);
+}
+
+static void SetRestorableItem(u32 battler, bool32 value)
+{
+    struct LostItem *slot = &gBattleStruct->itemLost[gBattlerPartyIndexes[battler]];
+    if (GetBattlerSide(battler) == B_SIDE_PLAYER)
+        slot->playerHasRestorableItem = value;
+    else
+        slot->foeHasRestorableItem = value;
+}
+
+static void TrackItemExchange(u32 a, u32 b)
+{
+    if (Rogue_IsRunActive())
+    {
+        bool32 fromA = HasRestorableItem(a);
+        SetRestorableItem(a, HasRestorableItem(b));
+        SetRestorableItem(b, fromA);
+    }
+}
+
 // battlerStealer steals the item of battlerItem
 void StealTargetItem(u8 battlerStealer, u8 battlerItem)
 {
+    TrackItemExchange(battlerStealer, battlerItem);
     gLastUsedItem = gBattleMons[battlerItem].item;
     gBattleMons[battlerItem].item = 0;
 
@@ -6678,6 +6710,9 @@ static void Cmd_moveend(void)
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_CLEAR_BITS: // Clear/Set bits for things like using a move for all targets and all hits.
+            // Includes Recycle, loss of a weather suppressor and ability replacement.
+            if (TryUpdateParadoxBoosts(TRUE))
+                return;
             if (gSpecialStatuses[gBattlerAttacker].instructedChosenTarget)
             {
                 gBattleStruct->moveTarget[gBattlerAttacker] = gSpecialStatuses[gBattlerAttacker].instructedChosenTarget & 3;
@@ -7587,6 +7622,9 @@ static void Cmd_switchineffects(void)
                 return;
         }
 
+        if (TryUpdateParadoxBoosts(TRUE))
+            return;
+
         gDisableStructs[battler].stickyWebDone = FALSE;
         gDisableStructs[battler].spikesDone = FALSE;
         gDisableStructs[battler].toxicSpikesDone = FALSE;
@@ -8230,6 +8268,7 @@ static bool32 TryCheekPouch(u32 battler, u32 itemId)
 // Used by Bestow and Symbiosis to take an item from one battler and give to another.
 static void BestowItem(u32 battlerAtk, u32 battlerDef)
 {
+    TrackItemExchange(battlerAtk, battlerDef);
     gLastUsedItem = gBattleMons[battlerAtk].item;
 
     gBattleMons[battlerAtk].item = ITEM_NONE;
@@ -8556,7 +8595,7 @@ static void PutMonIconOnLvlUpBanner(void)
     u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
 
-    iconSheet.data = GetMonIconPtr(species, personality, GetMonGender(mon));
+    iconSheet.data = GetMonIconWithShiny(species, personality, GetMonGender(mon), IsMonShiny(mon));
     iconSheet.size = 0x200;
     iconSheet.tag = TAG_LVLUP_BANNER_MON_ICON;
 
@@ -8806,7 +8845,8 @@ static void RemoveAllTerrains(void)
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TERRAIN_COUNT;  // failsafe
         break;
     }
-    gFieldStatuses &= ~STATUS_FIELD_TERRAIN_ANY;    // remove the terrain
+    gFieldStatuses &= ~(STATUS_FIELD_TERRAIN_ANY | STATUS_FIELD_TERRAIN_PERMANENT);
+    ResetTerrainAbilities();    // remove the terrain
 }
 
 #define DEFOG_CLEAR(status, structField, battlescript, move)\
@@ -8852,9 +8892,12 @@ static bool32 TryDefogClear(u32 battlerAtk, bool32 clear)
         DEFOG_CLEAR(SIDE_STATUS_STEELSURGE, steelsurgeAmount, BattleScript_SteelsurgeDefog, 0);
         if (B_DEFOG_CLEARS_TERRAIN >= GEN_8 && (gFieldStatuses & STATUS_FIELD_TERRAIN_ANY))
         {
-            RemoveAllTerrains();
-            BattleScriptPushCursor();
-            gBattlescriptCurrInstr = BattleScript_TerrainEnds_Ret;
+            if (clear)
+            {
+                RemoveAllTerrains();
+                BattleScriptPushCursor();
+                gBattlescriptCurrInstr = BattleScript_TerrainEnds_Ret;
+            }
             return TRUE;
         }
     }
@@ -8864,7 +8907,7 @@ static bool32 TryDefogClear(u32 battlerAtk, bool32 clear)
     return FALSE;
 }
 
-static bool32 TryTidyUpClear(u32 battlerAtk, bool32 clear)
+static bool32 TryTidyUpClear(bool32 clear)
 {
     s32 i;
     u8 saveBattler = gBattlerAttacker;
@@ -8874,14 +8917,16 @@ static bool32 TryTidyUpClear(u32 battlerAtk, bool32 clear)
         struct SideTimer *sideTimer = &gSideTimers[i];
         u32 *sideStatuses = &gSideStatuses[i];
 
-        gBattlerAttacker = i; // For correct battle string. Ally's / Foe's
+        if (clear) // The availability check must never change the user.
+            gBattlerAttacker = i;
         DEFOG_CLEAR(SIDE_STATUS_SPIKES, spikesAmount, BattleScript_SpikesDefog, 0);
         DEFOG_CLEAR(SIDE_STATUS_STEALTH_ROCK, stealthRockAmount, BattleScript_StealthRockDefog, 0);
         DEFOG_CLEAR(SIDE_STATUS_TOXIC_SPIKES, toxicSpikesAmount, BattleScript_ToxicSpikesDefog, 0);
         DEFOG_CLEAR(SIDE_STATUS_STICKY_WEB, stickyWebAmount, BattleScript_StickyWebDefog, 0);
+        DEFOG_CLEAR(SIDE_STATUS_STEELSURGE, steelsurgeAmount, BattleScript_SteelsurgeDefog, 0);
     }
 
-    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
+    for (i = 0; i < gBattlersCount; i++)
     {
         if (gBattleMons[i].status2 & STATUS2_SUBSTITUTE)
         {
@@ -9827,6 +9872,7 @@ static void Cmd_various(void)
         {
             switch (gBattleMons[battler].ability)
             { // Can't copy these abilities.
+            case ABILITY_PROTOSYNTHESIS:    case ABILITY_QUARK_DRIVE:
             case ABILITY_POWER_OF_ALCHEMY:  case ABILITY_RECEIVER:
             case ABILITY_FORECAST:          case ABILITY_MULTITYPE:
             case ABILITY_FLOWER_GIFT:       case ABILITY_ILLUSION:
@@ -9855,12 +9901,12 @@ static void Cmd_various(void)
     {
         VARIOUS_ARGS();
         i = GetHighestStatId(battler);
-        if (BattlerHasTrait(battler, ABILITY_BEAST_BOOST)
+        if ((BattlerHasTrait(battler, ABILITY_BEAST_BOOST) || BattlerHasTrait(battler, ABILITY_EELEVATE))
             && HasAttackerFaintedTarget()
             && !NoAliveMonsForEitherParty()
             && CompareStat(gBattlerAttacker, i, MAX_STAT_STAGE, CMP_LESS_THAN))
         {
-            gLastUsedAbility = ABILITY_BEAST_BOOST;
+            gLastUsedAbility = BattlerHasTrait(battler, ABILITY_EELEVATE) ? ABILITY_EELEVATE : ABILITY_BEAST_BOOST;
             SET_STATCHANGER(i, 1, FALSE);
             PREPARE_STAT_BUFFER(gBattleTextBuff1, i);
             BattleScriptPush(cmd->nextInstr);
@@ -13073,7 +13119,8 @@ static void Cmd_setsubstitute(void)
         gBattleMons[gBattlerAttacker].status2 &= ~STATUS2_WRAPPED;
         gDisableStructs[gBattlerAttacker].substituteHP = gBattleMoveDamage;
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SET_SUBSTITUTE;
-        gHitMarker |= HITMARKER_IGNORE_SUBSTITUTE;
+        // Paying HP for Substitute or Shed Tail is not a hit on the user.
+        gHitMarker |= HITMARKER_IGNORE_SUBSTITUTE | HITMARKER_PASSIVE_DAMAGE | HITMARKER_IGNORE_BIDE;
     }
 
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -14597,6 +14644,7 @@ static void Cmd_tryswapitems(void)
         {
             u16 oldItemAtk, *newItemAtk;
 
+            TrackItemExchange(gBattlerAttacker, gBattlerTarget);
             newItemAtk = &gBattleStruct->changedItems[gBattlerAttacker];
             oldItemAtk = gBattleMons[gBattlerAttacker].item;
             *newItemAtk = gBattleMons[gBattlerTarget].item;
@@ -14659,6 +14707,8 @@ static void Cmd_trycopyability(void)
     u16 defAbility = gBattleMons[gBattlerTarget].ability;
 
     if (gBattleMons[battler].ability == defAbility
+      || (gCurrentMove == MOVE_DOODLE && (gBattleMons[battler].ability == ABILITY_PROTOSYNTHESIS
+                                       || gBattleMons[battler].ability == ABILITY_QUARK_DRIVE))
       || defAbility == ABILITY_NONE
       || IsRolePlayBannedAbilityAtk(gBattleMons[battler].ability)
       || IsRolePlayBannedAbility(defAbility))
@@ -15572,6 +15622,35 @@ u8 GetCatchingBattler(void)
         return GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
 }
 
+// Guaranteed catches and successful shake rolls must commit the same state
+// before experience, party replacement, discard or storage can run.
+static void FinishSuccessfulCatch(void)
+{
+    struct Pokemon *caught = &gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]];
+    if (Rogue_IsRunActive() && HasRestorableItem(gBattlerTarget))
+    {
+        gBattleMons[gBattlerTarget].item = ITEM_NONE;
+        SetMonData(caught, MON_DATA_HELD_ITEM, &gBattleMons[gBattlerTarget].item);
+        SetRestorableItem(gBattlerTarget, FALSE);
+    }
+    TryBattleFormChange(gBattlerTarget, FORM_CHANGE_END_BATTLE);
+    gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
+    SetMonData(caught, MON_DATA_POKEBALL, &gLastUsedItem);
+
+    if (CalculatePlayerPartyCount() == PARTY_SIZE)
+        gBattleCommunication[MULTISTRING_CHOOSER] = 0;
+    else
+        gBattleCommunication[MULTISTRING_CHOOSER] = 1;
+
+    if (gLastUsedItem == ITEM_HEAL_BALL)
+    {
+        MonRestorePP(caught);
+        HealStatusConditions(caught, STATUS1_ANY, gBattlerTarget);
+        gBattleMons[gBattlerTarget].hp = gBattleMons[gBattlerTarget].maxHP;
+        SetMonData(caught, MON_DATA_HP, &gBattleMons[gBattlerTarget].hp);
+    }
+}
+
 static void Cmd_handleballthrow(void)
 {
     CMD_ARGS();
@@ -15808,22 +15887,7 @@ static void Cmd_handleballthrow(void)
         {
             BtlController_EmitBallThrowAnim(gBattlerAttacker, BUFFER_A, Rogue_UseSafariBattle() ? BALL_1_SHAKE : BALL_3_SHAKES_SUCCESS);
             MarkBattlerForControllerExec(gBattlerAttacker);
-            TryBattleFormChange(gBattlerTarget, FORM_CHANGE_END_BATTLE);
-            gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
-            SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL, &gLastUsedItem);
-
-            if (CalculatePlayerPartyCount() == PARTY_SIZE)
-                gBattleCommunication[MULTISTRING_CHOOSER] = 0;
-            else
-                gBattleCommunication[MULTISTRING_CHOOSER] = 1;
-
-            if (gLastUsedItem == ITEM_HEAL_BALL)
-            {
-                MonRestorePP(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]]);
-                HealStatusConditions(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], STATUS1_ANY, gBattlerTarget);
-                gBattleMons[gBattlerTarget].hp = gBattleMons[gBattlerTarget].maxHP;
-                SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_HP, &gBattleMons[gBattlerTarget].hp);
-            }
+            FinishSuccessfulCatch();
         }
         else // mon may be caught, calculate shakes
         {
@@ -15857,22 +15921,7 @@ static void Cmd_handleballthrow(void)
                 if (IsCriticalCapture())
                     gBattleSpritesDataPtr->animationData->criticalCaptureSuccess = TRUE;
 
-                TryBattleFormChange(gBattlerTarget, FORM_CHANGE_END_BATTLE);
-                gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
-                SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL, &gLastUsedItem);
-
-                if (CalculatePlayerPartyCount() == PARTY_SIZE)
-                    gBattleCommunication[MULTISTRING_CHOOSER] = 0;
-                else
-                    gBattleCommunication[MULTISTRING_CHOOSER] = 1;
-
-                if (gLastUsedItem == ITEM_HEAL_BALL)
-                {
-                    MonRestorePP(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]]);
-                    HealStatusConditions(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], STATUS1_ANY, gBattlerTarget);
-                    gBattleMons[gBattlerTarget].hp = gBattleMons[gBattlerTarget].maxHP;
-                    SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_HP, &gBattleMons[gBattlerTarget].hp);
-                }
+                FinishSuccessfulCatch();
             }
             else // not caught
             {
@@ -17176,7 +17225,8 @@ void BS_SetRemoveTerrain(void)
     {
         u16 atkHoldEffect = GetBattlerHoldEffect(gBattlerAttacker, TRUE);
 
-        gFieldStatuses &= ~STATUS_FIELD_TERRAIN_ANY;
+        ResetTerrainAbilities();
+        gFieldStatuses &= ~(STATUS_FIELD_TERRAIN_ANY | STATUS_FIELD_TERRAIN_PERMANENT);
         gFieldStatuses |= statusFlag;
         gFieldTimers.terrainTimer = (atkHoldEffect == HOLD_EFFECT_TERRAIN_EXTENDER) ? 8 : 5;
         gBattlescriptCurrInstr = cmd->nextInstr;
@@ -17510,7 +17560,10 @@ void BS_TryDefog(void)
     }
     else
     {
-        if (TryDefogClear(gBattlerAttacker, FALSE))
+        u8 attacker = gBattlerAttacker;
+        bool32 found = TryDefogClear(attacker, FALSE);
+        gBattlerAttacker = attacker;
+        if (found)
             gBattlescriptCurrInstr = cmd->nextInstr;
         else
             gBattlescriptCurrInstr = cmd->failInstr;
@@ -17549,6 +17602,15 @@ void BS_TryTriggerStatusForm(void)
 // Clearing the side effects here also benefits allies attacking later in the turn.
 // Intimidate has no move-end pass when it triggers on a switch. Wait
 // until both targets and their Defiant/Competitive reactions have finished.
+// Resume this opcode after each end3 so doubles never overwrite a pending popup.
+// While the opening abilities are resolving, only field activation is allowed.
+void BS_UpdateParadoxBoosts(void)
+{
+    NATIVE_ARGS();
+    if (!TryUpdateParadoxBoosts(gBattleStruct->switchInItemsCounter != 0))
+        gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 void BS_TryWhiteHerbs(void)
 {
     NATIVE_ARGS();
@@ -17607,14 +17669,14 @@ void BS_TryTidyUp(void)
 
     if (cmd->clear)
     {
-        if (TryTidyUpClear(gEffectBattler, TRUE))
+        if (TryTidyUpClear(TRUE))
             return;
         else
             gBattlescriptCurrInstr = cmd->nextInstr;
     }
     else
     {
-        if (TryTidyUpClear(gBattlerAttacker, FALSE))
+        if (TryTidyUpClear(FALSE))
             gBattlescriptCurrInstr = cmd->jumpInstr;
         else
             gBattlescriptCurrInstr = cmd->nextInstr;

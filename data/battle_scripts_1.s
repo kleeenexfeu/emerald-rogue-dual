@@ -574,10 +574,15 @@ BattleScript_EffectTidyUp::
 BattleScript_EffectTidyUpDoMoveAnimation::
 	attackanimation
 	waitanimation
+	@ Removal messages borrow the attacker for the side and target for the doll.
+	copybyte gEffectBattler, gBattlerAttacker
+	copybyte sSAVED_BATTLER, gBattlerTarget
 	trytidyup TRUE, NULL
+	copybyte gBattlerAttacker, gEffectBattler
+	copybyte gBattlerTarget, sSAVED_BATTLER
 	printstring STRINGID_TIDYINGUPCOMPLETE
 	waitmessage B_WAIT_TIME_LONG
-	goto BattleScript_EffectDragonDanceFromStatUp
+	goto BattleScript_DragonDanceApplyBoosts
 
 BattleScript_EffectUpperHand::
 	attackcanceler
@@ -2433,6 +2438,7 @@ BattleScript_DefogWorks:
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
 	ppreduce
+	jumpifsubstituteblocks BattleScript_DefogTryHazardsWithAnim
 	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_DefogTryHazardsWithAnim
 	jumpifbyte CMP_LESS_THAN, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_DECREASE, BattleScript_DefogDoAnim
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_FELL_EMPTY, BattleScript_DefogTryHazardsWithAnim
@@ -6702,6 +6708,7 @@ BattleScript_EffectDragonDanceFromStatUp::
 BattleScript_DragonDanceDoMoveAnim::
 	attackanimation
 	waitanimation
+BattleScript_DragonDanceApplyBoosts:
 	setbyte sSTAT_ANIM_PLAYED, FALSE
 	playstatchangeanimation BS_ATTACKER, BIT_ATK | BIT_SPEED, 0
 	setstatchanger STAT_ATK, 1, FALSE
@@ -7272,12 +7279,14 @@ BattleScript_WonderRoomEnds::
 BattleScript_MagicRoomEnds::
 	printstring STRINGID_MAGICROOMENDS
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_UpdateParadoxBoosts
 	end2
 
 BattleScript_TerrainEnds_Ret::
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
 	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
+	callnative BS_UpdateParadoxBoosts
 	return
 
 BattleScript_TerrainEnds::
@@ -8742,6 +8751,7 @@ BattleScript_YawnEnd:
 BattleScript_EmbargoEndTurn::
 	printstring STRINGID_EMBARGOENDS
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_UpdateParadoxBoosts
 	end2
 
 BattleScript_TelekinesisEndTurn::
@@ -9070,6 +9080,7 @@ BattleScript_ActivateWeatherAbilities_Increment:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_ActivateWeatherAbilities_Loop
 	restoretarget
+	callnative BS_UpdateParadoxBoosts
 	return
 
 BattleScript_TryAdrenalineOrb:
@@ -9229,6 +9240,18 @@ BattleScript_DeltaStreamActivates::
 	printstring STRINGID_MYSTERIOUSAIRCURRENT
 	waitstate
 	playanimation BS_ATTACKER, B_ANIM_STRONG_WINDS
+	callnative BS_UpdateParadoxBoosts
+	end3
+
+BattleScript_BoosterEnergyActivates::
+	playanimation BS_SCRIPTING, B_ANIM_HELD_ITEM_EFFECT
+	waitanimation
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_BOOSTERENERGYACTIVATED
+	waitmessage B_WAIT_TIME_MED
+	printstring STRINGID_STATWASHEIGHTENED
+	waitmessage B_WAIT_TIME_MED
+	removeitem BS_SCRIPTING
 	end3
 
 BattleScript_ProtosynthesisActivates::
@@ -9328,6 +9351,7 @@ BattleScript_ActivateTerrainEffects_Increment:
 	addbyte gBattlerTarget, 0x1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_ActivateTerrainSeed
 	restoretarget
+	callnative BS_UpdateParadoxBoosts
 	return
 
 BattleScript_ElectricSurgeActivates::
@@ -10561,6 +10585,7 @@ BattleScript_ActivateTeraformZero_RemoveTerrain:
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_ActivateTeraformZero_End:
+	callnative BS_UpdateParadoxBoosts
 	end3
 
 BattleScript_QuickClawActivation::
@@ -10752,12 +10777,13 @@ BattleScript_EffectHitSetRemoveTerrain:
 	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_UpdateParadoxBoosts
 BattleScript_TryFaint:
 	tryfaintmon BS_TARGET
 	goto BattleScript_MoveEnd
 
 BattleScript_RemoveTerrain:
-	jumpifterrainaffected BS_TARGET, STATUS_FIELD_TERRAIN_ANY, BattleScript_RemoveTerrain_Cont
+	jumpifword CMP_COMMON_BITS, gFieldStatuses, STATUS_FIELD_TERRAIN_ANY, BattleScript_RemoveTerrain_Cont
 	goto BattleScript_ButItFailed
 BattleScript_RemoveTerrain_Cont:
 	critcalc
@@ -10778,6 +10804,7 @@ BattleScript_RemoveTerrain_Cont:
 	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
 	printfromtable gTerrainStringIds
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_UpdateParadoxBoosts
 	tryfaintmon BS_TARGET
 	goto BattleScript_MoveEnd
 
@@ -10946,6 +10973,7 @@ BattleScript_NeutralizingGasExitsLoop:
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_NeutralizingGasExitsLoop
 	restoretarget
+	callnative BS_UpdateParadoxBoosts
 	return
 
 BattleScript_MagicianActivates::

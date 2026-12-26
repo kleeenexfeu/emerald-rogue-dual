@@ -15,6 +15,13 @@ static const u8 *const sSummaryAbilityDescriptions[ABILITIES_COUNT] =
 {
     [ABILITY_TRINITY_CORE] = sSummaryTrinityCore,
     [ABILITY_THERMAL_MASTERY] = sSummaryThermalMastery,
+    [ABILITY_DRAGONIZE] = COMPOUND_STRING("Normal moves become Dragon type and gain 20% power."),
+    [ABILITY_PIERCING_DRILL] = COMPOUND_STRING("Contact moves get through protection except Max Guard."),
+    [ABILITY_EELEVATE] = COMPOUND_STRING("Floats above the ground and raises its best stat after a KO."),
+    [ABILITY_FIRE_MANE] = COMPOUND_STRING("Boosts Fire-type moves by 50%."),
+    [ABILITY_SPICY_SPRAY] = COMPOUND_STRING("Burns an attacker that deals damage, even without contact."),
+    [ABILITY_AURA_GUARD] = COMPOUND_STRING("Halves damage from moves that make contact."),
+    [ABILITY_SPECIAL_ORDER] = COMPOUND_STRING("Raises Sp. Atk by one stage on entering battle."),
     [ABILITY_FORESEEN_PATH] = sSummaryForeseenPath,
     [ABILITY_TURBOBLAZE] = COMPOUND_STRING("Burns through Abilities. Its moves act as if under harsh sunlight."),
     [ABILITY_TERAVOLT] = COMPOUND_STRING("Rips through Abilities. Its moves act as if on Electric Terrain."),
@@ -198,6 +205,8 @@ static const u8 sSummaryRoarOfTime[] = _(
 
 static const u8 *const sSummaryMoveDescriptions[MOVES_COUNT] =
 {
+    [MOVE_SWIRLING_BLADE] = COMPOUND_STRING("A slicing Steel-type attack with a high critical-hit ratio."),
+    [MOVE_NIHIL_LIGHT] = COMPOUND_STRING("Hits both foes through Fairy immunity, defensive stages and evasiveness."),
     [MOVE_WYRMFIRE] = sSummaryWyrmfire,
     [MOVE_ABSOLUTE_ZERO] = sSummaryAbsoluteZero,
     [MOVE_ROAR_OF_TIME] = sSummaryRoarOfTime,

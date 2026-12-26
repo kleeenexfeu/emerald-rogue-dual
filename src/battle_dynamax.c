@@ -292,7 +292,7 @@ bool32 ShouldUseMaxMove(u16 battlerId, u16 baseMove)
     return IsDynamaxed(battlerId) || gBattleStruct->dynamax.toDynamax & gBitTable[battlerId];
 }
 
-static u16 GetTypeBasedMaxMove(u16 battlerId, u16 type)
+u16 GetTypeBasedMaxMove(u16 battlerId, u16 type)
 {
     // Gigantamax check
     u32 i;

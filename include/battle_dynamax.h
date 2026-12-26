@@ -68,6 +68,7 @@ bool32 IsMoveBlockedByMaxGuard(u16 move);
 bool32 IsMoveBlockedByDynamax(u16 move);
 
 bool32 ShouldUseMaxMove(u16 battlerId, u16 baseMove);
+u16 GetTypeBasedMaxMove(u16 battlerId, u16 type);
 u16 GetMaxMove(u16 battlerId, u16 baseMove);
 u8 GetMaxMovePower(u16 move);
 bool32 IsMaxMove(u16 move);

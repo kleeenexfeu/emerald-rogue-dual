@@ -13,6 +13,7 @@
 #include "battle_setup.h"
 #include "battle_tower.h"
 #include "battle_util.h"
+#include "battle_z_move.h"
 #include "berry.h"
 #include "bg.h"
 #include "data.h"
@@ -2959,6 +2960,8 @@ static void BattleStartClearSetData(void)
         gBattleStruct->usedHeldItems[i][B_SIDE_PLAYER] = 0;
         gBattleStruct->usedHeldItems[i][B_SIDE_OPPONENT] = 0;
         gBattleStruct->itemLost[i].originalItem = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, NULL);
+        gBattleStruct->itemLost[i].playerHasRestorableItem = gBattleStruct->itemLost[i].originalItem != ITEM_NONE;
+        gBattleStruct->itemLost[i].foeHasRestorableItem = FALSE;
         gPartyCriticalHits[i] = 0;
         gBattleStruct->allowedToChangeFormInWeather[i][B_SIDE_PLAYER] = FALSE;
         gBattleStruct->allowedToChangeFormInWeather[i][B_SIDE_OPPONENT] = FALSE;
@@ -2973,6 +2976,7 @@ void SwitchInClearSetData(u32 battler)
     s32 i;
     struct DisableStruct disableStructCopy = gDisableStructs[battler];
 
+    ClearQueuedZMove(battler);
     ClearIllusionMon(battler);
     if (gBattleMoves[gCurrentMove].effect != EFFECT_BATON_PASS)
     {
@@ -3262,7 +3266,7 @@ const u8* FaintClearSetData(u32 battler)
 
     // Clear Z-Move data
     gBattleStruct->zmove.active = FALSE;
-    gBattleStruct->zmove.toBeUsed[battler] = MOVE_NONE;
+    ClearQueuedZMove(battler);
     gBattleStruct->zmove.effect = EFFECT_HIT;
     // Clear Dynamax data
     UndoDynamax(battler);
@@ -3705,6 +3709,9 @@ static void TryDoEventsBeforeFirstTurn(void)
             return;
     }
     if (AbilityBattleEffects(ABILITYEFFECT_TRACE1, 0, 0, 0, 0) != 0)
+        return;
+    // A slower setter can still supply the field before Booster Energy.
+    if (TryUpdateParadoxBoosts(TRUE))
         return;
     // Check all switch in items having effect from the fastest mon to slowest.
     while (gBattleStruct->switchInItemsCounter < gBattlersCount)
@@ -4203,7 +4210,7 @@ static void HandleTurnActionSelectionState(void)
                     gBattleStruct->dynamax.toDynamax &= ~(gBitTable[BATTLE_PARTNER(GetBattlerPosition(battler))]);
                     gBattleStruct->tera.toTera &= ~(gBitTable[BATTLE_PARTNER(GetBattlerPosition(battler))]);
                     gBattleStruct->dynamax.usingMaxMove[BATTLE_PARTNER(GetBattlerPosition(battler))] = FALSE;
-                    gBattleStruct->zmove.toBeUsed[BATTLE_PARTNER(GetBattlerPosition(battler))] = MOVE_NONE;
+                    ClearQueuedZMove(GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler))));
                     BtlController_EmitEndBounceEffect(battler, BUFFER_A);
                     MarkBattlerForControllerExec(battler);
                     return;
@@ -4548,7 +4555,6 @@ static bool8 ActivateMovePriorityCharm(u8 battler)
 u32 GetBattlerTotalSpeedStatArgs(u32 battler, u32 ability, u32 holdEffect)
 {
     u32 speed = gBattleMons[battler].speed;
-    u32 highestStat = GetHighestStatId(battler);
 
     // weather abilities
     if (WEATHER_HAS_EFFECT)
@@ -4570,9 +4576,9 @@ u32 GetBattlerTotalSpeedStatArgs(u32 battler, u32 ability, u32 holdEffect)
         speed *= 2;
     if (HasTraitWithAbility(battler, ability, ABILITY_SLOW_START) && gDisableStructs[battler].slowStartTimer != 0)
         speed /= 2;
-    if (HasTraitWithAbility(battler, ability, ABILITY_PROTOSYNTHESIS) && gBattleWeather & B_WEATHER_SUN && highestStat == STAT_SPEED)
+    if (HasTraitWithAbility(battler, ability, ABILITY_PROTOSYNTHESIS) && GetParadoxStat(battler, ABILITY_PROTOSYNTHESIS) == STAT_SPEED)
         speed = (speed * 150) / 100;
-    if (HasTraitWithAbility(battler, ability, ABILITY_QUARK_DRIVE) && gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN && highestStat == STAT_SPEED)
+    if (HasTraitWithAbility(battler, ability, ABILITY_QUARK_DRIVE) && GetParadoxStat(battler, ABILITY_QUARK_DRIVE) == STAT_SPEED)
         speed = (speed * 150) / 100;
 
     // stat stages
@@ -4669,14 +4675,26 @@ s8 GetMovePriority(u32 battler, u16 move)
     s8 priority;
     u16 ability = GetBattlerAbility(battler);
 
-    if (gBattleStruct->zmove.toBeUsed[battler] && gBattleMoves[move].power != 0)
-        move = gBattleStruct->zmove.toBeUsed[battler];
+    // Use the converted move's priority before applying independent modifiers.
+    // Avoid GetMaxMove here: it writes the damage split and reads the last
+    // attack's dynamic type, which is not resolved yet during turn sorting.
+    if (gBattleStruct->dynamax.usingMaxMove[battler] && move != MOVE_STRUGGLE)
+    {
+        if (IS_MOVE_STATUS(move))
+            return gBattleMoves[MOVE_MAX_GUARD].priority;
+        move = GetTypeBasedMaxMove(battler, gBattleMoves[move].type);
+    }
 
-    priority = gBattleMoves[move].priority;
-
-    // Max Guard check
-    if (gBattleStruct->dynamax.usingMaxMove[battler] && gBattleMoves[move].split == SPLIT_STATUS)
-        return gBattleMoves[MOVE_MAX_GUARD].priority;
+    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)
+    {
+        u16 zMove = gBattleStruct->zmove.toBeUsed[battler];
+        // Z-status moves still execute the original effect (e.g. Prankster).
+        if (!IS_MOVE_STATUS(move))
+            move = zMove;
+        priority = gBattleMoves[zMove].priority;
+    }
+    else
+        priority = gBattleMoves[move].priority;
 
     if (HasTraitWithAbility(battler, ability, ABILITY_GALE_WINGS)
         && (B_GALE_WINGS < GEN_7 || BATTLER_MAX_HP(battler))

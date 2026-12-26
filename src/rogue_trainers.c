@@ -2148,7 +2148,7 @@ static void RecordTrainerHeldItem(struct TrainerPartyScratch *scratch, u16 item)
     {
         scratch->heldItems.hasBlackSludge = TRUE;
     }
-    else if(item >= ITEM_VENUSAURITE && item <= ITEM_DIANCITE)
+    else if(IS_MEGA_STONE(item))
     {
         scratch->heldItems.hasMegaStone = TRUE;
     }
@@ -3372,7 +3372,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
                 }
 
                 // Handle megas
-                if(currPreset->heldItem >= ITEM_VENUSAURITE && currPreset->heldItem <= ITEM_DIANCITE)
+                if(IS_MEGA_STONE(currPreset->heldItem))
                 {
                     if(IsMegaEvolutionEnabled())
                     {
@@ -3428,6 +3428,39 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
                 return FALSE;
             }
         }
+
+#ifdef ROGUE_EXPANSION
+        // New forms share their base competitive movesets. Offer their stone
+        // only on attacking sets that do not depend on a particular item.
+        if (!scratch->heldItems.hasMegaStone && IsMegaEvolutionEnabled() && HasDamagingMove(outPreset)
+         && (outPreset->heldItem == ITEM_LEFTOVERS || outPreset->heldItem == ITEM_LIFE_ORB
+          || outPreset->heldItem == ITEM_NONE || IsChoiceItem(outPreset->heldItem)
+          || IS_MEGA_STONE(outPreset->heldItem)))
+        {
+            u16 stones[2];
+            u32 count = 0;
+            struct FormChange change;
+            for (i = 0; i < MAX_MON_MOVES; ++i)
+            {
+                if (outPreset->moves[i] == MOVE_TRICK || outPreset->moves[i] == MOVE_SWITCHEROO
+                 || outPreset->moves[i] == MOVE_FLING || outPreset->moves[i] == MOVE_ACROBATICS)
+                    break;
+            }
+            if (i == MAX_MON_MOVES)
+            {
+                for (i = 0; count < ARRAY_COUNT(stones); ++i)
+                {
+                    Rogue_ModifyFormChange(species, i, &change);
+                    if (change.method == FORM_CHANGE_TERMINATOR)
+                        break;
+                    if (change.method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM && IS_ZA_STONE(change.param1))
+                        stones[count++] = change.param1;
+                }
+                if (count && RogueRandomRange(2, FLAG_SET_SEED_TRAINERS) == 0)
+                    outPreset->heldItem = stones[count == 1 ? 0 : RogueRandomRange(count, FLAG_SET_SEED_TRAINERS)];
+            }
+        }
+#endif
 
         // Swap out limited count items, if they already exist
         //
@@ -3486,7 +3519,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
 
         if(scratch->heldItems.hasMegaStone || !IsMegaEvolutionEnabled())
         {
-            if(outPreset->heldItem >= ITEM_VENUSAURITE && outPreset->heldItem <= ITEM_DIANCITE)
+            if(IS_MEGA_STONE(outPreset->heldItem))
             {
                 outPreset->heldItem = ITEM_NONE;
             }
@@ -3740,7 +3773,7 @@ s16 CalulcateMonSortScore(u16 trainerNum, struct Pokemon* mon)
         score -= 15;
     }
 
-    if(item >= ITEM_VENUSAURITE && item <= ITEM_DIANCITE)
+    if(IS_MEGA_STONE(item))
     {
         // Try to push megas towards the end
         score -= 20;
@@ -4007,7 +4040,7 @@ static u16 CalculateDynamaxScore(struct Pokemon *mon)
     // Ignore any banned items
     if(
         (item == ITEM_RED_ORB || item == ITEM_BLUE_ORB) ||
-        (item >= ITEM_VENUSAURITE && item <= ITEM_DIANCITE) ||
+        (IS_MEGA_STONE(item)) ||
         (item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z)
     )
         return 0;
@@ -4055,7 +4088,7 @@ static u16 CalculateTerastallizeScore(struct Pokemon *mon)
     // Ignore any banned items
     if(
         (item == ITEM_RED_ORB || item == ITEM_BLUE_ORB) ||
-        (item >= ITEM_VENUSAURITE && item <= ITEM_DIANCITE) ||
+        (IS_MEGA_STONE(item)) ||
         (item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z)
     )
         return 0;

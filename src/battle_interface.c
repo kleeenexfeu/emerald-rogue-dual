@@ -890,6 +890,10 @@ u8 CreateSafariPlayerHealthboxSprites(void)
     gSprites[healthboxLeftSpriteId].oam.affineParam = healthboxRightSpriteId;
     gSprites[healthboxRightSpriteId].hOther_HealthBoxSpriteId = healthboxLeftSpriteId;
 
+    // Safari only has two halves. Point shared visibility and priority
+    // updates at those halves, since sprite zero is the trainer after a swap.
+    gSprites[healthboxLeftSpriteId].hMain_HealthBarSpriteId = healthboxRightSpriteId;
+    gSprites[healthboxLeftSpriteId].hMain_MegaIndicatorId = healthboxLeftSpriteId;
     gSprites[healthboxRightSpriteId].callback = SpriteCB_HealthBoxOther;
 
     return healthboxLeftSpriteId;
@@ -2512,13 +2516,15 @@ static u8 GetStatusIconForBattlerId(u8 statusElementId, u8 battlerId)
 static void UpdateSafariBallsTextOnHealthbox(u8 healthboxSpriteId)
 {
     u32 windowId, spriteTileNum;
-    u8 text[16];
+    // The healthbox and Safari formatting codes use 12 bytes before the
+    // item name. Reserve space for both prefixes and the entire name.
+    u8 text[12 + ITEM_NAME_LENGTH + 1];
     u8 *txtPtr;
     u8 *windowTileData;
 
     txtPtr = StringCopy(text, gText_HealthboxNickname);
-    StringAppend(txtPtr, gText_SafariBalls);
-    StringAppend(txtPtr, Rogue_GetItemName(RogueSafari_GetActivePokeballType()));
+    txtPtr = StringCopy(txtPtr, gText_SafariBalls);
+    StringCopy(txtPtr, Rogue_GetItemName(RogueSafari_GetActivePokeballType()));
 
     windowTileData = AddTextPrinterAndCreateWindowOnHealthbox(text, 0, 3, BATTLE_INTERFACE_FILLED_BG, &windowId);
     spriteTileNum = gSprites[healthboxSpriteId].oam.tileNum * TILE_SIZE_4BPP;
@@ -2536,7 +2542,7 @@ static void UpdateLeftNoOfBallsTextOnHealthbox(u8 healthboxSpriteId)
 
     txtPtr = StringCopy(text, gText_HealthboxNickname);
     txtPtr = StringAppend(txtPtr, gText_SafariBallLeft);
-    ConvertIntToDecimalStringN(txtPtr, GetItemCountInBag(RogueSafari_GetActivePokeballType()), STR_CONV_MODE_LEFT_ALIGN, 2);
+    ConvertIntToDecimalStringN(txtPtr, GetItemCountInBag(RogueSafari_GetActivePokeballType()), STR_CONV_MODE_LEFT_ALIGN, BAG_ITEM_CAPACITY_DIGITS);
 
     windowTileData = AddTextPrinterAndCreateWindowOnHealthbox(text, GetStringRightAlignXOffset(FONT_SMALL, text, 0x2F), 3, BATTLE_INTERFACE_FILLED_BG, &windowId);
     spriteTileNum = gSprites[healthboxSpriteId].oam.tileNum * TILE_SIZE_4BPP;
@@ -2597,10 +2603,17 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
             UpdateNickInHealthbox(healthboxSpriteId, mon);
         if (elementId == HEALTHBOX_STATUS_ICON || elementId == HEALTHBOX_ALL)
             UpdateStatusIconInHealthbox(healthboxSpriteId);
-        if (elementId == HEALTHBOX_SAFARI_ALL_TEXT)
-            UpdateSafariBallsTextOnHealthbox(healthboxSpriteId);
         if (elementId == HEALTHBOX_SAFARI_ALL_TEXT || elementId == HEALTHBOX_SAFARI_BALLS_TEXT)
+        {
+            // The bag rebuilds the sprites. Restore both halves, including
+            // the border outside the text rectangles, before each redraw.
+            u16 tile = GetSpriteTileStartByTag(TAG_HEALTHBOX_SAFARI_TILE);
+            if (tile == TAG_NONE || tile != gSprites[healthboxSpriteId].oam.tileNum)
+                return;
+            LZDecompressVram(gHealthboxSafariGfx, (void *)(OBJ_VRAM0 + tile * TILE_SIZE_4BPP));
+            UpdateSafariBallsTextOnHealthbox(healthboxSpriteId);
             UpdateLeftNoOfBallsTextOnHealthbox(healthboxSpriteId);
+        }
     }
     else
     {

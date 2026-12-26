@@ -1519,6 +1519,7 @@ void ResetPokedex(void)
     gSaveBlockPlayerPtr->pokedex.spindaPersonality = 0;
     gSaveBlockPlayerPtr->pokedex.unknown3 = 0;
     DisableNationalPokedex();
+    memset(gSaveBlockWorldPtr->extraDexFlags, 0, sizeof(gSaveBlockWorldPtr->extraDexFlags));
     for (i = 0; i < NUM_DEX_FLAG_BYTES; i++)
     {
         gSaveBlockWorldPtr->pokedexBitFlags1[i] = 0;
@@ -4227,25 +4228,36 @@ s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID)
 
 s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
 {
-    u32 index, bit, mask;
+    u32 index, mask;
+    u8 *low, *high;
     u8 prevDexStat, dexState;
     s8 retVal = 0;
-    //u16 dexNum = SpeciesToNationalPokedexNum(species);
 
+    if (species >= NUM_SPECIES)
+        return 0;
     species = RoguePokedex_RedirectSpeciesGetSetFlag(species);
-
+    if (species >= NUM_SPECIES)
+        return 0;
     index = species / 8;
-    bit = species % 8;
-    mask = 1 << bit;
-
-    AGB_ASSERT(index < ARRAY_COUNT(gSaveBlockWorldPtr->pokedexBitFlags1));
-    AGB_ASSERT(index < ARRAY_COUNT(gSaveBlockWorldPtr->pokedexBitFlags2));
+    mask = 1u << (species % 8);
+    if (index < NUM_DEX_FLAG_BYTES)
+    {
+        low = &gSaveBlockWorldPtr->pokedexBitFlags1[index];
+        high = &gSaveBlockWorldPtr->pokedexBitFlags2[index];
+    }
+    else
+    {
+        // Only the new IDs use the former zero-filled world reserve.
+        index -= NUM_DEX_FLAG_BYTES;
+        low = &gSaveBlockWorldPtr->extraDexFlags[0][index];
+        high = &gSaveBlockWorldPtr->extraDexFlags[1][index];
+    }
 
     dexState = 0;
 
-    if((gSaveBlockWorldPtr->pokedexBitFlags1[index] & mask) != 0)
+    if((*low & mask) != 0)
         dexState |= 1;
-    if((gSaveBlockWorldPtr->pokedexBitFlags2[index] & mask) != 0)
+    if((*high & mask) != 0)
         dexState |= 2;
 
     prevDexStat = dexState;
@@ -4281,15 +4293,15 @@ s8 GetSetPokedexSpeciesFlag(u16 species, u8 caseId)
         }
 
         // Wipe old state
-        gSaveBlockWorldPtr->pokedexBitFlags1[index] &= ~mask;
-        gSaveBlockWorldPtr->pokedexBitFlags2[index] &= ~mask;
+        *low &= ~mask;
+        *high &= ~mask;
 
         // Set new state
         if((dexState & 1) != 0)
-            gSaveBlockWorldPtr->pokedexBitFlags1[index] |= mask;
+            *low |= mask;
 
         if((dexState & 2) != 0)
-            gSaveBlockWorldPtr->pokedexBitFlags2[index] |= mask;
+            *high |= mask;
 
         if(prevDexStat != dexState)
             RogueQuest_OnTrigger(QUEST_TRIGGER_POKEDEX_UPDATE);
