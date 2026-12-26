@@ -1080,6 +1080,8 @@ static void ModifyExistingMonToCustomMon(u32 customMonId, struct Pokemon* mon)
         SetMonData(mon, MON_DATA_NICKNAME, text);
 }
 
+// Kleen | Prepare the newly caught Pokemon before the final party decision. Anything that
+// should only happen when the player keeps it belongs in Rogue_OnAcceptCaughtMon.
 void Rogue_ModifyCaughtMon(struct Pokemon *mon)
 {
     if(Rogue_IsRunActive())
@@ -1163,6 +1165,8 @@ void Rogue_ModifyCaughtMon(struct Pokemon *mon)
     }
 }
 
+// Kleen | This runs on the keep path. The run shortcut around nicknaming still needs to
+// reach this point.
 void Rogue_OnAcceptCaughtMon(struct Pokemon *mon)
 {
     if(Rogue_IsRunActive())
@@ -1190,6 +1194,8 @@ void Rogue_ModifyEggMon(struct Pokemon *mon)
     Rogue_PushPopup_AddPokemon(SPECIES_EGG, FALSE, FALSE);
 }
 
+// Kleen | The player declined the new catch. Keep this branch distinct from replacing an
+// existing party member, where the incoming Pokemon is accepted.
 void Rogue_DiscardedCaughtMon(struct Pokemon *mon)
 {
     if(Rogue_IsRunActive())
@@ -1529,6 +1535,8 @@ const u8* Rogue_ModifyBattleMessage(const u8* str)
     return overrideStr != NULL ? overrideStr : str;
 }
 
+// Kleen | A trainer can inherit a level-up move even without a competitive set. Replace
+// Wyrmfire on the opponent's battle copy here so that fallback cannot give it to a trainer.
 void Rogue_ModifyBattleMon(u8 monId, struct BattlePokemon* battleMon, bool8 isPlayer)
 {
     // Note monId is a relic and is always 0
@@ -1540,6 +1548,21 @@ void Rogue_ModifyBattleMon(u8 monId, struct BattlePokemon* battleMon, bool8 isPl
     }
     else
     {
+        // Level-up fallback moves can reach opponents without a competitive set.
+        if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED)))
+        {
+            u32 i, j;
+            for (i = 0; i < MAX_MON_MOVES; i++)
+            {
+                if (battleMon->moves[i] != MOVE_WYRMFIRE)
+                    continue;
+                for (j = 0; j < MAX_MON_MOVES; j++)
+                    if (battleMon->moves[j] == MOVE_FLAMETHROWER)
+                        break;
+                battleMon->moves[i] = j == MAX_MON_MOVES ? MOVE_FLAMETHROWER : MOVE_DRAGON_PULSE;
+                battleMon->pp[i] = min(battleMon->pp[i], gBattleMoves[battleMon->moves[i]].pp);
+            }
+        }
         if(IsCharmActive(EFFECT_TORMENT_STATUS))
             battleMon->status2 |= STATUS2_TORMENT;
     }
@@ -4441,6 +4464,8 @@ static void EndRogueRun(void)
 #define TRACKED_LEGEND_WEIGHT 100
 
 #ifdef ROGUE_EXPANSION
+// Kleen | Only an existing Kyurem, Black Kyurem or White Kyurem candidate gets the extra
+// form roll. The roll cannot turn an unrelated legendary into Kyurem.
 static bool8 CanRollKyuremComplete(u16 species)
 {
     return species == SPECIES_KYUREM || species == SPECIES_KYUREM_BLACK || species == SPECIES_KYUREM_WHITE;
@@ -4449,6 +4474,9 @@ static bool8 CanRollKyuremComplete(u16 species)
 
 // Only score candidates left after the map, dex, duplicate and slot filters.
 // Match the same unlocked, unexpired unique families used by TryApplyCustomMon.
+// Kleen | Weights are relative. One tracked candidate and four ordinary ones give the
+// tracked choice a 100 in 104 chance. The eligibility filters have already removed
+// unavailable species.
 static u8 LegendaryEncounter_CalculateWeight(u16 index, u16 species, void* data)
 {
     if (RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species))
@@ -4463,6 +4491,8 @@ static u8 LegendaryEncounter_CalculateWeight(u16 index, u16 species, void* data)
     return 1;
 }
 
+// Kleen | First draw an eligible legendary. The 50 percent Complete roll applies only after
+// drawing a qualifying Kyurem, so it is conditional on that first selection.
 static u16 SelectLegendarySpecies(u8 legendId)
 {
     u16 i;
@@ -7658,6 +7688,8 @@ static bool8 ForceChainSpeciesSpawn(u8 area)
     return FALSE;
 }
 
+// Kleen | The higher chance helps a tracked roamer appear. The path check limits when the
+// extra opportunity is available.
 static bool8 ForceRoamerMonSpawn()
 {
     if(gRogueRun.wildEncounters.roamer.species != SPECIES_NONE && gRogueRun.wildEncounters.roamerActiveThisPath)
@@ -7873,6 +7905,8 @@ static void FillWithRoamerState(struct Pokemon* mon, u8 level)
     SetMonData(mon, MON_DATA_HP, &temp);
 }
 
+// Kleen | Match the encounter against active unique entries before applying custom traits
+// and moves. This is the other half of the weighted legendary selection.
 static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
 {
     if(Rogue_IsRunActive())
@@ -7913,6 +7947,8 @@ static void TryApplyCustomMon(u16 species, struct Pokemon* mon)
 }
 
 // Both the sign/statue preview and the encounter must restore the same individual.
+// Kleen | Rebuild from the compact Safari entry. When returning to the base species, adjust
+// the displayed species name as well so the old evolution's name does not linger.
 static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon)
 {
     u8 text[POKEMON_NAME_LENGTH + 1];
@@ -7946,6 +7982,8 @@ static void ApplySafariMon(struct Pokemon *mon, struct RogueSafariMon *safariMon
     CalculateMonStats(mon);
 }
 
+// Kleen | Generating a Pokemon can draw random numbers. Save and restore all three random
+// states so browsing summaries cannot change the next encounter.
 void RogueSafari_CreatePreview(struct Pokemon *mon, u8 index)
 {
     struct RogueSafariMon *entry = &gRogueSaveBlock->safariMons[index];

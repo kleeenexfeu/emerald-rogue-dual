@@ -30,6 +30,8 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon);
 static u8 FreeSafariMonSlotCount();
 static u8 AllocCustomMonSafariSlot(u32 customMonId, u8 forSafariIndex);
 
+// Kleen | Choose a destination before copying. The compact record and any separate custom
+// ID must refer to the same Safari entry.
 static void PushBoxMonInternal(struct BoxPokemon* monToCopy, bool32 isLowPriority)
 {
     u32 customMonId;
@@ -121,6 +123,8 @@ void RogueSafari_ResetSpawns()
     temp = fromMon->param; \
     SetBoxMonData(toMon, data, &temp);
 
+// Kleen | Expand the saved fields into a boxed Pokemon. Rebuild the innate after the
+// information used to choose it is available.
 void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPokemon* toMon)
 {
     u32 temp;
@@ -152,6 +156,8 @@ void RogueSafari_CopyFromSafariMon(struct RogueSafariMon* fromMon, struct BoxPok
     temp = GetBoxMonData(fromMon, data, NULL); \
     toMon->param = temp
 
+// Kleen | Safari keeps a smaller record than a PC box. Save the unlock flag here so the
+// reverse conversion can recover the trait.
 void RogueSafari_CopyToSafariMon(struct BoxPokemon* fromMon, struct RogueSafariMon* toMon)
 {
     u8 nickname[POKEMON_NAME_LENGTH + 1] = {0};
@@ -281,6 +287,9 @@ struct RogueSafariMon* RogueSafari_GetPendingBattleMon()
     return NULL;
 }
 
+// Kleen | Ordinary and legendary catches have separate ranges. Prefer empty space, then
+// compare priority within that range. A random starting point avoids always breaking ties
+// at the first slot.
 static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
 {
     u8 i;
@@ -333,6 +342,8 @@ static u8 AllocSafariMonSlotFor(struct BoxPokemon* mon)
 }
 
 // Save records use one-based lookups. Zero means no custom identity.
+// Kleen | The Safari entry refers to a separate table of custom IDs. A slot in that table
+// is a different index from the Pokemon's position in the Safari list.
 static u8 AllocCustomMonSafariSlot(u32 customMonId, u8 forSafariIndex)
 {
     u32 i;
@@ -425,6 +436,8 @@ void RogueSafari_SetActivePokeballType(u16 itemId)
     VarSet(VAR_ROGUE_SAFARI_BALL_TYPE, itemId);
 }
 
+// Kleen | Move surviving records together within the supplied range. This closes gaps left
+// by releases without crossing the boundary between the two groups.
 static void CompactEmptyEntriesInternal(u8 fromIndex, u8 toIndex)
 {
     u8 i;
@@ -449,6 +462,8 @@ static void CompactEmptyEntriesInternal(u8 fromIndex, u8 toIndex)
     }
 }
 
+// Kleen | Compact each group separately. Otherwise the first legendary could slide into the
+// last free ordinary slot.
 void RogueSafari_CompactEmptyEntries()
 {
     CompactEmptyEntriesInternal(0, ROGUE_SAFARI_LEGENDS_START_INDEX - 1);

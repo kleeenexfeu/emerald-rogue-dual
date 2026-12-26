@@ -461,6 +461,9 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectFreezeShock            @ EFFECT_FREEZE_SHOCK
 	.4byte BattleScript_EffectAbsoluteZero           @ EFFECT_ABSOLUTE_ZERO
 
+@ Kleen | BS_AbsoluteZeroBreak reports what it removed. Bit 0 represents guards and bit 1
+@ represents screens. The script can show both messages before continuing into the usual
+@ damage calculation.
 BattleScript_EffectAbsoluteZero::
 	setphotongeysercategory
 	attackcanceler
@@ -762,6 +765,16 @@ BattleScript_EffectCombinedPledge_Fire::
 	playanimation BS_TARGET, B_ANIM_SEA_OF_FIRE
 	waitanimation
 	goto BattleScript_MoveEnd
+
+@ Kleen | For this end-of-turn script the attacker slot identifies the Pokemon taking chip
+@ damage. Center the swirl on that occupant and reuse the ordinary turn-damage routine for
+@ the HP bar.
+BattleScript_WyrmfireDamage::
+	printstring STRINGID_WYRMFIREHURT
+	waitmessage B_WAIT_TIME_SHORT
+	playanimation BS_ATTACKER, B_ANIM_WYRMFIRE, NULL
+	waitanimation
+	goto BattleScript_DoTurnDmg
 
 BattleScript_HurtByTheSeaOfFire::
 	printstring STRINGID_HURTBYTHESEAOFFIRE
@@ -1249,6 +1262,8 @@ BattleScript_FirstChargingTurnElectroShot::
 
 @ Kyurem signature moves: charge and boost once, then release normally.
 @ Field shortcuts precede Power Herb so the item is not wasted.
+@ Kleen | Ice Burn raises Special Attack on its charge step. The sun shortcut lets that
+@ boost and the hit happen during the same action.
 BattleScript_EffectIceBurn::
 	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_TwoTurnMovesSecondTurn
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING, BattleScript_TwoTurnMovesSecondTurn
@@ -1259,6 +1274,8 @@ BattleScript_EffectIceBurn::
 	jumpifweatheraffected BS_ATTACKER, B_WEATHER_SUN, BattleScript_TwoTurnMovesSecondTurn
 	goto BattleScript_KyuremPowerHerb
 
+@ Kleen | Freeze Shock uses the physical Attack boost. Electric Terrain is its shortcut to
+@ the hit, including terrain supplied for the move by Teravolt.
 BattleScript_EffectFreezeShock::
 	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_TwoTurnMovesSecondTurn
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING, BattleScript_TwoTurnMovesSecondTurn
@@ -1267,6 +1284,8 @@ BattleScript_EffectFreezeShock::
 	setmoveeffect MOVE_EFFECT_ATK_PLUS_1 | MOVE_EFFECT_AFFECTS_USER
 	seteffectsecondary
 	jumpifterrainaffected BS_ATTACKER, STATUS_FIELD_ELECTRIC_TERRAIN, BattleScript_TwoTurnMovesSecondTurn
+@ Kleen | The field shortcuts are checked first. When a shortcut already skips the wait,
+@ the user gets to keep its Power Herb.
 BattleScript_KyuremPowerHerb:
 	jumpifnoholdeffect BS_ATTACKER, HOLD_EFFECT_POWER_HERB, BattleScript_MoveEnd
 	call BattleScript_PowerHerbActivation
@@ -3010,6 +3029,8 @@ BattleScript_EffectQuash:
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_MoveEnd
 
+@ Kleen | This message runs after the turn order has been changed. The pending-action check
+@ in C keeps a foe that already acted from getting a second action.
 BattleScript_RoarOfTimeQuash::
 	printstring STRINGID_QUASHSUCCESS
 	waitmessage B_WAIT_TIME_LONG
@@ -3501,6 +3522,8 @@ BattleScript_EffectRound:
 	setmoveeffect MOVE_EFFECT_ROUND
 	goto BattleScript_EffectHit
 
+@ Kleen | The power decision has already been made. Announce the all-heads result here so
+@ the message, animation and damage refer to the same roll.
 BattleScript_FickleBeamBoosted::
     printstring STRINGID_FICKLEBEAMBOOSTED
     waitmessage B_WAIT_TIME_ABSOLUTE_SHORT

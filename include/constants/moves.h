@@ -912,7 +912,8 @@
 
 // Rogue moves follow the ordinary move IDs, before generated Z/Max slots.
 #define MOVE_ABSOLUTE_ZERO 848
-#define MOVES_COUNT         (MOVE_ABSOLUTE_ZERO + 1)
+#define MOVE_WYRMFIRE 849
+#define MOVES_COUNT         (MOVE_WYRMFIRE + 1)
 
 // Z Moves
 #define MOVE_BREAKNECK_BLITZ (MOVES_COUNT + 0)

@@ -3944,6 +3944,9 @@ static void HandleEndTurn_ContinueBattle(void)
     }
 }
 
+// Kleen | Wyrmfire uses one clock per side. Wait for every damage script, faint and pending
+// end-of-turn action to finish before spending one tick. In doubles both foes get the same
+// four opportunities to take damage.
 void BattleTurnPassed(void)
 {
     s32 i;
@@ -3961,6 +3964,11 @@ void BattleTurnPassed(void)
     gBattleStruct->faintedActionsState = 0;
     if (HandleWishPerishSongOnTurnEnd())
         return;
+
+    // All battlers have taken their residual damage. Tick each side once.
+    for (i = 0; i < NUM_BATTLE_SIDES; i++)
+        if (gSideTimers[i].wyrmfireTimer)
+            gSideTimers[i].wyrmfireTimer--;
 
     TurnValuesCleanUp(FALSE);
     gHitMarker &= ~HITMARKER_NO_ATTACKSTRING;
@@ -4933,6 +4941,8 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
 }
 
 // Applied only to order comparisons. Never modify the Speed stat or its stages.
+// Kleen | Roar of Time uses 150 percent of Speed and Absolute Zero uses 120 percent for the
+// comparison. Neither writes a stat stage, so the overview shows the real Speed stage.
 u32 GetMoveOrderSpeed(u32 speed, u32 move)
 {
     if (move == MOVE_ROAR_OF_TIME)
@@ -4940,6 +4950,8 @@ u32 GetMoveOrderSpeed(u32 speed, u32 move)
     return move == MOVE_ABSOLUTE_ZERO ? speed * 6 / 5 : speed;
 }
 
+// Kleen | Check which move will actually be executed. A Z-Move or Max Move can occupy the
+// same slot as a signature move without inheriting its turn-order bonus.
 static u32 ChosenMoveOrderSpeed(u32 battler, u32 speed)
 {
     if (gProtectStructs[battler].noValidMoves || gBattleStruct->zmove.toBeUsed[battler]
@@ -5783,6 +5795,9 @@ void RunBattleScriptCommands(void)
         gBattleScriptingCommandsTable[gBattlescriptCurrInstr[0]]();
 }
 
+// Kleen | Terrain Pulse chooses its type here. Its power is handled separately by
+// CalcMoveBasePower. Both must agree when an airborne Teravolt user simulates Electric
+// Terrain.
 void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
 {
     u32 moveType, ateType, attackerAbility;

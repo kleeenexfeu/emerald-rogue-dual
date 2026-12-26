@@ -479,12 +479,17 @@ static void AnimDragonDanceOrb_Step(struct Sprite *sprite)
 
 // Wavers the attacker back and forth. Progressing vertical wave of scanline shifts
 // Used by Dragon Dance
+// Kleen | Dragon Dance, Quiver Dance, Natural Gift and Lunar Dance share this ripple.
+// Each screen row gets its own horizontal offset on the attacker's background layer.
 void AnimTask_DragonDanceWaver(u8 taskId)
 {
     struct ScanlineEffectParams scanlineParams;
     struct Task *task = &gTasks[taskId];
     u16 i;
-    u8 y;
+    const struct Sprite *sprite = &gSprites[gBattlerSpriteIds[gBattleAnimAttacker]];
+    s16 top = sprite->y + sprite->y2 - MON_PIC_HEIGHT / 2;
+    s16 oldStart = GetBattlerYCoordWithElevation(gBattleAnimAttacker) - MON_PIC_HEIGHT / 2;
+
     if (GetBattlerSpriteBGPriorityRank(gBattleAnimAttacker) == 1)
     {
         scanlineParams.dmaDest = &REG_BG1HOFS;
@@ -499,13 +504,19 @@ void AnimTask_DragonDanceWaver(u8 taskId)
     scanlineParams.dmaControl = SCANLINE_EFFECT_DMACNT_16BIT;
     scanlineParams.initState = 1;
     scanlineParams.unused9 = 0;
-    y = GetBattlerYCoordWithElevation(gBattleAnimAttacker);
-    task->data[3] = y - 32;
-    task->data[4] = y + 32;
-    if (task->data[3] < 0)
-        task->data[3] = 0;
+    // Kleen | MoveBattlerSpriteToBG places the picture using the live sprite position.
+    // The usual battle position can be several rows higher, leaving the feet outside
+    // the wave. Use the actual 64 rows and clip them to the screen before indexing.
+    task->data[3] = max(0, top);
+    task->data[4] = min(DISPLAY_HEIGHT - 1, top + MON_PIC_HEIGHT - 1);
 
-    for (i = task->data[3]; i <= task->data[4]; i++)
+    // Keep the original wave phase on rows that were already drawn correctly.
+    // UpdateDragonDanceScanlineEffect advances eight sine steps per screen row.
+    task->data[5] = ((task->data[3] - max(0, oldStart)) * 8) & 0xFF;
+
+    // DMA reads every visible row, alternating buffers each frame. Give both
+    // buffers the layer's normal horizontal position outside the moving band.
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
         gScanlineEffectRegBuffers[0][i] = task->data[2];
         gScanlineEffectRegBuffers[1][i] = task->data[2];
@@ -643,6 +654,8 @@ static const struct SpriteTemplate sFickleRay = FICKLE_PARTICLE(ANIM_TAG_STRAIGH
 static const struct SpriteTemplate sFickleSpark = FICKLE_PARTICLE(ANIM_TAG_GOLD_STARS, FickleBeamSpark);
 #undef FICKLE_PARTICLE
 
+// Kleen | The GBA has a limited number of sprites and transformation matrices. If either
+// runs out, drop this particle cleanly. Count it as active only once setup has succeeded.
 static struct Sprite *NewFickleParticle(const struct SpriteTemplate *template, s16 x, s16 y)
 {
     u8 id, matrix;
@@ -672,6 +685,9 @@ static struct Sprite *NewFickleParticle(const struct SpriteTemplate *template, s
 }
 
 // Six satellites spiral into firing positions around the central head.
+// Kleen | The central orb stays on the firing point. The six outer orbs use sine and cosine
+// to move around a circle of radius 23. Increasing the angle changes where an orb is on the
+// circle.
 static void FickleBeamOrb(struct Sprite *sprite)
 {
     s16 t = sprite->data[0]++;
@@ -688,9 +704,14 @@ static void FickleBeamOrb(struct Sprite *sprite)
         sprite->y2 = Sin(angle, 23);
     }
     scale = (sprite->data[2] ? 340 : 208) + max(0, 15 - t) * 36 + Sin((u8)(t * 12), 32);
+    // Kleen | A GBA affine matrix maps screen pixels back into the source picture. A value
+    // of 256 means normal size. Larger numbers make the orb appear smaller, so reducing the
+    // value grows the orb.
     SetOamMatrix(sprite->oam.matrixNum, scale, 0, 0, scale);
 }
 
+// Kleen | The center beam is made of fixed strips that become visible in order. The outer
+// rays move along a line and repeat the trip every ten frames.
 static void FickleBeamRay(struct Sprite *sprite)
 {
     s16 t = sprite->data[0]++;
@@ -710,6 +731,9 @@ static void FickleBeamRay(struct Sprite *sprite)
         sprite->invisible = t < sprite->data[5];
 }
 
+// Kleen | The radius grows by two pixels per frame. Adding a squared term to Y bends the
+// trajectory downward. Shrinking the star and blinking it near the end gives the impression
+// of fading.
 static void FickleBeamSpark(struct Sprite *sprite)
 {
     s16 t = sprite->data[0]++;
@@ -729,6 +753,9 @@ static void FickleBeamSpark(struct Sprite *sprite)
     sprite->invisible = t > 12 && (t & 1);
 }
 
+// Kleen | Draw a long beam using short strips. Divide the line into sections and place each
+// strip at the middle of its section. The transformation matrix rotates a vertical graphic
+// to follow the attacker-to-target direction.
 static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
 {
     s32 dx = destX - x, dy = destY - y;
@@ -752,6 +779,8 @@ static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
         ray->data[4] = outer;
         if (!outer)
         {
+            // Kleen | For three sections the centers are 1/6, 3/6 and 5/6 of the path. This
+            // formula produces those fractions using integer arithmetic.
             ray->x += dx * (2 * i + 1) / (2 * segments);
             ray->y += dy * (2 * i + 1) / (2 * segments);
             ray->data[5] = i * 10 / segments;
@@ -759,6 +788,9 @@ static void LaunchFickleRay(s16 x, s16 y, s16 destX, s16 destY, bool32 outer)
     }
 }
 
+// Kleen | The damage calculation has already chosen the version. A normal shot charges for
+// 22 frames. The boosted shot charges for 36 and adds six outer rays and a second spray of
+// sparks.
 static void FickleBeamStep(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -801,6 +833,9 @@ static void FickleBeamStep(u8 taskId)
     }
 }
 
+// Kleen | Record the firing point and destination once. Place the origin slightly toward
+// the foe so the beam appears to leave the user rather than starting in the middle of its
+// body.
 void AnimTask_FickleBeam(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;

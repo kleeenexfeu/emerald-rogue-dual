@@ -1305,6 +1305,8 @@ enum
     ROAR_TIME_KNOCKBACK,
 };
 
+// Kleen | The move script may still refer to an empty partner slot. Only return an opposing
+// sprite that exists and is visible, so a missing foe cannot pull the explosion off center.
 static u8 GetRoarOfTimeFoeSprite(u8 battler)
 {
     u8 spriteId;
@@ -1320,6 +1322,9 @@ static u8 GetRoarOfTimeFoeSprite(u8 battler)
     return spriteId;
 }
 
+// Kleen | Limit a number to a safe interval. The gravity effect uses this to stop
+// acceleration after the charge finishes and to keep displaced battlers near the visible
+// area.
 static s16 RoarOfTimeClamp(s16 value, s16 low, s16 high)
 {
     if (value < low)
@@ -1341,6 +1346,9 @@ static s16 RoarOfTimeClamp(s16 value, s16 low, s16 high)
 #define rRecoilX  5
 #define rRecoilY  6
 
+// Kleen | Think of this as a three-part timeline. The animation script writes the phase to
+// argument 7. Changing phase resets the frame number but keeps each foe's original
+// position.
 static void AnimTask_RoarOfTimeGravity_Step(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
@@ -1369,6 +1377,9 @@ static void AnimTask_RoarOfTimeGravity_Step(u8 taskId)
         {
             // Accelerating pull, then hold the foes in place.
             s16 t = RoarOfTimeClamp(frame, 0, 36);
+            // Kleen | Halfway through the 36-frame pull, t squared is only a quarter of the
+            // final value. That is why the Pokemon barely move at first and then
+            // accelerate.
             dx = record[rPullX] * t * t / (36 * 36);
             dy = record[rPullY] * t * t / (36 * 36);
         }
@@ -1384,6 +1395,9 @@ static void AnimTask_RoarOfTimeGravity_Step(u8 taskId)
             if (frame < 6)
             {
                 // Very fast launch, easing out at the farthest point.
+                // Kleen | Each number is a fraction of 32. The first frame covers 6/32 of
+                // the journey, the last reaches 32/32. Smaller gaps near the end make the
+                // launch slow down.
                 static const u8 sLaunch[] = {6, 15, 22, 27, 30, 32};
                 s16 progress = sLaunch[frame];
                 dx = record[rPullX] + (record[rRecoilX] - record[rPullX]) * progress / 32;
@@ -1404,6 +1418,9 @@ static void AnimTask_RoarOfTimeGravity_Step(u8 taskId)
             }
         }
 
+        // Kleen | Measure every displacement from the saved starting point. Adding each
+        // frame to the previous one would create drift and leave the foe in the wrong
+        // place.
         mon->x2 = record[rStartX] + dx;
         mon->y2 = record[rStartY] + dy;
     }
@@ -1415,6 +1432,8 @@ static void AnimTask_RoarOfTimeGravity_Step(u8 taskId)
         DestroyAnimVisualTask(taskId);
 }
 
+// Kleen | The setup runs once. It records the initial offsets and computes a pull and a
+// recoil vector for each foe. The step function reuses them on every subsequent frame.
 void AnimTask_RoarOfTimeGravity(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
@@ -1457,6 +1476,9 @@ void AnimTask_RoarOfTimeGravity(u8 taskId)
         y = GetBattlerSpriteCoord(battler, BATTLER_COORD_Y_PIC_OFFSET) + mon->y2;
         dx = attackerX - x;
         dy = attackerY - y;
+        // Kleen | Use the larger coordinate difference as the scale. Both axes keep their
+        // proportions, and the longer axis gets the full pull distance. The zero check
+        // protects overlapping positions.
         distance = dx < 0 ? -dx : dx;
         absY = dy < 0 ? -dy : dy;
         if (absY > distance)
@@ -1491,6 +1513,8 @@ void AnimTask_RoarOfTimeGravity(u8 taskId)
 #undef rRecoilY
 #undef ROAR_TIME_RECORD_SIZE
 
+// Kleen | The explosion's own frame sequence determines its lifetime. Release its resources
+// once the last frame has played.
 static void AnimRoarOfTimeBlast_WaitEnd(struct Sprite *sprite)
 {
     if (sprite->animEnded)
@@ -1499,6 +1523,9 @@ static void AnimRoarOfTimeBlast_WaitEnd(struct Sprite *sprite)
 
 // Center every blast on the currently displayed position of the surviving foes.
 // In doubles, average both positions, including their gravitational displacement.
+// Kleen | Each explosion measures the actual positions again, including the temporary pull
+// and shake. Dividing by the number of visible foes makes the same code work for one or two
+// targets.
 static void AnimRoarOfTimeBlast(struct Sprite *sprite)
 {
     u8 i, count = 0;

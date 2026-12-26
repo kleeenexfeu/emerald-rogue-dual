@@ -572,6 +572,9 @@ static void AnimFireSpiralInward(struct Sprite *sprite)
 }
 
 // For the impact spread of fire sprites for moves like Blaze Kick or Fire Punch
+// Kleen | Begin at the position chosen by the caller. Arguments 0 and 1 fine-tune the
+// starting point, 2 and 3 set velocity, and 4 sets lifetime. The shared linear motion
+// callback destroys each ember when its flight ends.
 void AnimFireSpread(struct Sprite *sprite)
 {
     SetAnimSpriteInitialXOffset(sprite, gBattleAnimArgs[0]);

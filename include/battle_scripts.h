@@ -246,7 +246,6 @@ extern const u8 BattleScript_BallThrow[];
 extern const u8 BattleScript_BallThrowByWally[];
 extern const u8 BattleScript_SafariBallThrow[];
 extern const u8 BattleScript_SuccessBallThrow[];
-extern const u8 BattleScript_GiveCaughtMonEnd[];
 extern const u8 BattleScript_WallyBallThrow[];
 extern const u8 BattleScript_ShakeBallThrow[];
 extern const u8 BattleScript_TrainerBallBlock[];
@@ -511,6 +510,8 @@ extern const u8 BattleScript_EffectCombinedPledge_Fire[];
 extern const u8 BattleScript_EffectCombinedPledge_Grass[];
 extern const u8 BattleScript_TheRainbowDisappeared[];
 extern const u8 BattleScript_HurtByTheSeaOfFire[];
+extern const u8 BattleScript_WyrmfireDamage[];
+extern const u8 BattleScript_GiveCaughtMonEnd[];
 extern const u8 BattleScript_TheSeaOfFireDisappeared[];
 extern const u8 BattleScript_TheSwampDisappeared[];
 

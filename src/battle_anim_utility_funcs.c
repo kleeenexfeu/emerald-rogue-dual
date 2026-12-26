@@ -45,6 +45,9 @@ static const u16 sCurseLinesPalette[] = { RGB_WHITE };
 const u8 gBattleAnimBgCntSet[] = {REG_OFFSET_BG0CNT, REG_OFFSET_BG1CNT, REG_OFFSET_BG2CNT, REG_OFFSET_BG3CNT};
 const u8 gBattleAnimBgCntGet[] = {REG_OFFSET_BG0CNT, REG_OFFSET_BG1CNT, REG_OFFSET_BG2CNT, REG_OFFSET_BG3CNT};
 
+// Kleen | The first argument selects groups of colors. Blue Flare uses a target group for
+// the red flash and a background group for darkness. A palette change affects every pixel
+// using those colors at once.
 void AnimTask_BlendBattleAnimPal(u8 taskId)
 {
     u32 selectedPalettes = UnpackSelectedBattlePalettes(gBattleAnimArgs[0]);
@@ -154,6 +157,9 @@ void AnimTask_BlendParticle(u8 taskId)
     StartBlendAnimSpriteColor(taskId, selectedPalettes);
 }
 
+// Kleen | Split the 32 palette selection bits across two 16-bit task slots. The remaining
+// parameters describe the delay, starting strength, ending strength and destination color.
+// Strength 16 replaces the old color completely.
 void StartBlendAnimSpriteColor(u8 taskId, u32 selectedPalettes)
 {
     gTasks[taskId].data[0] = selectedPalettes;

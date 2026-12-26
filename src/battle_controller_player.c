@@ -257,9 +257,22 @@ static u32 GetNextBall(u32 ballId)
 }
 #endif
 
+#include "battle_overview.h"
+
+// Kleen | This is the Fight, Bag, Pokemon and Run screen. Check the overview shortcut
+// before normal input so opening it cannot also select an action. Link and replay battles
+// keep their own timing.
 static void HandleInputChooseAction(u32 battler)
 {
     u16 itemId = gBattleResources->bufferA[battler][2] | (gBattleResources->bufferA[battler][3] << 8);
+
+    // Preserve R for quick balls and L=A for players using that layout.
+    if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
+        && JOY_NEW(gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A ? SELECT_BUTTON : L_BUTTON))
+    {
+        OverviewOpen(battler);
+        return;
+    }
 
     DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(battler, BOUNCE_MON, 7, 1);

@@ -95,6 +95,8 @@ STATIC_ASSERT(
 
 static EWRAM_DATA struct RogueRunRestoreBlock sRunRestoreBlock = {0};
 
+// Kleen | The offset counts bytes already used. Check the end of the next copy against the
+// reserved space. The strict comparison also rejects a copy ending exactly on the boundary.
 static bool8 UNUSED_RELEASE IsSerializeRangeValid(struct SaveBlockStream* block, size_t size)
 {
     void* startAddr = block->data + block->offset;
@@ -102,6 +104,8 @@ static bool8 UNUSED_RELEASE IsSerializeRangeValid(struct SaveBlockStream* block,
     return (size_t)endAddr < (size_t)(block->data + block->size);
 }
 
+// Kleen | Saving and loading walk the same byte stream in opposite copy directions. Both
+// advance by the same number of bytes, so each field must appear in the same order.
 static void SerializeData(struct SaveBlockStream* block, void* ptr, size_t size)
 {
     void* addr = block->data + block->offset;
@@ -115,6 +119,8 @@ static void SerializeData(struct SaveBlockStream* block, void* ptr, size_t size)
     block->offset += size;
 }
 
+// Kleen | Store the element count before the records. When an older save contains too many
+// entries, skip the excess bytes so the next field still starts at the right address.
 static void SerializeArray(struct SaveBlockStream* block, void* ptr, size_t elementSize, size_t arraySize)
 {
     u16 serializedSize = arraySize;
@@ -136,6 +142,8 @@ static void SerializeArray(struct SaveBlockStream* block, void* ptr, size_t elem
     }
 }
 
+// Kleen | The Rogue data begins immediately after the last PC box. Increasing the box count
+// shifts this address and changes how much room remains for Safari and other data.
 void RogueSave_UpdatePointers()
 {
     void* ptr = &gPokemonStoragePtr->boxes[TOTAL_BOXES_COUNT][0];
@@ -147,6 +155,8 @@ void RogueSave_ClearData()
     memset(gRogueSaveBlock, 0, sizeof(struct RogueSaveBlock));
 }
 
+// Kleen | Follow the calls in order to read the save layout. The Safari records and their
+// custom ID list take separate space even though the game shows one Pokemon.
 static u16 SerializeRogueBlockInternal(struct SaveBlockStream* stream, struct RogueSaveBlock* saveBlock)
 {
     u8 rogueVersion;
@@ -258,6 +268,8 @@ static u16 SerializeRogueBlockInternal(struct SaveBlockStream* stream, struct Ro
     return saveBlock->saveVersion;
 }
 
+// Kleen | The stream size is the byte budget for the serialized data. Array length prefixes
+// also use that budget, so adding up the raw records alone underestimates the space needed.
 static u16 SerializeRogueBlock(bool8 inWriteMode)
 {
     u16 saveVersion;
@@ -456,6 +468,9 @@ void RogueSave_SaveHubStates()
 }
 
 // Transfer a real, saved unlock without copying the run's moves or other data.
+// Kleen | If the Pokemon evolved during the run, the hub still has its original species.
+// Carry the unlock back but rebuild that species' trait. For unchanged species keep the
+// exact unlocked ID.
 static void PreserveRunMonInnate(struct Pokemon *original, struct Pokemon *current)
 {
     // All-innates mode grants an effective innate without setting this flag.
@@ -482,6 +497,9 @@ static void PreserveRunMonInnate(struct Pokemon *original, struct Pokemon *curre
 
 // Commit the unlock when the player uses an Innate Patch in an adventure.
 // A later faint, release, or trade cannot erase it from the hub snapshot.
+// Kleen | Match by personality and original trainer when the patch is used. Updating the
+// hub copy immediately preserves the unlock even if the Pokemon leaves the party before the
+// run ends.
 void RogueSave_RecordRunInnateUnlock(struct Pokemon *current)
 {
     u8 i;
@@ -507,6 +525,9 @@ void RogueSave_RecordRunInnateUnlock(struct Pokemon *current)
 // Preserve permanent training gains for original party members before restoring the hub.
 // Match identity rather than party slot or species, since the party can be reordered
 // and Pokemon can evolve during an adventure. Nature is stored separately from personality.
+// Kleen | Party order can change during an adventure. Match each returning mon once, keep
+// improvements to individual IVs and the chosen nature, then recalculate stats on the
+// original hub Pokemon.
 static void PreserveRunPartyTraining(void)
 {
     static const u8 ivFields[] = {

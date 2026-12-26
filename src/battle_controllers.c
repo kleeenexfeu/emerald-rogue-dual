@@ -1109,6 +1109,9 @@ void BtlController_EmitMoveAnimation(u32 battler, u32 bufferId, u16 move, u8 tur
 // Messages such as "X's [ability] made it rain" read the named battler's
 // ability from the controller packet, separately from the popup. Keep the
 // primary untouched in battle memory and in ability-copy/swap messages.
+// Kleen | A battle message can arrive after the ability check has finished. Keep the
+// triggering ability ID available so the display can distinguish an innate from the main
+// ability.
 static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
 {
     u32 owner = gBattlerAbility;

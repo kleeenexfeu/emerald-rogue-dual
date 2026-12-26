@@ -2966,6 +2966,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_CHARMANDER[] =
 	{ .move=MOVE_FIRE_SPIN, .level=32 },
 	{ .move=MOVE_INFERNO, .level=36 },
 	{ .move=MOVE_FLARE_BLITZ, .level=40 },
+	{ .move=MOVE_WYRMFIRE, .level=50 },
 	{ .move=MOVE_NONE, .level=0 },
 };
 
@@ -3170,6 +3171,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_CHARMELEON[] =
 	{ .move=MOVE_FLAMETHROWER, .level=30 },
 	{ .move=MOVE_SCARY_FACE, .level=37 },
 	{ .move=MOVE_INFERNO, .level=48 },
+	{ .move=MOVE_WYRMFIRE, .level=50 },
 	{ .move=MOVE_FLARE_BLITZ, .level=54 },
 	{ .move=MOVE_NONE, .level=0 },
 };
@@ -3258,6 +3260,7 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_CHARIZARD[] =
 	{ .move=MOVE_FLAMETHROWER, .level=30 },
 	{ .move=MOVE_SCARY_FACE, .level=39 },
 	{ .move=MOVE_FIRE_SPIN, .level=46 },
+	{ .move=MOVE_WYRMFIRE, .level=50 },
 	{ .move=MOVE_INFERNO, .level=54 },
 	{ .move=MOVE_FLARE_BLITZ, .level=62 },
 	{ .move=MOVE_NONE, .level=0 },

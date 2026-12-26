@@ -84,6 +84,9 @@ static const struct SpriteSheet sSpriteSheets_MoveEffectMons[] =
     { gMiscBlank_Gfx, MON_PIC_SIZE, TAG_MOVE_EFFECT_MON_2, },
 };
 
+// Kleen | A battler number identifies a slot. The coordinate request decides whether to use
+// its basic battle position or a point adjusted for the displayed species. This distinction
+// matters for tall Pokemon.
 u8 GetBattlerSpriteCoord(u8 battlerId, u8 coordType)
 {
     u8 retVal;
@@ -142,6 +145,8 @@ u8 GetBattlerSpriteCoord(u8 battlerId, u8 coordType)
     return retVal;
 }
 
+// Kleen | Two pictures can occupy the same 64 by 64 square and have different amounts of
+// transparent space. The species offset keeps their feet aligned with the battlefield.
 u8 GetBattlerYDelta(u8 battlerId, u16 species)
 {
     u32 personality;
@@ -203,6 +208,9 @@ u8 GetBattlerElevation(u8 battlerId, u16 species)
     return ret;
 }
 
+// Kleen | Start from the slot's Y coordinate. Add the picture offset and account for
+// elevation on the opponent side. Wyrmfire asks for the actual sprite position when
+// swapping to Mega X.
 u8 GetBattlerSpriteFinal_Y(u8 battlerId, u16 species, bool8 a3)
 {
     u16 offset;
@@ -307,6 +315,8 @@ u8 GetBattlerYCoordWithElevation(u8 battlerId)
     return y;
 }
 
+// Kleen | Translate a script role such as attacker or target partner into the sprite slot
+// currently in use. A slot may be empty in singles or after a knockout.
 u8 GetAnimBattlerSpriteId(u8 animBattler)
 {
     u8 *sprites;
@@ -799,6 +809,8 @@ void InitSpritePosToAnimAttackerPartner(struct Sprite *sprite, bool8 respectMonP
     sprite->y += gBattleAnimArgs[1];
 }
 
+// Kleen | This helper places a particle on a chosen battler before its motion starts. A
+// hidden or missing battler can cause it to destroy the particle immediately.
 bool32 InitSpritePosToAnimBattler(u32 animBattlerId, struct Sprite *sprite, bool8 respectMonPicOffsets)
 {
     u32 battlerId = GetAnimBattlerId(animBattlerId);
@@ -2222,6 +2234,9 @@ s16 GetBattlerSpriteCoordAttr(u8 battlerId, u8 attr)
     }
 }
 
+// Kleen | Add both X coordinates and divide by two, then do the same for Y. For example, X
+// positions 152 and 208 give a center of 180. Check for an empty partner before using this
+// for a spread attack.
 void SetAverageBattlerPositions(u8 battlerId, bool8 respectMonPicOffsets, s16 *x, s16 *y)
 {
     u8 xCoordType, yCoordType;

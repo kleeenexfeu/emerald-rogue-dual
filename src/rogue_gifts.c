@@ -87,7 +87,7 @@ static u16 const sDynamicCustomMonAbilities[] =
     ABILITY_TOUGH_CLAWS,
     ABILITY_TECHNICIAN,
     ABILITY_PRANKSTER,
-    ABILITY_POWER_OF_ALCHEMY,
+    ABILITY_COMPETITIVE,
     ABILITY_OPPORTUNIST,
     ABILITY_EARTH_EATER,
     ABILITY_MULTISCALE,
@@ -98,9 +98,9 @@ static u16 const sDynamicCustomMonAbilities[] =
     ABILITY_COMATOSE,
     ABILITY_BERSERK,
     ABILITY_SIMPLE,
-    ABILITY_MEGA_SOL,
+    ABILITY_TURBOBLAZE,
     ABILITY_HARVEST,
-    ABILITY_MOLD_BREAKER,
+    ABILITY_TERAVOLT,
     ABILITY_SHEER_FORCE,
     ABILITY_TERA_SHELL,
     ABILITY_DEFIANT,
@@ -467,6 +467,8 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
     return 0;
 }
 
+// Kleen | Bit 23 tells the reader how to interpret the dynamic ability choice. Treating an
+// innate as an ordinary ability would replace the main slot on load.
 u16 RogueGift_GetCustomMonInnate(u32 id)
 {
     struct DynamicMonData data;
@@ -728,6 +730,8 @@ static u32 SelectNextMoveIndex(struct CompressedDynamicData* compressedData, u16
     return 0;
 }
 
+// Kleen | A random starting point gives variety. Walking forward and wrapping around bounds
+// the search even when most choices conflict with the species or main ability.
 static u32 SelectNextAbilityIndex(struct CompressedDynamicData* compressedData, u16 species)
 {
     u32 i, attempt;
@@ -752,6 +756,8 @@ static u32 SelectNextAbilityIndex(struct CompressedDynamicData* compressedData, 
     return 0;
 }
 
+// Kleen | Pack the choices into an ID that can travel with the mon. The reader needs to
+// distinguish an extra innate from a replacement ability.
 u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species)
 {
     u16 i;
@@ -1083,6 +1089,8 @@ struct UniqueMon* RogueGift_GetDynamicUniqueMon(u8 slot)
     return &gRogueSaveBlock->dynamicUniquePokemon[slot];
 }
 
+// Kleen | Stop at zero. Decrementing an unsigned zero would wrap to a large number and
+// bring an expired entry back.
 void RogueGift_CountDownDynamicCustomMons()
 {
     u8 i;
@@ -1117,6 +1125,8 @@ bool8 RogueGift_IsDynamicMonSlotEnabled(u8 slot)
     return IsDynamicUniqueMonValid(&gRogueSaveBlock->dynamicUniquePokemon[slot]);
 }
 
+// Kleen | Look up the family used by the tracker. Encounter weighting and creation both
+// need to agree on which active unique entry matches this species.
 u32 RogueGift_TryFindEnabledDynamicCustomMonForSpecies(u16 species)
 {
     u8 i;

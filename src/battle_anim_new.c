@@ -1,4 +1,6 @@
 #include "global.h"
+#include "decompress.h"
+#include "palette.h"
 #include "battle_anim.h"
 #include "item_menu_icons.h"
 #include "sprite.h"
@@ -1057,6 +1059,165 @@ const struct SpriteTemplate gGlaciateSmokeTemplate =
 };
 
 //blue flare
+// Only the rendered tiles, palette and Y position change. Keep the
+// actual battler, party data and animation frame buffers untouched.
+struct WyrmfireImage
+{
+    u32 tiles[MON_PIC_SIZE / 4];
+    u16 palette[16];
+    s16 y;
+};
+
+static EWRAM_DATA struct WyrmfireImage *sWyrmfireImage = NULL;
+
+// Kleen | This list controls the cosmetic Mega X reveal only. Other species can still
+// execute Wyrmfire, play its flames and set the side effect.
+static bool32 IsWyrmfireUser(u16 species)
+{
+    return species == SPECIES_CHARMANDER || species == SPECIES_CHARMELEON
+        || species == SPECIES_CHARIZARD || species == SPECIES_CHARIZARD_MEGA_X
+        || species == SPECIES_CHARIZARD_MEGA_Y || species == SPECIES_CHARIZARD_GIGANTAMAX;
+}
+
+// Kleen | The same sprite stays in its original slot throughout. Save the exact picture,
+// colors and height on entry. Restore that snapshot on exit so a shiny or alternate form
+// comes back correctly.
+static void WyrmfireSwap(bool32 restore)
+{
+    u32 battler = gBattleAnimAttacker;
+    u32 species = gBattleMons[battler].species;
+    struct Sprite *sprite = &gSprites[gBattlerSpriteIds[battler]];
+    void *tiles = (void *)(OBJ_VRAM0 + sprite->oam.tileNum * 32);
+    u32 pal = OBJ_PLTT_ID(sprite->oam.paletteNum);
+    bool32 back = GetBattlerSide(battler) == B_SIDE_PLAYER;
+    struct Pokemon *party = back ? gPlayerParty : gEnemyParty;
+
+    if (restore)
+    {
+        if (sWyrmfireImage != NULL)
+        {
+            CpuCopy32(sWyrmfireImage->tiles, tiles, MON_PIC_SIZE);
+            LoadPalette(sWyrmfireImage->palette, pal, PLTT_SIZE_4BPP);
+            sprite->y = sWyrmfireImage->y;
+            FREE_AND_SET_NULL(sWyrmfireImage);
+        }
+        return;
+    }
+
+    // A copied move still plays normally. Require both the underlying
+    // party member and its current battle form to be in the starter line.
+    if (!IsWyrmfireUser(species)
+        || !IsWyrmfireUser(GetMonData(&party[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL))
+        || species == SPECIES_CHARIZARD_MEGA_X)
+        return;
+
+    // Kleen | If the heap is full, skip the visual swap. Without a backup there would be no
+    // reliable way to recover the original sprite at the end.
+    sWyrmfireImage = Alloc(sizeof(*sWyrmfireImage));
+    if (!sWyrmfireImage)
+        return;
+    CpuCopy32(tiles, sWyrmfireImage->tiles, MON_PIC_SIZE);
+    // Kleen | The screen is black at this point. Save the unfaded colors or the restored
+    // Charizard could stay black after the move.
+    CpuCopy16(&gPlttBufferUnfaded[pal], sWyrmfireImage->palette, PLTT_SIZE_4BPP);
+    sWyrmfireImage->y = sprite->y;
+    species = SPECIES_CHARIZARD_MEGA_X;
+    // Kleen | The player sees their own Pokemon from behind. A foe uses the front picture.
+    // Mega X has its own vertical alignment, so update Y along with the tiles.
+    LZ77UnCompWram(back ? gSpeciesInfo[species].backPic : gSpeciesInfo[species].frontPic, gDecompressionBuffer);
+    CpuCopy32(gDecompressionBuffer, tiles, MON_PIC_SIZE);
+    LoadCompressedPalette(GetMonSpritePalFromSpecies(species, GetBattlerGender(battler),
+                          IsMonShiny(&party[gBattlerPartyIndexes[battler]])), pal, PLTT_SIZE_4BPP);
+    sprite->y = GetBattlerSpriteFinal_Y(battler, species, FALSE);
+}
+
+// Fade the entire display, including the text box. Hold black across the
+// swap, then reveal the battlers against a dim field on the first pass.
+// Kleen | The script starts this task twice. The first pass reveals Mega X against a dim
+// field. The second pass restores the original user and the full brightness of the scene.
+static void WyrmfireFadeStep(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    s16 frame = ++data[0];
+    // 22 frames each way and 14 frames at full black.
+    // Kleen | Timing controls for each transition. FADE is the number of frames in one
+    // direction. HOLD is the time between fades. At roughly 60 frames per second, 58 frames
+    // take just under one second.
+    enum { FADE = 22, HOLD = 14, TOTAL = 2 * FADE + HOLD };
+    s16 blend = min(16, min(frame, TOTAL - frame) * 16 / FADE);
+
+    // Kleen | Replace the tiles halfway through the black interval. Blend level 16 covers
+    // everything, including the text box. Level 0 restores the palette.
+    if (frame == TOTAL / 2 && !IsContest())
+        WyrmfireSwap(data[1]);
+    BlendPalettes(0xFFFFFFFF, blend, 0);
+    if (!data[1] && frame > FADE + HOLD)
+        BlendPalettes(0xFFFF, 8 + blend / 2, 0);
+    if (frame == TOTAL)
+        DestroyAnimVisualTask(taskId);
+}
+
+// Kleen | Argument 0 is the direction. Zero means reveal and one means restore. Copy it
+// into task data now because later animation commands reuse the shared argument array.
+void AnimTask_WyrmfireFade(u8 taskId)
+{
+    gTasks[taskId].data[1] = gBattleAnimArgs[0];
+    gTasks[taskId].func = WyrmfireFadeStep;
+}
+
+// Kleen | Use the midpoint only for the main Wyrmfire animation when the other foe is alive
+// and visible. A residual swirl belongs to the individual taking damage.
+static bool32 WyrmfirePair(void)
+{
+    u32 partner = BATTLE_PARTNER(gBattleAnimTarget);
+    return gAnimMoveIndex == MOVE_WYRMFIRE && !IsContest() && IsDoubleBattle()
+        && IsBattlerAlive(partner) && IsBattlerSpriteVisible(partner);
+}
+
+// Blue Flare jabs already average both slots. Correct the empty-slot
+// case and anchor the vortex and burst to the same point in doubles.
+// Kleen | The original needle callback aims between both doubles slots. If only one foe
+// remains, move the start and destination by the same amount to preserve the original
+// trajectory.
+static void WyrmfireJab(struct Sprite *sprite)
+{
+    AnimNeedleArmSpike(sprite);
+    if (gAnimMoveIndex == MOVE_WYRMFIRE && IsDoubleBattle() && !IsContest() && !WyrmfirePair())
+    {
+        s16 dx = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2) - sprite->data[5];
+        s16 dy = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET) - sprite->data[6];
+        sprite->x += dx;
+        sprite->y += dy;
+        // Kleen | The movement callback keeps coordinates in sixteenths of a pixel.
+        // Correcting only x and y would last one frame before the particle snapped back.
+        sprite->data[1] += dx * 16;
+        sprite->data[2] += dy * 16;
+        sprite->data[5] += dx;
+        sprite->data[6] += dy;
+    }
+}
+
+// Kleen | Let the original vortex choose its speed, radius and lifetime. Move the center
+// afterward and reapply the height offset so the spiral still rises from below the targets.
+static void WyrmfireVortex(struct Sprite *sprite)
+{
+    AnimParticleInVortex(sprite);
+    if (WyrmfirePair())
+    {
+        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);
+        sprite->y += gBattleAnimArgs[1];
+    }
+}
+
+// Kleen | Move the origin before AnimFireSpread calculates the outward motion. All seven
+// embers then leave the same midpoint.
+static void WyrmfireBurst(struct Sprite *sprite)
+{
+    if (WyrmfirePair())
+        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);
+    AnimFireSpread(sprite);
+}
+
 const struct SpriteTemplate gBlueFlareFlameJabTemplate =
 {
     .tileTag = ANIM_TAG_SMALL_EMBER,
@@ -1065,7 +1226,7 @@ const struct SpriteTemplate gBlueFlareFlameJabTemplate =
     .anims = gAnims_FlamethrowerFlame,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = AnimNeedleArmSpike
+    .callback = WyrmfireJab
 };
 
 const struct SpriteTemplate gBlueFlareFlameSwirlTemplate =
@@ -1076,7 +1237,7 @@ const struct SpriteTemplate gBlueFlareFlameSwirlTemplate =
     .anims = gAnims_FlamethrowerFlame,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = AnimParticleInVortex
+    .callback = WyrmfireVortex
 };
 
 const struct SpriteTemplate gBlueFlareBurnTemplate =
@@ -1087,7 +1248,7 @@ const struct SpriteTemplate gBlueFlareBurnTemplate =
     .anims = gAnims_FlamethrowerFlame,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = AnimFireSpread
+    .callback = WyrmfireBurst
 };
 
 //freeze shock

@@ -454,6 +454,9 @@ void AnimRockFragment(struct Sprite *sprite)
 }
 
 // Swirls particle in vortex. Used for moves like Fire Spin or Sand Tomb
+// Kleen | The rock and flame effects share the same spiral motion. The picture comes from
+// the move's template. Here we only need the starting point, lifetime, rise speed, angle
+// step and width.
 void AnimParticleInVortex(struct Sprite *sprite)
 {
     InitSpritePosToAnimBattler(gBattleAnimArgs[6], sprite, FALSE);
@@ -465,6 +468,9 @@ void AnimParticleInVortex(struct Sprite *sprite)
     sprite->callback = AnimParticleInVortex_Step;
 }
 
+// Kleen | The rising distance accumulates in units of 1/256 pixel. Screen Y increases
+// downward, so a minus sign makes the ember climb. Sine moves it sideways while the angle
+// wraps after 256 steps. A negative width mirrors the path.
 static void AnimParticleInVortex_Step(struct Sprite *sprite)
 {
     sprite->data[4] += sprite->data[1];

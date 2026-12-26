@@ -171,6 +171,8 @@ BattleScript_TryPrintCaughtMonInfo:
     waitstate
     setbyte gBattleCommunication, 0
     displaydexinfo
+@ Kleen | A free party slot and a full party take different paths. The full-party branch
+@ still lets the player choose who stays before the run skips nicknaming.
 BattleScript_TryAddCaughtMon::
     rogue_caughtmon 0
     rogue_partyhasroom BattleScript_TryNicknameCaughtMon
@@ -179,6 +181,8 @@ BattleScript_GiveMonPartySizeContinue::
     rogue_partyhasroom BattleScript_TryNicknameCaughtMon
     rogue_caughtmon 1
     goto BattleScript_SuccessBallThrowEnd
+@ Kleen | The run shortcut bypasses the naming prompt. Keep the ordinary path available
+@ outside a run.
 BattleScript_TryNicknameCaughtMon::
     printstring STRINGID_GIVENICKNAMECAPTURED
     waitstate
@@ -188,6 +192,8 @@ BattleScript_TryNicknameCaughtMon::
     printfromtable gCaughtMonStringIds
     waitmessage B_WAIT_TIME_LONG
     goto BattleScript_SuccessBallThrowEnd
+@ Kleen | The paths meet here after the decision. Finish the catch without asking the
+@ player to choose again.
 BattleScript_GiveCaughtMonEnd::
     givecaughtmon
 BattleScript_SuccessBallThrowEnd::

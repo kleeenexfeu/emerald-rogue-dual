@@ -6,6 +6,8 @@
 // Only for slot two. Use adjacent ability IDs, never the compressed unique
 // pool index. Explicit replacements handle consecutive banned pairs without
 // a retry loop, changing the RNG, or ever promoting ABILITY_NONE.
+// Kleen | Some abilities copy, replace or suppress the main slot. The fixed substitutions
+// below give those IDs a predictable second-slot effect every time the mon is loaded.
 static inline u16 ResolveInnateId(u16 id)
 {
     if (id >= ABILITIES_COUNT)

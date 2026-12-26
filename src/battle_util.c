@@ -2609,6 +2609,7 @@ enum
     ENDTURN_SALT_CURE,
     ENDTURN_SYRUP_BOMB,
     ENDTURN_DYNAMAX,
+    ENDTURN_WYRMFIRE_DAMAGE,
     ENDTURN_SEA_OF_FIRE_DAMAGE,
     ENDTURN_BATTLER_COUNT
 };
@@ -2645,6 +2646,9 @@ static void HandleAlphaMonStatusEndure(u32 battler)
     }
 }
 
+// Kleen | A message or animation can interrupt this loop for several frames. Advance the
+// tracker before handing control back so the next call continues with the next effect, even
+// when both foes take damage.
 u8 DoBattlerEndTurnEffects(void)
 {
     u32 battler, ability, i, effect = 0;
@@ -3220,6 +3224,23 @@ u8 DoBattlerEndTurnEffects(void)
                 gBattleScripting.battler = battler;
 	            UndoDynamax(battler);
                 BattleScriptExecute(BattleScript_DynamaxEnds);
+                effect++;
+            }
+            gBattleStruct->turnEffectsTracker++;
+            break;
+        // Kleen | The timer belongs to the side. Check each current occupant separately,
+        // including replacements. Divide normal max HP by six, round down and keep at least
+        // one point. Both opponents share the same turn countdown.
+        case ENDTURN_WYRMFIRE_DAMAGE:
+            if (gSideTimers[GetBattlerSide(battler)].wyrmfireTimer
+                && IsBattlerAlive(battler) && !IS_BATTLER_OF_TYPE(battler, TYPE_DRAGON)
+                && !HasTraitWithAbility(battler, ability, ABILITY_MAGIC_GUARD))
+            {
+                gBattleMoveDamage = GetNonDynamaxMaxHP(battler) / 6;
+                if (!gBattleMoveDamage)
+                    gBattleMoveDamage = 1;
+                HandleAlphaMonStatusEndure(battler);
+                BattleScriptExecute(BattleScript_WyrmfireDamage);
                 effect++;
             }
             gBattleStruct->turnEffectsTracker++;
@@ -4277,6 +4298,8 @@ static inline bool32 HadMoreThanHalfHpNowHasLess(u32 battler)
 
 // Conflict groups follow bassforte123's Trait-and-Items priority.
 // Special climates outrank normal weather. Resolve ties by primary slot.
+// Kleen | When both traits summon weather on entry, these numbers settle which weather
+// wins. They have no effect on how long it lasts.
 static u32 WeatherRank(u32 id)
 {
     switch (id)
@@ -4293,6 +4316,8 @@ static u32 WeatherRank(u32 id)
     }
 }
 
+// Kleen | Compare competing terrain setters independently of weather. A mon can set one of
+// each without them fighting for the same field.
 static u32 TerrainRank(u32 id)
 {
     switch (id)
@@ -4306,6 +4331,9 @@ static u32 TerrainRank(u32 id)
     }
 }
 
+// Kleen | Resolve conflicts before starting a second switch-in script. Equal ranks favor
+// the main ability. Two Mold Breaker announcements would tell the player the same thing
+// twice.
 static bool32 SkipEntryTrait(u32 candidate, u32 other, bool32 innate)
 {
     u32 rank = WeatherRank(candidate);
@@ -4320,6 +4348,8 @@ static bool32 SkipEntryTrait(u32 candidate, u32 other, bool32 innate)
     return innate && IsMoldBreakerTypeAbility(candidate) && IsMoldBreakerTypeAbility(other);
 }
 
+// Kleen | Group Dazzling, Queenly Majesty and Armor Tail here so the caller can check the
+// intended target and its partner using the same rule.
 static bool32 BlocksPriorityMoves(u32 ability)
 {
     return ability == ABILITY_DAZZLING || ability == ABILITY_QUEENLY_MAJESTY || ability == ABILITY_ARMOR_TAIL;
@@ -4327,6 +4357,8 @@ static bool32 BlocksPriorityMoves(u32 ability)
 
 static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 moveArg, bool32 innate);
 
+// Kleen | The main ability may already have marked its entry effect as done. Temporarily
+// clear that flag for the innate, then restore the main ability's progress.
 u32 RunInnateEffect(u32 caseID, u32 battler)
 {
     if (!GetBattlerInnate(battler))
@@ -4343,6 +4375,9 @@ u32 RunInnateEffect(u32 caseID, u32 battler)
     return RunOneTrait(caseID, battler, 0, 0, 0, TRUE);
 }
 
+// Kleen | Give the main ability the first chance to handle the event. Only the cases listed
+// below can fall through to a second pass. Starting two battle scripts at once could
+// overwrite the first one's message or target.
 u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 moveArg)
 {
     u32 effect = RunOneTrait(caseID, battler, ability, special, moveArg, FALSE);
@@ -4368,6 +4403,8 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
     return 0;
 }
 
+// Kleen | The last argument decides which trait this pass is processing. Keep the chosen ID
+// with the effect so a popup can name the innate even when the main ability is different.
 static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 moveArg, bool32 innate)
 {
     u32 effect = 0;
@@ -6572,6 +6609,8 @@ bool32 IsMyceliumMightOnField(void)
     return FALSE;
 }
 
+// Kleen | Trinity Core shares the ability bypass of Teravolt and Turboblaze. Its weather
+// and terrain effects are handled separately in MoveUsesSun and GetMoveTerrain.
 bool32 IsMoldBreakerTypeAbility(u32 ability)
 {
     return (ability == ABILITY_MOLD_BREAKER || ability == ABILITY_TERAVOLT
@@ -6580,12 +6619,18 @@ bool32 IsMoldBreakerTypeAbility(u32 ability)
 
 // Innates stay attached to the species through ability replacement and
 // suppression. Mold Breaker and moves that bypass abilities check both slots.
+// Kleen | This is where identical slots collapse into one. If both resolve to Simple, the
+// second slot returns NONE. The same rule prevents a second Contrary reversal or a second
+// Sharpness or Super Luck bonus.
 static u32 RawInnate(u32 battler)
 {
     u32 innate = ResolveInnateId(gBattleMons[battler].innate);
     return innate == gBattleMons[battler].ability ? ABILITY_NONE : innate;
 }
 
+// Kleen | Check the actual move being executed. The attacker variable can still point at an
+// earlier user during other events. Only traits flagged as breakable on another battler
+// qualify.
 static bool32 BypassesTrait(u32 battler, u32 ability)
 {
     if (battler == gBattlerAttacker || ability >= ABILITIES_COUNT
@@ -6601,6 +6646,8 @@ static bool32 BypassesTrait(u32 battler, u32 ability)
         || gBattleMoves[gCurrentMove].ignoresTargetAbility;
 }
 
+// Kleen | Start with the unique second trait, then check whether the current attack can
+// ignore it. The saved ID stays intact for the next action.
 u32 GetBattlerInnate(u32 battler)
 {
     u32 innate;
@@ -6610,16 +6657,23 @@ u32 GetBattlerInnate(u32 battler)
     return innate && !BypassesTrait(battler, innate) ? innate : ABILITY_NONE;
 }
 
+// Kleen | Some callers already have a primary ability, for example the AI's estimate. Use
+// that value and also check the live innate. A match in either slot gives one yes or no
+// answer.
 bool32 HasTraitWithAbility(u32 battler, u32 primary, u32 ability)
 {
     return primary == ability || (ability != ABILITY_NONE && GetBattlerInnate(battler) == ability);
 }
 
+// Kleen | Use this when the question is simply whether the battler has an effect in either
+// slot. GetBattlerAbility alone only describes the main slot.
 bool32 BattlerHasTrait(u32 battler, u32 ability)
 {
     return HasTraitWithAbility(battler, GetBattlerAbility(battler), ability);
 }
 
+// Kleen | Foreseen Path returns before the suppression checks. Moving it below Gas or the
+// attack bypass check would allow those effects to disable it.
 u32 GetBattlerAbility(u32 battler)
 {
     // Intrinsic even under Gas, Mycelium Might and ability-ignoring moves.
@@ -6641,6 +6695,8 @@ u32 GetBattlerAbility(u32 battler)
     return gBattleMons[battler].ability;
 }
 
+// Kleen | A team effect can come from the partner. Look on the requested side so an
+// opposing Dialga cannot grant accuracy to the attacker.
 u32 IsAbilityOnSide(u32 battler, u32 ability)
 {
     if (IsBattlerAlive(battler) && BattlerHasTrait(battler, ability))
@@ -6744,6 +6800,9 @@ enum
 
 // These are properties of the current move. Field abilities, seeds, status
 // protection, end-of-turn effects and partners still see the real field.
+// Kleen | Mega Sol, Turboblaze and Trinity Core can give this move the benefits of sun
+// without changing the weather variable. Partners and end-of-turn weather still use the
+// real sky.
 bool32 MoveUsesSun(u32 battler, u32 ability)
 {
     u32 innate;
@@ -6753,6 +6812,8 @@ bool32 MoveUsesSun(u32 battler, u32 ability)
     return innate == ABILITY_MEGA_SOL || innate == ABILITY_TURBOBLAZE || innate == ABILITY_TRINITY_CORE;
 }
 
+// Kleen | Pick the terrain used for this attack. Teravolt and Trinity Core supply Electric
+// Terrain locally, so the real terrain and its remaining turns survive the move.
 u32 GetMoveTerrain(u32 battler, u32 ability)
 {
     if (HasTraitWithAbility(battler, ability, ABILITY_TERAVOLT)
@@ -6761,11 +6822,15 @@ u32 GetMoveTerrain(u32 battler, u32 ability)
     return gFieldStatuses & STATUS_FIELD_TERRAIN_ANY;
 }
 
+// Kleen | Use the real field for effects such as sleep protection. A Teravolt user does not
+// grant that protection to its team.
 bool32 IsBattlerTerrainAffected(u32 battler, u32 terrainFlag)
 {
     return MoveTerrainAffects(gFieldStatuses, battler, terrainFlag);
 }
 
+// Kleen | This answers whether a particular battler touches the supplied terrain. Rising
+// Voltage checks the victim here, so the attacker's Teravolt cannot ground a flying target.
 bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)
 {
     if (!(terrain & terrainFlag))
@@ -6778,11 +6843,13 @@ bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)
 
 // Teravolt and Trinity Core simulate Electric Terrain
 // for the user's moves, even while airborne.
+// Kleen | Teravolt plus Levitate is the reason for this separate check. The user can draw
+// power from Electric Terrain while airborne and still avoid Ground moves. A
+// semi-invulnerable turn still fails the earlier check.
 bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)
 {
     if (!(terrain & terrainFlag))
         return FALSE;
-
     if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
         return FALSE;
 
@@ -8637,6 +8704,8 @@ bool32 IsBattlerProtected(u32 battler, u32 move)
 }
 
 // Only called directly when calculating damage type effectiveness
+// Kleen | Grounding is shared by many mechanics. Keep the special offensive terrain
+// exception in AttackerTerrainAffects so it cannot change hazard or immunity checks.
 static bool32 IsBattlerGrounded2(u32 battler, bool32 considerInverse)
 {
     u32 holdEffect = GetBattlerHoldEffect(battler, TRUE);
@@ -8881,6 +8950,9 @@ u32 CalcFuryCutterBasePower(u32 basePower, u32 furyCutterCounter)
     return basePower;
 }
 
+// Kleen | Read each move's condition from the correct side. Terrain Pulse and Psyblade
+// depend on the user, while Rising Voltage asks whether the target is touching Electric
+// Terrain.
 static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u32 abilityDef, u32 weather, u32 terrain)
 {
     u32 i;
@@ -9138,6 +9210,9 @@ static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u3
     return basePower;
 }
 
+// Kleen | Fickle Beam has an 80 power branch and a 160 power branch. The AI can use their
+// weighted mean, 0.7 x 80 + 0.3 x 160 = 104, without rolling the actual attack during
+// planning.
 static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 battlerDef, u32 moveType, bool32 updateFlags, u32 atkAbility, u32 defAbility, u32 holdEffectAtk, u32 weather)
 {
     u32 i;
@@ -10077,6 +10152,8 @@ static inline uq4_12_t GetAirborneModifier(u32 move, u32 battlerDef)
     return UQ_4_12(1.0);
 }
 
+// Kleen | Absolute Zero bypasses screen reduction here. Removing the screens for subsequent
+// attacks is a separate job in BS_AbsoluteZeroBreak.
 static inline uq4_12_t GetScreensModifier(u32 move, u32 battlerAtk, u32 battlerDef, bool32 isCrit, u32 abilityAtk)
 {
     u32 sideStatus = gSideStatuses[GetBattlerSide(battlerDef)];
@@ -10359,9 +10436,13 @@ s32 CalculateMoveDamageVars(u32 move, u32 battlerAtk, u32 battlerDef, u32 moveTy
                                 typeEffectivenessModifier, weather, holdEffectAtk, holdEffectDef, abilityAtk, abilityDef);
 }
 
+// Kleen | This runs once per defending type. Wyrmfire uses the Dragon row here while Fire
+// still determines STAB, Charcoal and sun. Roar of Time neutralizes just the Fairy part, so
+// a Steel/Fairy target still resists it.
 static inline void MulByTypeEffectiveness(uq4_12_t *modifier, u32 move, u32 moveType, u32 battlerDef, u32 defType, u32 battlerAtk, bool32 recordAbilities)
 {
-    uq4_12_t mod = GetTypeModifier(moveType, defType);
+    // Only the type chart changes. STAB, weather and items still see Fire.
+    uq4_12_t mod = GetTypeModifier(move == MOVE_WYRMFIRE ? TYPE_DRAGON : moveType, defType);
     u32 abilityAtk = GetBattlerAbility(battlerAtk);
 
     // Neutralize only the Fairy component. The other type still applies.
@@ -10459,6 +10540,8 @@ static void UpdateMoveResultFlags(uq4_12_t modifier)
 
 // Shared by the damage calculation and the move preview. Record the actual
 // blocker so that Foreseen Path never displays as ordinary Telepathy.
+// Kleen | Foreseen Path also protects its holder from a partner attack like Telepathy. The
+// separate accuracy benefit applies across the team.
 static uq4_12_t ApplyDamageImmunity(u32 move, u32 battlerAtk, u32 battlerDef, u32 defAbility,
                                    uq4_12_t modifier, bool32 recordAbilities)
 {
@@ -11561,6 +11644,8 @@ bool32 TestSheerForceFlag(u32 battler, u16 move)
 }
 
 // This function is the body of "jumpifstat", but can be used dynamically in a function
+// Kleen | Contrary changes the direction of a stage change. A check for room to raise a
+// stat must account for the possibility that it will fall instead.
 bool32 CompareStat(u32 battler, u8 statId, u8 cmpTo, u8 cmpKind)
 {
     bool32 ret = FALSE;
@@ -11612,6 +11697,8 @@ bool32 CompareStat(u32 battler, u8 statId, u8 cmpTo, u8 cmpKind)
     return ret;
 }
 
+// Kleen | The message must describe the direction the player actually sees after Contrary.
+// Keep this in sync with the stage calculation in ChangeStatBuffs.
 void BufferStatChange(u32 battler, u8 statId, u8 stringId)
 {
     bool32 hasContrary = (BattlerHasTrait(battler, ABILITY_CONTRARY));

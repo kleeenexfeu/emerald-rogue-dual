@@ -993,6 +993,8 @@ static u8 const sText_UniqueMonInnate[] = _("Innate/ {COLOR LIGHT_GRAY}{STR_VAR_
 static u8 const sText_UniqueMonInnateGlobal[] = _("Innate/ {COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_UniqueMonMove[] = _(" -{STR_VAR_1}");
 
+// Kleen | Expand the chosen ability or innate name before drawing the line. The color of
+// the innate label reflects whether the global unlock option is active.
 static void PrintUniqueMonInfoToWindow(u8 windowId)
 {
     u8 i, line;
@@ -1038,6 +1040,9 @@ static void PrintUniqueMonInfoToWindow(u8 windowId)
     CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 
+// Kleen | Window positions are in tiles, each eight pixels wide. The base block offset
+// reserves 64 tiles for the portrait. Two windows can sit apart on screen yet corrupt each
+// other if they write to the same graphics memory.
 void ScriptMenu_DisplayUniqueMonInfo()
 {
     u8 taskId;

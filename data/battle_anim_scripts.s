@@ -876,6 +876,7 @@ gBattleAnims_Moves::
 	.4byte Move_UPPER_HAND
 	.4byte Move_MALIGNANT_CHAIN
 	.4byte Move_ABSOLUTE_ZERO
+	.4byte Move_WYRMFIRE
 @@@@ Z MOVES
 	.4byte Move_BREAKNECK_BLITZ
 	.4byte Move_ALL_OUT_PUMMELING
@@ -1031,6 +1032,7 @@ gBattleAnims_General::
 	.4byte General_Swamp                    @ B_ANIM_SWAMP
 	.4byte General_TeraCharge               @ B_ANIM_TERA_CHARGE
 	.4byte General_TeraActivate             @ B_ANIM_TERA_ACTIVATE
+	.4byte General_Wyrmfire
 	.4byte General_TrickRoom                @ B_ANIM_TRICK_ROOM
 	.4byte General_WonderRoom               @ B_ANIM_WONDER_ROOM
 	.4byte General_MagicRoom                @ B_ANIM_MAGIC_ROOM
@@ -4456,6 +4458,8 @@ Move_DOUBLE_HIT:
 	blendoff
 	end
 
+@ Kleen | Follow argument 7 through this script. Zero attracts the foes, one starts the
+@ impact shake and two launches them back. The C task lives in battle_anim_effects_2.c.
 Move_ROAR_OF_TIME:
 	loadspritegfx ANIM_TAG_ORBS
 	loadspritegfx ANIM_TAG_EXPLOSION
@@ -7933,16 +7937,37 @@ Move_BOLT_STRIKE::
 	waitforvisualfinish
 	end
 
-Move_BLUE_FLARE::
-	loadspritegfx ANIM_TAG_SMALL_EMBER @Fire
-	loadspritegfx ANIM_TAG_METAL_BITS @Blue Flare Colour
-	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, F_PAL_BG, 0x0, 0x0, 0x10, 0x0
+@ Kleen | End-of-turn damage plays only the spiral around the affected battler. It never
+@ runs the transformation or the main attack shake.
+General_Wyrmfire:
+	loadspritegfx ANIM_TAG_SMALL_EMBER
+	loadspritegfx ANIM_TAG_METAL_BITS
+	playsewithpan SE_M_SACRED_FIRE2, SOUND_PAN_TARGET
+	call BlueFlareFireSpin
+	call BlueFlareFireSpin
+	waitforvisualfinish
+	end
+
+@ Animation calls have only one return address. Inline the shared
+@ sequence so the calls to the vortex, burst and background can return.
+	@ Kleen | The second macro argument is a switch. Wyrmfire passes 1 to add movement.
+	@ Ordinary Blue Flare leaves it at zero. The assembler builds both sequences from
+	@ the same flame choreography.
+	.macro blue_flare_sequence targetPal, wyrm=0
+	.if \wyrm
+	@ Kleen | After the task priority, read these as role, horizontal shake, vertical
+	@ shake, reversal count and delay. Opposite horizontal signs make the foes shake in
+	@ opposite directions.
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_ATTACKER, 1, 0, 12, 2
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 3, 1, 17, 1
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_DEF_PARTNER, -3, 1, 17, 1
+	.endif
 	loopsewithpan SE_M_FLAME_WHEEL, SOUND_PAN_ATTACKER, 0x7, 0x9
 	createsprite gBlueFlareFlameJabTemplate, ANIM_TARGET, 2, 0x1, 0x0, 0x0, 0xffe0, 0x10
 	delay 0x2
 	createsprite gBlueFlareFlameJabTemplate, ANIM_TARGET, 2, 0x1, 0x0, 0x16, 0xffea, 0x10
 	delay 0x2
-	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, 0x4, 0x1, 0x0, 0x9, 0x1F
+	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, \targetPal, 0x1, 0x0, 0x9, 0x1F
 	createsprite gBlueFlareFlameJabTemplate, ANIM_TARGET, 2, 0x1, 0x0, 0x1e, 0x0, 0x10
 	delay 0x2
 	createsprite gBlueFlareFlameJabTemplate, ANIM_TARGET, 2, 0x1, 0x0, 0x14, 0x14, 0x10
@@ -7964,6 +7989,13 @@ Move_BLUE_FLARE::
 	createsprite gBlueFlareFlameJabTemplate, ANIM_TARGET, 2, 0x1, 0x0, 0x10, 0x10, 0x10
 	waitforvisualfinish
 	playsewithpan SE_M_SACRED_FIRE2, SOUND_PAN_TARGET
+	.if \wyrm
+	@ Kleen | The swirl is the strongest impact. The attacker trembles one pixel while
+	@ both foes move four pixels horizontally and two vertically.
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_ATTACKER, 1, 0, 21, 2
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 2, 33, 1
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_DEF_PARTNER, -4, 2, 33, 1
+	.endif
 	call BlueFlareFireSpin
 	call BlueFlareFireSpin
 	call BlueFlareFireSpin
@@ -7972,13 +8004,46 @@ Move_BLUE_FLARE::
 	createvisualtask AnimTask_StartSlidingBg, 0x5, 0x1000, 0x0, 0x0, 0xFFFF
 	waitbgfadein
 	playsewithpan SE_M_FLAME_WHEEL, SOUND_PAN_ATTACKER
+	.if \wyrm
+	@ Kleen | The last shake is shorter so the Pokemon are back at their home positions
+	@ when the screen fades out.
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_ATTACKER, 1, 0, 11, 2
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 3, 1, 19, 1
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_DEF_PARTNER, -3, 1, 19, 1
+	.endif
 	call BlueFlareFlameSpreadEffect
 	waitforvisualfinish
 	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, F_PAL_BG, 0x0, 0x0, 0x0, 0x0
-	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, 0x4, 0x1, 0x9, 0x0, 0x1f
+	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, \targetPal, 0x1, 0x9, 0x0, 0x1f
 	call UnsetPsychicBg
 	waitforvisualfinish
+	.endm
+
+@ Kleen | First hide the original picture, then let the player see Mega X for 32 frames.
+@ The last fade runs in reverse. The full-screen transition timing lives in
+@ WyrmfireFadeStep.
+Move_WYRMFIRE::
+	loadspritegfx ANIM_TAG_SMALL_EMBER
+	loadspritegfx ANIM_TAG_METAL_BITS
+	createvisualtask AnimTask_WyrmfireFade, 5, 0
+	waitforvisualfinish
+	delay 32
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 0, 8, 16, 0
+	blue_flare_sequence F_PAL_DEF_SIDE, 1
+	createvisualtask AnimTask_WyrmfireFade, 5, 1
+	waitforvisualfinish
 	end
+
+Move_BLUE_FLARE::
+	loadspritegfx ANIM_TAG_SMALL_EMBER @Fire
+	loadspritegfx ANIM_TAG_METAL_BITS @Blue Flare Colour
+	createvisualtask AnimTask_BlendBattleAnimPal, 0xa, F_PAL_BG, 0x0, 0x0, 0x10, 0x0
+	blue_flare_sequence F_PAL_TARGET
+	end
+
+
+@ Kleen | The six short delays stagger the embers. Each starts its own vortex callback, so
+@ the first ember is already climbing when the next appears.
 BlueFlareFireSpin:
 	createsprite gBlueFlareFlameSwirlTemplate, ANIM_TARGET, 2, 0x0, 0x1c, 0x210, 0x1e, 0xd, 0x32, 0x1
 	delay 0x2
@@ -7993,6 +8058,8 @@ BlueFlareFireSpin:
 	createsprite gBlueFlareFlameSwirlTemplate, ANIM_TARGET, 2, 0x0, 0x21, 0x1d0, 0x1e, 0xf, 0xffce, 0x1
 	delay 0x2
 	return
+@ Kleen | The final fan starts several embers together. Here 0xff40 is a signed value of
+@ -192. Opposite signs send particles to different sides of the impact.
 BlueFlareFlameSpreadEffect:
 	createsprite gBlueFlareBurnTemplate, ANIM_TARGET, 1, 0x0, 0xa, 0x0, 0xb0, 0x28
 	createsprite gBlueFlareBurnTemplate, ANIM_TARGET, 1, 0x0, 0xa, 0xff40, 0xf0, 0x28
@@ -9382,6 +9449,8 @@ Move_CONFIDE::
 	end
 
 @ A cold front sweeps across the opposing side, then ice collapses inward.
+@ Kleen | The snowballs and icy streaks overlap because the script waits only a few frames
+@ between launches. The falling chunks then close in toward the center in pairs.
 Move_ABSOLUTE_ZERO::
 	loadspritegfx ANIM_TAG_ICE_CRYSTALS
 	loadspritegfx ANIM_TAG_ROCKS
@@ -17954,6 +18023,8 @@ Move_MALIGNANT_CHAIN::
 	end @to do
 
 @@@@@@@@@@@@@@@@@@@@@@@ GEN 1-3 @@@@@@@@@@@@@@@@@@@@@@@
+@ Kleen | Use the animation variant flag to select the normal or all-heads sequence. The
+@ command name mentions two turns, but both versions are single-turn attacks.
 Move_FICKLE_BEAM::
 	loadspritegfx ANIM_TAG_STRAIGHT_BEAM
 	loadspritegfx ANIM_TAG_ORBS

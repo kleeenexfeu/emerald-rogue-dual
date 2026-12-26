@@ -1982,6 +1982,8 @@ static bool8 ShouldTrainerUseValidTeraTypes(u16 trainerNum)
 }
 
 // Only the ace is eligible. Keep the route roll stable without advancing either RNG.
+// Kleen | Badge progress controls which trainers qualify. Prefer the designated Tera user,
+// then the Dynamax candidate, with the last team member as the fallback.
 static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
 {
     u32 flags, badges, roll;

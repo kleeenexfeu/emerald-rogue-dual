@@ -1442,6 +1442,8 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     SetMainCallback2(CB2_InitSummaryScreen);
 }
 
+// Kleen | Build a preview owned by the summary screen. Keep it selected so scrolling cannot
+// accidentally read neighboring memory as a party of Pokemon.
 void ShowSafariSummary(u8 index, MainCallback callback)
 {
     ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, NULL, 0, 0, callback);
@@ -1455,6 +1457,8 @@ void ShowSafariSummary(u8 index, MainCallback callback)
     }
 }
 
+// Kleen | Add one to the enemy party index because zero means comparison is off. This makes
+// the first enemy slot a valid catch too.
 void ShowCatchComparison(u8 partyIndex, u8 caughtIndex, bool8 startOnCatch, MainCallback callback)
 {
     ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, partyIndex, gPlayerPartyCount - 1, callback);
@@ -1714,6 +1718,9 @@ static bool8 DecompressGraphics(void)
     return FALSE;
 }
 
+// Kleen | Copy the selected record into the same display buffer whether it came from the
+// party or the catch. This lets the usual sprite, move and stat drawing code serve both
+// views.
 static void CopyMonToSummaryStruct(struct Pokemon *mon)
 {
     if (sMonSummaryScreen->caughtSlotPlusOne)
@@ -1965,6 +1972,9 @@ static void Task_HandleInput(u8 taskId)
 
 // Up/down cycle through the party and the catch. Select toggles directly
 // between the catch and the last real slot without closing this screen.
+// Kleen | Treat the catch as one extra page beyond either end of the party. A zero step
+// toggles back and forth without losing the highlighted slot. Eggs can only appear on the
+// info page.
 static s8 AdvanceCatchComparison(s8 delta)
 {
     s8 index = sMonSummaryScreen->curMonIndex;
@@ -2000,6 +2010,8 @@ static s8 AdvanceCatchComparison(s8 delta)
     }
 }
 
+// Kleen | Changing Pokemon takes several frames. Pick a valid destination before starting
+// to replace the current picture and text.
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 {
     s8 monId;
@@ -3669,6 +3681,8 @@ static const u8 *GetSummaryMoveDescription(u16 move)
 #define MOVE_MARGIN            6
 #define MOVE_LINE_WIDTH      (160 - 2 * MOVE_MARGIN)
 
+// Kleen | Stop the old text before changing pages. Otherwise the next frame could write
+// part of the old description into a newly reused window.
 static void StopDescriptionScrolling(void)
 {
     sMonSummaryScreen->abilities[0].start = NULL;
@@ -3681,6 +3695,8 @@ static u8 AbilityChar(u8 c)
     return c == CHAR_NEWLINE ? CHAR_SPACE : c;
 }
 
+// Kleen | Prepare a separate scrolling position for each ability. Short text can stay still
+// while a longer description beside it keeps moving.
 static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
@@ -3716,11 +3732,17 @@ static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)
 }
 
 // A 4bpp tile row occupies one word. Adjacent tiles are eight words apart.
+// Kleen | The GBA stores 8 by 8 tiles. Each row of eight pixels fits in one 32-bit word.
+// For y = 10, skip one complete band of tiles and take row 2 inside the first tile of the
+// next band.
 static u32 *WindowRow(u8 window, u32 y)
 {
     return (u32 *)gWindows[window].tileData + (y & ~7) * gWindows[window].window.width + (y & 7);
 }
 
+// Kleen | Each step moves the description one pixel left. Decode the next letter a column
+// at a time and feed it into the right edge. The hold and pixel delays control reading time
+// and motion separately.
 static void UpdateAbilityScroll(u8 window, u8 index)
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
@@ -3751,9 +3773,14 @@ static void UpdateAbilityScroll(u8 window, u8 index)
         u32 *dst = WindowRow(window, top + y);
         u32 pixel = rows[y] >> (4 * (scroll->step & 7));
         for (x = 1; x < ABILITY_WIDTH / 8; x++, dst += 8)
+            // Kleen | Four bits encode one palette index. Shifting by four frees one pixel
+            // at the right. The same row of the next tile is eight words away, so dst[8]
+            // supplies the missing pixel.
             *dst = (*dst >> 4) | (dst[8] << 28);
         *dst = (*dst >> 4) | (pixel << 28);
     }
+    // Kleen | Window memory is the working copy. Upload just the two tile rows containing
+    // this description to video memory so the player sees the change.
     CopyWindowRectToVram(window, COPYWIN_GFX, 0, top / 8, ABILITY_WIDTH / 8, 2);
     if (++scroll->step == gFontNormalLatinGlyphWidths[c])
     {
@@ -3764,6 +3791,8 @@ static void UpdateAbilityScroll(u8 window, u8 index)
 }
 
 // Keep hand-set newlines. Otherwise wrap at a space, splitting only oversized words.
+// Kleen | Measure in pixels because a W takes more room than an i. Return a pointer to the
+// first character still waiting to be drawn so the next row can continue from there.
 static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
 {
     u8 line[MOVE_LINE_WIDTH + 1];
@@ -3792,6 +3821,8 @@ static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
     return text;
 }
 
+// Kleen | Draw the two visible lines immediately. If they contain the entire description, a
+// null start pointer keeps the update routine idle.
 static void StartMoveScroll(u8 window, const u8 *text)
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
@@ -3808,6 +3839,9 @@ static void StartMoveScroll(u8 window, const u8 *text)
     scroll->wait = MOVE_HOLD_FRAMES;
 }
 
+// Kleen | Draw the next line into a hidden window. Slide the visible text up one pixel per
+// step and copy in one row from the hidden line at the bottom. Pause after a full line so
+// the player can read it.
 static void UpdateMoveScroll(u8 window)
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
@@ -3865,6 +3899,8 @@ static void UpdateMoveScroll(u8 window)
     }
 }
 
+// Kleen | This runs repeatedly while the summary is open. Only update the description
+// windows belonging to the current page.
 static void UpdateDescriptionScrolling(void)
 {
     u8 window;

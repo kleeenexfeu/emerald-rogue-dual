@@ -455,6 +455,8 @@ void RecordAllMoves(u32 battler)
     memcpy(AI_PARTY->mons[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]].moves, gBattleMons[battler].moves, MAX_MON_MOVES * sizeof(u16));
 }
 
+// Kleen | This feeds the AI's memory of revealed abilities. Keep the identity of the
+// observed effect separate from guesses about the main slot.
 void RecordAbilityBattle(u32 battlerId, u32 abilityId)
 {
     // An innate is public species data, not a discovery of the primary.
@@ -704,6 +706,8 @@ static inline s32 LowestRollDmg(s32 dmg)
     return dmg;
 }
 
+// Kleen | Estimate the move with the same offensive category as the live attack. Absolute
+// Zero can favor Attack on one Kyurem and Special Attack on another.
 s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectiveness, bool32 considerZPower, u32 weather)
 {
     s32 dmg, moveType;
@@ -1488,6 +1492,8 @@ bool32 IsMoveRedirectionPrevented(u32 move, u32 atkAbility)
     return FALSE;
 }
 
+// Kleen | Absolute Zero has a special exception here. The AI needs to know when it can
+// still hit a target that ordinary attacks would miss.
 bool32 IsSemiInvulnerable(u32 battlerDef, u32 move)
 {
     if (move == MOVE_ABSOLUTE_ZERO)
@@ -1504,6 +1510,8 @@ bool32 IsSemiInvulnerable(u32 battlerDef, u32 move)
         return FALSE;
 }
 
+// Kleen | For Foreseen Path the acting order matters. Reconsider the accuracy benefit for
+// each target in doubles.
 bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
 {
     u32 weather;

@@ -850,6 +850,7 @@ const u8 gMoveNames[MOVES_COUNT_DYNAMAX][MOVE_NAME_LENGTH + 1] =
     [MOVE_PSYCHIC_NOISE] = _("Psychic Noise"),
     [MOVE_UPPER_HAND] = _("Upper Hand"),
     [MOVE_MALIGNANT_CHAIN] = _("Malignant Chain"),
+    [MOVE_WYRMFIRE] = _("Wyrmfire"),
     [MOVE_ABSOLUTE_ZERO] = _("Absolute Zero"),
     // Max Moves
     [MOVE_MAX_GUARD] = _("Max Guard"),
@@ -1758,6 +1759,7 @@ const u8 gMoveNames[MOVES_COUNT_DYNAMAX][MOVE_NAME_LENGTH + 1] =
     [MOVE_PSYCHIC_NOISE] = _("PsychicNoise"),
     [MOVE_UPPER_HAND] = _("Upper Hand"),
     [MOVE_MALIGNANT_CHAIN] = _("MalignntChan"),
+    [MOVE_WYRMFIRE] = _("Wyrmfire"),
     [MOVE_ABSOLUTE_ZERO] = _("AbsoluteZero"),
     // Max Moves
     [MOVE_MAX_GUARD] = _("M-Guard"),

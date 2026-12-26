@@ -1603,6 +1603,8 @@ void GiveMonInitialMoveset(struct Pokemon *mon)
     GiveBoxMonInitialMoveset(&mon->box);
 }
 
+// Kleen | The loop can stop at the first move above the current level. Keep level-up
+// entries sorted or a lower-level move later in the list can be skipped.
 void GiveBoxMonInitialMoveset(struct BoxPokemon *boxMon)
 {
     u16 species = GetBoxMonData(boxMon, MON_DATA_SPECIES, NULL);
@@ -1975,6 +1977,9 @@ u32 GetMonData(struct Pokemon *mon, s32 field, u8 *data)
 
 STATIC_ASSERT(MOVES_COUNT_ALL <= 4096, MoveIdsMustFitIn12Bits);
 
+// Kleen | Look for a custom choice encoded in the original trainer ID first. Two unique
+// Pokemon of the same species can therefore have different innates. Ordinary Pokemon use
+// the species default.
 static u16 DefaultInnate(struct BoxPokemon *mon)
 {
     u16 custom;
@@ -1984,6 +1989,8 @@ static u16 DefaultInnate(struct BoxPokemon *mon)
     return custom ? custom : GetSpeciesInnate(mon->species);
 }
 
+// Kleen | Distinguish an individual unlock from the global option. Turning on all innates
+// should let the player use the trait without permanently spending a patch on each mon.
 static u16 ActiveInnate(struct BoxPokemon *mon)
 {
     u16 id;
@@ -1996,6 +2003,8 @@ static u16 ActiveInnate(struct BoxPokemon *mon)
     return ResolveInnateId(id);
 }
 
+// Kleen | Each field holds four bits. For example, ID 0x0123 puts 3 in innate0, 2 in
+// innate1, 1 in innate2 and 0 in innate3. Save the unlock flag separately.
 static void StoreInnate(struct BoxPokemon *mon, u16 id)
 {
     mon->innate0 = id;
@@ -2007,11 +2016,15 @@ static void StoreInnate(struct BoxPokemon *mon, u16 id)
 
 // Safari has room for the unlock flag. Reconstruct the ID from species and OT.
 // Retain the unlock even on a temporary form with no available innate.
+// Kleen | The compact Safari record remembers that the trait was unlocked. Rebuild its
+// value once the species and original trainer have been restored.
 void RestoreBoxMonInnate(struct BoxPokemon *mon)
 {
     StoreInnate(mon, DefaultInnate(mon));
 }
 
+// Kleen | A zero result means there is nothing useful to unlock. This protects the player
+// from spending a patch on an egg, an active trait or a copy of the main ability.
 u16 GetInnateToUnlock(struct Pokemon *mon)
 {
     u16 id;
@@ -2022,6 +2035,8 @@ u16 GetInnateToUnlock(struct Pokemon *mon)
     return id && id != GetMonAbility(mon) ? id : ABILITY_NONE;
 }
 
+// Kleen | Recheck the proposed ability at confirmation time so the ID written matches the
+// one the player agreed to unlock.
 bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected)
 {
     if (!expected || expected != GetInnateToUnlock(mon))
@@ -2030,6 +2045,8 @@ bool32 UnlockMonInnate(struct Pokemon *mon, u16 expected)
     return TRUE;
 }
 
+// Kleen | Party Pokemon include a boxed record. Reading shared fields here keeps the PC,
+// summary screen and party in agreement about stored values.
 u32 GetBoxMonData(struct BoxPokemon *boxMon, s32 field, u8 *data)
 {
     u32 retVal = 0;
@@ -2364,6 +2381,8 @@ void SetMonData(struct Pokemon *mon, s32 field, const void *dataArg)
     }
 }
 
+// Kleen | Keep writes to shared fields in step with GetBoxMonData. The same record can
+// travel between the party and a PC box.
 void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
 {
     const u8 *data = dataArg;
@@ -2669,12 +2688,16 @@ static const u16 sSpeciesInnates[NUM_SPECIES] =
 #include "data/rogue/species_innates.h"
 };
 
+// Kleen | This is the species default. For a particular unique Pokemon, DefaultInnate can
+// override it using the original trainer data.
 u16 GetSpeciesInnate(u16 species)
 {
     u16 trait = species < NUM_SPECIES ? sSpeciesInnates[species] : ABILITY_NONE;
     return ResolveInnateId(trait);
 }
 
+// Kleen | This answers which ability occupies the main slot. In battle, use BattlerHasTrait
+// when an innate should also qualify.
 u16 GetMonAbility(struct Pokemon *mon)
 {
     u16 abilitycust = GetMonData(mon, MON_DATA_CUSTOM_ABILITY, NULL);

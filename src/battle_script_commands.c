@@ -1779,6 +1779,8 @@ static bool8 JumpIfMoveAffectedByProtect(u16 move)
 
 // Read the live queue, including switches, priority, Trick Room and Quash.
 // A slower ally can therefore benefit against just one target of a spread move.
+// Kleen | Look at the actual turn queue. A slower Pokemon may already have acted through
+// priority, and a switch or item does not count as a pending attack.
 static bool32 TargetHasPendingMove(void)
 {
     u32 pos = GetBattlerTurnOrderNum(gBattlerTarget);
@@ -1786,6 +1788,8 @@ static bool32 TargetHasPendingMove(void)
         && gActionsByTurnOrder[pos] == B_ACTION_USE_MOVE;
 }
 
+// Kleen | Dialga can lend accuracy to an ally. Check the holder and target when the attack
+// happens because a knockout or a change in move order can change the answer mid-turn.
 static bool32 ForeseenPathApplies(void)
 {
     // Check the field at hit time. A benched or fainted holder grants no aura.
@@ -1793,6 +1797,9 @@ static bool32 ForeseenPathApplies(void)
         && IsAbilityOnSide(gBattlerAttacker, ABILITY_FORESEEN_PATH);
 }
 
+// Kleen | The position of each shortcut matters. Absolute Zero can reach a target during
+// Fly or Dig. Thermal Mastery and Foreseen Path only bypass the ordinary accuracy roll
+// after the earlier protections have been handled.
 static bool32 AccuracyCalcHelper(u16 move)
 {
     u32 moveType;
@@ -1910,6 +1917,8 @@ static bool32 AccuracyCalcHelper(u16 move)
 
 bool8 ApplyUnawareCurse(u32 battlerId, s8 statStage);
 
+// Kleen | Read the move conditions before applying ordinary accuracy modifiers. Effects
+// that guarantee a hit can also take a shortcut in AccuracyCalcHelper.
 u32 GetTotalAccuracy(u32 battlerAtk, u32 battlerDef, u32 move, u32 atkAbility, u32 defAbility, u32 atkHoldEffect, u32 defHoldEffect)
 {
     u32 calc, moveAcc;
@@ -2203,6 +2212,8 @@ static void Cmd_ppreduce(void)
 #endif // B_CRIT_CHANCE
 
 #define BENEFITS_FROM_LEEK(battler, holdEffect)((holdEffect == HOLD_EFFECT_LEEK) && (GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_FARFETCHD || gBattleMons[battler].species == SPECIES_SIRFETCHD))
+// Kleen | Super Luck adds to the critical-hit stage. Checking for the trait once lets
+// either slot supply it without double counting identical abilities.
 s32 CalcCritChanceStageArgs(u32 battlerAtk, u32 battlerDef, u32 move, bool32 recordAbility, u32 abilityAtk, u32 abilityDef, u32 holdEffectAtk)
 {
     s32 critChance = 0;
@@ -2298,6 +2309,9 @@ static void Cmd_critcalc(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | Roll Fickle Beam once for the real attack. The damage formula, power message and
+// beam animation all read that same result, so a bright beam always matches the boosted
+// hit.
 static void Cmd_damagecalc(void)
 {
     CMD_ARGS();
@@ -2565,6 +2579,9 @@ static void Cmd_multihitresultmessage(void)
     }
 }
 
+// Kleen | Spread moves can visit the damage script twice. The target counter prevents a
+// second full cutscene. Fickle Beam passes its stored boost to the animation through
+// animTurn.
 static void Cmd_attackanimation(void)
 {
     CMD_ARGS();
@@ -2905,6 +2922,8 @@ static void Cmd_effectivenesssound(void)
 // Resolve the activation in the battle command, before rendering or
 // recording it. The global last ability may belong to another battler.
 // Script overrides (e.g. As One) are display-only and handled by the UI.
+// Kleen | A script can be running on behalf of the second ability. Keep the triggering
+// trait available for the ability banner instead of always showing the primary slot.
 static u16 ScriptAbility(u32 battler)
 {
     // Damp preventing Aftermath displays a second popup for the blocker.
@@ -4105,11 +4124,23 @@ void SetMoveEffect(bool32 primary, u32 certain)
     gBattleScripting.moveEffect = 0;
 }
 
+// Kleen | This is where a completed hit can set Wyrmfire or delay a Roar of Time target.
+// Both effects check the outcome of this particular hit, which matters when one foe
+// protects in doubles.
 static void Cmd_seteffectwithchance(void)
 {
     CMD_ARGS();
 
     u32 percentChance = CalcSecondaryEffectChance(gBattlerAttacker, gBattleMoves[gCurrentMove].secondaryEffectChance, gBattleMoves[gCurrentMove].effect);
+
+    // A successful hit starts the effect. Neither the second target nor
+    // subsequent uses extend an existing timer.
+    if (gCurrentMove == MOVE_WYRMFIRE && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
+        && !gSideTimers[GetBattlerSide(gBattlerTarget)].wyrmfireTimer)
+        // Kleen | Count the current turn as the first tick. If a later hit lands with one
+        // tick left, that tick still expires normally. A new four-turn timer can begin on a
+        // subsequent hit.
+        gSideTimers[GetBattlerSide(gBattlerTarget)].wyrmfireTimer = 4;
 
     // Only direct damage postpones the target. Breaking a Substitute does
     // not set specialDmg. The native Quash flag expires at turn end.
@@ -4117,6 +4148,8 @@ static void Cmd_seteffectwithchance(void)
         && gSpecialStatuses[gBattlerTarget].specialDmg && IsBattlerAlive(gBattlerTarget)
         && TargetHasPendingMove() && !gProtectStructs[gBattlerTarget].quash)
     {
+        // Kleen | Use the native Quash flag so the turn sorter handles the remaining
+        // actions. A target that has already moved cannot be delayed retroactively.
         gProtectStructs[gBattlerTarget].quash = TRUE;
         gBattlescriptCurrInstr = cmd->nextInstr;
         // The turn sorter reads the flag after both targets. Return to this
@@ -5504,6 +5537,8 @@ static void Cmd_setgraphicalstatchangevalues(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | The arrows need to agree with the stat calculation. Contrary changes their
+// direction and Simple changes their strength. The two effects can apply together.
 static void Cmd_playstatchangeanimation(void)
 {
     CMD_ARGS(u8 battler, u8 stats, u8 flags);
@@ -11855,6 +11890,8 @@ static u16 ReverseStatChangeMoveEffect(u16 moveEffect)
     }
 }
 
+// Kleen | Apply Contrary to the sign and Simple to the size separately. For example, a
+// one-stage drop becomes a two-stage rise when both traits are active.
 static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr)
 {
     bool32 certain = FALSE;
@@ -15814,6 +15851,8 @@ static void Cmd_handleballthrow(void)
     }
 }
 
+// Kleen | A full party must still get the keep or release decision. Only take the direct
+// give branch once there is room, including after the player frees a slot.
 static void Cmd_rogue_partyhasroom(void)
 {
     CMD_ARGS(const u8 *successInstr);
@@ -15825,12 +15864,13 @@ static void Cmd_rogue_partyhasroom(void)
         return;
     }
 
-    // Once there is room, skip both the nickname question and naming
-    // screen during runs. Keep the normal catch rewards and party handling.
+    // Bypass the nickname prompt for accepted run catches.
     gBattlescriptCurrInstr = Rogue_IsRunActive() ? BattleScript_GiveCaughtMonEnd : cmd->successInstr;
     return;
 }
 
+// Kleen | The catch script calls this once to prepare the catch and again only on the
+// discard path. Skipping the naming screen must leave both paths intact.
 static void Cmd_rogue_caughtmon(void)
 {
     CMD_ARGS(u8 discarded);
@@ -15848,6 +15888,8 @@ static void Cmd_rogue_caughtmon(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | Shared destination for accepted catches. Keep the acceptance hook and the custom
+// or traded Pokemon handling even when the nickname prompt is skipped.
 static void Cmd_givecaughtmon(void)
 {
     u32 customMonId = RogueGift_GetCustomMonId(&gEnemyParty[gBattlerPartyIndexes[GetCatchingBattler()]]);
@@ -16044,6 +16086,8 @@ void BattleDestroyYesNoCursorAt(u8 cursorPosition)
 #undef FLIP_VERTICAL
 #undef FLIP_HORIZONTAL
 
+// Kleen | Run catches bypass this command entirely. Outside a run, the current nickname
+// setting and the existing exceptions still decide whether the naming screen opens.
 static void Cmd_trygivecaughtmonnick(void)
 {
     CMD_ARGS(const u8 *successInstr);
@@ -17098,6 +17142,8 @@ void BS_SetRemoveTerrain(void)
     }
 }
 
+// Kleen | Freeze Shock asks whether this attack sees Electric Terrain. Keep this local to
+// the charging move so the shortcut cannot turn on terrain for everyone.
 void BS_JumpIfTerrainAffected(void)
 {
     NATIVE_ARGS(u8 battler, u32 flags, const u8 *jumpInstr);
@@ -17458,6 +17504,8 @@ void BS_TryTriggerStatusForm(void)
 
 // Invoked once per opposing target, after cancellation and before damage.
 // Preserve the spread animation counters and unrelated flags such as Endure.
+// Kleen | Break the target's protection and the team's screens on a successful hit.
+// Clearing the side effects here also benefits allies attacking later in the turn.
 void BS_AbsoluteZeroBreak(void)
 {
     NATIVE_ARGS();

@@ -2792,6 +2792,8 @@ static s32 AI_TryToFaint(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 }
 
 // double battle logic
+// Kleen | A spread attack may hit a partner. Account for Foreseen Path's ally protection
+// when evaluating the cost of friendly fire.
 static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 {
     // move data
@@ -3314,6 +3316,8 @@ static s32 AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef, u32 currId)
 }
 
 // AI_FLAG_CHECK_VIABILITY - a weird mix of increasing and decreasing scores
+// Kleen | The AI scores useful side effects as well as damage. Absolute Zero can remove
+// barriers that would otherwise weaken follow-up attacks.
 static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 {
     // move data

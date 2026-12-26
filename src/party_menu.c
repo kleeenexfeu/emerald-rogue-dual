@@ -3166,6 +3166,8 @@ static void CursorCb_Summary(u8 taskId)
     Task_ClosePartyMenu(taskId);
 }
 
+// Kleen | Only offer the extra summary during the post-catch release decision. A normal
+// switch menu should never expose an opposing party slot.
 static bool8 CanCompareCatch(void)
 {
     return gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE
@@ -3173,6 +3175,9 @@ static bool8 CanCompareCatch(void)
         && gBattleScripting.monCaught;
 }
 
+// Kleen | The party menu closes in field order. Restore battle order before using the
+// highlighted index. The catch still lives in the enemy party, so translate its battler ID
+// into a party index first.
 static void ShowBattlePartySummary(bool8 startOnCatch)
 {
     // Task_ClosePartyMenuAndSetCB2 restored field order before this callback.
@@ -3193,11 +3198,15 @@ static void ShowBattlePartySummary(bool8 startOnCatch)
     ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, gPartyMenu.slotId, gPlayerPartyCount - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
 }
 
+// Kleen | TRUE opens on the catch while retaining the highlighted party member for
+// comparison.
 static void CB2_ShowNewCatch(void)
 {
     ShowBattlePartySummary(TRUE);
 }
 
+// Kleen | Schedule the summary as an exit callback. Closing the party menu first allows its
+// windows and graphics to be released before the summary allocates its own.
 static void CursorCb_NewCatch(u8 taskId)
 {
     PlaySE(SE_SELECT);
@@ -3217,6 +3226,8 @@ static void CB2_ShowPokemonSummaryScreen(void)
     }
 }
 
+// Kleen | Pause palette uploads while rebuilding the menu. Use the last viewed party index
+// to put the cursor back in the same place.
 static void CB2_ReturnToPartyMenuFromSummaryScreen(void)
 {
     gPaletteFade.bufferTransferDisabled = TRUE;
@@ -5284,6 +5295,8 @@ void ItemUseCB_AbilityCapsule(u8 taskId, TaskFunc task)
     gTasks[taskId].func = Task_AbilityCapsule;
 }
 
+// Kleen | The confirmation and the actual change happen on different frames. Keep the
+// proposed ability tied to the selected Pokemon until the player answers.
 void Task_AbilityPatch(u8 taskId)
 {
     static const u8 askText[] = _("Would you like to change {STR_VAR_1}'s\nability to {STR_VAR_2}?");
@@ -5383,6 +5396,8 @@ void Task_AbilityPatch(u8 taskId)
     }
 }
 
+// Kleen | Check what the selected Pokemon can receive before committing the item. Unlocking
+// an innate and changing the main ability use different stored fields.
 void ItemUseCB_AbilityPatch(u8 taskId, TaskFunc task)
 {
     s16 *data = gTasks[taskId].data;

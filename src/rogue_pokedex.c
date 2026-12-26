@@ -956,6 +956,8 @@ static void Task_PageFadeOutExitAndRelaunch(u8 taskId)
     }
 }
 
+// Kleen | Reopen the Safari list with the saved request. Both the scroll offset and cursor
+// matter because the same screen position can refer to different Pokemon.
 static void CB2_ReturnFromSafariSummary(void)
 {
     // Re-enter the selector directly. The map script stays suspended until Battle or B.
@@ -2878,6 +2880,8 @@ static void Overview_FillEntryTileCentre_Body(u8 tileX, u8 tileY, u8 entryType, 
 
 // Display indices skip released entries. Resolve the slot by position so that
 // two individuals of the same species never alias one another.
+// Kleen | Convert a position in the filtered list to the underlying save slot. Empty
+// entries and the separate legendary range make those numbers different.
 static u16 SafariSlotAt(u8 variant, u16 index)
 {
     bool8 legends = variant == POKEDEX_DYNAMIC_VARIANT_LEGEND_SAFARI;
@@ -2900,6 +2904,8 @@ enum { SAFARI_SUMMARY, SAFARI_RELEASE, SAFARI_BATTLE };
 #define tSafariChoice data[2]
 #define tConfirmRelease data[3]
 
+// Kleen | The same window shows either the normal choices or the release confirmation.
+// Redraw it after moving the cursor so the highlighted choice matches the next A press.
 static void DrawSafariActions(u8 taskId)
 {
     static const u8 summary[] = _("Summary");
@@ -2937,6 +2943,8 @@ static void DrawSafariActions(u8 taskId)
     CopyWindowToVram(0, COPYWIN_FULL);
 }
 
+// Kleen | Hand input back to the list once the action window is gone. Otherwise the next
+// direction press would still move the hidden menu cursor.
 static void CloseSafariActions(u8 taskId)
 {
     ClearWindowTilemap(0);
@@ -2944,6 +2952,9 @@ static void CloseSafariActions(u8 taskId)
     gTasks[taskId].func = Task_PageWaitForKeyPress;
 }
 
+// Kleen | Removing the last entry on a page can make both scroll and cursor invalid.
+// Recalculate their limits before rebuilding the icons. If the list is empty, fade out
+// instead.
 static void ReleaseSafariEntry(u8 taskId)
 {
     RogueSafari_ClearSafariMonAtIdx(gTasks[taskId].tSafariSlot);
@@ -2964,6 +2975,9 @@ static void ReleaseSafariEntry(u8 taskId)
     Overview_CreateSprites();
 }
 
+// Kleen | Release opens with the safe choice highlighted. B backs out of confirmation
+// first. For Summary, remember the selected slot and both screen coordinates before fading
+// out.
 static void Task_SafariActions(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
@@ -3020,6 +3034,8 @@ static void Task_SafariActions(u8 taskId)
     DrawSafariActions(taskId);
 }
 
+// Kleen | Convert scrolled rows to an entry count before adding the visible cursor index.
+// Save the resulting slot for the entire interaction.
 static void OpenSafariActions(u8 taskId)
 {
     u16 index = sPokedexMenu->pageScrollAmount * COLUMN_ENTRY_COUNT + sPokedexMenu->selectedIdx;

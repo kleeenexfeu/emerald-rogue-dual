@@ -189,6 +189,8 @@ static const u8 *const sSummaryAbilityDescriptions[ABILITIES_COUNT] =
     [ABILITY_SLUSH_RUSH] = COMPOUND_STRING("Doubles Speed in snow or hail."),
 };
 
+static const u8 sSummaryWyrmfire[] = _(
+    "Fire hits both like Dragon.\nFor 4 turns, non-Dragon\nfoes lose 1/6 of their\nmaximum HP each turn.");
 static const u8 sSummaryAbsoluteZero[] = _(
     "A flash of absolute cold\nhits both foes without fail.\nBreaks guards and screens.\nUses higher Atk or Sp. Atk.");
 static const u8 sSummaryRoarOfTime[] = _(
@@ -196,6 +198,7 @@ static const u8 sSummaryRoarOfTime[] = _(
 
 static const u8 *const sSummaryMoveDescriptions[MOVES_COUNT] =
 {
+    [MOVE_WYRMFIRE] = sSummaryWyrmfire,
     [MOVE_ABSOLUTE_ZERO] = sSummaryAbsoluteZero,
     [MOVE_ROAR_OF_TIME] = sSummaryRoarOfTime,
     [MOVE_SPACIAL_REND] = COMPOUND_STRING("Rips space apart\nwith a slash that has\na high critical-hit rate."),

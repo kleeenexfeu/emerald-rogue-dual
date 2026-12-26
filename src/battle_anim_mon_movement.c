@@ -155,6 +155,9 @@ static void AnimTask_ShakeMon_Step(u8 taskId)
 // arg 2: y pixel offset
 // arg 3: num times to shake
 // arg 4: frame delay
+// Kleen | Read the five move-script arguments as battler, horizontal pixels, vertical
+// pixels, number of reversals and delay. A missing doubles partner ends the task
+// immediately. Wyrmfire starts one task per visible participant.
 void AnimTask_ShakeMon2(u8 taskId)
 {
     u8 spriteId;
@@ -204,6 +207,9 @@ void AnimTask_ShakeMon2(u8 taskId)
 
     gSprites[spriteId].x2 = gBattleAnimArgs[1];
     gSprites[spriteId].y2 = gBattleAnimArgs[2];
+    // Kleen | Task data is private across frames. Slot 0 identifies the picture, 1 counts
+    // remaining flips, 2 remembers the delay, 3 counts it down, and 4 and 5 hold the two
+    // amplitudes.
     gTasks[taskId].data[0] = spriteId;
     gTasks[taskId].data[1] = gBattleAnimArgs[3];
     gTasks[taskId].data[2] = gBattleAnimArgs[4];
@@ -214,6 +220,9 @@ void AnimTask_ShakeMon2(u8 taskId)
     gTasks[taskId].func(taskId);
 }
 
+// Kleen | The home position stays in x and y. Adding x2 and y2 moves the picture
+// temporarily. An amplitude of 4 alternates between -4 and +4, an eight-pixel travel. The
+// last reversal returns both offsets to zero.
 static void AnimTask_ShakeMon2_Step(u8 taskId)
 {
     if (gTasks[taskId].data[3] == 0)
