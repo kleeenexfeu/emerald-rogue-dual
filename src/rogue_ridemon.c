@@ -93,6 +93,15 @@ struct RideMonData
 
 EWRAM_DATA struct RideMonData sRideMonData = {0};
 
+// Kleen | Descent clears flyingState before the last frame removes the
+// height offset. Either field alone can make a newly created mount hover.
+// Keep this independent of sprite and object IDs, which may have been reused.
+static void ClearRideFlight(struct RogueRideMonState *state)
+{
+    state->flyingState = FALSE;
+    state->flyingHeight = 0;
+}
+
 void ResetRideObject(struct RideObjectEvent* rideObject)
 {
     rideObject->isActive = FALSE;
@@ -101,8 +110,7 @@ void ResetRideObject(struct RideObjectEvent* rideObject)
     rideObject->monSpriteId = SPRITE_NONE;
 
     rideObject->state.desiredRideSpecies = SPECIES_NONE;
-    rideObject->state.flyingState = 0;
-    rideObject->state.flyingHeight = 0;
+    ClearRideFlight(&rideObject->state);
     rideObject->state.whistleType = RIDE_WHISTLE_BASIC;
     rideObject->state.monGfx = SPECIES_NONE;
 }
@@ -307,6 +315,11 @@ void Rogue_GetOnOffRideMon(u8 whistleType, bool8 forWarp)
 
         if(CalculateInitialRideSpecies())
         {
+            // Kleen | Old saves can contain an airborne mount while the
+            // player is on foot. Only a successful new ride starts grounded.
+            // Keep the selected species, whistle and remaining charges, and
+            // leave refused midair dismounts alone.
+            ClearRideFlight(Rogue_GetPlayerRideMonStatePtr());
             SetPlayerAvatarTransitionFlags(PLAYER_AVATAR_FLAG_RIDING);
             PlayRideMonCry();
         }
@@ -793,8 +806,7 @@ static void UpdateRideMonSprites(u8 rideObjectId, struct RideObjectEvent* rideOb
 
 static void FinishRideLanding(struct RideObjectEvent *ride)
 {
-    ride->state.flyingState = FALSE;
-    ride->state.flyingHeight = 0;
+    ClearRideFlight(&ride->state);
     if (ride->riderObjectEventId < OBJECT_EVENTS_COUNT)
     {
         struct ObjectEvent *rider = &gObjectEvents[ride->riderObjectEventId];
@@ -805,9 +817,18 @@ static void FinishRideLanding(struct RideObjectEvent *ride)
 
 void Rogue_OnRideMonWarp()
 {
-    // A warp skips the descent frames, but still needs their cleanup.
-    if (Rogue_IsRideMonFlying())
-        FinishRideLanding(&sRideMonData.rideObjects[RIDE_OBJECT_PLAYER]);
+    struct RideObjectEvent *ride = &sRideMonData.rideObjects[RIDE_OBJECT_PLAYER];
+
+    // Kleen | A forced dismount can clear the avatar flag first, masking
+    // the saved height from Rogue_IsRideMonFlying(). Only clean up field
+    // effects when the ride still belongs to the current player object.
+    if (!IsRideObjectFlying(ride))
+        return;
+
+    if (Rogue_IsRideActive() && ride->riderObjectEventId == gPlayerAvatar.objectEventId)
+        FinishRideLanding(ride);
+    else
+        ClearRideFlight(&ride->state);
 }
 
 u8 Rogue_GetGroundMountSprite(u8 objectEventId)

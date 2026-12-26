@@ -711,6 +711,13 @@ static void SetPlayerCoordsFromWarp(void)
 
 void WarpIntoMap(void)
 {
+    // Kleen | The Town Map and scripted warps can skip the step/door hooks.
+    // Once the warp commits, land before replacing the old rider's object so
+    // its shadow and reflection are restored too. A mounted field reload
+    // explicitly keeps the ride, and cancelling a menu never reaches here.
+    if (sInitialPlayerAvatarState.transitionFlags != PLAYER_AVATAR_FLAG_RIDING)
+        Rogue_OnRideMonWarp();
+
     ApplyCurrentWarp();
     LoadCurrentMapData();
     SetPlayerCoordsFromWarp();
