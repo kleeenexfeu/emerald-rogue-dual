@@ -25,10 +25,13 @@
 #include "rogue_settings.h"
 #include "rogue_trainers.h"
 
+// Explicit queries (party snapshots, exclusions, etc.) must be able to
+// address Complete. Keep the original bounds when populating random pools.
+#define QUERY_NUM_SPECIES           (NUM_SPECIES)
 #ifdef ROGUE_EXPANSION
-#define QUERY_NUM_SPECIES           PLACEHOLDER_START
+#define AUTO_SPECIES_END            (PLACEHOLDER_START)
 #else
-#define QUERY_NUM_SPECIES           NUM_SPECIES
+#define AUTO_SPECIES_END            QUERY_NUM_SPECIES
 #endif
 
 #define QUERY_BUFFER_COUNT          128
@@ -43,7 +46,8 @@
 // Old API
 //
 EWRAM_DATA u16 gRogueQueryBufferSize = 0;
-EWRAM_DATA u8 gRogueQueryBits[MAX_QUERY_BYTE_COUNT];
+// The accelerated iterator reads whole words, including one lookahead.
+EWRAM_DATA u8 gRogueQueryBits[((MAX_QUERY_BYTE_COUNT + 3) / 4 + 1) * 4] __attribute__((aligned(4)));
 EWRAM_DATA u16 gRogueQueryBuffer[QUERY_BUFFER_COUNT];
 
 // 2.0 API
@@ -110,7 +114,7 @@ static void AllocQuery(u8 type)
     sRogueQuery.arrayCapacity = 0;
     sRogueQuery.totalWeight = 0;
 
-    memset(&sRogueQuery.bitFlags[0], 0, MAX_QUERY_BYTE_COUNT);
+    memset(&sRogueQuery.bitFlags[0], 0, sizeof(gRogueQueryBits));
     
 #ifdef DEBUG_FEATURE_FRAME_TIMERS
     sRogueQuery.queryStartClock = RogueDebug_SampleClock();
@@ -408,7 +412,7 @@ void RogueMonQuery_Reset(u8 func)
     {
         if(func == QUERY_FUNC_INCLUDE)
         {
-            SetQueryBitFlag(species, TRUE);
+            SetQueryBitFlag(species, species < AUTO_SPECIES_END);
         }
         else if(func == QUERY_FUNC_EXCLUDE)
         {
@@ -424,7 +428,7 @@ void RogueMonQuery_IsSpeciesActive()
 
     for(species = SPECIES_NONE + 1; species < QUERY_NUM_SPECIES; ++species)
     {
-        SetQueryBitFlag(species, Query_IsSpeciesEnabled(species));
+        SetQueryBitFlag(species, species < AUTO_SPECIES_END && Query_IsSpeciesEnabled(species));
     }
 }
 
@@ -435,7 +439,7 @@ void RogueMonQuery_IsSpeciesActiveForceDexChecking()
 
     for(species = SPECIES_NONE + 1; species < QUERY_NUM_SPECIES; ++species)
     {
-        SetQueryBitFlag(species, Query_IsSpeciesEnabledForceDexChecking(species));
+        SetQueryBitFlag(species, species < AUTO_SPECIES_END && Query_IsSpeciesEnabledForceDexChecking(species));
     }
 }
 
@@ -1173,7 +1177,8 @@ static bool8 Query_IsSpeciesEnabledInternal(u16 species, bool32 forceDexCheck)
             if(species == SPECIES_BASCULIN_BLUE_STRIPED || species == SPECIES_BASCULIN_WHITE_STRIPED)
                 return Query_IsSpeciesEnabledInDexInternal(species, forceDexCheck);
 
-            if(species >= SPECIES_DEERLING_SUMMER && species <= SPECIES_KYUREM_BLACK)
+            if((species >= SPECIES_DEERLING_SUMMER && species <= SPECIES_KYUREM_BLACK)
+                || species == SPECIES_KYUREM_COMPLETE)
                 return Query_IsSpeciesEnabledInDexInternal(species, forceDexCheck);
 
             // Gen6

@@ -1751,6 +1751,12 @@ static bool8 JumpIfMoveAffectedByProtect(u16 move)
 static bool32 AccuracyCalcHelper(u16 move)
 {
     u32 moveType;
+    // Also pierce the normally untargetable turn of Fly, Dig, Dive and Phantom Force.
+    if (move == MOVE_ABSOLUTE_ZERO)
+    {
+        JumpIfMoveFailed(7, move);
+        return TRUE;
+    }
     GET_MOVE_TYPE(move, moveType);
     if ((gStatuses3[gBattlerTarget] & STATUS3_ALWAYS_HITS && gDisableStructs[gBattlerTarget].battlerWithSureHit == gBattlerAttacker)
      || (B_TOXIC_NEVER_MISS >= GEN_6 && gBattleMoves[move].effect == EFFECT_TOXIC && IS_BATTLER_OF_TYPE(gBattlerAttacker, TYPE_POISON))
@@ -17332,6 +17338,44 @@ void BS_TryTriggerStatusForm(void)
         gBattlescriptCurrInstr = BattleScript_TargetFormChangeWithStringNoPopup;
         return;
     }
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// Invoked once per opposing target, after cancellation and before damage.
+// Preserve the spread animation counters and unrelated flags such as Endure.
+void BS_AbsoluteZeroBreak(void)
+{
+    NATIVE_ARGS();
+    u32 target = gBattlerTarget;
+    u32 side = GetBattlerSide(target);
+    u32 broken = 0;
+
+    if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT))
+    {
+        if (IS_BATTLER_PROTECTED(target) || gProtectStructs[target].maxGuarded)
+        {
+            broken |= 1;
+            gProtectStructs[target].protected = FALSE;
+            gProtectStructs[target].spikyShielded = FALSE;
+            gProtectStructs[target].kingsShielded = FALSE;
+            gProtectStructs[target].banefulBunkered = FALSE;
+            gProtectStructs[target].obstructed = FALSE;
+            gProtectStructs[target].silkTrapped = FALSE;
+            gProtectStructs[target].burningBulwarked = FALSE;
+            gProtectStructs[target].maxGuarded = FALSE;
+            gSideStatuses[side] &= ~(SIDE_STATUS_WIDE_GUARD | SIDE_STATUS_QUICK_GUARD
+                                     | SIDE_STATUS_CRAFTY_SHIELD | SIDE_STATUS_MAT_BLOCK);
+        }
+        if (gSideStatuses[side] & SIDE_STATUS_SCREEN_ANY)
+        {
+            broken |= 2;
+            gSideStatuses[side] &= ~SIDE_STATUS_SCREEN_ANY;
+            gSideTimers[side].reflectTimer = 0;
+            gSideTimers[side].lightscreenTimer = 0;
+            gSideTimers[side].auroraVeilTimer = 0;
+        }
+    }
+    gBattleCommunication[MULTISTRING_CHOOSER] = broken;
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 

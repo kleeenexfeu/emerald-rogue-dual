@@ -4532,6 +4532,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 effect++;
             }
             break;
+        case ABILITY_TRINITY_CORE:
         case ABILITY_MOLD_BREAKER:
             if (!gSpecialStatuses[battler].switchInAbilityDone)
             {
@@ -6560,7 +6561,8 @@ bool32 IsMyceliumMightOnField(void)
 
 bool32 IsMoldBreakerTypeAbility(u32 ability)
 {
-    return (ability == ABILITY_MOLD_BREAKER || ability == ABILITY_TERAVOLT || ability == ABILITY_TURBOBLAZE);
+    return (ability == ABILITY_MOLD_BREAKER || ability == ABILITY_TERAVOLT
+            || ability == ABILITY_TURBOBLAZE || ability == ABILITY_TRINITY_CORE);
 }
 
 // Innates stay attached to the species through ability replacement and
@@ -6728,15 +6730,16 @@ enum
 bool32 MoveUsesSun(u32 battler, u32 ability)
 {
     u32 innate;
-    if (ability == ABILITY_MEGA_SOL || ability == ABILITY_TURBOBLAZE)
+    if (ability == ABILITY_MEGA_SOL || ability == ABILITY_TURBOBLAZE || ability == ABILITY_TRINITY_CORE)
         return TRUE;
     innate = GetBattlerInnate(battler);
-    return innate == ABILITY_MEGA_SOL || innate == ABILITY_TURBOBLAZE;
+    return innate == ABILITY_MEGA_SOL || innate == ABILITY_TURBOBLAZE || innate == ABILITY_TRINITY_CORE;
 }
 
 u32 GetMoveTerrain(u32 battler, u32 ability)
 {
-    if (HasTraitWithAbility(battler, ability, ABILITY_TERAVOLT))
+    if (HasTraitWithAbility(battler, ability, ABILITY_TERAVOLT)
+        || HasTraitWithAbility(battler, ability, ABILITY_TRINITY_CORE))
         return STATUS_FIELD_ELECTRIC_TERRAIN;
     return gFieldStatuses & STATUS_FIELD_TERRAIN_ANY;
 }
@@ -10041,7 +10044,7 @@ static inline uq4_12_t GetScreensModifier(u32 move, u32 battlerAtk, u32 battlerD
     bool32 reflect = (sideStatus & SIDE_STATUS_REFLECT) && IS_MOVE_PHYSICAL(move);
     bool32 auroraVeil = sideStatus & SIDE_STATUS_AURORA_VEIL;
 
-    if (isCrit || HasTraitWithAbility(battlerAtk, abilityAtk, ABILITY_INFILTRATOR) || gProtectStructs[battlerAtk].confusionSelfDmg)
+    if (move == MOVE_ABSOLUTE_ZERO || isCrit || HasTraitWithAbility(battlerAtk, abilityAtk, ABILITY_INFILTRATOR) || gProtectStructs[battlerAtk].confusionSelfDmg)
         return UQ_4_12(1.0);
     if (reflect || lightScreen || auroraVeil)
         return (gBattleTypeFlags & BATTLE_TYPE_DOUBLE) ? UQ_4_12(0.667) : UQ_4_12(0.5);

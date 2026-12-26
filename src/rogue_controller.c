@@ -1885,6 +1885,7 @@ u8 SpeciesToGen(u16 species)
 
         case SPECIES_KYUREM_WHITE:
         case SPECIES_KYUREM_BLACK:
+        case SPECIES_KYUREM_COMPLETE:
             return 5;
         
         //case SPECIES_ZYGARDE_COMPLETE:
@@ -4429,6 +4430,9 @@ static void EndRogueRun(void)
     RogueHub_UpdateWanderMons();
 }
 
+// Conditional on the original dex pool having selected a Kyurem form.
+#define KYUREM_COMPLETE_CHANCE 50
+
 static u16 SelectLegendarySpecies(u8 legendId)
 {
     u16 i;
@@ -4442,6 +4446,9 @@ static u16 SelectLegendarySpecies(u8 legendId)
         species = gRogueLegendaryEncounterInfo.mapTable[i].encounterId;
 
 #ifdef ROGUE_EXPANSION
+        // Complete has a room, but never a separate ticket in the pool.
+        if (species == SPECIES_KYUREM_COMPLETE)
+            continue;
         // Match the BW2 rules used by dynamic gifts, before species selection.
         if (species == SPECIES_KYUREM && RoguePokedex_GetDexVariant() == POKEDEX_VARIANT_UNOVA_BW2)
             continue;
@@ -4494,6 +4501,14 @@ static u16 SelectLegendarySpecies(u8 legendId)
     RogueWeightQuery_End();
 
     RogueMonQuery_End();
+
+#ifdef ROGUE_EXPANSION
+    // Resolve once when constructing the run. The room, follower, battle
+    // and capture all read the same species, including after a reload.
+    if ((species == SPECIES_KYUREM || species == SPECIES_KYUREM_BLACK || species == SPECIES_KYUREM_WHITE)
+        && RogueRandomChance(KYUREM_COMPLETE_CHANCE, 0))
+        species = SPECIES_KYUREM_COMPLETE;
+#endif
 
 #ifdef ROGUE_DEBUG
     // Call this to throw asserts early

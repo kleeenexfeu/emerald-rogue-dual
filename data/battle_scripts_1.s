@@ -459,6 +459,23 @@ gBattleScriptsForMoveEffects::
 	.4byte BattleScript_EffectElectroShot             @ EFFECT_ELECTRO_SHOT
 	.4byte BattleScript_EffectIceBurn                @ EFFECT_ICE_BURN
 	.4byte BattleScript_EffectFreezeShock            @ EFFECT_FREEZE_SHOCK
+	.4byte BattleScript_EffectAbsoluteZero           @ EFFECT_ABSOLUTE_ZERO
+
+BattleScript_EffectAbsoluteZero::
+	setphotongeysercategory
+	attackcanceler
+	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
+	attackstring
+	ppreduce
+	callnative BS_AbsoluteZeroBreak
+	jumpifbyte CMP_NO_COMMON_BITS, cMULTISTRING_CHOOSER, 1, BattleScript_AbsoluteZeroScreens
+	printstring STRINGID_BROKETHROUGHPROTECTION
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_AbsoluteZeroScreens:
+	jumpifbyte CMP_NO_COMMON_BITS, cMULTISTRING_CHOOSER, 2, BattleScript_HitFromCritCalc
+	printstring STRINGID_THEWALLSHATTERED
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_HitFromCritCalc
 
 BattleScript_EffectGlaiveRush::
 	call BattleScript_EffectHit_Ret

@@ -300,6 +300,7 @@ static const s8 sAiAbilityRatings[ABILITIES_COUNT] =
     [ABILITY_FORECAST_PRIORITY] = 9,
     [ABILITY_MEGA_SOL] = 8,
     [ABILITY_THERMAL_MASTERY] = 7,
+    [ABILITY_TRINITY_CORE] = 7,
 };
 
 static const u16 sEncouragedEncoreEffects[] =
@@ -719,8 +720,8 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
         gBattleStruct->zmove.baseMoves[battlerAtk] = move;
         gBattleStruct->zmove.active = TRUE;
     }
-    else if (gBattleMoves[move].effect == EFFECT_PHOTON_GEYSER)
-        gBattleStruct->swapDamageCategory = (GetSplitBasedOnStats(gBattlerAttacker) == SPLIT_PHYSICAL);
+    else if (gBattleMoves[move].effect == EFFECT_PHOTON_GEYSER || move == MOVE_ABSOLUTE_ZERO)
+        gBattleStruct->swapDamageCategory = (GetSplitBasedOnStats(battlerAtk) == SPLIT_PHYSICAL);
 
     if (gBattleMoves[move].effect == EFFECT_NATURE_POWER)
         move = GetNaturePowerMoveForBattler(battlerAtk, aiData->abilities[battlerAtk]);
@@ -1176,7 +1177,7 @@ u32 AI_WhoStrikesFirst(u32 battlerAI, u32 battler2, u32 moveConsidered)
         if (GetWhichBattlerFasterArgs(battlerAI, battler2, TRUE,
                                       AI_DATA->abilities[battlerAI], AI_DATA->abilities[battler2],
                                       AI_DATA->holdEffects[battlerAI], AI_DATA->holdEffects[battler2],
-                                      AI_DATA->speedStats[battlerAI], AI_DATA->speedStats[battler2],
+                                      GetMoveOrderSpeed(AI_DATA->speedStats[battlerAI], moveConsidered), AI_DATA->speedStats[battler2],
                                       prioAI, prioBattler2) == 0)
             return AI_IS_FASTER;
         else
@@ -1406,6 +1407,7 @@ u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
 {
     if (gBattleMoves[move].effect == EFFECT_EXPANDING_FORCE
         && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TERAVOLT)
+        && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TRINITY_CORE)
         && AI_IsTerrainAffected(battlerId, STATUS_FIELD_PSYCHIC_TERRAIN))
         return MOVE_TARGET_BOTH;
     else
@@ -1487,6 +1489,8 @@ bool32 IsMoveRedirectionPrevented(u32 move, u32 atkAbility)
 
 bool32 IsSemiInvulnerable(u32 battlerDef, u32 move)
 {
+    if (move == MOVE_ABSOLUTE_ZERO)
+        return FALSE;
     if (gStatuses3[battlerDef] & STATUS3_PHANTOM_FORCE)
         return TRUE;
     else if (!gBattleMoves[move].damagesAirborne && gStatuses3[battlerDef] & STATUS3_ON_AIR)

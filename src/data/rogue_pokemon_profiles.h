@@ -689,6 +689,7 @@ u16 const gRoguePokemonMoveUsages[MOVES_COUNT] =
 	[MOVE_TACHYON_CUTTER] = 1,
 	[MOVE_TERA_STARSTORM] = 1,
 	[MOVE_MALIGNANT_CHAIN] = 1,
+	[MOVE_ABSOLUTE_ZERO] = 1,
 	[MOVE_DEFENSE_CURL] = 1,
 };
 
@@ -302899,6 +302900,120 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_PECHARUN
 };
 
 
+// Kyurem Complete uses both fusion forms' tutors and a mixed level-up pool.
+static struct LevelUpMove const sLevelUpMoves_SPECIES_KYUREM_COMPLETE[] =
+{
+    { .move = MOVE_DRAGON_BREATH, .level = 1 },
+    { .move = MOVE_BREAKING_SWIPE, .level = 1 },
+    { .move = MOVE_ANCIENT_POWER, .level = 1 },
+    { .move = MOVE_NOBLE_ROAR, .level = 1 },
+    { .move = MOVE_FREEZE_DRY, .level = 1 },
+    { .move = MOVE_ICICLE_CRASH, .level = 1 },
+    { .move = MOVE_SLASH, .level = 8 },
+    { .move = MOVE_HEAT_WAVE, .level = 16 },
+    { .move = MOVE_DISCHARGE, .level = 16 },
+    { .move = MOVE_DRAGON_PULSE, .level = 24 },
+    { .move = MOVE_DRAGON_CLAW, .level = 24 },
+    { .move = MOVE_ICE_BEAM, .level = 32 },
+    { .move = MOVE_GLACIATE, .level = 40 },
+    { .move = MOVE_ABSOLUTE_ZERO, .level = 40 },
+    { .move = MOVE_FUSION_FLARE, .level = 40 },
+    { .move = MOVE_FUSION_BOLT, .level = 40 },
+    { .move = MOVE_BLIZZARD, .level = 50 },
+    { .move = MOVE_DRAGON_DANCE, .level = 55 },
+    { .move = MOVE_OUTRAGE, .level = 65 },
+    { .move = MOVE_ICE_BURN, .level = 70 },
+    { .move = MOVE_FREEZE_SHOCK, .level = 70 },
+    { .move = MOVE_BLUE_FLARE, .level = 80 },
+    { .move = MOVE_BOLT_STRIKE, .level = 80 },
+    { .move = MOVE_SHEER_COLD, .level = 88 },
+    { .move = MOVE_NONE, .level = 0 },
+};
+
+static u16 const sTutorMoves_SPECIES_KYUREM_COMPLETE[] =
+{
+    MOVE_AERIAL_ACE,
+    MOVE_AVALANCHE,
+    MOVE_BLIZZARD,
+    MOVE_BODY_PRESS,
+    MOVE_BODY_SLAM,
+    MOVE_BREAKING_SWIPE,
+    MOVE_DRACO_METEOR,
+    MOVE_DRAGON_CHEER,
+    MOVE_DRAGON_CLAW,
+    MOVE_DRAGON_DANCE,
+    MOVE_DRAGON_PULSE,
+    MOVE_DRAGON_TAIL,
+    MOVE_DUAL_WINGBEAT,
+    MOVE_EARTH_POWER,
+    MOVE_ENDEAVOR,
+    MOVE_ENDURE,
+    MOVE_FACADE,
+    MOVE_FLASH_CANNON,
+    MOVE_FLING,
+    MOVE_FLY,
+    MOVE_FOCUS_BLAST,
+    MOVE_GIGA_IMPACT,
+    MOVE_HELPING_HAND,
+    MOVE_HIDDEN_POWER,
+    MOVE_HYPER_BEAM,
+    MOVE_HYPER_VOICE,
+    MOVE_ICE_BEAM,
+    MOVE_ICE_FANG,
+    MOVE_ICICLE_SPEAR,
+    MOVE_ICY_WIND,
+    MOVE_IMPRISON,
+    MOVE_IRON_HEAD,
+    MOVE_LIGHT_SCREEN,
+    MOVE_OUTRAGE,
+    MOVE_PROTECT,
+    MOVE_PSYCHIC,
+    MOVE_RAIN_DANCE,
+    MOVE_REFLECT,
+    MOVE_REST,
+    MOVE_ROAR,
+    MOVE_ROCK_SLIDE,
+    MOVE_ROCK_TOMB,
+    MOVE_ROOST,
+    MOVE_SCALE_SHOT,
+    MOVE_SCARY_FACE,
+    MOVE_SHADOW_BALL,
+    MOVE_SHADOW_CLAW,
+    MOVE_SLEEP_TALK,
+    MOVE_SNOWSCAPE,
+    MOVE_STONE_EDGE,
+    MOVE_SUBSTITUTE,
+    MOVE_SUNNY_DAY,
+    MOVE_SWIFT,
+    MOVE_TAKE_DOWN,
+    MOVE_TERA_BLAST,
+    MOVE_WEATHER_BALL,
+    MOVE_ZEN_HEADBUTT,
+    MOVE_NONE,
+};
+
+static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_KYUREM_COMPLETE[] =
+{
+    {
+        .flags = MON_FLAGS_GEN8UBERS,
+        .heldItem = ITEM_LIFE_ORB,
+        .ability = ABILITY_TRINITY_CORE,
+        .hiddenPowerType = TYPE_NONE,
+        .teraType = TYPE_ICE,
+        .nature = NATURE_NAIVE,
+        .moves = { MOVE_ICE_BURN, MOVE_FUSION_BOLT, MOVE_DRAGON_PULSE, MOVE_FUSION_FLARE },
+    },
+    {
+        .flags = MON_FLAGS_GEN8UBERS,
+        .heldItem = ITEM_POWER_HERB,
+        .ability = ABILITY_TRINITY_CORE,
+        .hiddenPowerType = TYPE_NONE,
+        .teraType = TYPE_DRAGON,
+        .nature = NATURE_JOLLY,
+        .moves = { MOVE_FREEZE_SHOCK, MOVE_OUTRAGE, MOVE_FUSION_BOLT, MOVE_DRAGON_DANCE },
+    },
+};
+
 struct RoguePokemonProfile const gRoguePokemonProfiles[NUM_SPECIES] = 
 {
 	[SPECIES_BULBASAUR] = 
@@ -310868,6 +310983,14 @@ struct RoguePokemonProfile const gRoguePokemonProfiles[NUM_SPECIES] =
 		.competitiveSets = sCompetitiveSets_SPECIES_KYUREM_BLACK,
 		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_KYUREM_BLACK),
 		.monFlags = MON_FLAGS_SPECIES_KYUREM_BLACK,
+	},
+	[SPECIES_KYUREM_COMPLETE] =
+	{
+		.levelUpMoves = sLevelUpMoves_SPECIES_KYUREM_COMPLETE,
+		.tutorMoves = sTutorMoves_SPECIES_KYUREM_COMPLETE,
+		.competitiveSets = sCompetitiveSets_SPECIES_KYUREM_COMPLETE,
+		.competitiveSetCount = ARRAY_COUNT(sCompetitiveSets_SPECIES_KYUREM_COMPLETE),
+		.monFlags = MON_FLAGS_SPECIES_KYUREM_WHITE,
 	},
 	[SPECIES_GRENINJA_BATTLE_BOND] = 
 	{

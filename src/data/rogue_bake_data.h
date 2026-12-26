@@ -9154,6 +9154,12 @@ const struct RogueSpeciesBakedData gRogueBake_SpeciesData[NUM_SPECIES] =
 		.evolutionCount = 0,
 		.evolutionChainTypeFlags = 4100,
 	},
+    [SPECIES_KYUREM_COMPLETE] =
+    {
+        .eggSpecies = SPECIES_KYUREM_COMPLETE,
+        .evolutionCount = 0,
+        .evolutionChainTypeFlags = MON_TYPE_VAL_TO_FLAGS(TYPE_DRAGON) | MON_TYPE_VAL_TO_FLAGS(TYPE_ICE),
+    },
 };
 
 const u16 gRogueBake_FinalEvoSpecies[] =

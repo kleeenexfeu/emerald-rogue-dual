@@ -1107,6 +1107,7 @@
     [SPECIES_ENAMORUS_THERIAN]                        = ABILITY_SWEET_VEIL,
     [SPECIES_KYUREM_WHITE]                            = ABILITY_THERMAL_MASTERY,
     [SPECIES_KYUREM_BLACK]                            = ABILITY_VOLT_ABSORB,
+    [SPECIES_KYUREM_COMPLETE]                         = ABILITY_THERMAL_MASTERY,
     [SPECIES_KELDEO_RESOLUTE]                         = ABILITY_SHARPNESS,
     [SPECIES_MELOETTA_PIROUETTE]                      = ABILITY_INNER_FOCUS,
     [SPECIES_GENESECT_DOUSE_DRIVE]                    = ABILITY_SHIELD_DUST,

@@ -875,6 +875,7 @@ gBattleAnims_Moves::
 	.4byte Move_PSYCHIC_NOISE
 	.4byte Move_UPPER_HAND
 	.4byte Move_MALIGNANT_CHAIN
+	.4byte Move_ABSOLUTE_ZERO
 @@@@ Z MOVES
 	.4byte Move_BREAKNECK_BLITZ
 	.4byte Move_ALL_OUT_PUMMELING
@@ -9359,6 +9360,48 @@ Move_CONFIDE::
 	createsprite gConfideBubbleTemplate, ANIM_ATTACKER, 11, 0x0, 0x64
 	playsewithpan SE_M_METRONOME, SOUND_PAN_ATTACKER
 	waitforvisualfinish
+	end
+
+@ A cold front sweeps across the opposing side, then ice collapses inward.
+Move_ABSOLUTE_ZERO::
+	loadspritegfx ANIM_TAG_ICE_CRYSTALS
+	loadspritegfx ANIM_TAG_ROCKS
+	loadspritegfx ANIM_TAG_ICE_CHUNK
+	monbg ANIM_DEF_PARTNER
+	splitbgprio ANIM_TARGET
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 0, 10, 0x4101
+	waitforvisualfinish
+	panse SE_M_BLIZZARD, SOUND_PAN_ATTACKER, SOUND_PAN_TARGET, 2, 0
+	createsprite gSwirlingSnowballSpriteTemplate, ANIM_ATTACKER, 40, 0, -8, 0, -8, 44, 1
+	createsprite gDiamondStormBlizzardTemplate, ANIM_ATTACKER, 40, 0, -14, 0, -14, 48, 0, 0, 1
+	delay 4
+	createsprite gDiamondStormBlizzardTemplate, ANIM_ATTACKER, 40, 0, 12, 0, 12, 44, 0, 0, 1
+	createsprite gSwirlingSnowballSpriteTemplate, ANIM_ATTACKER, 40, 0, 8, 0, 8, 40, 1
+	delay 4
+	createsprite gDiamondStormBlizzardTemplate, ANIM_ATTACKER, 40, 0, 0, 0, 0, 40, 0, 0, 1
+	createsprite gSwirlingSnowballSpriteTemplate, ANIM_ATTACKER, 40, 0, -2, 0, -2, 38, 1
+	delay 16
+	createsprite gAvalancheSpriteTemplate, ANIM_TARGET, 2, -34, 1, 8, 1
+	createsprite gAvalancheSpriteTemplate, ANIM_TARGET, 2, 34, 1, -8, 1
+	delay 5
+	createsprite gAvalancheSpriteTemplate, ANIM_TARGET, 2, -21, 0, -6, 1
+	createsprite gAvalancheSpriteTemplate, ANIM_TARGET, 2, 21, 0, 6, 1
+	delay 5
+	createsprite gAvalancheSpriteTemplate, ANIM_TARGET, 2, -8, 2, 4, 1
+	createsprite gAvalancheSpriteTemplate, ANIM_TARGET, 2, 8, 2, -4, 1
+	delay 6
+	playsewithpan SE_M_BLIZZARD2, SOUND_PAN_TARGET
+	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_TARGET, 0, 4, 14, 1
+	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_DEF_PARTNER, 0, 4, 14, 1
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_DEF_SIDE, 0, 0, 9, 0x7FF6
+	delay 10
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_DEF_SIDE, 0, 9, 0, 0x7FF6
+	waitforvisualfinish
+	playsewithpan SE_M_ICY_WIND, SOUND_PAN_TARGET
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 10, 0, 0x4101
+	waitforvisualfinish
+	clearmonbg ANIM_DEF_PARTNER
+	blendoff
 	end
 
 Move_DIAMOND_STORM::

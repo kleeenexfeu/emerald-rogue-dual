@@ -18,7 +18,7 @@ names = sorted(
         n
         for h in headers
         for n in re.findall(
-            r"^#define ((?:SPECIES|MOVE|ABILITY)_\w+)\s",
+            r"^#define ((?:SPECIES|MOVE|ABILITY|ABILITIES)_\w+)\s",
             Path("include/constants/" + h + ".h").read_text(),
             re.M,
         )
@@ -43,7 +43,7 @@ sym = {
     if len(e := l.split()) >= 3
 }
 data = {}
-for k in range(1, 1525):
+for k in range(1, ids["SPECIES_EGG"]):
     offset = sym["gSpeciesInfo"] - 0x8000000 + k * 152
     if newrom[offset]:
         data[k] = [x for x in struct.unpack_from("<HHH", newrom, offset + 24) if x]
@@ -70,6 +70,8 @@ def r(n, size=1, d=0):
 
 
 def call(n, *args):
+    if n == "GetMonData2" and n not in sym:
+        n, args = "GetMonData", (*args, 0)
     sp = 0x3007800
     U.reg_write(UC_ARM_REG_SP, sp)
     U.reg_write(UC_ARM_REG_LR, 0x3007001)
@@ -131,7 +133,7 @@ def mon(slot, s, ab, typ=0):
 
 def init():
     base = sym["sSpeciesInnates"]
-    U.mem_write(base, newrom[base - 0x8000000 : base - 0x8000000 + 3050])
+    U.mem_write(base, newrom[base - 0x8000000 : base - 0x8000000 + 2 * ids["SPECIES_EGG"]])
     U.mem_write(0x2000000, bytes(0x40000))
     U.mem_write(0x3000000, bytes(0x8000))
     for n, a in [
@@ -421,6 +423,31 @@ print("Opportunist no rebound")
 
 init()
 call("InitHeap", 0x2019000, 0x10000)
+complete = S("KYUREM_COMPLETE")
+assert call("GetFormSpeciesId", S("KYUREM"), 3) == complete
+assert call("GetFormSpeciesId", complete, 0) == S("KYUREM")
+assert call("SpeciesToGen", complete) == 5
+assert call("RoguePokedex_GetSpeciesBST", complete) == 780
+assert call("RoguePokedex_IsSpeciesLegendary", complete)
+assert call("Rogue_GetEggSpecies", complete) == complete
+assert call("Rogue_GetLegendaryRoomForSpecies", complete) != 0
+assert call("GetSpeciesInnate", complete) == A("THERMAL_MASTERY")
+assert call("RoguePokedex_IsSpeciesValidBoxLegendary", complete)
+assert call("Rogue_GetSpeciesEvolutionChainTypeFlags", complete) == call(
+    "Rogue_GetSpeciesEvolutionChainTypeFlags", S("KYUREM")
+)
+assert call("GetMonIconPtr", complete, 0, 255) == sym["gMonIcon_KyuremComplete"]
+ow = sym["gFollowMonGraphicsInfo"] + 12 * complete
+assert struct.unpack("<III", U.mem_read(ow, 12)) == (
+    sym["gObjectEventGraphicsInfo_Mon_kyurem_complete"],
+    sym["gObjectEventPal_Overworld_kyurem_complete"],
+    sym["gObjectEventPal_Overworld_kyurem_complete_shiny"],
+)
+for dex in range(34):
+    call("RoguePokedex_SetDexVariant", dex)
+    enabled = lambda sp: call("Query_IsSpeciesEnabledForceDexChecking", S(sp))
+    assert enabled("KYUREM_COMPLETE") == enabled("KYUREM"), dex
+print("Complete form, stats, room and 34 dex variants OK")
 for dex in (11, 10):
     call("RoguePokedex_SetDexVariant", dex)
     print(
@@ -429,9 +456,10 @@ for dex in (11, 10):
         [call("Query_IsSpeciesEnabledForceDexChecking", i) for i in [646, 1104, 1105]],
     )
     pool = set()
-    for j in range(64):
+    for j in range(192):
         pool.add(call("SelectLegendarySpecies", 2))
     print(pool)
+    assert complete in pool
     assert (pool & {646, 1104, 1105}) == ({1104, 1105} if dex == 11 else {646})
 # Two opposing Opportunists in a double battle should each get one script.
 init()
@@ -490,6 +518,26 @@ def test_innate_patch():
     def unlock(a=p):
         return call("UnlockMonInnate", a, get(82, a))
 
+    init()
+    call("InitHeap", 0x2019000, 0x10000)
+    call("CreateMon", p, complete, 84, 31, 1, 123, 1, 0)
+    assert get(8) == complete and get(78) == A("TRINITY_CORE")
+    assert [get(k) for k in range(10, 14)] == [
+        M("ICE_BURN"), M("FREEZE_SHOCK"), M("BLUE_FLARE"), M("BOLT_STRIKE")
+    ]
+    assert get(79) == 0 and get(82) == A("THERMAL_MASTERY")
+    assert unlock()
+    assert get(79) == A("THERMAL_MASTERY")
+    setv(40, 1)  # MON_DATA_IS_SHINY
+    call("RogueSafari_CopyToSafariMon", p, pc)
+    make(a=e)
+    call("RogueSafari_CopyFromSafariMon", pc, e)
+    assert get(8, e) == complete and get(40, e) == 1 and state(e) == state(p)
+    call("GetSetPokedexSpeciesFlag", complete, 5)  # FLAG_SET_CAUGHT_SHINY
+    assert all(call("GetSetPokedexSpeciesFlag", complete, k) for k in range(3))
+    assert not call("GetSetPokedexSpeciesFlag", S("PIKIN_MEGA"), 0)
+    print("Kyurem-C level 84 moves, innate, shiny Safari round trip and dex flags OK")
+
     # Inject unsafe IDs at each boundary, including the four nibbles of
     # an already unlocked save and the two bytes of a live battle slot.
     replacements = {
@@ -505,9 +553,9 @@ def test_innate_patch():
     }
     init()
     sp = S("VOLCARONA")
-    for raw in [*range(314), 65535]:
+    for raw in [*range(ids["ABILITIES_COUNT"] + 1), 65535]:
         w("sSpeciesInnates", raw, 2, 2 * sp)
-        expected = replacements.get(raw, raw if raw < 313 else 0)
+        expected = replacements.get(raw, raw if raw < ids["ABILITIES_COUNT"] else 0)
         assert call("GetSpeciesInnate", sp) == expected
     for raw, safe in replacements.items():
         assert abs(raw - safe) == 1 and safe not in replacements
@@ -824,7 +872,7 @@ def test_innate_patch():
     assert (
         max(
             call("GetStringWidth", 1, sym["gAbilityNames"] + 17 * i, 0)
-            for i in range(1, 313)
+            for i in range(1, ids["ABILITIES_COUNT"])
         )
         < 104
     )
@@ -1003,7 +1051,7 @@ def test_innate_patch():
     make("KYUREM_BLACK", 0, e)
     call("CopyMonAbilityAndTypesToBattleMon", 1)
     assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
-    for ab in ("MOLD_BREAKER", "TERAVOLT", "TURBOBLAZE"):
+    for ab in ("MOLD_BREAKER", "TERAVOLT", "TURBOBLAZE", "TRINITY_CORE"):
         w("gBattleMons", A(ab), 2, 32)
         assert not call("GetBattlerInnate", 1)
         w("gCurrentTurnActionNumber", 2)

@@ -8021,6 +8021,17 @@ static const union AnimCmd sAnim_KyuremWhite_1[] =
 #endif //P_FUSION_FORMS
 
 #if P_FUSION_FORMS
+// A short forward lunge and a second pulse from the tail turbine.
+static const union AnimCmd sAnim_KyuremComplete_1[] =
+{
+    ANIMCMD_FRAME(0, 5),
+    ANIMCMD_FRAME(1, 11),
+    ANIMCMD_FRAME(0, 6),
+    ANIMCMD_FRAME(1, 17),
+    ANIMCMD_FRAME(0, 6),
+    ANIMCMD_END,
+};
+
 static const union AnimCmd sAnim_KyuremBlack_1[] =
 {
     ANIMCMD_FRAME(1, 40),
@@ -11939,6 +11950,7 @@ SINGLE_ANIMATION(Kyurem);
 #if P_FUSION_FORMS
 SINGLE_ANIMATION(KyuremWhite);
 SINGLE_ANIMATION(KyuremBlack);
+SINGLE_ANIMATION(KyuremComplete);
 #endif //P_FUSION_FORMS
 #endif //P_FAMILY_KYUREM
 #if P_FAMILY_KELDEO

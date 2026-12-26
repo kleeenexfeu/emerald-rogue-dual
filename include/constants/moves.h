@@ -910,7 +910,9 @@
 
 #define MOVES_COUNT_GEN9 848
 
-#define MOVES_COUNT         MOVES_COUNT_GEN9
+// Rogue moves follow the ordinary move IDs, before generated Z/Max slots.
+#define MOVE_ABSOLUTE_ZERO 848
+#define MOVES_COUNT         (MOVE_ABSOLUTE_ZERO + 1)
 
 // Z Moves
 #define MOVE_BREAKNECK_BLITZ (MOVES_COUNT + 0)

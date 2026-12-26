@@ -2092,6 +2092,9 @@ $(OBJEVENTGFXDIR)/pokemon_ow/kyurem.4bpp: %.4bpp: %.png
 $(OBJEVENTGFXDIR)/pokemon_ow/kyurem_white.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -mwidth 4 -mheight 4
 
+$(OBJEVENTGFXDIR)/pokemon_ow/kyurem_complete.4bpp: %.4bpp: %.png
+	$(GFX) $< $@ -mwidth 4 -mheight 4
+
 $(OBJEVENTGFXDIR)/pokemon_ow/kyurem_black.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -mwidth 4 -mheight 4
 

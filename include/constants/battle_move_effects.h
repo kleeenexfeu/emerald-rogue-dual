@@ -438,6 +438,8 @@
 #define EFFECT_ICE_BURN                     431
 #define EFFECT_FREEZE_SHOCK                 432
 
-#define NUM_BATTLE_MOVE_EFFECTS             433
+#define EFFECT_ABSOLUTE_ZERO                433
+
+#define NUM_BATTLE_MOVE_EFFECTS             434
 
 #endif  // GUARD_CONSTANTS_BATTLE_MOVE_EFFECTS_H

@@ -18,12 +18,11 @@ $(MAPS_DIR)/%/header.inc: $(MAPS_DIR)/%/map.json
 $(MAPS_DIR)/%/events.inc: $(MAPS_DIR)/%/header.inc ;
 $(MAPS_DIR)/%/connections.inc: $(MAPS_DIR)/%/events.inc ;
 
-$(MAPS_DIR)/groups.inc: $(MAPS_DIR)/map_groups.json
+# One mapjson invocation writes all six files. Rebuild them together if
+# any is missing, including the ignored header used by src/debug.c.
+$(MAPS_DIR)/groups.inc $(MAPS_DIR)/connections.inc $(MAPS_DIR)/events.inc \
+$(MAPS_DIR)/headers.inc include/constants/map_groups.h src/data/map_group_count.h &: $(MAPS_DIR)/map_groups.json
 	$(MAPJSON) groups emerald $<
-$(MAPS_DIR)/connections.inc: $(MAPS_DIR)/groups.inc ;
-$(MAPS_DIR)/events.inc: $(MAPS_DIR)/connections.inc ;
-$(MAPS_DIR)/headers.inc: $(MAPS_DIR)/events.inc ;
-include/constants/map_groups.h: $(MAPS_DIR)/headers.inc ;
 
 $(LAYOUTS_DIR)/layouts.inc: $(LAYOUTS_DIR)/layouts.json
 	$(MAPJSON) layouts emerald $<

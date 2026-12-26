@@ -7115,6 +7115,12 @@ const u8 gMonFootprint_QuestionMark[] = INCBIN_U8("graphics/pokemon/question_mar
     const u32 gMonBackPic_KyuremBlack[] = INCBIN_U32("graphics/pokemon/kyurem/black/back.4bpp.lz");
     const u32 gMonShinyPalette_KyuremBlack[] = INCBIN_U32("graphics/pokemon/kyurem/black/shiny.gbapal.lz");
     const u8 gMonIcon_KyuremBlack[] = INCBIN_U8("graphics/pokemon/kyurem/black/icon.4bpp");
+
+    const u32 gMonFrontPic_KyuremComplete[] = INCBIN_U32("graphics/pokemon/kyurem/complete/anim_front.4bpp.lz");
+    const u32 gMonPalette_KyuremComplete[] = INCBIN_U32("graphics/pokemon/kyurem/complete/normal.gbapal.lz");
+    const u32 gMonBackPic_KyuremComplete[] = INCBIN_U32("graphics/pokemon/kyurem/complete/back.4bpp.lz");
+    const u32 gMonShinyPalette_KyuremComplete[] = INCBIN_U32("graphics/pokemon/kyurem/complete/shiny.gbapal.lz");
+    const u8 gMonIcon_KyuremComplete[] = INCBIN_U8("graphics/pokemon/kyurem/complete/icon.4bpp");
 #endif //P_FUSION_FORMS
 #endif //P_FAMILY_KYUREM
 

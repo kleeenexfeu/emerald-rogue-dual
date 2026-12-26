@@ -3328,6 +3328,10 @@ static const u8 sUpperHandDescription[] = _(
     "Makes the target flinch if\n"
     "readying a priority move.");
 
+static const u8 sAbsoluteZeroDescription[] = _(
+    "Uses higher Atk or Sp. Atk.\n"
+    "Breaks guards and screens.");
+
 static const u8 sMalignantChainDescription[] = _(
     "A corrosive chain attack\n"
     "that may badly poison.");
@@ -4190,4 +4194,5 @@ const u8 *const gMoveDescriptionPointers[MOVES_COUNT - 1] =
     [MOVE_PSYCHIC_NOISE - 1] = sPsychicNoiseDescription,
     [MOVE_UPPER_HAND - 1] = sUpperHandDescription,
     [MOVE_MALIGNANT_CHAIN - 1] = sMalignantChainDescription,
+    [MOVE_ABSOLUTE_ZERO - 1] = sAbsoluteZeroDescription,
 };

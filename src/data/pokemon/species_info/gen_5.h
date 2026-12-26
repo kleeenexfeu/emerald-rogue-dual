@@ -8453,7 +8453,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 #endif //P_FAMILY_LANDORUS
 
 #if P_FAMILY_KYUREM
-#define KYUREM_MISC_INFO                                                                \
+#define KYUREM_MISC_INFO(name)                                                          \
         .types = { TYPE_DRAGON, TYPE_ICE },                                             \
         .catchRate = 3,                                                                 \
         .genderRatio = MON_GENDERLESS,                                                  \
@@ -8463,7 +8463,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .eggGroups = { EGG_GROUP_NO_EGGS_DISCOVERED, EGG_GROUP_NO_EGGS_DISCOVERED },    \
         .bodyColor = BODY_COLOR_GRAY,                                                   \
         .noFlip = TRUE,                                                                 \
-        .speciesName = _("Kyurem"),                                                     \
+        .speciesName = _(name),                                                         \
         .natDexNum = NATIONAL_DEX_KYUREM,                                               \
         .categoryName = _("Boundary"),                                                  \
         .weight = 3250,                                                                 \
@@ -8473,7 +8473,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 
     [SPECIES_KYUREM] =
     {
-        KYUREM_MISC_INFO,
+        KYUREM_MISC_INFO("Kyurem"),
         .baseHP        = 125,
         .baseAttack    = 130,
         .baseDefense   = 90,
@@ -8511,7 +8511,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 #if P_FUSION_FORMS
     [SPECIES_KYUREM_WHITE] =
     {
-        KYUREM_MISC_INFO,
+        KYUREM_MISC_INFO("Kyurem"),
         .baseHP        = 125,
         .baseAttack    = 120,
         .baseDefense   = 90,
@@ -8548,7 +8548,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 
     [SPECIES_KYUREM_BLACK] =
     {
-        KYUREM_MISC_INFO,
+        KYUREM_MISC_INFO("Kyurem"),
         .baseHP        = 125,
         .baseAttack    = 170,
         .baseDefense   = 100,
@@ -8580,6 +8580,44 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         ICON(KyuremBlack, 0),
         //.levelUpLearnset = sKyuremBlackLevelUpLearnset,
         //.teachableLearnset = sKyuremTeachableLearnset,
+        .cannotBeTraded = TRUE,
+    },
+
+    [SPECIES_KYUREM_COMPLETE] =
+    {
+        KYUREM_MISC_INFO("Kyurem-C"),
+        // Complete form, provisional BST 780.
+        .baseHP        = 125,
+        .baseAttack    = 155,
+        .baseDefense   = 110,
+        .baseSpeed     = 125,
+        .baseSpAttack  = 155,
+        .baseSpDefense = 110,
+        .expYield = 351,
+        .evYield_Attack = 1,
+        .evYield_SpAttack = 1,
+        .evYield_Speed = 1,
+        .abilities = { ABILITY_TRINITY_CORE, ABILITY_NONE },
+        .cryId = CRY_KYUREM,
+        .height = 48,
+        .description = POKEDEX_DESC_STRING(
+            "Truth and ideals beat as one within\n"
+            "its frozen heart. When it spreads its\n"
+            "wings, fire and lightning split the sky\n"
+            "over Unova."),
+        .pokemonScale = 275,
+        .pokemonOffset = 7,
+        .trainerScale = 356,
+        .trainerOffset = 0,
+        FRONT_PIC(KyuremComplete, 64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = sAnims_KyuremComplete,
+        .frontAnimId = ANIM_SHAKE_FLASH_YELLOW,
+        BACK_PIC(KyuremComplete, 64, 64),
+        .backPicYOffset = 2,
+        .backAnimId = BACK_ANIM_SHAKE_GLOW_BLUE,
+        PALETTES(KyuremComplete),
+        ICON(KyuremComplete, 3),
         .cannotBeTraded = TRUE,
     },
 #endif //P_FUSION_FORMS

@@ -4933,6 +4933,20 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
     return strikesFirst;
 }
 
+// Applied only to order comparisons. Never modify the Speed stat or its stages.
+u32 GetMoveOrderSpeed(u32 speed, u32 move)
+{
+    return move == MOVE_ABSOLUTE_ZERO ? speed * 6 / 5 : speed;
+}
+
+static u32 ChosenMoveOrderSpeed(u32 battler, u32 speed)
+{
+    if (gProtectStructs[battler].noValidMoves || gBattleStruct->zmove.toBeUsed[battler]
+        || gBattleStruct->dynamax.usingMaxMove[battler])
+        return speed;
+    return GetMoveOrderSpeed(speed, gChosenMoveByBattler[battler]);
+}
+
 u32 GetWhichBattlerFaster(u32 battler1, u32 battler2, bool32 ignoreChosenMoves)
 {
     s32 priority1 = 0, priority2 = 0;
@@ -4946,9 +4960,15 @@ u32 GetWhichBattlerFaster(u32 battler1, u32 battler2, bool32 ignoreChosenMoves)
     if (!ignoreChosenMoves)
     {
         if (gChosenActionByBattler[battler1] == B_ACTION_USE_MOVE)
+        {
             priority1 = GetChosenMovePriority(battler1);
+            speedBattler1 = ChosenMoveOrderSpeed(battler1, speedBattler1);
+        }
         if (gChosenActionByBattler[battler2] == B_ACTION_USE_MOVE)
+        {
             priority2 = GetChosenMovePriority(battler2);
+            speedBattler2 = ChosenMoveOrderSpeed(battler2, speedBattler2);
+        }
     }
 
     return GetWhichBattlerFasterArgs(battler1, battler2, ignoreChosenMoves, ability1, ability2,

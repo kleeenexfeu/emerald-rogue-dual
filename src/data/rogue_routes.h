@@ -394,6 +394,8 @@ static const struct RogueEncounterMap sRogueLegendaryEncounters[] =
     ENCOUNTER_MAP(SPECIES_ARTICUNO_GALARIAN, ROGUE_SPECIAL_GEN8_MON),
     ENCOUNTER_MAP(SPECIES_ZAPDOS_GALARIAN, ROGUE_SPECIAL_GEN8_MON),
     ENCOUNTER_MAP(SPECIES_MOLTRES_GALARIAN, ROGUE_SPECIAL_GEN8_MON),   
+    // Append only: existing encounter room indices must not move.
+    ENCOUNTER_MAP(SPECIES_KYUREM_COMPLETE, ROGUE_SPECIAL_GEN5_MON),
 #endif
 };
 

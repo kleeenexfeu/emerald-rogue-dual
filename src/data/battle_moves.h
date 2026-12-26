@@ -14710,6 +14710,21 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .zMoveEffect = Z_EFFECT_NONE,
     },
 
+    [MOVE_ABSOLUTE_ZERO] =
+    {
+        .effect = EFFECT_ABSOLUTE_ZERO,
+        .power = 100,
+        .type = TYPE_ICE,
+        .accuracy = 0, // Guaranteed hit
+        .pp = 10,
+        .target = MOVE_TARGET_BOTH,
+        .priority = 0,
+        .split = SPLIT_SPECIAL, // Select physical only when Attack is higher.
+        .ignoresProtect = TRUE,
+        .makesContact = FALSE,
+        .zMoveEffect = Z_EFFECT_NONE,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {
