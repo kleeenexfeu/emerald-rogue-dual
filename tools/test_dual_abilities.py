@@ -888,8 +888,21 @@ def test_innate_patch():
     # Capture actual arguments at the renderer boundary.
     printed = []
 
+    def call_width(line):
+        return sum(r("gFontNormalLatinGlyphWidths", 1, c) for c in line)
+
     def capture():
         sp = U.reg_read(UC_ARM_REG_SP)
+        # Scrolling descriptions are clipped into a temporary first-line buffer.
+        # Read the rendered prefix now, while the printer argument is live.
+        if U.reg_read(UC_ARM_REG_R3) == 48:
+            rendered = bytes(U.mem_read(r(sp + 16, 4), 145)).split(b"\xff")[0]
+            expected_ptr = r("sSummaryAbilityDescriptions", 4, 4 * ab) or r(
+                "gAbilityDescriptionPointers", 4, 4 * ab
+            )
+            expected = bytes(U.mem_read(expected_ptr, 145)).split(b"\xff")[0]
+            assert rendered and expected.startswith(rendered)
+            assert rendered == expected or call_width(rendered) >= 144
         printed.append(
             (
                 U.reg_read(UC_ARM_REG_R3),
@@ -919,11 +932,10 @@ def test_innate_patch():
                 sym["gAbilityNames"] + 17 * ab,
                 (0, 6, 5) if active else (0, 2, 4),
             ) in printed, printed
-            assert (
-                49,
-                r("gAbilityDescriptionPointers", 4, 4 * ab),
-                (0, 1, 2) if active else (0, 2, 4),
-            ) in printed
+            assert any(
+                y == 48 and colors == ((0, 1, 2) if active else (0, 2, 4))
+                for y, _, colors in printed
+            )
             assert len(printed) == 4 if active else len(printed) == 5
     print(
         "summary renders correct name, description, colors and label for custom & normal, locked & active"

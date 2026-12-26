@@ -2799,7 +2799,18 @@ u8 CalculatePlayerPartyCount(void)
 
 u8 CalculateEnemyPartyCount(void)
 {
-    gEnemyPartyCount = CalculatePartyCount(gEnemyParty);
+    // Two trainers own separate three-slot parties. A gap at the end of
+    // trainer A's half must not hide trainer B's Pokemon.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) && !BATTLE_TWO_VS_ONE_OPPONENT)
+    {
+        u32 i;
+        gEnemyPartyCount = 0;
+        for (i = 0; i < PARTY_SIZE; ++i)
+            if (GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+                ++gEnemyPartyCount;
+    }
+    else
+        gEnemyPartyCount = CalculatePartyCount(gEnemyParty);
     return gEnemyPartyCount;
 }
 

@@ -2045,10 +2045,11 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, u16 trainerNum, const
             if (firstTrainer == TRUE)
                 ZeroEnemyPartyMons();
 
+            gBattleTypeFlags |= trainer->doubleBattle;
             if(Rogue_UseCustomPartyGenerator(trainerNum))
             {
                 u8 monCapacity = PARTY_SIZE;
-                if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
+                if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS && !BATTLE_TWO_VS_ONE_OPPONENT)
                 {
                     monCapacity = PARTY_SIZE / 2;
                 }
@@ -2059,8 +2060,6 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, u16 trainerNum, const
             {
                 AGB_ASSERT(FALSE);
             }
-
-            gBattleTypeFlags |= trainer->doubleBattle;
         }
     }
 

@@ -6156,7 +6156,7 @@ static void SetupTrainerBattleInternal(u16 trainerNum)
 
     if(shouldDoubleBattle) //NoOfApproachingTrainers != 2 
     {
-        // No need to check opponent party as we force it to 2 below
+        // The party generator rounds up the enemy total for doubles.
         if(gPlayerPartyCount >= 2) // gEnemyPartyCount >= 2
         {
              // Force double?
@@ -6199,6 +6199,11 @@ void Rogue_Battle_StartTrainerBattle(void)
     }
 
     RogueQuest_OnTrigger(QUEST_TRIGGER_TRAINER_BATTLE_START);
+}
+
+void Rogue_Battle_RestoreTrainerSeed(void)
+{
+    gRngRogueValue = gRogueLocal.rngSeedToRestore;
 }
 
 void Rogue_Battle_TrainerTeamReady(void)
@@ -6249,10 +6254,12 @@ void Rogue_Battle_TrainerTeamReady(void)
 
         CalculatePlayerPartyCount();
         CalculateEnemyPartyCount();
+        // The swap can replace an even generated team with an odd player team.
+        Rogue_CompleteDoubleBattleParty(gTrainerBattleOpponent_A);
     }
 
     // Can restore the seed now
-    gRngRogueValue = gRogueLocal.rngSeedToRestore;
+    Rogue_Battle_RestoreTrainerSeed();
     gRngValue = gRogueLocal.rngToRestore;
     gRng2Value = gRogueLocal.rng2ToRestore;
 }

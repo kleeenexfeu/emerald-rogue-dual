@@ -7,6 +7,7 @@
 #include "gba/isagbprint.h"
 
 #include "battle.h"
+#include "battle_setup.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "malloc.h"
@@ -76,7 +77,7 @@ static void EnsureSubsetIsValid(struct TrainerPartyScratch* scratch);
 static u16 SampleNextSpecies(struct TrainerPartyScratch* scratch);
 
 static u8 CreateTrainerPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCount, u8 monCapacity, bool8 firstTrainer, u8 startIndex);
-static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity);
+static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer);
 static bool8 UseCompetitiveMoveset(struct TrainerPartyScratch* scratch, u8 monIdx, u8 totalMonCount);
 static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, u8 monIdx, struct RoguePokemonCompetitiveSet* outPreset);
 static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct RoguePokemonCompetitiveSet* preset, struct RoguePokemonCompetitiveSetRules* presetRules);
@@ -1790,7 +1791,7 @@ static u8 CalculatePartyMonCount(u16 trainerNum, u8 monCapacity, u8 monLevel)
 
     if(Rogue_GetModeRules()->forceEndGameTrainers || Rogue_IsBattleSimTrainer(trainerNum))
     {
-        return 6;
+        return monCapacity;
     }
 
     if(Rogue_IsKeyTrainer(trainerNum))
@@ -1869,21 +1870,39 @@ static u8 CalculatePartyMonCount(u16 trainerNum, u8 monCapacity, u8 monLevel)
         monCount = minMonCount + RogueRandomRange(maxMonCount - minMonCount, FLAG_SET_SEED_TRAINERS);
     }
 
-    //if(trainerPtr->monGenerators->generatorFlags & TRAINER_GENERATOR_FLAG_MIRROR_ANY)
-    //{
-    //    monCount = gPlayerPartyCount;
-    //}
+    return min(monCount, monCapacity);
+}
 
-    monCount = min(monCount, monCapacity);
+// Plan the size before sampling species, choosing sets or picking the ace.
+// Rival roster construction supplies an explicit size and bypasses this step.
+static u8 BattlePartySize(u16 trainerNum, u8 capacity, u8 level, bool8 firstTrainer)
+{
+    u8 count = CalculatePartyMonCount(trainerNum, capacity, level);
+    if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || count >= capacity)
+        return count;
 
-#if !defined(ROGUE_EXPANSION)
-    if(gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
+    if (capacity == PARTY_SIZE / 2 && (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS))
     {
-        monCount = max(2, monCount);
+        u8 other;
+        if (firstTrainer)
+        {
+            // TrainerTeamReady restores the original seed between trainers.
+            // Preview B's normal size on that seed, leaving A's stream intact.
+            RAND_TYPE saved = gRngRogueValue;
+            Rogue_Battle_RestoreTrainerSeed();
+            other = CalculatePartyMonCount(gTrainerBattleOpponent_B, capacity, GetTrainerLevel(gTrainerBattleOpponent_B));
+            gRngRogueValue = saved;
+            if (count >= other)
+                return count;
+        }
+        else
+        {
+            // A is already complete, including any extra slot it received.
+            other = CalculatePartyCount(gEnemyParty);
+        }
+        return count + ((count + other) & 1);
     }
-#endif
-
-    return monCount;
+    return count + (count & 1);
 }
 
 static bool8 ShouldTrainerUseValidNatures(u16 trainerNum)
@@ -2003,12 +2022,29 @@ static void TryUnlockTrainerAce(u16 trainerNum, struct Pokemon *party, u8 count)
     UnlockMonInnate(&party[slot], GetInnateToUnlock(&party[slot]));
 }
 
+static void CompleteDoubleParty(u16 trainerNum, struct Pokemon *party, u8 count)
+{
+    if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && (count & 1) && count < PARTY_SIZE
+        && (!(gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) || BATTLE_TWO_VS_ONE_OPPONENT))
+    {
+        u32 ball = Rogue_GetTrainerPokeballId(trainerNum);
+        CreateTrainerPartyInternal(trainerNum, party, count + 1, PARTY_SIZE, TRUE, count);
+        SetMonData(&party[count], MON_DATA_POKEBALL, &ball);
+    }
+}
+
 u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer)
 {
     u8 monCount;
 
+    // Building the rival roster temporarily borrows and clears gEnemyParty.
+    // If B is the rival, do that before generating A.
+    if (firstTrainer && monCapacity == PARTY_SIZE / 2 && (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
+        && Rogue_IsRivalTrainer(gTrainerBattleOpponent_B))
+        Rogue_GenerateRivalBaseTeamIfNeeded();
+
     if(Rogue_IsRivalTrainer(trainerNum))
-        monCount = CreateRivalPartyInternal(trainerNum, party, monCapacity);
+        monCount = CreateRivalPartyInternal(trainerNum, party, monCapacity, firstTrainer);
     else
         monCount = CreateTrainerPartyInternal(trainerNum, party, 0, monCapacity, firstTrainer, 0);
 
@@ -2023,7 +2059,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
     }
 
     // We expected to have saved the player team ready for reload before we reach here
-    if(Rogue_IsBattleSimTrainer(trainerNum))
+    if(monCapacity == PARTY_SIZE && Rogue_IsBattleSimTrainer(trainerNum))
     {
         // Player takes half of the enemy mons at random
         u8 i, count;
@@ -2044,7 +2080,12 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
         CompactEnemyPartySlots();
 
         CalculatePlayerPartyCount();
-        monCount = CalculateEnemyPartyCount();
+        CalculateEnemyPartyCount();
+        // In doubles, extend both rental teams after splitting the original six.
+        Rogue_CompleteDoubleBattleParty(trainerNum);
+        CompleteDoubleParty(trainerNum, gPlayerParty, gPlayerPartyCount);
+        CalculatePlayerPartyCount();
+        monCount = gEnemyPartyCount;
     }
 
     ReorderPartyMons(trainerNum, party, monCount);
@@ -2052,7 +2093,7 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
     TryUnlockTrainerAce(trainerNum, party, monCount);
     
     CalculateEnemyPartyCount();
-    AGB_ASSERT(gEnemyPartyCount == monCount);
+    AGB_ASSERT(gEnemyPartyCount == monCount + (firstTrainer ? 0 : min(CalculatePartyCount(gEnemyParty), PARTY_SIZE / 2)));
 
     // Debug steal team
     if(RogueDebug_GetConfigToggle(DEBUG_TOGGLE_STEAL_TEAM))
@@ -2079,20 +2120,57 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
     return monCount;
 }
 
+// The final quest can swap teams. Only complete the opposing roster there.
+void Rogue_CompleteDoubleBattleParty(u16 trainerNum)
+{
+    CompleteDoubleParty(trainerNum, gEnemyParty, gEnemyPartyCount);
+    CalculateEnemyPartyCount();
+}
+
+static void RecordTrainerHeldItem(struct TrainerPartyScratch *scratch, u16 item)
+{
+    if(item == ITEM_LEFTOVERS)
+    {
+        scratch->heldItems.hasLeftovers = TRUE;
+    }
+    else if(item == ITEM_SHELL_BELL)
+    {
+        scratch->heldItems.hasShellbell = TRUE;
+    }
+    else if(IsChoiceItem(item))
+    {
+        scratch->heldItems.hasChoiceItem = TRUE;
+    }
+#ifdef ROGUE_EXPANSION
+    else if(item == ITEM_BLACK_SLUDGE)
+    {
+        scratch->heldItems.hasBlackSludge = TRUE;
+    }
+    else if(item >= ITEM_VENUSAURITE && item <= ITEM_DIANCITE)
+    {
+        scratch->heldItems.hasMegaStone = TRUE;
+    }
+    else if(item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z)
+    {
+        scratch->heldItems.hasZCrystal = TRUE;
+    }
+#endif
+}
+
 static u8 CreateTrainerPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCount, u8 monCapacity, bool8 firstTrainer, u8 startIndex)
 {
     u8 i;
     u8 level;
     u8 fixedIV;
     u16 species;
-    struct TrainerPartyScratch scratch;
+    struct TrainerPartyScratch scratch = {0};
 
     level = GetTrainerLevel(trainerNum);
     fixedIV = CalculateMonFixedIV(trainerNum);
 
     if(monCount == 0)
     {
-        monCount = CalculatePartyMonCount(trainerNum, monCapacity, level);
+        monCount = BattlePartySize(trainerNum, monCapacity, level, firstTrainer);
     }
 
     // Fill defaults before we configure the scratch
@@ -2100,6 +2178,8 @@ static u8 CreateTrainerPartyInternal(u16 trainerNum, struct Pokemon* party, u8 m
     scratch.party = party;
     scratch.partyCapacity = monCapacity;
     scratch.partyCount = startIndex;
+    for (i = 0; i < startIndex; ++i)
+        RecordTrainerHeldItem(&scratch, GetMonData(&party[i], MON_DATA_HELD_ITEM, NULL));
     scratch.shouldRegenerateQuery = TRUE;
     scratch.subsetIndex = 0;
     scratch.subsetSampleCount = 0;
@@ -2190,16 +2270,16 @@ static u8 SelectEvoChainMon_CalculateWeight(u16 index, u16 species, void* data)
     return Rogue_DoesEvolveInto(species, *targetSpecies) ? 1 : 0;
 }
 
-static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity)
+static u8 CreateRivalPartyInternal(u16 trainerNum, struct Pokemon* party, u8 monCapacity, bool8 firstTrainer)
 {
     u8 level;
     u8 monCount;
     u8 fixedIV;
-    struct TrainerPartyScratch scratch;
+    struct TrainerPartyScratch scratch = {0};
 
     level = GetTrainerLevel(trainerNum);
     fixedIV = CalculateMonFixedIV(trainerNum);
-    monCount = CalculatePartyMonCount(trainerNum, monCapacity, level);
+    monCount = BattlePartySize(trainerNum, monCapacity, level, firstTrainer);
 
     Rogue_GenerateRivalBaseTeamIfNeeded();
 
@@ -3426,32 +3506,8 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
             // Swap empty item to a berry either lum or sitrus
             outPreset->heldItem = RogueRandomRange(2, FLAG_SET_SEED_TRAINERS) == 0 ? ITEM_LUM_BERRY : ITEM_SITRUS_BERRY;
         }
-        else if(outPreset->heldItem == ITEM_LEFTOVERS)
-        {
-            scratch->heldItems.hasLeftovers = TRUE;
-        }
-        else if(outPreset->heldItem == ITEM_SHELL_BELL)
-        {
-            scratch->heldItems.hasShellbell = TRUE;
-        }
-        else if(IsChoiceItem(outPreset->heldItem))
-        {
-            scratch->heldItems.hasChoiceItem = TRUE;
-        }
-#ifdef ROGUE_EXPANSION
-        else if(outPreset->heldItem == ITEM_BLACK_SLUDGE)
-        {
-            scratch->heldItems.hasBlackSludge = TRUE;
-        }
-        else if(outPreset->heldItem >= ITEM_VENUSAURITE && outPreset->heldItem <= ITEM_DIANCITE)
-        {
-            scratch->heldItems.hasMegaStone = TRUE;
-        }
-        else if(outPreset->heldItem >= ITEM_NORMALIUM_Z && outPreset->heldItem <= ITEM_ULTRANECROZIUM_Z)
-        {
-            scratch->heldItems.hasZCrystal = TRUE;
-        }
-#endif
+        else
+            RecordTrainerHeldItem(scratch, outPreset->heldItem);
 
         return TRUE;
     }

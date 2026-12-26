@@ -1,4 +1,6 @@
 #include "global.h"
+#include "characters.h"
+#include "fonts.h"
 #include "constants/abilities.h"
 #include "main.h"
 #include "battle.h"
@@ -134,6 +136,15 @@ enum
 #define TILE_FILLED_JAM_HEART    0x103C
 #define TILE_EMPTY_JAM_HEART     0x103D
 
+struct SummaryScroll
+{
+    const u8 *start;
+    const u8 *next;
+    u16 wait;
+    u8 step;
+    u8 color;
+};
+
 static EWRAM_DATA struct PokemonSummaryScreenData
 {
     /*0x00*/ union {
@@ -217,6 +228,9 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or pokemon data
     u8 unk_filler4[6];
     u8 splitIconSpriteId;
+    struct SummaryScroll abilities[2];
+    struct SummaryScroll moveScroll;
+    u8 moveLineWindow;
 } *sMonSummaryScreen = NULL;
 
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -226,6 +240,8 @@ ALIGNED(4) static EWRAM_DATA u8 sAnimDelayTaskId = 0;
 // forward declarations
 static bool8 LoadGraphics(void);
 static void CB2_InitSummaryScreen(void);
+static void StopDescriptionScrolling(void);
+static void UpdateDescriptionScrolling(void);
 static void InitBGs(void);
 static bool8 DecompressGraphics(void);
 static void CopyMonToSummaryStruct(struct Pokemon *);
@@ -348,6 +364,7 @@ static void SummaryScreen_DestroyAnimDelayTask(void);
 
 // const rom data
 #include "data/text/move_descriptions.h"
+#include "data/text/summary_descriptions.h"
 #include "data/text/nature_names.h"
 
 static const struct BgTemplate sBgTemplates[] =
@@ -1365,6 +1382,7 @@ static void DestroySplitIcon(void)
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
+    sMonSummaryScreen->moveLineWindow = WINDOW_NONE;
     sMonSummaryScreen->mode = mode;
     sMonSummaryScreen->monList.mons = mons;
     sMonSummaryScreen->curMonIndex = monIndex;
@@ -1428,6 +1446,7 @@ void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 m
 
 static void MainCB2(void)
 {
+    UpdateDescriptionScrolling();
     RunTasks();
     AnimateSprites();
     BuildOamBuffer();
@@ -1931,6 +1950,7 @@ static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 
         if (monId != -1)
         {
+            StopDescriptionScrolling();
             PlaySE(SE_SELECT);
             if (sMonSummaryScreen->summary.ailment != AILMENT_NONE)
             {
@@ -3309,6 +3329,7 @@ static void PutPageWindowTilemaps(u8 page)
 static void ClearPageWindowTilemaps(u8 page)
 {
     u8 i;
+    StopDescriptionScrolling();
 
     switch (page)
     {
@@ -3385,6 +3406,7 @@ static void RemoveWindowByIndex(u8 windowIndex)
 static void PrintPageSpecificText(u8 pageIndex)
 {
     u16 i;
+    StopDescriptionScrolling();
     for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
     {
         if (sMonSummaryScreen->windowIds[i] != WINDOW_NONE)
@@ -3526,15 +3548,260 @@ static void PrintMonAbilityName(void)
     }
 }
 
+static const u8 *GetSummaryAbilityDescription(u16 ability)
+{
+    if (sSummaryAbilityDescriptions[ability] != NULL)
+        return sSummaryAbilityDescriptions[ability];
+    return gAbilityDescriptionPointers[ability];
+}
+
+static const u8 *GetSummaryMoveDescription(u16 move)
+{
+    if (sSummaryMoveDescriptions[move] != NULL)
+        return sSummaryMoveDescriptions[move];
+    return gMoveDescriptionPointers[move - 1];
+}
+
+// Timings in frames at normal GBA speed (about 60 fps).
+#define ABILITY_HOLD_FRAMES  105
+#define ABILITY_PIXEL_FRAMES   2
+#define MOVE_HOLD_FRAMES     165
+#define MOVE_LINE_FRAMES     110
+#define MOVE_PIXEL_FRAMES      2
+#define DESC_LINE_HEIGHT      16
+#define ABILITY_WIDTH        144
+#define MOVE_MARGIN            6
+#define MOVE_LINE_WIDTH      (160 - 2 * MOVE_MARGIN)
+
+static void StopDescriptionScrolling(void)
+{
+    sMonSummaryScreen->abilities[0].start = NULL;
+    sMonSummaryScreen->abilities[1].start = NULL;
+    sMonSummaryScreen->moveScroll.start = NULL;
+}
+
+static u8 AbilityChar(u8 c)
+{
+    return c == CHAR_NEWLINE ? CHAR_SPACE : c;
+}
+
+static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)
+{
+    struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
+    u8 line[ABILITY_WIDTH + 1];
+    u32 width = 0, i;
+    u8 y = 16 + 32 * index;
+    bool32 flattened = FALSE;
+
+    // Limit even the initial draw. A long string can wrap the printer's 8-bit X.
+    for (i = 0; text[i] != EOS; i++)
+    {
+        u8 c = AbilityChar(text[i]);
+        u32 advance = gFontNormalLatinGlyphWidths[c];
+        flattened |= c != text[i];
+        line[i] = c;
+        if (width + advance > ABILITY_WIDTH)
+        {
+            // The window clips the last glyph. Resume at its first unseen column.
+            scroll->start = text;
+            scroll->next = text + i;
+            scroll->step = ABILITY_WIDTH - width;
+            scroll->color = color;
+            scroll->wait = ABILITY_HOLD_FRAMES;
+            line[i + (width < ABILITY_WIDTH)] = EOS;
+            PrintTextOnWindow(window, line, 0, y, 0, color);
+            return;
+        }
+        width += advance;
+    }
+    scroll->start = NULL;
+    line[i] = EOS;
+    PrintTextOnWindow(window, flattened ? line : text, 0, y, 0, color);
+}
+
+// A 4bpp tile row occupies one word. Adjacent tiles are eight words apart.
+static u32 *WindowRow(u8 window, u32 y)
+{
+    return (u32 *)gWindows[window].tileData + (y & ~7) * gWindows[window].window.width + (y & 7);
+}
+
+static void UpdateAbilityScroll(u8 window, u8 index)
+{
+    struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
+    u32 rows[16], x, y;
+    u8 top = 16 + 32 * index;
+    const u16 *glyph;
+    const u8 *colors;
+    u8 c;
+
+    if (scroll->start == NULL || --scroll->wait != 0)
+        return;
+    if (*scroll->next == EOS)
+    {
+        FillWindowPixelRect(window, 0, 0, top, ABILITY_WIDTH, 15);
+        StartAbilityScroll(window, index, scroll->start, scroll->color);
+        return;
+    }
+
+    // Only shift the 15 glyph rows. Both names and the status label share this window.
+    c = AbilityChar(*scroll->next);
+    colors = sTextColors[scroll->color];
+    GenerateFontHalfRowLookupTable(colors[1], colors[0], colors[2]);
+    glyph = gFontNormalLatinGlyphs + 32 * c + (scroll->step & 8);
+    DecompressGlyphTile(glyph, rows);
+    DecompressGlyphTile(glyph + 16, rows + 8);
+    for (y = 0; y < 15; y++)
+    {
+        u32 *dst = WindowRow(window, top + y);
+        u32 pixel = rows[y] >> (4 * (scroll->step & 7));
+        for (x = 1; x < ABILITY_WIDTH / 8; x++, dst += 8)
+            *dst = (*dst >> 4) | (dst[8] << 28);
+        *dst = (*dst >> 4) | (pixel << 28);
+    }
+    CopyWindowRectToVram(window, COPYWIN_GFX, 0, top / 8, ABILITY_WIDTH / 8, 2);
+    if (++scroll->step == gFontNormalLatinGlyphWidths[c])
+    {
+        scroll->next++;
+        scroll->step = 0;
+    }
+    scroll->wait = *scroll->next == EOS ? ABILITY_HOLD_FRAMES : ABILITY_PIXEL_FRAMES;
+}
+
+// Keep hand-set newlines. Otherwise wrap at a space, splitting only oversized words.
+static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
+{
+    u8 line[MOVE_LINE_WIDTH + 1];
+    u32 n = 0, width = 0, space = 0;
+    while (text[n] != EOS && text[n] != CHAR_NEWLINE)
+    {
+        if (text[n] == CHAR_SPACE)
+            space = n;
+        width += gFontNormalLatinGlyphWidths[text[n]];
+        if (width > MOVE_LINE_WIDTH)
+        {
+            if (space != 0)
+                n = space;
+            break;
+        }
+        line[n] = text[n];
+        n++;
+    }
+    line[n] = EOS;
+    AddTextPrinterParameterized4(window, FONT_NORMAL, MOVE_MARGIN, y, 0, 0, sTextColors[0], TEXT_SKIP_DRAW, line);
+    text += n;
+    while (*text == CHAR_SPACE)
+        text++;
+    if (*text == CHAR_NEWLINE)
+        text++;
+    return text;
+}
+
+static void StartMoveScroll(u8 window, const u8 *text)
+{
+    struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
+    const u8 *next = DrawMoveLine(window, 0, text);
+    if (*next != EOS)
+        next = DrawMoveLine(window, DESC_LINE_HEIGHT, next);
+    // Row 0 is the frame. Most Latin letters leave it blank, but clear it
+    // explicitly for symbols that extend to the top of the font.
+    FillWindowPixelRect(window, 0, 0, 0, gWindows[window].window.width * 8, 1);
+    CopyWindowToVram(window, COPYWIN_GFX);
+    scroll->start = *next != EOS ? text : NULL;
+    scroll->next = next;
+    scroll->step = 0;
+    scroll->wait = MOVE_HOLD_FRAMES;
+}
+
+static void UpdateMoveScroll(u8 window)
+{
+    struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
+    u8 scratch = sMonSummaryScreen->moveLineWindow;
+    u32 x;
+    u32 *top, *bottom, *src;
+
+    if (scroll->start == NULL || --scroll->wait != 0)
+        return;
+    if (scroll->step == 0)
+    {
+        if (*scroll->next == EOS)
+        {
+            FillWindowPixelBuffer(window, PIXEL_FILL(0));
+            StartMoveScroll(window, scroll->start);
+            return;
+        }
+
+        // Lazily allocate one off-screen line. It is never mapped or copied to
+        // VRAM and FreeAllWindowBuffers releases it when the summary closes.
+        if (scratch == WINDOW_NONE)
+        {
+            struct WindowTemplate t = sPageMovesTemplate[PSS_DATA_WINDOW_MOVE_DESCRIPTION];
+            t.height = DESC_LINE_HEIGHT / 8;
+            scratch = AddWindow(&t);
+            if (scratch == WINDOW_NONE)
+            {
+                scroll->start = NULL;
+                return;
+            }
+            sMonSummaryScreen->moveLineWindow = scratch;
+        }
+        FillWindowPixelBuffer(scratch, PIXEL_FILL(0));
+        scroll->next = DrawMoveLine(scratch, 0, scroll->next);
+    }
+
+    // Keep both border rows clear, even between lines. The incoming line starts
+    // one pixel below the bottom border, so its first row enters on step two.
+    ScrollWindow(window, 0, 1, 0);
+    scroll->step++;
+    top = WindowRow(window, 0);
+    bottom = WindowRow(window, 30);
+    src = scroll->step < 2 ? NULL : WindowRow(scratch, scroll->step - 2);
+    for (x = 0; x < gWindows[window].window.width * 8; x += 8)
+    {
+        top[x] = 0;
+        bottom[x] = src ? src[x] : 0;
+    }
+    CopyWindowToVram(window, COPYWIN_GFX);
+    scroll->wait = MOVE_PIXEL_FRAMES;
+    if (scroll->step == DESC_LINE_HEIGHT)
+    {
+        scroll->step = 0;
+        scroll->wait = *scroll->next == EOS ? MOVE_HOLD_FRAMES : MOVE_LINE_FRAMES;
+    }
+}
+
+static void UpdateDescriptionScrolling(void)
+{
+    u8 window;
+    if (gPaletteFade.active)
+        return;
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
+    {
+        window = sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_INFO_ABILITY];
+        if (window != WINDOW_NONE)
+        {
+            UpdateAbilityScroll(window, 0);
+            UpdateAbilityScroll(window, 1);
+        }
+    }
+    else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+    {
+        window = sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_MOVE_DESCRIPTION];
+        if (window != WINDOW_NONE)
+            UpdateMoveScroll(window);
+    }
+}
+
 static void PrintMonAbilityDescription(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
     u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);
     bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability], 0, 17, 0, 0);
+    u8 window = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+    StartAbilityScroll(window, 0, GetSummaryAbilityDescription(ability), 0);
+    sMonSummaryScreen->abilities[1].start = NULL;
     if (ability2 != ABILITY_NONE)
-        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability2], 0, 49, 0, active ? 0 : 13);
+        StartAbilityScroll(window, 1, GetSummaryAbilityDescription(ability2), active ? 0 : 13);
 }
 
 static void BufferMonTrainerMemo(void)
@@ -4162,7 +4429,8 @@ static void PrintContestMoveDescription(u8 moveSlot)
 static void PrintMoveDetails(u16 move)
 {
     u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-    u8 moveEffect;
+    u16 moveEffect;
+    sMonSummaryScreen->moveScroll.start = NULL;
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
     if (move != MOVE_NONE)
     {
@@ -4174,9 +4442,9 @@ static void PrintMoveDetails(u16 move)
             PrintMovePowerAndAccuracy(move);
 
             if (moveEffect != EFFECT_PLACEHOLDER)
-                PrintTextOnWindow(windowId, gMoveDescriptionPointers[move - 1], 6, 1, 0, 0);
+                StartMoveScroll(windowId, GetSummaryMoveDescription(move));
             else
-                PrintTextOnWindow(windowId, gNotDoneYetDescription, 6, 1, 0, 0);
+                StartMoveScroll(windowId, gNotDoneYetDescription);
         }
         else
         {
@@ -4244,6 +4512,7 @@ static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2)
 static void PrintHMMovesCantBeForgotten(void)
 {
     u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
+    sMonSummaryScreen->moveScroll.start = NULL;
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
     PrintTextOnWindow(windowId, gText_HMMovesCantBeForgotten2, 6, 1, 0, 0);
 }

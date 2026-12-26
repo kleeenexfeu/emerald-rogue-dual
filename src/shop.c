@@ -25,6 +25,8 @@
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
+#include "pokemon.h"
+#include "pokemon_icon.h"
 #include "scanline_effect.h"
 #include "script.h"
 #include "shop.h"
@@ -37,6 +39,7 @@
 #include "constants/decorations.h"
 #include "constants/items.h"
 #include "constants/metatile_behaviors.h"
+#include "constants/moves.h"
 #include "constants/rogue_hub.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -53,6 +56,7 @@ typedef void (*ShopCallback)();
 
 #define TAG_SCROLL_ARROW   2100
 #define TAG_ITEM_ICON_BASE 2110
+#define TAG_PARTY_ICON_BASE 2120
 
 #define MAX_ITEMS_SHOWN 8
 #define INVALID_ITEM_COUNT ((u16)-1)
@@ -123,6 +127,9 @@ struct ShopData
     u8 scrollIndicatorsTaskId;
     u8 iconSlot;
     u8 itemSpriteIds[2];
+    u8 partyWindow;
+    u8 partySpriteIds[PARTY_SIZE];
+    bool8 partyVisible;
     s16 viewportObjects[OBJECT_EVENTS_COUNT][5];
 };
 
@@ -629,6 +636,8 @@ static void CB2_InitBuyMenu(void)
         sShopData->scrollIndicatorsTaskId = TASK_NONE;
         sShopData->itemSpriteIds[0] = SPRITE_NONE;
         sShopData->itemSpriteIds[1] = SPRITE_NONE;
+        sShopData->partyWindow = WINDOW_NONE;
+        memset(sShopData->partySpriteIds, SPRITE_NONE, sizeof(sShopData->partySpriteIds));
         BuyMenuBuildListMenuTemplate();
         BuyMenuInitBgs();
         FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 0x20, 0x20);
@@ -656,8 +665,36 @@ static void CB2_InitBuyMenu(void)
     }
 }
 
+static void BuyMenuFreePartyIcons(void)
+{
+    u8 i;
+
+    for (i = 0; i < PARTY_SIZE; ++i)
+    {
+        u8 id = sShopData->partySpriteIds[i];
+        if (id != SPRITE_NONE)
+        {
+            FreeAndDestroyMonIconSprite(&gSprites[id]);
+            FreeSpritePaletteByTag(TAG_PARTY_ICON_BASE + i);
+            sShopData->partySpriteIds[i] = SPRITE_NONE;
+        }
+    }
+}
+
+static void BuyMenuHideParty(void)
+{
+    if (!sShopData->partyVisible)
+        return;
+
+    BuyMenuFreePartyIcons();
+    ClearStdWindowAndFrameToTransparent(sShopData->partyWindow, FALSE);
+    ScheduleBgCopyTilemapToVram(0);
+    sShopData->partyVisible = FALSE;
+}
+
 static void BuyMenuFreeMemory(void)
 {
+    BuyMenuFreePartyIcons();
     if(sFreeCallback != NULL)
     {
         sFreeCallback();
@@ -745,6 +782,79 @@ static void BuyMenuSetListEntry(struct ListMenuItem *menuItem, u16 item, u8 *nam
     menuItem->id = item;
 }
 
+// Cover the map between the money box and the description while browsing machines.
+static void BuyMenuUpdateParty(s32 item)
+{
+    static const struct WindowTemplate window =
+    {
+        .bg = 0,
+        .tilemapLeft = 1,
+        .tilemapTop = 5,
+        .width = 11,
+        .height = 6,
+        .paletteNum = 15,
+        .baseBlock = 0x0222, // After the Yes/No window.
+    };
+    u8 i;
+
+    if (item <= ITEM_NONE || !gPlayerPartyCount
+        || (sMartInfo.martType != MART_TYPE_NORMAL && sMartInfo.martType != MART_TYPE_PURCHASE_ONLY
+            && sMartInfo.martType != MART_TYPE_SINGLE_PURCHASE)
+        || ItemId_GetPocket(item) != POCKET_TM_HM || ItemIdToBattleMoveId(item) == MOVE_NONE)
+    {
+        BuyMenuHideParty();
+        return;
+    }
+
+    if (sShopData->partyWindow == WINDOW_NONE)
+    {
+        sShopData->partyWindow = AddWindow(&window);
+        if (sShopData->partyWindow == WINDOW_NONE)
+            return;
+    }
+    if (!sShopData->partyVisible)
+    {
+        DrawStdFrameWithCustomTileAndPalette(sShopData->partyWindow, TRUE, 1, 13);
+        sShopData->partyVisible = TRUE;
+    }
+
+    // The map uses the BG palettes. Give each icon its own sprite palette
+    // so two species sharing colors can have different TM compatibility.
+    for (i = 0; i < gPlayerPartyCount; ++i)
+    {
+        u16 colors[16];
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG, NULL);
+        u8 id = sShopData->partySpriteIds[i];
+
+        if (species == SPECIES_NONE)
+            continue;
+        if (id == SPRITE_NONE)
+        {
+            u8 palette = AllocSpritePalette(TAG_PARTY_ICON_BASE + i);
+            if (palette == 0xFF)
+            {
+                BuyMenuHideParty();
+                return;
+            }
+            id = CreateMonIcon(species, SpriteCallbackDummy, 22 + i % 3 * 30, 48 + i / 3 * 24, 0, 0, MON_MALE);
+            if (id == MAX_SPRITES)
+            {
+                FreeSpritePaletteByTag(TAG_PARTY_ICON_BASE + i);
+                BuyMenuHideParty();
+                return;
+            }
+            sShopData->partySpriteIds[i] = id;
+            gSprites[id].oam.priority = 0;
+            gSprites[id].oam.paletteNum = palette;
+        }
+
+        CpuCopy16(GetValidMonIconPalettePtr(species), colors, sizeof(colors));
+        if (!CanSpeciesLearnTM(species, item))
+            TintPalette_GrayScale2(colors, ARRAY_COUNT(colors));
+        LoadPalette(colors, OBJ_PLTT_ID(gSprites[id].oam.paletteNum), sizeof(colors));
+    }
+}
+
 static void BuyMenuPrintItemDescriptionAndShowItemIcon(s32 item, bool8 onInit, struct ListMenu *list)
 {
     const u8 *description;
@@ -758,6 +868,7 @@ static void BuyMenuPrintItemDescriptionAndShowItemIcon(s32 item, bool8 onInit, s
 
     BuyMenuRemoveItemIcon(item, sShopData->iconSlot ^ 1);
     sShopData->iconSlot ^= 1;
+    BuyMenuUpdateParty(item);
     if (item != LIST_CANCEL)
     {
         description = GetShopItemDescription(item);
@@ -1212,6 +1323,7 @@ static void Task_BuyMenu(u8 taskId)
         default:
             PlaySE(SE_SELECT);
             tItemId = itemId;
+            BuyMenuHideParty();
             ClearWindowTilemap(WIN_ITEM_DESCRIPTION);
             BuyMenuRemoveScrollIndicatorArrows();
             BuyMenuPrintCursor(tListTaskId, COLORID_GRAY_CURSOR);

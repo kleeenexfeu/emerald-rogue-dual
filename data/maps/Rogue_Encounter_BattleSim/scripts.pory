@@ -59,7 +59,7 @@ script Rogue_Encounter_BattleSim_InteractMachine
                     msgbox(format("Oh, ok…\nIf you change your mind, let me know."), MSGBOX_DEFAULT)
 
                 case 2: // Info
-                    msgbox(format("In the Battle Simulator, each of us will be given 3 random {LV}50 Pokémon.\pAfter that, it's simple.\nJust win!\pI like to make wagers on the Battle to make it more fun!\pI'll let you pick what you want to wager though, don't worry!"))
+                    msgbox(format("We each get 3 random {LV}50 Pokémon in singles or 4 in doubles.\pAfter that, it's simple.\nJust win!\pI like to make wagers on the Battle to make it more fun!\pI'll let you pick what you want to wager though, don't worry!"))
             }
         }
 
