@@ -460,9 +460,15 @@ assert call("LoadGameSave", 0) == 0
 for name, candidates in option_helpers.items():
     option_helpers[name] = min(candidates, key=lambda a: abs(a - addr("OnOff_DrawChoices")))
 menu = (root / "src/option_menu.c").read_text().split("// Menu items", 1)[1]
-catch_opt = re.findall(r"^    (MENUITEM_\w+),", menu, re.M).index("MENUITEM_ALWAYS_CATCH")
-keep_opt = re.findall(r"^    (MENUITEM_\w+),", menu, re.M).index("MENUITEM_KEEP_FAINTED")
-call(option_helpers["SetMenuItemValue"], catch_opt, 1)
+options = re.findall(r"^    (MENUITEM_\w+),", menu, re.M)
+catch_opt = options.index("MENUITEM_ALWAYS_CATCH")
+keep_opt = options.index("MENUITEM_KEEP_FAINTED")
+illusion_opt = options.index("MENUITEM_ILLUSION_BOOST")
+speed_opt = options.index("MENUITEM_SPEED_BALL")
+# Old profiles have a zeroed reserve. Keep the two cheat choices independent.
+assert call(option_helpers["GetMenuItemValue"], illusion_opt) == 1
+assert call(option_helpers["GetMenuItemValue"], speed_opt) == 1
+call(option_helpers["SetMenuItemValue"], catch_opt, 0)
 call(option_helpers["SetMenuItemValue"], keep_opt, 1)
 # Nonzero canaries in every tail. Keep them out of box data and legacy header.
 tails = [addr(k) + syms[k][1] - 4 for k in regions]
@@ -471,6 +477,9 @@ for i, tail in enumerate(tails):
 slots = [list(range(14)) + [30], list(range(14, 28)) + [31]]
 for counter in (1, 2):
     writes.clear()
+    # Give each generation opposite settings to exercise damaged-slot fallback.
+    call(option_helpers["SetMenuItemValue"], illusion_opt, counter == 1)
+    call(option_helpers["SetMenuItemValue"], speed_opt, counter != 1)
     w("gRngRogueValue", counter * 100)
     assert call("TrySavingData", 0) == 1
     assert r("gSaveCounter") == counter
@@ -495,7 +504,9 @@ def load(status, counter):
         counter * 100,
     ), (result, r("gSaveCounter"), r("gRngRogueValue"))
     if counter:
-        assert call(option_helpers["GetMenuItemValue"], catch_opt) == 1
+        assert call(option_helpers["GetMenuItemValue"], catch_opt) == 0
+        assert call(option_helpers["GetMenuItemValue"], illusion_opt) == (counter == 1)
+        assert call(option_helpers["GetMenuItemValue"], speed_opt) == (counter != 1)
         assert call(option_helpers["GetMenuItemValue"], keep_opt) == 1
         for i, tail in enumerate(tails):
             assert r(tail) == 0x12345000 + i
@@ -577,6 +588,9 @@ rotations = [set(), set()]
 for counter in range(5, 35):
     writes.clear()
     slot = counter % 2
+    # Give each generation opposite settings to exercise damaged-slot fallback.
+    call(option_helpers["SetMenuItemValue"], illusion_opt, counter == 1)
+    call(option_helpers["SetMenuItemValue"], speed_opt, counter != 1)
     w("gRngRogueValue", counter * 100)
     assert call("TrySavingData", 0) == 1
     assert writes == set(slots[slot])

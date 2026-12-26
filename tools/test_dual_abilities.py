@@ -153,6 +153,9 @@ def init():
     for a in ("gBattlerPositions", "gBattlerByTurnOrder"):
         w(a, 0x03020100, 4)
     mon(0, "CHARMANDER", "BLAZE")
+    # Start with a locked attacker so Turboblaze cannot suppress the very
+    # defenses being tested. Tests of active innates opt in via mon()/innate().
+    w("gBattleMons", 0, 2, 70)
     mon(1, "SQUIRTLE", "TORRENT")
     w("gCurrentMove", ids["MOVE_TACKLE"], 2)
 
@@ -283,18 +286,21 @@ if __name__ == "__main__":
     )
     init()
     p = sym["gPlayerParty"]
+    for species in ("CHARMANDER", "CHARMELEON", "CHARIZARD", "CHARIZARD_MEGA_X",
+                    "CHARIZARD_MEGA_Y", "CHARIZARD_GIGANTAMAX"):
+        assert call("GetSpeciesInnate", S(species)) == A("TURBOBLAZE"), species
     w(p + 12, S("CHARMANDER"), 2)
     print("summary", call("GetMonData2", p, 78), call("GetMonData2", p, 79))
     assert call("GetMonData2", p, 79) == 0
-    assert call("GetMonData2", p, 82) == A("TOUGH_CLAWS")
-    assert call("UnlockMonInnate", p, A("TOUGH_CLAWS")) == 1
-    assert call("UnlockMonInnate", p, A("TOUGH_CLAWS")) == 0
-    assert call("GetMonData2", p, 79) == A("TOUGH_CLAWS")
+    assert call("GetMonData2", p, 82) == A("TURBOBLAZE")
+    assert call("UnlockMonInnate", p, A("TURBOBLAZE")) == 1
+    assert call("UnlockMonInnate", p, A("TURBOBLAZE")) == 0
+    assert call("GetMonData2", p, 79) == A("TURBOBLAZE")
     w(p + 20, (r(p + 20, 4) & ~511) | A("BEAST_BOOST"), 4)
     assert call("GetMonData2", p, 78) == A("BEAST_BOOST") and call(
         "GetMonData2", p, 79
-    ) == A("TOUGH_CLAWS")
-    w(p + 20, (r(p + 20, 4) & ~511) | A("TOUGH_CLAWS"), 4)
+    ) == A("TURBOBLAZE")
+    w(p + 20, (r(p + 20, 4) & ~511) | A("TURBOBLAZE"), 4)
     assert call("GetMonData2", p, 79) == 0
     print("custom primary and duplicate summary passed")
 
@@ -991,9 +997,33 @@ def test_innate_patch():
     def text_at(name):
         return bytes(U.mem_read(sym[name], 32)).split(b"\xff")[0]
 
+    # Open Tweaks immediately above Cheats. Each input must preserve all
+    # other settings, including an unknown flag from a future build.
+    flags = sb2 + 3272
+    w(flags, 1 << 31, 4)
+    for _ in range(4):
+        press(128)
+    printed.clear()
+    press(1)
+    for label in ("sText_IllusionBoost", "sText_SpeedBall"):
+        assert text_at(label) in printed
+    assert printed.count(text_at("gText_BattleSceneOn")) == 2
+    for bit in (1, 2):
+        press(16)
+        assert r(flags, 4) == (1 << 31) | bit
+        assert printed[-1] == text_at("gText_BattleSceneOff")
+        press(32)
+        assert r(flags, 4) == 1 << 31
+        if bit == 1:
+            press(128)
+    press(2)
+    assert r("gTasks", 2, 4 * 40 + 8) == 4
+    assert bytes(U.mem_read(sb2, 64)) == before
+    print("Tweaks menu, both opt-outs and preservation of unknown bits OK")
+
     def select_toggle():
-        # Cheats is the fifth category. Back returns to the previous selection.
-        for _ in range(4 - r("gTasks", 2, 4 * 40 + 8)):
+        # Cheats follows Tweaks. Back returns to the previous selection.
+        for _ in range(5 - r("gTasks", 2, 4 * 40 + 8)):
             press(128)
         printed.clear()
         press(1)
@@ -1057,6 +1087,8 @@ def test_innate_patch():
     assert call("GetStringWidth", 1, sym["sText_AllInnates"], 0) <= 116
     assert call("GetStringWidth", 1, sym["sText_AlwaysCatch"], 0) <= 116
     assert call("GetStringWidth", 1, sym["sText_KeepFainted"], 0) <= 116
+    for label in ("sText_IllusionBoost", "sText_SpeedBall"):
+        assert call("GetStringWidth", 1, sym[label], 0) <= 116
     unique = call("RogueGift_GetDynamicUniqueMon", 0)
     w(unique, new, 4)
     w(unique + 4, overrides[new], 4)

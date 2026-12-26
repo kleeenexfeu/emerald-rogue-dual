@@ -60,3 +60,10 @@ If:
   PathMatch: "src/data/rogue/species_innates\\.h"
 Diagnostics:
   Suppress: [expected_either]
+---
+# Profiles are included twice from data.c. Give the editor the declarations
+# used by the first pass, without forcing ROGUE_PROFILE_INDEX or hiding errors.
+If:
+  PathMatch: 'src/data/rogue_pokemon_profiles(\.h|/gen_[0-9]+\.h)'
+CompileFlags:
+  Add: ["-include", "global.h", "-include", "battle.h", "-include", "constants/abilities.h", "-include", "constants/items.h", "-include", "constants/moves.h", "-include", "rogue.h"]

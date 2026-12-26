@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_tweaks.h"
 #include "innate.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -6826,13 +6827,14 @@ enum
 // Kleen | Mega Sol, Turboblaze and Trinity Core can give this move the benefits of sun
 // without changing the weather variable. Partners and end-of-turn weather still use the
 // real sky.
+static bool32 UsesPersonalSun(u32 ability)
+{
+    return ability == ABILITY_MEGA_SOL || ability == ABILITY_TURBOBLAZE || ability == ABILITY_TRINITY_CORE;
+}
+
 bool32 MoveUsesSun(u32 battler, u32 ability)
 {
-    u32 innate;
-    if (ability == ABILITY_MEGA_SOL || ability == ABILITY_TURBOBLAZE || ability == ABILITY_TRINITY_CORE)
-        return TRUE;
-    innate = GetBattlerInnate(battler);
-    return innate == ABILITY_MEGA_SOL || innate == ABILITY_TURBOBLAZE || innate == ABILITY_TRINITY_CORE;
+    return UsesPersonalSun(ability) || UsesPersonalSun(GetBattlerInnate(battler));
 }
 
 // Kleen | Pick the terrain used for this attack. Teravolt and Trinity Core supply Electric
@@ -9113,6 +9115,17 @@ static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u3
     case EFFECT_STORED_POWER:
         basePower += (CountBattlerStatIncreases(battlerAtk, TRUE) * 20);
         break;
+    case EFFECT_ELECTRO_BALL:
+        // The tweak uses the move table's fixed 80 power. Classic Electro Ball
+        // instead compares effective Speeds, including stages, items and status.
+        if (!BattleTweakEnabled(TWEAK_SPEED_BALL))
+        {
+            static const u8 powers[] = {40, 60, 80, 120, 150};
+            u32 targetSpeed = GetBattlerTotalSpeedStat(battlerDef);
+            u32 ratio = targetSpeed ? GetBattlerTotalSpeedStat(battlerAtk) / targetSpeed : 0;
+            basePower = powers[min(ratio, ARRAY_COUNT(powers) - 1)];
+        }
+        break;
     case EFFECT_GYRO_BALL:
         basePower = ((25 * GetBattlerTotalSpeedStat(battlerDef)) / GetBattlerTotalSpeedStat(battlerAtk)) + 1;
         if (basePower > 150)
@@ -9235,6 +9248,191 @@ static inline u32 CalcMoveBasePower(u32 move, u32 battlerAtk, u32 battlerDef, u3
 // Kleen | Fickle Beam has an 80 power branch and a 160 power branch. The AI can use their
 // weighted mean, 0.7 x 80 + 0.3 x 160 = 104, without rolling the actual attack during
 // planning.
+// Only one conversion wins. Call once per active trait, primary first.
+// TYPE_NONE means that the next trait can still try. This helper reads no
+// battle state, so the party and PC cannot accidentally use an old battler.
+u32 GetTraitMoveType(u32 move, u32 ability, bool32 teraTypeLocked)
+{
+    u32 effect = gBattleMoves[move].effect;
+    if (move == MOVE_STRUGGLE)
+        return TYPE_NONE;
+    if (ability == ABILITY_LIQUID_VOICE && gBattleMoves[move].soundMove)
+        return TYPE_WATER;
+    if (effect == EFFECT_HIDDEN_POWER || effect == EFFECT_WEATHER_BALL)
+        return TYPE_NONE;
+    if (gBattleMoves[move].type != TYPE_NORMAL)
+        return ability == ABILITY_NORMALIZE ? TYPE_NORMAL : TYPE_NONE;
+    if (effect == EFFECT_CHANGE_TYPE_ON_ITEM || effect == EFFECT_NATURAL_GIFT || teraTypeLocked)
+        return TYPE_NONE;
+
+    switch (ability)
+    {
+    case ABILITY_PIXILATE:    return TYPE_FAIRY;
+    case ABILITY_REFRIGERATE: return TYPE_ICE;
+    case ABILITY_AERILATE:    return TYPE_FLYING;
+    case ABILITY_GALVANIZE:   return TYPE_ELECTRIC;
+    default:                  return TYPE_NONE;
+    }
+}
+
+// These boosts depend entirely on the move and the active traits. Share the
+// exact fixed-point calculation with the summary. Round once after both slots.
+static uq4_12_t ApplyTraitPower(uq4_12_t modifier, u32 ability, u32 move, u32 moveType, u32 basePower, bool32 ateBoost)
+{
+    switch (ability)
+    {
+    case ABILITY_TECHNICIAN:
+        if (basePower <= 60)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_RECKLESS:
+        if (IS_MOVE_RECOIL(move))
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_IRON_FIST:
+        if (gBattleMoves[move].punchingMove)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_SHEER_FORCE:
+        if (gBattleMoves[move].sheerForceBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+        break;
+    case ABILITY_STRONG_JAW:
+        if (gBattleMoves[move].bitingMove)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_MEGA_LAUNCHER:
+        if (gBattleMoves[move].pulseMove)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_WATER_BUBBLE:
+        if (moveType == TYPE_WATER)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(2.0));
+        break;
+    case ABILITY_STEELWORKER:
+        if (moveType == TYPE_STEEL)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_PIXILATE:
+        if (moveType == TYPE_FAIRY && ateBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_GALVANIZE:
+        if (moveType == TYPE_ELECTRIC && ateBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_REFRIGERATE:
+        if (moveType == TYPE_ICE && ateBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_AERILATE:
+        if (moveType == TYPE_FLYING && ateBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_NORMALIZE:
+        if (moveType == TYPE_NORMAL && ateBoost)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    case ABILITY_PUNK_ROCK:
+        if (gBattleMoves[move].soundMove)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+        break;
+    case ABILITY_STEELY_SPIRIT:
+        if (moveType == TYPE_STEEL)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_TRANSISTOR:
+        if (moveType == TYPE_ELECTRIC)
+        #if B_TRANSISTOR_BOOST >= GEN_9
+            modifier = uq4_12_multiply(modifier, UQ_4_12(5325 / 4096));
+        #else
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        #endif
+        break;
+    case ABILITY_DRAGONS_MAW:
+        if (moveType == TYPE_DRAGON)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_ROCKY_PAYLOAD:
+        if (moveType == TYPE_ROCK)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_SHARPNESS:
+        if (gBattleMoves[move].slicingMove)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    }
+    return modifier;
+}
+
+// Out-of-battle preview. Do not query battle globals or run damage calculation
+// from a menu. The caller supplies the displayed base power (1 = variable).
+u32 GetMonMoveType(struct Pokemon *mon, u32 move)
+{
+    u32 primary = GetMonAbility(mon);
+    u32 innate = GetMonData(mon, MON_DATA_ABILITY_2, NULL);
+    u32 type = GetTraitMoveType(move, primary, FALSE);
+    u32 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
+
+    if (type == TYPE_NONE)
+        type = GetTraitMoveType(move, innate, FALSE);
+    if (type != TYPE_NONE)
+        return type;
+    switch (gBattleMoves[move].effect)
+    {
+    case EFFECT_HIDDEN_POWER:
+        return CalcMonHiddenPowerType(mon);
+    case EFFECT_CHANGE_TYPE_ON_ITEM:
+        if (ItemId_GetHoldEffect(item) == gBattleMoves[move].argument
+         && item != ITEM_LEGEND_PLATE && item != ITEM_LEGEND_MEMORY)
+            return ItemId_GetSecondaryId(item);
+        break;
+    case EFFECT_REVELATION_DANCE:
+        return GetMonData(mon, MON_DATA_TYPE1, NULL);
+    case EFFECT_WEATHER_BALL:
+        if (UsesPersonalSun(primary) || UsesPersonalSun(innate))
+            return TYPE_FIRE;
+        break;
+    case EFFECT_TERRAIN_PULSE:
+        if (primary == ABILITY_TERAVOLT || innate == ABILITY_TERAVOLT
+         || primary == ABILITY_TRINITY_CORE || innate == ABILITY_TRINITY_CORE)
+            return TYPE_ELECTRIC;
+        break;
+    }
+    if (move == MOVE_IVY_CUDGEL && ItemId_GetHoldEffect(item) == HOLD_EFFECT_MASK)
+        return ItemId_GetSecondaryId(item);
+    return gBattleMoves[move].type;
+}
+
+u32 GetMonMovePower(struct Pokemon *mon, u32 move, u32 power)
+{
+    u32 traits[2] = { GetMonAbility(mon), GetMonData(mon, MON_DATA_ABILITY_2, NULL) };
+    u32 itemEffect = ItemId_GetHoldEffect(GetMonData(mon, MON_DATA_HELD_ITEM, NULL));
+    u32 type = GetMonMoveType(mon, move);
+    u32 conversion = GetTraitMoveType(move, traits[0], FALSE) != TYPE_NONE ? traits[0] : traits[1];
+    bool32 ateBoost = conversion != ABILITY_LIQUID_VOICE && GetTraitMoveType(move, conversion, FALSE) != TYPE_NONE;
+    uq4_12_t modifier = UQ_4_12(1.0);
+
+    if (power < 2)
+        return power;
+    if ((move == MOVE_WEATHER_BALL && type == TYPE_FIRE)
+     || (move == MOVE_TERRAIN_PULSE && (traits[0] == ABILITY_TERAVOLT || traits[1] == ABILITY_TERAVOLT
+        || traits[0] == ABILITY_TRINITY_CORE || traits[1] == ABILITY_TRINITY_CORE)))
+        power *= 2;
+
+    for (u32 i = 0; i < ARRAY_COUNT(traits); ++i)
+    {
+        if (traits[i] == ABILITY_TOUGH_CLAWS && gBattleMoves[move].makesContact
+         && itemEffect != HOLD_EFFECT_PROTECTIVE_PADS
+         && !(itemEffect == HOLD_EFFECT_PUNCHING_GLOVE && gBattleMoves[move].punchingMove)
+         && traits[0] != ABILITY_LONG_REACH && traits[1] != ABILITY_LONG_REACH)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+        else
+            modifier = ApplyTraitPower(modifier, traits[i], move, type, power, ateBoost);
+    }
+    return uq4_12_multiply_by_int_half_down(modifier, power);
+}
+
 static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 battlerDef, u32 moveType, bool32 updateFlags, u32 atkAbility, u32 defAbility, u32 holdEffectAtk, u32 weather)
 {
     u32 i;
@@ -9331,10 +9529,6 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
     FOR_EACH_TRAIT(battlerAtk, atkAbility)
     switch (traitId)
     {
-    case ABILITY_TECHNICIAN:
-        if (basePower <= 60)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
     case ABILITY_FLARE_BOOST:
         if (gBattleMons[battlerAtk].status1 & STATUS1_BURN && IS_MOVE_SPECIAL(move))
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
@@ -9342,18 +9536,6 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
     case ABILITY_TOXIC_BOOST:
         if (gBattleMons[battlerAtk].status1 & STATUS1_PSN_ANY && IS_MOVE_PHYSICAL(move))
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_RECKLESS:
-        if (IS_MOVE_RECOIL(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_IRON_FIST:
-        if (gBattleMoves[move].punchingMove)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_SHEER_FORCE:
-        if (gBattleMoves[move].sheerForceBoost)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
         break;
     case ABILITY_SAND_FORCE:
         if ((moveType == TYPE_STEEL || moveType == TYPE_ROCK || moveType == TYPE_GROUND)
@@ -9384,72 +9566,14 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
         if (IsMoveMakingContact(move, battlerAtk))
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
         break;
-    case ABILITY_STRONG_JAW:
-        if (gBattleMoves[move].bitingMove)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_MEGA_LAUNCHER:
-        if (gBattleMoves[move].pulseMove)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_WATER_BUBBLE:
-        if (moveType == TYPE_WATER)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(2.0));
-        break;
-    case ABILITY_STEELWORKER:
-        if (moveType == TYPE_STEEL)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_PIXILATE:
-        if (moveType == TYPE_FAIRY && gBattleStruct->ateBoost[battlerAtk])
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_GALVANIZE:
-        if (moveType == TYPE_ELECTRIC && gBattleStruct->ateBoost[battlerAtk])
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_REFRIGERATE:
-        if (moveType == TYPE_ICE && gBattleStruct->ateBoost[battlerAtk])
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_AERILATE:
-        if (moveType == TYPE_FLYING && gBattleStruct->ateBoost[battlerAtk])
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_NORMALIZE:
-        if (moveType == TYPE_NORMAL && gBattleStruct->ateBoost[battlerAtk])
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_PUNK_ROCK:
-        if (gBattleMoves[move].soundMove)
+    case ABILITY_ILLUSION:
+        // The option only controls the bonus. The disguise works either way.
+        if (BattleTweakEnabled(TWEAK_ILLUSION_BOOST)
+         && gBattleStruct->illusion[battlerAtk].on && !gBattleStruct->illusion[battlerAtk].broken)
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        break;
-    case ABILITY_STEELY_SPIRIT:
-        if (moveType == TYPE_STEEL)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_ILLUSION: // kleen custom
-        if (gBattleStruct->illusion[battlerAtk].on && !gBattleStruct->illusion[battlerAtk].broken)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-            break;
-    case ABILITY_TRANSISTOR:
-        if (moveType == TYPE_ELECTRIC)
-        #if B_TRANSISTOR_BOOST >= GEN_9
-            modifier = uq4_12_multiply(modifier, UQ_4_12(5325 / 4096));
-        #else
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        #endif
-        break;
-    case ABILITY_DRAGONS_MAW:
-        if (moveType == TYPE_DRAGON)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
     case ABILITY_GORILLA_TACTICS:
         if (IS_MOVE_PHYSICAL(move))
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_ROCKY_PAYLOAD:
-        if (moveType == TYPE_ROCK)
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
     case ABILITY_PROTOSYNTHESIS:
@@ -9476,12 +9600,11 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
         if (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN)
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
         break;
-    case ABILITY_SHARPNESS:
-        if (gBattleMoves[move].slicingMove)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
     case ABILITY_SUPREME_OVERLORD:
         modifier = uq4_12_multiply(modifier, GetSupremeOverlordModifier(battlerAtk));
+        break;
+    default:
+        modifier = ApplyTraitPower(modifier, traitId, move, moveType, basePower, gBattleStruct->ateBoost[battlerAtk]);
         break;
     }
 
@@ -9682,8 +9805,10 @@ static inline u32 CalcAttackStat(u32 move, u32 battlerAtk, u32 battlerDef, u32 m
         atkStat = gBattleMons[battlerAtk].defense;
         atkStage = gBattleMons[battlerAtk].statStages[STAT_DEF];
     }
-    else if (gBattleMoves[move].effect == EFFECT_ELECTRO_BALL)
+    else if (gBattleMoves[move].effect == EFFECT_ELECTRO_BALL && BattleTweakEnabled(TWEAK_SPEED_BALL))
     {
+        // Use Speed and its stages as the offensive stat. With the tweak off
+        // the normal special branch below uses Sp. Atk and its stages.
         atkStat = gBattleMons[battlerAtk].speed;
         atkStage = gBattleMons[battlerAtk].statStages[STAT_SPEED];
     }
@@ -10571,6 +10696,14 @@ static uq4_12_t ApplyDamageImmunity(u32 move, u32 battlerAtk, u32 battlerDef, u3
 
     if (!gBattleMoves[move].power)
         return modifier;
+
+    // Thousand Arrows hits an airborne Flying type for neutral damage on the
+    // first hit. Check the current defensive type (including Tera) in both
+    // the predictor and damage path, before applying independent immunities.
+    if (gBattleMoves[move].ignoreTypeIfFlyingAndUngrounded
+     && IS_BATTLER_OF_TYPE(battlerDef, TYPE_FLYING) && !IsBattlerGrounded(battlerDef))
+        modifier = UQ_4_12(1.0);
+
     if (modifier <= UQ_4_12(1.0) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_WONDER_GUARD))
         blocker = ABILITY_WONDER_GUARD;
     else if (battlerDef == BATTLE_PARTNER(battlerAtk))
@@ -10628,13 +10761,6 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(u32 move, u32 mov
     else if (B_SHEER_COLD_IMMUNITY >= GEN_7 && move == MOVE_SHEER_COLD && IS_BATTLER_OF_TYPE(battlerDef, TYPE_ICE))
     {
         modifier = UQ_4_12(0.0);
-    }
-
-    // Thousand Arrows ignores type modifiers for flying mons
-    if (!IsBattlerGrounded(battlerDef) && (gBattleMoves[move].ignoreTypeIfFlyingAndUngrounded)
-        && (gBattleMons[battlerDef].type1 == TYPE_FLYING || gBattleMons[battlerDef].type2 == TYPE_FLYING || gBattleMons[battlerDef].type3 == TYPE_FLYING))
-    {
-        modifier = UQ_4_12(1.0);
     }
 
     modifier = ApplyDamageImmunity(move, battlerAtk, battlerDef, defAbility, modifier, recordAbilities);
@@ -10703,13 +10829,6 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierForUIInternal(u32 move, u3
     else if (B_SHEER_COLD_IMMUNITY >= GEN_7 && move == MOVE_SHEER_COLD && IS_BATTLER_OF_TYPE(battlerDef, TYPE_ICE))
     {
         modifier = UQ_4_12(0.0);
-    }
-
-    // Thousand Arrows ignores type modifiers for flying mons
-    if (!IsBattlerGrounded(battlerDef) && (gBattleMoves[move].ignoreTypeIfFlyingAndUngrounded)
-        && (gBattleMons[battlerDef].type1 == TYPE_FLYING || gBattleMons[battlerDef].type2 == TYPE_FLYING || gBattleMons[battlerDef].type3 == TYPE_FLYING))
-    {
-        modifier = UQ_4_12(1.0);
     }
 
     modifier = ApplyDamageImmunity(move, battlerAtk, battlerDef, defAbility, modifier, recordAbilities);

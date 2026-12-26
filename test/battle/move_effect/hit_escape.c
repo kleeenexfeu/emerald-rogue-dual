@@ -178,3 +178,28 @@ SINGLE_BATTLE_TEST("Electric Seed boost is received by the right pokemon after U
         EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 1);
     }
 }
+
+SINGLE_BATTLE_TEST("U-turn skips the pivot if Sheer Force Darmanitan faints to Life Orb after a KO")
+{
+    GIVEN {
+        PLAYER(SPECIES_DARMANITAN) { HP(1); Item(ITEM_LIFE_ORB); Ability(ABILITY_SHEER_FORCE); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(1); }
+        OPPONENT(SPECIES_SQUIRTLE);
+    } WHEN {
+        TURN { MOVE(player, MOVE_U_TURN); SEND_OUT(player, 1); SEND_OUT(opponent, 1); }
+        // Both normal replacements must be able to take another turn.
+        TURN { MOVE(player, MOVE_TACKLE); MOVE(opponent, MOVE_SPLASH); }
+    } SCENE {
+        HP_BAR(opponent);
+        MESSAGE("Foe Wobbuffet fainted!");
+        HP_BAR(player);
+        MESSAGE("Darmanitan fainted!");
+        NOT MESSAGE("Darmanitan went back to  1");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT_EQ(player->species, SPECIES_WYNAUT);
+        EXPECT_EQ(opponent->species, SPECIES_SQUIRTLE);
+    }
+}

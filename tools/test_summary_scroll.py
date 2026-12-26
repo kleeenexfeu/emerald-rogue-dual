@@ -118,6 +118,20 @@ for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
         extra = r(f"sSummary{kind}Descriptions", 4, index * 4)
         compact = r(f"g{kind}DescriptionPointers", 4, (index - offset) * 4)
         actual = call(f"GetSummary{kind}Description", index)
+        tweak = {("Ability", A("ILLUSION")): (1, "sIllusionBoostDescription"),
+                 ("Move", M("ELECTRO_BALL")): (2, "sSpeedBallDescription")}.get((kind, index))
+        if tweak:
+            mask, label = tweak
+            assert actual == sym[label]
+            if kind == "Move":
+                assert call("GetDisplayedMovePower", index) == 80
+                assert call("GetStringWidth", 1, actual, 0) <= 148
+            flags = r("gSaveBlockPlayerPtr", 4) + 3272
+            w(flags, mask, 4)
+            actual = call(f"GetSummary{kind}Description", index)
+            if kind == "Move":
+                assert call("GetDisplayedMovePower", index) == 1
+            w(flags, 0, 4)
         assert actual == (extra or compact), (kind, index)
         if extra:
             revised += 1

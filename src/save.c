@@ -72,6 +72,7 @@ CHECK_SAVE_OFFSET(SaveBlockPlayer, playerOutfitUnlockFlags, 36);
 CHECK_SAVE_OFFSET(SaveBlockPlayer, pokedex, 80);
 CHECK_SAVE_OFFSET(SaveBlockPlayer, encryptionKey, 112);
 CHECK_SAVE_OFFSET(SaveBlockPlayer, contestLinkResults, 3232);
+CHECK_SAVE_OFFSET(SaveBlockPlayer, disabledTweaks, 3272);
 CHECK_SAVE_OFFSET(SaveBlockWorld, playerParty, 2680);
 CHECK_SAVE_OFFSET(SaveBlockWorld, bagPockets, 3324);
 CHECK_SAVE_OFFSET(SaveBlockWorld, flags, 5124);

@@ -1333,13 +1333,14 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     x = 40;
     AddTextPrinterParameterized(0, FONT_NORMAL, gText_MoveRelearnerPower, x, yStatHeight, TEXT_SKIP_DRAW, NULL);
 
-    if (move->power < 2)
+    u32 power = GetDisplayedMovePower(chosenMove);
+    if (power < 2)
     {
         str = gText_ThreeDashes;
     }
     else
     {
-        ConvertIntToDecimalStringN(buffer, move->power, STR_CONV_MODE_LEFT_ALIGN, 3);
+        ConvertIntToDecimalStringN(buffer, power, STR_CONV_MODE_LEFT_ALIGN, 3);
         str = buffer;
     }
     x += GetStringWidth(FONT_NORMAL, gText_MoveRelearnerPower, 0);
@@ -1376,7 +1377,7 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
 
 
     // Description
-    str = gMoveDescriptionPointers[chosenMove - 1];
+    str = GetDisplayedMoveDescription(chosenMove);
     AddTextPrinterParameterized(0, FONT_NARROW, str, 0, yDescHeight, 0, NULL);
 }
 

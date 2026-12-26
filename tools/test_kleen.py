@@ -97,7 +97,7 @@ w("gBattleSpritesDataPtr", 0x2018000, 4)
 w(0x2018008, 0x2018100, 4)
 mon(1, "KYUREM", "PRESSURE")
 call("SetDefaultOptions")
-assert not call("GetMenuItemValue", opt)
+assert call("GetMenuItemValue", opt)
 
 
 def throw(enabled, ball, expected, flags=0):
@@ -122,7 +122,7 @@ throw(0, 1, "SuccessBallThrow")
 call("FlagClear", 0x21)
 roll = 0
 throw(0, 1, "SuccessBallThrow")
-print("Default OFF, normal success/failure, guaranteed capture, Master Ball, trainer, tutorial and Safari passed.")
+print("Default ON, normal success/failure, guaranteed capture, Master Ball, trainer, tutorial and Safari passed.")
 
 # Exercise summary extraction and the strings passed to the actual text printer.
 init()
@@ -186,7 +186,9 @@ def change_hp(mon_ptr, value):
 for difficulty in (2, 3):
     init()
     call("SetDefaultOptions")
-    assert not call("GetMenuItemValue", keep)
+    assert call("GetMenuItemValue", keep)
+    assert not call("Rogue_ShouldReleaseFaintedMons")
+    call("SetMenuItemValue", keep, 0)
     call("Rogue_SetDifficultyPreset", difficulty)
     assert call("Rogue_ShouldReleaseFaintedMons")
     call("CreateMon", first, S("CHARMANDER"), 50, 31, 1, 42, 1, 123)

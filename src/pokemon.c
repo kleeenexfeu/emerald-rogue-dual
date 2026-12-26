@@ -1954,6 +1954,14 @@ static u16 ActiveInnate(struct BoxPokemon *mon)
     if (!mon->innateActive)
         return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;
     id = mon->traits.innate;
+    // v9 stored even ordinary species unlocks by ID. Let the Charmander line
+    // follow its new default without rewriting saves or replacing custom rolls.
+    if (!mon->traits.customInnate
+     && ((id == ABILITY_TOUGH_CLAWS && (mon->species == SPECIES_CHARMANDER
+         || mon->species == SPECIES_CHARMELEON || mon->species == SPECIES_CHARIZARD))
+      || (id == ABILITY_FLAME_BODY && (mon->species == SPECIES_CHARIZARD_MEGA_X
+         || mon->species == SPECIES_CHARIZARD_MEGA_Y || mon->species == SPECIES_CHARIZARD_GIGANTAMAX))))
+        return GetSpeciesInnate(mon->species);
     return ResolveInnateId(id);
 }
 

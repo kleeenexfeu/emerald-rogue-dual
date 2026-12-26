@@ -1795,11 +1795,19 @@ static u8 GetMoveDisplayTyping(u32 battler, u16 move)
             moveType = TYPE_STELLAR;
     }
 
-    //SetTypeBeforeUsingMove(move, battler);
+    // Preview active conversions without changing the next attack or consuming a gem.
+    if (!IsMaxMove(move))
+    {
+        bool32 locked = (move == MOVE_TERA_BLAST && (gBattleStruct->tera.playerSelect || IsTerastallized(battler)))
+                     || (move == MOVE_TERA_STARSTORM && moveType == TYPE_STELLAR);
+        FOR_EACH_TRAIT(battler, GetBattlerAbility(battler))
+        {
+            u32 converted = GetTraitMoveType(move, traitId, locked);
+            if (converted != TYPE_NONE)
+                return converted;
+        }
+    }
 #endif
-    
-    //GET_MOVE_TYPE(move, moveType);
-    
     return moveType;
 }
 
@@ -1840,8 +1848,6 @@ static u16 GetDisplayAbility(u16 ability)
 
     return ability;
 }
-
-uq4_12_t CalcTypeEffectivenessMultiplierForUI(u32 move, u32 moveType, u32 battlerAtk, u32 battlerDef, u32 defAbility, bool32 recordAbilities);
 
 static u8 GetDisplayEffectiveness(u16 move, u16 displayType, u32 battler, u32 opposingBattler, u16 ability)
 {

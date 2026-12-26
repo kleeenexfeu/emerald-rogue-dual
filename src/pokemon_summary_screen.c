@@ -1,9 +1,11 @@
 #include "global.h"
+#include "battle_tweaks.h"
 #include "characters.h"
 #include "fonts.h"
 #include "constants/abilities.h"
 #include "main.h"
 #include "battle.h"
+#include "battle_util.h"
 #include "battle_anim.h"
 #include "frontier_util.h"
 #include "battle_message.h"
@@ -168,7 +170,6 @@ static EWRAM_DATA struct PokemonSummaryScreenData
         u8 metLocation; // 0x9
         u8 metLevel; // 0xA
         u8 metGame; // 0xB
-        u8 hiddenPowerType;
         u32 pid; // 0xC
         u32 exp; // 0x10
         u16 moves[MAX_MON_MOVES]; // 0x14
@@ -1770,7 +1771,6 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
         sum->item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
         sum->pid = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
-        sum->hiddenPowerType = CalcMonHiddenPowerType(mon);
         sum->isEgg = GetMonData(mon, MON_DATA_IS_EGG, NULL);
         break;
     case 1:
@@ -3670,8 +3670,29 @@ static void PrintMonAbilityName(void)
     }
 }
 
+// Keep the compact move text and power consistent across the Summary,
+// Move Relearner and TM screens. The battle move table itself stays constant.
+static const u8 sSpeedBallDescription[] = _("Uses the user's Speed\ninstead of Sp. Atk.");
+static const u8 sIllusionBoostDescription[] = _("Appears as a partner. Deals 30% more damage while disguised.");
+
+u32 GetDisplayedMovePower(u16 move)
+{
+    if (move == MOVE_ELECTRO_BALL && !BattleTweakEnabled(TWEAK_SPEED_BALL))
+        return 1; // Variable power is shown as dashes.
+    return gBattleMoves[move].power;
+}
+
+const u8 *GetDisplayedMoveDescription(u16 move)
+{
+    if (move == MOVE_ELECTRO_BALL && BattleTweakEnabled(TWEAK_SPEED_BALL))
+        return sSpeedBallDescription;
+    return gMoveDescriptionPointers[move - 1];
+}
+
 static const u8 *GetSummaryAbilityDescription(u16 ability)
 {
+    if (ability == ABILITY_ILLUSION && BattleTweakEnabled(TWEAK_ILLUSION_BOOST))
+        return sIllusionBoostDescription;
     if (sSummaryAbilityDescriptions[ability] != NULL)
         return sSummaryAbilityDescriptions[ability];
     return gAbilityDescriptionPointers[ability];
@@ -3681,7 +3702,7 @@ static const u8 *GetSummaryMoveDescription(u16 move)
 {
     if (sSummaryMoveDescriptions[move] != NULL)
         return sSummaryMoveDescriptions[move];
-    return gMoveDescriptionPointers[move - 1];
+    return GetDisplayedMoveDescription(move);
 }
 
 // Timings in frames at normal GBA speed (about 60 fps).
@@ -4468,13 +4489,14 @@ static void PrintMovePowerAndAccuracy(u16 moveIndex)
     {
         FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(0), 53, 0, 19, 32);
 
-        if (gBattleMoves[moveIndex].power < 2)
+        u32 power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));
+        if (power < 2)
         {
             text = gText_ThreeDashes;
         }
         else
         {
-            ConvertIntToDecimalStringN(gStringVar1, gBattleMoves[moveIndex].power, STR_CONV_MODE_RIGHT_ALIGN, 3);
+            ConvertIntToDecimalStringN(gStringVar1, power, STR_CONV_MODE_RIGHT_ALIGN, 3);
             text = gStringVar1;
         }
 
@@ -4789,14 +4811,10 @@ static void SetMoveTypeIcons(void)
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (summary->moves[i] == MOVE_HIDDEN_POWER)
-            SetTypeSpritePosAndPal(summary->hiddenPowerType, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
-        else if (summary->moves[i] != MOVE_NONE)
+        if (summary->moves[i] != MOVE_NONE)
         {
-            if (summary->moves[i] == MOVE_IVY_CUDGEL && ItemId_GetHoldEffect(summary->item) == HOLD_EFFECT_MASK)
-                SetTypeSpritePosAndPal(ItemId_GetSecondaryId(summary->item), 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
-            else
-                SetTypeSpritePosAndPal(gBattleMoves[summary->moves[i]].type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
+            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, summary->moves[i]);
+            SetTypeSpritePosAndPal(type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
         }
         else
             SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
@@ -4824,14 +4842,11 @@ static void SetNewMoveTypeIcon(void)
     }
     else
     {
-        struct PokeSummary *summary = &sMonSummaryScreen->summary;
-
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
-            if (sMonSummaryScreen->newMove == MOVE_HIDDEN_POWER)
-                SetTypeSpritePosAndPal(summary->hiddenPowerType, 85, 96, SPRITE_ARR_ID_TYPE + 4);
-            else
-                SetTypeSpritePosAndPal(gBattleMoves[sMonSummaryScreen->newMove].type, 85, 96, SPRITE_ARR_ID_TYPE + 4);
+            // The fifth row is a proposed move, not yet in the moveset.
+            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, sMonSummaryScreen->newMove);
+            SetTypeSpritePosAndPal(type, 85, 96, SPRITE_ARR_ID_TYPE + 4);
         }
         else
             SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + gContestMoves[sMonSummaryScreen->newMove].contestCategory, 85, 96, SPRITE_ARR_ID_TYPE + 4);

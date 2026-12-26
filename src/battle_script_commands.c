@@ -1618,6 +1618,21 @@ static void Cmd_attackcanceler(void)
         return;
     }
 
+    // A hazard targets the whole opposing side. The selected slot is only a
+    // placeholder, so a live partner can reflect it too. Keep the original
+    // target when both can reflect and never bounce a reflected move again.
+    if (gBattleMoves[gCurrentMove].target == MOVE_TARGET_OPPONENTS_FIELD
+     && gBattleMoves[gCurrentMove].magicCoatAffected
+     && !gProtectStructs[gBattlerAttacker].usesBouncedMove
+     && !gProtectStructs[gBattlerTarget].bounceMove
+     && !BattlerHasTrait(gBattlerTarget, ABILITY_MAGIC_BOUNCE))
+    {
+        u32 partner = BATTLE_PARTNER(gBattlerTarget);
+        if (IsBattlerAlive(partner)
+         && (gProtectStructs[partner].bounceMove || BattlerHasTrait(partner, ABILITY_MAGIC_BOUNCE)))
+            gBattlerTarget = partner;
+    }
+
     if (gProtectStructs[gBattlerTarget].bounceMove
         && gBattleMoves[gCurrentMove].magicCoatAffected
         && !gProtectStructs[gBattlerAttacker].usesBouncedMove)
@@ -2047,7 +2062,6 @@ static void Cmd_accuracycheck(void)
     CMD_ARGS(const u8 *failInstr, u16 move);
 
     u32 type, move = cmd->move;
-    u32 moveTarget = GetBattlerMoveTargetType(gBattlerAttacker, move);
     u32 abilityAtk = GetBattlerAbility(gBattlerAttacker);
     u32 abilityDef = GetBattlerAbility(gBattlerTarget);
     u32 holdEffectAtk = GetBattlerHoldEffect(gBattlerAttacker, TRUE);
@@ -2075,6 +2089,9 @@ static void Cmd_accuracycheck(void)
     else
     {
         u32 accuracy;
+        // Only resolved moves can index the table. The other branch receives
+        // the script sentinel 0xFFFF, and ACC_CURR_MOVE starts out as zero.
+        u32 moveTarget = GetBattlerMoveTargetType(gBattlerAttacker, move);
 
         GET_MOVE_TYPE(move, type);
         if (JumpIfMoveAffectedByProtect(move))

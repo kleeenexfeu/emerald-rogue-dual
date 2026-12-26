@@ -5725,43 +5725,17 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
 
     attackerAbility = GetBattlerAbility(battlerAtk);
 
-    // At most one conversion per move, primary first. Never feed an
-    // already converted type back through Normalize or a second -ate.
+    // Resolve the same conversion as the summary, using live traits and Tera.
+    bool32 teraTypeLocked = (gBattleMoves[move].effect == EFFECT_TERA_BLAST && IsTerastallized(battlerAtk))
+        || (gBattleMoves[move].effect == EFFECT_TERA_STARSTORM && gBattleMons[battlerAtk].species == SPECIES_TERAPAGOS_STELLAR);
     FOR_EACH_TRAIT(battlerAtk, attackerAbility)
     {
-        if (gBattleMoves[move].type == TYPE_NORMAL
-                 && gBattleMoves[move].effect != EFFECT_HIDDEN_POWER
-                 && gBattleMoves[move].effect != EFFECT_WEATHER_BALL
-                 && gBattleMoves[move].effect != EFFECT_CHANGE_TYPE_ON_ITEM
-                 && gBattleMoves[move].effect != EFFECT_NATURAL_GIFT
-                 && !(gBattleMoves[move].effect == EFFECT_TERA_BLAST && IsTerastallized(battlerAtk))
-                 && !(gBattleMoves[move].effect == EFFECT_TERA_STARSTORM && gBattleMons[battlerAtk].species == SPECIES_TERAPAGOS_STELLAR)
-                 && ((traitId == ABILITY_PIXILATE && (ateType = TYPE_FAIRY))
-                     || (traitId == ABILITY_REFRIGERATE && (ateType = TYPE_ICE))
-                     || (traitId == ABILITY_AERILATE && (ateType = TYPE_FLYING))
-                     || ((traitId == ABILITY_GALVANIZE) && (ateType = TYPE_ELECTRIC))
-                    )
-                 )
-        {
-            gBattleStruct->dynamicMoveType = ateType | F_DYNAMIC_TYPE_SET;
-            if (!IsDynamaxed(battlerAtk))
-                gBattleStruct->ateBoost[battlerAtk] = 1;
-        }
-        else if (gBattleMoves[move].type != TYPE_NORMAL
-                 && gBattleMoves[move].effect != EFFECT_HIDDEN_POWER
-                 && gBattleMoves[move].effect != EFFECT_WEATHER_BALL
-                 && traitId == ABILITY_NORMALIZE)
-        {
-            gBattleStruct->dynamicMoveType = TYPE_NORMAL | F_DYNAMIC_TYPE_SET;
-            if (!IsDynamaxed(battlerAtk))
-                gBattleStruct->ateBoost[battlerAtk] = 1;
-        }
-        else if (gBattleMoves[move].soundMove && traitId == ABILITY_LIQUID_VOICE)
-        {
-            gBattleStruct->dynamicMoveType = TYPE_WATER | F_DYNAMIC_TYPE_SET;
-        }
-        else
+        ateType = GetTraitMoveType(move, traitId, teraTypeLocked);
+        if (ateType == TYPE_NONE)
             continue;
+        gBattleStruct->dynamicMoveType = ateType | F_DYNAMIC_TYPE_SET;
+        if (traitId != ABILITY_LIQUID_VOICE && !IsDynamaxed(battlerAtk))
+            gBattleStruct->ateBoost[battlerAtk] = 1;
         break;
     }
     if (!gBattleStruct->dynamicMoveType && move == MOVE_AURA_WHEEL && gBattleMons[battlerAtk].species == SPECIES_MORPEKO_HANGRY)

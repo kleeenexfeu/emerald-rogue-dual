@@ -660,6 +660,10 @@ struct BattleTestData
     // Rogue calculates these stats on demand. Zero keeps normal calculation.
     u16 forcedStats[NUM_BATTLE_SIDES][PARTY_SIZE][NUM_STATS];
 
+    // Per trial, including rolls forced by WITH_RNG. The same chosen action
+    // must not roll again for its second target, second hit or called move.
+    u8 paralysisRolls[MAX_BATTLERS_COUNT];
+    u8 paralysisWeights[2]; // Actual blocked/action weights from the battle engine.
     u32 turnTimeoutCounter;
     u8 currentMonIndexes[MAX_BATTLERS_COUNT];
     u8 turnState;

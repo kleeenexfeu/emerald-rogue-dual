@@ -447,6 +447,17 @@ u32 RandomWeightedArray(enum RandomTag tag, u32 sum, u32 n, const u8 *weights)
     if (sum == 0)
         Test_ExitWithResult(TEST_RESULT_ERROR, "RandomWeightedArray called with zero sum");
 
+    // Count before applying forced outcomes. Two identical forced rolls would
+    // otherwise look exactly like a single roll in the animation log.
+    if (tag == RNG_PARALYSIS && gBattlerAttacker < MAX_BATTLERS_COUNT)
+    {
+        if (n != 2 || sum != 100 || weights[0] + weights[1] != sum)
+            Test_ExitWithResult(TEST_RESULT_ERROR, "Expected a binary paralysis percentage");
+        DATA.paralysisRolls[gBattlerAttacker]++;
+        DATA.paralysisWeights[FALSE] = weights[FALSE];
+        DATA.paralysisWeights[TRUE] = weights[TRUE];
+    }
+
     if (gCurrentTurnActionNumber < gBattlersCount)
     {
         u32 battlerId = gBattlerByTurnOrder[gCurrentTurnActionNumber];

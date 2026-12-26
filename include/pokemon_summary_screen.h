@@ -6,6 +6,8 @@
 extern u8 gLastViewedMonIndex;
 
 extern const u8 *const gMoveDescriptionPointers[];
+const u8 *GetDisplayedMoveDescription(u16 move);
+u32 GetDisplayedMovePower(u16 move);
 extern const u8 gNotDoneYetDescription[];
 extern const u8 *const gNatureNamePointers[];
 extern const struct SpriteTemplate gSpriteTemplate_MoveTypes;

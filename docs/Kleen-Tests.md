@@ -15,7 +15,40 @@ Use **Y** for eight Python suites running compiled ARM code in Unicorn. Use **A*
 
 ## C battle tests
 
-This build registers 1,359 C tests. There are no cases marked as known failures or pending. Some related scenarios share one parameterized test. For that reason the total is smaller than the original 1,374, which included 96 placeholders and 24 known failures.
+This build registers 1,383 C tests. A parameterized test can run several scenarios under one name. Use **Build.cmd → A** to run them with all eight ARM suites.
+
+### Paralysis
+
+Run `make -j8 check TESTS='Paralysis'` from the source directory to run the seven tests in `test/battle/status1/paralysis.c`.
+
+- Full paralysis blocks 25% of eligible actions on either side. The Speed penalty is a separate 50% reduction.
+- The tests check both sides, including an opponent with an active innate. They count actual paralysis checks so a second roll cannot hide behind an identical result. Hyper Voice in doubles, Double Kick and Metronome calling Tackle each roll once.
+- Two blocked turns followed by a successful Tackle should spend only one PP. Each turn gets a fresh roll.
+- With the default generator, the test passes the battle's weights to the release sampler and checks every possible 16-bit roll. Exactly 16,384 of 65,536 rolls must block the action. The test restores the RNG state afterwards. The counters exist only in the test build.
+
+### Tweaks and reported bugs
+
+| C file | What would fail if the bug returned |
+| --- | --- |
+| `test/battle/tweaks.c` | Electro Ball crosses a Speed threshold incorrectly, scales with the wrong stat or uses the wrong stages. Illusion loses its disguise with the option off or keeps the bonus after breaking. |
+| `test/move_preview.c` | Summary type or power disagrees with active traits, a locked innate leaks into the calculation, or a v9 Charmander-family custom override is lost. |
+| `test/battle/ability/magic_bounce.c` | Skarmory and Forretress put a layer of Spikes on each side against Blastoise and Espeon. Also covers swapped slots, innate Magic Bounce, Toxic, a second reflector and Mold Breaker. |
+| `test/battle/move_effect/thousand_arrows.c` | The predictor shows immunity or Flying Tera Chansey avoids damage or grounding. Earthquake remains ineffective while Chansey is airborne. |
+| `test/battle/ability/flash_fire_max.c` | Gigantamax Venusaur hits Ferrothorn through Flash Fire. Hidden Power Fire and Flamethrower each become Max Flare against a custom primary and an active innate. |
+| `test/battle/move_effect/hit_escape.c` | Sheer Force Darmanitan is recalled after U-turn and Life Orb cause a double KO. Both replacements must complete another turn. |
+| `test/battle/move_effect/core_enforcer.c` | Core Enforcer misses a foe, damages its ally or suppresses the ability of a slower opponent before it moves. |
+| `test/battle/move_data.c` | Wrong targets for Avalanche, Doodle or Springtide Storm, protection removal by Mighty Cleave, incorrect PP or move flags, or lost Kleen overrides. |
+
+The ARM suites additionally press the actual Options buttons, check label widths, toggle the two settings independently, preserve unknown bits and load alternating settings from both flash slots. The C tests exercise the battle scripts and state transitions. They cannot establish which sprite an older emulator session destroyed.
+
+### Move table review
+
+Reviewed all 937 table slots, including the empty entry, Max and Z moves. Compared the 934 named standard entries against [Pokémon Showdown](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts) and checked differences against [Emerald Rogue expansion-dev](https://github.com/Pokabbie/pokeemerald-rogue/blob/expansion-dev/src/data/battle_moves.h) and [PokéAPI](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/moves.csv). Fields reviewed include targets, category, type, priority, power, accuracy, PP, selected flags and secondary chances. Scripted effects and special move placeholders require separate checks. This comparison does not certify every possible interaction.
+
+- Core Enforcer and Springtide Storm hit both opponents. Avalanche and Doodle select one target. Doodle copies that target's ability for both allies.
+- Mighty Cleave bypasses protection without removing it. Sky Attack has its increased critical-hit flag. Electro Shot has its two-turn flag.
+- Mat Block, Psychic Fangs, Mountain Gale, Victory Dance and Bitter Malice have 10 PP. Lunar Blessing has 5 and Take Heart has 15. Existing remaining PP are stored individually and refresh at the next full heal.
+- Dark Void keeps 80 accuracy. Existing custom changes to Roar of Time, Electro Ball, Ice Burn, Freeze Shock, Make It Rain, the edited ice attacks, Wyrmfire and Absolute Zero are preserved. Engine-specific targets for side effects, computed power and Max Move placeholders are not replaced wholesale.
 
 ### Save and run checks
 
@@ -37,4 +70,4 @@ In `test/battle/kleen.c`, the AI chooses between moves around active immunities,
 
 ## Manual checks for a release
 
-Use a fresh v9 in-game save. Check the outfit on the trainer and walking sprites. Browse both Safari groups and verify that B returns to the last entry after crossing rows. Confirm the selected Battle target before catching it. Open the Dex from the party and the menu, page through forms, switch Dex variants and close the Safari summary. In doubles, alternate the active battler while the trigger slides. Check Mega, Ultra Burst, Z, Tera and Dynamax, including a Gigantamax candidate. Try renaming a boxed Pokémon, the hub and a party member, and interact with a balloon or door in the house. Automated checks cover mechanics and data. They do not inspect every rendered frame, Windows integration or link session.
+Test both an existing v9 save and a new game. Check the outfit on the trainer and walking sprites. Browse both Safari groups and verify that B returns to the last entry after crossing rows. Confirm the selected Battle target before catching it. Open the Dex from the party and the menu, page through forms, switch Dex variants and close the Safari summary. In doubles, alternate the active battler while the trigger slides. Check Mega, Ultra Burst, Z, Tera and Dynamax, including a Gigantamax candidate. Try renaming a boxed Pokémon, the hub and a party member, and interact with a balloon or door in the house. Automated checks cover mechanics and data. They do not inspect every rendered frame, Windows integration or link session.

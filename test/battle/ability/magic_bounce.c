@@ -81,3 +81,58 @@ DOUBLE_BATTLE_TEST("Magic Bounce bounces back moves hitting both foes at two foe
         MESSAGE("Foe Wynaut's Defense fell!");
     }
 }
+
+DOUBLE_BATTLE_TEST("Magic Bounce reflects both Skarmory and Forretress layers of Spikes from either slot")
+{
+    bool32 right;
+    PARAMETRIZE { right = TRUE; }
+    PARAMETRIZE { right = FALSE; }
+    GIVEN {
+        if (right) {
+            PLAYER(SPECIES_BLASTOISE);
+            PLAYER(SPECIES_ESPEON) { Ability(ABILITY_MAGIC_BOUNCE); }
+        } else {
+            PLAYER(SPECIES_ESPEON) { Ability(ABILITY_MAGIC_BOUNCE); }
+            PLAYER(SPECIES_BLASTOISE);
+        }
+        OPPONENT(SPECIES_SKARMORY);
+        OPPONENT(SPECIES_FORRETRESS);
+    } WHEN {
+        TURN { MOVE(opponentLeft, MOVE_SPIKES); MOVE(opponentRight, MOVE_SPIKES); }
+    } THEN {
+        // Count layers on both sides. A popup alone cannot prove where they landed.
+        EXPECT_EQ(gSideTimers[B_SIDE_PLAYER].spikesAmount, 0);
+        EXPECT_EQ(gSideTimers[B_SIDE_OPPONENT].spikesAmount, 2);
+    }
+}
+
+DOUBLE_BATTLE_TEST("An innate Magic Bounce protects the side but cannot intercept Toxic aimed at a partner")
+{
+    GIVEN {
+        PLAYER(SPECIES_BLASTOISE);
+        PLAYER(SPECIES_ESPEON) { Ability(ABILITY_SYNCHRONIZE); Innate(ABILITY_MAGIC_BOUNCE); }
+        OPPONENT(SPECIES_SKARMORY);
+        OPPONENT(SPECIES_FORRETRESS);
+    } WHEN {
+        TURN { MOVE(opponentLeft, MOVE_SPIKES); MOVE(opponentRight, MOVE_TOXIC, target: playerLeft); }
+    } THEN {
+        EXPECT(playerLeft->status1 & STATUS1_TOXIC_POISON);
+        EXPECT_EQ(gSideTimers[B_SIDE_PLAYER].spikesAmount, 0);
+        EXPECT_EQ(gSideTimers[B_SIDE_OPPONENT].spikesAmount, 1);
+    }
+}
+
+DOUBLE_BATTLE_TEST("A reflected side hazard cannot bounce again and a Mold Breaker can set a layer")
+{
+    GIVEN {
+        PLAYER(SPECIES_BLASTOISE);
+        PLAYER(SPECIES_ESPEON) { Ability(ABILITY_MAGIC_BOUNCE); }
+        OPPONENT(SPECIES_ESPEON) { Ability(ABILITY_MAGIC_BOUNCE); }
+        OPPONENT(SPECIES_EXCADRILL) { Ability(ABILITY_MOLD_BREAKER); }
+    } WHEN {
+        TURN { MOVE(opponentLeft, MOVE_SPIKES); MOVE(opponentRight, MOVE_SPIKES); }
+    } THEN {
+        EXPECT_EQ(gSideTimers[B_SIDE_PLAYER].spikesAmount, 1);
+        EXPECT_EQ(gSideTimers[B_SIDE_OPPONENT].spikesAmount, 1);
+    }
+}

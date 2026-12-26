@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_tweaks.h"
 #include "innate_options.h"
 #include "constants/items.h"
 
@@ -98,8 +99,10 @@ static void SetDefaultOptions(void)
     gSaveBlockPlayerPtr->weatherVisuals = TRUE;
     gSaveBlockPlayerPtr->regionMapZoom = FALSE;
     SetAllInnatesEnabled(FALSE);
-    gSaveBlockPlayerPtr->optionsAlwaysCatch = FALSE;
-    gSaveBlockPlayerPtr->optionsKeepFainted = FALSE;
+    // Set defaults only on profile creation. Loading a v9 save keeps its choices.
+    gSaveBlockPlayerPtr->optionsAlwaysCatch = TRUE;
+    gSaveBlockPlayerPtr->optionsKeepFainted = TRUE;
+    gSaveBlockPlayerPtr->disabledTweaks = 0;
     
     Rogue_SetDefaultOptions();
 }

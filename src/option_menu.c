@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_tweaks.h"
 #include "innate_options.h"
 #include "option_menu.h"
 #include "main.h"
@@ -58,6 +59,9 @@ enum
     MENUITEM_ALWAYS_CATCH,
     MENUITEM_KEEP_FAINTED,
     MENUITEM_MENU_CHEATS,
+    MENUITEM_MENU_TWEAKS,
+    MENUITEM_ILLUSION_BOOST,
+    MENUITEM_SPEED_BALL,
     MENUITEM_CANCEL,
 };
 
@@ -69,6 +73,7 @@ enum
     SUBMENUITEM_UI,
     SUBMENUITEM_AUDIO,
     SUBMENUITEM_CHEATS,
+    SUBMENUITEM_TWEAKS,
     SUBMENUITEM_COUNT,
 };
 
@@ -158,6 +163,9 @@ struct MenuEntries
     const u8 menuOptions[MAX_MENUITEM_COUNT];
 };
 
+static const u8 sText_Tweaks[] = _("Tweaks");
+static const u8 sText_IllusionBoost[] = _("Illusion +30%");
+static const u8 sText_SpeedBall[] = _("Speed Electro Ball");
 static const u8 sText_Cheats[] = _("Cheats");
 static const u8 sText_KeepFainted[] = _("Keep Fainted");
 static const u8 sText_AlwaysCatch[] = _("100% Catch");
@@ -224,6 +232,24 @@ static const struct MenuEntry sOptionMenuItems[] =
         .itemName = gText_NicknameMode,
         .processInput = NicknameMode_ProcessInput,
         .drawChoices = NicknameMode_DrawChoices
+    },
+    [MENUITEM_MENU_TWEAKS] =
+    {
+        .itemName = sText_Tweaks,
+        .processInput = Empty_ProcessInput,
+        .drawChoices = Empty_DrawChoices
+    },
+    [MENUITEM_ILLUSION_BOOST] =
+    {
+        .itemName = sText_IllusionBoost,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_SPEED_BALL] =
+    {
+        .itemName = sText_SpeedBall,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
     },
     [MENUITEM_MENU_CHEATS] =
     {
@@ -334,6 +360,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_MENU_GRAPHICS,
             MENUITEM_MENU_UI,
             MENUITEM_MENU_AUDIO,
+            MENUITEM_MENU_TWEAKS,
             MENUITEM_MENU_CHEATS,
             MENUITEM_CANCEL
         }
@@ -346,6 +373,16 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_NICKNAME_MODE,
             MENUITEM_AUTORUN_TOGGLE,
             MENUITEM_BUTTONMODE,
+            MENUITEM_CANCEL
+        }
+    },
+    [SUBMENUITEM_TWEAKS] =
+    {
+        .titleName = sText_Tweaks,
+        .menuOptions =
+        {
+            MENUITEM_ILLUSION_BOOST,
+            MENUITEM_SPEED_BALL,
             MENUITEM_CANCEL
         }
     },
@@ -599,6 +636,11 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 
         case MENUITEM_MENU_UI:
             submenuSelection = SUBMENUITEM_UI;
+            submenuChanged = TRUE;
+            break;
+
+        case MENUITEM_MENU_TWEAKS:
+            submenuSelection = SUBMENUITEM_TWEAKS;
             submenuChanged = TRUE;
             break;
 
@@ -1229,6 +1271,10 @@ static u8 GetMenuItemValue(u8 menuItem)
 
     case MENUITEM_ALL_INNATES:
         return AllInnatesEnabled();
+    case MENUITEM_ILLUSION_BOOST:
+        return BattleTweakEnabled(TWEAK_ILLUSION_BOOST);
+    case MENUITEM_SPEED_BALL:
+        return BattleTweakEnabled(TWEAK_SPEED_BALL);
     case MENUITEM_KEEP_FAINTED:
         return gSaveBlockPlayerPtr->optionsKeepFainted;
     case MENUITEM_ALWAYS_CATCH:
@@ -1303,6 +1349,12 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         SetAllInnatesEnabled(value);
         break;
     // Profile preferences stay outside the run preset and reward calculation.
+    case MENUITEM_ILLUSION_BOOST:
+        SetBattleTweak(TWEAK_ILLUSION_BOOST, value);
+        break;
+    case MENUITEM_SPEED_BALL:
+        SetBattleTweak(TWEAK_SPEED_BALL, value);
+        break;
     case MENUITEM_KEEP_FAINTED:
         gSaveBlockPlayerPtr->optionsKeepFainted = !!value;
         break;

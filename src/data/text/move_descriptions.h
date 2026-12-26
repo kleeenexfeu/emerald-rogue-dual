@@ -2549,8 +2549,8 @@ static const u8 sRevelationDanceDescription[] = _(
     "Matches user's first type.");
 
 static const u8 sCoreEnforcerDescription[] = _(
-    "Hits with a ray that\n"
-    "nullifies the foe's ability.");
+    "Hits both foes. Suppresses\n"
+    "abilities if they moved.");
 
 static const u8 sTropKickDescription[] = _(
     "An intense kick from the\n"
@@ -2994,8 +2994,8 @@ static const u8 sStoneAxeDescription[] = _(
     "Splinters that hurt the foe.");
 
 static const u8 sSpringtideStormDescription[] = _(
-    "Wraps a foe in fierce winds.\n"
-    "Varies with the user's form.");
+    "Hits both foes and may\n"
+    "lower their Attack.");
 
 static const u8 sMysticalPowerDescription[] = _(
     "A mysterious power strikes,\n"
@@ -3144,6 +3144,10 @@ static const u8 sDoodleDescription[] = _(
 static const u8 sFilletAwayDescription[] = _(
     "Sharply boosts offenses and\n"
     "Speed by using its own HP.");
+
+static const u8 sMightyCleaveDescription[] = _(
+    "Cuts through protection\n"
+    "without removing it.");
 
 static const u8 sKowtowCleaveDescription[] = _(
     "User slashes the foe after\n"
@@ -4186,7 +4190,7 @@ const u8 *const gMoveDescriptionPointers[MOVES_COUNT - 1] =
     [MOVE_FICKLE_BEAM - 1] = sFickleBeamDescription,
     [MOVE_BURNING_BULWARK - 1] = sBurningBulwarkDescription,
     [MOVE_THUNDERCLAP - 1] = sSuckerPunchDescription,
-    [MOVE_MIGHTY_CLEAVE - 1] = sFeintDescription,
+    [MOVE_MIGHTY_CLEAVE - 1] = sMightyCleaveDescription,
     [MOVE_TACHYON_CUTTER - 1] = sTachyonCutterDescription,
     [MOVE_HARD_PRESS - 1] = sWringOutDescription,
     [MOVE_DRAGON_CHEER - 1] = sDragonCheerDescription,

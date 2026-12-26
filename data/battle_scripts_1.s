@@ -3508,6 +3508,9 @@ BattleScript_EffectHitEscape:
 	tryfaintmon BS_TARGET
 	moveendto MOVEEND_ATTACKER_VISIBLE
 	moveendfrom MOVEEND_TARGET_VISIBLE
+	@ Life Orb or contact damage can KO the user during move-end. Let
+	@ normal faint handling replace it instead of recalling a dead sprite.
+	jumpifhasnohp BS_ATTACKER, BattleScript_HitEscapeEnd
 	jumpifbattleend BattleScript_HitEscapeEnd
 	jumpifbyte CMP_NOT_EQUAL gBattleOutcome 0, BattleScript_HitEscapeEnd
 	jumpifemergencyexited BS_TARGET, BattleScript_HitEscapeEnd
@@ -10971,7 +10974,9 @@ BattleScript_TargetAbilityStatRaiseRet_End:
 @@@ MAX MOVES @@@
 BattleScript_EffectMaxMove::
 	attackcanceler
-	accuracycheck BattleScript_ButItFailed, NO_ACC_CALC_CHECK_LOCK_ON
+	@ Max Moves already have zero accuracy (always hit). Use the normal
+	@ path so Flash Fire, Water Absorb and other immunities still run.
+	accuracycheck BattleScript_ButItFailed, ACC_CURR_MOVE
 	attackstring
 	ppreduce
 	critcalc

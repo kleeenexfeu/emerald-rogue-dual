@@ -570,9 +570,12 @@ struct SaveBlockPlayer
     struct RankingHall2P hallRecords2P[FRONTIER_LVL_MODE_COUNT][HALL_RECORDS_COUNT]; // From record mixing.
     u16 contestLinkResults[CONTEST_CATEGORIES_COUNT][CONTESTANT_COUNT];
 
+    // First word of the original v9 reserve. Zero keeps all battle tweaks on.
+    u32 disabledTweaks;
+
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    u32 padSaveBlockPlayer[128];
+    u32 padSaveBlockPlayer[127];
 };
 
 // 2. Current world, party and inventory
