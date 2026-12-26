@@ -11,7 +11,7 @@ SINGLE_BATTLE_TEST("Bad poison deals 1/16th cumulative damage per turn")
         for (j = 0; j < 4; j++)
             TURN {}
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         for (j = 0; j < 4; j++)
             HP_BAR(player, damage: maxHP / 16 * (j + 1));
     }
@@ -32,7 +32,7 @@ SINGLE_BATTLE_TEST("Bad poison cumulative damage resets on switch")
         TURN {}
         TURN {}
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         for (j = 0; j < 2; j++)
             HP_BAR(player, damage: maxHP / 16 * (j + 1));
         for (j = 0; j < 2; j++)

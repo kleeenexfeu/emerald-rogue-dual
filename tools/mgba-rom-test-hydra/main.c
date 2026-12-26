@@ -545,21 +545,26 @@ int main(int argc, char *argv[])
         }
         if (runners[i].output_buffer_size > 0)
             fwrite(runners[i].output_buffer, 1, runners[i].output_buffer_size, stdout);
-        if (WIFEXITED(wstatus) && WEXITSTATUS(wstatus) > exit_code)
+        if (WIFSIGNALED(wstatus))
+        {
+            fprintf(stderr, "mGBA runner %d stopped by signal %d\n", i, WTERMSIG(wstatus));
+            exit_code = 2;
+        }
+        else if (WIFEXITED(wstatus) && WEXITSTATUS(wstatus) > exit_code)
             exit_code = WEXITSTATUS(wstatus);
         passes += runners[i].passes;
         knownFails += runners[i].knownFails;
         for (int j = 0; j < runners[i].knownFailsPassing; j++)
         {
-            if (j < MAX_SUMMARY_TESTS_TO_LIST)
-                strcpy(knownFailingPassedTestNames[fails], runners[i].knownFailingPassedTestNames[j]);
+            if (knownFailsPassing < MAX_SUMMARY_TESTS_TO_LIST)
+                strcpy(knownFailingPassedTestNames[knownFailsPassing], runners[i].knownFailingPassedTestNames[j]);
             knownFailsPassing++;
         }
         todos += runners[i].todos;
         assumptionFails += runners[i].assumptionFails;
         for (int j = 0; j < runners[i].fails; j++)
         {
-            if (j < MAX_SUMMARY_TESTS_TO_LIST)
+            if (fails < MAX_SUMMARY_TESTS_TO_LIST)
                 strcpy(failedTestNames[fails], runners[i].failedTestNames[j]);
             fails++;
         }
@@ -567,11 +572,12 @@ int main(int argc, char *argv[])
     }
 
     qsort(failedTestNames, min(fails, MAX_SUMMARY_TESTS_TO_LIST), sizeof(char) * MAX_TEST_LIST_BUFFER_LENGTH, compare_strings);
-    qsort(knownFailingPassedTestNames, min(fails, MAX_SUMMARY_TESTS_TO_LIST), sizeof(char) * MAX_TEST_LIST_BUFFER_LENGTH, compare_strings);
+    qsort(knownFailingPassedTestNames, min(knownFailsPassing, MAX_SUMMARY_TESTS_TO_LIST), sizeof(char) * MAX_TEST_LIST_BUFFER_LENGTH, compare_strings);
 
     if (results == 0)
     {
         fprintf(stdout, "\nNo tests found.\n");
+        exit_code = 2;
     }
     else
     {

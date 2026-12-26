@@ -304,6 +304,7 @@ static const u8 sPoisonPuppeteerDescription[] = _("Confuses poisoned foes.");
 
 static const u8 sMegaSolDescription[] = _("Moves use harsh sunlight.");
 static const u8 sThermalMasteryDescription[] = _("Fire and Ice always hit.");
+static const u8 sForeseenPathDescription[] = _("Telepathy. Team hits if 1st.");
 static const u8 sTrinityCoreDescription[] = _("Turboblaze + Teravolt.");
 static const u8 sTurboblazeDescription[] = _("Sunlit moves + Mold Breaker");
 static const u8 sTeravoltDescription[] = _("Elec. Terrain + Mold Breaker");
@@ -627,6 +628,7 @@ const u8 gAbilityNames[ABILITIES_COUNT][ABILITY_NAME_LENGTH + 1] =
     [ABILITY_FORECAST_PRIORITY] = _("Instant Forecast"),
     [ABILITY_MEGA_SOL] = _("Mega Sol"),
     [ABILITY_THERMAL_MASTERY] = _("Thermal Mastery"),
+    [ABILITY_FORESEEN_PATH] = _("Foreseen Path"),
     [ABILITY_TRINITY_CORE] = _("Trinity Core"),
 };
 #else   // 12 characters
@@ -947,6 +949,7 @@ const u8 gAbilityNames[ABILITIES_COUNT][ABILITY_NAME_LENGTH + 1] =
     [ABILITY_FORECAST_PRIORITY] = _("Instant Forecast"),
     [ABILITY_MEGA_SOL] = _("Mega Sol"),
     [ABILITY_THERMAL_MASTERY] = _("Thermal Apex"),
+    [ABILITY_FORESEEN_PATH] = _("Future Path"),
     [ABILITY_TRINITY_CORE] = _("Trinity Core"),
 };
 #endif
@@ -1269,4 +1272,5 @@ const u8 *const gAbilityDescriptionPointers[ABILITIES_COUNT] =
     [ABILITY_MEGA_SOL] = sMegaSolDescription,
     [ABILITY_THERMAL_MASTERY] = sThermalMasteryDescription,
     [ABILITY_TRINITY_CORE] = sTrinityCoreDescription,
+    [ABILITY_FORESEEN_PATH] = sForeseenPathDescription,
 };

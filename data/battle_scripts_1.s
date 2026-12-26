@@ -3010,6 +3010,11 @@ BattleScript_EffectQuash:
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_MoveEnd
 
+BattleScript_RoarOfTimeQuash::
+	printstring STRINGID_QUASHSUCCESS
+	waitmessage B_WAIT_TIME_LONG
+	return
+
 BattleScript_EffectHealPulse:
 	attackcanceler
 	attackstring

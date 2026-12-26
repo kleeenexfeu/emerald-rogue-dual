@@ -143407,12 +143407,12 @@ static struct LevelUpMove const sLevelUpMoves_SPECIES_DIALGA[] =
 	{ .move=MOVE_SLASH, .level=24 },
 	{ .move=MOVE_FLASH_CANNON, .level=32 },
 	{ .move=MOVE_DRAGON_CLAW, .level=40 },
+	{ .move=MOVE_ROAR_OF_TIME, .level=45 },
 	{ .move=MOVE_AURA_SPHERE, .level=48 },
 	{ .move=MOVE_POWER_GEM, .level=56 },
 	{ .move=MOVE_METAL_BURST, .level=64 },
 	{ .move=MOVE_EARTH_POWER, .level=72 },
 	{ .move=MOVE_IRON_TAIL, .level=80 },
-	{ .move=MOVE_ROAR_OF_TIME, .level=88 },
 	{ .move=MOVE_NONE, .level=0 },
 };
 
@@ -143486,7 +143486,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN6UBERS),
 		.heldItem=ITEM_SHUCA_BERRY,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143501,7 +143501,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN6UBERS),
 		.heldItem=ITEM_SHUCA_BERRY,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_CALM,
@@ -143516,7 +143516,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN6UBERS),
 		.heldItem=ITEM_SHUCA_BERRY,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_TIMID,
@@ -143531,7 +143531,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN6VGC2016),
 		.heldItem=ITEM_SITRUS_BERRY,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143546,7 +143546,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN6ANYTHINGGOES),
 		.heldItem=ITEM_SHUCA_BERRY,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143561,7 +143561,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN6ANYTHINGGOES),
 		.heldItem=ITEM_LEFTOVERS,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143576,7 +143576,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN7UBERS),
 		.heldItem=ITEM_LIFE_ORB,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143591,7 +143591,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN8UBERS),
 		.heldItem=ITEM_CHOICE_SPECS,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143606,7 +143606,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN8UBERS),
 		.heldItem=ITEM_ADAMANT_ORB,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_TIMID,
@@ -143621,7 +143621,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN8BATTLESTADIUMSINGLES),
 		.heldItem=ITEM_LIFE_ORB,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143636,7 +143636,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN8ANYTHINGGOES),
 		.heldItem=ITEM_CHOPLE_BERRY,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,
@@ -143651,7 +143651,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA[]
 	{
 		.flags= (0 | MON_FLAGS_GEN9UBERS),
 		.heldItem=ITEM_CHOICE_SCARF,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_DRAGON,
 		.nature=NATURE_TIMID,
@@ -270154,7 +270154,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA_O
 	{
 		.flags= (0 | MON_FLAGS_GEN9UBERS),
 		.heldItem=ITEM_ADAMANT_CRYSTAL,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_GHOST,
 		.nature=NATURE_TIMID,
@@ -270169,7 +270169,7 @@ static struct RoguePokemonCompetitiveSet const sCompetitiveSets_SPECIES_DIALGA_O
 	{
 		.flags= (0 | MON_FLAGS_GEN9UBERS),
 		.heldItem=ITEM_ADAMANT_CRYSTAL,
-		.ability=ABILITY_PRESSURE,
+		.ability=ABILITY_FORESEEN_PATH,
 		.hiddenPowerType=TYPE_NONE,
 		.teraType=TYPE_NONE,
 		.nature=NATURE_MODEST,

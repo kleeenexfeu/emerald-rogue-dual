@@ -91,8 +91,8 @@ WILD_BATTLE_TEST("Embargo doesn't block held item effects that affect effort val
         MESSAGE("Wobbuffet used Scratch!");
         MESSAGE("Wild Caterpie fainted!");
     } THEN {
-        finalHPEVAmount = (GetMonData(&PLAYER_PARTY[0], MON_DATA_HP_EV) + gItems[ITEM_POWER_WEIGHT].holdEffectParam + gSpeciesInfo[SPECIES_CATERPIE].evYield_HP);
-        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HP_EV), finalHPEVAmount);
+        finalHPEVAmount = (GetMonData(&PLAYER_PARTY[0], MON_DATA_HP_EV, NULL) + gItems[ITEM_POWER_WEIGHT].holdEffectParam + gSpeciesInfo[SPECIES_CATERPIE].evYield_HP);
+        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HP_EV, NULL), finalHPEVAmount);
     }
 }
 
@@ -132,8 +132,8 @@ WILD_BATTLE_TEST("Embargo doesn't block held item effects that affect friendship
         MESSAGE("Wobbuffet used Sing!");
         MESSAGE("Wild Wobbuffet fell asleep!");
     } THEN {
-        initialFriendship = GetMonData(&PLAYER_PARTY[0], MON_DATA_FRIENDSHIP);
-        finalFriendship = GetMonData(&gPlayerParty[0], MON_DATA_FRIENDSHIP);
+        initialFriendship = GetMonData(&PLAYER_PARTY[0], MON_DATA_FRIENDSHIP, NULL);
+        finalFriendship = GetMonData(&gPlayerParty[0], MON_DATA_FRIENDSHIP, NULL);
         EXPECT_EQ(finalFriendship, initialFriendship + 2);
     }
 }

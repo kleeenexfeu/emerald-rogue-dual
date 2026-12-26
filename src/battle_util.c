@@ -100,6 +100,8 @@ static const u8 sPkblToEscapeFactor[][3] = {
 static const u8 sGoNearCounterToCatchFactor[] = {4, 3, 2, 1};
 static const u8 sGoNearCounterToEscapeFactor[] = {4, 4, 4, 4};
 
+// Foreseen Path must be protected on both sides of ability transfers.
+// The suppression check alone cannot stop a move from rewriting the slot.
 static const u16 sSkillSwapBannedAbilities[] =
 {
     ABILITY_WONDER_GUARD,
@@ -119,6 +121,7 @@ static const u16 sSkillSwapBannedAbilities[] =
     ABILITY_GULP_MISSILE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 };
 
 static const u16 sRolePlayBannedAbilities[] =
@@ -146,6 +149,7 @@ static const u16 sRolePlayBannedAbilities[] =
     ABILITY_GULP_MISSILE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 
     ABILITY_FORECAST_PRIORITY,
 };
@@ -166,6 +170,7 @@ static const u16 sRolePlayBannedAttackerAbilities[] =
     ABILITY_GULP_MISSILE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 };
 
 static const u16 sWorrySeedBannedAbilities[] =
@@ -184,6 +189,7 @@ static const u16 sWorrySeedBannedAbilities[] =
     ABILITY_GULP_MISSILE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 };
 
 static const u16 sGastroAcidBannedAbilities[] =
@@ -204,6 +210,7 @@ static const u16 sGastroAcidBannedAbilities[] =
     ABILITY_ZEN_MODE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 };
 
 static const u16 sEntrainmentBannedAttackerAbilities[] =
@@ -224,6 +231,7 @@ static const u16 sEntrainmentBannedAttackerAbilities[] =
     ABILITY_GULP_MISSILE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 
     ABILITY_FORECAST_PRIORITY,
 };
@@ -243,6 +251,7 @@ static const u16 sEntrainmentTargetSimpleBeamBannedAbilities[] =
     ABILITY_GULP_MISSILE,
     ABILITY_ZERO_TO_HERO,
     ABILITY_TERA_SHIFT,
+    ABILITY_FORESEEN_PATH,
 };
 
 static u8 CalcBeatUpPower(void)
@@ -974,6 +983,7 @@ static const u8 sAbilitiesNotTraced[ABILITIES_COUNT] =
     [ABILITY_ZEN_MODE] = 1,
     [ABILITY_ZERO_TO_HERO] = 1,
     [ABILITY_TERA_SHIFT] = 1,
+    [ABILITY_FORESEEN_PATH] = 1,
 
     [ABILITY_FORECAST_PRIORITY] = 1,
 };
@@ -5626,6 +5636,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 case ABILITY_RKS_SYSTEM:
                 case ABILITY_SCHOOLING:
                 case ABILITY_SHIELDS_DOWN:
+                case ABILITY_FORESEEN_PATH:
                 case ABILITY_STANCE_CHANGE:
                     break;
                 default:
@@ -5662,6 +5673,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 case ABILITY_RECEIVER:
                 case ABILITY_RKS_SYSTEM:
                 case ABILITY_SCHOOLING:
+                case ABILITY_FORESEEN_PATH:
                 case ABILITY_STANCE_CHANGE:
                 case ABILITY_WONDER_GUARD:
                 case ABILITY_ZEN_MODE:
@@ -6526,6 +6538,7 @@ bool32 IsNeutralizingGasBannedAbility(u32 ability)
     case ABILITY_AS_ONE_SHADOW_RIDER:
     case ABILITY_ZERO_TO_HERO:
     case ABILITY_TERA_SHIFT:
+    case ABILITY_FORESEEN_PATH:
         return TRUE;
     default:
         return FALSE;
@@ -6609,6 +6622,10 @@ bool32 BattlerHasTrait(u32 battler, u32 ability)
 
 u32 GetBattlerAbility(u32 battler)
 {
+    // Intrinsic even under Gas, Mycelium Might and ability-ignoring moves.
+    if (gBattleMons[battler].ability == ABILITY_FORESEEN_PATH)
+        return ABILITY_FORESEEN_PATH;
+
     if (gStatuses3[battler] & STATUS3_GASTRO_ACID)
         return ABILITY_NONE;
 
@@ -8169,19 +8186,19 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
         switch (atkHoldEffect)
         {
         case HOLD_EFFECT_SHELL_BELL:
-            if (gSpecialStatuses[gBattlerAttacker].damagedMons  // Need to have done damage
-                && gBattlerAttacker != gBattlerTarget
+            if (gSpecialStatuses[gBattlerAttacker].shellBellTotal != 0
+                && atkHoldEffectParam != 0
                 && gBattleMons[gBattlerAttacker].hp != gBattleMons[gBattlerAttacker].maxHP
                 && gBattleMons[gBattlerAttacker].hp != 0
-                && (B_HEAL_BLOCKING < GEN_5 || !(gStatuses3[battler] & STATUS3_HEAL_BLOCK)))
+                && (B_HEAL_BLOCKING < GEN_5 || !(gStatuses3[gBattlerAttacker] & STATUS3_HEAL_BLOCK)))
             {
                 gLastUsedItem = atkItem;
                 gPotentialItemEffectBattler = gBattlerAttacker;
                 gBattleScripting.battler = gBattlerAttacker;
-                gBattleMoveDamage = (gSpecialStatuses[gBattlerTarget].shellBellDmg / atkHoldEffectParam) * -1;
+                gBattleMoveDamage = (gSpecialStatuses[gBattlerAttacker].shellBellTotal / atkHoldEffectParam) * -1;
                 if (gBattleMoveDamage == 0)
                     gBattleMoveDamage = -1;
-                gSpecialStatuses[gBattlerTarget].shellBellDmg = 0;
+                gSpecialStatuses[gBattlerAttacker].shellBellTotal = 0;
                 BattleScriptPushCursor();
                 gBattlescriptCurrInstr = BattleScript_ItemHealHP_Ret;
                 effect = ITEM_HP_CHANGE;
@@ -10324,7 +10341,10 @@ static inline void MulByTypeEffectiveness(uq4_12_t *modifier, u32 move, u32 move
     uq4_12_t mod = GetTypeModifier(moveType, defType);
     u32 abilityAtk = GetBattlerAbility(battlerAtk);
 
-    if (mod == UQ_4_12(0.0) && GetBattlerHoldEffect(battlerDef, TRUE) == HOLD_EFFECT_RING_TARGET)
+    // Neutralize only the Fairy component. The other type still applies.
+    if (move == MOVE_ROAR_OF_TIME && moveType == TYPE_DRAGON && defType == TYPE_FAIRY)
+        mod = UQ_4_12(1.0);
+    else if (mod == UQ_4_12(0.0) && GetBattlerHoldEffect(battlerDef, TRUE) == HOLD_EFFECT_RING_TARGET)
     {
         mod = UQ_4_12(1.0);
         if (recordAbilities)
@@ -10414,6 +10434,37 @@ static void UpdateMoveResultFlags(uq4_12_t modifier)
     }
 }
 
+// Shared by the damage calculation and the move preview. Record the actual
+// blocker so that Foreseen Path never displays as ordinary Telepathy.
+static uq4_12_t ApplyDamageImmunity(u32 move, u32 battlerAtk, u32 battlerDef, u32 defAbility,
+                                   uq4_12_t modifier, bool32 recordAbilities)
+{
+    u32 blocker = ABILITY_NONE;
+
+    if (!gBattleMoves[move].power)
+        return modifier;
+    if (modifier <= UQ_4_12(1.0) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_WONDER_GUARD))
+        blocker = ABILITY_WONDER_GUARD;
+    else if (battlerDef == BATTLE_PARTNER(battlerAtk))
+    {
+        if (HasTraitWithAbility(battlerDef, defAbility, ABILITY_FORESEEN_PATH))
+            blocker = ABILITY_FORESEEN_PATH;
+        else if (HasTraitWithAbility(battlerDef, defAbility, ABILITY_TELEPATHY))
+            blocker = ABILITY_TELEPATHY;
+    }
+    if (!blocker)
+        return modifier;
+    if (recordAbilities)
+    {
+        gLastUsedAbility = blocker;
+        gMoveResultFlags |= MOVE_RESULT_MISSED;
+        gLastLandedMoves[battlerDef] = 0;
+        gBattleCommunication[MISS_TYPE] = B_MSG_AVOIDED_DMG;
+        RecordAbilityBattle(battlerDef, blocker);
+    }
+    return UQ_4_12(0.0);
+}
+
 static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(u32 move, u32 moveType, u32 battlerAtk, u32 battlerDef, bool32 recordAbilities, uq4_12_t modifier, u32 defAbility)
 {
     u32 illusionSpecies;
@@ -10458,21 +10509,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(u32 move, u32 mov
         modifier = UQ_4_12(1.0);
     }
 
-    if (((HasTraitWithAbility(battlerDef, defAbility, ABILITY_WONDER_GUARD) && modifier <= UQ_4_12(1.0))
-        || (HasTraitWithAbility(battlerDef, defAbility, ABILITY_TELEPATHY) && battlerDef == BATTLE_PARTNER(battlerAtk)))
-        && gBattleMoves[move].power)
-    {
-        modifier = UQ_4_12(0.0);
-        if (recordAbilities)
-        {
-            gLastUsedAbility = (modifier <= UQ_4_12(1.0) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_WONDER_GUARD))
-                ? ABILITY_WONDER_GUARD : ABILITY_TELEPATHY;
-            gMoveResultFlags |= MOVE_RESULT_MISSED;
-            gLastLandedMoves[battlerDef] = 0;
-            gBattleCommunication[MISS_TYPE] = B_MSG_AVOIDED_DMG;
-            RecordAbilityBattle(battlerDef, gLastUsedAbility);
-        }
-    }
+    modifier = ApplyDamageImmunity(move, battlerAtk, battlerDef, defAbility, modifier, recordAbilities);
 
     // Signal for the trainer slide-in system.
     if (GetBattlerSide(battlerDef) != B_SIDE_PLAYER && modifier && gBattleStruct->trainerSlideFirstSTABMoveMsgState != 2)
@@ -10547,21 +10584,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierForUIInternal(u32 move, u3
         modifier = UQ_4_12(1.0);
     }
 
-    if (((HasTraitWithAbility(battlerDef, defAbility, ABILITY_WONDER_GUARD) && modifier <= UQ_4_12(1.0))
-        || (HasTraitWithAbility(battlerDef, defAbility, ABILITY_TELEPATHY) && battlerDef == BATTLE_PARTNER(battlerAtk)))
-        && gBattleMoves[move].power)
-    {
-        modifier = UQ_4_12(0.0);
-        if (recordAbilities)
-        {
-            gLastUsedAbility = (modifier <= UQ_4_12(1.0) && HasTraitWithAbility(battlerDef, defAbility, ABILITY_WONDER_GUARD))
-                ? ABILITY_WONDER_GUARD : ABILITY_TELEPATHY;
-            gMoveResultFlags |= MOVE_RESULT_MISSED;
-            gLastLandedMoves[battlerDef] = 0;
-            gBattleCommunication[MISS_TYPE] = B_MSG_AVOIDED_DMG;
-            RecordAbilityBattle(battlerDef, gLastUsedAbility);
-        }
-    }
+    modifier = ApplyDamageImmunity(move, battlerAtk, battlerDef, defAbility, modifier, recordAbilities);
 
     // Signal for the trainer slide-in system.
     if (GetBattlerSide(battlerDef) != B_SIDE_PLAYER && modifier && gBattleStruct->trainerSlideFirstSTABMoveMsgState != 2)

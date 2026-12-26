@@ -4460,41 +4460,60 @@ Move_ROAR_OF_TIME:
 	loadspritegfx ANIM_TAG_ORBS
 	loadspritegfx ANIM_TAG_EXPLOSION
 	loadspritegfx ANIM_TAG_WATER_GUN
-	createvisualtask AnimTask_BlendBattleAnimPal, 10, 1, 1, 0, 16, 0
-	delay 0x20
-	monbg ANIM_ATK_PARTNER
-	setalpha 0xc, 0x8
-	loopsewithpan 133, SOUND_PAN_ATTACKER 13 3
-	call RecoverAbsorbEffect
+	@ Darken the arena and charge while both visible foes are drawn in.
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 0, 0, 13, RGB(3, 3, 10)
 	waitforvisualfinish
+	monbg ANIM_ATK_PARTNER
+	setalpha 12, 8
+	setarg 7, 0
+	createvisualtask AnimTask_RoarOfTimeGravity, 2
+	loopsewithpan SE_M_GUST2, SOUND_PAN_ATTACKER, 13, 4
+	call RecoverAbsorbEffect
+	call RecoverAbsorbEffect
+	delay 18
 	clearmonbg ANIM_ATK_PARTNER
 	blendoff
-	createvisualtask AnimTask_BlendBattleAnimPal, 10, 1, 1, 16, 0, 0
-	waitforvisualfinish
-	createvisualtask AnimTask_BlendBattleAnimPal, 10, 1, 1, 0, 16, -1
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 0, 13, 0, RGB(3, 3, 10)
 	createvisualtask SoundTask_PlayDoubleCry, 2, ANIM_ATTACKER, DOUBLE_CRY_GROWL
-	delay 0x20
-	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_TARGET, 10, 0, 20, 1
-	playsewithpan 170, SOUND_PAN_TARGET
-	createsprite gExplosionSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 1, 1
+	delay 14
+
+	@ One sharp flash, followed by overlapping blue and orange blasts.
+	@ Argument 7 signals the gravity task to switch from pull to shaking.
+	setarg 7, 1
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 0, 11, 11, RGB_WHITE
+	playsewithpan SE_M_EXPLOSION, SOUND_PAN_TARGET
+	createsprite gRoarOfTimeBigBombTemplate, ANIM_TARGET, 32, 0, 0
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, -18, 12
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, 18, -12
 	delay 6
-	playsewithpan 170, SOUND_PAN_TARGET
-	createsprite gRoarOfTimeBombTemplate, ANIM_ATTACKER, 3, 0x18, 0xffe8, 1, 1
-	delay 6
-	playsewithpan 170, SOUND_PAN_TARGET
-	createsprite gExplosionSpriteTemplate, ANIM_ATTACKER, 3, 0xfff0, 16, 1, 1
-	delay 6
-	playsewithpan 170, SOUND_PAN_TARGET
-	createsprite gRoarOfTimeBombTemplate, ANIM_ATTACKER, 3, 0xffe8, -12, 1, 1
-	delay 6
-	playsewithpan 170, SOUND_PAN_TARGET
-	createsprite gExplosionSpriteTemplate, ANIM_ATTACKER, 3, 16, 16, 1, 1
-	delay 6
-	playsewithpan 170, SOUND_PAN_TARGET
-	createsprite gRoarOfTimeBombTemplate, ANIM_ATTACKER, 3, 0xffe8, 0x18, 1, 1
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 0, 11, 0, RGB_WHITE
+	playsewithpan SE_M_EXPLOSION, SOUND_PAN_TARGET
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, -30, -12
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, 28, 12
+	delay 5
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, -8, -24
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, 8, 24
+	delay 5
+	playsewithpan SE_M_EXPLOSION, SOUND_PAN_TARGET
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, 30, -18
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, -32, 16
+	delay 5
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, -16, -14
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, 20, 6
+	delay 5
+	playsewithpan SE_M_EXPLOSION, SOUND_PAN_TARGET
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, -28, 0
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, 28, 0
+	delay 5
+
+	@ Final expanding shockwave: send the foes flying, pause, then recover.
+	createsprite gRoarOfTimeBigBombTemplate, ANIM_TARGET, 32, 0, 0
+	createsprite gRoarOfTimeBombTemplate, ANIM_TARGET, 32, -22, 12
+	createsprite gRoarOfTimeExplosionTemplate, ANIM_TARGET, 32, 22, -12
+	playsewithpan SE_M_EXPLOSION, SOUND_PAN_TARGET
+	setarg 7, 2
 	waitforvisualfinish
-	createvisualtask AnimTask_BlendBattleAnimPal, 10, 1, 1, 16, 0, -1
-	waitforvisualfinish
+	setarg 7, 0
 	end
 
 Move_SPACIAL_REND:

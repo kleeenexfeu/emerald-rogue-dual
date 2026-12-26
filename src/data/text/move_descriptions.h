@@ -1837,8 +1837,8 @@ static const u8 sDoubleHitDescription[] = _(
     "etc. Strikes twice.");
 
 static const u8 sRoarOfTimeDescription[] = _(
-    "Powerful, but leaves the\n"
-    "user immobile the next turn.");
+    "1.5x Speed. Hits Fairies.\n"
+    "Quashes both foes.");
 
 static const u8 sSpacialRendDescription[] = _(
     "Tears the foe, and space.\n"

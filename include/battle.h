@@ -218,6 +218,7 @@ struct SpecialStatus
     u8 emergencyExited:1;
     u8 afterYou:1;
     u8 preventLifeOrbDamage:1; // So that Life Orb doesn't activate various effects.
+    u16 shellBellTotal; // Actual damage dealt by this attacker across hits and targets. Uses existing padding.
 };
 
 struct SideTimer

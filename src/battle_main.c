@@ -4936,6 +4936,8 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
 // Applied only to order comparisons. Never modify the Speed stat or its stages.
 u32 GetMoveOrderSpeed(u32 speed, u32 move)
 {
+    if (move == MOVE_ROAR_OF_TIME)
+        return speed * 3 / 2;
     return move == MOVE_ABSOLUTE_ZERO ? speed * 6 / 5 : speed;
 }
 
@@ -4943,6 +4945,9 @@ static u32 ChosenMoveOrderSpeed(u32 battler, u32 speed)
 {
     if (gProtectStructs[battler].noValidMoves || gBattleStruct->zmove.toBeUsed[battler]
         || gBattleStruct->dynamax.usingMaxMove[battler])
+        return speed;
+    // The end-of-turn sorter also looks at chosen moves, after they have resolved.
+    if (gBattleMainFunc == BattleTurnPassed && gChosenMoveByBattler[battler] == MOVE_ROAR_OF_TIME)
         return speed;
     return GetMoveOrderSpeed(speed, gChosenMoveByBattler[battler]);
 }

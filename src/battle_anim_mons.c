@@ -1498,6 +1498,19 @@ void AnimSpriteOnMonPos(struct Sprite *sprite)
             InitSpritePosToAnimTarget(sprite, var);
         else if (gBattleAnimArgs[2] == 2)
             InitSpritePosToAnimAttackerPartner(sprite, var);
+        else if (gBattleAnimArgs[2] == 3)
+        {
+            // Center on both opponents when present; otherwise keep the original target position.
+            if (IsDoubleBattle() && !IsContest()
+                && IsBattlerSpriteVisible(BATTLE_PARTNER(gBattleAnimTarget)))
+            {
+                SetAverageBattlerPositions(gBattleAnimTarget, var, &sprite->x, &sprite->y);
+                SetAnimSpriteInitialXOffset(sprite, gBattleAnimArgs[0]);
+                sprite->y += gBattleAnimArgs[1];
+            }
+            else
+                InitSpritePosToAnimTarget(sprite, var);
+        }
 
         sprite->data[0]++;
 

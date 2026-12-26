@@ -14,7 +14,7 @@ SINGLE_BATTLE_TEST("Heal Pulse heals the target by 1/2 of it's maxHP")
     } WHEN {
         TURN { MOVE(opponent, MOVE_HEAL_PULSE); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAL_PULSE, opponent);
         HP_BAR(player, damage: -maxHP / 2);
     }
@@ -30,7 +30,7 @@ DOUBLE_BATTLE_TEST("Heal Pulse can heal partner")
     } WHEN {
         TURN { MOVE(playerRight, MOVE_HEAL_PULSE, target: playerLeft); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAL_PULSE, playerRight);
         HP_BAR(playerLeft, damage: -maxHP / 2);
     }
@@ -44,7 +44,7 @@ SINGLE_BATTLE_TEST("Heal Pulse is boosted by Mega Launcher")
     } WHEN {
         TURN { MOVE(opponent, MOVE_HEAL_PULSE); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAL_PULSE, opponent);
         HP_BAR(player, damage: -maxHP * 75 / 100);
     }
@@ -59,7 +59,7 @@ SINGLE_BATTLE_TEST("Heal Pulse ignores accurace checks")
     } WHEN {
         TURN { MOVE(opponent, MOVE_HEAL_PULSE); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAL_PULSE, opponent);
         HP_BAR(player, damage: -maxHP / 2);
     }
@@ -74,7 +74,7 @@ SINGLE_BATTLE_TEST("Heal Pulse is blocked by Substitute")
     } WHEN {
         TURN { MOVE(player, MOVE_SUBSTITUTE); MOVE(opponent, MOVE_HEAL_PULSE); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SUBSTITUTE, player);
         NONE_OF {
             ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAL_PULSE, opponent);
@@ -93,7 +93,7 @@ SINGLE_BATTLE_TEST("Floral Healing heals the target by 2/3rd of it's maxHP if Gr
     } WHEN {
         TURN { MOVE(player, MOVE_GRASSY_TERRAIN); MOVE(opponent, MOVE_FLORAL_HEALING); }
     } SCENE {
-        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP);
+        s32 maxHP = GetMonData(&PLAYER_PARTY[0], MON_DATA_MAX_HP, NULL);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_GRASSY_TERRAIN, player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_FLORAL_HEALING, opponent);
         HP_BAR(player, damage: -maxHP * 2 / 3);

@@ -1748,6 +1748,22 @@ static bool8 JumpIfMoveAffectedByProtect(u16 move)
     return affected;
 }
 
+// Read the live queue, including switches, priority, Trick Room and Quash.
+// A slower ally can therefore benefit against just one target of a spread move.
+static bool32 TargetHasPendingMove(void)
+{
+    u32 pos = GetBattlerTurnOrderNum(gBattlerTarget);
+    return pos < gBattlersCount && pos > gCurrentTurnActionNumber
+        && gActionsByTurnOrder[pos] == B_ACTION_USE_MOVE;
+}
+
+static bool32 ForeseenPathApplies(void)
+{
+    // Check the field at hit time. A benched or fainted holder grants no aura.
+    return gBattlerTarget != gBattlerAttacker && TargetHasPendingMove()
+        && IsAbilityOnSide(gBattlerAttacker, ABILITY_FORESEEN_PATH);
+}
+
 static bool32 AccuracyCalcHelper(u16 move)
 {
     u32 moveType;
@@ -1800,6 +1816,13 @@ static bool32 AccuracyCalcHelper(u16 move)
     || ((gStatuses3[gBattlerTarget] & STATUS3_UNDERWATER) && !gBattleMoves[move].damagesUnderwater))
     {
         gMoveResultFlags |= MOVE_RESULT_MISSED;
+        JumpIfMoveFailed(7, move);
+        return TRUE;
+    }
+
+    // Protect and semi-invulnerability have already been checked.
+    if (ForeseenPathApplies())
+    {
         JumpIfMoveFailed(7, move);
         return TRUE;
     }
@@ -2605,6 +2628,18 @@ static void Cmd_healthbarupdate(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Only add HP actually lost to this move, including a Substitute's remaining HP.
+// shellBellDmg is a per-target first-hit record also used by Innards Out. Its
+// IGNORE_SHELL_BELL sentinel must never be treated as an amount of damage.
+static void RecordShellBellDamage(u32 target)
+{
+    if (target != gBattlerAttacker && gHpDealt > 0
+        && !(gHitMarker & HITMARKER_PASSIVE_DAMAGE)
+        && (gSpecialStatuses[gBattlerAttacker].damagedMons & gBitTable[target])
+        && gSpecialStatuses[target].shellBellDmg != IGNORE_SHELL_BELL)
+        gSpecialStatuses[gBattlerAttacker].shellBellTotal += gHpDealt;
+}
+
 // Update the active battler's HP and various HP trackers (Substitute, Bide, etc.)
 static void Cmd_datahpupdate(void)
 {
@@ -2634,6 +2669,7 @@ static void Cmd_datahpupdate(void)
                 gHpDealt = gDisableStructs[battler].substituteHP;
                 gDisableStructs[battler].substituteHP = 0;
             }
+            RecordShellBellDamage(battler);
             // check substitute fading
             if (gDisableStructs[battler].substituteHP == 0)
             {
@@ -2694,9 +2730,10 @@ static void Cmd_datahpupdate(void)
                     gBattleMons[battler].hp = 0;
                 }
 
-                // Record damage for Shell Bell
+                // Keep the first hit for Innards Out and total actual hits for Shell Bell.
                 if (gSpecialStatuses[battler].shellBellDmg == 0 && !(gHitMarker & HITMARKER_PASSIVE_DAMAGE))
                     gSpecialStatuses[battler].shellBellDmg = gHpDealt;
+                RecordShellBellDamage(battler);
 
                 // Note: While physicalDmg/specialDmg below are only distinguished between for Counter/Mirror Coat, they are
                 //       used in combination as general damage trackers for other purposes. specialDmg is additionally used
@@ -4028,7 +4065,25 @@ static void Cmd_seteffectwithchance(void)
 
     u32 percentChance = CalcSecondaryEffectChance(gBattlerAttacker, gBattleMoves[gCurrentMove].secondaryEffectChance, gBattleMoves[gCurrentMove].effect);
 
-    if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
+    // Only direct damage postpones the target. Breaking a Substitute does
+    // not set specialDmg. The native Quash flag expires at turn end.
+    if (gCurrentMove == MOVE_ROAR_OF_TIME && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
+        && gSpecialStatuses[gBattlerTarget].specialDmg && IsBattlerAlive(gBattlerTarget)
+        && TargetHasPendingMove() && !gProtectStructs[gBattlerTarget].quash)
+    {
+        gProtectStructs[gBattlerTarget].quash = TRUE;
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        // The turn sorter reads the flag after both targets. Return to this
+        // hit's faint check after the message so a second target still runs.
+        // If a called move has filled the script stack, skip only the message.
+        if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
+            && gBattleResources->battleScriptsStack->size < ARRAY_COUNT(gBattleResources->battleScriptsStack->ptr))
+        {
+            BattleScriptPushCursor();
+            gBattlescriptCurrInstr = BattleScript_RoarOfTimeQuash;
+        }
+    }
+    else if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
      && gBattleScripting.moveEffect)
     {
         if (gBattleScripting.moveEffect & MOVE_EFFECT_CERTAIN
@@ -6541,6 +6596,7 @@ static void Cmd_moveend(void)
             gStatuses3[gBattlerAttacker] &= ~STATUS3_ME_FIRST;
             gSpecialStatuses[gBattlerAttacker].gemBoost = FALSE;
             gSpecialStatuses[gBattlerAttacker].damagedMons = 0;
+            gSpecialStatuses[gBattlerAttacker].shellBellTotal = 0;
             gSpecialStatuses[gBattlerAttacker].preventLifeOrbDamage = 0;
             gSpecialStatuses[gBattlerTarget].berryReduced = FALSE;
             gBattleScripting.moveEffect = 0;
@@ -9664,6 +9720,7 @@ static void Cmd_various(void)
             case ABILITY_RKS_SYSTEM:        case ABILITY_TRACE:
             case ABILITY_ZERO_TO_HERO:
             case ABILITY_FORECAST_PRIORITY:
+            case ABILITY_FORESEEN_PATH:
                 break;
             default:
                 gBattleStruct->tracedAbility[gBattlerAbility] = gBattleMons[battler].ability; // re-using the variable for trace
@@ -12536,8 +12593,11 @@ static void Cmd_tryKO(void)
     }
     else
     {
+        // OHKO moves roll separately. Skip that roll while keeping the level
+        // requirement, Sturdy and Dynamax checks intact.
         if ((((gStatuses3[gBattlerTarget] & STATUS3_ALWAYS_HITS)
                 && gDisableStructs[gBattlerTarget].battlerWithSureHit == gBattlerAttacker)
+            || ForeseenPathApplies()
             || BattlerHasTrait(gBattlerAttacker, ABILITY_NO_GUARD)
             || HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_NO_GUARD))
             && gBattleMons[gBattlerAttacker].level >= gBattleMons[gBattlerTarget].level)
@@ -12815,6 +12875,7 @@ static void Cmd_transformdataexecution(void)
     {
         s32 i;
         u8 *battleMonAttacker, *battleMonTarget;
+        u16 oldAbility = gBattleMons[gBattlerAttacker].ability;
         u8 timesGotHit;
 
         gBattleMons[gBattlerAttacker].status2 |= STATUS2_TRANSFORMED;
@@ -12837,7 +12898,11 @@ static void Cmd_transformdataexecution(void)
         for (i = 0; i < offsetof(struct BattlePokemon, pp); i++)
             battleMonAttacker[i] = battleMonTarget[i];
 
-        gBattleStruct->overwrittenAbilities[gBattlerAttacker] = GetBattlerAbility(gBattlerTarget);
+        // Transform still copies stats and moves, but cannot copy or remove Foreseen Path.
+        if (oldAbility == ABILITY_FORESEEN_PATH || gBattleMons[gBattlerTarget].ability == ABILITY_FORESEEN_PATH)
+            gBattleMons[gBattlerAttacker].ability = oldAbility;
+        else
+            gBattleStruct->overwrittenAbilities[gBattlerAttacker] = GetBattlerAbility(gBattlerTarget);
         for (i = 0; i < MAX_MON_MOVES; i++)
         {
             if (gBattleMoves[gBattleMons[gBattlerAttacker].moves[i]].pp < 5)

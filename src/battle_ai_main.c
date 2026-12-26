@@ -4014,7 +4014,8 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
             }
             else if (isDoubleBattle && AI_GetBattlerMoveTargetType(BATTLE_PARTNER(battlerAtk), aiData->partnerMove) & MOVE_TARGET_FOES_AND_ALLY)
             {
-                if (!HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_TELEPATHY))
+                if (!HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_TELEPATHY)
+                    && !HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_FORESEEN_PATH))
                   ProtectChecks(battlerAtk, battlerDef, move, predictedMove, &score);
             }
             break;

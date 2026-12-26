@@ -1296,6 +1296,258 @@ const struct SpriteTemplate gCrushGripExplosionTemplate =
     .callback = AnimSpriteOnMonPos
 };
 
+// Roar of Time draws in and then repels the visible opposing battlers.
+// The animation script reserves argument 7 to cue the impact and knockback.
+enum
+{
+    ROAR_TIME_CHARGE,
+    ROAR_TIME_IMPACT,
+    ROAR_TIME_KNOCKBACK,
+};
+
+static u8 GetRoarOfTimeFoeSprite(u8 battler)
+{
+    u8 spriteId;
+
+    if (IsContest() || GetBattlerSide(battler) == GetBattlerSide(gBattleAnimAttacker))
+        return SPRITE_NONE;
+
+    spriteId = gBattlerSpriteIds[battler];
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse || gSprites[spriteId].invisible
+     || !IsBattlerSpriteVisible(battler))
+        return SPRITE_NONE;
+
+    return spriteId;
+}
+
+static s16 RoarOfTimeClamp(s16 value, s16 low, s16 high)
+{
+    if (value < low)
+        return low;
+    if (value > high)
+        return high;
+    return value;
+}
+
+// The two seven-halfword records occupy data[2..8] and data[9..15].
+// Keeping the original offsets lets us restore both sprites exactly,
+// even when they had nonzero offsets at the start of the animation.
+#define ROAR_TIME_RECORD_SIZE 7
+#define rSpriteId 0
+#define rStartX   1
+#define rStartY   2
+#define rPullX    3
+#define rPullY    4
+#define rRecoilX  5
+#define rRecoilY  6
+
+static void AnimTask_RoarOfTimeGravity_Step(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    s16 phase = gBattleAnimArgs[7];
+    s16 frame;
+    u8 i;
+
+    if (phase != task->data[0])
+    {
+        task->data[0] = phase;
+        task->data[1] = 0;
+    }
+    frame = task->data[1]++;
+
+    for (i = 0; i < 2; i++)
+    {
+        s16 *record = &task->data[2 + i * ROAR_TIME_RECORD_SIZE];
+        struct Sprite *mon;
+        s16 dx = 0, dy = 0;
+
+        if (record[rSpriteId] == SPRITE_NONE)
+            continue;
+        mon = &gSprites[record[rSpriteId]];
+
+        if (phase == ROAR_TIME_CHARGE && frame < 120)
+        {
+            // Accelerating pull, then hold the foes in place.
+            s16 t = RoarOfTimeClamp(frame, 0, 36);
+            dx = record[rPullX] * t * t / (36 * 36);
+            dy = record[rPullY] * t * t / (36 * 36);
+        }
+        else if (phase == ROAR_TIME_IMPACT && frame < 120)
+        {
+            // Keep the gravitational displacement while the barrage shakes them.
+            s16 shake = (frame & 2) ? -6 : 6;
+            dx = record[rPullX] + shake;
+            dy = record[rPullY] + ((frame & 4) ? -2 : 2);
+        }
+        else if (phase == ROAR_TIME_KNOCKBACK)
+        {
+            if (frame < 6)
+            {
+                // Very fast launch, easing out at the farthest point.
+                static const u8 sLaunch[] = {6, 15, 22, 27, 30, 32};
+                s16 progress = sLaunch[frame];
+                dx = record[rPullX] + (record[rRecoilX] - record[rPullX]) * progress / 32;
+                dy = record[rPullY] + (record[rRecoilY] - record[rPullY]) * progress / 32;
+            }
+            else if (frame < 16)
+            {
+                // Brief, visibly staggered pause at the displaced position.
+                dx = record[rRecoilX] + ((frame & 2) ? -1 : 1);
+                dy = record[rRecoilY];
+            }
+            else if (frame < 36)
+            {
+                // Recover slowly, rather than snapping back to the battle position.
+                s16 t = 36 - frame;
+                dx = record[rRecoilX] * t / 20;
+                dy = record[rRecoilY] * t / 20;
+            }
+        }
+
+        mon->x2 = record[rStartX] + dx;
+        mon->y2 = record[rStartY] + dy;
+    }
+
+    // Always restore offsets on completion, including an unexpected phase/timeout.
+    if ((phase == ROAR_TIME_KNOCKBACK && frame >= 36)
+     || (phase != ROAR_TIME_KNOCKBACK && frame >= 120)
+     || phase < ROAR_TIME_CHARGE || phase > ROAR_TIME_KNOCKBACK)
+        DestroyAnimVisualTask(taskId);
+}
+
+void AnimTask_RoarOfTimeGravity(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    u8 i;
+    s16 attackerX, attackerY;
+
+    if (IsContest())
+    {
+        DestroyAnimVisualTask(taskId);
+        return;
+    }
+
+    attackerX = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_X_2);
+    attackerY = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_Y_PIC_OFFSET);
+
+    task->data[0] = ROAR_TIME_CHARGE;
+    task->data[1] = 0;
+    for (i = 0; i < 2; i++)
+    {
+        s16 *record = &task->data[2 + i * ROAR_TIME_RECORD_SIZE];
+        u8 battler = i == 0 ? gBattleAnimTarget : BATTLE_PARTNER(gBattleAnimTarget);
+        u8 spriteId;
+        struct Sprite *mon;
+        s16 x, y, dx, dy, distance, absY;
+
+        record[rSpriteId] = SPRITE_NONE;
+        if (i != 0 && !IsDoubleBattle())
+            continue;
+
+        spriteId = GetRoarOfTimeFoeSprite(battler);
+        if (spriteId == SPRITE_NONE)
+            continue;
+
+        mon = &gSprites[spriteId];
+        record[rSpriteId] = spriteId;
+        record[rStartX] = mon->x2;
+        record[rStartY] = mon->y2;
+
+        x = mon->x + mon->x2;
+        y = GetBattlerSpriteCoord(battler, BATTLER_COORD_Y_PIC_OFFSET) + mon->y2;
+        dx = attackerX - x;
+        dy = attackerY - y;
+        distance = dx < 0 ? -dx : dx;
+        absY = dy < 0 ? -dy : dy;
+        if (absY > distance)
+            distance = absY;
+        if (distance == 0)
+            distance = 1;
+
+        // Pull 18 px toward the actual attacker; launch 30 px away from it.
+        // At the screen edges, constrain the recoil so the sprites do not vanish.
+        record[rPullX] = dx * 18 / distance;
+        record[rPullY] = dy * 18 / distance;
+        record[rRecoilX] = RoarOfTimeClamp(x - dx * 30 / distance, 16, 224) - x;
+        record[rRecoilY] = RoarOfTimeClamp(y - dy * 30 / distance, 16, 112) - y;
+    }
+
+    if (task->data[2 + rSpriteId] == SPRITE_NONE
+     && task->data[9 + rSpriteId] == SPRITE_NONE)
+    {
+        DestroyAnimVisualTask(taskId);
+        return;
+    }
+
+    task->func = AnimTask_RoarOfTimeGravity_Step;
+}
+
+#undef rSpriteId
+#undef rStartX
+#undef rStartY
+#undef rPullX
+#undef rPullY
+#undef rRecoilX
+#undef rRecoilY
+#undef ROAR_TIME_RECORD_SIZE
+
+static void AnimRoarOfTimeBlast_WaitEnd(struct Sprite *sprite)
+{
+    if (sprite->animEnded)
+        DestroySpriteAndMatrix(sprite);
+}
+
+// Center every blast on the currently displayed position of the surviving foes.
+// In doubles, average both positions, including their gravitational displacement.
+static void AnimRoarOfTimeBlast(struct Sprite *sprite)
+{
+    u8 i, count = 0;
+    s16 x = 0, y = 0;
+
+    if (!IsContest())
+    {
+        for (i = 0; i < 2; i++)
+        {
+            u8 battler = i == 0 ? gBattleAnimTarget : BATTLE_PARTNER(gBattleAnimTarget);
+            u8 spriteId;
+
+            if (i != 0 && !IsDoubleBattle())
+                break;
+            spriteId = GetRoarOfTimeFoeSprite(battler);
+            if (spriteId == SPRITE_NONE)
+                continue;
+            x += gSprites[spriteId].x + gSprites[spriteId].x2;
+            y += GetBattlerSpriteCoord(battler, BATTLER_COORD_Y_PIC_OFFSET) + gSprites[spriteId].y2;
+            count++;
+        }
+    }
+
+    if (count != 0)
+    {
+        sprite->x = x / count;
+        sprite->y = y / count;
+        SetAnimSpriteInitialXOffset(sprite, gBattleAnimArgs[0]);
+        sprite->y += gBattleAnimArgs[1];
+    }
+    else
+    {
+        // Preserve the usual targeting behavior in contests or with no visible foe.
+        InitSpritePosToAnimTarget(sprite, FALSE);
+    }
+    sprite->callback = AnimRoarOfTimeBlast_WaitEnd;
+}
+
+const struct SpriteTemplate gRoarOfTimeExplosionTemplate =
+{
+    .tileTag = ANIM_TAG_EXPLOSION,
+    .paletteTag = ANIM_TAG_EXPLOSION,
+    .oam = &gOamData_AffineOff_ObjNormal_32x32,
+    .anims = gExplosionAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = AnimRoarOfTimeBlast,
+};
+
 const struct SpriteTemplate gRoarOfTimeBombTemplate =
 {
     .tileTag = ANIM_TAG_EXPLOSION,
@@ -1304,7 +1556,31 @@ const struct SpriteTemplate gRoarOfTimeBombTemplate =
     .anims = gExplosionAnimTable,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = AnimSpriteOnMonPos
+    .callback = AnimRoarOfTimeBlast,
+};
+
+// The main temporal shockwave expands beyond the regular 32x32 explosions.
+static const union AffineAnimCmd sRoarOfTimeBigBlastAffineAnim[] =
+{
+    AFFINEANIMCMD_FRAME(0x140, 0x140, 0, 0),
+    AFFINEANIMCMD_FRAME(6, 6, 0, 18),
+    AFFINEANIMCMD_END,
+};
+
+static const union AffineAnimCmd *const sRoarOfTimeBigBlastAffineAnims[] =
+{
+    sRoarOfTimeBigBlastAffineAnim,
+};
+
+const struct SpriteTemplate gRoarOfTimeBigBombTemplate =
+{
+    .tileTag = ANIM_TAG_EXPLOSION,
+    .paletteTag = ANIM_TAG_WATER_GUN,
+    .oam = &gOamData_AffineDouble_ObjNormal_32x32,
+    .anims = gExplosionAnimTable,
+    .images = NULL,
+    .affineAnims = sRoarOfTimeBigBlastAffineAnims,
+    .callback = AnimRoarOfTimeBlast,
 };
 
 #define sAmplitudeX  data[1]
