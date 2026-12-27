@@ -1,6 +1,6 @@
 // One fixed battle trait per species/form, shared by both sides.  [INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC]
 // Edit the ability on the right, or use ABILITY_NONE to disable a row.
-// Valid IDs live in include/constants/abilities.h. See DOUBLE_ABILITIES.md.
+// Valid IDs live in include/constants/abilities.h. See docs/DOUBLE_ABILITIES.md.
 
     [SPECIES_BULBASAUR]                               = ABILITY_SOLAR_POWER,
     [SPECIES_IVYSAUR]                                 = ABILITY_SOLAR_POWER,
