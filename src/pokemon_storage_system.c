@@ -1,6 +1,8 @@
 #include "global.h"
 #include "malloc.h"
 #include "bg.h"
+#include "battle.h"
+#include "mon_idle.h"
 #include "data.h"
 #include "decompress.h"
 #include "dma3.h"
@@ -550,10 +552,18 @@ struct PokemonStorageSystemData
     u16 itemInfoWindowOffset;
     u8 unkUnused2; // Unused
     u16 displayMonPalOffset;
+    bool8 displayPending;
+    volatile bool8 displayReady;
     u16 *displayMonTilePtr;
     struct Sprite *displayMonSprite;
     u16 displayMonPalBuffer[0x40];
-    u8 ALIGNED(4) tileBuffer[MON_PIC_SIZE * MAX_MON_PIC_FRAMES];
+    // Kleen | Keep all four poses in the PC heap. The tagged OBJ sheet
+    // still occupies just one 64x64 frame in VRAM.
+    struct BattlerIdle displayIdle;
+    struct IdleMotion displayMotion;
+    struct MenuIdleBounds displayBounds;
+    struct SpriteFrameImage displayImage;
+    u8 ALIGNED(4) tileBuffer[MON_PIC_SIZE * BATTLER_PIC_FRAMES];
     u8 ALIGNED(4) itemIconBuffer[0x800];
     u8 wallpaperBgTilemapBuffer[0x1000];
     u8 displayMenuTilemapBuffer[0x800];
@@ -564,6 +574,7 @@ static u32 sItemIconGfxBuffer[98];
 EWRAM_DATA static u8 sPreviousBoxOption = 0;
 EWRAM_DATA static struct ChooseBoxMenu *sChooseBoxMenu = NULL;
 EWRAM_DATA static struct PokemonStorageSystemData *sStorage = NULL;
+EWRAM_DATA static struct UnkUtil *sUnkUtil = NULL;
 EWRAM_DATA static bool8 sInPartyMenu = 0;
 EWRAM_DATA static u8 sCurrentBoxOption = 0;
 EWRAM_DATA static u8 sDepositBoxId = 0;
@@ -1055,12 +1066,22 @@ static const struct SpriteSheet sSpriteSheet_Waveform =
 };
 
 static const struct OamData sOamData_DisplayMon;
+// Kleen | The dummy animation starts with END, so BeginAnim never clears
+// animBeginning. Finish a real one-frame animation to hand off to menu idle.
+static const union AnimCmd sDisplayMonRest[] =
+{
+    ANIMCMD_FRAME(0, 1),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sDisplayMonAnims[] = { sDisplayMonRest };
+
 static const struct SpriteTemplate sSpriteTemplate_DisplayMon =
 {
     .tileTag = GFXTAG_DISPLAY_MON,
     .paletteTag = PALTAG_DISPLAY_MON,
     .oam = &sOamData_DisplayMon,
-    .anims = gDummySpriteAnimTable,
+    .anims = sDisplayMonAnims,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCallbackDummy,
@@ -1996,11 +2017,22 @@ static void SpriteCB_ChooseBoxArrow(struct Sprite *sprite)
 //------------------------------------------------------------------------------
 
 
+// Kleen | Publish a new portrait and its palette together. Decoding can
+// cross a frame boundary while switching quickly between large pictures.
+static void TransferDisplayMon(void)
+{
+    CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
+    LoadPalette(sStorage->displayMonPalBuffer, sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+    sStorage->displayReady = FALSE;
+}
+
 static void VBlankCB_PokeStorage(void)
 {
     LoadOam();
     ProcessSpriteCopyRequests();
     UnkUtil_Run();
+    if (sStorage->displayReady)
+        TransferDisplayMon();
     TransferPlttBuffer();
     SetGpuReg(REG_OFFSET_BG2HOFS, sStorage->bg2_X);
 }
@@ -2008,11 +2040,29 @@ static void VBlankCB_PokeStorage(void)
 static void CB2_PokeStorage(void)
 {
     RunTasks();
+    // Kleen | A screen change can free the storage heap inside RunTasks.
+    if (!sStorage)
+        return;
     DoScheduledBgTilemapCopiesToVram();
     ScrollBackground();
     UpdateCloseBoxButtonFlash();
     AnimateSprites();
-    BuildOamBuffer();
+    // Kleen | Mosaic owns the callback during a selection change. Both
+    // clocks resume only when the new portrait is visible and ready.
+    if (sStorage->displayMonSprite && sStorage->displayIdle.enabled)
+    {
+        UpdateMenuMonIdle(&sStorage->displayIdle, sStorage->displayMonSprite, TRUE, FALSE);
+        BuildBoxMonOamBuffer(&sStorage->displayMotion, sStorage->displayMonSprite, &sStorage->displayBounds);
+    }
+    else
+        BuildOamBuffer();
+
+    // Wait for this selection's mosaic OAM, even if decoding took an extra tick.
+    if (sStorage->displayPending)
+    {
+        sStorage->displayPending = FALSE;
+        sStorage->displayReady = TRUE;
+    }
 }
 
 void EnterPokeStorage(u8 boxOption)
@@ -2081,6 +2131,10 @@ static void ResetForPokeStorage(void)
     TilemapUtil_SetMap(TILEMAPID_PKMN_DATA, 1, sPkmnData_Tilemap, 8, 4);
     TilemapUtil_SetPos(TILEMAPID_PKMN_DATA, 1, 0);
     sStorage->closeBoxFlashing = FALSE;
+    sStorage->displayMonSprite = NULL;
+    sStorage->displayReady = FALSE;
+    sStorage->displayPending = FALSE;
+    sStorage->screenChangeType = SCREEN_CHANGE_EXIT_BOX;
 }
 
 static void InitStartingPosData(void)
@@ -3753,6 +3807,16 @@ static void GiveChosenBagItem(void)
 
 static void FreePokeStorageData(void)
 {
+    // Kleen | VBlank reads bg2_X and the queued copy may point into the
+    // portrait buffer. Detach both before any of the PC memory is freed.
+    SetVBlankCallback(NULL);
+    ClearScheduledBgCopiesToVram();
+    ClearSpriteCopyRequests();
+    sUnkUtil = NULL;
+    QueueIdleGlow(0, 0, 0);
+    if (sStorage->displayMonSprite)
+        sStorage->displayMonSprite->images = NULL;
+    SetGpuReg(REG_OFFSET_MOSAIC, 0);
     TilemapUtil_Free();
     MultiMove_Free();
     FREE_AND_SET_NULL(sStorage);
@@ -3873,7 +3937,7 @@ static void StartDisplayMonMosaicEffect(void)
 
 static u8 IsDisplayMosaicActive(void)
 {
-    return sStorage->displayMonSprite->oam.mosaic;
+    return sStorage->displayMonSprite && sStorage->displayMonSprite->oam.mosaic;
 }
 
 static void SpriteCB_DisplayMonMosaic(struct Sprite *sprite)
@@ -3897,7 +3961,6 @@ static void CreateDisplayMonSprite(void)
     u8 spriteId;
     struct SpriteSheet sheet = {sStorage->tileBuffer, MON_PIC_SIZE, GFXTAG_DISPLAY_MON};
     struct SpritePalette palette = {sStorage->displayMonPalBuffer, PALTAG_DISPLAY_MON};
-    struct SpriteTemplate template = sSpriteTemplate_DisplayMon;
 
     for (i = 0; i < MON_PIC_SIZE; i++)
         sStorage->tileBuffer[i] = 0;
@@ -3916,11 +3979,16 @@ static void CreateDisplayMonSprite(void)
         if (palSlot == 0xFF)
             break;
 
-        spriteId = CreateSprite(&template, 40, 48, 0);
+        spriteId = CreateSprite(&sSpriteTemplate_DisplayMon, 40, 48, 0);
         if (spriteId == MAX_SPRITES)
             break;
 
         sStorage->displayMonSprite = &gSprites[spriteId];
+        // The menu idle player uses this descriptor as the base of its
+        // four-pose buffer. Leave the engine's tagged sheet ownership intact.
+        sStorage->displayImage.data = sStorage->tileBuffer;
+        sStorage->displayImage.size = MON_PIC_SIZE;
+        sStorage->displayMonSprite->images = &sStorage->displayImage;
         sStorage->displayMonPalOffset = OBJ_PLTT_ID(palSlot);
         sStorage->displayMonTilePtr = (void *) OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP;
     } while (0);
@@ -3937,12 +4005,27 @@ static void LoadDisplayMonGfx(u16 species, u32 pid, u8 gender)
     if (sStorage->displayMonSprite == NULL)
         return;
 
+    sStorage->displayReady = FALSE;
+    sStorage->displayPending = FALSE;
+    sStorage->displayIdle = (struct BattlerIdle){0};
+    sStorage->displayMotion = (struct IdleMotion){0};
     if (species != SPECIES_NONE)
     {
         LoadSpecialPokePic(sStorage->tileBuffer, species, pid, gender, TRUE);
+        if (species != SPECIES_EGG)
+        {
+            InitMonIdle(&sStorage->displayIdle, (u32 *)sStorage->tileBuffer, species, gender, TRUE, pid);
+            InitIdleMotion(&sStorage->displayMotion, species, TRUE, gender);
+            if (sStorage->displayIdle.enabled && sStorage->displayMotion.path != IDLE_STILL)
+                MeasureMenuIdleBounds(&sStorage->displayBounds, &sStorage->displayIdle, (const u32 *)sStorage->tileBuffer);
+            else
+                sStorage->displayBounds = (struct MenuIdleBounds){0};
+        }
         LZ77UnCompWram(sStorage->displayMonPalette, sStorage->displayMonPalBuffer);
-        CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
-        LoadPalette(sStorage->displayMonPalBuffer, sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+        if (gMain.vblankCallback == VBlankCB_PokeStorage)
+            sStorage->displayPending = TRUE;
+        else
+            TransferDisplayMon(); // The initial palette must be ready before the fade.
         sStorage->displayMonSprite->invisible = FALSE;
     }
     else
@@ -8128,8 +8211,7 @@ static bool8 MultiMove_Init(void)
 
 static void MultiMove_Free(void)
 {
-    if (sMultiMove != NULL)
-        Free(sMultiMove);
+    TRY_FREE_AND_SET_NULL(sMultiMove);
 }
 
 static void MultiMove_SetFunction(u8 id)
@@ -9110,9 +9192,11 @@ static void LoadItemIconGfx(u8 id, const u32 *itemTiles, const u32 *itemPal)
         return;
 
     CpuFastFill(0, sStorage->itemIconBuffer, 0x200);
-    LZ77UnCompWram(itemTiles, sStorage->tileBuffer);
+    // Kleen | The portrait now reuses its first pose throughout the idle.
+    // Unpack the 24x24 item after the 32x32 destination in the item buffer.
+    LZ77UnCompWram(itemTiles, sStorage->itemIconBuffer + 0x200);
     for (i = 0; i < 3; i++)
-        CpuFastCopy(&sStorage->tileBuffer[i * 0x60], &sStorage->itemIconBuffer[i * 0x80], 0x60);
+        CpuFastCopy(&sStorage->itemIconBuffer[0x200 + i * 0x60], &sStorage->itemIconBuffer[i * 0x80], 0x60);
 
     CpuFastCopy(sStorage->itemIconBuffer, sStorage->itemIcons[id].tiles, 0x200);
     LZ77UnCompWram(itemPal, sStorage->itemIconBuffer);
@@ -9754,7 +9838,7 @@ static void TilemapUtil_Init(u8 count)
 
 static void TilemapUtil_Free(void)
 {
-    Free(sTilemapUtil);
+    TRY_FREE_AND_SET_NULL(sTilemapUtil);
 }
 
 static void UNUSED TilemapUtil_UpdateAll(void)
@@ -9947,8 +10031,6 @@ static void TilemapUtil_Draw(u8 id)
 //------------------------------------------------------------------------------
 
 
-EWRAM_DATA static struct UnkUtil *sUnkUtil = NULL;
-
 static void UnkUtil_Init(struct UnkUtil *util, struct UnkUtilData *data, u32 max)
 {
     sUnkUtil = util;
@@ -10037,10 +10119,11 @@ void UpdateSpeciesSpritePSS(struct BoxPokemon *boxMon)
 
     // Update front sprite
     sStorage->displayMonSpecies = species;
+    sStorage->displayMonPersonality = pid;
+    sStorage->displayMonGender = gender;
     sStorage->displayMonPalette = GetIndividualMonPalette(boxMon, species, gender, isShiny);  /* UNIQUE_COLORS */
     if (!sJustOpenedBag)
     {
-        LoadDisplayMonGfx(species, pid, gender);
         StartDisplayMonMosaicEffect();
 
         // Recreate icon sprite

@@ -956,8 +956,44 @@ s16 GetIdleShadowOffset(const struct IdleMotion *motion)  /* IDLE_PLAYBACK IDLE_
     return sIdlePath[motion->path][motion->phase / motion->framesPerPoint].x;
 }
 
-void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
-                           struct IdleMotion *back, struct Sprite *backSprite)
+// Kleen | Measure the outer tile columns and rows once per selection.
+// Take the union of the poses because pose and path clocks are independent.
+void MeasureMenuIdleBounds(struct MenuIdleBounds *bounds, const struct BattlerIdle *idle, const u32 *slot)
+{
+    u32 count = idle->motionOnly ? 1 : BATTLER_PIC_FRAMES;
+    u32 i, y, x, left = 0, right = 0;
+    s32 top = MON_PIC_HEIGHT, bottom = 0;
+
+    for (i = 0; i < count; ++i)
+    {
+        const u32 *pose = (const u32 *)IdleFrameData(idle, i, (const u8 *)(slot + i * IDLE_WORDS));
+        for (y = 0; y < MON_PIC_HEIGHT; ++y)
+        {
+            const u32 *row = pose + (y / 8) * MON_PIC_WIDTH + y % 8;
+            u32 used = 0;
+            left |= row[0];
+            right |= row[MON_PIC_WIDTH - 8];
+            for (x = 0; x < MON_PIC_WIDTH; x += 8)
+                used |= row[x];
+            if (used)
+            {
+                top = min(top, (s32)y);
+                bottom = max(bottom, (s32)y);
+            }
+        }
+    }
+    // Paths travel at most six pixels sideways, so one tile per side suffices.
+    for (x = 0; x < 8 && !(left & (0xFu << (4 * x))); ++x) {}
+    bounds->left = -(s32)x;
+    for (x = 0; x < 8 && !(right & (0xF0000000u >> (4 * x))); ++x) {}
+    bounds->right = x;
+    bounds->top = -top;
+    bounds->bottom = MON_PIC_HEIGHT - 1 - bottom;
+}
+
+static void BuildMenuOam(struct IdleMotion *front, struct Sprite *frontSprite,
+                         struct IdleMotion *back, struct Sprite *backSprite,
+                         const struct MenuIdleBounds *bounds)
 {
     struct IdleMotion *motions[] = {front, back};
     struct Sprite *sprites[] = {frontSprite, backSprite};
@@ -981,6 +1017,14 @@ void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
         x[i] = sprite->x2;
         y[i] = sprite->y2;
         ApplyIdleMotion(motion, sprite, i == 0, FALSE);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+        if (bounds)
+        {
+            // Reserve room below a tall hovering mon so it can still rise.
+            if (motion->path == IDLE_HOVER || motion->path == IDLE_U_SHAPE)
+                sprite->y2 += max(0, 3 + bounds->top);
+            sprite->x2 = min(bounds->right, max(bounds->left, sprite->x2));
+            sprite->y2 = min(bounds->bottom, max(bounds->top, sprite->y2));
+        }
     }
     BuildOamBuffer();
     for (i = 0; i < ARRAY_COUNT(sprites); ++i)
@@ -991,6 +1035,17 @@ void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
             sprites[i]->y2 = y[i];
         }
     }
+}
+
+void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+                           struct IdleMotion *back, struct Sprite *backSprite)
+{
+    BuildMenuOam(front, frontSprite, back, backSprite, NULL);
+}
+
+void BuildBoxMonOamBuffer(struct IdleMotion *motion, struct Sprite *sprite, const struct MenuIdleBounds *bounds)
+{
+    BuildMenuOam(motion, sprite, NULL, NULL, bounds);
 }
 
 // Kleen | Each word holds one eight-pixel row of a 4bpp tile. Index

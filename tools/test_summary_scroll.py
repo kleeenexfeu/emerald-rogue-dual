@@ -1,4 +1,4 @@
-"""Test the compiled summary UI in RAM, including all intermediate scroll frames."""
+"""Test the compiled summary and tutor UI in RAM, including all intermediate scroll frames."""
 
 from pathlib import Path  # SUMMARY_SCROLLING
 from rogue_test_report import passed  # BUILD_WORKFLOW
@@ -22,7 +22,8 @@ def window(index, width, height, addr):
 def skip_dma(uc, pc, size, data):
     if pc == sym["FillWindowPixelBuffer"]:
         win = sym["gWindows"] + 12 * uc.reg_read(UC_ARM_REG_R0)
-        U.mem_write(r(win + 8, 4), bytes(r(win + 3) * r(win + 4) * 32))
+        fill = bytes([uc.reg_read(UC_ARM_REG_R1) & 0xFF])
+        U.mem_write(r(win + 8, 4), fill * (r(win + 3) * r(win + 4) * 32))
     uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
 
 
@@ -112,6 +113,51 @@ for name in ("sSummaryAbsoluteZero", "sSummaryRoarOfTime"):
             break
     assert changed and data == first, name
 passed("Moves wrap, pause, scroll and loop inside the box. Heat Wave stays still.")
+
+# Kleen | The tutor shares a 16x12-tile window with price, stats and icons.
+# Protect all eight header rows and check the scroll one pixel at a time.
+state = 0x201D000
+window(0, 16, 2, scratch)
+window(1, 16, 12, tiles)
+U.mem_write(state, bytes(12))  # The existing scratch window is slot zero.
+header = b"\x76" * (16 * 8 * 32)
+blank = b"\x11" * (16 * 4 * 32)
+U.mem_write(tiles, header + blank)
+call("StartMoveDescriptionScroll", state, 1, sym["sSummaryAbsoluteZero"], 1)
+first = prev = pixels(16, 12)
+assert first[:len(header)] == header and first[len(header):] != blank
+steps = 0
+for frame in range(1300):
+    call("UpdateMoveDescriptionScroll", state, 1, 1)
+    data = pixels(16, 12)
+    assert data[:len(header)] == header
+    if data == first and steps:
+        break
+    if data != prev:
+        assert frame >= 90
+        for y in range(64, 95):
+            assert row(data, 16, y) == row(prev, 16, y + 1)
+        steps += 1
+        prev = data
+assert steps >= 16 and data == first
+passed("Tutor scrolls one pixel at a time and loops without changing price, stats or icons.")
+
+for _ in range(175):
+    call("UpdateMoveDescriptionScroll", state, 1, 1)
+still = pixels(16, 12)
+assert still != first
+w(state, 0, 4)  # Cursor moved onto Cancel.
+for _ in range(200):
+    call("UpdateMoveDescriptionScroll", state, 1, 1)
+assert pixels(16, 12) == still
+U.mem_write(tiles, header + blank)
+call("StartMoveDescriptionScroll", state, 1, heat_wave, 1)
+still = pixels(16, 12)
+assert still != header + blank and not r(state, 4)
+for _ in range(400):
+    call("UpdateMoveDescriptionScroll", state, 1, 1)
+assert pixels(16, 12) == still
+passed("Tutor stops on Cancel and keeps short descriptions still.")
 
 # Verify both the extended entries and the original compact fallbacks.
 for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),

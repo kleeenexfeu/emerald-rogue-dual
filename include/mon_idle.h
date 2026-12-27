@@ -141,6 +141,13 @@ u32 GetBattlerBackMinY(u32 position, u32 species, u32 x);  /* IDLE_PLAYBACK */
 u8 GetHoverShadowDrop(u16 species);
 u8 GetHoverGroundOffset(bool32 higherSlot, u16 species);
 s16 GetIdleShadowOffset(const struct IdleMotion *motion);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+// Kleen | The PC portrait must fit a 64x64 panel even at the path extremes.
+struct MenuIdleBounds
+{
+    s8 left, right, top, bottom;
+};
+void MeasureMenuIdleBounds(struct MenuIdleBounds *bounds, const struct BattlerIdle *idle, const u32 *slot);
+void BuildBoxMonOamBuffer(struct IdleMotion *motion, struct Sprite *sprite, const struct MenuIdleBounds *bounds);
 void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
                            struct IdleMotion *back, struct Sprite *backSprite);
 

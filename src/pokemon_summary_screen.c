@@ -38,6 +38,7 @@
 #include "pokemon_debug.h"
 #include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
+#include "move_description_scroll.h"
 #include "region_map.h"
 #include "scanline_effect.h"
 #include "sound.h"
@@ -236,8 +237,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     u8 unk_filler4[3];
     u8 splitIconSpriteId;
     struct SummaryScroll abilities[2];  /* SUMMARY_SCROLLING */
-    struct SummaryScroll moveScroll;
-    u8 moveLineWindow;
+    struct MoveDescriptionScroll moveScroll;
     struct BattlerIdle idle;  /* IDLE_PLAYBACK */
     struct IdleMotion motion;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 } *sMonSummaryScreen = NULL;
@@ -1397,7 +1397,7 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
         SetMainCallback2(callback);
         return;
     }
-    sMonSummaryScreen->moveLineWindow = WINDOW_NONE;
+    sMonSummaryScreen->moveScroll.lineWindow = WINDOW_NONE;
     sMonSummaryScreen->mode = mode;
     sMonSummaryScreen->monList.mons = mons;
     sMonSummaryScreen->curMonIndex = monIndex;
@@ -3718,7 +3718,7 @@ static const u8 *GetSummaryAbilityDescription(u16 ability)
     return gAbilityDescriptionPointers[ability];
 }
 
-static const u8 *GetSummaryMoveDescription(u16 move)
+const u8 *GetSummaryMoveDescription(u16 move)
 {
     if (sSummaryMoveDescriptions[move] != NULL)
         return sSummaryMoveDescriptions[move];
@@ -3845,29 +3845,41 @@ static void UpdateAbilityScroll(u8 window, u8 index)  /* SUMMARY_SCROLLING */
     scroll->wait = *scroll->next == EOS ? ABILITY_HOLD_FRAMES : ABILITY_PIXEL_FRAMES;  /* SUMMARY_SCROLLING */
 }
 
-// Keep hand-set newlines. Otherwise wrap at a space, splitting only oversized words.
-// Kleen | Measure in pixels because a W takes more room than an i. Return a pointer to the
-// first character still waiting to be drawn so the next row can continue from there.
-static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
+// Kleen | The tutor uses the bottom four tile rows of a larger window.
+// Its stats, price and type icons must remain still while the text moves.
+#define TUTOR_DESC_TOP 64
+#define TUTOR_MARGIN 3
+#define DESC_HEIGHT (2 * DESC_LINE_HEIGHT)
+
+static const u8 *DrawDescriptionLine(u8 window, u8 y, const u8 *text, bool32 tutor)
 {
     u8 line[MOVE_LINE_WIDTH + 1];
+    const u8 *widths = tutor ? gFontNarrowLatinGlyphWidths : gFontNormalLatinGlyphWidths;
+    u32 margin = tutor ? TUTOR_MARGIN : MOVE_MARGIN;
+    u32 limit = gWindows[window].window.width * 8 - 2 * margin;
     u32 n = 0, width = 0, space = 0;
-    while (text[n] != EOS && text[n] != CHAR_NEWLINE)
+
+    // Kleen | The original line breaks fit the wider summary. Reflow them
+    // as spaces in the tutor so a single word need not occupy a whole row.
+    while (n < MOVE_LINE_WIDTH && text[n] != EOS && (tutor || text[n] != CHAR_NEWLINE))
     {
-        if (text[n] == CHAR_SPACE)
+        u8 ch = text[n] == CHAR_NEWLINE ? CHAR_SPACE : text[n];
+        if (ch == CHAR_SPACE)
             space = n;
-        width += gFontNormalLatinGlyphWidths[text[n]];
-        if (width > MOVE_LINE_WIDTH)
+        width += widths[ch];
+        if (width > limit)
         {
             if (space != 0)
                 n = space;
             break;
         }
-        line[n] = text[n];
-        n++;
+        line[n++] = ch;
     }
     line[n] = EOS;
-    AddTextPrinterParameterized4(window, FONT_NORMAL, MOVE_MARGIN, y, 0, 0, sTextColors[0], TEXT_SKIP_DRAW, line);
+    if (tutor)
+        AddTextPrinterParameterized(window, FONT_NARROW, line, margin, y, TEXT_SKIP_DRAW, NULL);
+    else
+        AddTextPrinterParameterized4(window, FONT_NORMAL, margin, y, 0, 0, sTextColors[0], TEXT_SKIP_DRAW, line);
     text += n;
     while (*text == CHAR_SPACE)
         text++;
@@ -3876,17 +3888,19 @@ static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
     return text;
 }
 
-// Kleen | Draw the two visible lines immediately. If they contain the entire description, a
-// null start pointer keeps the update routine idle.
-static void StartMoveScroll(u8 window, const u8 *text)  /* SUMMARY_SCROLLING */
+static const u8 *DrawMoveLine(u8 window, u8 y, const u8 *text)
 {
-    struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
-    const u8 *next = DrawMoveLine(window, 0, text);
+    return DrawDescriptionLine(window, y, text, FALSE);
+}
+
+void StartMoveDescriptionScroll(struct MoveDescriptionScroll *scroll, u8 window, const u8 *text, bool32 tutor)
+{
+    u32 top = tutor ? TUTOR_DESC_TOP : 0;
+    const u8 *next = DrawDescriptionLine(window, top, text, tutor);
     if (*next != EOS)
-        next = DrawMoveLine(window, DESC_LINE_HEIGHT, next);
-    // Row 0 is the frame. Most Latin letters leave it blank, but clear it
-    // explicitly for symbols that extend to the top of the font.
-    FillWindowPixelRect(window, 0, 0, 0, gWindows[window].window.width * 8, 1);
+        next = DrawDescriptionLine(window, top + DESC_LINE_HEIGHT, next, tutor);
+    if (!tutor)
+        FillWindowPixelRect(window, 0, 0, 0, gWindows[window].window.width * 8, 1);
     CopyWindowToVram(window, COPYWIN_GFX);
     scroll->start = *next != EOS ? text : NULL;
     scroll->next = next;
@@ -3894,32 +3908,38 @@ static void StartMoveScroll(u8 window, const u8 *text)  /* SUMMARY_SCROLLING */
     scroll->wait = MOVE_HOLD_FRAMES;
 }
 
-// Kleen | Draw the next line into a hidden window. Slide the visible text up one pixel per
-// step and copy in one row from the hidden line at the bottom. Pause after a full line so
-// the player can read it.
-static void UpdateMoveScroll(u8 window)  /* SUMMARY_SCROLLING */
+static void StartMoveScroll(u8 window, const u8 *text)
 {
-    struct SummaryScroll *scroll = &sMonSummaryScreen->moveScroll;
-    u8 scratch = sMonSummaryScreen->moveLineWindow;
-    u32 x;
-    u32 *top, *bottom, *src;
+    StartMoveDescriptionScroll(&sMonSummaryScreen->moveScroll, window, text, FALSE);
+}
 
-    if (scroll->start == NULL || --scroll->wait != 0)
+void UpdateMoveDescriptionScroll(struct MoveDescriptionScroll *scroll, u8 window, bool32 tutor)
+{
+    u8 scratch = scroll->lineWindow;
+    u32 top = tutor ? TUTOR_DESC_TOP : 0;
+    u32 bg = tutor ? 1 : 0;
+    u32 width, x, y;
+    u32 *bottom, *src;
+
+    if (!scroll->start || --scroll->wait != 0)
         return;
+
+    width = gWindows[window].window.width;
     if (scroll->step == 0)
     {
         if (*scroll->next == EOS)
         {
-            FillWindowPixelBuffer(window, PIXEL_FILL(0));
-            StartMoveScroll(window, scroll->start);
+            if (tutor)
+                FillWindowPixelRect(window, bg, 0, top, width * 8, DESC_HEIGHT);
+            else
+                FillWindowPixelBuffer(window, PIXEL_FILL(0));
+            StartMoveDescriptionScroll(scroll, window, scroll->start, tutor);
             return;
         }
 
-        // Lazily allocate one off-screen line. It is never mapped or copied to
-        // VRAM and FreeAllWindowBuffers releases it when the summary closes.
         if (scratch == WINDOW_NONE)
         {
-            struct WindowTemplate t = sPageMovesTemplate[PSS_DATA_WINDOW_MOVE_DESCRIPTION];
+            struct WindowTemplate t = gWindows[window].window;
             t.height = DESC_LINE_HEIGHT / 8;
             scratch = AddWindow(&t);
             if (scratch == WINDOW_NONE)
@@ -3927,31 +3947,51 @@ static void UpdateMoveScroll(u8 window)  /* SUMMARY_SCROLLING */
                 scroll->start = NULL;
                 return;
             }
-            sMonSummaryScreen->moveLineWindow = scratch;
+            scroll->lineWindow = scratch;
         }
-        FillWindowPixelBuffer(scratch, PIXEL_FILL(0));
-        scroll->next = DrawMoveLine(scratch, 0, scroll->next);
+        FillWindowPixelBuffer(scratch, PIXEL_FILL(bg));
+        scroll->next = tutor ? DrawDescriptionLine(scratch, 0, scroll->next, TRUE)
+                             : DrawMoveLine(scratch, 0, scroll->next);
     }
 
-    // Keep both border rows clear, even between lines. The incoming line starts
-    // one pixel below the bottom border, so its first row enters on step two.
-    ScrollWindow(window, 0, 1, 0);
-    scroll->step++;
-    top = WindowRow(window, 0);
-    bottom = WindowRow(window, 30);
-    src = scroll->step < 2 ? NULL : WindowRow(scratch, scroll->step - 2);
-    for (x = 0; x < gWindows[window].window.width * 8; x += 8)
+    // The summary has two border rows. The tutor has an external frame,
+    // so it can use all 32 rows, including the bottom of the narrow font.
+    if (tutor)
     {
-        top[x] = 0;
-        bottom[x] = src ? src[x] : 0;
+        for (y = top; y < top + DESC_HEIGHT - 1; y++)
+        {
+            u32 *dst = WindowRow(window, y);
+            src = WindowRow(window, y + 1);
+            for (x = 0; x < width * 8; x += 8)
+                dst[x] = src[x];
+        }
+        bottom = WindowRow(window, top + DESC_HEIGHT - 1);
+        src = WindowRow(scratch, scroll->step);
     }
-    CopyWindowToVram(window, COPYWIN_GFX);
+    else
+    {
+        u32 *first = WindowRow(window, 0);
+        ScrollWindow(window, 0, 1, 0);
+        for (x = 0; x < width * 8; x += 8)
+            first[x] = 0;
+        bottom = WindowRow(window, DESC_HEIGHT - 2);
+        src = scroll->step ? WindowRow(scratch, scroll->step - 1) : NULL;
+    }
+    for (x = 0; x < width * 8; x += 8)
+        bottom[x] = src ? src[x] : 0;
+
+    CopyWindowRectToVram(window, COPYWIN_GFX, 0, top / 8, width, DESC_HEIGHT / 8);
     scroll->wait = MOVE_PIXEL_FRAMES;
-    if (scroll->step == DESC_LINE_HEIGHT)
+    if (++scroll->step == DESC_LINE_HEIGHT)
     {
         scroll->step = 0;
         scroll->wait = *scroll->next == EOS ? MOVE_HOLD_FRAMES : MOVE_LINE_FRAMES;
     }
+}
+
+static void UpdateMoveScroll(u8 window)
+{
+    UpdateMoveDescriptionScroll(&sMonSummaryScreen->moveScroll, window, FALSE);
 }
 
 // Kleen | This runs repeatedly while the summary is open. Only update the description

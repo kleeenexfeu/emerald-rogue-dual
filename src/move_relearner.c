@@ -8,6 +8,7 @@
 #include "field_screen_effect.h"
 #include "gpu_regs.h"
 #include "move_relearner.h"
+#include "move_description_scroll.h"
 #include "list_menu.h"
 #include "malloc.h"
 #include "menu.h"
@@ -190,6 +191,7 @@ static EWRAM_DATA struct
     u8 moveListScrollArrowTask;
     u8 moveDisplayArrowTask;
     u16 scrollOffset;
+    struct MoveDescriptionScroll description;
 } *sMoveRelearnerStruct = {0};
 
 static EWRAM_DATA struct {
@@ -564,6 +566,7 @@ static void CB2_InitLearnMove(void)
     ResetTasks();
     ClearScheduledBgCopiesToVram();
     sMoveRelearnerStruct = AllocZeroed(sizeof(*sMoveRelearnerStruct));
+    sMoveRelearnerStruct->description.lineWindow = WINDOW_NONE;
     sMoveRelearnerStruct->partyMon = gSpecialVar_0x8004;
     SetVBlankCallback(VBlankCB_MoveRelearner);
 
@@ -600,6 +603,7 @@ static void CB2_InitLearnMoveReturnFromSelectMove(void)
     ResetTasks();
     ClearScheduledBgCopiesToVram();
     sMoveRelearnerStruct = AllocZeroed(sizeof(*sMoveRelearnerStruct));
+    sMoveRelearnerStruct->description.lineWindow = WINDOW_NONE;
     sMoveRelearnerStruct->state = MENU_STATE_FADE_FROM_SUMMARY_SCREEN;
     sMoveRelearnerStruct->partyMon = gSpecialVar_0x8004;
     sMoveRelearnerStruct->moveSlot = gSpecialVar_0x8005;
@@ -650,6 +654,13 @@ static void InitMoveRelearnerBackgroundLayers(void)
 static void CB2_MoveRelearnerMain(void)
 {
     DoMoveRelearnerMain();
+    // Kleen | The state machine can release the menu and hand off to
+    // summary, party or field on this tick. Never run its old work after that.
+    if (!sMoveRelearnerStruct)
+        return;
+    if (sMoveRelearnerStruct->state == MENU_STATE_IDLE_BATTLE_MODE
+     && !sMoveRelearnerMenuSate.showContestInfo && !gPaletteFade.active)
+        UpdateMoveDescriptionScroll(&sMoveRelearnerStruct->description, RELEARNERWIN_DESC_BATTLE, TRUE);
     RunTasks();
     AnimateSprites();
     BuildOamBuffer();
@@ -1013,6 +1024,8 @@ static void DoMoveRelearnerMain(void)
 
 static void FreeMoveRelearnerResources(void)
 {
+    SetVBlankCallback(NULL);
+    ClearScheduledBgCopiesToVram();
     RemoveScrollArrows();
     DestroyListMenuTask(sMoveRelearnerStruct->moveListMenuTask, &sMoveRelearnerMenuSate.listOffset, &sMoveRelearnerMenuSate.listRow);
     FreeAllWindowBuffers();
@@ -1298,9 +1311,12 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     const struct BattleMove *move;
     u8 buffer[32];
     const u8 *str;
-    u8 const yStatHeight = GetMoveStatsYOffset(38); // 24
+    // Kleen | Leave a clear row between the type icons and scrolling text.
+    u8 const yStatHeight = GetMoveStatsYOffset(36);
     u8 const yPriceHeight = 24; // 52
-    u8 const yDescHeight = 65;
+    // Kleen | Cancel and the hidden-moves row are both list sentinels.
+    // Invalidate the previous text before either can return early.
+    sMoveRelearnerStruct->description.start = NULL;
 
     FillWindowPixelBuffer(0, PIXEL_FILL(1));
 
@@ -1377,8 +1393,8 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
 
 
     // Description
-    str = GetDisplayedMoveDescription(chosenMove);  /* MOVE_POWER_PREVIEW */
-    AddTextPrinterParameterized(0, FONT_NARROW, str, 0, yDescHeight, 0, NULL);
+    StartMoveDescriptionScroll(&sMoveRelearnerStruct->description, RELEARNERWIN_DESC_BATTLE,
+                               GetSummaryMoveDescription(chosenMove), TRUE);
 }
 
 static void MoveRelearnerMenuLoadContestMoveDescription(u32 chosenMove)
@@ -1451,9 +1467,9 @@ void MoveRelearnerShowHideHearts(s32 moveId)
         if(moveId == MOVE_HIDDEN_POWER)
             type = CalcMonHiddenPowerType(&gPlayerParty[sMoveRelearnerStruct->partyMon]);
 
-        sMoveRelearnerStruct->typeSpriteIds[0] = CreateMonTypeIcon(type, 12, GetMoveStatsYOffset(59));
+        sMoveRelearnerStruct->typeSpriteIds[0] = CreateMonTypeIcon(type, 12, GetMoveStatsYOffset(56));
 #ifdef ROGUE_EXPANSION
-        sMoveRelearnerStruct->typeSpriteIds[1] = CreateMoveSplitIcon(gBattleMoves[moveId].split, 44, GetMoveStatsYOffset(59));
+        sMoveRelearnerStruct->typeSpriteIds[1] = CreateMoveSplitIcon(gBattleMoves[moveId].split, 44, GetMoveStatsYOffset(56));
 #endif
     }
 
