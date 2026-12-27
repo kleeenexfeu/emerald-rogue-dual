@@ -6407,9 +6407,18 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 0,
         .trainerScale = 309,
         .trainerOffset = 5,
+        // Kleen | The shell settles with the head, with a longer pause between nods.
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleSlowkingFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleSlowkingBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleSlowkingFront,
+                IDLE_TIMELINE(sIdleSlowkingFinish,
+                    {1, 24}, {2, 12}, {3, 10}, {4, 19}, {3, 11}, {2, 14}),
+            },
+            .back = {
+                .sheet = sIdleSlowkingBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 12}, {3, 10}, {4, 19}, {3, 11}, {2, 14}),
+            },
         )
         FRONT_PIC(Slowking, 48, 64),
         .frontPicYOffset = 1,

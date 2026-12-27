@@ -5,6 +5,7 @@
 #include "battle_main.h"
 #include "test/test.h"
 #include "decompress.h"
+#include "dma3.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_gfx_sfx_util.h"
@@ -560,6 +561,87 @@ TEST("Kleen idle timelines repeat a pose with independent holds in both views") 
             EXPECT_EQ(idle.delay, holds[i]);
             BuildOamBuffer();
             ProcessSpriteCopyRequests();
+        }
+    }
+    FreeMonSpritesGfx();
+}
+
+// Kleen | Check the displayed tiles, not just the decoded buffer. In a front
+// timeline the second picture lives in slot 1. Check that the three new
+// transitions actually display it, and that the other three keep their finish.
+TEST("Kleen six idles display the intended keyframes, close each loop and resume after a pause")  /* IDLE_PLAYBACK */
+{
+    static const u16 species[] = {
+        SPECIES_MEGANIUM, SPECIES_TYPHLOSION, SPECIES_FERALIGATR,
+        SPECIES_SLOWKING, SPECIES_GIRAFARIG, SPECIES_SWAMPERT,
+    };
+    static const u8 sweep[] = {1, 2, 3, 4, 3, 2};
+    static const u8 flames[] = {1, 2, 1, 2, 1, 2, 3, 4, 3, 4, 3, 4};
+    static const u8 frontSlots[] = {0, 2, 3, 1};
+    u32 n, pos, step, tick;
+
+    ResetSpriteData();
+    ClearDma3Requests();
+    AllocateMonSpritesGfx();
+    gPaletteFade.active = FALSE;
+    for (n = 0; n < ARRAY_COUNT(species); ++n)
+    {
+        const struct SpeciesInfo *info = &gSpeciesInfo[species[n]];
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+        {
+            bool32 front = (pos & BIT_SIDE) == B_SIDE_OPPONENT;
+            const bool32 fire = !front && species[n] == SPECIES_TYPHLOSION;
+            const bool32 customFinish = front && (species[n] == SPECIES_MEGANIUM
+                                              || species[n] == SPECIES_FERALIGATR
+                                              || species[n] == SPECIES_SLOWKING);
+            const u8 *order = fire ? flames : sweep;
+            const u32 count = fire ? ARRAY_COUNT(flames) : ARRAY_COUNT(sweep);
+            const u32 *base = front ? info->frontPic : info->backPic;
+            u8 *slot = gMonSpritesGfxPtr->sprites.byte[pos];
+            struct BattlerIdle *idle = &gMonSpritesGfxPtr->idle[pos];
+            const u8 *dest = (const u8 *)OBJ_VRAM1 + pos * MON_PIC_SIZE;
+            struct Sprite sprite = {0};
+            LZ77UnCompWram(base, slot);
+            TestLoadBattlerIdle(pos, species[n], MON_MALE);
+            EXPECT(idle->enabled && idle->sequence);
+            EXPECT_EQ(idle->sequence->count, count);
+            EXPECT_EQ(idle->sequence->finish != NULL, customFinish);
+            if (customFinish)
+                EXPECT(memcmp(idle->sequence->finish, slot + MON_PIC_SIZE, MON_PIC_SIZE) != 0);
+
+            sprite.inUse = TRUE;
+            sprite.animEnded = TRUE;
+            sprite.callback = SpriteCallbackDummy;
+            sprite.images = gMonSpritesGfxPtr->frameImages[pos];
+            sprite.oam.tileNum = (OBJ_VRAM1 - OBJ_VRAM0 + pos * MON_PIC_SIZE) / TILE_SIZE_4BPP;
+            for (step = 0; step < count; ++step)
+            {
+                u32 pose = order[(step + 1) % count] - 1;
+                u32 frame = front ? frontSlots[pose] : pose;
+                const u8 *expected = customFinish && frame == 1
+                    ? (const u8 *)idle->sequence->finish : slot + frame * MON_PIC_SIZE;
+                EXPECT_EQ(idle->delay, idle->sequence->steps[step].frames);
+                for (tick = 0; tick < idle->sequence->steps[step].frames; ++tick)
+                    UpdateMenuMonIdle(idle, &sprite, front, FALSE);
+                EXPECT_EQ((u32)idle->frame, frame);
+                BuildOamBuffer();
+                ProcessSpriteCopyRequests();
+                EXPECT_EQ(memcmp(dest, expected, MON_PIC_SIZE), 0);
+            }
+            idle->delay = 1;
+            UpdateMenuMonIdle(idle, &sprite, front, FALSE);
+            UpdateMenuMonIdle(idle, &sprite, front, TRUE);
+            BuildOamBuffer();
+            ProcessSpriteCopyRequests();
+            EXPECT_EQ(memcmp(dest, slot, MON_PIC_SIZE), 0);
+            EXPECT_EQ(idle->delay, idle->sequence->steps[0].frames);
+            idle->delay = 1;
+            UpdateMenuMonIdle(idle, &sprite, front, FALSE);
+            EXPECT_EQ((u32)idle->frame, front ? 2 : 1);
+            BuildOamBuffer();
+            ProcessSpriteCopyRequests();
+            LZ77UnCompWram(base, gDecompressionBuffer);
+            EXPECT_EQ(memcmp(slot, gDecompressionBuffer, GetDecompressedDataSize(base)), 0);
         }
     }
     FreeMonSpritesGfx();

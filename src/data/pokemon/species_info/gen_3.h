@@ -564,13 +564,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 256,
         .trainerOffset = 0,
+        // Kleen | Both entry poses bracket the two new drawings of the crouch.
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = {
                 .sheet = sIdleSwampertFront,
-                IDLE_TIMELINE(sIdleSwampertFinish,  /* IDLE_PLAYBACK IDLE_ASSETS */
-                    {1, 19}, {2, 12}, {3, 16}, {4, 12}),
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 9}, {3, 8}, {4, 18}, {3, 8}, {2, 10}),
             },
-            .back = { .sheet = sIdleSwampertBack, IDLE_BACK_AND_FORTH(9) },
+            .back = {
+                .sheet = sIdleSwampertBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 10}, {3, 8}, {4, 15}, {3, 9}, {2, 11}),
+            },
         )
         FRONT_PIC(Swampert, 64, 56),
         .frontPicYOffset = 6,

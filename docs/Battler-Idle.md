@@ -89,11 +89,24 @@ In the sprite viewer, cycle both palettes, press L and R, and switch species dur
 
 In a double battle, check each opposing position with Cottonee, the Vanillite family, Solrock, Claydol and Chimecho. Start a move during the widest part of the path. Switch the higher slot to a grounded species and check the shadow disappears. Leave Darkrai idle for two pulses, interrupt one with an attack and switch to a different species. Its new palette should appear immediately.
 
+## Six base-form idles · 26 December 2026
+
+Typhlosion, Girafarig and Swampert use both original front pictures in the idle. The two drawings in `idle_front.png` connect them. Keep the finish argument set to `NULL` so pose 4 displays the original second picture. The return trip plays the two drawings in reverse. Meganium, Feraligatr and Slowking keep their approved idle finishes. All six retain their original send-out pictures, palettes and separate variants.
+
+| Pokémon | Ticks per cycle | What to watch |
+| --- | ---: | --- |
+| Meganium | 64 | The head leads the dip and the petals settle behind it. |
+| Typhlosion | 56 | The forearm swings back as the stance widens. The back keeps its paired flame poses. |
+| Feraligatr | 62 | The head lowers into the crouch. Check the back of the neck above the shoulder. |
+| Slowking | 90 | Check the leg outline at the low point of the nod. |
+| Girafarig | 58 | The forelegs lift as the tail head dips. The back keeps its previous timing. |
+| Swampert | 72 | The arms draw in as the head drops and the cheek fins follow the face. |
+
+Run `make -j8 RELEASE=0 check TESTS='Kleen six idles'` to check the displayed tiles in all four battler slots, the return to rest, pause recovery and the original entry pictures.
+
 ## Deferred on 26 December 2026
 
 - Consider replaying the send-out animation after a configurable interval or during selected moves. The interval is undecided. Keep the existing pause rules until moves that control tiles, positions, affine transforms or visibility have been checked. Independent effects such as flame flicker are candidates for selective playback.
-- Rework Meganium, Typhlosion and Feraligatr together. The supplied RAManimator archive has no Typhlosion sequence.
-- Revisit Slowking, Girafarig and Swampert.
 - Arceus remains provisional. Revisit the weight of the rise and the back view while keeping the green details attached to the gold ring.
 
 ## Frame selections

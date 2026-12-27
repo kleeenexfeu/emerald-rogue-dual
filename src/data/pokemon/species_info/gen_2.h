@@ -144,9 +144,18 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .pokemonOffset = 0,
         .trainerScale = 277,
         .trainerOffset = 1,
+        // Kleen | Let the head lead the petals. Reserve the second entry picture for send-out.
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleMeganiumFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleMeganiumBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleMeganiumFront,
+                IDLE_TIMELINE(sIdleMeganiumFinish,
+                    {1, 17}, {2, 9}, {3, 8}, {4, 14}, {3, 8}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleMeganiumBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 17}, {2, 9}, {3, 8}, {4, 14}, {3, 8}, {2, 8}),
+            },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleMeganiumFrontFemale, .playback = IDLE_BREATHING),
             .backFemale = IDLE_VARIANT(.sheet = sIdleMeganiumBackFemale, .playback = IDLE_BREATHING),
         )
@@ -314,9 +323,19 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .pokemonOffset = 0,
         .trainerScale = 268,
         .trainerOffset = 1,
+        // Kleen | The front sweeps between both entry poses. Keep the paired flame drawings on the back.
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleTyphlosionFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleTyphlosionBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleTyphlosionFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 6}, {3, 5}, {4, 10}, {3, 5}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleTyphlosionBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 5}, {2, 4}, {1, 5}, {2, 4}, {1, 5}, {2, 5},
+                    {3, 4}, {4, 5}, {3, 4}, {4, 5}, {3, 4}, {4, 6}),
+            },
         )
         FRONT_PIC(Typhlosion, 56, 64),
         .frontPicYOffset = 0,
@@ -512,9 +531,18 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .pokemonOffset = 0,
         .trainerScale = 342,
         .trainerOffset = 7,
+        // Kleen | Keep the wide roar for send-out and ease into the guarded crouch.
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleFeraligatrFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleFeraligatrBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleFeraligatrFront,
+                IDLE_TIMELINE(sIdleFeraligatrFinish,
+                    {1, 16}, {2, 8}, {3, 7}, {4, 14}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleFeraligatrBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 16}, {2, 8}, {3, 7}, {4, 14}, {3, 8}, {2, 9}),
+            },
         )
         FRONT_PIC(Feraligatr, 64, 64),
         .frontPicYOffset = 1,
@@ -3279,9 +3307,18 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .pokemonOffset = 1,
         .trainerScale = 256,
         .trainerOffset = 0,
+        // Kleen | Ease into the original rear-up pose as the tail head lowers.
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleGirafarigFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleGirafarigBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleGirafarigFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 27}, {2, 6}, {3, 5}, {4, 9}, {3, 5}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleGirafarigBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 14}, {2, 8}, {3, 8}, {4, 13}, {3, 7}, {2, 8}),
+            },
             .frontFemale = IDLE_VARIANT(.sheet = sIdleGirafarigFrontFemale, .playback = IDLE_BREATHING),
             .backFemale = IDLE_VARIANT(.sheet = sIdleGirafarigBackFemale, .playback = IDLE_BREATHING),
         )
