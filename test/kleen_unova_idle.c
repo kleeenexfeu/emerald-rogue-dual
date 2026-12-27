@@ -694,14 +694,19 @@ TEST("Kleen motion - hovering fronts clear the screen edge and their shadows in 
     // Kleen | Outer rows over all poses, including the largest cloud.
     static const u16 species[] = {SPECIES_COTTONEE, SPECIES_VANILLITE, SPECIES_VANILLISH, SPECIES_VANILLUXE,
                                   SPECIES_SOLROCK, SPECIES_CLAYDOL, SPECIES_CHIMECHO, SPECIES_BEEDRILL, SPECIES_CRYOGONAL,
-                                  SPECIES_PELIPPER, SPECIES_GARDEVOIR, SPECIES_ARCHEOPS, SPECIES_ANORITH};
-    static const u8 top[] = {18, 10, 3, 0, 0, 2, 3, 2, 0, 0, 0, 1, 8};
-    static const u8 bottom[] = {44, 47, 60, 63, 63, 60, 61, 62, 63, 61, 63, 63, 55};
-    static const u8 lift[] = {10, 10, 8, 8, 4, 10, 16, 9, 3, 8, 3, 11, 4};
-    static const u8 normal[] = {0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 2, 0};
-    static const u8 ground[] = {0, 0, 4, 9, 7, 8, 10, 6, 6, 9, 6, 10, 0};
-    static const u8 drop[] = {3, 3, 3, 3, 4, 0, 0, 4, 5, 2, 5, 2, 4};
-    static const u8 right[] = {6, 5, 5, 5, 0, 0, 3, 5, 0, 0, 0, 0, 0};
+                                  SPECIES_PELIPPER, SPECIES_GARDEVOIR, SPECIES_ARCHEOPS, SPECIES_ANORITH, SPECIES_FLYGON, SPECIES_METANG,
+                                  SPECIES_MASQUERAIN, SPECIES_LATIAS, SPECIES_LATIOS, SPECIES_KYOGRE, SPECIES_MAGNEZONE,
+                                  SPECIES_TOGEKISS, SPECIES_SWOOBAT,
+                                  SPECIES_SIGILYPH, SPECIES_SHARPEDO, SPECIES_RAYQUAZA, SPECIES_PROBOPASS,
+                                  SPECIES_YANMEGA, SPECIES_WAILMER, SPECIES_WAILORD, SPECIES_WHISCASH, SPECIES_VIKAVOLT,
+                                  SPECIES_LANTURN, SPECIES_LEDYBA, SPECIES_AEGISLASH_SHIELD, SPECIES_AEGISLASH_BLADE};
+    static const u8 top[] = {18, 10, 3, 0, 0, 2, 3, 2, 0, 0, 0, 1, 8, 2, 11, 0, 8, 0, 0, 7, 6, 0, 0, 0, 0, 4, 6, 14, 4, 8, 4, 7, 7, 0, 0};
+    static const u8 bottom[] = {44, 47, 60, 63, 63, 60, 61, 62, 63, 61, 63, 63, 55, 62, 56, 59, 55, 63, 63, 59, 53, 59, 63, 63, 63, 60, 58, 53, 60, 54, 60, 55, 55, 63, 63};
+    static const u8 lift[] = {10, 10, 8, 8, 4, 10, 16, 9, 3, 8, 3, 11, 4, 7, 6, 10, 12, 6, 4, 4, 14, 10, 7, 4, 6, 6, 6, 4, 4, 4, 8, 7, 6, 3, 3};
+    static const u8 normal[] = {0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    static const u8 ground[] = {0, 0, 4, 9, 7, 8, 10, 6, 6, 9, 6, 10, 0, 7, 0, 8, 6, 8, 7, 2, 7, 8, 9, 7, 9, 1, 0, 0, 0, 0, 4, 0, 0, 6, 6};
+    static const u8 drop[] = {3, 3, 3, 3, 4, 0, 0, 4, 5, 2, 5, 2, 4, 4, 4, 2, 2, 5, 4, 6, 2, 2, 4, 4, 5, 4, 4, 5, 5, 5, 4, 5, 4, 5, 5};
+    static const u8 right[] = {6, 5, 5, 5, 0, 0, 3, 5, 0, 0, 0, 0, 0, 5, 0, 5, 5, 3, 0, 3, 6, 3, 5, 6, 0, 0, 5, 0, 0, 4, 3, 4, 3, 0, 0};
     u32 flags = gBattleTypeFlags;
     bool32 wasInBattle = gMain.inBattle;
     u32 i, tick, pos;
@@ -921,9 +926,18 @@ static void CheckEntryPoseLoops(const u16 *species, u32 count)
                 const u8 *tiles = gMonSpritesGfxPtr->sprites.byte[pos];
                 if (frame == last[pos] || changes[pos] == ARRAY_COUNT(order[0]))
                     continue;
-                EXPECT_EQ(frame, order[pos & BIT_SIDE][changes[pos]]);
+                const struct IdleSequence *sequence = gMonSpritesGfxPtr->idle[pos].sequence;
+                // Kleen | A corrected idle finish leaves the second send-out pose in RAM.
+                const u8 *display = frame == 1 && sequence && sequence->finish
+                                  ? (const u8 *)sequence->finish : tiles + frame * MON_PIC_SIZE;
+                // Kleen | Both hovering pairs revisit neutral as their hands
+                // catch up with the body at the top of its hover.
+                static const u8 arms[2][6] = {{1, 2, 1, 0, 3, 0}, {2, 3, 2, 0, 1, 0}};
+                const u8 *expected = (species[n] == SPECIES_HOOPA_UNBOUND || species[n] == SPECIES_MEWTWO)
+                                   ? arms[pos & BIT_SIDE] : order[pos & BIT_SIDE];
+                EXPECT_EQ(frame, expected[changes[pos]]);
                 EXPECT_EQ(memcmp((u8 *)OBJ_VRAM1 + pos * MON_PIC_SIZE,
-                                 tiles + frame * MON_PIC_SIZE, MON_PIC_SIZE), 0);
+                                 display, MON_PIC_SIZE), 0);
                 last[pos] = frame;
                 ++changes[pos];
             }

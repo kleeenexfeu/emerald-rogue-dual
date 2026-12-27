@@ -393,14 +393,19 @@ include $(DATA_SRC_SUBDIR)/rogue/custom_json_rules.mk
 # Additional poses are only decoded in four-frame buffers.
 # Use only the poses present for each view. Some imports are one-sided.
 IDLE_PNG := $(foreach view,front back frontf backf,\
-    $(wildcard graphics/pokemon/*/idle_$(view).png graphics/pokemon/*/*/idle_$(view).png))
+    $(wildcard graphics/pokemon/*/idle_$(view).png graphics/pokemon/*/*/idle_$(view).png graphics/pokemon/*/*/*/idle_$(view).png))
 # All Unown forms use the same runtime float, even on older checkouts.
 IDLE_PNG := $(filter-out graphics/pokemon/unown/%,$(IDLE_PNG))
 IDLE_DATA := $(IDLE_PNG:.png=.delta.lz)
-IDLE_FINISH := $(patsubst %.png,%.4bpp,$(wildcard graphics/pokemon/*/idle_finish*.png))
+# Kleen | A form in a subdirectory can also have its own idle-only final pose.
+IDLE_FINISH := $(patsubst %.png,%.4bpp,$(wildcard graphics/pokemon/*/idle_finish*.png graphics/pokemon/*/*/idle_finish*.png graphics/pokemon/*/*/*/idle_finish*.png))
 IDLE_DIRS := $(sort $(dir $(IDLE_PNG)))
 IDLE_PALETTE_DIRS := $(IDLE_DIRS) $(addprefix graphics/pokemon/deerling/,summer/ autumn/ winter/)
-IDLE_BASE := $(addsuffix anim_front.4bpp.lz,$(IDLE_DIRS)) $(addsuffix back.4bpp.lz,$(IDLE_DIRS))
+# Kleen | The delta must be packed against the exact entry art linked for
+# this form. A single-picture front contributes three additional poses.
+IDLE_ANIM_DIRS := $(dir $(wildcard $(addsuffix anim_front.png,$(IDLE_DIRS))))
+IDLE_SINGLE_DIRS := $(filter-out $(IDLE_ANIM_DIRS),$(IDLE_DIRS))
+IDLE_BASE := $(addsuffix anim_front.4bpp.lz,$(IDLE_ANIM_DIRS)) $(addsuffix front.4bpp.lz,$(IDLE_SINGLE_DIRS)) $(addsuffix back.4bpp.lz,$(IDLE_DIRS))
 IDLE_BASE += $(addsuffix normal.gbapal.lz,$(IDLE_PALETTE_DIRS)) $(addsuffix shiny.gbapal.lz,$(IDLE_PALETTE_DIRS))
 IDLE_BASE += $(patsubst %.png,%.4bpp.lz,$(wildcard $(addsuffix anim_frontf.png,$(IDLE_DIRS)) $(addsuffix backf.png,$(IDLE_DIRS))))
 IDLE_BASE += $(patsubst %.pal,%.gbapal.lz,$(wildcard $(addsuffix normalf.pal,$(IDLE_DIRS)) $(addsuffix shinyf.pal,$(IDLE_DIRS))))
@@ -415,6 +420,8 @@ $(C_BUILDDIR)/battle_gfx_sfx_util.o $(C_BUILDDIR)/pokemon_summary_screen.o $(C_B
 $(TEST_BUILDDIR)/battler_idle.o: $(IDLE_DATA:.delta.lz=.4bpp) include/battle.h
 
 %/idle_front.delta: %/anim_front.4bpp %/idle_front.4bpp tools/pack_battler_idle.py
+	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
+$(filter $(addsuffix idle_front.delta,$(IDLE_SINGLE_DIRS)),$(IDLE_DATA:.lz=)): %/idle_front.delta: %/front.4bpp %/idle_front.4bpp tools/pack_battler_idle.py
 	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@
 %/idle_frontf.delta: %/anim_frontf.4bpp %/idle_frontf.4bpp tools/pack_battler_idle.py
 	python3 tools/pack_battler_idle.py $< $(word 2,$^) $@

@@ -1207,14 +1207,22 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .trainerScale = 256,
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdlePidgeyFront, IDLE_FORWARD_LOOP(12) },
-            .back = { .sheet = sIdlePidgeyBack, IDLE_FORWARD_LOOP(12) },
+            .front = {
+                .sheet = sIdlePidgeyFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 6}, {3, 6}, {4, 10}, {3, 6}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdlePidgeyBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 6}, {3, 6}, {4, 10}, {3, 6}, {2, 7}),
+            },
         )
-        FRONT_PIC(Pidgey, 40, 48),
+        FRONT_PIC(Pidgey, 48, 48),
         .frontPicYOffset = 11,
         .frontAnimFrames = sAnims_Pidgey,
         .frontAnimId = ANIM_V_STRETCH,
-        BACK_PIC(Pidgey, 48, 40),
+        BACK_PIC(Pidgey, 56, 48),
         .backPicYOffset = 2,
         .backAnimId = BACK_ANIM_TRIANGLE_DOWN,
         PALETTES(Pidgey),
@@ -1764,8 +1772,16 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .trainerScale = 296,
         .trainerOffset = 2,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleArbokFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleArbokBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleArbokFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 7}, {3, 7}, {4, 15}, {3, 7}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdleArbokBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 7}, {3, 7}, {4, 15}, {3, 7}, {2, 7}),
+            },
         )
         FRONT_PIC(Arbok, 64, 64),
         .frontPicYOffset = 1,
@@ -6731,6 +6747,23 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMagnezoneFront,
+                .path = IDLE_SMALL_FIGURE_EIGHT,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 6}, {3, 5}, {4, 13}, {3, 6}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdleMagnezoneBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 20}, {2, 8}, {3, 7}, {4, 13}, {3, 8}, {2, 8}),
+            },
+            // Kleen | Allow for the top of the flight path in the higher doubles slot.
+            .followShadow = TRUE,
+            .shadowDrop = 6,
+            .upperGroundOffset = 2,
+        )
         FRONT_PIC(Magnezone, 64, 56),
         .frontPicYOffset = 4,
         .frontAnimFrames = sAnims_Magnezone,
@@ -8819,6 +8852,18 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 0,
         .trainerScale = 290,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleLickilickyFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 6}, {3, 5}, {4, 13}, {3, 5}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleLickilickyBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 6}, {3, 5}, {4, 13}, {3, 5}, {2, 6}),
+            },
+        )
         FRONT_PIC(Lickilicky, 64, 64),
         .frontPicYOffset = 2,
         .frontAnimFrames = sAnims_Lickilicky,
@@ -9140,6 +9185,14 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 3,
         .trainerScale = 369,
         .trainerOffset = 7,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleRhyperiorFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 9}, {3, 8}, {4, 17}, {3, 8}, {2, 9}),
+            },
+            .back = { .sheet = sIdleRhyperiorBack, IDLE_BACK_AND_FORTH(10) },
+        )
         FRONT_PIC(Rhyperior, 64, 64),
         FRONT_PIC_FEMALE(Rhyperior, 64, 64),
         .frontPicYOffset = 2,
@@ -9410,6 +9463,18 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 1,
         .trainerScale = 334,
         .trainerOffset = 4,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleTangrowthFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 20}, {2, 7}, {3, 6}, {4, 14}, {3, 6}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdleTangrowthBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 18}, {2, 8}, {3, 7}, {4, 14}, {3, 8}, {2, 8}),
+            },
+        )
         FRONT_PIC(Tangrowth, 64, 64),
         FRONT_PIC_FEMALE(Tangrowth, 64, 64),
         .frontPicYOffset = 2,
@@ -10578,6 +10643,18 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 2,
         .trainerScale = 286,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleElectivireFront,
+                IDLE_TIMELINE(sIdleElectivireFinish,
+                    {1, 17}, {2, 9}, {3, 8}, {4, 12}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleElectivireBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 17}, {2, 9}, {3, 8}, {4, 12}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Electivire, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Electivire,
@@ -10741,6 +10818,18 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 1,
         .trainerScale = 296,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMagmortarFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 32}, {2, 5}, {3, 5}, {4, 16}, {3, 5}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleMagmortarBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 11}, {2, 6}, {3, 5}, {4, 9}, {3, 6}, {2, 6}),
+            },
+        )
         FRONT_PIC(Magmortar, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Magmortar,
@@ -11727,6 +11816,11 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .trainerScale = 257,
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleGlaceonFront,
+                IDLE_TIMELINE(sIdleGlaceonFinish,
+                    {1, 16}, {2, 8}, {3, 7}, {4, 11}, {3, 7}, {2, 8}),
+            },
             .back = { .sheet = sIdleGlaceonBack, IDLE_BACK_AND_FORTH(11) },
         )
         FRONT_PIC(Glaceon, 64, 56),
@@ -11779,6 +11873,18 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .pokemonOffset = 7,
         .trainerScale = 257,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleSylveonFront,
+                IDLE_TIMELINE(sIdleSylveonFinish,
+                    {1, 14}, {2, 8}, {3, 6}, {4, 9}, {3, 6}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleSylveonBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 14}, {2, 8}, {3, 6}, {4, 9}, {3, 6}, {2, 8}),
+            },
+        )
         FRONT_PIC(Sylveon, 48, 56),
         .frontPicYOffset = 4,
         .frontAnimFrames = sAnims_Sylveon,
@@ -12905,11 +13011,26 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .trainerScale = 309,
         .trainerOffset = 4,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
-            .front = { .sheet = sIdleMewtwoFront, .playback = IDLE_BREATHING },
-            .back = { .sheet = sIdleMewtwoBack, .playback = IDLE_BREATHING },
+            .front = {
+                .sheet = sIdleMewtwoFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 15}, {2, 12}, {3, 6}, {2, 9}, {1, 21}, {4, 28}, {1, 5}),
+            },
+            .back = {
+                .sheet = sIdleMewtwoBack,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 15}, {2, 12}, {3, 6}, {2, 9}, {1, 21}, {4, 28}, {1, 5}),
+            },
+            .followShadow = TRUE,
+            .shadowDrop = 3,
+            // Kleen | Allow the ear to reach the top of the hover in doubles.
+            .upperGroundOffset = 7,
         )
         FRONT_PIC(Mewtwo, 64, 64),
         .frontPicYOffset = 0,
+        .enemyMonElevation = 4,
         .frontAnimFrames = sAnims_Mewtwo,
         .frontAnimId = ANIM_GROW_VIBRATE,
         BACK_PIC(Mewtwo, 64, 64),

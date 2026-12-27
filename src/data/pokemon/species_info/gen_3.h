@@ -2078,6 +2078,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
             "it fights using extending swords on its\n"
             "elbows when trying to protect someone.\n"
             "It can sense what its foe is thinking."),
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleGalladeFront,
+                IDLE_TIMELINE(sIdleGalladeFinish,
+                    {1, 14}, {2, 7}, {3, 6}, {4, 11}, {3, 6}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdleGalladeBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 14}, {2, 7}, {3, 6}, {4, 11}, {3, 6}, {2, 7}),
+            },
+        )
         FRONT_PIC(Gallade, 56, 64),
         .frontPicYOffset = 1,
         .frontAnimFrames = sAnims_Gallade,
@@ -2219,7 +2231,17 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .trainerScale = 256,
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMasquerainFront,
+                .path = IDLE_FIGURE_EIGHT,
+                IDLE_TIMELINE(NULL,
+                    {1, 7}, {2, 4}, {3, 4}, {4, 6}, {3, 4}, {2, 4}),
+            },
             .back = { .sheet = sIdleMasquerainBack, IDLE_BACK_AND_FORTH(7) },
+            // Kleen | Allow for the top of the flight path in the higher doubles slot.
+            .followShadow = TRUE,
+            .shadowDrop = 2,
+            .upperGroundOffset = 8,
         )
         FRONT_PIC(Masquerain, 64, 64),
         .frontPicYOffset = 4,
@@ -2433,6 +2455,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .trainerScale = 256,
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleVigorothFront,
+                IDLE_TIMELINE(sIdleVigorothFinish,
+                    {1, 10}, {2, 6}, {3, 6}, {4, 11}, {3, 6}, {2, 6}),
+            },
             .back = { .sheet = sIdleVigorothBack, IDLE_BACK_AND_FORTH(11) },
         )
         FRONT_PIC(Vigoroth, 64, 56),
@@ -2483,6 +2510,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 2,
         .trainerScale = 300,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleSlakingFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 32}, {2, 8}, {3, 7}, {4, 9}, {3, 7}, {2, 8}, {2, 8}, {3, 7}, {4, 11}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleSlakingBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 26}, {2, 9}, {3, 7}, {4, 10}, {3, 7}, {2, 9}, {2, 9}, {3, 7}, {4, 13}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Slaking, 64, 56),
         .frontPicYOffset = 7,
         .frontAnimFrames = sAnims_Slaking,
@@ -2797,6 +2836,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 1,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleExploudFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 26}, {2, 6}, {3, 5}, {4, 12}, {3, 5}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleExploudBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 8}, {3, 7}, {4, 12}, {3, 7}, {2, 8}),
+            },
+        )
         FRONT_PIC(Exploud, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Exploud,
@@ -2900,6 +2951,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 343,
         .trainerOffset = 7,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleHariyamaFront,
+                IDLE_TIMELINE(sIdleHariyamaFinish,
+                    {1, 16}, {2, 9}, {3, 8}, {4, 13}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleHariyamaBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 17}, {2, 9}, {3, 8}, {4, 13}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Hariyama, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Hariyama,
@@ -3006,6 +3069,23 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 2,
         .trainerScale = 262,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleProbopassFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 39}, {2, 5}, {3, 4}, {4, 7}, {3, 4}, {2, 5}),
+            },
+            .back = {
+                .sheet = sIdleProbopassBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 8}, {3, 8}, {4, 13}, {3, 9}, {2, 9}),
+            },
+            // Kleen | Leave room for the highest point of the path in doubles.
+            .followShadow = TRUE,
+            .shadowDrop = 4,
+            .upperGroundOffset = 1,
+        )
         FRONT_PIC(Probopass, 56, 56),
         .frontPicYOffset = 4,
         .frontAnimFrames = sAnims_Probopass,
@@ -3275,6 +3355,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleMawileFront, IDLE_BACK_AND_FORTH(11) },
+            .back = {
+                .sheet = sIdleMawileBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 8}, {3, 8}, {4, 13}, {3, 9}, {2, 9}),
+            },
         )
         FRONT_PIC(Mawile, 64, 48),
         .frontPicYOffset = 8,
@@ -3635,6 +3720,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
             "actions. It battles with elegant, dance-\n"
             "like movement."),
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMedichamFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 6}, {3, 6}, {4, 16}, {3, 6}, {2, 6}),
+            },
             .back = { .sheet = sIdleMedichamBack, IDLE_BACK_AND_FORTH(7) },
             .backFemale = IDLE_VARIANT(.sheet = sIdleMedichamBackFemale, IDLE_BACK_AND_FORTH(7)),
         )
@@ -3777,6 +3867,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 3,
         .trainerScale = 257,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleManectricFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 26}, {2, 7}, {3, 6}, {4, 14}, {3, 7}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleManectricBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 26}, {2, 9}, {3, 7}, {4, 15}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Manectric, 56, 64),
         .frontPicYOffset = 2,
         .frontAnimFrames = sAnims_Manectric,
@@ -4437,10 +4539,28 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 317,
         .trainerOffset = 3,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleSharpedoFront,
+                .path = IDLE_U_SHAPE,
+                IDLE_TIMELINE(NULL,
+                    {1, 16}, {2, 7}, {3, 6}, {4, 23}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleSharpedoBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 15}, {2, 9}, {3, 8}, {4, 16}, {3, 8}, {2, 9}),
+            },
+            // Kleen | Leave room for the highest point of the path in doubles.
+            .followShadow = TRUE,
+            .shadowDrop = 4,
+            .upperGroundOffset = 7,
+        )
         FRONT_PIC(Sharpedo, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Sharpedo,
         .frontAnimId = ANIM_H_JUMPS_V_STRETCH_TWICE,
+        .enemyMonElevation = 4,
         BACK_PIC(Sharpedo, 64, 64),
         .backPicYOffset = 3,
         .backAnimId = BACK_ANIM_JOLT_RIGHT,
@@ -4522,10 +4642,26 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 2,
         .trainerScale = 493,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleWailmerFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 13}, {2, 6}, {3, 6}, {4, 11}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleWailmerBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 12}, {2, 7}, {3, 6}, {4, 10}, {3, 6}, {2, 7}),
+            },
+            .followShadow = TRUE,
+            .shadowDrop = 5,
+        )
         FRONT_PIC(Wailmer, 64, 48),
         .frontPicYOffset = 10,
         .frontAnimFrames = sAnims_Wailmer,
         .frontAnimId = ANIM_CIRCULAR_STRETCH_TWICE,
+        .enemyMonElevation = 4,
         BACK_PIC(Wailmer, 64, 48),
         .backPicYOffset = 9,
         .backAnimId = BACK_ANIM_SHAKE_GLOW_BLUE,
@@ -4570,11 +4706,27 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 1352,
         .trainerOffset = 18,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleWailordFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 20}, {2, 9}, {3, 8}, {4, 18}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleWailordBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 10}, {3, 9}, {4, 9}, {3, 9}, {2, 10}),
+            },
+            .followShadow = TRUE,
+            .shadowDrop = 5,
+        )
         FRONT_PIC(Wailord, 64, 56),
         .frontPicYOffset = 4,
         .frontAnimFrames = sAnims_Wailord,
         .frontAnimId = ANIM_V_SLIDE_WOBBLE,
         .frontAnimDelay = 10,
+        .enemyMonElevation = 4,
         BACK_PIC(Wailord, 64, 40),
         .backPicYOffset = 14,
         .backAnimId = BACK_ANIM_SHAKE_GLOW_BLUE,
@@ -4684,6 +4836,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 7,
         .trainerScale = 345,
         .trainerOffset = 6,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleCameruptFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 8}, {3, 7}, {4, 16}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleCameruptBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 8}, {3, 7}, {4, 16}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Camerupt, 64, 56),
         FRONT_PIC_FEMALE(Camerupt, 64, 56),
         .frontPicYOffset = 6,
@@ -4877,6 +5041,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .trainerScale = 256,
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleGrumpigFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 10}, {2, 6}, {3, 6}, {4, 10}, {3, 6}, {2, 6}),
+            },
             .back = { .sheet = sIdleGrumpigBack, IDLE_BACK_AND_FORTH(7) },
         )
         FRONT_PIC(Grumpig, 56, 64),
@@ -5102,6 +5271,28 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 268,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleFlygonFront,
+                .wingBeat = TRUE,
+                .path = IDLE_FIGURE_EIGHT,
+                IDLE_TIMELINE(NULL,
+                    {1, 8}, {2, 5}, {3, 5}, {4, 8}, {3, 5}, {2, 5}),
+            },
+            .back = {
+                .sheet = sIdleFlygonBack,
+                .wingBeat = TRUE,
+                .path = IDLE_FIGURE_EIGHT,
+                // Kleen | The left wing already reaches column zero in doubles.
+                .startAtLeftTip = TRUE,
+                IDLE_TIMELINE(NULL,
+                    {1, 8}, {2, 5}, {3, 5}, {4, 8}, {3, 5}, {2, 5}),
+            },
+            // Kleen | Leave the high wing a row of clearance at the top of the loop.
+            .upperGroundOffset = 7,
+            .followShadow = TRUE,
+            .shadowDrop = 4,
+        )
         FRONT_PIC(Flygon, 64, 64),
         .frontPicYOffset = 1,
         .frontAnimFrames = sAnims_Flygon,
@@ -5207,6 +5398,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 5,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleCacturneFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 18}, {2, 6}, {3, 6}, {4, 12}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleCacturneBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 7}, {3, 7}, {4, 11}, {3, 7}, {2, 7}),
+            },
+        )
         FRONT_PIC(Cacturne, 64, 64),
         FRONT_PIC_FEMALE(Cacturne, 64, 64),
         .frontPicYOffset = 0,
@@ -5257,6 +5460,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = -8,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleSwabluFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 12}, {2, 6}, {3, 6}, {4, 9}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleSwabluBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 12}, {2, 6}, {3, 6}, {4, 9}, {3, 6}, {2, 6}),
+            },
+        )
         FRONT_PIC(Swablu, 48, 40),
         .frontPicYOffset = 14,
         .frontAnimFrames = sAnims_Swablu,
@@ -5314,6 +5529,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
             .front = { .sheet = sIdleAltariaFront, IDLE_BACK_AND_FORTH(10) },
+            .back = {
+                .sheet = sIdleAltariaBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 17}, {2, 10}, {3, 10}, {4, 14}, {3, 10}, {2, 10}),
+            },
         )
         FRONT_PIC(Altaria, 64, 64),
         .frontPicYOffset = 0,
@@ -5404,6 +5624,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .trainerScale = 256,
         .trainerOffset = 0,
         BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleZangooseFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 29}, {2, 6}, {3, 5}, {4, 13}, {3, 5}, {2, 6}),
+            },
             .back = { .sheet = sIdleZangooseBack, IDLE_BACK_AND_FORTH(11) },
         )
         FRONT_PIC(Zangoose, 56, 56),
@@ -5458,6 +5683,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 7,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleSeviperFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 29}, {2, 6}, {3, 5}, {4, 10}, {3, 5}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleSeviperBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 18}, {2, 8}, {3, 7}, {4, 13}, {3, 7}, {2, 8}),
+            },
+        )
         FRONT_PIC(Seviper, 64, 56),
         .frontPicYOffset = 6,
         .frontAnimFrames = sAnims_Seviper,
@@ -5675,10 +5912,26 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 1,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleWhiscashFront,
+                .path = IDLE_SWAY,
+                IDLE_TIMELINE(NULL,
+                    {1, 20}, {2, 6}, {3, 6}, {4, 14}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleWhiscashBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 16}, {2, 8}, {3, 7}, {4, 12}, {3, 7}, {2, 8}),
+            },
+            .followShadow = TRUE,
+            .shadowDrop = 5,
+        )
         FRONT_PIC(Whiscash, 64, 48),
         .frontPicYOffset = 9,
         .frontAnimFrames = sAnims_Whiscash,
         .frontAnimId = ANIM_BOUNCE_ROTATE_TO_SIDES_SLOW,
+        .enemyMonElevation = 4,
         BACK_PIC(Whiscash, 64, 48),
         .backPicYOffset = 11,
         .backAnimId = BACK_ANIM_V_SHAKE,
@@ -5776,6 +6029,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 9,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleCrawdauntFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 20}, {2, 6}, {3, 6}, {4, 11}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleCrawdauntBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 7}, {3, 7}, {4, 10}, {3, 7}, {2, 7}),
+            },
+        )
         FRONT_PIC(Crawdaunt, 64, 64),
         .frontPicYOffset = 4,
         .frontAnimFrames = sAnims_Crawdaunt,
@@ -5989,6 +6254,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleCradilyFront,
+                IDLE_TIMELINE(sIdleCradilyFinish,
+                    {1, 17}, {2, 8}, {3, 7}, {4, 15}, {3, 7}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleCradilyBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 18}, {2, 9}, {3, 8}, {4, 14}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Cradily, 56, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Cradily,
@@ -6208,6 +6485,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 360,
         .trainerOffset = 7,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMiloticFront,
+                IDLE_TIMELINE(sIdleMiloticFinish,
+                    {1, 16}, {2, 10}, {3, 9}, {4, 14}, {3, 10}, {2, 10}),
+            },
+            .back = {
+                .sheet = sIdleMiloticBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 15}, {2, 10}, {3, 10}, {4, 16}, {3, 10}, {2, 10}),
+            },
+        )
         FRONT_PIC(Milotic, 64, 64),
         FRONT_PIC_FEMALE(Milotic, 64, 64),
         .frontPicYOffset = 2,
@@ -6659,6 +6948,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 3,
         .trainerScale = 299,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleDusclopsFront,
+                IDLE_TIMELINE(sIdleDusclopsFinish,
+                    {1, 21}, {2, 10}, {3, 10}, {4, 16}, {3, 10}, {2, 10}),
+            },
+            .back = {
+                .sheet = sIdleDusclopsBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 21}, {2, 10}, {3, 10}, {4, 16}, {3, 10}, {2, 10}),
+            },
+        )
         FRONT_PIC(Dusclops, 64, 64),
         .frontPicYOffset = 3,
         .frontAnimFrames = sAnims_Dusclops,
@@ -6712,6 +7013,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 348,
         .trainerOffset = 6,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleDusknoirFront,
+                IDLE_TIMELINE(sIdleDusknoirFinish,
+                    {1, 16}, {2, 10}, {3, 9}, {4, 14}, {3, 9}, {2, 10}),
+            },
+            .back = {
+                .sheet = sIdleDusknoirBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 16}, {2, 10}, {3, 9}, {4, 14}, {3, 9}, {2, 10}),
+            },
+        )
         FRONT_PIC(Dusknoir, 64, 64),
         .frontPicYOffset = 4,
         .frontAnimFrames = sAnims_Dusknoir,
@@ -6763,6 +7076,15 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 344,
         .trainerOffset = 7,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            // Kleen | Keep the feet planted even at the end of the neck lift.
+            .front = {
+                .sheet = sIdleTropiusFront,
+                IDLE_TIMELINE(sIdleTropiusFinish,
+                    {1, 25}, {2, 8}, {3, 7}, {4, 14}, {3, 7}, {2, 9}),
+            },
+            .back = { .sheet = sIdleTropiusBack, IDLE_BACK_AND_FORTH(9) },
+        )
         FRONT_PIC(Tropius, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Tropius,
@@ -7338,6 +7660,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 4,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleWalreinFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 8}, {3, 7}, {4, 17}, {3, 7}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleWalreinBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 8}, {3, 7}, {4, 17}, {3, 7}, {2, 8}),
+            },
+        )
         FRONT_PIC(Walrein, 64, 64),
         .frontPicYOffset = 1,
         .frontAnimFrames = sAnims_Walrein,
@@ -7446,8 +7780,21 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 1,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleHuntailFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 17}, {2, 8}, {3, 7}, {4, 15}, {3, 7}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleHuntailBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 16}, {2, 8}, {3, 8}, {4, 14}, {3, 7}, {2, 9}),
+            },
+        )
         FRONT_PIC(Huntail, 64, 64),
-        .frontPicYOffset = 3,
+        // Kleen | The second pose reaches row 63. Keep its lower fin above the singles HP box.
+        .frontPicYOffset = 2,
         .frontAnimFrames = sAnims_Huntail,
         .frontAnimId = ANIM_GROW_VIBRATE,
         BACK_PIC(Huntail, 64, 56),
@@ -7494,6 +7841,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 5,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleGorebyssFront,
+                IDLE_TIMELINE(sIdleGorebyssFinish,
+                    {1, 12}, {2, 7}, {3, 7}, {4, 11}, {3, 7}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdleGorebyssBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 12}, {2, 7}, {3, 7}, {4, 11}, {3, 7}, {2, 7}),
+            },
+        )
         FRONT_PIC(Gorebyss, 64, 56),
         .frontPicYOffset = 6,
         .frontAnimFrames = sAnims_Gorebyss,
@@ -7770,6 +8129,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleSalamenceFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 27}, {2, 7}, {3, 7}, {4, 15}, {3, 7}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleSalamenceBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 27}, {2, 7}, {3, 7}, {4, 15}, {3, 7}, {2, 8}),
+            },
+        )
         FRONT_PIC(Salamence, 64, 64),
         .frontPicYOffset = 3,
         .frontAnimFrames = sAnims_Salamence,
@@ -7910,10 +8281,28 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 6,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMetangFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 7}, {3, 6}, {4, 15}, {3, 6}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleMetangBack,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 8}, {3, 7}, {4, 15}, {3, 7}, {2, 8}),
+            },
+            // Kleen | Keep the shadow below the claws at the bottom of the hover.
+            .followShadow = TRUE,
+            .shadowDrop = 4,
+        )
         FRONT_PIC(Metang, 64, 48),
         .frontPicYOffset = 9,
         .frontAnimFrames = sAnims_Metang,
         .frontAnimId = ANIM_V_SLIDE,
+        .enemyMonElevation = 6,
         BACK_PIC(Metang, 64, 40),
         .backPicYOffset = 13,
         .backAnimId = BACK_ANIM_JOLT_RIGHT,
@@ -7966,6 +8355,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 4,
         .trainerScale = 447,
         .trainerOffset = 9,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleMetagrossFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 23}, {2, 8}, {3, 7}, {4, 16}, {3, 7}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleMetagrossBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 8}, {3, 8}, {4, 16}, {3, 7}, {2, 9}),
+            },
+        )
         FRONT_PIC(Metagross, 64, 48),
         .frontPicYOffset = 9,
         .frontAnimFrames = sAnims_Metagross,
@@ -8052,6 +8453,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 2,
         .trainerScale = 309,
         .trainerOffset = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleRegirockFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 30}, {2, 9}, {3, 7}, {4, 17}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleRegirockBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 26}, {2, 10}, {3, 9}, {4, 16}, {3, 9}, {2, 10}),
+            },
+        )
         FRONT_PIC(Regirock, 64, 64),
         .frontPicYOffset = 3,
         .frontAnimFrames = sAnims_Regirock,
@@ -8102,6 +8515,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 301,
         .trainerOffset = 2,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleRegiceFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 29}, {2, 7}, {3, 6}, {4, 16}, {3, 7}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleRegiceBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 9}, {3, 8}, {4, 15}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Regice, 64, 64),
         .frontPicYOffset = 2,
         .frontAnimFrames = sAnims_Regice,
@@ -8153,6 +8578,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 359,
         .trainerOffset = 6,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleRegisteelFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 8}, {3, 7}, {4, 16}, {3, 8}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleRegisteelBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 9}, {3, 8}, {4, 16}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Registeel, 64, 56),
         .frontPicYOffset = 5,
         .frontAnimFrames = sAnims_Registeel,
@@ -8210,6 +8647,23 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 3,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleLatiasFront,
+                .path = IDLE_FIGURE_EIGHT,
+                IDLE_TIMELINE(NULL,
+                    {1, 18}, {2, 8}, {3, 6}, {4, 12}, {3, 7}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleLatiasBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 19}, {2, 8}, {3, 8}, {4, 14}, {3, 9}, {2, 8}),
+            },
+            // Kleen | Allow for the top of the flight path in the higher doubles slot.
+            .followShadow = TRUE,
+            .shadowDrop = 2,
+            .upperGroundOffset = 6,
+        )
         FRONT_PIC(Latias, 64, 48),
         .frontPicYOffset = 8,
         .frontAnimFrames = sAnims_Latias,
@@ -8305,6 +8759,23 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 294,
         .trainerOffset = 3,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleLatiosFront,
+                .path = IDLE_SMALL_FIGURE_EIGHT,
+                IDLE_TIMELINE(NULL,
+                    {1, 23}, {2, 8}, {3, 7}, {4, 14}, {3, 8}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleLatiosBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 9}, {3, 8}, {4, 13}, {3, 7}, {2, 9}),
+            },
+            // Kleen | Allow for the top of the flight path in the higher doubles slot.
+            .followShadow = TRUE,
+            .shadowDrop = 5,
+            .upperGroundOffset = 8,
+        )
         FRONT_PIC(Latios, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Latios,
@@ -8400,11 +8871,29 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 614,
         .trainerOffset = 13,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleKyogreFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 22}, {2, 10}, {3, 8}, {4, 19}, {3, 10}, {2, 11}),
+            },
+            .back = {
+                .sheet = sIdleKyogreBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 23}, {2, 9}, {3, 8}, {4, 18}, {3, 9}, {2, 10}),
+            },
+            // Kleen | Allow for the top of the flight path in the higher doubles slot.
+            .followShadow = TRUE,
+            .shadowDrop = 4,
+            .upperGroundOffset = 7,
+        )
         FRONT_PIC(Kyogre, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Kyogre,
         .frontAnimId = ANIM_SWING_CONCAVE_FAST_SHORT,
         .frontAnimDelay = 60,
+        .enemyMonElevation = 4,
         BACK_PIC(Kyogre, 64, 32),
         .backPicYOffset = 18,
         .backAnimId = BACK_ANIM_SHAKE_GLOW_BLUE,
@@ -8491,6 +8980,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 515,
         .trainerOffset = 14,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleGroudonFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 36}, {2, 5}, {3, 5}, {4, 20}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleGroudonBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 28}, {2, 8}, {3, 7}, {4, 19}, {3, 8}, {2, 9}),
+            },
+        )
         FRONT_PIC(Groudon, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Groudon,
@@ -8584,6 +9085,24 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .pokemonOffset = 0,
         .trainerScale = 448,
         .trainerOffset = 12,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleRayquazaFront,
+                .path = IDLE_HOVER,
+                IDLE_TIMELINE(NULL,
+                    {1, 20}, {2, 7}, {3, 6}, {4, 19}, {3, 6}, {2, 7}),
+            },
+            .back = {
+                .sheet = sIdleRayquazaBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 16}, {2, 9}, {3, 8}, {4, 15}, {3, 8}, {2, 9}),
+            },
+            // Kleen | Leave room for the highest point of the path in doubles.
+            .followShadow = TRUE,
+            .shadowDrop = 5,
+            .groundOffset = 1,
+            .upperGroundOffset = 9,
+        )
         FRONT_PIC(Rayquaza, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Rayquaza,
@@ -8731,6 +9250,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .evYield_Attack = 1,
         .evYield_Speed = 1,
         .evYield_SpAttack = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleDeoxysNormalFront,
+                IDLE_TIMELINE(sIdleDeoxysNormalFinish,
+                    {1, 15}, {2, 8}, {3, 8}, {4, 13}, {3, 8}, {2, 8}),
+            },
+            .back = {
+                .sheet = sIdleDeoxysNormalBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 15}, {2, 8}, {3, 8}, {4, 13}, {3, 8}, {2, 8}),
+            },
+        )
         FRONT_PIC(DeoxysNormal, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_DeoxysNormal,
@@ -8754,6 +9285,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .baseSpDefense = 20,
         .evYield_Attack = 2,
         .evYield_SpAttack = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleDeoxysAttackFront,
+                IDLE_TIMELINE(sIdleDeoxysAttackFinish,
+                    {1, 10}, {2, 6}, {3, 6}, {4, 10}, {3, 6}, {2, 6}),
+            },
+            .back = {
+                .sheet = sIdleDeoxysAttackBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 10}, {2, 6}, {3, 6}, {4, 10}, {3, 6}, {2, 6}),
+            },
+        )
         FRONT_PIC(DeoxysAttack, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_DeoxysAttack,
@@ -8777,6 +9320,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .baseSpDefense = 160,
         .evYield_Defense = 2,
         .evYield_SpDefense = 1,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleDeoxysDefenseFront,
+                IDLE_TIMELINE(sIdleDeoxysDefenseFinish,
+                    {1, 18}, {2, 10}, {3, 10}, {4, 16}, {3, 10}, {2, 10}),
+            },
+            .back = {
+                .sheet = sIdleDeoxysDefenseBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 18}, {2, 10}, {3, 10}, {4, 16}, {3, 10}, {2, 10}),
+            },
+        )
         FRONT_PIC(DeoxysDefense, 56, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_DeoxysDefense,
@@ -8800,6 +9355,18 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .baseSpDefense = 90,
         .evYield_Speed = 3,
         .noFlip = TRUE,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleDeoxysSpeedFront,
+                IDLE_TIMELINE(sIdleDeoxysSpeedFinish,
+                    {1, 9}, {2, 5}, {3, 5}, {4, 9}, {3, 5}, {2, 5}),
+            },
+            .back = {
+                .sheet = sIdleDeoxysSpeedBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 9}, {2, 5}, {3, 5}, {4, 9}, {3, 5}, {2, 5}),
+            },
+        )
         FRONT_PIC(DeoxysSpeed, 64, 64),
         .frontPicYOffset = 1,
         .frontAnimFrames = sAnims_DeoxysSpeed,
