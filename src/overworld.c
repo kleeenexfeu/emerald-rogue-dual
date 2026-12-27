@@ -1,5 +1,6 @@
 #include "global.h"
 #include "overworld.h"
+#include "packed_overworld.h"
 #include "battle_pyramid.h"
 #include "battle_setup.h"
 #include "berry.h"
@@ -10,6 +11,7 @@
 #include "event_object_movement.h"
 #include "event_scripts.h"
 #include "field_camera.h"
+#include "field_effect_helpers.h"
 #include "field_control_avatar.h"
 #include "field_effect.h"
 #include "field_message_box.h"
@@ -1605,6 +1607,22 @@ static s32 ForegroundBaseRow(u16 entry, s32 x, s32 row, s32 groundRow)  /* RIDER
     const struct MapLayout *layout = gMapHeader.mapLayout;
     u32 tile = entry & 0x3FF;
 
+    // Kleen | A forest edge ends with the trunk on BG2, already
+    // behind the actor. On that same row the matching BG1 leaves must
+    // sit behind it too. Check the actual trunk in this column, including
+    // its mirrored half. A neighbouring tree below us can still hide us.
+    if (row < groundRow && gOverworldTilemapBuffer_Bg2
+     && (layout->primaryTileset == &gTileset_General || layout->primaryTileset == &gTileset_GeneralHub)
+     && (entry >> 12) == 2
+     && (tile == 4 || tile == 0x14 || tile == 6 || tile == 7 || tile == 0x16
+      || ((tile == 0xCC || tile == 0xCD) && row + 2 <= groundRow)))
+    {
+        u32 offset = (groundRow & 15) * 64 + (x & 31);
+        if ((gOverworldTilemapBuffer_Bg2[offset] & ~0x400) == 0x200E
+         && (gOverworldTilemapBuffer_Bg2[offset + 32] & ~0x400) == 0x201E)
+            return row;
+    }
+
     // The shallow cap of a full-size tree has two trunk rows below it.
     if ((layout->primaryTileset == &gTileset_General || layout->primaryTileset == &gTileset_GeneralHub)
      && (entry >> 12) == 2 && (tile == 0xCC || tile == 0xCD))
@@ -1663,10 +1681,18 @@ static bool32 DepthTouches(const u32 *frame, s32 x, s32 y, s32 width, s32 height
     {
         u32 mask = (0xFFFFFFFFu << (max(0, x - col) * 4))
                  & (0xFFFFFFFFu >> (max(0, col - x) * 4));
-        for (row = start; row < end; row++)
+        // Kleen | Fetch each four-row block once, including at a tile
+        // boundary. A clipped top or bottom must ignore the other rows.
+        for (row = start; row < end; )
         {
-            if (frame[(row >> 3) * width + col + (row & 7)] & mask)
-                return TRUE;
+            u32 index = (row >> 3) * width + col + (row & 7);
+            const u32 *pixels = SpriteTileRows(frame, index);
+            s32 stop = min(end, (row | 3) + 1);
+            do
+            {
+                if (*pixels++ & mask)
+                    return TRUE;
+            } while (++row < stop);
         }
     }
     return FALSE;
@@ -1981,9 +2007,305 @@ static struct Sprite *UrbanRampFrontSprite(u8 *subpriority)  /* BRIDGE_LAYERS RI
     return front;
 }
 
+// Kleen | On level-zero ground an actor inherits the approach elevation.
+// Check the open path along the player's row, then up the trainer's
+// column. On Water Front the corner above the player is a cliff, but the
+// ground below the trainer connects the two rows. A real barrier, bridge
+// or abrupt level change must keep its own layering.
+static bool32 IsOpenTransition(s32 x, s32 y, s32 npcX, s32 npcY)
+{
+    bool32 crossed = FALSE;
+    for (;;)
+    {
+        u32 elevation = MapGridGetElevationAt(x, y);
+        u32 behavior = MapGridGetMetatileBehaviorAt(x, y);
+        if (MapGridIsImpassableAt(x, y) || (elevation != 0 && elevation != 3 && elevation != 4)
+            || (behavior != MB_NORMAL && behavior != MB_MOUNTAIN_TOP))
+            return FALSE;
+        if (!elevation)
+            crossed = TRUE;
+        if (x != npcX)
+            x += x < npcX ? 1 : -1;
+        else if (y > npcY)
+            --y;
+        else
+            return crossed;
+    }
+}
+
+static bool32 FieldSpritesOverlap(const struct Sprite *a, const struct Sprite *b)
+{
+    s32 dx = a->x + a->x2 - b->x - b->x2;
+    s32 dy = a->y + a->y2 - b->y - b->y2;
+    return abs(dx) < -a->centerToCornerVecX - b->centerToCornerVecX
+        && abs(dy) < -a->centerToCornerVecY - b->centerToCornerVecY;
+}
+
+struct TransitionNpc
+{
+    u8 spriteId, subpriority;
+};
+
+static u32 MatchTransitionNpcs(struct TransitionNpc *saved)
+{
+    const struct ObjectEvent *player;
+    const struct Sprite *rider;
+    s32 x, y, i;
+    u32 count = 0;
+    u8 mount;
+    if (gPlayerAvatar.objectEventId >= OBJECT_EVENTS_COUNT || !gBackupMapLayout.map)
+        return 0;
+    player = &gObjectEvents[gPlayerAvatar.objectEventId];
+    if (!player->active || player->fixedPriority || player->previousElevation != 3
+        || player->spriteId >= MAX_SPRITES)
+        return 0;
+    rider = &gSprites[player->spriteId];
+    if (!rider->inUse || rider->invisible || rider->oam.priority != 2)
+        return 0;
+
+    x = player->currentCoords.x;
+    y = player->currentCoords.y;
+    mount = Rogue_GetGroundMountSprite(gPlayerAvatar.objectEventId);
+    for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)
+    {
+        const struct ObjectEvent *npc = &gObjectEvents[i];
+        struct Sprite *rear;
+        if (!npc->active || npc->fixedPriority || npc->previousElevation != 4
+            || npc->spriteId >= MAX_SPRITES || abs(npc->currentCoords.x - x) > 2
+            || npc->currentCoords.y >= y || npc->currentCoords.y < y - 2)
+            continue;
+        rear = &gSprites[npc->spriteId];
+        if (!rear->inUse || rear->invisible || rear->oam.priority != 1
+            || rear->subspriteMode != SUBSPRITES_ON || !rear->subspriteTables
+            || rear->subspriteTableNum != 2 || Rogue_IsActiveRideMonObject(i)
+            || rider->y - rider->centerToCornerVecY <= rear->y - rear->centerToCornerVecY)
+            continue;
+        if (!FieldSpritesOverlap(rider, rear) && (mount >= MAX_SPRITES
+            || !gSprites[mount].inUse || gSprites[mount].invisible || !FieldSpritesOverlap(&gSprites[mount], rear)))
+            continue;
+        if (!IsOpenTransition(x, y, npc->currentCoords.x, npc->currentCoords.y))
+            continue;
+
+        // Kleen | AddSpriteToOamBuffer normally overwrites the sort
+        // priority with the subsprite's priority. Match both for this
+        // draw so the trainer cannot cover the saddle or a wide head.
+        saved[count++] = (struct TransitionNpc){npc->spriteId, rear->subpriority};
+        rear->oam.priority = 2;
+        rear->subspriteMode = SUBSPRITES_IGNORE_PRIORITY;
+        SetObjectSubpriorityByElevation(3, rear, 1);
+        // Keep a slot for a mount drawn just behind the rider mid-step.
+        rear->subpriority = max(rear->subpriority, rider->subpriority + 2);
+    }
+    return count;
+}
+
+// Kleen | The field and OBJ both store eight 4bpp pixels per word.
+// Reduce each palette index to one bit, then expand only the nonzero
+// indices to 0xF. Gaps between blades keep the original pose.
+static inline u32 GrassRowMask(u32 pixels, bool32 reverse)
+{
+    pixels |= pixels >> 2;
+    pixels |= pixels >> 1;
+    pixels &= 0x11111111u;
+    if (reverse)
+    {
+        // Swap adjacent pixels, then pairs, then the two four-pixel halves.
+        pixels = ((pixels & 0x01010101u) << 4) | ((pixels >> 4) & 0x01010101u);
+        pixels = ((pixels & 0x00FF00FFu) << 8) | ((pixels >> 8) & 0x00FF00FFu);
+        pixels = (pixels << 16) | (pixels >> 16);
+    }
+    return pixels * 15u;
+}
+
+struct GrassFrame
+{
+    u32 *tiles;
+    s32 left, top, width;
+    bool32 hFlip;
+};
+
+// Kleen | Resolve flips and the horizontal offset once per
+// 8x8 field tile. Only the rows in [start, end) reach the sprite's feet.
+static void MaskGrassTile(const struct GrassFrame *frame, u16 entry, s32 x, s32 start, s32 end)
+{
+    const u32 *rows = (const u32 *)BG_CHAR_ADDR(0) + (entry & 0x3FF) * 8;
+    bool32 reverse = frame->hFlip != ((entry & BG_TILE_H_FLIP(0)) != 0);
+    u32 flipY = (entry & BG_TILE_V_FLIP(0)) ? 7 : 0;
+    s32 sx = x - frame->left;
+    s32 y, column;
+    u32 shift;
+
+    if (sx <= -8 || sx >= frame->width)
+        return;
+    if (frame->hFlip)
+        sx = frame->width - 8 - sx;
+    column = sx & ~7;
+    shift = (sx & 7) * 4;
+    for (y = start; y < end; ++y)
+    {
+        s32 sy = y - frame->top;
+        u32 *line = frame->tiles + (sy >> 3) * frame->width + (sy & 7);
+        u32 pixels = rows[(y & 7) ^ flipY];
+        u32 mask;
+        if (!pixels)
+            continue;
+        mask = GrassRowMask(pixels, reverse);
+        // Mid-step, one field row may span two OBJ tiles eight words
+        // apart. Either half can fall outside the sprite at its edges.
+        if (column >= 0)
+            line[column] &= ~(mask << shift);
+        if (shift && column + 8 < frame->width)
+            line[column + 8] &= ~(mask >> (32 - shift));
+    }
+}
+
+// Kleen | Static grass and its animated overlay both key the ground
+// colour to zero. Read the actual world-aligned leaves under a raised mon
+// or either part of a mounted pair. Coverage is independent of the
+// facing direction and the tile we entered from.
+static s16 MaskedGrassFrame(const struct ObjectEvent *obj, const struct Sprite *sprite)
+{
+    const struct Sprite *walker = &gSprites[obj->spriteId];
+    s32 width = -2 * sprite->centerToCornerVecX;
+    s32 height = -2 * sprite->centerToCornerVecY;
+    s16 originX, originY;
+    struct GrassFrame frame;
+    s32 feet, row, col;
+    s16 tile = -1;
+
+    if (!sprite->inUse || sprite->invisible || sprite->usingSheet || !gBackupMapLayout.map
+     || sprite->oam.affineMode != ST_OAM_AFFINE_OFF || sprite->oam.bpp != ST_OAM_4BPP
+     || (sprite->oam.matrixNum & ST_OAM_VFLIP)
+     || !((height == 32 && (width == 16 || width == 32)) || (height == 64 && width == 64)))
+        return -1;
+
+    // Kleen | The map origin moves a full tile before the camera catches
+    // up. Use the same sub-tile correction as other map-anchored sprites.
+    SetSpritePosToMapCoords(obj->currentCoords.x, obj->currentCoords.y, &originX, &originY);
+    frame.width = width;
+    frame.hFlip = (sprite->oam.matrixNum & ST_OAM_HFLIP) != 0;
+    frame.left = (s16)(sprite->x + sprite->x2 - width / 2 - originX);
+    frame.top = (s16)(sprite->y + sprite->y2 - height / 2 - originY);
+    feet = (s16)(walker->y - walker->centerToCornerVecY - originY);
+    // A south-edge metatile is the base of the grass behind us. A
+    // completed step there must clear the old cover even when the last
+    // metatile and an adjacent hoof are both in encounter grass.
+    if (!MetatileBehavior_IsPokeGrass(obj->currentMetatileBehavior)
+     && feet == 16 && (s16)(walker->x - originX) == 8)
+        return -1;
+    for (row = max(frame.top, feet - 16) >> 4; row <= (frame.top + height - 1) >> 4; ++row)
+    {
+        for (col = frame.left >> 4; col <= (frame.left + width - 1) >> 4; ++col)
+        {
+            s32 gx = obj->currentCoords.x + col, gy = obj->currentCoords.y + row;
+            s32 start, end;
+            u8 behavior = MapGridGetMetatileBehaviorAt(gx, gy);
+            const u16 *leaves;
+            u16 id;
+            if (!MetatileBehavior_IsPokeGrass(behavior))
+                continue;
+            // A full row of long grass hides the legs. Normal grass only
+            // overlaps the tips. The south edge is already behind us.
+            start = max(row * 16, feet - (MetatileBehavior_IsTallGrass(behavior) ? 6 : 16));
+            start = max(start, frame.top);
+            end = min(frame.top + height, (row + 1) * 16);
+            if (start >= end)
+                continue;
+            id = MapGridGetMetatileIdAt(gx, gy);
+            if (id >= NUM_METATILES_IN_PRIMARY)
+                continue;
+            leaves = gMapHeader.mapLayout->primaryTileset->metatiles + id * NUM_TILES_PER_METATILE;
+            if (tile < 0)
+            {
+                tile = CopySpriteTilesForFrame(sprite->oam.tileNum, width * height / 64);
+                if (tile < 0)
+                    return -1; // Preserve shared graphics even when OBJ tiles run out.
+                frame.tiles = (u32 *)OBJ_VRAM0 + tile * 8;
+            }
+            // Each 16x16 metatile contains two pairs of 8x8 tiles.
+            while (start < end)
+            {
+                const u16 *pair = leaves + ((start & 8) ? 2 : 0);
+                s32 next = min((start & ~7) + 8, end);
+                MaskGrassTile(&frame, pair[0], col * 16, start, next);
+                MaskGrassTile(&frame, pair[1], col * 16 + 8, start, next);
+                start = next;
+            }
+        }
+    }
+    return tile;
+}
+
+// Kleen | The walking animation lifts a mon by one pixel. At the top
+// of long grass that puts the first row of the low-priority half behind
+// solid ground. Keep the hardware split inside the patch and mid-step.
+static bool32 IsRaisedAtGrassEdge(struct ObjectEvent *obj, const struct Sprite *s, s32 dx, s32 dy)
+{
+    s16 originX, originY;
+    s16 feet;
+    s32 column, row;
+
+    if (s->y2 != -1 || s->subspriteMode != SUBSPRITES_ON || !s->subspriteTables
+        || (s->subspriteTableNum != 4 && s->subspriteTableNum != 5)
+        || !gBackupMapLayout.map || !FollowMon_IsMonObject(obj, FALSE)
+        || !MetatileBehavior_IsLongGrass(obj->currentMetatileBehavior))
+        return FALSE;
+
+    // The usual bare ground above a patch is already behind OBJ.
+    // Only copy an image if a BG2 tile overlaps the lifted row. Scan
+    // the whole width, including a half-tile movement or ring wrap.
+    if (gOverworldTilemapBuffer_Bg2)
+    {
+        s32 y = s->y - s->centerToCornerVecY + dy - 17;
+        s32 x = s->x + s->x2 + dx;
+        const u16 *line = gOverworldTilemapBuffer_Bg2 + ((y >> 3) & 31) * 32;
+        s32 left = (x + s->centerToCornerVecX) >> 3;
+        s32 right = (x - s->centerToCornerVecX - 1) >> 3;
+        while (left <= right && !(line[left & 31] & 0x3FF))
+            ++left;
+        if (left > right)
+            return FALSE;
+    }
+
+    // Map coordinates advance at the start of a step. Sample under the
+    // unbobbed sprite, independent of scrolling and the facing direction.
+    SetSpritePosToMapCoords(obj->currentCoords.x, obj->currentCoords.y, &originX, &originY);
+    feet = (s16)(s->y - s->centerToCornerVecY - originY);
+    if (feet & 15)
+        return FALSE;
+    row = obj->currentCoords.y + (feet >> 4) - 1;
+    column = obj->currentCoords.x + ((s16)(s->x - originX) >> 4);
+    return !MetatileBehavior_IsLongGrass(MapGridGetMetatileBehaviorAt(column, row - 1));
+}
+
+// Kleen | BG1 holds tree tops and bridge decks. Draw both airborne parts
+// above it, below BG0 windows and ahead of walkers on the upper route
+// (subpriority 83 and up). Keep the ground priority for the shadow and
+// restore the native sprite state immediately after emitting this frame.
+struct FlightDepth
+{
+    u8 id, priority, subpriority, mode;
+};
+
+static void ApplyFlightDepth(struct FlightDepth *old, u8 id, u8 order)
+{
+    struct Sprite *s = &gSprites[id];
+    *old = (struct FlightDepth){id, s->oam.priority, s->subpriority, s->subspriteMode};
+    s->oam.priority = 1;
+    s->subpriority = order;
+    // No grass cut or per-strip priority in flight. One OBJ per part.
+    s->subspriteMode = SUBSPRITES_OFF;
+}
+
 static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
 {
     struct DepthOverride saved[OBJECT_EVENTS_COUNT + 1 + NET_PLAYER_CAPACITY];
+    struct { u16 id, tile; } masked[MAX_SPRITES];
+    u32 maskedCount = 0;
+    struct { u8 id, table; s16 y2; } grassDraws[OBJECT_EVENTS_COUNT];
+    u32 grassCount = 0;
+    struct FlightDepth flying[2 * (1 + NET_PLAYER_CAPACITY)];
+    u32 flyingCount = 0;
     u32 i, count = 0, used = 0, spare;
     s16 dx, dy;
     if (!gMapHeader.mapLayout || !gOverworldTilemapBuffer_Bg1)
@@ -1994,10 +2316,96 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
     GetCameraOffsetWithPan(&dx, &dy);
     dx += gSpriteCoordOffsetX;
     dy += gSpriteCoordOffsetY;
+    // Kleen | Long grass normally hides the lower half of a walker.
+    // The rider sits above that line. Use its normal body for this draw,
+    // leaving the grass effect at the mount's feet and preserving the
+    // species-specific front/back order in all four directions.
+    for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)
+    {
+        struct ObjectEvent *obj = &gObjectEvents[i];
+        struct Sprite *s;
+        u8 mount;
+        if (!obj->active || obj->spriteId >= MAX_SPRITES || obj->fixedPriority)
+            continue;
+        s = &gSprites[obj->spriteId];
+        if (!s->inUse || s->invisible)
+            continue;
+        if (!Rogue_IsActiveRideMonObject(i))
+        {
+            if (IsRaisedAtGrassEdge(obj, s, dx, dy))
+            {
+                // Use the rider's world-aligned blade mask on a private
+                // frame. If OBJ tiles are exhausted, ground this draw only.
+                s16 tile = MaskedGrassFrame(obj, s);
+                grassDraws[grassCount].y2 = s->y2;
+                grassDraws[grassCount].id = obj->spriteId;
+                grassDraws[grassCount].table = s->subspriteTableNum;
+                if (tile >= 0)
+                {
+                    masked[maskedCount].id = obj->spriteId;
+                    masked[maskedCount++].tile = s->oam.tileNum;
+                    s->oam.tileNum = tile;
+                    s->subspriteTableNum = s->subspriteTableNum == 4 ? 1 : 2;
+                }
+                else
+                {
+                    s->y2 = 0;
+                }
+                ++grassCount;
+            }
+            continue;
+        }
+        if (Rogue_GetAirborneRide(i, &mount))
+        {
+            // Keep each species' saddle order, including south-facing Arceus.
+            bool32 paired = mount < MAX_SPRITES && gSprites[mount].inUse;
+            bool32 mountFirst = paired && gSprites[mount].subpriority < s->subpriority;
+            ApplyFlightDepth(&flying[flyingCount++], obj->spriteId, 80 + mountFirst);
+            if (paired)
+                ApplyFlightDepth(&flying[flyingCount++], mount, 80 + !mountFirst);
+            continue;
+        }
+        if (MetatileBehavior_IsPokeGrass(obj->currentMetatileBehavior) || MetatileBehavior_IsPokeGrass(obj->previousMetatileBehavior))
+        {
+            mount = Rogue_GetGroundMountSprite(i);
+            if (mount < MAX_SPRITES)
+            {
+                u32 part;
+                for (part = 0; part < 2 && maskedCount < ARRAY_COUNT(masked); ++part)
+                {
+                    u8 id = part ? obj->spriteId : mount;
+                    s16 tile = MaskedGrassFrame(obj, &gSprites[id]);
+                    if (tile >= 0)
+                    {
+                        masked[maskedCount].id = id;
+                        masked[maskedCount++].tile = gSprites[id].oam.tileNum;
+                        gSprites[id].oam.tileNum = tile;
+                    }
+                }
+            }
+        }
+        if (s->subspriteMode == SUBSPRITES_ON && s->subspriteTables
+            && (s->subspriteTableNum == 4 || s->subspriteTableNum == 5)
+            && grassCount < ARRAY_COUNT(grassDraws))
+        {
+            grassDraws[grassCount].id = obj->spriteId;
+            grassDraws[grassCount].y2 = s->y2;
+            grassDraws[grassCount++].table = s->subspriteTableNum;
+            s->subspriteTableNum = s->subspriteTableNum == 4 ? 1 : 2;
+        }
+    }
     // Reserve room for all existing objects, including grass and field effects.
     for (i = 0; i < MAX_SPRITES; ++i)
     {
-        const struct Sprite *s = &gSprites[i];
+        struct Sprite *s = &gSprites[i];
+        // Kleen | The camera and affine animation have both advanced now.
+        // Clip the copy only for OAM, preserving the shared source frame.
+        if (s->inUse && !s->invisible && IsFieldReflection(s) && maskedCount < ARRAY_COUNT(masked))
+        {
+            masked[maskedCount].id = i;
+            masked[maskedCount++].tile = s->oam.tileNum;
+            ClipFieldReflection(s, dx, dy);
+        }
         if (s->inUse && !s->invisible)
             used += s->subspriteMode && s->subspriteTables
                 ? max(1, s->subspriteTables[s->subspriteTableNum].subspriteCount) : 1;
@@ -2082,13 +2490,45 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
         front->subspriteMode = mode;
     }
     else
+    {
+        struct TransitionNpc npcs[OBJECT_EVENTS_COUNT];
+        u32 npcCount = MatchTransitionNpcs(npcs);
         BuildOamBuffer();
+        while (npcCount)
+        {
+            const struct TransitionNpc *old = &npcs[--npcCount];
+            struct Sprite *rear = &gSprites[old->spriteId];
+            rear->oam.priority = 1;
+            rear->subspriteMode = SUBSPRITES_ON;
+            rear->subpriority = old->subpriority;
+        }
+    }
+    while (flyingCount)
+    {
+        const struct FlightDepth *old = &flying[--flyingCount];
+        struct Sprite *s = &gSprites[old->id];
+        s->oam.priority = old->priority;
+        s->subpriority = old->subpriority;
+        s->subspriteMode = old->mode;
+    }
+    while (maskedCount)
+    {
+        struct Sprite *s = &gSprites[masked[--maskedCount].id];
+        s->oam.tileNum = masked[maskedCount].tile;
+        s->invisible = FALSE;
+    }
     while (count)
     {
         struct DepthOverride *old = &saved[--count];  /* RIDER_OCCLUSION */
         old->sprite->subspriteTables = old->tables;
         old->sprite->subspriteMode = old->mode;
         old->sprite->subspriteTableNum = old->index;
+    }
+    while (grassCount)
+    {
+        struct Sprite *s = &gSprites[grassDraws[--grassCount].id];
+        s->subspriteTableNum = grassDraws[grassCount].table;
+        s->y2 = grassDraws[grassCount].y2;
     }
 }
 

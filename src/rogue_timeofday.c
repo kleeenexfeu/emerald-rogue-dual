@@ -292,29 +292,27 @@ static void TintPalette_CompareOverride(u16 *palette, u16 size, const u16* compa
     }
 }
 
+// Kleen | A wild mon and its spawn effect can both need tinting on
+// the same camera step. Avoid three software divides per colour.
+// For a 5-bit product p = 32*q + r, p / 31 is q plus one iff
+// q + r >= 31 (p <= 961). This keeps the original truncation exact.
+static inline u32 TintChannel(u32 channel, u32 tone)
+{
+    u32 product = channel * tone;
+    return (product + (product >> 5) + 1) >> 5;
+}
+
 static void TintPalette_CustomMultiply(u16 *palette, u16 size, u16 rTone, u16 gTone, u16 bTone)
 {
-    s32 r, g, b;
-    u16 i;
+    u32 i;
 
     for (i = 0; i < size / sizeof(u16); i++)
     {
-        r = GET_R(*palette);
-        g = GET_G(*palette);
-        b = GET_B(*palette);
-
-        r = (r * rTone) / 31;
-        g = (g * gTone) / 31;
-        b = (b * bTone) / 31;
-
-        if (r > 31)
-            r = 31;
-        if (g > 31)
-            g = 31;
-        if (b > 31)
-            b = 31;
-
-        *palette++ = RGB2(r, g, b);
+        u32 colour = palette[i];
+        u32 r = TintChannel(GET_R(colour), rTone);
+        u32 g = TintChannel(GET_G(colour), gTone);
+        u32 b = TintChannel(GET_B(colour), bTone);
+        palette[i] = RGB2(r, g, b);
     }
 }
 

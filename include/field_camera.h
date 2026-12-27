@@ -1,6 +1,8 @@
 #ifndef GUARD_FIELD_CAMERA_H
 #define GUARD_FIELD_CAMERA_H
 
+struct Sprite;
+
 struct CameraObject
 {
     void (*callback)(struct CameraObject *);
@@ -18,6 +20,7 @@ extern u16 gTotalCameraPixelOffsetY;
 void DrawWholeMapView(void);
 void CurrentMapDrawMetatileAt(int x, int y);
 void GetCameraOffsetWithPan(s16 *x, s16 *y);
+void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy);
 void DrawDoorMetatileAt(int x, int y, u16 *arr);
 void ResetFieldCamera(void);
 void ResetCameraUpdateInfo(void);

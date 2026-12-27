@@ -225,7 +225,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     u8 secondMoveIndex;
     bool8 lockMovesFlag; // This is used to prevent the player from changing position of moves in a battle or when trading.
     u8 bgDisplayOrder; // Determines the order page backgrounds are loaded while scrolling between them
-    u8 doneMoveLearnHack;
+    bool8 pageScrolling;
     u8 windowIds[8];
     u8 spriteIds[SPRITE_ARR_ID_COUNT];
     bool8 handleDeoxys;
@@ -1373,17 +1373,19 @@ void DestroyMoveSplitIcon(u8 spriteId)
 
 static u8 ShowSplitIcon(u32 split)
 {
-    if (sMonSummaryScreen->splitIconSpriteId == 0xFF)
+    if (sMonSummaryScreen->splitIconSpriteId >= MAX_SPRITES)
         sMonSummaryScreen->splitIconSpriteId = CreateSprite(&sSpriteTemplate_SplitIcons, 48, 129, 0);
 
-    gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = FALSE;
+    if (sMonSummaryScreen->splitIconSpriteId >= MAX_SPRITES)
+        return SPRITE_NONE;
+    gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = sMonSummaryScreen->pageScrolling;
     StartSpriteAnim(&gSprites[sMonSummaryScreen->splitIconSpriteId], split);
     return sMonSummaryScreen->splitIconSpriteId;
 }
 
 static void DestroySplitIcon(void)
 {
-    if (sMonSummaryScreen->splitIconSpriteId != 0xFF)
+    if (sMonSummaryScreen->splitIconSpriteId < MAX_SPRITES)
         DestroySprite(&gSprites[sMonSummaryScreen->splitIconSpriteId]);
     sMonSummaryScreen->splitIconSpriteId = 0xFF;
 }
@@ -1393,6 +1395,9 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
     if (sMonSummaryScreen == NULL)
     {
+        // Kleen | A failed chooser must never reuse the previous move slot.
+        if (mode == SUMMARY_MODE_SELECT_MOVE)
+            sMoveSlotToReplace = gSpecialVar_0x8005 = MAX_MON_MOVES;
         gLastViewedMonIndex = monIndex;
         SetMainCallback2(callback);
         return;
@@ -1871,10 +1876,17 @@ static void SetDefaultTilemaps(void)
     {
         DrawContestMoveHearts(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
         TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 0, FALSE);
-        //TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0], 1, FALSE);
+        // Kleen | Relearn starts two pages in. Match the layers and scroll
+        // offsets of a normal visit to Moves. Putting Info in the Skills
+        // buffer on the first slide left covers the ball and status on BG3.
         SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0]);
         SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
-        ChangeBgX(2, 0x10000, BG_COORD_ADD);
+        ChangeBgX(1, 0x10000, BG_COORD_SET);
+        ChangeBgX(2, 0x10000, BG_COORD_SET);
+        SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
+        SetBgAttribute(2, BG_ATTR_PRIORITY, 1);
+        ShowBg(1);
+        ShowBg(2);
         ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
         ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
     }
@@ -2245,7 +2257,17 @@ static void ChangePage(u8 taskId, s8 delta)
 
     PlaySE(SE_SELECT);
     ClearPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
+    sMonSummaryScreen->pageScrolling = TRUE;
     sMonSummaryScreen->currPageIndex += delta;
+    // Kleen | The move details occupy the lower half of the portrait.
+    // The Move Deleter's Cancel row leaves that area open.
+    if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE
+        && sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+        && (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES))
+    {
+        ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
+        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
+    }
     sMonSummaryScreen->currTabIndex = 0;
     data[0] = 0;
     if (delta == 1)
@@ -2328,22 +2350,6 @@ static void PssScrollLeft(u8 taskId) // Scroll left
         else
             data[1] = 1;
         ChangeBgX(data[1], 0x10000, BG_COORD_SET);
-
-        if(sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE && !sMonSummaryScreen->doneMoveLearnHack)
-        {
-            // Make sure the page graphics are setup correctly
-            sMonSummaryScreen->doneMoveLearnHack = TRUE;
-            
-            SetBgAttribute(2, BG_ATTR_PRIORITY, 1);
-            SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
-            ScheduleBgCopyTilemapToVram(2);
-            
-            SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[sMonSummaryScreen->currPageIndex - 1][0]);
-            ShowBg(1);
-            ShowBg(2);
-
-            ChangeBgX(1, 0x10000, BG_COORD_SET);
-        }
     }
     ChangeBgX(data[1], 0x2000, BG_COORD_SUB);
     data[0] += 32;
@@ -2777,7 +2783,8 @@ static void ShowCantForgetHMsWindow(u8 taskId)
 {
     ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
     ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-    gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = TRUE;
+    if (sMonSummaryScreen->splitIconSpriteId < MAX_SPRITES)
+        gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = TRUE;
     ScheduleBgCopyTilemapToVram(0);
     HandlePowerAccTilemap(0, 3);
     HandleAppealJamTilemap(0, 3, 0);
@@ -3408,6 +3415,14 @@ static void PutPageWindowTilemaps(u8 page)
 {
     u8 i;
 
+    sMonSummaryScreen->pageScrolling = FALSE;
+    if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE && page < PSS_PAGE_BATTLE_MOVES)
+    {
+        PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
+        if (sMonSummaryScreen->summary.ailment != AILMENT_NONE)
+            PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
+    }
+
     ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_TITLE);
     ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE);
     ClearWindowTilemap(PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE);
@@ -3437,7 +3452,11 @@ static void PutPageWindowTilemaps(u8 page)
         if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
         {
             if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
+            {
                 PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
+                if (sMonSummaryScreen->splitIconSpriteId < MAX_SPRITES)
+                    gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = FALSE;
+            }
         }
         else
         {
@@ -3458,8 +3477,15 @@ static void PutPageWindowTilemaps(u8 page)
         break;
     }
 
+    // Kleen | Each page uses only some of these slots. Passing WINDOW_NONE
+    // to PutWindowTilemap treats unrelated memory as a window and can
+    // overwrite the text layer when returning from Info to Skills.
     for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
-        PutWindowTilemap(sMonSummaryScreen->windowIds[i]);
+    {
+        u8 windowId = sMonSummaryScreen->windowIds[i];
+        if (windowId < WINDOWS_MAX)
+            PutWindowTilemap(windowId);
+    }
 
     ScheduleBgCopyTilemapToVram(0);
 }
@@ -3492,7 +3518,8 @@ static void ClearPageWindowTilemaps(u8 page)
             if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
             {
                 ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-                gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = TRUE;
+                if (sMonSummaryScreen->splitIconSpriteId < MAX_SPRITES)
+                    gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = TRUE;
             }
         }
         else
@@ -3850,6 +3877,8 @@ static void UpdateAbilityScroll(u8 window, u8 index)  /* SUMMARY_SCROLLING */
 #define TUTOR_DESC_TOP 64
 #define TUTOR_MARGIN 3
 #define DESC_HEIGHT (2 * DESC_LINE_HEIGHT)
+STATIC_ASSERT(TUTOR_DESC_TOP % TILE_HEIGHT == 0 && DESC_HEIGHT % TILE_HEIGHT == 0,
+              tutor_description_must_cover_whole_tile_rows);
 
 static const u8 *DrawDescriptionLine(u8 window, u8 y, const u8 *text, bool32 tutor)
 {
@@ -3930,7 +3959,13 @@ void UpdateMoveDescriptionScroll(struct MoveDescriptionScroll *scroll, u8 window
         if (*scroll->next == EOS)
         {
             if (tutor)
-                FillWindowPixelRect(window, bg, 0, top, width * 8, DESC_HEIGHT);
+            {
+                // Kleen | The full-width description occupies contiguous tile rows.
+                // Clear both pixels in each byte together before redrawing the first
+                // two lines. Leave the tutor's price, stats and icons above them intact.
+                memset(WindowRow(window, top), PIXEL_FILL(bg),
+                       width * (DESC_HEIGHT / TILE_HEIGHT) * TILE_SIZE_4BPP);
+            }
             else
                 FillWindowPixelBuffer(window, PIXEL_FILL(0));
             StartMoveDescriptionScroll(scroll, window, scroll->start, tutor);
@@ -4666,7 +4701,9 @@ static void PrintMoveDetails(u16 move)
         {
             PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[gContestMoves[move].effect], 6, 1, 0, 0);
         }
-        PutWindowTilemap(windowId);
+        // Kleen | Prepare the text while scrolling and reveal it with the page.
+        if (!sMonSummaryScreen->pageScrolling)
+            PutWindowTilemap(windowId);
     }
     else
     {
@@ -5203,9 +5240,11 @@ static void SpriteCB_MoveSelector(struct Sprite *sprite)
         sprite->invisible = FALSE;
     }
     
-    if(sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE && sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES)
+    if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE
+        && (sMonSummaryScreen->pageScrolling || sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES))
     {
-        // Always hide on other screens
+        // Kleen | Restart the blink when the selectable rows actually appear.
+        sprite->data[1] = 0;
         sprite->invisible = TRUE;
     }
 

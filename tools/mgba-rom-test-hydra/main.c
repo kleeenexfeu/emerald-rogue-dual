@@ -374,9 +374,12 @@ int main(int argc, char *argv[])
             }
             else if (patchelfpid == 0)
             {
+                // Kleen | gTestRunnerN and gTestRunnerI each hold one byte.
+                // Each patchelf argument needs exactly "\xNN" and a terminator.
+                _Static_assert(MAX_PROCESSES <= 0xff, "Runner count must fit in one byte");
                 char n_arg[5], i_arg[5];
-                snprintf(n_arg, sizeof(n_arg), "\\x%02x", nrunners);
-                snprintf(i_arg, sizeof(i_arg), "\\x%02x", i);
+                snprintf(n_arg, sizeof(n_arg), "\\x%02hhx", nrunners);
+                snprintf(i_arg, sizeof(i_arg), "\\x%02hhx", i);
                 if (execlp("tools/patchelf/patchelf", "tools/patchelf/patchelf", rom_path, "gTestRunnerN", n_arg, "gTestRunnerI", i_arg, NULL) == -1)
                 {
                     perror("execlp patchelf failed");

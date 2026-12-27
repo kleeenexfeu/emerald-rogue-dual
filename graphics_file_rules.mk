@@ -61,8 +61,21 @@ $(TILESETGFXDIR)/secondary/mauville/tiles.4bpp: %.4bpp: %.png
 $(TILESETGFXDIR)/secondary/lavaridge/tiles.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -num_tiles 450 -Wnum_tiles
 
+# Kleen | Preserve the editable PNGs. Only key ground between leaves
+# in the packed grass tiles and the matching walking effects.
+GRASS_PACK := $(OBJ_BASE_DIR_NAME)/pack_grass$(EXE)
+GRASS_FIELD := $(TILESETGFXDIR)/primary/general/tiles.4bpp $(TILESETGFXDIR)/primary/general_hub/tiles.4bpp
+$(GRASS_PACK): tools/pack_grass.c
+	$(CC) -std=c99 -O2 -Wall -Wextra $< -o $@
+$(GRASS_FIELD): %.4bpp: %.png $(GRASS_PACK)
+	$(GFX) $< $@
+	$(GRASS_PACK) tileset $@
 $(TILESETGFXDIR)/secondary/fortree/tiles.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -num_tiles 493 -Wnum_tiles
+
+# NODEP builds must pick up the repacked grass on the first rebuild.
+$(C_BUILDDIR)/graphics.o: $(TILESETGFXDIR)/primary/general/tiles.4bpp.lz
+$(C_BUILDDIR)/tilesets.o: $(TILESETGFXDIR)/primary/general_hub/tiles.4bpp.lz
 
 $(TILESETGFXDIR)/secondary/pacifidlog/tiles.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -num_tiles 504 -Wnum_tiles

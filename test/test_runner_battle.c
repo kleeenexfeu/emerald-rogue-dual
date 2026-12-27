@@ -1427,6 +1427,11 @@ static void CB2_BattleTest_NextTrial(void)
 
 static void BattleTest_TearDown(void *data)
 {
+    // Kleen | A completed battle can leave VBlankCB_Battle installed.
+    // Stop it before the next test waits for VBlank and consumes a
+    // battle RNG draw from the next test's freshly seeded sequence.
+    SetVBlankCallback(NULL);
+
     // Free resources that aren't cleaned up when the battle was
     // aborted unexpectedly.
     if (STATE->tearDownBattle)

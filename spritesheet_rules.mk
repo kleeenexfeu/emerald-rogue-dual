@@ -902,8 +902,12 @@ $(FLDEFFGFXDIR)/ground_impact_dust.4bpp: %.4bpp: %.png
 $(FLDEFFGFXDIR)/ash_puff.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -mwidth 2 -mheight 2
 
-$(FLDEFFGFXDIR)/long_grass.4bpp: %.4bpp: %.png
+# Kleen | Transparent grass leaves must match the terrain even during a step.
+GRASS_EFFECTS := $(FLDEFFGFXDIR)/long_grass.4bpp $(FLDEFFGFXDIR)/tall_grass.4bpp
+$(GRASS_EFFECTS): %.4bpp: %.png $(GRASS_PACK)
 	$(GFX) $< $@ -mwidth 2 -mheight 2
+	$(GRASS_PACK) effect $@
+$(C_BUILDDIR)/event_object_movement.o: $(GRASS_EFFECTS)
 
 $(FLDEFFGFXDIR)/mountain_disguise.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -mwidth 2 -mheight 4
@@ -922,9 +926,6 @@ $(FLDEFFGFXDIR)/short_grass.4bpp: %.4bpp: %.png
 
 $(FLDEFFGFXDIR)/surf_blob.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -mwidth 4 -mheight 4
-
-$(FLDEFFGFXDIR)/tall_grass.4bpp: %.4bpp: %.png
-	$(GFX) $< $@ -mwidth 2 -mheight 2
 
 $(FLDEFFGFXDIR)/tree_disguise.4bpp: %.4bpp: %.png
 	$(GFX) $< $@ -mwidth 2 -mheight 4

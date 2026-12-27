@@ -3,6 +3,9 @@
 #include "malloc.h"
 #include "bg.h"
 #include "blit.h"
+#if TESTING
+#include "test/test.h"
+#endif
 
 // This global is set to 0 and never changed.
 u8 gTransparentTileNumber;
@@ -318,6 +321,12 @@ void CopyWindowRectToVram(u32 windowId, u32 mode, u32 x, u32 y, u32 w, u32 h)
 
 void PutWindowTilemap(u8 windowId)
 {
+#if TESTING
+    // Kleen | Catch WINDOW_NONE before indexing gWindows. The test ROM
+    // has a different RAM layout and can hide a bad draw in the game.
+    if (windowId >= WINDOWS_MAX)
+        Test_ExitWithResult(TEST_RESULT_FAIL, "PutWindowTilemap: invalid window %d", windowId);
+#endif
     struct Window windowLocal = gWindows[windowId];
 
     WriteSequenceToBgTilemapBuffer(

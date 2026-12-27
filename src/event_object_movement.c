@@ -104,7 +104,7 @@ static bool8 IsMetatileDirectionallyImpassable(struct ObjectEvent *, s16, s16, u
 static bool8 DoesObjectCollideWithObjectAt(struct ObjectEvent *, s16, s16);
 static void UpdateObjectEventOffscreen(struct ObjectEvent *, struct Sprite *);
 static void UpdateObjectEventSpriteVisibility(struct ObjectEvent *, struct Sprite *);
-static void ObjectEventUpdateMetatileBehaviors(struct ObjectEvent *);
+static bool8 UpdateGroundContact(struct ObjectEvent *);
 static void GetGroundEffectFlags_Reflection(struct ObjectEvent *, u32 *);
 static void GetGroundEffectFlags_TallGrassOnSpawn(struct ObjectEvent *, u32 *);
 static void GetGroundEffectFlags_LongGrassOnSpawn(struct ObjectEvent *, u32 *);
@@ -142,7 +142,7 @@ static void SetObjectEventDynamicGraphicsId(struct ObjectEvent *);
 static void RemoveObjectEventInternal(struct ObjectEvent *);
 static u16 GetObjectEventFlagIdByObjectEventId(u8);
 static void UpdateObjectEventVisibility(struct ObjectEvent *, struct Sprite *);
-static void MakeSpriteTemplateFromObjectEventTemplate(const struct ObjectEventTemplate *, struct SpriteTemplate *, const struct SubspriteTable **);
+static const struct ObjectEventGraphicsInfo *CopyObjectGraphicsInfoToSpriteTemplate_WithMovementType(u16, u16, struct SpriteTemplate *, const struct SubspriteTable **);
 static void GetObjectEventMovingCameraOffset(s16 *, s16 *);
 //static struct ObjectEventTemplate *GetObjectEventTemplateByLocalIdAndMap(u8, u8, u8);
 static u16 LoadObjectEventPalette(u16);
@@ -1844,21 +1844,14 @@ void RemoveAllObjectEventsExceptPlayer(void)
     }
 }
 
-static u8 TrySetupObjectEventSprite(const struct ObjectEventTemplate *objectEventTemplate, struct SpriteTemplate *spriteTemplate, u8 mapNum, u8 mapGroup, s16 cameraX, s16 cameraY)
+static u8 TrySetupObjectEventSprite(u8 objectEventId, struct SpriteTemplate *spriteTemplate, const struct ObjectEventGraphicsInfo *graphicsInfo, s16 cameraX, s16 cameraY)
 {
     u8 spriteId;
     u8 paletteSlot;
-    u8 objectEventId;
     struct Sprite *sprite;
     struct ObjectEvent *objectEvent;
-    const struct ObjectEventGraphicsInfo *graphicsInfo;
-
-    objectEventId = InitObjectEventStateFromTemplate(objectEventTemplate, mapNum, mapGroup);
-    if (objectEventId == OBJECT_EVENTS_COUNT)
-        return OBJECT_EVENTS_COUNT;
 
     objectEvent = &gObjectEvents[objectEventId];
-    graphicsInfo = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
     paletteSlot = graphicsInfo->paletteSlot;
 
     if(Rogue_ModifyObjectPaletteSlot(objectEvent->graphicsId, &paletteSlot))
@@ -1917,11 +1910,20 @@ u8 TrySpawnObjectEventTemplate(const struct ObjectEventTemplate *objectEventTemp
     const struct ObjectEventGraphicsInfo *graphicsInfo;
     const struct SubspriteTable *subspriteTables = NULL;
 
-    graphicsInfo = GetObjectEventGraphicsInfo(objectEventTemplate->graphicsId);
-    MakeSpriteTemplateFromObjectEventTemplate(objectEventTemplate, &spriteTemplate, &subspriteTables);
+    // Kleen | Each camera step revisits templates already on screen.
+    // Reject duplicates and full slots before resolving their graphics.
+    objectEventId = InitObjectEventStateFromTemplate(objectEventTemplate, mapNum, mapGroup);
+    if (objectEventId == OBJECT_EVENTS_COUNT)
+        return OBJECT_EVENTS_COUNT;
+
+    // InitObjectEventStateFromTemplate has resolved variable graphics IDs.
+    // Use the same lookup for the tile reservation, palette and dimensions.
+    graphicsInfo = CopyObjectGraphicsInfoToSpriteTemplate_WithMovementType(gObjectEvents[objectEventId].graphicsId,
+                                                                          objectEventTemplate->movementType,
+                                                                          &spriteTemplate, &subspriteTables);
     spriteFrameImage.size = graphicsInfo->size;
     spriteTemplate.images = &spriteFrameImage;
-    objectEventId = TrySetupObjectEventSprite(objectEventTemplate, &spriteTemplate, mapNum, mapGroup, cameraX, cameraY);
+    objectEventId = TrySetupObjectEventSprite(objectEventId, &spriteTemplate, graphicsInfo, cameraX, cameraY);
     if (objectEventId == OBJECT_EVENTS_COUNT)
         return OBJECT_EVENTS_COUNT;
 
@@ -1977,7 +1979,7 @@ u8 TrySpawnObjectEvent(u8 localId, u8 mapNum, u8 mapGroup)
     return TrySpawnObjectEventTemplate(objectEventTemplate, mapNum, mapGroup, cameraX, cameraY);
 }
 
-static void CopyObjectGraphicsInfoToSpriteTemplate(u16 graphicsId, void (*callback)(struct Sprite *), struct SpriteTemplate *spriteTemplate, const struct SubspriteTable **subspriteTables)
+static const struct ObjectEventGraphicsInfo *CopyObjectGraphicsInfoToSpriteTemplate(u16 graphicsId, void (*callback)(struct Sprite *), struct SpriteTemplate *spriteTemplate, const struct SubspriteTable **subspriteTables)
 {
     const struct ObjectEventGraphicsInfo *graphicsInfo = GetObjectEventGraphicsInfo(graphicsId);
 
@@ -1989,16 +1991,12 @@ static void CopyObjectGraphicsInfoToSpriteTemplate(u16 graphicsId, void (*callba
     spriteTemplate->affineAnims = graphicsInfo->affineAnims;
     spriteTemplate->callback = callback;
     *subspriteTables = graphicsInfo->subspriteTables;
+    return graphicsInfo;
 }
 
-static void CopyObjectGraphicsInfoToSpriteTemplate_WithMovementType(u16 graphicsId, u16 movementType, struct SpriteTemplate *spriteTemplate, const struct SubspriteTable **subspriteTables)
+static const struct ObjectEventGraphicsInfo *CopyObjectGraphicsInfoToSpriteTemplate_WithMovementType(u16 graphicsId, u16 movementType, struct SpriteTemplate *spriteTemplate, const struct SubspriteTable **subspriteTables)
 {
-    CopyObjectGraphicsInfoToSpriteTemplate(graphicsId, sMovementTypeCallbacks[movementType], spriteTemplate, subspriteTables);
-}
-
-static void MakeSpriteTemplateFromObjectEventTemplate(const struct ObjectEventTemplate *objectEventTemplate, struct SpriteTemplate *spriteTemplate, const struct SubspriteTable **subspriteTables)
-{
-    CopyObjectGraphicsInfoToSpriteTemplate_WithMovementType(objectEventTemplate->graphicsId, objectEventTemplate->movementType, spriteTemplate, subspriteTables);
+    return CopyObjectGraphicsInfoToSpriteTemplate(graphicsId, sMovementTypeCallbacks[movementType], spriteTemplate, subspriteTables);
 }
 
 // Used to create a sprite using a graphicsId associated with object events.
@@ -2234,23 +2232,22 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 
 void RemoveObjectEventsOutsideView(void)
 {
-    u8 i, j;
-    bool8 isActiveLinkPlayer;
+    u32 i;
+    u32 linked = 0;
+    u8 follower = GetFollowerObjectId();
+
+    // Kleen | Build the link-player exclusion set once per camera step.
+    for (i = 0; i < ARRAY_COUNT(gLinkPlayerObjectEvents); i++)
+    {
+        if (gLinkPlayerObjectEvents[i].active && gLinkPlayerObjectEvents[i].objEventId < OBJECT_EVENTS_COUNT)
+            linked |= 1u << gLinkPlayerObjectEvents[i].objEventId;
+    }
 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
-        for (j = 0, isActiveLinkPlayer = FALSE; j < ARRAY_COUNT(gLinkPlayerObjectEvents); j++)
-        {
-            if (gLinkPlayerObjectEvents[j].active && i == gLinkPlayerObjectEvents[j].objEventId)
-                isActiveLinkPlayer = TRUE;
-        }
-        if (!isActiveLinkPlayer)
-        {
-            struct ObjectEvent *objectEvent = &gObjectEvents[i];
-
-            if (objectEvent->active && !objectEvent->isPlayer && i != GetFollowerObjectId())
-                RemoveObjectEventIfOutsideView(objectEvent);
-        }
+        struct ObjectEvent *objectEvent = &gObjectEvents[i];
+        if (objectEvent->active && !objectEvent->isPlayer && i != follower && !(linked & (1u << i)))
+            RemoveObjectEventIfOutsideView(objectEvent);
     }
 }
 
@@ -5774,6 +5771,16 @@ void UpdateObjectEventCurrentMovement(struct ObjectEvent *objectEvent, struct Sp
     {
         sprite->x2 = 0;
         sprite->y2 = 0;
+        // Kleen | Takeoff can happen while standing still. Release lingering
+        // foot effects so their callbacks stop before the next step.
+        if (Rogue_GetAirborneRide(sprite->sObjEventId, NULL))
+        {
+            objectEvent->inShallowFlowingWater = FALSE;
+            objectEvent->inSandPile = FALSE;
+            objectEvent->inShortGrass = FALSE;
+            objectEvent->inHotSprings = FALSE;
+            objectEvent->hasReflection = FALSE;
+        }
     }
 
     DoGroundEffects_OnSpawn(objectEvent, sprite);
@@ -8440,7 +8447,8 @@ static void UpdateObjectEventSpriteVisibility(struct ObjectEvent *objectEvent, s
 
 static void GetAllGroundEffectFlags_OnSpawn(struct ObjectEvent *objEvent, u32 *flags)
 {
-    ObjectEventUpdateMetatileBehaviors(objEvent);
+    if (!UpdateGroundContact(objEvent))
+        return;
     GetGroundEffectFlags_Reflection(objEvent, flags);
     GetGroundEffectFlags_TallGrassOnSpawn(objEvent, flags);
     GetGroundEffectFlags_LongGrassOnSpawn(objEvent, flags);
@@ -8452,7 +8460,8 @@ static void GetAllGroundEffectFlags_OnSpawn(struct ObjectEvent *objEvent, u32 *f
 
 static void GetAllGroundEffectFlags_OnBeginStep(struct ObjectEvent *objEvent, u32 *flags)
 {
-    ObjectEventUpdateMetatileBehaviors(objEvent);
+    if (!UpdateGroundContact(objEvent))
+        return;
     GetGroundEffectFlags_Reflection(objEvent, flags);
     GetGroundEffectFlags_TallGrassOnBeginStep(objEvent, flags);
     GetGroundEffectFlags_LongGrassOnBeginStep(objEvent, flags);
@@ -8466,7 +8475,8 @@ static void GetAllGroundEffectFlags_OnBeginStep(struct ObjectEvent *objEvent, u3
 
 static void GetAllGroundEffectFlags_OnFinishStep(struct ObjectEvent *objEvent, u32 *flags)
 {
-    ObjectEventUpdateMetatileBehaviors(objEvent);
+    if (!UpdateGroundContact(objEvent))
+        return;
     GetGroundEffectFlags_ShallowFlowingWater(objEvent, flags);
     GetGroundEffectFlags_SandHeap(objEvent, flags);
     GetGroundEffectFlags_Puddle(objEvent, flags);
@@ -8477,10 +8487,16 @@ static void GetAllGroundEffectFlags_OnFinishStep(struct ObjectEvent *objEvent, u
     GetGroundEffectFlags_JumpLanding(objEvent, flags);
 }
 
-static void ObjectEventUpdateMetatileBehaviors(struct ObjectEvent *objEvent)
+// Kleen | Keep tile data current for movement and landing, but a hovering
+// rider never steps in a puddle, kicks up grass or leaves tracks.
+static bool8 UpdateGroundContact(struct ObjectEvent *objEvent)
 {
-    objEvent->previousMetatileBehavior = MapGridGetMetatileBehaviorAt(objEvent->previousCoords.x, objEvent->previousCoords.y);
     objEvent->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(objEvent->currentCoords.x, objEvent->currentCoords.y);
+    if (objEvent->previousCoords.x == objEvent->currentCoords.x && objEvent->previousCoords.y == objEvent->currentCoords.y)
+        objEvent->previousMetatileBehavior = objEvent->currentMetatileBehavior;
+    else
+        objEvent->previousMetatileBehavior = MapGridGetMetatileBehaviorAt(objEvent->previousCoords.x, objEvent->previousCoords.y);
+    return !Rogue_GetAirborneRide(objEvent - gObjectEvents, NULL);
 }
 
 static void GetGroundEffectFlags_Reflection(struct ObjectEvent *objEvent, u32 *flags)
@@ -8685,9 +8701,11 @@ static u8 ObjectEventGetNearbyReflectionType(struct ObjectEvent *objEvent)
     // past each edge of that tile, reaching two neighbours per side.
     s16 radius = (info->width + 15) >> 5;
     s16 height = (info->height + 8) >> 4;
-    s16 i, j;
+    s32 i, j;
     u8 result, b; // used by RETURN_REFLECTION_TYPE_AT
-    s16 one = 1;
+    s32 x = objEvent->currentCoords.x, y = objEvent->currentCoords.y + 1;
+    s32 oldX = objEvent->previousCoords.x, oldY = objEvent->previousCoords.y + 1;
+    bool32 moved = x != oldX || y != oldY;
 
     // A mount shares the rider's centre, but can extend past both edges
     // and farther down the water than the rider's own reflection.
@@ -8703,16 +8721,25 @@ static u8 ObjectEventGetNearbyReflectionType(struct ObjectEvent *objEvent)
         }
     }
 
+    // Kleen | A new object has identical current and previous footprints.
+    // Read each tile once in that case. While moving, preserve the order
+    // of ice and water checks across both footprints at the shoreline.
     for (i = 0; i < height; i++)
     {
-        RETURN_REFLECTION_TYPE_AT(objEvent->currentCoords.x, objEvent->currentCoords.y + one + i)
-        RETURN_REFLECTION_TYPE_AT(objEvent->previousCoords.x, objEvent->previousCoords.y + one + i)
+        RETURN_REFLECTION_TYPE_AT(x, y + i)
+        if (moved)
+        {
+            RETURN_REFLECTION_TYPE_AT(oldX, oldY + i)
+        }
         for (j = 1; j <= radius; j++)
         {
-            RETURN_REFLECTION_TYPE_AT(objEvent->currentCoords.x + j, objEvent->currentCoords.y + one + i)
-            RETURN_REFLECTION_TYPE_AT(objEvent->currentCoords.x - j, objEvent->currentCoords.y + one + i)
-            RETURN_REFLECTION_TYPE_AT(objEvent->previousCoords.x + j, objEvent->previousCoords.y + one + i)
-            RETURN_REFLECTION_TYPE_AT(objEvent->previousCoords.x - j, objEvent->previousCoords.y + one + i)
+            RETURN_REFLECTION_TYPE_AT(x + j, y + i)
+            RETURN_REFLECTION_TYPE_AT(x - j, y + i)
+            if (moved)
+            {
+                RETURN_REFLECTION_TYPE_AT(oldX + j, oldY + i)
+                RETURN_REFLECTION_TYPE_AT(oldX - j, oldY + i)
+            }
         }
     }
 
@@ -9009,9 +9036,6 @@ static void DoTracksGroundEffect_Footprints(struct ObjectEvent *objEvent, struct
         FLDEFF_DEEP_SAND_FOOTPRINTS
     };
 
-    if(objEvent == &gObjectEvents[gPlayerAvatar.objectEventId] && Rogue_IsRideMonFlying())
-        return;
-
     gFieldEffectArguments[0] = objEvent->previousCoords.x;
     gFieldEffectArguments[1] = objEvent->previousCoords.y;
     gFieldEffectArguments[2] = 149;
@@ -9167,6 +9191,19 @@ static void (*const sGroundEffectFuncs[])(struct ObjectEvent *objEvent, struct S
 static void DoFlaggedGroundEffects(struct ObjectEvent *objEvent, struct Sprite *sprite, u32 flags)
 {
     u8 i;
+
+    // Kleen | Water Front 1 reuses MB_PUDDLE on the grass path around
+    // (9,30). The visible pools use a covered water layer. Mask only the
+    // contact effects on path tiles, keeping terrain and reflections intact.
+    if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_WATER_FRONT1
+     && objEvent->currentMetatileBehavior == MB_PUDDLE)
+    {
+        if (MapGridGetMetatileLayerTypeAt(objEvent->currentCoords.x, objEvent->currentCoords.y) == METATILE_LAYER_TYPE_NORMAL)
+            flags &= ~(GROUND_EFFECT_FLAG_PUDDLE | GROUND_EFFECT_FLAG_RIPPLES | GROUND_EFFECT_FLAG_LAND_IN_SHALLOW_WATER);
+        else if ((flags & GROUND_EFFECT_FLAG_PUDDLE)
+              && MapGridGetMetatileLayerTypeAt(objEvent->previousCoords.x, objEvent->previousCoords.y) == METATILE_LAYER_TYPE_NORMAL)
+            flags &= ~GROUND_EFFECT_FLAG_PUDDLE;
+    }
 
     if (ObjectEventIsFarawayIslandMew(objEvent) == TRUE && !ShouldMewShakeGrass(objEvent))
         return;
@@ -9890,16 +9927,12 @@ static void DoShadowFieldEffect(struct ObjectEvent *objectEvent)
 
 static void DoRippleFieldEffect(struct ObjectEvent *objectEvent, struct Sprite *sprite)
 {
-    if(objectEvent == &gObjectEvents[gPlayerAvatar.objectEventId] && Rogue_IsRideMonFlying())
-        return;
-    else
-    {        const struct ObjectEventGraphicsInfo *graphicsInfo = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
-        gFieldEffectArguments[0] = sprite->x;
-        gFieldEffectArguments[1] = sprite->y + (graphicsInfo->height >> 1) - 2;
-        gFieldEffectArguments[2] = 151;
-        gFieldEffectArguments[3] = 3;
-        FieldEffectStart(FLDEFF_RIPPLE);
-    }
+    const struct ObjectEventGraphicsInfo *graphicsInfo = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
+    gFieldEffectArguments[0] = sprite->x;
+    gFieldEffectArguments[1] = sprite->y + (graphicsInfo->height >> 1) - 2;
+    gFieldEffectArguments[2] = 151;
+    gFieldEffectArguments[3] = 3;
+    FieldEffectStart(FLDEFF_RIPPLE);
 }
 
 u8 (*const gMovementActionFuncs_LockAnim[])(struct ObjectEvent *, struct Sprite *) = {

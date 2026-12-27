@@ -383,7 +383,32 @@ u32 MapGridGetMetatileBehaviorAt(int x, int y)
 
 u8 MapGridGetMetatileLayerTypeAt(int x, int y)
 {
-    u16 metatile = MapGridGetMetatileIdAt(x, y);
+    u16 attributes = GetMetatileDrawAttributesById(MapGridGetMetatileIdAt(x, y));
+    return (attributes & METATILE_ATTR_LAYER_MASK) >> METATILE_ATTR_LAYER_SHIFT;
+}
+
+// Kleen | Share the same layout exceptions with the scrolling renderer.
+// Only replace the layer bits. Reflection and grass use the original behaviour.
+u16 GetMetatileDrawAttributesById(u16 metatile)
+{
+    u16 attributes = GetMetatileAttributesById(metatile);
+
+    // Kleen | Water Front 0 paints its bank over a water or blank
+    // underlay. The second layer is solid ground here, including the
+    // corners beside the grass. Keep both layers behind walking sprites
+    // so the bank cannot erase riders, wild Pokemon or trainers. The
+    // layer also tells the reflection mask which ground to protect.
+    if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ROUTE_WATER_FRONT0)
+    {
+        switch (metatile)
+        {
+        case 0x26C: // Grassy top
+        case 0x174: // Diagonal water edge
+        case 0x191: // Rocky top
+        case 0x26D: // Rocky corner
+            return (attributes & ~METATILE_ATTR_LAYER_MASK) | (METATILE_LAYER_TYPE_COVERED << METATILE_ATTR_LAYER_SHIFT);
+        }
+    }
 
     // Kleen | A wide mount on the Ride Training summit can legitimately
     // reach the pond at the sides of the island. Its reflection sits at
@@ -404,11 +429,11 @@ u8 MapGridGetMetatileLayerTypeAt(int x, int y)
         case 0x269:
         case 0x270: // Lower left and right
         case 0x271:
-            return METATILE_LAYER_TYPE_NORMAL;
+            return (attributes & ~METATILE_ATTR_LAYER_MASK) | (METATILE_LAYER_TYPE_NORMAL << METATILE_ATTR_LAYER_SHIFT);
         }
     }
 
-    return (GetMetatileAttributesById(metatile) & METATILE_ATTR_LAYER_MASK) >> METATILE_ATTR_LAYER_SHIFT;
+    return attributes;
 }
 
 void MapGridSetMetatileIdAt(int x, int y, u16 metatile)

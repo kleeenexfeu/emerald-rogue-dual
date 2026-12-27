@@ -2,6 +2,7 @@
 #include "sprite.h"
 #include "main.h"
 #include "palette.h"
+#include "packed_overworld.h"
 
 #include "rogue_controller.h"
 
@@ -27,8 +28,6 @@
 {                                                         \
     sSpriteTileAllocBitmap[(n) / 8] &= ~(1 << ((n) % 8)); \
 }
-
-#define SPRITE_TILE_IS_ALLOCATED(n) ((sSpriteTileAllocBitmap[(n) / 8] >> ((n) % 8)) & 1)
 
 
 struct SpriteCopyRequest
@@ -291,8 +290,97 @@ EWRAM_DATA s16 gSpriteCoordOffsetY = 0;
 EWRAM_DATA struct OamMatrix gOamMatrices[OAM_MATRIX_COUNT] = {0};
 EWRAM_DATA bool8 gAffineAnimsDisabled = FALSE;
 
+// Kleen | A masked sprite needs private tiles only for this OAM frame.
+// Keep the displayed frame reserved until its replacement has been built.
+// No sprite slots, palette slots or persistent sheet tags are consumed.
+struct FrameTiles
+{
+    u16 start;
+    u16 count;
+};
+
+static EWRAM_DATA struct FrameTiles sFrameTiles[2][OBJECT_EVENTS_COUNT + 1] = {0};
+static EWRAM_DATA u8 sFrameTileCount[2] = {0};
+static EWRAM_DATA u8 sFrameBank = 0;
+
+static void RetireFrameTiles(void)
+{
+    u32 i;
+    sFrameBank ^= 1;
+    while (sFrameTileCount[sFrameBank])
+    {
+        struct FrameTiles *range = &sFrameTiles[sFrameBank][--sFrameTileCount[sFrameBank]];
+        for (i = range->start; i < range->start + range->count; ++i)
+            FREE_SPRITE_TILE(i);
+    }
+}
+
+// Kleen | Expand directly into OBJ tiles. The copy queue holds stable
+// ROM pointers even when many walkers advance together. Each packed frame
+// is tile aligned in length, including partial copies for private masks.
+static void CopyPackedOverworldFrame(const u32 *frame, void *dest, u32 size)
+{
+    struct TileRows { u32 rows[4]; } __attribute__((may_alias));
+    const struct TileRows *bank = (const struct TileRows *)OverworldFrameBank(frame);
+    const u8 *indices = (const u8 *)(frame + 1);
+    struct TileRows *out = dest;
+    u32 blocks = size / sizeof(*out);
+
+    while (blocks--)
+        *out++ = bank[*indices++];
+}
+
+static void CopySpriteImage(const void *src, void *dest, u32 size)
+{
+    if (IsPackedOverworldFrame(src))
+        CopyPackedOverworldFrame(src, dest, size);
+    else
+        CpuCopy16(src, dest, size);
+}
+
+s16 CopySpriteTilesForFrame(u16 tile, u16 count)
+{
+    s16 start;
+    u32 i, size = count * TILE_SIZE_4BPP;
+    const u8 *src = (const u8 *)OBJ_VRAM0 + tile * TILE_SIZE_4BPP;
+
+    if (!count || tile + count > TOTAL_OBJ_TILE_COUNT || gReservedSpriteTileCount >= TOTAL_OBJ_TILE_COUNT
+        || sFrameTileCount[sFrameBank] == ARRAY_COUNT(sFrameTiles[0]))
+        return -1;
+
+    // The animation may have queued a different pose for the coming VBlank.
+    // Read that pose without writing to the original sprite's shared tiles.
+    for (i = sSpriteCopyRequestCount; i > 0; --i)
+    {
+        const struct SpriteCopyRequest *req = &sSpriteCopyRequests[i - 1];
+        if (req->dest == src && req->size >= size)
+        {
+            src = req->src;
+            break;
+        }
+    }
+
+    start = AllocSpriteTiles(count);
+    if (start >= 0)
+    {
+        u8 *dest = (u8 *)OBJ_VRAM0 + start * TILE_SIZE_4BPP;
+        sFrameTiles[sFrameBank][sFrameTileCount[sFrameBank]++] = (struct FrameTiles){start, count};
+
+        // Kleen | A whole tile is exactly one 32-byte CpuFastSet block.
+        // Queued images may only be halfword aligned, unlike OBJ VRAM.
+        if (IsPackedOverworldFrame(src))
+            CopyPackedOverworldFrame((const u32 *)src, dest, size);
+        else if (((u32)src & 3) == 0)
+            CpuFastCopy(src, dest, size);
+        else
+            CpuCopy16(src, dest, size);
+    }
+    return start;
+}
+
 void ResetSpriteData(void)
 {
+    sFrameTileCount[0] = sFrameTileCount[1] = 0;
     ResetOamRange(0, 128);
     sOamDummyIndex = 0;
     ResetAllSprites();
@@ -437,6 +525,7 @@ void BuildOamBuffer(void)
         }
     }
 
+    RetireFrameTiles();
     gMain.oamLoadDisabled = oamLoadDisabled;
     sShouldProcessSpriteCopyRequests = TRUE;
 }
@@ -665,55 +754,46 @@ void CalcCenterToCornerVec(struct Sprite *sprite, u8 shape, u8 size, u8 affineMo
 
 s16 AllocSpriteTiles(u16 tileCount)
 {
-    u16 i;
-    s16 start;
-    u16 numTilesFound;
+    u32 start = gReservedSpriteTileCount;
+    u32 i = start;
 
-    if (tileCount == 0)
+    if (!tileCount)
     {
         // Free all unreserved tiles if the tile count is 0.
-        for (i = gReservedSpriteTileCount; i < TOTAL_OBJ_TILE_COUNT; i++)
+        for (; i < TOTAL_OBJ_TILE_COUNT; ++i)
             FREE_SPRITE_TILE(i);
-
         return 0;
     }
 
-    i = gReservedSpriteTileCount;
-
-    for (;;)
+    // Kleen | A mounted pair can need two private frames every draw.
+    // Skip fully occupied or empty bytes. [start, i) is the current
+    // free run, which can begin or end partway through a bitmap byte.
+    while (i < TOTAL_OBJ_TILE_COUNT)
     {
-        while (SPRITE_TILE_IS_ALLOCATED(i))
+        u32 used = sSpriteTileAllocBitmap[i / 8];
+        if (used == 0xFF)
         {
-            i++;
-
-            if (i == TOTAL_OBJ_TILE_COUNT)
-                return -1;
+            i = (i & ~7) + 8;
+            start = i;
         }
-
-        start = i;
-        numTilesFound = 1;
-
-        while (numTilesFound != tileCount)
+        else if (!used)
         {
-            i++;
-
-            if (i == TOTAL_OBJ_TILE_COUNT)
-                return -1;
-
-            if (!SPRITE_TILE_IS_ALLOCATED(i))
-                numTilesFound++;
-            else
-                break;
+            i = (i & ~7) + 8;
         }
-
-        if (numTilesFound == tileCount)
-            break;
+        else
+        {
+            if (used & (1u << (i & 7)))
+                start = i + 1;
+            ++i;
+        }
+        if (i - start >= tileCount)
+        {
+            for (i = start; i < start + tileCount; ++i)
+                ALLOC_SPRITE_TILE(i);
+            return start;
+        }
     }
-
-    for (i = start; i < tileCount + start; i++)
-        ALLOC_SPRITE_TILE(i);
-
-    return start;
+    return -1;
 }
 
 u8 SpriteTileAllocBitmapOp(u16 bit, u8 op)
@@ -754,7 +834,7 @@ void ProcessSpriteCopyRequests(void)
 
         while (sSpriteCopyRequestCount > 0)
         {
-            CpuCopy16(sSpriteCopyRequests[i].src, sSpriteCopyRequests[i].dest, sSpriteCopyRequests[i].size);
+            CopySpriteImage(sSpriteCopyRequests[i].src, sSpriteCopyRequests[i].dest, sSpriteCopyRequests[i].size);
             sSpriteCopyRequestCount--;
             i++;
         }
@@ -1481,7 +1561,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
     else
     {
         AllocSpriteTileRange(sheet->tag, (u16)tileStart, sheet->size / TILE_SIZE_4BPP);
-        CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
+        CopySpriteImage(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
         return (u16)tileStart;
     }
 }

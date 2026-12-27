@@ -14,7 +14,7 @@
 
 extern void TestLoadBattlerIdle(u32 position, u32 species, u8 gender);  /* IDLE_PLAYBACK */
 
-static void CheckIdle(u32 species, const u8 *frontTiles, const u8 *backTiles)
+static void CheckIdle(u32 species, const u32 *frontTiles, const u32 *backTiles)
 {
     u32 pos, i, j;
     AllocateMonSpritesGfx();
@@ -30,7 +30,11 @@ static void CheckIdle(u32 species, const u8 *frontTiles, const u8 *backTiles)
         LZ77UnCompWram(base, gDecompressionBuffer);
         EXPECT_EQ(memcmp(slot, gDecompressionBuffer, baseSize), 0);
         EXPECT_EQ(baseSize, front ? 2 * MON_PIC_SIZE : MON_PIC_SIZE);
-        EXPECT_EQ(memcmp(slot + baseSize, front ? frontTiles : backTiles, 4 * MON_PIC_SIZE - baseSize), 0);
+        // Kleen | Keep the test ROM below the DACS area. These reference
+        // frames are compressed independently of the game's idle deltas.
+        EXPECT_EQ(GetDecompressedDataSize(front ? frontTiles : backTiles), 4 * MON_PIC_SIZE - baseSize);
+        LZ77UnCompWram(front ? frontTiles : backTiles, gDecompressionBuffer);
+        EXPECT_EQ(memcmp(slot + baseSize, gDecompressionBuffer, 4 * MON_PIC_SIZE - baseSize), 0);
         for (i = 0; i < BATTLER_PIC_FRAMES; i++)
         {
             EXPECT(gMonSpritesGfxPtr->frameImages[pos][i].data == slot + i * MON_PIC_SIZE);
@@ -49,22 +53,22 @@ static void CheckIdle(u32 species, const u8 *frontTiles, const u8 *backTiles)
 
 TEST("Kleen battler idle preserves Charmander entry and decodes all four poses")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/charmander/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/charmander/idle_back.4bpp");
+    static const u32 front[] = INCBIN_U32("graphics/pokemon/charmander/idle_front.4bpp.lz");
+    static const u32 back[] = INCBIN_U32("graphics/pokemon/charmander/idle_back.4bpp.lz");
     CheckIdle(SPECIES_CHARMANDER, front, back);
 }
 
 TEST("Kleen battler idle preserves Charmeleon entry and decodes all four poses")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/charmeleon/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/charmeleon/idle_back.4bpp");
+    static const u32 front[] = INCBIN_U32("graphics/pokemon/charmeleon/idle_front.4bpp.lz");
+    static const u32 back[] = INCBIN_U32("graphics/pokemon/charmeleon/idle_back.4bpp.lz");
     CheckIdle(SPECIES_CHARMELEON, front, back);
 }
 
 TEST("Kleen battler idle preserves Charizard entry and decodes all four poses")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/charizard/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/charizard/idle_back.4bpp");
+    static const u32 front[] = INCBIN_U32("graphics/pokemon/charizard/idle_front.4bpp.lz");
+    static const u32 back[] = INCBIN_U32("graphics/pokemon/charizard/idle_back.4bpp.lz");
     CheckIdle(SPECIES_CHARIZARD, front, back);
 }
 

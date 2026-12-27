@@ -1040,19 +1040,15 @@ void FollowMon_OverworldCB()
             return;
 
 
-        // Speed up spawning
-        if(!Rogue_IsCatchingContestActive())
+        // Kleen | These caps can only shorten the countdown. Avoid the
+        // slot and partner queries once the timer is below them, especially
+        // on the frame that already has to create a wild mon and its effect.
+        if (sFollowMonData.spawnCountdown > 15 && !Rogue_IsCatchingContestActive())
         {
-            if(sFollowMonData.activeCount <= 1)
-            {
-                // Super fast spawn for new things on screen
-                sFollowMonData.spawnCountdown = min(sFollowMonData.spawnCountdown, 15);
-            }
-            else if(sFollowMonData.activeCount <= (ActiveSpawnSlotCount() - 1))
-            {
-                // Fast spawn to reach capacity
-                sFollowMonData.spawnCountdown = min(sFollowMonData.spawnCountdown, 60);
-            }
+            if (sFollowMonData.activeCount <= 1)
+                sFollowMonData.spawnCountdown = 15;
+            else if (sFollowMonData.spawnCountdown > 60 && sFollowMonData.activeCount < ActiveSpawnSlotCount())
+                sFollowMonData.spawnCountdown = 60;
         }
 
         if(sFollowMonData.spawnCountdown == 0)

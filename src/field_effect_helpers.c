@@ -169,6 +169,11 @@ static void LoadObjectHighBridgeReflectionPalette(struct ObjectEvent *objectEven
     }
 }
 
+bool32 IsFieldReflection(const struct Sprite *sprite)
+{
+    return sprite->callback == UpdateObjectReflectionSprite;
+}
+
 static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
 {
     struct ObjectEvent *objectEvent;
@@ -341,12 +346,9 @@ void UpdateShadowFieldEffect(struct Sprite *sprite)
         sprite->x = linkedSprite->x;
         sprite->y = linkedSprite->y + sprite->sYOffset;
 
-        if(objectEventId == gPlayerAvatar.objectEventId)
-        {
-            // Always keep shadow visible for whilst we're flying
-            if(Rogue_IsRideMonFlying())
-                return;
-        }
+        // Kleen | Local and remote flying mounts both retain their ground shadow.
+        if (Rogue_GetAirborneRide(objectEventId, NULL))
+            return;
 
         if (!objectEvent->active || !objectEvent->hasShadow
          || MetatileBehavior_IsPokeGrass(objectEvent->currentMetatileBehavior)
@@ -442,6 +444,7 @@ void UpdateTallGrassFieldEffect(struct Sprite *sprite)
 
     if (TryGetObjectEventIdByLocalIdAndMap(localId, mapNum, mapGroup, &objectEventId)
      || !MetatileBehavior_IsTallGrass(metatileBehavior)
+     || Rogue_GetAirborneRide(objectEventId, NULL)
      || (sprite->sObjectMoved && sprite->animEnded))
     {
         FieldEffectStop(sprite, FLDEFF_TALL_GRASS);
@@ -459,7 +462,9 @@ void UpdateTallGrassFieldEffect(struct Sprite *sprite)
         if (sprite->animCmdIndex == 0)
             metatileBehavior = 4;
 
-        UpdateObjectEventSpriteInvisibility(sprite, FALSE);
+        // Kleen | Grounded mounts use the blades under each hoof. Keep
+        // the callback alive for dismounting without leaving the tile.
+        UpdateObjectEventSpriteInvisibility(sprite, Rogue_GetGroundMountSprite(objectEventId) < MAX_SPRITES);
         UpdateGrassFieldEffectSubpriority(sprite, sprite->sElevation, metatileBehavior);
     }
 }
@@ -551,6 +556,7 @@ void UpdateLongGrassFieldEffect(struct Sprite *sprite)
     metatileBehavior = MapGridGetMetatileBehaviorAt(sprite->sX, sprite->sY);
     if (TryGetObjectEventIdByLocalIdAndMap(localId, mapNum, mapGroup, &objectEventId)
      || !MetatileBehavior_IsLongGrass(metatileBehavior)
+     || Rogue_GetAirborneRide(objectEventId, NULL)
      || (sprite->sObjectMoved && sprite->animEnded))
     {
         FieldEffectStop(sprite, FLDEFF_LONG_GRASS);
@@ -563,7 +569,9 @@ void UpdateLongGrassFieldEffect(struct Sprite *sprite)
          && (objectEvent->previousCoords.x != sprite->sX || objectEvent->previousCoords.y != sprite->sY))
             sprite->sObjectMoved = TRUE;
 
-        UpdateObjectEventSpriteInvisibility(sprite, FALSE);
+        // Kleen | A mounted pair uses the grass under each foot. Keep
+        // this effect alive so dismounting restores the walking overlay.
+        UpdateObjectEventSpriteInvisibility(sprite, Rogue_GetGroundMountSprite(objectEventId) < MAX_SPRITES);
         UpdateGrassFieldEffectSubpriority(sprite, sprite->sElevation, 0);
     }
 }
@@ -748,52 +756,38 @@ static void FadeFootprintsTireTracks_Step1(struct Sprite *sprite)
 #undef sTimer
 #undef sFldEff
 
-// Sprite data for FLDEFF_SPLASH
-#define sLocalId  data[0]
-#define sMapNum   data[1]
-#define sMapGroup data[2]
-
 u32 FldEff_Splash(void)
 {
     u8 objectEventId = GetObjectEventIdByLocalIdAndMap(gFieldEffectArguments[0], gFieldEffectArguments[1], gFieldEffectArguments[2]);
     struct ObjectEvent *objectEvent = &gObjectEvents[objectEventId];
-    u8 spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_SPLASH], 0, 0, 0);
+    // Kleen | At step start the feet are on the previous square. At step
+    // end both coordinates already name the arrival square. Anchor the
+    // splash there so even the fastest mount can leave it behind.
+    s16 x = objectEvent->previousCoords.x;
+    s16 y = objectEvent->previousCoords.y;
+    u8 spriteId;
+
+    SetSpritePosToOffsetMapCoords(&x, &y, 8, 12);
+    spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_SPLASH], x, y, 0);
     if (spriteId != MAX_SPRITES)
     {
-        struct Sprite *linkedSprite;
-        const struct ObjectEventGraphicsInfo *graphicsInfo = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
         struct Sprite *sprite = &gSprites[spriteId];
         sprite->coordOffsetEnabled = TRUE;
-        linkedSprite = &gSprites[objectEvent->spriteId];
-        sprite->oam.priority = linkedSprite->oam.priority;
-        sprite->sLocalId = gFieldEffectArguments[0];
-        sprite->sMapNum = gFieldEffectArguments[1];
-        sprite->sMapGroup = gFieldEffectArguments[2];
-        sprite->y2 = (graphicsInfo->height >> 1) - 4;
+        sprite->oam.priority = gSprites[objectEvent->spriteId].oam.priority;
         PlaySE(SE_PUDDLE);
     }
+    else
+        FieldEffectActiveListRemove(FLDEFF_SPLASH);
     return 0;
 }
 
 void UpdateSplashFieldEffect(struct Sprite *sprite)
 {
-    u8 objectEventId;
-
-    if (sprite->animEnded || TryGetObjectEventIdByLocalIdAndMap(sprite->sLocalId, sprite->sMapNum, sprite->sMapGroup, &objectEventId))
-    {
+    if (sprite->animEnded)
         FieldEffectStop(sprite, FLDEFF_SPLASH);
-    }
     else
-    {
-        sprite->x = gSprites[gObjectEvents[objectEventId].spriteId].x;
-        sprite->y = gSprites[gObjectEvents[objectEventId].spriteId].y;
         UpdateObjectEventSpriteInvisibility(sprite, FALSE);
-    }
 }
-
-#undef sLocalId
-#undef sMapNum
-#undef sMapGroup
 
 u32 FldEff_JumpSmallSplash(void)
 {

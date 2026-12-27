@@ -932,4 +932,7 @@ const u32 gObjectEventPic_Route_Rock[] = INCBIN_U32("graphics/object_events/pics
 const u32 gObjectEventPic_Route_Steel[] = INCBIN_U32("graphics/object_events/pics/rogue/route/steel.4bpp");
 const u32 gObjectEventPic_Route_Water[] = INCBIN_U32("graphics/object_events/pics/rogue/route/water.4bpp");
 
+// Kleen | In packed builds the palette data accompanies the frame tables.
+#ifndef PACKED_OW_MONS
 #include "../../../graphics/object_events/pics/pokemon_ow/include/object_event_graphics_gen.h"
+#endif

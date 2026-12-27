@@ -1,6 +1,7 @@
 #include "global.h"
 #include "main.h"
 #include "battle.h"
+#include "battle_util.h"
 #include "bg.h"
 #include "contest_effect.h"
 #include "data.h"
@@ -183,8 +184,9 @@ static EWRAM_DATA struct
     u16 movesToLearn[MAX_RELEARNER_MOVES];
     u8 partyMon;
     u8 moveSlot;
-    struct ListMenuItem menuItems[MAX_RELEARNER_MOVES];  
-    u8 numMenuChoices;
+    // Kleen | The hidden-moves notice and Cancel are extra rows.
+    struct ListMenuItem menuItems[MAX_RELEARNER_MOVES + 2];
+    u16 numMenuChoices;
     u8 numMenuHiddenChoices;
     u8 numToShowAtOnce;
     u8 moveListMenuTask;
@@ -472,49 +474,42 @@ void TeachMoveRelearnerMove(void)
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
 }
 
-static void GatherLearnableMoves(struct Pokemon* mon)
+static u8 CollectMovesForContext(struct Pokemon *mon, u16 *moves)
 {
-    if(sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_EGG_MOVES)
-    {
-        sMoveRelearnerStruct->numMenuChoices = GetEggMoves(mon, sMoveRelearnerStruct->movesToLearn);
-    }
-    else if(sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_TUTOR_MOVES)
-    {
-        sMoveRelearnerStruct->numMenuChoices = GetTutorMoves(mon, sMoveRelearnerStruct->movesToLearn, ARRAY_COUNT(sMoveRelearnerStruct->movesToLearn));
-    }
-    else // TEACH_STATE_RELEARN
-    {
-        u16 temp;
-        u8 i;
-        sMoveRelearnerStruct->numMenuChoices = GetMoveRelearnerMoves(mon, sMoveRelearnerStruct->movesToLearn);
+    if (sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_EGG_MOVES)
+        return GetEggMoves(mon, moves);
+    if (sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_TUTOR_MOVES)
+        return GetTutorMoves(mon, moves, MAX_RELEARNER_MOVES);
+    return GetMoveRelearnerMoves(mon, moves);
+}
 
-        // Flip order, so the most recently learn moves are first
-        for(i = 0; i <= sMoveRelearnerStruct->numMenuChoices / 2; ++i)
+static void GatherLearnableMoves(struct Pokemon *mon)
+{
+    u16 *moves = sMoveRelearnerStruct->movesToLearn;
+    u8 count = CollectMovesForContext(mon, moves);
+    u32 i;
+
+    if (sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_RELEARN)
+    {
+        // Most recently learned moves first.
+        for (i = 0; i < count / 2; ++i)
         {
-            if(i < sMoveRelearnerStruct->numMenuChoices - 1 - i)
-            {
-                SWAP(sMoveRelearnerStruct->movesToLearn[i], sMoveRelearnerStruct->movesToLearn[sMoveRelearnerStruct->numMenuChoices - 1 - i], temp);
-            }
+            u16 temp;
+            SWAP(moves[i], moves[count - 1 - i], temp);
         }
     }
 
-    Rogue_ModifyTutorMoves(mon, sMoveRelearnerMenuSate.teachMoveState, &sMoveRelearnerStruct->numMenuChoices, &sMoveRelearnerStruct->numMenuHiddenChoices, sMoveRelearnerStruct->movesToLearn);
+    sMoveRelearnerStruct->numMenuHiddenChoices = 0;
+    Rogue_ModifyTutorMoves(mon, sMoveRelearnerMenuSate.teachMoveState, &count, &sMoveRelearnerStruct->numMenuHiddenChoices, moves);
+    sMoveRelearnerStruct->numMenuChoices = count;
 }
 
-u8 GetNumberOfRelearnableMovesForContext(struct Pokemon* mon)
+u8 GetNumberOfRelearnableMovesForContext(struct Pokemon *mon)
 {
-    if(sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_EGG_MOVES)
-    {
-        return sMoveRelearnerStruct->numMenuChoices = GetEggMoves(mon, sMoveRelearnerStruct->movesToLearn);
-    }
-    else if(sMoveRelearnerMenuSate.teachMoveState == TEACH_STATE_TUTOR_MOVES)
-    {
-        return sMoveRelearnerStruct->numMenuChoices = GetTutorMoves(mon, sMoveRelearnerStruct->movesToLearn, ARRAY_COUNT(sMoveRelearnerStruct->movesToLearn));
-    }
-    else // TEACH_STATE_RELEARN
-    {
-        return sMoveRelearnerStruct->numMenuChoices = GetMoveRelearnerMoves(mon, sMoveRelearnerStruct->movesToLearn);
-    }
+    // Kleen | Party actions are queried before the relearner is allocated.
+    // The collector reads earlier entries to remove duplicates.
+    u16 moves[MAX_RELEARNER_MOVES];
+    return CollectMovesForContext(mon, moves);
 }
 
 static bool8 DoesTeachingCostMoney()
@@ -559,13 +554,31 @@ static void Task_WaitForFadeOutFromPartyMenu(u8 taskId)
     }
 }
 
+// Kleen | A failed open or return from Summary must leave the moves
+// untouched, with no tutor charge and no pending selection.
+static bool8 TryAllocateRelearner(void)
+{
+    sMoveRelearnerStruct = AllocZeroed(sizeof(*sMoveRelearnerStruct));
+    if (sMoveRelearnerStruct != NULL)
+        return TRUE;
+    gSpecialVar_0x8005 = MAX_MON_MOVES;
+    gSpecialVar_0x8006 = FALSE;
+    TeachMoveSetContextRelearnMove();
+    if (sMoveRelearnerMenuSate.inPartyMenu)
+        ReturnToPartyMenuSubMenu();
+    else
+        SetMainCallback2(CB2_ReturnToField);
+    return FALSE;
+}
+
 static void CB2_InitLearnMove(void)
 {
     ResetSpriteData();
     FreeAllSpritePalettes();
     ResetTasks();
     ClearScheduledBgCopiesToVram();
-    sMoveRelearnerStruct = AllocZeroed(sizeof(*sMoveRelearnerStruct));
+    if (!TryAllocateRelearner())
+        return;
     sMoveRelearnerStruct->description.lineWindow = WINDOW_NONE;
     sMoveRelearnerStruct->partyMon = gSpecialVar_0x8004;
     SetVBlankCallback(VBlankCB_MoveRelearner);
@@ -602,7 +615,8 @@ static void CB2_InitLearnMoveReturnFromSelectMove(void)
     FreeAllSpritePalettes();
     ResetTasks();
     ClearScheduledBgCopiesToVram();
-    sMoveRelearnerStruct = AllocZeroed(sizeof(*sMoveRelearnerStruct));
+    if (!TryAllocateRelearner())
+        return;
     sMoveRelearnerStruct->description.lineWindow = WINDOW_NONE;
     sMoveRelearnerStruct->state = MENU_STATE_FADE_FROM_SUMMARY_SCREEN;
     sMoveRelearnerStruct->partyMon = gSpecialVar_0x8004;
@@ -906,6 +920,8 @@ static void DoMoveRelearnerMain(void)
         if (!gPaletteFade.active)
         {
             FreeMoveRelearnerResources();
+            // Kleen | A later party action must not inherit the NPC's tutor list.
+            TeachMoveSetContextRelearnMove();
 
             if(sMoveRelearnerMenuSate.inPartyMenu)
             {
@@ -1004,14 +1020,13 @@ static void DoMoveRelearnerMain(void)
                 PlaySE(SE_SELECT);
             }
 
-            // Recreate list to remove move we just taught
-            CreateLearnableMovesList();
+            // Kleen | The last visible row can disappear after teaching.
             DestroyListMenuTask(sMoveRelearnerStruct->moveListMenuTask, &sMoveRelearnerMenuSate.listOffset, &sMoveRelearnerMenuSate.listRow);
-
-            if(sMoveRelearnerMenuSate.listOffset != 0)
+            CreateLearnableMovesList();
+            if (sMoveRelearnerMenuSate.listOffset != 0)
                 --sMoveRelearnerMenuSate.listOffset;
-            //sMoveRelearnerMenuSate.listOffset = 0;
-            //sMoveRelearnerMenuSate.listRow = 0;
+            sMoveRelearnerMenuSate.listOffset = min(sMoveRelearnerMenuSate.listOffset, sMoveRelearnerStruct->numMenuChoices - sMoveRelearnerStruct->numToShowAtOnce);
+            sMoveRelearnerMenuSate.listRow = min(sMoveRelearnerMenuSate.listRow, sMoveRelearnerStruct->numToShowAtOnce - 1);
             sMoveRelearnerStruct->moveListMenuTask = ListMenuInit(&gMultiuseListMenuTemplate, sMoveRelearnerMenuSate.listOffset, sMoveRelearnerMenuSate.listRow);
             
             // Reshow move screen
@@ -1072,7 +1087,7 @@ static void HandleInput(bool8 showContest)
         sMoveRelearnerStruct->state = MENU_STATE_SETUP_BATTLE_MODE;
         sMoveRelearnerMenuSate.showContestInfo = FALSE;
 
-        if(JOY_NEW(DPAD_RIGHT))
+        if (JOY_NEW(DPAD_RIGHT) || GetLRKeysPressed() == MENU_R_PRESSED)
         {
             sMoveRelearnerStruct->partyMon = (sMoveRelearnerStruct->partyMon + 1) % gPlayerPartyCount;
         }
@@ -1084,8 +1099,10 @@ static void HandleInput(bool8 showContest)
                 --sMoveRelearnerStruct->partyMon;
         }
 
+        // Kleen | The scroll arrows cache the previous list's last offset.
+        RemoveScrollArrows();
+        DestroyListMenuTask(sMoveRelearnerStruct->moveListMenuTask, NULL, NULL);
         CreateLearnableMovesList();
-        DestroyListMenuTask(sMoveRelearnerStruct->moveListMenuTask, &sMoveRelearnerMenuSate.listOffset, &sMoveRelearnerMenuSate.listRow);
         sMoveRelearnerMenuSate.listOffset = 0;
         sMoveRelearnerMenuSate.listRow = 0;
         sMoveRelearnerStruct->moveListMenuTask = ListMenuInit(&gMultiuseListMenuTemplate, sMoveRelearnerMenuSate.listOffset, sMoveRelearnerMenuSate.listRow);
@@ -1286,6 +1303,10 @@ static void CreateLearnableMovesList(void)
 static u8 LoadMoveRelearnerMovesList(const struct ListMenuItem *items, u16 numChoices)
 {
     gMultiuseListMenuTemplate = sMoveRelearnerMovesListTemplate;
+    // Kleen | With L/R navigation enabled, the shoulders already change
+    // party member. Do not also page through the outgoing move list.
+    if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        gMultiuseListMenuTemplate.scrollMultiple = LIST_NO_MULTIPLE_SCROLL;
     gMultiuseListMenuTemplate.totalItems = numChoices;
     gMultiuseListMenuTemplate.items = items;
 
@@ -1349,7 +1370,8 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     x = 40;
     AddTextPrinterParameterized(0, FONT_NORMAL, gText_MoveRelearnerPower, x, yStatHeight, TEXT_SKIP_DRAW, NULL);
 
-    u32 power = GetDisplayedMovePower(chosenMove);  /* MOVE_POWER_PREVIEW */
+    // Kleen | Match Summary when an item or trait changes this move.
+    u32 power = GetMonMovePower(&gPlayerParty[sMoveRelearnerStruct->partyMon], chosenMove, GetDisplayedMovePower(chosenMove));  /* MOVE_POWER_PREVIEW */
     if (power < 2)
     {
         str = gText_ThreeDashes;
@@ -1462,14 +1484,11 @@ void MoveRelearnerShowHideHearts(s32 moveId)
 
     if(moveId != LIST_CANCEL)
     {
-        u8 type = gBattleMoves[moveId].type;
-
-        if(moveId == MOVE_HIDDEN_POWER)
-            type = CalcMonHiddenPowerType(&gPlayerParty[sMoveRelearnerStruct->partyMon]);
+        u8 type = GetMonMoveType(&gPlayerParty[sMoveRelearnerStruct->partyMon], moveId);  /* MOVE_POWER_PREVIEW */
 
         sMoveRelearnerStruct->typeSpriteIds[0] = CreateMonTypeIcon(type, 12, GetMoveStatsYOffset(56));
 #ifdef ROGUE_EXPANSION
-        sMoveRelearnerStruct->typeSpriteIds[1] = CreateMoveSplitIcon(gBattleMoves[moveId].split, 44, GetMoveStatsYOffset(56));
+        sMoveRelearnerStruct->typeSpriteIds[1] = CreateMoveSplitIcon(GetBattleMoveSplit(moveId), 44, GetMoveStatsYOffset(56));
 #endif
     }
 

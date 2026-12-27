@@ -16,6 +16,7 @@ void Rogue_ClearRideObject(u8 rideObjectId);
 
 void Rogue_OnRideMonWarp();  /* RIDE_WARP */
 
+bool8 Rogue_GetAirborneRide(u8 objectEventId, u8 *mountSpriteId);
 u8 Rogue_GetGroundMountSprite(u8 objectEventId);  /* RIDER_OCCLUSION */
 u8 Rogue_GetRideMonSprite(struct ObjectEvent* objectEvent);
 u16 Rogue_GetRideMonSpeciesGfx(u8 rideObject);

@@ -674,4 +674,9 @@ const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_GalacticFRiding   
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_GalacticMNormal      = {TAG_NONE, OBJ_EVENT_PAL_TAG_PLAYER, OBJ_EVENT_PAL_TAG_BRIDGE_REFLECTION, 512, 16, 32, 0, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_16x32, sOamTables_16x32, sAnimTable_BrendanMayNormal, sPicTable_Team_Galactic_Grunt_M, gDummySpriteAffineAnimTable};
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_GalacticMRiding      = {TAG_NONE, OBJ_EVENT_PAL_TAG_PLAYER, OBJ_EVENT_PAL_TAG_BRIDGE_REFLECTION, 512, 16, 32, 0, SHADOW_SIZE_M, FALSE, FALSE, TRACKS_FOOT, &gObjectEventBaseOam_16x32, sOamTables_16x32, sAnimTable_BrendanMayNormal, sPicTable_Team_Galactic_Grunt_M_Riding, gDummySpriteAffineAnimTable};
 
+// Kleen | The packed header retains the generated animation and palette tables.
+#ifdef PACKED_OW_MONS
+#include <packed_overworld_mons.h>
+#else
 #include "../../../graphics/object_events/pics/pokemon_ow/include/object_event_graphics_info_gen.h"
+#endif

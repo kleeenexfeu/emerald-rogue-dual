@@ -2272,6 +2272,7 @@ static u8 GetSpinStartFacingDir(void)
 #define tPriority       data[6]
 #define tSubpriority    data[7]
 #define tGroundTimer    data[8]
+#define tSubspriteMode  data[9]
 
 static void Task_DoPlayerSpinExit(u8 taskId)
 {
@@ -2357,6 +2358,10 @@ static void Task_DoPlayerSpinEntrance(u8 taskId)
             tDestY = sprite->y;
             tPriority = sprite->oam.priority;
             tSubpriority = sprite->subpriority;
+            // Kleen | The arrival spin draws one sprite. Restore its normal
+            // layers on landing so the rider and mount can pass in front
+            // of trees again after fast travel.  [RIDER_OCCLUSION]
+            tSubspriteMode = sprite->subspriteMode;
             tCurY = -((u16)sprite->y2 + 32) * 16;
             sprite->y2 = 0;
             CameraObjectReset2();
@@ -2394,6 +2399,7 @@ static void Task_DoPlayerSpinEntrance(u8 taskId)
                 object->fixedPriority = 0;
                 sprite->oam.priority = tPriority;
                 sprite->subpriority = tSubpriority;
+                sprite->subspriteMode = tSubspriteMode;
                 CameraObjectReset1();
                 DestroyTask(taskId);
             }

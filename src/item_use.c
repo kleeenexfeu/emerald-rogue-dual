@@ -292,7 +292,12 @@ static void ItemUseOutOfBattle_RideMon2(u8 taskId)
         DisplayCannotDismountBikeMessage(taskId, tUsingRegisteredKeyItem);
     else
     {
-        if (Overworld_IsBikingAllowed() == TRUE && IsBikingDisallowedByPlayer() == 0 && FollowerCanBike())
+        // Kleen | Whistles inherit the bike's no-running check. Long
+        // grass is safe to mount and dismount on. Keep the surf, flight,
+        // map, rail and follower checks and leave the bike itself alone.
+        bool32 onGrass = MetatileBehavior_IsLongGrass(behavior)
+            && !TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING | PLAYER_AVATAR_FLAG_UNDERWATER);
+        if (Overworld_IsBikingAllowed() && (onGrass || !IsBikingDisallowedByPlayer()) && FollowerCanBike())
         {
             sItemUseOnFieldCB = ItemUseOnFieldCB_RideMon;
             SetUpItemUseOnFieldCallback(taskId);

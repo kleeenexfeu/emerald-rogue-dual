@@ -434,6 +434,8 @@ $(C_BUILDDIR)/data.o: src/data/rogue_strings.h
 $(C_BUILDDIR)/credits.o: src/data/credits.h
 # Rebuild species innates on NODEP builds when the table changes.  BUILD_WORKFLOW INNATE_ASSIGNMENTS
 $(C_BUILDDIR)/pokemon.o: src/data/rogue/species_innates.h
+# Kleen | Rebuild saddle positions when applying ride data on a NODEP build.
+$(C_BUILDDIR)/rogue_ridemon.o: src/data/rogue_ridemon_infos.h
 # The Unique tracker now opens its portrait together with the details.  BUILD_WORKFLOW UNIQUE_PC_MENU
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
 # A change to the preview coordinates or cancellation API must also
@@ -447,6 +449,20 @@ $(C_BUILDDIR)/pokemon_animation.o: include/pokemon_animation.h
 DEV_OBJECTS := debug field_control_avatar pokemon_summary_screen rogue_settings_ui battle_controller_player development development_anim option_menu start_menu reshow_battle_screen battle_util
 $(addprefix $(C_BUILDDIR)/,$(addsuffix .o,$(DEV_OBJECTS))) $(TEST_BUILDDIR)/development.o: include/config/development.h include/development.h
 include $(OBJEVENTGFXDIR)/pokemon_ow/include/spritesheet_rules_gen.mk
+
+# Kleen | Reuse the generated sheet list, sizes and palette paths. Each
+# build configuration owns its packed data, including NODEP builds.
+OW_MON_DIR := $(OBJEVENTGFXDIR)/pokemon_ow/include
+OW_MON_MANIFEST := $(OW_MON_DIR)/object_event_graphics_gen.h
+OW_MON_TABLES := $(OW_MON_DIR)/object_event_graphics_info_gen.h
+OW_MON_HEADER := $(OBJ_DIR)/packed_overworld_mons.h
+OW_MON_ASSETS := $(shell sed -n 's/.*INCBIN_U[0-9]*("\([^"]*\)").*/\1/p' $(OW_MON_MANIFEST))
+$(OW_MON_HEADER): tools/pack_overworld_mons.py $(OW_MON_MANIFEST) $(OW_MON_TABLES) $(filter %.4bpp,$(OW_MON_ASSETS))
+	python3 $< $(OW_MON_DIR) $@
+$(C_BUILDDIR)/event_object_movement.o: private CPPFLAGS += -I$(OBJ_DIR) -DPACKED_OW_MONS
+$(C_BUILDDIR)/event_object_movement.o: $(OW_MON_HEADER) $(filter %.gbapal,$(OW_MON_ASSETS))
+$(GFLIB_BUILDDIR)/sprite.o $(C_BUILDDIR)/overworld.o: include/packed_overworld.h
+
 
 %.s: ;
 %.png: ;

@@ -1504,7 +1504,11 @@ u8 *GetMapName(u8 *dest, u16 regionMapId, u16 padLength)
             }
             else
             {
-                str = StringCopyN(dest, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH + 1);  /* FOUR_SAVE_BLOCKS */
+                // Kleen | StringCopyN copies a fixed byte count. If the hub
+                // has no terminator, the Summary memo can read past its
+                // location buffer while expanding the met location.
+                str = StringCopyN(dest, gSaveBlockPlayerPtr->pokemonHubName, POKEMON_HUB_NAME_LENGTH);  /* FOUR_SAVE_BLOCKS */
+                *str = EOS;
             }
         }
         else

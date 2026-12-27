@@ -7,12 +7,17 @@
 #include "event_object_movement.h"
 #include "gpu_regs.h"
 #include "menu.h"
+#include "metatile_behavior.h"
 #include "overworld.h"
 #include "rotating_gate.h"
 #include "sprite.h"
 #include "text.h"
 
 #include "rogue_controller.h"
+#include "constants/metatile_labels.h"
+
+extern const struct Tileset gTileset_General;
+extern const struct Tileset gTileset_GeneralHub;
 
 EWRAM_DATA bool8 gUnusedBikeCameraAheadPanback = FALSE;
 
@@ -33,7 +38,14 @@ static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *, s32, s32);
 static void DrawWholeMapViewInternal(int, int, const struct MapLayout *);
 static void DrawMetatileAt(const struct MapLayout *, u16, int, int);
 static void DrawMetatile(s32, const u16 *, u16);
+static void SetReflectionSurface(u32 offset, bool32 reflective, u32 layer);
 static void CameraPanningCB_PanAhead(void);
+
+// Kleen | Follow the same 16x16 ring of metatiles as the camera. A
+// priority-3 reflection is naturally hidden by BG2 on normal ground.
+// On covered or split ground, BG3 can show through gaps in the trim.
+static EWRAM_DATA u16 sReflectiveRows[16] = {0};
+static EWRAM_DATA u16 sExposedGroundRows[16] = {0};
 
 static struct FieldCameraOffset sFieldCameraOffset;
 static s16 sHorizontalCameraPan;
@@ -71,6 +83,8 @@ static void AddCameraPixelOffset(struct FieldCameraOffset *cameraOffset, u32 xOf
 void ResetFieldCamera(void)
 {
     ResetCameraOffset(&sFieldCameraOffset);
+    memset(sReflectiveRows, 0, sizeof(sReflectiveRows));
+    memset(sExposedGroundRows, 0, sizeof(sExposedGroundRows));
 }
 
 void FieldUpdateBgTilemapScroll(void)
@@ -93,10 +107,20 @@ void GetCameraOffsetWithPan(s16 *x, s16 *y)
     *y = sFieldCameraOffset.yPixelOffset + sVerticalCameraPan + 8;
 }
 
+// Kleen | These are layer-wide dirty flags. Set them once after a whole
+// strip or view, and still schedule individual edits (including doors).
+static void ScheduleMapCopy(struct FieldCameraOffset *cameraOffset)
+{
+    ScheduleBgCopyTilemapToVram(1);
+    ScheduleBgCopyTilemapToVram(2);
+    ScheduleBgCopyTilemapToVram(3);
+    cameraOffset->copyBGToVRAM = TRUE;
+}
+
 void DrawWholeMapView(void)
 {
     DrawWholeMapViewInternal(gSaveBlockWorldPtr->pos.x, gSaveBlockWorldPtr->pos.y, gMapHeader.mapLayout);  /* FOUR_SAVE_BLOCKS */
-    sFieldCameraOffset.copyBGToVRAM = TRUE;
+    ScheduleMapCopy(&sFieldCameraOffset);
 }
 
 static void DrawWholeMapViewInternal(int x, int y, const struct MapLayout *mapLayout)
@@ -134,7 +158,7 @@ static void RedrawMapSlicesForCameraUpdate(struct FieldCameraOffset *cameraOffse
         RedrawMapSliceNorth(cameraOffset, mapLayout);
     if (y < 0)
         RedrawMapSliceSouth(cameraOffset, mapLayout);
-    cameraOffset->copyBGToVRAM = TRUE;
+    ScheduleMapCopy(cameraOffset);
 }
 
 static void RedrawMapSliceNorth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
@@ -210,7 +234,7 @@ void CurrentMapDrawMetatileAt(int x, int y)
     if (offset >= 0)
     {
         DrawMetatileAt(gMapHeader.mapLayout, offset, x, y);
-        sFieldCameraOffset.copyBGToVRAM = TRUE;
+        ScheduleMapCopy(&sFieldCameraOffset);
     }
 }
 
@@ -220,14 +244,31 @@ void DrawDoorMetatileAt(int x, int y, u16 *tiles)
 
     if (offset >= 0)
     {
+        SetReflectionSurface(offset, FALSE, METATILE_LAYER_TYPE_COVERED);
         DrawMetatile(METATILE_LAYER_TYPE_COVERED, tiles, offset);
-        sFieldCameraOffset.copyBGToVRAM = TRUE;
+        ScheduleMapCopy(&sFieldCameraOffset);
     }
+}
+
+static void SetReflectionSurface(u32 offset, bool32 reflective, u32 layer)
+{
+    u32 row = offset >> 6;
+    u16 bit = 1 << ((offset & 31) >> 1);
+    sReflectiveRows[row] &= ~bit;
+    sExposedGroundRows[row] &= ~bit;
+    if (reflective)
+        sReflectiveRows[row] |= bit;
+    else if (layer != METATILE_LAYER_TYPE_NORMAL)
+        sExposedGroundRows[row] |= bit;
 }
 
 static void DrawMetatileAt(const struct MapLayout *mapLayout, u16 offset, int x, int y)
 {
     u16 metatileId = MapGridGetMetatileIdAt(x, y);
+    // Kleen | A scrolling strip draws 16 metatiles on the step that can
+    // also spawn a wild mon. Read each cell and its attributes just once.
+    u16 attributes = GetMetatileDrawAttributesById(metatileId);
+    u8 behavior = attributes & METATILE_ATTR_BEHAVIOR_MASK;
     const u16 *metatiles;
 
     if (metatileId > NUM_METATILES_TOTAL)
@@ -239,74 +280,80 @@ static void DrawMetatileAt(const struct MapLayout *mapLayout, u16 offset, int x,
         metatiles = Rogue_ModifyOverworldTileset(mapLayout->secondaryTileset)->metatiles;
         metatileId -= NUM_METATILES_IN_PRIMARY;
     }
-    DrawMetatile(MapGridGetMetatileLayerTypeAt(x, y), metatiles + metatileId * NUM_TILES_PER_METATILE, offset);
+    // Kleen | The grass tiles use transparent gaps on BG2. A priority-3
+    // actor can show through them before BG3 supplies the ground. Keep
+    // the original BG1 tree caps on mixed grass and tree metatiles.
+    if (MetatileBehavior_IsPokeGrass(behavior)
+     && (mapLayout->primaryTileset == &gTileset_General || mapLayout->primaryTileset == &gTileset_GeneralHub))
+    {
+        const u16 *ground = mapLayout->primaryTileset->metatiles + METATILE_General_Grass * NUM_TILES_PER_METATILE;
+        bool32 behind = MetatileBehavior_IsLongGrass(behavior)
+                     && MapGridGetMetatileIdAt(x, y - 1) == METATILE_General_LongGrass;
+        const u16 *tiles = metatiles + metatileId * NUM_TILES_PER_METATILE;
+        // Mark exposed ground so shoreline reflections cannot leak through.
+        SetReflectionSurface(offset, FALSE, METATILE_LAYER_TYPE_COVERED);
+        DrawMetatile(METATILE_LAYER_TYPE_NORMAL, tiles, offset);
+        // Inside a field, stagger the previous row's lower leaves behind
+        // the tips. Their clear pixels must not line up with the foreground.
+        gOverworldTilemapBuffer_Bg3[offset] = behind ? tiles[2] ^ 0x400 : ground[0];
+        gOverworldTilemapBuffer_Bg3[offset + 1] = behind ? tiles[3] : ground[1];
+        gOverworldTilemapBuffer_Bg3[offset + 32] = ground[2];
+        gOverworldTilemapBuffer_Bg3[offset + 33] = ground[3];
+        return;
+    }
+    u32 layer = (attributes & METATILE_ATTR_LAYER_MASK) >> METATILE_ATTR_LAYER_SHIFT;
+    // Kleen | A hopping wild mon lifts its priority-3 feet one pixel
+    // above the blades. Put the opaque grass floor there on BG3 so it
+    // cannot cut a line across the sprite. Do this once per map tile
+    // instead of copying a frame for every mon along a straight edge.
+    if (metatileId == METATILE_General_Grass
+        && (mapLayout->primaryTileset == &gTileset_General || mapLayout->primaryTileset == &gTileset_GeneralHub)
+        && metatiles == mapLayout->primaryTileset->metatiles
+        && MapGridGetMetatileIdAt(x, y + 1) == METATILE_General_LongGrass)
+        layer = METATILE_LAYER_TYPE_SPLIT;
+
+    SetReflectionSurface(offset, MetatileBehavior_IsReflective(behavior), layer);
+    DrawMetatile(layer, metatiles + metatileId * NUM_TILES_PER_METATILE, offset);
 }
 
 static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
 {
+    u16 *lower, *upper, *empty;
+    u16 fill = 0;
+
+    // Kleen | Select the three destinations once per cell. The two
+    // art layers always have the same 2x2 layout, including door tiles.
     switch (metatileLayerType)
     {
     case METATILE_LAYER_TYPE_SPLIT:
-        // Draw metatile's bottom layer to the bottom background layer.
-        gOverworldTilemapBuffer_Bg3[offset] = tiles[0];
-        gOverworldTilemapBuffer_Bg3[offset + 1] = tiles[1];
-        gOverworldTilemapBuffer_Bg3[offset + 0x20] = tiles[2];
-        gOverworldTilemapBuffer_Bg3[offset + 0x21] = tiles[3];
-
-        // Draw transparent tiles to the middle background layer.
-        gOverworldTilemapBuffer_Bg2[offset] = 0;
-        gOverworldTilemapBuffer_Bg2[offset + 1] = 0;
-        gOverworldTilemapBuffer_Bg2[offset + 0x20] = 0;
-        gOverworldTilemapBuffer_Bg2[offset + 0x21] = 0;
-
-        // Draw metatile's top layer to the top background layer.
-        gOverworldTilemapBuffer_Bg1[offset] = tiles[4];
-        gOverworldTilemapBuffer_Bg1[offset + 1] = tiles[5];
-        gOverworldTilemapBuffer_Bg1[offset + 0x20] = tiles[6];
-        gOverworldTilemapBuffer_Bg1[offset + 0x21] = tiles[7];
+        lower = gOverworldTilemapBuffer_Bg3 + offset;
+        upper = gOverworldTilemapBuffer_Bg1 + offset;
+        empty = gOverworldTilemapBuffer_Bg2 + offset;
         break;
     case METATILE_LAYER_TYPE_COVERED:
-        // Draw metatile's bottom layer to the bottom background layer.
-        gOverworldTilemapBuffer_Bg3[offset] = tiles[0];
-        gOverworldTilemapBuffer_Bg3[offset + 1] = tiles[1];
-        gOverworldTilemapBuffer_Bg3[offset + 0x20] = tiles[2];
-        gOverworldTilemapBuffer_Bg3[offset + 0x21] = tiles[3];
-
-        // Draw metatile's top layer to the middle background layer.
-        gOverworldTilemapBuffer_Bg2[offset] = tiles[4];
-        gOverworldTilemapBuffer_Bg2[offset + 1] = tiles[5];
-        gOverworldTilemapBuffer_Bg2[offset + 0x20] = tiles[6];
-        gOverworldTilemapBuffer_Bg2[offset + 0x21] = tiles[7];
-
-        // Draw transparent tiles to the top background layer.
-        gOverworldTilemapBuffer_Bg1[offset] = 0;
-        gOverworldTilemapBuffer_Bg1[offset + 1] = 0;
-        gOverworldTilemapBuffer_Bg1[offset + 0x20] = 0;
-        gOverworldTilemapBuffer_Bg1[offset + 0x21] = 0;
+        lower = gOverworldTilemapBuffer_Bg3 + offset;
+        upper = gOverworldTilemapBuffer_Bg2 + offset;
+        empty = gOverworldTilemapBuffer_Bg1 + offset;
         break;
     case METATILE_LAYER_TYPE_NORMAL:
-        // Draw garbage to the bottom background layer.
-        gOverworldTilemapBuffer_Bg3[offset] = 0x3014;
-        gOverworldTilemapBuffer_Bg3[offset + 1] = 0x3014;
-        gOverworldTilemapBuffer_Bg3[offset + 0x20] = 0x3014;
-        gOverworldTilemapBuffer_Bg3[offset + 0x21] = 0x3014;
-
-        // Draw metatile's bottom layer to the middle background layer.
-        gOverworldTilemapBuffer_Bg2[offset] = tiles[0];
-        gOverworldTilemapBuffer_Bg2[offset + 1] = tiles[1];
-        gOverworldTilemapBuffer_Bg2[offset + 0x20] = tiles[2];
-        gOverworldTilemapBuffer_Bg2[offset + 0x21] = tiles[3];
-
-        // Draw metatile's top layer to the top background layer, which covers object event sprites.
-        gOverworldTilemapBuffer_Bg1[offset] = tiles[4];
-        gOverworldTilemapBuffer_Bg1[offset + 1] = tiles[5];
-        gOverworldTilemapBuffer_Bg1[offset + 0x20] = tiles[6];
-        gOverworldTilemapBuffer_Bg1[offset + 0x21] = tiles[7];
+        lower = gOverworldTilemapBuffer_Bg2 + offset;
+        upper = gOverworldTilemapBuffer_Bg1 + offset;
+        empty = gOverworldTilemapBuffer_Bg3 + offset;
+        fill = 0x3014;
         break;
+    default:
+        return;
     }
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
-    ScheduleBgCopyTilemapToVram(3);
+
+    lower[0] = tiles[0];
+    lower[1] = tiles[1];
+    lower[32] = tiles[2];
+    lower[33] = tiles[3];
+    upper[0] = tiles[4];
+    upper[1] = tiles[5];
+    upper[32] = tiles[6];
+    upper[33] = tiles[7];
+    empty[0] = empty[1] = empty[32] = empty[33] = fill;
 }
 
 static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *cameraOffset, s32 x, s32 y)
@@ -502,6 +549,109 @@ static void CameraPanningCB_PanAhead(void)
         else if (sVerticalCameraPan > 32)
         {
             sVerticalCameraPan -= 2;
+        }
+    }
+}
+
+// Kleen | Convert a screen interval to the source texels sampled by the
+// reflection. The water ripple scales X around the centre and flips Y.
+// Include both ends even if two neighbouring pixels sample the same texel.
+static void ReflectionSpan(s32 *lo, s32 *hi, s32 size, s32 scale)
+{
+    s32 a = size / 2 + (((*lo - size / 2) * scale) >> 8);
+    s32 b = size / 2 + (((*hi - 1 - size / 2) * scale) >> 8);
+    *lo = max(0, min(a, b));
+    *hi = min(size, max(a, b) + 1);
+}
+
+// A 4bpp tile row occupies exactly one word. Clear only the nibbles
+// behind dry ground, keeping the rest of the same tile visible in water.
+static void ClearReflectionRect(u32 *tiles, s32 width, s32 x0, s32 y0, s32 x1, s32 y1)
+{
+    s32 x, y;
+    if (x0 >= x1 || y0 >= y1)
+        return;
+    for (x = x0 & ~7; x < x1; x += 8)
+    {
+        u32 mask = (0xFFFFFFFFu << (max(0, x0 - x) * 4))
+                 & (0xFFFFFFFFu >> (max(0, x + 8 - x1) * 4));
+        for (y = y0; y < y1; ++y)
+            tiles[(y >> 3) * width + x + (y & 7)] &= ~mask;
+    }
+}
+
+void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy)
+{
+    s32 width = -2 * sprite->centerToCornerVecX;
+    s32 height = -2 * sprite->centerToCornerVecY;
+    s32 left = sprite->x + sprite->x2 + dx - width / 2;
+    s32 top = sprite->y + sprite->y2 + dy - height / 2;
+    s32 right = left + width, bottom = top + height;
+    s32 x, y, tile;
+    u16 columns = 0, water = 0, exposed = 0;
+
+    for (x = left >> 4; x <= (right - 1) >> 4; ++x)
+        columns |= 1 << (x & 15);
+    for (y = top >> 4; y <= (bottom - 1) >> 4; ++y)
+    {
+        water |= sReflectiveRows[y & 15];
+        exposed |= sExposedGroundRows[y & 15];
+    }
+
+    // Most of the time the original shared frame is already correct.
+    if (!(columns & exposed))
+        return;
+    if (!(columns & water) || width <= 0 || height <= 0 || width > 64 || height > 64
+        || sprite->oam.bpp != ST_OAM_4BPP)
+    {
+        sprite->invisible = TRUE;
+        return;
+    }
+    tile = CopySpriteTilesForFrame(sprite->oam.tileNum, width * height / 64);
+    if (tile < 0)
+    {
+        // Under tile pressure drop just this reflection, never a real actor.
+        sprite->invisible = TRUE;
+        return;
+    }
+
+    sprite->oam.tileNum = tile;
+    for (y = top >> 4; y <= (bottom - 1) >> 4; ++y)
+    {
+        u16 dry = sExposedGroundRows[y & 15] & columns;
+        if (!dry)
+            continue;
+        for (x = left >> 4; x <= (right - 1) >> 4; ++x)
+        {
+            s32 x0, x1, y0, y1;
+            if (!(dry & (1 << (x & 15))))
+                continue;
+            x0 = max(0, x * 16 - left);
+            x1 = min(width, (x + 1) * 16 - left);
+            y0 = max(0, y * 16 - top);
+            y1 = min(height, (y + 1) * 16 - top);
+            if (sprite->oam.affineMode == ST_OAM_AFFINE_NORMAL)
+            {
+                const struct OamMatrix *matrix = &gOamMatrices[sprite->oam.matrixNum];
+                ReflectionSpan(&x0, &x1, width, matrix->a);
+                ReflectionSpan(&y0, &y1, height, matrix->d);
+            }
+            else
+            {
+                // Still reflections use ordinary OBJ flip bits.
+                s32 oldX = x0, oldY = y0;
+                if (sprite->oam.matrixNum & ST_OAM_HFLIP)
+                {
+                    x0 = width - x1;
+                    x1 = width - oldX;
+                }
+                if (sprite->oam.matrixNum & ST_OAM_VFLIP)
+                {
+                    y0 = height - y1;
+                    y1 = height - oldY;
+                }
+            }
+            ClearReflectionRect((u32 *)OBJ_VRAM0 + tile * 8, width, x0, y0, x1, y1);
         }
     }
 }

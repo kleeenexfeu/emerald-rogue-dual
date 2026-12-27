@@ -831,6 +831,30 @@ void Rogue_OnRideMonWarp()  /* RIDE_WARP REGISTERED_WHISTLE */
         ClearRideFlight(&ride->state);  /* RIDE_WARP */
 }
 
+// Kleen | Flight starts before the first upward pixel and continues until
+// the last downward pixel. A missing mount sprite must not ground its rider.
+bool8 Rogue_GetAirborneRide(u8 objectEventId, u8 *mountSpriteId)
+{
+    u32 i;
+    for (i = 0; i < RIDE_OBJECT_COUNT; ++i)
+    {
+        struct RideObjectEvent *ride = &sRideMonData.rideObjects[i];
+        if (i == RIDE_OBJECT_PLAYER)
+        {
+            if (objectEventId != gPlayerAvatar.objectEventId || !Rogue_IsRideActive())
+                continue;
+        }
+        else if (!ride->isActive || ride->riderObjectEventId != objectEventId)
+            continue;
+        if (!IsRideObjectFlying(ride))
+            return FALSE;
+        if (mountSpriteId)
+            *mountSpriteId = ride->monSpriteId;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 u8 Rogue_GetGroundMountSprite(u8 objectEventId)  /* RIDER_OCCLUSION */
 {
     u32 i;
@@ -1530,7 +1554,11 @@ static bool8 AdjustFlyingAnimation(struct RideObjectEvent* rideObject)
             --rideObject->state.flyingHeight;
 
             if (rideObject->state.flyingHeight == 0)
+            {
                 FinishRideLanding(rideObject);  /* MOUNT_REFLECTIONS RIDE_WARP */
+                // Kleen | Restore standing effects even if we land without taking a step.
+                gObjectEvents[rideObject->riderObjectEventId].triggerGroundEffectsOnMove = TRUE;
+            }
             return TRUE;
         }
     }
