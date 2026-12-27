@@ -2921,6 +2921,18 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         .pokemonOffset = 3,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleAmauraFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 8}, {3, 7}, {4, 14}, {3, 7}, {2, 9}),
+            },
+            .back = {
+                .sheet = sIdleAmauraBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 24}, {2, 8}, {3, 7}, {4, 14}, {3, 7}, {2, 9}),
+            },
+        )
         FRONT_PIC(Amaura, 32, 56),
         .frontPicYOffset = 5,
         .frontAnimFrames = sAnims_Amaura,
@@ -2969,6 +2981,18 @@ const struct SpeciesInfo gSpeciesInfoGen6[] =
         .pokemonOffset = 7,
         .trainerScale = 256,
         .trainerOffset = 0,
+        BATTLE_IDLE(  /* IDLE_PLAYBACK */
+            .front = {
+                .sheet = sIdleAurorusFront,
+                IDLE_TIMELINE(NULL,
+                    {1, 31}, {2, 9}, {3, 8}, {4, 16}, {3, 10}, {2, 10}),
+            },
+            .back = {
+                .sheet = sIdleAurorusBack,
+                IDLE_TIMELINE(NULL,
+                    {1, 31}, {2, 9}, {3, 8}, {4, 16}, {3, 10}, {2, 10}),
+            },
+        )
         FRONT_PIC(Aurorus, 64, 64),
         .frontPicYOffset = 0,
         .frontAnimFrames = sAnims_Aurorus,

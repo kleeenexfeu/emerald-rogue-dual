@@ -750,14 +750,15 @@ TEST("Kleen motion - hovering fronts clear the screen edge and their shadows in 
 {
     // Kleen | Outer rows over all poses, including the largest cloud.
     static const u16 species[] = {SPECIES_COTTONEE, SPECIES_VANILLITE, SPECIES_VANILLISH, SPECIES_VANILLUXE,
-                                  SPECIES_SOLROCK, SPECIES_CLAYDOL, SPECIES_CHIMECHO, SPECIES_BEEDRILL};
-    static const u8 top[] = {18, 10, 3, 0, 0, 2, 3, 2};
-    static const u8 bottom[] = {44, 47, 60, 63, 63, 60, 61, 62};
-    static const u8 lift[] = {10, 10, 8, 8, 4, 10, 16, 9};
-    static const u8 normal[] = {0, 0, 0, 1, 0, 0, 2, 0};
-    static const u8 ground[] = {0, 0, 4, 9, 7, 8, 10, 6};
-    static const u8 drop[] = {3, 3, 3, 3, 4, 0, 0, 4};
-    static const u8 right[] = {6, 5, 5, 5, 0, 0, 3, 5};
+                                  SPECIES_SOLROCK, SPECIES_CLAYDOL, SPECIES_CHIMECHO, SPECIES_BEEDRILL, SPECIES_CRYOGONAL,
+                                  SPECIES_PELIPPER, SPECIES_GARDEVOIR, SPECIES_ARCHEOPS, SPECIES_ANORITH};
+    static const u8 top[] = {18, 10, 3, 0, 0, 2, 3, 2, 0, 0, 0, 1, 8};
+    static const u8 bottom[] = {44, 47, 60, 63, 63, 60, 61, 62, 63, 61, 63, 63, 55};
+    static const u8 lift[] = {10, 10, 8, 8, 4, 10, 16, 9, 3, 8, 3, 11, 4};
+    static const u8 normal[] = {0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 2, 0};
+    static const u8 ground[] = {0, 0, 4, 9, 7, 8, 10, 6, 6, 9, 6, 10, 0};
+    static const u8 drop[] = {3, 3, 3, 3, 4, 0, 0, 4, 5, 2, 5, 2, 4};
+    static const u8 right[] = {6, 5, 5, 5, 0, 0, 3, 5, 0, 0, 0, 0, 0};
     u32 flags = gBattleTypeFlags;
     bool32 wasInBattle = gMain.inBattle;
     u32 i, tick, pos;
@@ -940,4 +941,227 @@ TEST("Kleen motion - Beedrill flies a full eight from the left wingtip only at t
     }
     gAbsentBattlerFlags = 0;
     EndHoverTest();
+}
+
+// Kleen | Play through the battle copy queue. Simultaneous requests can
+// wait one tick, so check the order of the actual tile changes per slot.
+static void CheckEntryPoseLoops(const u16 *species, u32 count)
+{
+    static const u8 order[2][6] = {{1, 2, 3, 2, 1, 0}, {2, 3, 1, 3, 2, 0}};
+    u32 n, pos, tick, i, j;
+    u32 flags = gBattleTypeFlags;
+
+    BeginHoverTest();
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    for (n = 0; n < count; ++n)
+    {
+        u8 changes[MAX_BATTLERS_COUNT] = {0};
+        u8 last[MAX_BATTLERS_COUNT] = {0};
+        const struct SpeciesInfo *info = &gSpeciesInfo[species[n]];
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+        {
+            const u32 *base = pos & BIT_SIDE ? info->frontPic : info->backPic;
+            u8 *slot = gMonSpritesGfxPtr->sprites.byte[pos];
+            LoadUnovaBattler(pos, species[n]);
+            LZ77UnCompWram(base, gDecompressionBuffer);
+            EXPECT_EQ(memcmp(slot, gDecompressionBuffer, GetDecompressedDataSize(base)), 0);
+            for (i = 1; i < BATTLER_PIC_FRAMES; ++i)
+                for (j = 0; j < i; ++j)
+                    EXPECT(memcmp(slot + i * MON_PIC_SIZE, slot + j * MON_PIC_SIZE, MON_PIC_SIZE) != 0);
+        }
+        for (tick = 0; tick < 100; ++tick)
+        {
+            UnovaIdleTick();
+            for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+            {
+                u32 frame = gMonSpritesGfxPtr->idle[pos].frame;
+                const u8 *tiles = gMonSpritesGfxPtr->sprites.byte[pos];
+                if (frame == last[pos] || changes[pos] == ARRAY_COUNT(order[0]))
+                    continue;
+                EXPECT_EQ(frame, order[pos & BIT_SIDE][changes[pos]]);
+                EXPECT_EQ(memcmp((u8 *)OBJ_VRAM1 + pos * MON_PIC_SIZE,
+                                 tiles + frame * MON_PIC_SIZE, MON_PIC_SIZE), 0);
+                last[pos] = frame;
+                ++changes[pos];
+            }
+        }
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+            EXPECT_EQ(changes[pos], ARRAY_COUNT(order[0]));
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+}
+
+TEST("Kleen Unova idle - ten base forms show both original fronts and return to rest")  /* IDLE_PLAYBACK */
+{
+    static const u16 species[] = {
+        SPECIES_MIENSHAO, SPECIES_CRYOGONAL, SPECIES_GALVANTULA, SPECIES_ALOMOMOLA,
+        SPECIES_JELLICENT, SPECIES_ESCAVALIER, SPECIES_SAWSBUCK_SPRING,
+        SPECIES_REUNICLUS, SPECIES_GOTHITELLE, SPECIES_ZOROARK,
+    };
+    CheckEntryPoseLoops(species, ARRAY_COUNT(species));
+}
+
+static const u16 sHoennIdles[] = {
+    SPECIES_MIGHTYENA, SPECIES_LINOONE, SPECIES_LUDICOLO,
+    SPECIES_SHIFTRY, SPECIES_PELIPPER, SPECIES_GARDEVOIR,
+};
+
+TEST("Kleen Hoenn idle - two entry poses and two transitions in all four battler slots")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sHoennIdles, ARRAY_COUNT(sHoennIdles));
+}
+
+// Kleen | Sample the displayed Y at every phase, including the first
+// frame back after a move. A visible cut must reach the command window.
+TEST("Kleen Hoenn idle - cropped backs, wing clearance and controller handoff")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    static const u8 backBottom[] = {60, 51, 57, 54, 57, 57};
+    u32 flags = gBattleTypeFlags;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sHoennIdles), ARRAY_COUNT(backBottom));
+    // Kleen | The player may send out using the default offset before
+    // the animated sheet is available for the automatic padding check.
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    EXPECT_EQ(GetBattlerSpriteFinal_Y(0, SPECIES_PELIPPER, FALSE), 89);
+    EXPECT_EQ(GetBattlerSpriteFinal_Y(0, SPECIES_GARDEVOIR, FALSE), 89);
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sHoennIdles); ++n)
+        {
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, sHoennIdles[n]);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, sHoennIdles[n], FALSE);
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    if (sHoennIdles[n] == SPECIES_GARDEVOIR && (tick == 0 || tick == 48))
+                        EXPECT_EQ((u32)gSprites[pos].oam.y, gSprites[pos].y - 32 - (tick == 48 ? 3 : 0));
+                    if (pos & BIT_SIDE)
+                        EXPECT(gSprites[pos].oam.y < DISPLAY_HEIGHT);
+                    else
+                        EXPECT(gSprites[pos].oam.y + backBottom[n] >= 111);
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            // The first copy for each slot must survive the shared queue.
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+
+    // A replacement with separate female art must discard the previous
+    // motion and must never decode a delta against the wrong base.
+    for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+    {
+        u32 species = pos < 2 ? SPECIES_LUDICOLO : SPECIES_SHIFTRY;
+        const struct SpeciesInfo *info = &gSpeciesInfo[species];
+        const u32 *base = pos & BIT_SIDE ? info->frontPicFemale : info->backPicFemale;
+        if (base)
+        {
+            LoadUnovaBattler(pos, SPECIES_PELIPPER);
+            LZ77UnCompWram(base, gMonSpritesGfxPtr->sprites.byte[pos]);
+            TestLoadBattlerIdle(pos, species, MON_FEMALE);
+            EXPECT(!gMonSpritesGfxPtr->idle[pos].enabled);
+            EXPECT_EQ((u32)gMonSpritesGfxPtr->motion[pos].path, IDLE_STILL);
+        }
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+static const u16 sFossilBatch[] = {
+    SPECIES_AMAURA, SPECIES_AURORUS, SPECIES_AGGRON,
+    SPECIES_ARMALDO, SPECIES_ARCHEOPS, SPECIES_ANORITH,
+};
+
+TEST("Kleen fossil idle - both entry poses and two transitions in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sFossilBatch, ARRAY_COUNT(sFossilBatch));
+}
+
+TEST("Kleen fossil idle - command border and hover through a move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | Use the shortest back in each set. Anorith's tail ends
+    // two rows higher in the middle of its original animation.
+    static const u8 bottom[] = {60, 63, 58, 63, 51, 48};
+    u32 flags = gBattleTypeFlags;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sFossilBatch), ARRAY_COUNT(bottom));
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sFossilBatch); ++n)
+        {
+            u32 species = sFossilBatch[n];
+            bool32 airborne = species == SPECIES_ARCHEOPS || species == SPECIES_ANORITH;
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    u32 y = gSprites[pos].oam.y;
+                    if (tick == 0 || tick == 48)
+                        EXPECT_EQ(y, gSprites[pos].y - 32 - (airborne && tick == 48 ? 3 : 0));
+                    if (pos & BIT_SIDE)
+                        EXPECT(y < DISPLAY_HEIGHT);
+                    else
+                        EXPECT(y + bottom[n] >= 111);
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
 }
