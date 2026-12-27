@@ -897,7 +897,8 @@ struct BattlerIdle  /* IDLE_PLAYBACK */
     // alone never queues a frame copy. The ROM pointer follows this clock.
     u8 step:6, flicker:1, motionOnly:1;
     u8 delay;
-    u8 frame:2;
+    // Kleen | Store the largest bottom margin plus idle lift in the spare bits.
+    u8 frame:2, backPadding:6;
     // Kleen | This points into the selected species or female view in ROM.
     // It replaces the six-bit lookup into a separate front-only table.
     const struct IdleSequence *sequence;
@@ -930,7 +931,9 @@ struct MonSpritesGfx
     struct BattlerIdle idle[MAX_BATTLERS_COUNT];  /* IDLE_PLAYBACK */
     struct IdleMotion motion[MAX_BATTLERS_COUNT];  /* IDLE_MOTION_PATHS */
     u8 *barFontGfx;
-    void *unusedPtr;
+    // Kleen | Reuse the unused pointer's four bytes to identify the two
+    // loaded backs. A move can request coordinates for a different species.
+    u16 backSpecies[MAX_BATTLERS_COUNT / 2];
     u16 *buffer;
 };
 

@@ -910,6 +910,13 @@ static void StopIdleGlow(struct IdleMotion *motion)  /* DARKRAI_PULSE IDLE_PLAYB
         motion->glowClock = 1;
 }
 
+// Kleen | The leftmost doubles back re-centres certain paths on their
+// left tip. Placement and playback must use the same vertical origin.
+static bool32 StartsAtLeftTip(const struct IdleMotion *motion, bool32 leftEdge)
+{
+    return leftEdge && (motion->path == IDLE_U_SHAPE || motion->startAtLeftTip);
+}
+
 // Kleen | Move only the displayed sprite. Restore both coordinates before
 // returning control to a move script, a preview animation or the summary.
 static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bool32 front, bool32 leftEdge)  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
@@ -921,7 +928,7 @@ static void ApplyIdleMotion(struct IdleMotion *motion, struct Sprite *sprite, bo
     // Kleen | Backs mirror X. A quarter turn reaches the left tip of
     // a U or figure eight. Use that point as the origin so a wing flush
     // with the screen stays visible without a jump from the resting pose.
-    if (leftEdge && (motion->path == IDLE_U_SHAPE || motion->startAtLeftTip))
+    if (StartsAtLeftTip(motion, leftEdge))
     {
         const u32 tip = ARRAY_COUNT(sIdlePath[0]) / 4;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
         step = (step + tip) % ARRAY_COUNT(sIdlePath[0]);
@@ -986,12 +993,88 @@ void BuildMenuMonOamBuffer(struct IdleMotion *front, struct Sprite *frontSprite,
     }
 }
 
+// Kleen | Each word holds one eight-pixel row of a 4bpp tile. Index
+// zero is transparent. Measure the actual loaded artwork once, including
+// female sheets, generated Unown glyphs and any idle-only replacement.
+static u32 BackPicturePadding(const u32 *tiles)
+{
+    u32 gap, column;
+    for (gap = 0; gap < MON_PIC_HEIGHT; ++gap)
+    {
+        u32 y = MON_PIC_HEIGHT - 1 - gap;
+        const u32 *row = tiles + (y / 8) * MON_PIC_WIDTH + y % 8;
+        for (column = 0; column < MON_PIC_WIDTH; column += 8)
+            if (row[column])
+                return gap;
+    }
+    return 0;
+}
+
+static void MeasureBattlerBack(u32 position, u32 species)
+{
+    struct BattlerIdle *idle = &gMonSpritesGfxPtr->idle[position];
+    const struct IdleMotion *motion = &gMonSpritesGfxPtr->motion[position];
+    const u32 *slot = gMonSpritesGfxPtr->sprites.ptr[position];
+    u32 padding = 0, i;
+    s32 minY = 0;
+    u32 count = idle->enabled && !idle->motionOnly ? BATTLER_PIC_FRAMES : 1;
+
+    // Pose and path clocks advance independently. A queued copy may
+    // wait a tick, so allow the highest pose at the top of the path.
+    for (i = 0; i < count; ++i)
+    {
+        const u8 *picture = IdleFrameData(idle, i, (const u8 *)(slot + i * IDLE_WORDS));
+        u32 gap = BackPicturePadding((const u32 *)picture);
+        if (gap > padding)
+            padding = gap;
+    }
+    if (idle->enabled && motion->path != IDLE_STILL)
+        for (i = 0; i < ARRAY_COUNT(sIdlePath[0]); ++i)
+            if (sIdlePath[motion->path][i].y < minY)
+                minY = sIdlePath[motion->path][i].y;
+
+    idle->backPadding = min(MON_PIC_HEIGHT - 1, (s32)padding - minY);
+    gMonSpritesGfxPtr->backSpecies[position / 2] = species;
+}
+
+// Kleen | The first opaque row of the message, action and move panels
+// is tile row 14. The last visible row of a back should reach row 111
+// even at its apex. Keep a single anchor throughout the entire cycle.
+u32 GetBattlerBackMinY(u32 position, u32 species, u32 x)
+{
+    const struct IdleMotion *motion;
+    s32 padding;
+    if (!gMonSpritesGfxPtr || position >= MAX_BATTLERS_COUNT || (position & BIT_SIDE)
+     || !species || gMonSpritesGfxPtr->backSpecies[position / 2] != species)
+        return 0;
+
+    padding = gMonSpritesGfxPtr->idle[position].backPadding;
+    motion = &gMonSpritesGfxPtr->motion[position];
+    if (StartsAtLeftTip(motion, position == B_POSITION_PLAYER_LEFT && x == MON_PIC_WIDTH / 2))
+        padding += sIdlePath[motion->path][ARRAY_COUNT(sIdlePath[0]) / 4].y;
+    // Kleen | Venomoth's wings end in a straight cut across all four
+    // poses. Keep that cut one row behind the border at the top of its eight.
+    if (species == SPECIES_VENOMOTH)
+        ++padding;
+    return 14 * 8 - MON_PIC_HEIGHT / 2 + padding;
+}
+
+// Kleen | A trainer, empty slot or substitute replaces the loaded back.
+static void ClearBattlerIdle(u32 position)
+{
+    gMonSpritesGfxPtr->idle[position].enabled = FALSE;
+    if (!(position & BIT_SIDE))
+        gMonSpritesGfxPtr->backSpecies[position / 2] = SPECIES_NONE;
+}
+
 static void LoadBattlerIdle(u32 position, u32 species, u8 gender, u32 personality)  /* IDLE_PLAYBACK IDLE_ASSETS */
 {
     struct BattlerIdle *idle = &gMonSpritesGfxPtr->idle[position];
     InitIdleMotion(&gMonSpritesGfxPtr->motion[position], species, (position & BIT_SIDE) == B_SIDE_OPPONENT, gender);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     InitMonIdle(idle, gMonSpritesGfxPtr->sprites.ptr[position], species, gender,
                 (position & BIT_SIDE) == B_SIDE_OPPONENT, personality);
+    if (!(position & BIT_SIDE))
+        MeasureBattlerBack(position, species);
     if (idle->enabled)
         idle->delay = IdleStartDelay(idle, 9 + position * 4);
 }
@@ -1279,7 +1362,8 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, u32 battler)
     if (illusionMon != NULL)
         mon = illusionMon;
 
-    gMonSpritesGfxPtr->idle[GetBattlerPosition(battler)].enabled = FALSE;
+    position = GetBattlerPosition(battler);
+    ClearBattlerIdle(position);
     if (GetMonData(mon, MON_DATA_IS_EGG, NULL) || GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE) // Don't load GFX of egg pokemon.  [MON_DATA_ACCESS]
         return;
 
@@ -1306,7 +1390,6 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, u32 battler)
         }
     }
 
-    position = GetBattlerPosition(battler);
     if (GetBattlerSide(battler) == B_SIDE_OPPONENT)
     {
         HandleLoadSpecialPokePic(TRUE,
@@ -1361,7 +1444,7 @@ void BattleGfxSfxDummy2(u16 species)
 void DecompressTrainerFrontPic(u16 frontPicId, u8 battler)
 {
     u8 position = GetBattlerPosition(battler);
-    gMonSpritesGfxPtr->idle[position].enabled = FALSE;
+    ClearBattlerIdle(position);
     DecompressPicFromTable(&gTrainerFrontPicTable[frontPicId],
                            gMonSpritesGfxPtr->sprites.ptr[position]);
     LoadCompressedSpritePalette(&gTrainerFrontPicPaletteTable[frontPicId]);
@@ -1370,7 +1453,7 @@ void DecompressTrainerFrontPic(u16 frontPicId, u8 battler)
 void DecompressTrainerBackPic(u16 backPicId, u8 battler)
 {
     u8 position = GetBattlerPosition(battler);
-    gMonSpritesGfxPtr->idle[position].enabled = FALSE;
+    ClearBattlerIdle(position);
     DecompressPicFromTable(&gTrainerBackPicTable[backPicId],
                            gMonSpritesGfxPtr->sprites.ptr[position]);
     LoadCompressedPalette(gTrainerBackPicPaletteTable[backPicId].data,
@@ -1666,7 +1749,7 @@ void BattleLoadSubstituteOrMonSpriteGfx(u8 battler, bool8 loadMonSprite)
         else
             position = GetBattlerPosition(battler);
 
-        gMonSpritesGfxPtr->idle[position].enabled = FALSE;
+        ClearBattlerIdle(position);
         if (IsContest())
             LZDecompressVram(gBattleAnimSpriteGfx_SubstituteBack, gMonSpritesGfxPtr->sprites.ptr[position]);
         else if (GetBattlerSide(battler) != B_SIDE_PLAYER)
@@ -2016,7 +2099,6 @@ void FreeMonSpritesGfx(void)
         return;
 
     TRY_FREE_AND_SET_NULL(gMonSpritesGfxPtr->buffer);
-    TRY_FREE_AND_SET_NULL(gMonSpritesGfxPtr->unusedPtr);
     FREE_AND_SET_NULL(gMonSpritesGfxPtr->barFontGfx);
     FREE_AND_SET_NULL(gMonSpritesGfxPtr->firstDecompressed);
     gMonSpritesGfxPtr->sprites.ptr[B_POSITION_PLAYER_LEFT] = NULL;

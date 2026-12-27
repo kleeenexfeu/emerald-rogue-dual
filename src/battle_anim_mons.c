@@ -217,6 +217,8 @@ s16 GetBattlerElevation(u8 battlerId, u16 species)  /* IDLE_PLAYBACK IDLE_MOTION
 // swapping to Mega X.
 u8 GetBattlerSpriteFinal_Y(u8 battlerId, u16 species, bool8 a3)
 {
+    const u32 position = GetBattlerPosition(battlerId);
+    const struct UCoords8 *coords = &sBattlerCoords[WhichBattleCoords(battlerId)][position];
     s16 offset;
     u8 y;
 
@@ -229,7 +231,15 @@ u8 GetBattlerSpriteFinal_Y(u8 battlerId, u16 species, bool8 a3)
         offset = GetBattlerYDelta(battlerId, species);
         offset -= GetBattlerElevation(battlerId, species);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
     }
-    y = offset + sBattlerCoords[WhichBattleCoords(battlerId)][GetBattlerPosition(battlerId)].y;
+    y = offset + coords->y;
+    // Kleen | The right doubles slot is already eight pixels lower.
+    // Use only the missing distance and retain the normal move anchor.
+    if (!(position & BIT_SIDE) && !IsContest())
+    {
+        u32 minY = GetBattlerBackMinY(position, species, coords->x);
+        if (y < minY)
+            y = minY;
+    }
     if (a3)
     {
         if (GetBattlerSide(battlerId) == B_SIDE_PLAYER)

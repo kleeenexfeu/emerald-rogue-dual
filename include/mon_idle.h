@@ -137,6 +137,7 @@ void DrawSpindaPoseSpots(u32 personality, u8 *dest, u32 pose);
 void UpdateMenuMonIdle(struct BattlerIdle *idle, struct Sprite *sprite, bool32 front, bool32 paused);  /* IDLE_PLAYBACK */
 
 void InitIdleMotion(struct IdleMotion *motion, u32 species, bool32 front, u8 gender);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+u32 GetBattlerBackMinY(u32 position, u32 species, u32 x);  /* IDLE_PLAYBACK */
 u8 GetHoverShadowDrop(u16 species);
 u8 GetHoverGroundOffset(bool32 higherSlot, u16 species);
 s16 GetIdleShadowOffset(const struct IdleMotion *motion);  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
