@@ -598,6 +598,14 @@ $1: $2 $$(shell $(SCANINC) -I include -I tools/agbcc/include -I gflib $2)
 	@echo "$$(CC1) <flags> -o $$@ $$<"
 	@$$(CPP) $$(CPPFLAGS) $$< | $$(PREPROC) $$< charmap.txt -i | $$(CC1) $$(CFLAGS) -o - - | cat - <(echo -e ".text\n\t.align\t2, 0") | $$(AS) $$(ASFLAGS) -o $$@ -
 endef
+# Kleen | Fit the full suite below DACS at 0x09FFC000. Optimise only the
+# test cases for size and keep the game and runner on their original flags.
+# Rebuild existing test objects when installing this change over a cached build.
+ifeq ($(MODERN),1)
+COMPACT_TEST_OBJS := $(filter-out $(TEST_BUILDDIR)/test_runner%.o,$(TEST_OBJS))
+$(COMPACT_TEST_OBJS): private override CFLAGS += -Os
+$(COMPACT_TEST_OBJS): Makefile
+endif
 $(foreach src, $(TEST_SRCS), $(eval $(call TEST_DEP,$(patsubst $(TEST_SUBDIR)/%.c,$(TEST_BUILDDIR)/%.o,$(src)),$(src),$(patsubst $(TEST_SUBDIR)/%.c,%,$(src)))))
 
 ifeq ($(MODERN),0)

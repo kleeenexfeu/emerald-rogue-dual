@@ -21,8 +21,7 @@ static u32 UnovaTileNum(u32 pos)
     return (OBJ_VRAM1 - OBJ_VRAM0 + pos * MON_PIC_SIZE) / TILE_SIZE_4BPP;
 }
 
-static void CheckIdleCycle(u32 species, const u8 *frontTiles, const u8 *backTiles,
-                           bool32 frontSweepMode, u32 frontTicks, bool32 backSweepMode, u32 backTicks, const u8 *finish, const u8 *holds)
+static void CheckIdleCycle(u32 species, bool32 frontSweepMode, u32 frontTicks, bool32 backSweepMode, u32 backTicks, const u8 *finish, const u8 *holds)
 {
     static const u8 frontSweep[] = {2, 3, 1, 3, 2, 0};
     static const u8 backSweep[] = {1, 2, 3, 2, 1, 0};
@@ -77,7 +76,17 @@ static void CheckIdleCycle(u32 species, const u8 *frontTiles, const u8 *backTile
         }
         LZ77UnCompWram(base, gDecompressionBuffer);
         EXPECT_EQ(memcmp(slot, gDecompressionBuffer, baseSize), 0);
-        EXPECT_EQ(memcmp(slot + baseSize, front ? frontTiles : backTiles, 4 * MON_PIC_SIZE - baseSize), 0);
+        // Kleen | Use the live poses instead of embedding 74 additional sheets.
+        // Entry bytes above and actual OBJ transfers below remain independent checks.
+        for (u32 i = 0; i < BATTLER_PIC_FRAMES; ++i)
+        {
+            const u8 *pose = front && finish && i == 1 ? finish : slot + i * MON_PIC_SIZE;
+            for (u32 j = 0; j < i; ++j)
+            {
+                const u8 *other = front && finish && j == 1 ? finish : slot + j * MON_PIC_SIZE;
+                EXPECT(memcmp(pose, other, MON_PIC_SIZE) != 0);
+            }
+        }
 
         // Kleen | Check the actual pose order through the menu callback, including
         // the longer sweep endpoints, then interrupt a second cycle mid-pose.
@@ -122,158 +131,118 @@ static void CheckIdleCycle(u32 species, const u8 *frontTiles, const u8 *backTile
     FreeMonSpritesGfx();
 }
 
-static void CheckUnovaIdle(u32 species, const u8 *frontTiles, const u8 *backTiles,
-                           bool32 frontSweepMode, u32 frontTicks, bool32 backSweepMode, u32 backTicks, const u8 *finish)
+static void CheckUnovaIdle(u32 species, bool32 frontSweepMode, u32 frontTicks, bool32 backSweepMode, u32 backTicks, const u8 *finish)
 {
-    CheckIdleCycle(species, frontTiles, backTiles, frontSweepMode, frontTicks,
-                   backSweepMode, backTicks, finish, NULL);
+    CheckIdleCycle(species, frontSweepMode, frontTicks, backSweepMode, backTicks, finish, NULL);
 }
 
 TEST("Kleen Unova idle - Serperior entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/serperior/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/serperior/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_SERPERIOR, front, back, TRUE, 10, TRUE, 10, NULL);
+    CheckUnovaIdle(SPECIES_SERPERIOR, TRUE, 10, TRUE, 10, NULL);
 }
 
 TEST("Kleen Unova idle - Emboar entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/emboar/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/emboar/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_EMBOAR, front, back, FALSE, 12, FALSE, 12, NULL);
+    CheckUnovaIdle(SPECIES_EMBOAR, FALSE, 12, FALSE, 12, NULL);
 }
 
 TEST("Kleen Unova idle - Samurott entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/samurott/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/samurott/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_SAMUROTT, front, back, TRUE, 10, TRUE, 10, NULL);
+    CheckUnovaIdle(SPECIES_SAMUROTT, TRUE, 10, TRUE, 10, NULL);
 }
 
 TEST("Kleen Unova idle - Tornadus entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/tornadus/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/tornadus/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_TORNADUS_INCARNATE, front, back, FALSE, 12, FALSE, 12, NULL);
+    CheckUnovaIdle(SPECIES_TORNADUS_INCARNATE, FALSE, 12, FALSE, 12, NULL);
 }
 
 TEST("Kleen Unova idle - Bisharp entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/bisharp/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/bisharp/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_BISHARP, front, back, TRUE, 9, TRUE, 9, NULL);
+    CheckUnovaIdle(SPECIES_BISHARP, TRUE, 9, TRUE, 9, NULL);
 }
 
 TEST("Kleen Unova idle - Bouffalant entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/bouffalant/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/bouffalant/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/bouffalant/idle_finish.4bpp");
-    CheckUnovaIdle(SPECIES_BOUFFALANT, front, back, TRUE, 11, TRUE, 11, finish);
+    CheckUnovaIdle(SPECIES_BOUFFALANT, TRUE, 11, TRUE, 11, finish);
 }
 
 TEST("Kleen Unova idle - Braviary entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/braviary/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/braviary/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_BRAVIARY, front, back, TRUE, 6, FALSE, 10, NULL);
+    CheckUnovaIdle(SPECIES_BRAVIARY, TRUE, 6, FALSE, 10, NULL);
 }
 
 TEST("Kleen Unova idle - Mandibuzz entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/mandibuzz/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/mandibuzz/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_MANDIBUZZ, front, back, TRUE, 10, TRUE, 10, NULL);
+    CheckUnovaIdle(SPECIES_MANDIBUZZ, TRUE, 10, TRUE, 10, NULL);
 }
 
 TEST("Kleen Unova idle - Heatmor entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/heatmor/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/heatmor/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_HEATMOR, front, back, TRUE, 10, TRUE, 10, NULL);
+    CheckUnovaIdle(SPECIES_HEATMOR, TRUE, 10, TRUE, 10, NULL);
 }
 
 TEST("Kleen Unova idle - Haxorus entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/haxorus/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/haxorus/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/haxorus/idle_finish.4bpp");
-    CheckUnovaIdle(SPECIES_HAXORUS, front, back, TRUE, 10, TRUE, 10, finish);
+    CheckUnovaIdle(SPECIES_HAXORUS, TRUE, 10, TRUE, 10, finish);
 }
 
 TEST("Kleen Unova idle - Volcarona entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/volcarona/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/volcarona/idle_back.4bpp");
-    CheckUnovaIdle(SPECIES_VOLCARONA, front, back, TRUE, 7, TRUE, 7, NULL);
+    CheckUnovaIdle(SPECIES_VOLCARONA, TRUE, 7, TRUE, 7, NULL);
 }
 
 TEST("Kleen idle - Darkrai entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/darkrai/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/darkrai/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/darkrai/idle_finish.4bpp");
     static const u8 holds[] = { 10, 9, 10, 9 };
-    CheckIdleCycle(SPECIES_DARKRAI, front, back, FALSE, 0, FALSE, 9, finish, holds);
+    CheckIdleCycle(SPECIES_DARKRAI, FALSE, 0, FALSE, 9, finish, holds);
 }
 
 TEST("Kleen idle - Arceus entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/arceus/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/arceus/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/arceus/idle_finish.4bpp");
     static const u8 holds[] = { 18, 9, 10, 15, 10, 9 };
-    CheckIdleCycle(SPECIES_ARCEUS, front, back, TRUE, 0, TRUE, 10, finish, holds);
+    CheckIdleCycle(SPECIES_ARCEUS, TRUE, 0, TRUE, 10, finish, holds);
 }
 
 TEST("Kleen idle - Druddigon entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/druddigon/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/druddigon/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/druddigon/idle_finish.4bpp");
     static const u8 holds[] = { 16, 9, 9, 13, 9, 10 };
-    CheckIdleCycle(SPECIES_DRUDDIGON, front, back, TRUE, 0, TRUE, 10, finish, holds);
+    CheckIdleCycle(SPECIES_DRUDDIGON, TRUE, 0, TRUE, 10, finish, holds);
 }
 
 TEST("Kleen idle - Chandelure entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/chandelure/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/chandelure/idle_back.4bpp");
-    CheckIdleCycle(SPECIES_CHANDELURE, front, back, FALSE, 8, FALSE, 8, NULL, NULL);
+    CheckIdleCycle(SPECIES_CHANDELURE, FALSE, 8, FALSE, 8, NULL, NULL);
 }
 
 TEST("Kleen idle - Beartic entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/beartic/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/beartic/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/beartic/idle_finish.4bpp");
     static const u8 holds[] = { 17, 9, 9, 12, 10, 10 };
-    CheckIdleCycle(SPECIES_BEARTIC, front, back, TRUE, 0, TRUE, 10, finish, holds);
+    CheckIdleCycle(SPECIES_BEARTIC, TRUE, 0, TRUE, 10, finish, holds);
 }
 
 TEST("Kleen idle - Golurk entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/golurk/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/golurk/idle_back.4bpp");
-    CheckIdleCycle(SPECIES_GOLURK, front, back, TRUE, 10, TRUE, 10, NULL, NULL);
+    CheckIdleCycle(SPECIES_GOLURK, TRUE, 10, TRUE, 10, NULL, NULL);
 }
 
 TEST("Kleen idle - Eelektross entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/eelektross/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/eelektross/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/eelektross/idle_finish.4bpp");
     static const u8 holds[] = { 15, 9, 9, 12, 9, 9 };
-    CheckIdleCycle(SPECIES_EELEKTROSS, front, back, TRUE, 0, TRUE, 9, finish, holds);
+    CheckIdleCycle(SPECIES_EELEKTROSS, TRUE, 0, TRUE, 9, finish, holds);
 }
 
 TEST("Kleen idle - Ferrothorn entry, four positions and playback")  /* IDLE_PLAYBACK */
 {
-    static const u8 front[] = INCBIN_U8("graphics/pokemon/ferrothorn/idle_front.4bpp");
-    static const u8 back[] = INCBIN_U8("graphics/pokemon/ferrothorn/idle_back.4bpp");
     static const u8 finish[] = INCBIN_U8("graphics/pokemon/ferrothorn/idle_finish.4bpp");
     static const u8 holds[] = { 16, 10, 9, 13, 9, 10 };
-    CheckIdleCycle(SPECIES_FERROTHORN, front, back, TRUE, 0, TRUE, 10, finish, holds);
+    CheckIdleCycle(SPECIES_FERROTHORN, TRUE, 0, TRUE, 10, finish, holds);
 }
 
 // Kleen | Exercise the battle callback with a custom front and a wing loop
@@ -438,42 +407,22 @@ TEST("Kleen motion - two lobes, mirrored backs, independent doubles and script o
 
 TEST("Kleen motion - flicker, forward rotations and closing shell")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
-    static const u8 flameFront[] = INCBIN_U8("graphics/pokemon/cyndaquil/idle_front.4bpp");
-    static const u8 flameBack[] = INCBIN_U8("graphics/pokemon/cyndaquil/idle_back.4bpp");
-    static const u8 quilavaFront[] = INCBIN_U8("graphics/pokemon/quilava/idle_front.4bpp");
-    static const u8 quilavaBack[] = INCBIN_U8("graphics/pokemon/quilava/idle_back.4bpp");
-    static const u8 cloudFront[] = INCBIN_U8("graphics/pokemon/spiritomb/idle_front.4bpp");
-    static const u8 cloudBack[] = INCBIN_U8("graphics/pokemon/spiritomb/idle_back.4bpp");
-    static const u8 gearFront[] = INCBIN_U8("graphics/pokemon/klinklang/idle_front.4bpp");
-    static const u8 gearBack[] = INCBIN_U8("graphics/pokemon/klinklang/idle_back.4bpp");
-    static const u8 shellFront[] = INCBIN_U8("graphics/pokemon/cloyster/idle_front.4bpp");
-    static const u8 shellBack[] = INCBIN_U8("graphics/pokemon/cloyster/idle_back.4bpp");
-    static const u8 yanmaFront[] = INCBIN_U8("graphics/pokemon/yanma/idle_front.4bpp");
-    static const u8 yanmaBack[] = INCBIN_U8("graphics/pokemon/yanma/idle_back.4bpp");
-    CheckIdleCycle(SPECIES_CYNDAQUIL, flameFront, flameBack, FALSE, 3, FALSE, 3, NULL, NULL);
-    CheckIdleCycle(SPECIES_QUILAVA, quilavaFront, quilavaBack, FALSE, 3, FALSE, 3, NULL, NULL);
-    CheckIdleCycle(SPECIES_SPIRITOMB, cloudFront, cloudBack, FALSE, 9, FALSE, 9, NULL, NULL);
-    CheckIdleCycle(SPECIES_KLINKLANG, gearFront, gearBack, FALSE, 6, FALSE, 6, NULL, NULL);
-    CheckIdleCycle(SPECIES_CLOYSTER, shellFront, shellBack, TRUE, 10, TRUE, 10, NULL, NULL);
-    CheckIdleCycle(SPECIES_YANMA, yanmaFront, yanmaBack, FALSE, 7, TRUE, 4, NULL, NULL);
+    CheckIdleCycle(SPECIES_CYNDAQUIL, FALSE, 3, FALSE, 3, NULL, NULL);
+    CheckIdleCycle(SPECIES_QUILAVA, FALSE, 3, FALSE, 3, NULL, NULL);
+    CheckIdleCycle(SPECIES_SPIRITOMB, FALSE, 9, FALSE, 9, NULL, NULL);
+    CheckIdleCycle(SPECIES_KLINKLANG, FALSE, 6, FALSE, 6, NULL, NULL);
+    CheckIdleCycle(SPECIES_CLOYSTER, TRUE, 10, TRUE, 10, NULL, NULL);
+    CheckIdleCycle(SPECIES_YANMA, FALSE, 7, TRUE, 4, NULL, NULL);
     EXPECT_EQ((u32)gSpeciesInfo[SPECIES_MURKROW].enemyMonElevation, 0);
 }
 
 // Kleen | A four-pose timing change must not enable movement on the wrong side.
 TEST("Kleen motion - swimming cycles, Chimecho and the rapid Ninjask wingbeat")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
-    static const u8 fishFront[] = INCBIN_U8("graphics/pokemon/remoraid/idle_front.4bpp");
-    static const u8 fishBack[] = INCBIN_U8("graphics/pokemon/remoraid/idle_back.4bpp");
-    static const u8 bugFront[] = INCBIN_U8("graphics/pokemon/ninjask/idle_front.4bpp");
-    static const u8 bugBack[] = INCBIN_U8("graphics/pokemon/ninjask/idle_back.4bpp");
-    static const u8 feebasFront[] = INCBIN_U8("graphics/pokemon/feebas/idle_front.4bpp");
-    static const u8 feebasBack[] = INCBIN_U8("graphics/pokemon/feebas/idle_back.4bpp");
-    static const u8 chimechoFront[] = INCBIN_U8("graphics/pokemon/chimecho/idle_front.4bpp");
-    static const u8 chimechoBack[] = INCBIN_U8("graphics/pokemon/chimecho/idle_back.4bpp");
-    CheckIdleCycle(SPECIES_REMORAID, fishFront, fishBack, TRUE, 9, TRUE, 9, NULL, NULL);
-    CheckIdleCycle(SPECIES_FEEBAS, feebasFront, feebasBack, TRUE, 10, TRUE, 10, NULL, NULL);
-    CheckIdleCycle(SPECIES_CHIMECHO, chimechoFront, chimechoBack, TRUE, 7, TRUE, 7, NULL, NULL);
-    CheckIdleCycle(SPECIES_NINJASK, bugFront, bugBack, FALSE, 3, FALSE, 3, NULL, NULL);
+    CheckIdleCycle(SPECIES_REMORAID, TRUE, 9, TRUE, 9, NULL, NULL);
+    CheckIdleCycle(SPECIES_FEEBAS, TRUE, 10, TRUE, 10, NULL, NULL);
+    CheckIdleCycle(SPECIES_CHIMECHO, TRUE, 7, TRUE, 7, NULL, NULL);
+    CheckIdleCycle(SPECIES_NINJASK, FALSE, 3, FALSE, 3, NULL, NULL);
 }
 
 TEST("Kleen motion - Starmie front hover and flying paths")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
@@ -672,15 +621,9 @@ TEST("Kleen motion - Solrock and Claydol hover without reading extra poses")  /*
 
 TEST("Kleen motion - Combee, Glameow and Froslass play the correct artwork and holds")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
 {
-    static const u8 beeF[] = INCBIN_U8("graphics/pokemon/combee/idle_front.4bpp");
-    static const u8 beeB[] = INCBIN_U8("graphics/pokemon/combee/idle_back.4bpp");
-    static const u8 catF[] = INCBIN_U8("graphics/pokemon/glameow/idle_front.4bpp");
-    static const u8 catB[] = INCBIN_U8("graphics/pokemon/glameow/idle_back.4bpp");
-    static const u8 snowF[] = INCBIN_U8("graphics/pokemon/froslass/idle_front.4bpp");
-    static const u8 snowB[] = INCBIN_U8("graphics/pokemon/froslass/idle_back.4bpp");
-    CheckIdleCycle(SPECIES_COMBEE, beeF, beeB, TRUE, 3, TRUE, 3, NULL, NULL);
-    CheckIdleCycle(SPECIES_GLAMEOW, catF, catB, TRUE, 9, TRUE, 7, NULL, NULL);
-    CheckIdleCycle(SPECIES_FROSLASS, snowF, snowB, TRUE, 10, TRUE, 7, NULL, NULL);
+    CheckIdleCycle(SPECIES_COMBEE, TRUE, 3, TRUE, 3, NULL, NULL);
+    CheckIdleCycle(SPECIES_GLAMEOW, TRUE, 9, TRUE, 7, NULL, NULL);
+    CheckIdleCycle(SPECIES_FROSLASS, TRUE, 10, TRUE, 7, NULL, NULL);
 }
 
 static void BeginHoverTest(void)
@@ -1164,4 +1107,1025 @@ TEST("Kleen fossil idle - command border and hover through a move interruption")
     EndHoverTest();
     gBattleTypeFlags = flags;
     gMain.inBattle = wasInBattle;
+}
+
+static const u16 sFlygonBatch[] = {
+    SPECIES_FLYGON, SPECIES_AVALUGG, SPECIES_BINACLE, SPECIES_BARBARACLE,
+    SPECIES_SALAMENCE, SPECIES_GIGALITH, SPECIES_CAMERUPT,
+};
+
+TEST("Kleen Flygon batch - both entry poses and two transitions in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sFlygonBatch, ARRAY_COUNT(sFlygonBatch));
+}
+
+TEST("Kleen Flygon batch - figure eight, command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | Use the shortest back in each loop. The pose and flight
+    // clocks can bring its bottom row to the top of the path together.
+    static const u8 bottom[] = {60, 51, 58, 63, 59, 61, 50};
+    u32 flags = gBattleTypeFlags;
+    u8 playerCount = gPlayerPartyCount, enemyCount = gEnemyPartyCount;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sFlygonBatch), ARRAY_COUNT(bottom));
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        // Kleen | WhichBattleCoords uses the singles layout for a lone party
+        // member even in doubles. A previous test may have left either count at one.
+        gPlayerPartyCount = gEnemyPartyCount = count / 2;
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sFlygonBatch); ++n)
+        {
+            u32 species = sFlygonBatch[n];
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecX = -32;
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    u32 y = gSprites[pos].oam.y;
+                    if (tick == 0 || tick == 48)
+                        EXPECT_EQ(y, gSprites[pos].y - 32);
+                    if (species == SPECIES_FLYGON && count == 4 && pos == 0)
+                    {
+                        // Kleen | Start at the left tip so the full wing clears the screen.
+                        EXPECT(gSprites[pos].oam.x <= 10);
+                        if (tick == 0 || tick == 48)
+                            EXPECT_EQ((u32)gSprites[pos].oam.x, tick == 0 ? 0 : 10);
+                    }
+                    if (pos & BIT_SIDE)
+                    {
+                        // Kleen | OAM wraps -1 to 255. Flygon has two clear rows above its wing.
+                        u32 top = species == SPECIES_FLYGON ? 2 : 0;
+                        EXPECT(((y + top) & 0xFF) < DISPLAY_HEIGHT);
+                    }
+                    else
+                        EXPECT(y + bottom[n] >= 111);
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+    EndHoverTest();
+    gPlayerPartyCount = playerCount;
+    gEnemyPartyCount = enemyCount;
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+static const u16 sRegiBatch[] = {
+    SPECIES_REGIROCK, SPECIES_REGISTEEL, SPECIES_REGICE, SPECIES_REGIGIGAS,
+    SPECIES_ABOMASNOW, SPECIES_BASTIODON, SPECIES_METAGROSS, SPECIES_METANG,
+};
+
+TEST("Kleen Regi batch - both entry poses and two transitions in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sRegiBatch, ARRAY_COUNT(sRegiBatch));
+}
+
+TEST("Kleen Regi batch - hover, command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | Use the shortest back in each loop. The pose and flight
+    // clocks can bring its bottom row to the top of the path together.
+    static const u8 bottom[] = {53, 52, 52, 50, 59, 56, 57, 50};
+    u32 flags = gBattleTypeFlags;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sRegiBatch), ARRAY_COUNT(bottom));
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sRegiBatch); ++n)
+        {
+            u32 species = sRegiBatch[n];
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecX = -32;
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    u32 y = gSprites[pos].oam.y;
+                    if (tick == 0 || tick == 48)
+                    {
+                        u32 rise = species == SPECIES_METANG && tick == 48 ? 3 : 0;
+                        EXPECT_EQ(y, gSprites[pos].y - 32 - rise);
+                    }
+                    if (pos & BIT_SIDE)
+                        EXPECT(y < DISPLAY_HEIGHT);
+                    else
+                        EXPECT(y + bottom[n] >= 111);
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+static const u16 sPalkiaBatch[] = {
+    SPECIES_PALKIA, SPECIES_DIALGA, SPECIES_LUXRAY, SPECIES_HEATRAN,
+    SPECIES_HIPPOWDON, SPECIES_HUNTAIL, SPECIES_INFERNAPE,
+};
+
+TEST("Kleen Palkia batch - both entry poses and two transitions in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sPalkiaBatch, ARRAY_COUNT(sPalkiaBatch));
+}
+
+TEST("Kleen Palkia batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    static const u8 bottom[] = {57, 63, 63, 50, 57, 59, 63};
+    u32 flags = gBattleTypeFlags;
+    u8 playerCount = gPlayerPartyCount, enemyCount = gEnemyPartyCount;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sPalkiaBatch), ARRAY_COUNT(bottom));
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        // Kleen | WhichBattleCoords uses the singles layout for a lone party
+        // member even in doubles. A previous test may have left either count at one.
+        gPlayerPartyCount = gEnemyPartyCount = count / 2;
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sPalkiaBatch); ++n)
+        {
+            u32 species = sPalkiaBatch[n];
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecX = -32;
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    u32 y = gSprites[pos].oam.y;
+                    EXPECT_EQ(y, gSprites[pos].y - 32);
+                    if (pos & BIT_SIDE)
+                    {
+                        EXPECT(y < DISPLAY_HEIGHT);
+                        // Kleen | The singles HP box starts at y = 74 over Huntail's lower fin.
+                        if (count == 2 && species == SPECIES_HUNTAIL)
+                            EXPECT(y + MON_PIC_HEIGHT - 1 < 74);
+                    }
+                    else
+                        EXPECT(y + bottom[n] >= 111);
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+    EndHoverTest();
+    gPlayerPartyCount = playerCount;
+    gEnemyPartyCount = enemyCount;
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+static const u16 sMedichamBatch[] = {
+    SPECIES_MEDICHAM, SPECIES_MASQUERAIN, SPECIES_MANECTRIC, SPECIES_LATIAS, SPECIES_LATIOS,
+    SPECIES_KYOGRE, SPECIES_GROUDON, SPECIES_MAMOSWINE, SPECIES_MAGNEZONE, SPECIES_MAGMORTAR,
+};
+
+TEST("Kleen Medicham batch - all four poses in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sMedichamBatch, ARRAY_COUNT(sMedichamBatch));
+}
+
+TEST("Kleen Medicham batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    static const u8 bottom[] = {63, 57, 63, 63, 63, 45, 55, 57, 51, 57};
+    static const u8 topToFoot[] = {63, 59, 61, 55, 63, 63, 63, 59, 59, 63};
+    u32 flags = gBattleTypeFlags;
+    u8 playerCount = gPlayerPartyCount, enemyCount = gEnemyPartyCount;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sMedichamBatch), ARRAY_COUNT(bottom));
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        // Kleen | WhichBattleCoords uses the singles layout for a lone party
+        // member even in doubles. A previous test may have left either count at one.
+        gPlayerPartyCount = gEnemyPartyCount = count / 2;
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sMedichamBatch); ++n)
+        {
+            u32 species = sMedichamBatch[n];
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecX = -32;
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    u32 y = gSprites[pos].oam.y;
+                    if (pos & BIT_SIDE)
+                    {
+                        // Kleen | The upper double slot and the singles HP box
+                        // are the two limits for a fully spread wing or fin.
+                        EXPECT(y < DISPLAY_HEIGHT);
+                        if (count == 2)
+                            EXPECT(y + topToFoot[n] < 74);
+                    }
+                    else
+                    {
+                        EXPECT_EQ(y, gSprites[pos].y - 32);
+                        EXPECT(y + bottom[n] >= 111);
+                    }
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+    EndHoverTest();
+    gPlayerPartyCount = playerCount;
+    gEnemyPartyCount = enemyCount;
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+static const u16 sTropiusBatch[] = {
+    SPECIES_TROPIUS, SPECIES_TORTERRA, SPECIES_TOGEKISS, SPECIES_THROH,
+    SPECIES_TANGROWTH, SPECIES_SWOOBAT, SPECIES_SUICUNE,
+};
+
+TEST("Kleen Tropius batch - all four poses in every slot")  /* IDLE_PLAYBACK */
+{
+    static const u16 paired[] = {SPECIES_TOGEKISS, SPECIES_THROH, SPECIES_TANGROWTH, SPECIES_SWOOBAT};
+    CheckEntryPoseLoops(paired, ARRAY_COUNT(paired));
+}
+
+TEST("Kleen Tropius batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    static const u8 bottom[] = {63, 59, 53, 54, 57, 56, 60};
+    static const u8 topToFoot[] = {63, 63, 53, 53, 61, 59, 60};
+    u32 flags = gBattleTypeFlags;
+    u8 playerCount = gPlayerPartyCount, enemyCount = gEnemyPartyCount;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    EXPECT_EQ(ARRAY_COUNT(sTropiusBatch), ARRAY_COUNT(bottom));
+    EXPECT_EQ(ARRAY_COUNT(sTropiusBatch), ARRAY_COUNT(topToFoot));
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        // Kleen | WhichBattleCoords uses the singles layout for a lone party
+        // member even in doubles. A previous test may have left either count at one.
+        gPlayerPartyCount = gEnemyPartyCount = count / 2;
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < ARRAY_COUNT(sTropiusBatch); ++n)
+        {
+            u32 species = sTropiusBatch[n];
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecX = -32;
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    u32 y = gSprites[pos].oam.y;
+                    if (pos & BIT_SIDE)
+                    {
+                        // Kleen | The upper double slot and the singles HP box
+                        // are the two limits for a fully spread wing or fin.
+                        EXPECT(y < DISPLAY_HEIGHT);
+                        if (count == 2)
+                            EXPECT(y + topToFoot[n] < 74);
+                    }
+                    else
+                    {
+                        EXPECT_EQ(y, gSprites[pos].y - 32);
+                        EXPECT(y + bottom[n] >= 111);
+                    }
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            for (tick = 0; tick < count; ++tick)
+                UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, (pos & BIT_SIDE) ? 2 : 1);
+        }
+    }
+    EndHoverTest();
+    gPlayerPartyCount = playerCount;
+    gEnemyPartyCount = enemyCount;
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+TEST("Kleen Tropius batch - Tropius stance and unchanged entry")  /* IDLE_PLAYBACK */
+{
+    static const u8 finish[] = INCBIN_U8("graphics/pokemon/tropius/idle_finish.4bpp");
+    static const u8 holds[] = { 25, 8, 7, 14, 7, 9 };
+    CheckIdleCycle(SPECIES_TROPIUS, TRUE, 0, TRUE, 9, finish, holds);
+}
+
+TEST("Kleen Tropius batch - Torterra stance and unchanged entry")  /* IDLE_PLAYBACK */
+{
+    static const u8 finish[] = INCBIN_U8("graphics/pokemon/torterra/idle_finish.4bpp");
+    static const u8 holds[] = { 29, 8, 7, 18, 8, 9 };
+    CheckIdleCycle(SPECIES_TORTERRA, TRUE, 0, TRUE, 10, finish, holds);
+}
+
+TEST("Kleen Tropius batch - Suicune wind loop and unchanged entry")  /* IDLE_PLAYBACK */
+{
+    static const u8 finish[] = INCBIN_U8("graphics/pokemon/suicune/idle_finish.4bpp");
+    static const u8 holds[] = { 8, 8, 8, 8 };
+    CheckIdleCycle(SPECIES_SUICUNE, FALSE, 0, FALSE, 8, finish, holds);
+}
+
+static const u16 sSimisageBatch[] = {
+    SPECIES_SIMISAGE, SPECIES_SIGILYPH, SPECIES_SHARPEDO, SPECIES_SEVIPER, SPECIES_SEISMITOAD,
+    SPECIES_KROOKODILE, SPECIES_RHYPERIOR, SPECIES_RAYQUAZA, SPECIES_RAMPARDOS, SPECIES_PROBOPASS,
+};
+
+TEST("Kleen Simisage batch - all four poses in every slot")  /* IDLE_PLAYBACK */
+{
+    static const u16 paired[] = {
+        SPECIES_SIGILYPH, SPECIES_SHARPEDO, SPECIES_SEVIPER, SPECIES_SEISMITOAD,
+        SPECIES_KROOKODILE, SPECIES_RHYPERIOR, SPECIES_RAYQUAZA, SPECIES_PROBOPASS,
+    };
+    CheckEntryPoseLoops(paired, ARRAY_COUNT(paired));
+}
+
+// Kleen | The drawings can change independently of the motion path. Read
+// the four current 4bpp poses, including the idle-only replacement for pose 2.
+// Each 8 x 8 tile stores one row in a 32-bit word. Zero is transparent.
+static void MeasureIdleRows(u32 pos, s32 *first, s32 *last)
+{
+    const struct BattlerIdle *idle = &gMonSpritesGfxPtr->idle[pos];
+    const u32 *slot = gMonSpritesGfxPtr->sprites.ptr[pos];
+    u32 frame, row, tile;
+    bool32 front = pos & BIT_SIDE;
+
+    *first = MON_PIC_HEIGHT;
+    *last = front ? -1 : MON_PIC_HEIGHT;
+    for (frame = 0; frame < BATTLER_PIC_FRAMES; ++frame)
+    {
+        const u32 *pose = slot + frame * (MON_PIC_SIZE / sizeof(u32));
+        s32 bottom = -1;
+        if (frame == 1 && idle->sequence && idle->sequence->finish)
+            pose = idle->sequence->finish;
+        for (row = 0; row < MON_PIC_HEIGHT; ++row)
+        {
+            for (tile = 0; tile < MON_PIC_WIDTH / 8; ++tile)
+            {
+                if (pose[(row / 8) * MON_PIC_WIDTH + tile * 8 + row % 8])
+                {
+                    if ((s32)row < *first)
+                        *first = row;
+                    bottom = row;
+                    break;
+                }
+            }
+        }
+        EXPECT(bottom >= 0);
+        // The tallest front must clear the UI even if a copy is delayed.
+        // The shortest back must still reach the command window at its apex.
+        if (front ? bottom > *last : bottom < *last)
+            *last = bottom;
+    }
+}
+
+static void CheckIdlePlacementAndPause(const u16 *speciesList, u32 size)
+{
+    u32 flags = gBattleTypeFlags;
+    u8 playerCount = gPlayerPartyCount, enemyCount = gEnemyPartyCount;
+    bool32 wasInBattle = gMain.inBattle;
+    u32 n, pos, tick, count;
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    for (count = 2; count <= MAX_BATTLERS_COUNT; count += 2)
+    {
+        // Kleen | WhichBattleCoords uses the singles layout for a lone party
+        // member even in doubles. A previous test may have left either count at one.
+        gPlayerPartyCount = gEnemyPartyCount = count / 2;
+        gBattlersCount = count;
+        gBattleTypeFlags = count == 2 ? 0 : BATTLE_TYPE_DOUBLE;
+        for (n = 0; n < size; ++n)
+        {
+            u32 species = speciesList[n];
+            s32 unused, bottom, firstRow, topToFoot;
+            for (pos = 0; pos < count; ++pos)
+            {
+                LoadUnovaBattler(pos, species);
+                gSprites[pos].x = GetBattlerSpriteCoord(pos, BATTLER_COORD_X);
+                gSprites[pos].y = GetBattlerSpriteFinal_Y(pos, species, FALSE);
+                gSprites[pos].centerToCornerVecX = -32;
+                gSprites[pos].centerToCornerVecY = -32;
+            }
+            // The partner slots load the same artwork with different coordinates.
+            MeasureIdleRows(0, &unused, &bottom);
+            MeasureIdleRows(1, &firstRow, &topToFoot);
+            for (tick = 0; tick < 96; ++tick)
+            {
+                UpdateBattlerIdles();
+                BuildBattlerOamBuffer();
+                ProcessSpriteCopyRequests();
+                for (pos = 0; pos < count; ++pos)
+                {
+                    s32 y = gSprites[pos].oam.y;
+                    if (pos & BIT_SIDE)
+                    {
+                        // Kleen | OAM wraps at 256. Transparent rows can sit above the screen.
+                        if (y >= DISPLAY_HEIGHT)
+                            y -= 256;
+                        EXPECT(y + firstRow >= 0);
+                        if (count == 2)
+                            EXPECT(y + topToFoot < 74);
+                    }
+                    else
+                    {
+                        // Kleen | Mewtwo and Hoopa Unbound hover on both sides.
+                        // Keep the bottom of each back behind the command window.
+                        if (species == SPECIES_HOOPA_UNBOUND || species == SPECIES_MEWTWO)
+                        {
+                            s32 rise = tick < 14 || tick >= 84 ? 0
+                                     : tick < 26 || tick >= 74 ? 1
+                                     : tick < 36 || tick >= 62 ? 2 : 3;
+                            EXPECT_EQ(y, gSprites[pos].y - 32 - rise);
+                        }
+                        else
+                        {
+                            EXPECT_EQ(y, gSprites[pos].y - 32);
+                        }
+                        EXPECT(y + bottom >= 111);
+                    }
+                }
+            }
+            gBattleControllerExecFlags = 1;
+            gBattleResources->bufferA[0][0] = CONTROLLER_MOVEANIMATION;
+            UnovaIdleTick();
+            for (pos = 0; pos < count; ++pos)
+                EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame, 0);
+            gBattleControllerExecFlags = 0;
+            // Kleen | Leave the far slot empty on resumption. Only the visible
+            // sprites should request a new pose after the move.
+            if (count == MAX_BATTLERS_COUNT)
+                gAbsentBattlerFlags = 1u << (count - 1);
+            for (pos = 0; pos < count; ++pos)
+                gMonSpritesGfxPtr->idle[pos].delay = 1;
+            // Kleen | The renderer serves one waiting slot per tick. Check each
+            // first copy when it lands. Yanmega can start the next wing pose
+            // by tick four, after the three visible battlers have resumed.
+            for (tick = 0; tick < count; ++tick)
+            {
+                UnovaIdleTick();
+                for (pos = tick; pos < count; ++pos)
+                {
+                    bool32 waiting = pos > tick || (gAbsentBattlerFlags & (1u << pos));
+                    EXPECT_EQ((u32)gMonSpritesGfxPtr->idle[pos].frame,
+                              waiting ? 0 : (pos & BIT_SIDE) ? 2 : 1);
+                }
+            }
+            gAbsentBattlerFlags = 0;
+        }
+    }
+    EndHoverTest();
+    gPlayerPartyCount = playerCount;
+    gEnemyPartyCount = enemyCount;
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+TEST("Kleen Simisage batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    CheckIdlePlacementAndPause(sSimisageBatch, ARRAY_COUNT(sSimisageBatch));
+}
+
+TEST("Kleen Simisage batch - Simisage stance and unchanged entry")  /* IDLE_PLAYBACK */
+{
+    static const u8 finish[] = INCBIN_U8("graphics/pokemon/simisage/idle_finish.4bpp");
+    static const u8 holds[] = { 19, 7, 6, 11, 6, 7 };
+    CheckIdleCycle(SPECIES_SIMISAGE, TRUE, 0, TRUE, 8, finish, holds);
+}
+
+TEST("Kleen Simisage batch - Rampardos stance and unchanged entry")  /* IDLE_PLAYBACK */
+{
+    static const u8 finish[] = INCBIN_U8("graphics/pokemon/rampardos/idle_finish.4bpp");
+    static const u8 holds[] = { 22, 7, 6, 13, 6, 8 };
+    CheckIdleCycle(SPECIES_RAMPARDOS, TRUE, 0, TRUE, 9, finish, holds);
+}
+
+TEST("Kleen Simisage batch - Rayquaza floats vertically through a full cycle")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    u32 tick, pos;
+    u32 flags = gBattleTypeFlags;
+    bool32 wasInBattle = gMain.inBattle;
+    u8 levels[MAX_BATTLERS_COUNT] = {0};
+
+    BeginHoverTest();
+    gMain.inBattle = TRUE;
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+    {
+        LoadUnovaBattler(pos, SPECIES_RAYQUAZA);
+        gSprites[pos].x = 90;
+        gSprites[pos].y = 64;
+    }
+    for (tick = 0; tick < 96; ++tick)
+    {
+        BuildBattlerOamBuffer();
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+        {
+            u32 y = gSprites[pos].oam.y;
+            EXPECT_EQ((u32)gSprites[pos].oam.x, 90);
+            EXPECT(y >= 61 && y <= 64);
+            if (y >= 61 && y <= 64)
+                levels[pos] |= 1u << (64 - y);
+        }
+    }
+    // Kleen | Both fronts visit all four heights. Cropped backs stay at the command border.
+    for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+        EXPECT_EQ(levels[pos], (pos & BIT_SIDE) ? 0xF : 1);
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+    gMain.inBattle = wasInBattle;
+}
+
+static const u16 sZebstrikaBatch[] = {
+    SPECIES_ZEBSTRIKA, SPECIES_ZANGOOSE, SPECIES_YANMEGA, SPECIES_WAILMER,
+    SPECIES_WAILORD, SPECIES_WHISCASH, SPECIES_WEAVILE, SPECIES_WALREIN,
+    SPECIES_LILLIGANT, SPECIES_VIKAVOLT, SPECIES_ZYGARDE, SPECIES_LICKILICKY,
+    SPECIES_LEAVANNY, SPECIES_LANDORUS_THERIAN, SPECIES_KYUREM_BLACK, SPECIES_KYUREM_WHITE,
+    SPECIES_ZYGARDE_50_POWER_CONSTRUCT,
+};
+
+TEST("Kleen Zebstrika batch - all four poses in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sZebstrikaBatch, ARRAY_COUNT(sZebstrikaBatch));
+}
+
+TEST("Kleen Zebstrika batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    CheckIdlePlacementAndPause(sZebstrikaBatch, ARRAY_COUNT(sZebstrikaBatch));
+}
+
+static const u16 sKalosBatch[] = {
+    SPECIES_JANGMO_O, SPECIES_HAKAMO_O, SPECIES_KOMMO_O, SPECIES_LANTURN,
+    SPECIES_LEDYBA, SPECIES_LIEPARD, SPECIES_LITLEO, SPECIES_PYROAR,
+    SPECIES_EXPLOUD, SPECIES_AEGISLASH_SHIELD, SPECIES_AEGISLASH_BLADE, SPECIES_AMBIPOM,
+    SPECIES_AMPHAROS, SPECIES_APPLETUN, SPECIES_ARAQUANID, SPECIES_ARBOK,
+    SPECIES_BOUFFALANT, SPECIES_CHESPIN, SPECIES_QUILLADIN, SPECIES_CHESNAUGHT,
+    SPECIES_FENNEKIN, SPECIES_BRAIXEN, SPECIES_DELPHOX, SPECIES_FROAKIE,
+    SPECIES_FROGADIER, SPECIES_GRENINJA, SPECIES_GRENINJA_BATTLE_BOND,
+};
+
+TEST("Kleen Kalos batch - all four poses in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sKalosBatch, ARRAY_COUNT(sKalosBatch));
+}
+
+TEST("Kleen Kalos batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    // Kleen | The player health box can reach row 73 while it bobs.
+    // Froakie's toes and Greninja's fingers reach below the resting pose.
+    EXPECT(8 + gSpeciesInfo[SPECIES_FROAKIE].frontPicYOffset + 53 < 73);
+    EXPECT(8 + gSpeciesInfo[SPECIES_GRENINJA].frontPicYOffset + 60 < 73);
+    CheckIdlePlacementAndPause(sKalosBatch, ARRAY_COUNT(sKalosBatch));
+}
+
+TEST("Kleen Kalos batch - female artwork and back replacements")  /* IDLE_PLAYBACK IDLE_ASSETS */
+{
+    static const u16 species[] = {SPECIES_LEDYBA, SPECIES_PYROAR, SPECIES_NOCTOWL, SPECIES_BLAZIKEN};
+    u32 flags = gBattleTypeFlags;
+    u32 n, pos, tick;
+    BeginHoverTest();
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    for (n = 0; n < ARRAY_COUNT(species); ++n)
+    {
+        const struct SpeciesInfo *info = &gSpeciesInfo[species[n]];
+        u8 seen[MAX_BATTLERS_COUNT] = {0};
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+        {
+            LoadUnovaBattler(pos, species[n]);
+            if (n < 2)
+            {
+                // Kleen | Switch from male to female in place. The extension and
+                // optional final picture must both match the new base sheet.
+                const u32 *base = pos & BIT_SIDE ? info->frontPicFemale : info->backPicFemale;
+                const struct IdleView *view = pos & BIT_SIDE ? info->idle->frontFemale : info->idle->backFemale;
+                u8 *slot = gMonSpritesGfxPtr->sprites.byte[pos];
+                LZ77UnCompWram(base, slot);
+                TestLoadBattlerIdle(pos, species[n], MON_FEMALE);
+                EXPECT(gMonSpritesGfxPtr->idle[pos].enabled);
+                EXPECT(gMonSpritesGfxPtr->idle[pos].sequence == view->sequence);
+                LZ77UnCompWram(base, gDecompressionBuffer);
+                EXPECT_EQ(memcmp(slot, gDecompressionBuffer, GetDecompressedDataSize(base)), 0);
+            }
+        }
+        for (tick = 0; tick < 96; ++tick)
+        {
+            UnovaIdleTick();
+            for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+                seen[pos] |= 1u << gMonSpritesGfxPtr->idle[pos].frame;
+        }
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+            if (n < 2 || !(pos & BIT_SIDE))
+                EXPECT_EQ((u32)seen[pos], 15);
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+}
+
+static const u16 sCelesteelaBatch[] = {
+    SPECIES_EXCADRILL, SPECIES_STOUTLAND, SPECIES_TURTONATOR,
+    SPECIES_BOUNSWEET, SPECIES_STEENEE, SPECIES_TSAREENA,
+    SPECIES_PIKIPEK, SPECIES_TRUMBEAK, SPECIES_TOUCANNON,
+    SPECIES_GARBODOR, SPECIES_APPLIN, SPECIES_FLAPPLE,
+    SPECIES_DIPPLIN, SPECIES_HYDRAPPLE, SPECIES_CRESSELIA,
+    SPECIES_CACTURNE, SPECIES_BUZZWOLE, SPECIES_BUNNELBY,
+    SPECIES_DIGGERSBY, SPECIES_CARRACOSTA, SPECIES_SIZZLIPEDE,
+    SPECIES_CENTISKORCH, SPECIES_CLAUNCHER, SPECIES_CLAWITZER,
+    SPECIES_COALOSSAL, SPECIES_GOOMY, SPECIES_SLIGGOO,
+    SPECIES_GOODRA, SPECIES_COFAGRIGUS, SPECIES_CONKELDURR,
+    SPECIES_ROOKIDEE, SPECIES_CORVISQUIRE, SPECIES_CORVIKNIGHT,
+    SPECIES_CRADILY, SPECIES_CRAWDAUNT, SPECIES_CRUSTLE,
+    SPECIES_CUTIEFLY, SPECIES_RIBOMBEE, SPECIES_ROWLET,
+    SPECIES_DARTRIX, SPECIES_DECIDUEYE, SPECIES_LITTEN,
+    SPECIES_TORRACAT, SPECIES_INCINEROAR, SPECIES_POPPLIO,
+    SPECIES_BRIONNE, SPECIES_PRIMARINA, SPECIES_DARUMAKA_GALARIAN,
+    SPECIES_DARMANITAN_GALARIAN_STANDARD_MODE, SPECIES_DARMANITAN_GALARIAN_ZEN_MODE,
+};
+
+TEST("Kleen Celesteela batch - all four poses in every slot")  /* IDLE_PLAYBACK */
+{
+    CheckEntryPoseLoops(sCelesteelaBatch, ARRAY_COUNT(sCelesteelaBatch));
+}
+
+TEST("Kleen Celesteela batch - command border and move interruption")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    // Kleen | The cropped backs must reach the command window in both player positions.
+    CheckIdlePlacementAndPause(sCelesteelaBatch, ARRAY_COUNT(sCelesteelaBatch));
+}
+
+// Kleen | A one-picture front stores its last pose in slot 1. The
+// independently timed arms use that slot after the second dip.
+TEST("Kleen Celesteela batch - overlapping loops and partial replacements")  /* IDLE_PLAYBACK */
+{
+    static const u16 species[] = {SPECIES_CELESTEELA, SPECIES_LANDORUS_INCARNATE, SPECIES_DARMANITAN_STANDARD_MODE};
+    u32 flags = gBattleTypeFlags;
+    u32 n, pos, tick;
+    BeginHoverTest();
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    for (n = 0; n < ARRAY_COUNT(species); ++n)
+    {
+        const struct SpeciesInfo *info = &gSpeciesInfo[species[n]];
+        u8 seen[MAX_BATTLERS_COUNT] = {0};
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+        {
+            const u32 *base = pos & BIT_SIDE ? info->frontPic : info->backPic;
+            LoadUnovaBattler(pos, species[n]);
+            LZ77UnCompWram(base, gDecompressionBuffer);
+            EXPECT_EQ(memcmp(gMonSpritesGfxPtr->sprites.byte[pos], gDecompressionBuffer, GetDecompressedDataSize(base)), 0);
+        }
+        for (tick = 0; tick < 110; ++tick)
+        {
+            UnovaIdleTick();
+            for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+                seen[pos] |= 1u << gMonSpritesGfxPtr->idle[pos].frame;
+        }
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+            EXPECT_EQ((u32)seen[pos], 15);
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+    CheckIdlePlacementAndPause(species, ARRAY_COUNT(species));
+}
+
+static const u16 sUltraBeastAndUnovaIdles[] = {  /* IDLE_PLAYBACK */
+    SPECIES_NIHILEGO, SPECIES_PHEROMOSA, SPECIES_XURKITREE, SPECIES_KARTANA,
+    SPECIES_GUZZLORD, SPECIES_POIPOLE, SPECIES_NAGANADEL, SPECIES_STAKATAKA,
+    SPECIES_MUSHARNA, SPECIES_WOOBAT, SPECIES_MARACTUS,
+};
+
+TEST("Kleen Ultra Beasts, Musharna, Woobat and Maractus - send-out art and idle order in all slots")
+{
+    CheckEntryPoseLoops(sUltraBeastAndUnovaIdles, ARRAY_COUNT(sUltraBeastAndUnovaIdles));
+}
+
+TEST("Kleen Ultra Beasts, Musharna, Woobat and Maractus - singles, doubles and resuming after moves")
+{
+    // Kleen | Use the least back coverage and the outermost front rows
+    // across all poses. A sprite copy can trail its path by a few ticks.
+    CheckIdlePlacementAndPause(sUltraBeastAndUnovaIdles, ARRAY_COUNT(sUltraBeastAndUnovaIdles));
+}
+
+static const u16 sDiancieBatch[] = {  /* IDLE_PLAYBACK */
+    SPECIES_DIANCIE, SPECIES_HOOPA_CONFINED, SPECIES_VOLCANION, SPECIES_FLETCHLING,
+    SPECIES_SCATTERBUG, SPECIES_PANCHAM, SPECIES_ESPURR, SPECIES_INKAY,
+    SPECIES_TYRUNT, SPECIES_TYRANTRUM, SPECIES_CARBINK, SPECIES_PHANTUMP, SPECIES_NOIBAT,
+};
+
+TEST("Kleen Diancie batch - entry pictures and four idle poses in every slot")
+{
+    CheckEntryPoseLoops(sDiancieBatch, ARRAY_COUNT(sDiancieBatch));
+}
+
+TEST("Kleen Diancie batch - singles, doubles, move interruption and resumption")
+{
+    // Kleen | The path can advance before a pending tile copy. Use the
+    // extremes of all poses, including the low wing tips on Noibat.
+    CheckIdlePlacementAndPause(sDiancieBatch, ARRAY_COUNT(sDiancieBatch));
+}
+
+static const u16 sKalosEvolutionBatch[] = {  /* IDLE_PLAYBACK */
+    SPECIES_FLETCHINDER, SPECIES_TALONFLAME, SPECIES_SPEWPA, SPECIES_VIVILLON_ICY_SNOW,
+    SPECIES_PANGORO, SPECIES_MEOWSTIC_MALE, SPECIES_MALAMAR, SPECIES_TREVENANT,
+    SPECIES_NOIVERN, SPECIES_SKIDDO, SPECIES_GOGOAT, SPECIES_SWIRLIX,
+    SPECIES_SLURPUFF, SPECIES_BERGMITE,
+};
+
+TEST("Kleen Kalos evolutions - entry pictures and four idle poses in every slot")
+{
+    CheckEntryPoseLoops(sKalosEvolutionBatch, ARRAY_COUNT(sKalosEvolutionBatch));
+}
+
+TEST("Kleen Kalos evolutions - singles, doubles, move interruption and resumption")
+{
+    // Kleen | The path can advance before a pending tile copy. Use the
+    // extremes of all poses, including the full wing spread on Vivillon.
+    CheckIdlePlacementAndPause(sKalosEvolutionBatch, ARRAY_COUNT(sKalosEvolutionBatch));
+}
+
+TEST("Kleen Kalos wingbeats - Talonflame and Noivern reach both original front pictures")
+{
+    static const u16 species[] = {SPECIES_TALONFLAME, SPECIES_NOIVERN};
+    u32 flags = gBattleTypeFlags;
+    u32 n, pos, tick;
+
+    BeginHoverTest();
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    for (n = 0; n < ARRAY_COUNT(species); ++n)
+    {
+        u8 seen[MAX_BATTLERS_COUNT] = {0};
+        const u32 *base = gSpeciesInfo[species[n]].frontPic;
+        EXPECT_EQ(GetDecompressedDataSize(base), 2 * MON_PIC_SIZE);
+        for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+            LoadUnovaBattler(pos, species[n]);
+        LZ77UnCompWram(base, gDecompressionBuffer);
+        // Kleen | A custom finish can override the second original in VRAM.
+        // Compare both displayed endpoints directly with the send-out art.
+        for (tick = 0; tick < 96; ++tick)
+        {
+            UnovaIdleTick();
+            for (pos = BIT_SIDE; pos < MAX_BATTLERS_COUNT; pos += 2)
+            {
+                u32 frame = gMonSpritesGfxPtr->idle[pos].frame;
+                // The test loader fills RAM. The first idle copy to VRAM happens
+                // on a frame change, so verify pose zero on the loop return.
+                if (frame > 1 || (frame == 0 && !(seen[pos] & 2)))
+                    continue;
+                EXPECT_EQ(memcmp((u8 *)OBJ_VRAM1 + pos * MON_PIC_SIZE,
+                                 (u8 *)gDecompressionBuffer + frame * MON_PIC_SIZE,
+                                 MON_PIC_SIZE), 0);
+                seen[pos] |= 1u << frame;
+            }
+        }
+        for (pos = BIT_SIDE; pos < MAX_BATTLERS_COUNT; pos += 2)
+            EXPECT_EQ((u32)seen[pos], 3);
+    }
+    EndHoverTest();
+    gBattleTypeFlags = flags;
+}
+
+static const u16 sKalosLines[] = {  /* IDLE_PLAYBACK */
+    SPECIES_HONEDGE, SPECIES_DOUBLADE, SPECIES_SPRITZEE, SPECIES_AROMATISSE,
+    SPECIES_SKRELP, SPECIES_DRAGALGE, SPECIES_HELIOPTILE, SPECIES_HELIOLISK,
+    SPECIES_PUMPKABOO_AVERAGE, SPECIES_GOURGEIST_AVERAGE,
+};
+
+TEST("Kleen Kalos lines - entry pictures and four idle poses in every slot")
+{
+    CheckEntryPoseLoops(sKalosLines, ARRAY_COUNT(sKalosLines));
+}
+
+TEST("Kleen Kalos lines - singles, doubles, move interruption and resumption")
+{
+    // Kleen | The path can advance before a pending tile copy. Use the
+    // extremes of all poses, including the raised sword tips on Doublade.
+    CheckIdlePlacementAndPause(sKalosLines, ARRAY_COUNT(sKalosLines));
+}
+
+TEST("Kleen Kalos finale - Hoopa Unbound arm timing follows one hover")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    static const u8 poses[] = {1, 2, 3, 2, 1, 4};
+    static const u8 holds[] = {10, 11, 23, 11, 14, 27};
+    u32 pos, step;
+    BeginHoverTest();
+    for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+    {
+        u32 ticks = 0;
+        LoadUnovaBattler(pos, SPECIES_HOOPA_UNBOUND);
+        const struct IdleSequence *seq = gMonSpritesGfxPtr->idle[pos].sequence;
+        EXPECT(seq != NULL);
+        EXPECT_EQ((u32)gMonSpritesGfxPtr->motion[pos].path, IDLE_HOVER);
+        EXPECT_EQ(seq->count, ARRAY_COUNT(poses));
+        for (step = 0; step < ARRAY_COUNT(poses); ++step)
+        {
+            EXPECT_EQ((u32)seq->steps[step].pose, poses[step]);
+            EXPECT_EQ((u32)seq->steps[step].frames, holds[step]);
+            ticks += seq->steps[step].frames;
+        }
+        EXPECT_EQ(ticks, 48 * gMonSpritesGfxPtr->motion[pos].framesPerPoint);
+    }
+    EndHoverTest();
+}
+
+
+static const u16 sKalosFinale[] = {  /* IDLE_PLAYBACK */
+    SPECIES_FLABEBE_RED_FLOWER, SPECIES_FLOETTE_RED_FLOWER, SPECIES_FLORGES_RED_FLOWER,
+    SPECIES_FURFROU_NATURAL, SPECIES_HAWLUCHA, SPECIES_DEDENNE, SPECIES_KLEFKI,
+    SPECIES_GRENINJA_ASH, SPECIES_FLOETTE_ETERNAL_FLOWER,
+    SPECIES_MEOWSTIC_FEMALE, SPECIES_HOOPA_UNBOUND,
+};
+
+TEST("Kleen Kalos finale - entry art and four idle poses in every slot")
+{
+    CheckEntryPoseLoops(sKalosFinale, ARRAY_COUNT(sKalosFinale));
+}
+
+TEST("Kleen Kalos finale - singles, doubles, move interruption and resumption")
+{
+    // Kleen | Include the tip of Dedenne's raised tail and both forms of
+    // Floette. These bounds cover all four poses while the path advances.
+    CheckIdlePlacementAndPause(sKalosFinale, ARRAY_COUNT(sKalosFinale));
+}
+
+static const u16 sSpriteReview[] = {  /* IDLE_PLAYBACK */
+    SPECIES_WAILMER, SPECIES_TYRUNT, SPECIES_PIDGEY, SPECIES_MEWTWO,
+    SPECIES_SNOVER, SPECIES_HAXORUS, SPECIES_BISHARP,
+};
+
+TEST("Kleen Sprite review - four poses in each slot and return to the entry picture")
+{
+    CheckEntryPoseLoops(sSpriteReview, ARRAY_COUNT(sSpriteReview));
+}
+
+TEST("Kleen Sprite review - placement, move interruption and resumption with an absent battler")
+{
+    CheckIdlePlacementAndPause(sSpriteReview, ARRAY_COUNT(sSpriteReview));
+}
+TEST("Kleen Sprite review - Mewtwo follows a full hover on both sides")  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+{
+    static const u8 poses[] = {1, 2, 3, 2, 1, 4, 1};
+    u32 pos, step;
+    BeginHoverTest();
+    for (pos = 0; pos < MAX_BATTLERS_COUNT; ++pos)
+    {
+        u32 ticks = 0;
+        LoadUnovaBattler(pos, SPECIES_MEWTWO);
+        const struct IdleSequence *seq = gMonSpritesGfxPtr->idle[pos].sequence;
+        EXPECT(seq != NULL);
+        EXPECT_EQ((u32)gMonSpritesGfxPtr->motion[pos].path, IDLE_HOVER);
+        EXPECT_EQ(seq->count, ARRAY_COUNT(poses));
+        for (step = 0; step < ARRAY_COUNT(poses); ++step)
+        {
+            EXPECT_EQ((u32)seq->steps[step].pose, poses[step]);
+            ticks += seq->steps[step].frames;
+        }
+        EXPECT_EQ(ticks, 48 * gMonSpritesGfxPtr->motion[pos].framesPerPoint);
+    }
+    EndHoverTest();
+}
+
+TEST("Kleen Sprite review - both points of Snover's snow line stay outlined")  /* IDLE_PLAYBACK */
+{
+    static const u8 tips[] = {21, 22, 35, 36};
+    static const u8 rows[] = {52, 52, 53, 54};
+    u32 pose, i;
+    BeginHoverTest();
+    LoadUnovaBattler(0, SPECIES_SNOVER);
+    // Kleen | The two dark tips move with the snow above the lower bud.
+    // Test the decoded 4bpp tile rows, including the two lowest poses.
+    for (pose = 0; pose < ARRAY_COUNT(rows); ++pose)
+    {
+        const u8 *frame = gMonSpritesGfxPtr->sprites.byte[0] + pose * MON_PIC_SIZE;
+        u32 y = rows[pose];
+        for (i = 0; i < ARRAY_COUNT(tips); ++i)
+        {
+            u32 x = tips[i];
+            u32 tile = (y / 8) * (MON_PIC_WIDTH / 8) + x / 8;
+            u32 packed = frame[tile * 32 + (y % 8) * 4 + (x % 8) / 2];
+            EXPECT_EQ((packed >> (4 * (x % 2))) & 15, 4);
+        }
+    }
+    EndHoverTest();
 }
