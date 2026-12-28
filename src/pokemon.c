@@ -1417,7 +1417,9 @@ void CalculateMonStats(struct Pokemon *mon)
     }
     else
     {
-        s32 n = 2 * (gSpeciesInfo[species].baseHP + ( 10 * GetMonData(mon, MON_DATA_CUSTOM_HP, NULL)) + hpIV); // Dynamic base HP  [UNIQUE_TYPES_AND_STATS]
+        // Kleen | Only the base stat and its custom bonus are doubled. [HP_IV UNIQUE_TYPES_AND_STATS]
+        s32 baseHP = gSpeciesInfo[species].baseHP + 10 * GetMonData(mon, MON_DATA_CUSTOM_HP, NULL);
+        s32 n = 2 * baseHP + hpIV;
         newMaxHP = (((n + hpEV / 4) * level) / 100) + level + 10;
     }
 

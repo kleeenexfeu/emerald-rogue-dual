@@ -1470,8 +1470,17 @@ static u16 EditorDirections(u8 f, u16 keys, int *stride)  /* PARTY_EDITING */
     u16 mask = list ? DPAD_ANY : DPAD_LEFT | DPAD_RIGHT;
     u16 arrow = gMain.heldKeysRaw & mask;
     u32 now = gMain.vblankCounter1;
+    // Kleen | Accelerate both the value row and its open list.
+    // The party editor and animation lab share this input handler.
+    bool8 acceleratedScroll =
+           f == D_SPECIES
+        || f == D_TIMER
+        || (sDev.unique && f == D_ABILITY)
+        || (sDev.unique && f == D_INNATE)
+        || (sDev.unique && f >= D_MOVE1 && f <= D_MOVE3);
+
     *stride = 1;
-    if ((sDev.dialog && !list) || (f != D_SPECIES && f != D_TIMER) ||
+    if (!acceleratedScroll || (sDev.dialog && !list) ||
         (keys & (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON | L_BUTTON | R_BUTTON)) ||
         (!list && (gMain.heldKeysRaw & (DPAD_UP | DPAD_DOWN))))
     {

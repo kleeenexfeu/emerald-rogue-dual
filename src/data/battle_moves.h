@@ -13177,6 +13177,7 @@ const struct BattleMove gBattleMoves[MOVES_COUNT_DYNAMAX] =
         .makesContact = TRUE,
         .argument = MOVE_EFFECT_STEALTH_ROCK,
         .sheerForceBoost = TRUE,
+        .highCritRatio = TRUE,
         .slicingMove = TRUE,
     },
 
