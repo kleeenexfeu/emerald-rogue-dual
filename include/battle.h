@@ -122,6 +122,9 @@ struct DisableStruct
     u8 quarkStat:3;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
     u8 protoFromItem:1;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
     u8 quarkFromItem:1;  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
+    // Kleen | A G-Max trap outlasts its user. Remember its strength until the victim leaves.
+    u8 gMaxTrap:1;
+    u8 gMaxBindingBand:1;
 };
 
 struct ProtectStruct
@@ -363,7 +366,7 @@ struct TeraData
     bool8 isTerastallized[NUM_BATTLE_SIDES]; // stored as a bitfield for each side's party members
     bool8 alreadyTerastallized[MAX_BATTLERS_COUNT];
     bool8 playerSelect;
-    u32 stellarBoostFlags[NUM_BATTLE_SIDES]; // stored as a bitfield of flags for all types for each side
+    u32 stellarBoostFlags[MAX_BATTLERS_COUNT]; // Kleen | One type mask per trainer, including independent partners.
     u8 triggerSpriteId;
     u8 indicatorSpriteId[MAX_BATTLERS_COUNT];
 };
@@ -484,7 +487,7 @@ struct ZMoveData
     u8 viewing:1;  // if player is viewing the z move name instead of regular moves
     u8 active:1;   // is z move being used this turn
     u8 zStatusActive:1;
-    u8 healReplacement:1;
+    u8 :1; // Keep activeSplit in the same bits in the controller buffer.
     u8 activeSplit:2;  // active z move split
     u8 zUnused:1;
     u8 triggerSpriteId;
@@ -492,6 +495,7 @@ struct ZMoveData
     u16 chosenZMove;  // z move of move cursor is on
     u8 effect;
     u8 used[MAX_BATTLERS_COUNT];   //one per bank for multi-battles
+    u8 healReplacementMask; // Kleen | One heal per field slot, through this turn's replacements.
     u16 toBeUsed[MAX_BATTLERS_COUNT];  // z moves per battler to be used
     u16 baseMoves[MAX_BATTLERS_COUNT];
     u8 splits[MAX_BATTLERS_COUNT];

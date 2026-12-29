@@ -368,25 +368,16 @@ static void PlayerPartnerHandleChooseMove(u32 battler)
     }
     else
     {
-        if (gBattleMoves[moveInfo->moves[chosenMoveId]].target & (MOVE_TARGET_USER | MOVE_TARGET_USER_OR_SELECTED))
-            gBattlerTarget = battler;
-        if (gBattleMoves[moveInfo->moves[chosenMoveId]].target & MOVE_TARGET_BOTH)
-        {
-            gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-            if (gAbsentBattlerFlags & gBitTable[gBattlerTarget])
-                gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
-        }
+        u16 chosenMove = moveInfo->moves[chosenMoveId];
+        u32 gimmick = 0;
 
-        if (ShouldUseZMove(battler, gBattlerTarget, moveInfo->moves[chosenMoveId]))
-            QueueZMove(battler, moveInfo->moves[chosenMoveId]);
-
-        // If partner can mega evolve, do it.
+        // Kleen | Commit the transformation before resolving the target.
         if (CanMegaEvolve(battler))
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (RET_MEGA_EVOLUTION) | (gBattlerTarget << 8));
+            gimmick = RET_MEGA_EVOLUTION;
         else if (CanUltraBurst(battler))
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (RET_ULTRA_BURST) | (gBattlerTarget << 8));
-        else
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (gBattlerTarget << 8));
+            gimmick = RET_ULTRA_BURST;
+        gBattlerTarget = AI_ChooseMoveTarget(battler, gBattlerTarget, chosenMove, gimmick);
+        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, chosenMoveId | gimmick | (gBattlerTarget << 8));
     }
 
     PlayerPartnerBufferExecCompleted(battler);

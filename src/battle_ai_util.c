@@ -5,6 +5,7 @@
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_ai_util.h"
+#include "battle_controllers.h"
 #include "battle_ai_main.h"
 #include "battle_ai_switch_items.h"
 #include "battle_factory.h"
@@ -744,25 +745,50 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     uq4_12_t effectivenessMultiplier;
     bool32 toggledDynamax = FALSE;
     bool32 toggledTera = FALSE;
+    u16 savedSpecies = gBattleMons[battlerAtk].species;
     struct AiLogicData *aiData = AI_DATA;
 
     struct PredictedTraits savedTraits;  /* AI_TRAIT_CHECKS */
     u32 savedType = gBattleStruct->dynamicMoveType;
+    struct ZMoveData savedZ = gBattleStruct->zmove;
+    u16 savedBaseMove = gBattleStruct->dynamax.baseMove[battlerAtk];
+    u8 savedSplit = gBattleStruct->dynamax.activeSplit;
+    bool32 savedCategory = gBattleStruct->swapDamageCategory;
     SetBattlerData(battlerAtk);
     SetBattlerData(battlerDef);
-    savedTraits = PredictTargetTraits(battlerAtk, battlerDef, move);
 
-    // Temporarily enable Z-Moves for damage calcs
-    if (considerZPower && IsViableZMove(battlerAtk, move))
+    // Kleen | Estimate the actual attack, including signature power, without
+    // erasing a queued base move or changing the other battler's preview.
+    gBattleStruct->zmove.active = FALSE;
+    gBattleStruct->swapDamageCategory = FALSE;
+    // Kleen | Max Guard and Max attacks replace the base effect entirely.
+    // Score each candidate with its own power and damage category without
+    // borrowing the live attacker's selected move or changing its queue.
+    if ((AI_DATA->shouldDynamax[battlerAtk] || ShouldUseMaxMove(battlerAtk, move))
+        && !IsMaxMove(move) && !IsZMove(move) && move != MOVE_STRUGGLE)
+    {
+        gBattleStruct->dynamax.baseMove[battlerAtk] = move;
+        gBattleStruct->dynamax.activeSplit = gBattleMoves[move].split;
+        move = GetMaxMoveForSelection(battlerAtk, move);
+    }
+    else if (gBattleMoves[move].effect == EFFECT_NATURE_POWER)
+    {
+        // Kleen | Check the crystal against Nature Power before resolving
+        // terrain. The saved Z state below keeps predictions out of the queue.
+        u16 calledMove = GetNaturePowerMoveForBattler(battlerAtk, aiData->abilities[battlerAtk]);  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN */
+        move = considerZPower && IsViableZMove(battlerAtk, move)
+            ? ActivateCalledZMove(battlerAtk, calledMove) : calledMove;
+    }
+    else if (considerZPower && !IS_MOVE_STATUS(move) && IsViableZMove(battlerAtk, move))
     {
         gBattleStruct->zmove.baseMoves[battlerAtk] = move;
         gBattleStruct->zmove.active = TRUE;
+        gBattleStruct->zmove.activeSplit = gBattleStruct->zmove.chosenZMove == MOVE_LIGHT_THAT_BURNS_THE_SKY
+            ? GetSplitBasedOnStats(battlerAtk) : gBattleMoves[move].split;
+        move = gBattleStruct->zmove.chosenZMove;
     }
     else if (gBattleMoves[move].effect == EFFECT_PHOTON_GEYSER || move == MOVE_ABSOLUTE_ZERO)  /* ABSOLUTE_ZERO_ATTACK AI_TRAIT_CHECKS */
         gBattleStruct->swapDamageCategory = (GetSplitBasedOnStats(battlerAtk) == SPLIT_PHYSICAL);
-
-    if (gBattleMoves[move].effect == EFFECT_NATURE_POWER)
-        move = GetNaturePowerMoveForBattler(battlerAtk, aiData->abilities[battlerAtk]);  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN */
 
     // Temporarily enable other gimmicks for damage calcs if planned
     if (AI_DATA->shouldDynamax[battlerAtk] && !gBattleStruct->dynamax.dynamaxed[battlerAtk])
@@ -773,12 +799,21 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     if (AI_DATA->shouldTerastal[battlerAtk] && !IsTerastallized(battlerAtk))
     {
         toggledTera = TRUE;
+        // Kleen | Starstorm reads the actual form for its type, category
+        // and spread penalty. Change it only for this damage calculation.
+        if (savedSpecies == SPECIES_TERAPAGOS_TERASTAL && GetBattlerTeraType(battlerAtk) == TYPE_STELLAR)
+            gBattleMons[battlerAtk].species = SPECIES_TERAPAGOS_STELLAR;
         gBattleStruct->tera.isTerastallized[GetBattlerSide(battlerAtk)] |= gBitTable[gBattlerPartyIndexes[battlerAtk]];
     }
 
+    // Kleen | Check the projected form before choosing Attack or Sp. Atk.
+    // Normal Tera Blast is always special before Terastallization.
+    if ((move == MOVE_TERA_BLAST && IsTerastallized(battlerAtk))
+        || (move == MOVE_TERA_STARSTORM && gBattleMons[battlerAtk].species == SPECIES_TERAPAGOS_STELLAR))
+        gBattleStruct->swapDamageCategory = GetSplitBasedOnStats(battlerAtk) == SPLIT_PHYSICAL;
+
+    savedTraits = PredictTargetTraits(battlerAtk, battlerDef, move);
     gBattleStruct->dynamicMoveType = 0;
-
-
     SetTypeBeforeUsingMove(move, battlerAtk);
     GET_MOVE_TYPE(move, moveType);
 
@@ -891,13 +926,17 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     // convert multiper to AI_EFFECTIVENESS_xX
     *typeEffectiveness = AI_GetEffectiveness(effectivenessMultiplier);
 
-    gBattleStruct->swapDamageCategory = FALSE;
-    gBattleStruct->zmove.active = FALSE;
-    gBattleStruct->zmove.baseMoves[battlerAtk] = MOVE_NONE;
+    gBattleStruct->swapDamageCategory = savedCategory;
+    gBattleStruct->dynamax.baseMove[battlerAtk] = savedBaseMove;
+    gBattleStruct->dynamax.activeSplit = savedSplit;
+    gBattleStruct->zmove = savedZ;
     if (toggledDynamax)
         gBattleStruct->dynamax.dynamaxed[battlerAtk] = FALSE;
     if (toggledTera)
+    {
+        gBattleMons[battlerAtk].species = savedSpecies;
         gBattleStruct->tera.isTerastallized[GetBattlerSide(battlerAtk)] &= ~(gBitTable[gBattlerPartyIndexes[battlerAtk]]);
+    }
 
     return dmg;
 }
@@ -1450,8 +1489,47 @@ u32 AI_GetWeather(struct AiLogicData *aiData)
     return gBattleWeather;
 }
 
+// Kleen | A spread attack such as Hyper Voice becomes single-target
+// when powered up. Keep the chosen foe until the final move is known.
+u32 AI_ChooseMoveTarget(u32 battler, u32 target, u16 move, u32 gimmick)
+{
+    u32 kind;
+    if (gimmick == RET_DYNAMAX || ShouldUseMaxMove(battler, move))
+        move = GetMaxMoveForSelection(battler, move);
+    else if (gimmick == 0)
+    {
+        if (GetBattlerMoveTargetType(battler, move) & (MOVE_TARGET_USER | MOVE_TARGET_USER_OR_SELECTED))
+            target = battler;
+        if (ShouldUseZMove(battler, target, move))
+            QueueZMove(battler, move);
+        move = GetZMoveForAction(move, gBattleStruct->zmove.toBeUsed[battler]);
+    }
+
+    kind = GetBattlerMoveTargetType(battler, move);
+    if (kind & (MOVE_TARGET_USER | MOVE_TARGET_USER_OR_SELECTED))
+        return battler;
+    if (kind & MOVE_TARGET_BOTH)
+    {
+        target = GetBattlerAtPosition(GetBattlerSide(battler) == B_SIDE_PLAYER ? B_POSITION_OPPONENT_LEFT : B_POSITION_PLAYER_LEFT);
+        if (gAbsentBattlerFlags & gBitTable[target])
+            target = BATTLE_PARTNER(target);
+    }
+    return target;
+}
+
 u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
 {
+    // Kleen | Score the same targets that the transformed move can hit.
+    if ((AI_DATA->shouldDynamax[battlerId] || ShouldUseMaxMove(battlerId, move))
+        && !IsMaxMove(move) && !IsZMove(move))
+        move = GetMaxMoveForSelection(battlerId, move);
+    else if (move == gBattleStruct->zmove.baseMoves[battlerId])
+        move = GetZMoveForAction(move, gBattleStruct->zmove.toBeUsed[battlerId]);
+
+    if (move == MOVE_TERA_STARSTORM && (gBattleMons[battlerId].species == SPECIES_TERAPAGOS_STELLAR
+        || (AI_DATA->shouldTerastal[battlerId] && gBattleMons[battlerId].species == SPECIES_TERAPAGOS_TERASTAL
+            && GetBattlerTeraType(battlerId) == TYPE_STELLAR)))
+        return MOVE_TARGET_BOTH;
     if (gBattleMoves[move].effect == EFFECT_EXPANDING_FORCE  /* AI_TRAIT_CHECKS MOVE_TARGET_RESOLUTION */
         && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TERAVOLT)  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN DUAL_ABILITY_LOGIC */
         && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TRINITY_CORE)  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN DUAL_ABILITY_LOGIC */
@@ -1559,10 +1637,17 @@ bool32 IsMoveEncouragedToHit(u32 battlerAtk, u32 battlerDef, u32 move)
     u32 weather;
     if (move == MOVE_ABSOLUTE_ZERO)  /* ABSOLUTE_ZERO_ATTACK AI_TRAIT_CHECKS */
         return TRUE;
+    // Kleen | Judge a Max attack by its own accuracy, never by the
+    // original Blizzard or Thunder. A Z-status move keeps the usual roll.
+    if ((AI_DATA->shouldDynamax[battlerAtk] || ShouldUseMaxMove(battlerAtk, move))
+        && !IsMaxMove(move) && !IsZMove(move))
+        move = GetMaxMoveForSelection(battlerAtk, move);
+    else if (!IS_MOVE_STATUS(move) && AI_DATA->holdEffects[battlerAtk] == HOLD_EFFECT_Z_CRYSTAL)
+        move = GetZMoveForAction(move, ResolveZMove(battlerAtk, move));
     if (IsSemiInvulnerable(battlerDef, move))
         return FALSE;
 
-    if (gBattleMoves[move].accuracy == 0)
+    if (gBattleMoves[move].accuracy == 0 || IsZMove(move) || IsMaxMove(move))
         return TRUE;
 
     // always hits
@@ -2432,45 +2517,25 @@ static u32 GetCurseDamage(u32 battlerId)
 
 static u32 GetTrapDamage(u32 battlerId)
 {
-    // ai has no knowledge about turns remaining
-    u32 damage = 0;
-    u32 holdEffect = AI_DATA->holdEffects[gBattleStruct->wrappedBy[battlerId]];
-    if (gBattleMons[battlerId].status2 & STATUS2_WRAPPED)
-    {
-        if (holdEffect == HOLD_EFFECT_BINDING_BAND)
-            damage = GetNonDynamaxMaxHP(battlerId) / (B_BINDING_DAMAGE >= GEN_6 ? 6 : 8);
-        else
-            damage = GetNonDynamaxMaxHP(battlerId) / (B_BINDING_DAMAGE >= GEN_6 ? 8 : 16);
-
-        if (damage == 0)
-            damage = 1;
-    }
-    return damage;
+    if (!(gBattleMons[battlerId].status2 & STATUS2_WRAPPED))
+        return 0;
+    return GetBindingDamage(battlerId, TRUE);
 }
 
 static u32 GetPoisonDamage(u32 battlerId)
 {
-    u32 damage = 0;
+    u32 status = gBattleMons[battlerId].status1;
+    if (!(status & (STATUS1_POISON | STATUS1_TOXIC_POISON))
+        || HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_POISON_HEAL))  /* AI_TRAIT_CHECKS POISON_HEAL_CONFLICT DUAL_ABILITY_LOGIC */
+        return 0;
 
-    if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_POISON_HEAL))  /* AI_TRAIT_CHECKS POISON_HEAL_CONFLICT DUAL_ABILITY_LOGIC */
-        return damage;
-
-    if (gBattleMons[battlerId].status1 & STATUS1_POISON)
-    {
-        damage = gBattleMons[battlerId].maxHP / 8;
-        if (damage == 0)
-            damage = 1;
-    }
-    else if (gBattleMons[battlerId].status1 & STATUS1_TOXIC_POISON)
-    {
-        damage = gBattleMons[battlerId].maxHP / 16;
-        if (damage == 0)
-            damage = 1;
-        if ((gBattleMons[battlerId].status1 & STATUS1_TOXIC_COUNTER) != STATUS1_TOXIC_TURN(15)) // not 16 turns
-            gBattleMons[battlerId].status1 += STATUS1_TOXIC_TURN(1);
-        damage *= (gBattleMons[battlerId].status1 & STATUS1_TOXIC_COUNTER) >> 8;
-    }
-    return damage;
+    // Kleen | Scoring multiple moves must never advance live Toxic turns.
+    // The real end-of-turn handler increments once and caps the count at 15.
+    u32 hp = GetNonDynamaxMaxHP(battlerId);
+    if (status & STATUS1_POISON)
+        return max(1, hp / 8);
+    u32 turns = (status & STATUS1_TOXIC_COUNTER) / STATUS1_TOXIC_TURN(1);
+    return max(1, hp / 16) * min(15, turns + 1);
 }
 
 static bool32 BattlerAffectedBySandstorm(u32 battlerId, u32 ability)
@@ -2496,72 +2561,72 @@ static bool32 BattlerAffectedByHail(u32 battlerId, u32 ability)
     return FALSE;
 }
 
-static u32 GetWeatherDamage(u32 battlerId)
+// Kleen | Weather expires before damage. Compare the actual unboosted
+// tick to the remaining live HP, including for Dynamax and Gigantamax.
+static u32 GetWeatherDamage(u32 battlerId, u32 ability)
 {
-    u32 ability = AI_DATA->abilities[battlerId];
-    u32 holdEffect = AI_DATA->holdEffects[battlerId];
-    u32 damage = 0;
     u32 weather = AI_GetWeather(AI_DATA);
-    if (!weather)
+    if (!(weather & (B_WEATHER_SANDSTORM | B_WEATHER_HAIL))
+        || (!(weather & (B_WEATHER_SANDSTORM_PERMANENT | B_WEATHER_HAIL_PERMANENT))
+            && gWishFutureKnock.weatherDuration == 1)
+        || (gStatuses3[battlerId] & (STATUS3_UNDERGROUND | STATUS3_UNDERWATER))
+        || AI_DATA->holdEffects[battlerId] == HOLD_EFFECT_SAFETY_GOGGLES
+        || HasTraitWithAbility(battlerId, ability, ABILITY_MAGIC_GUARD))
         return 0;
 
-    if (weather & B_WEATHER_SANDSTORM)
+    if (((weather & B_WEATHER_SANDSTORM) && BattlerAffectedBySandstorm(battlerId, ability))
+        || ((weather & B_WEATHER_HAIL) && BattlerAffectedByHail(battlerId, ability)))
     {
-        if (BattlerAffectedBySandstorm(battlerId, ability)
-          && !(gStatuses3[battlerId] & (STATUS3_UNDERGROUND | STATUS3_UNDERWATER))
-          && holdEffect != HOLD_EFFECT_SAFETY_GOGGLES)
-        {
-            damage = GetNonDynamaxMaxHP(battlerId) / 16;
-            if (damage == 0)
-                damage = 1;
-        }
+        u32 hp = GetNonDynamaxMaxHP(battlerId);
+        return max(1, hp / 16);
     }
-    if ((weather & B_WEATHER_HAIL) && !HasTraitWithAbility(battlerId, ability, ABILITY_ICE_BODY))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
+    return 0;
+}
+
+// Kleen | These two side timers count down before their damage scripts.
+// Salt Cure instead stays with the recipient until it switches out.
+static u32 GetResidualFieldDamage(u32 battler)
+{
+    u32 side = GetBattlerSide(battler);
+    u32 damage = 0;
+    u32 hp = GetNonDynamaxMaxHP(battler);
+    if ((gSideStatuses[side] & SIDE_STATUS_DAMAGE_NON_TYPES) && gSideTimers[side].damageNonTypesTimer > 1
+        && !IS_BATTLER_OF_TYPE(battler, gSideTimers[side].damageNonTypesType))
+        damage += max(1, hp / 6);
+    if ((gSideStatuses[side] & SIDE_STATUS_SEA_OF_FIRE) && gSideTimers[side].seaOfFireTimer > 1
+        && !IS_BATTLER_OF_TYPE(battler, TYPE_FIRE))
+        damage += max(1, hp / 8);
+    if (gStatuses4[battler] & STATUS4_SALT_CURE)
     {
-        if (BattlerAffectedByHail(battlerId, ability)
-          && !(gStatuses3[battlerId] & (STATUS3_UNDERGROUND | STATUS3_UNDERWATER))
-          && holdEffect != HOLD_EFFECT_SAFETY_GOGGLES)
-        {
-            damage = GetNonDynamaxMaxHP(battlerId) / 16;
-            if (damage == 0)
-                damage = 1;
-        }
+        u32 divisor = IS_BATTLER_OF_TYPE(battler, TYPE_STEEL) || IS_BATTLER_OF_TYPE(battler, TYPE_WATER) ? 4 : 8;
+        damage += max(1, hp / divisor);
     }
     return damage;
 }
 
 u32 GetBattlerSecondaryDamage(u32 battlerId)
 {
-    u32 secondaryDamage;
+    u32 ability = AI_DATA->abilities[battlerId];
+    if (HasTraitWithAbility(battlerId, ability, ABILITY_MAGIC_GUARD))
+        return 0;
 
-    if (HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_MAGIC_GUARD))
-        return FALSE;
-
-    secondaryDamage = GetLeechSeedDamage(battlerId)
-     + GetNightmareDamage(battlerId)
-     + GetCurseDamage(battlerId)
-     + GetTrapDamage(battlerId)
-     + GetPoisonDamage(battlerId)
-     + GetWeatherDamage(battlerId);
-
-    return secondaryDamage;
+    return GetLeechSeedDamage(battlerId)
+         + GetNightmareDamage(battlerId)
+         + GetCurseDamage(battlerId)
+         + GetTrapDamage(battlerId)
+         + GetPoisonDamage(battlerId)
+         + GetWeatherDamage(battlerId, ability)
+         + GetResidualFieldDamage(battlerId);
 }
 
 bool32 BattlerWillFaintFromWeather(u32 battler, u32 ability)
 {
-    if ((BattlerAffectedBySandstorm(battler, ability) || BattlerAffectedByHail(battler, ability))
-      && gBattleMons[battler].hp <= gBattleMons[battler].maxHP / 16)
-        return TRUE;
-
-    return FALSE;
+    return gBattleMons[battler].hp && gBattleMons[battler].hp <= GetWeatherDamage(battler, ability);
 }
 
 bool32 BattlerWillFaintFromSecondaryDamage(u32 battler, u32 ability)
 {
-    if (GetBattlerSecondaryDamage(battler) != 0
-      && gBattleMons[battler].hp <= gBattleMons[battler].maxHP / 16)
-        return TRUE;
-    return FALSE;
+    return gBattleMons[battler].hp && gBattleMons[battler].hp <= GetBattlerSecondaryDamage(battler);
 }
 
 static bool32 AnyUsefulStatIsRaised(u32 battler)
@@ -2588,57 +2653,6 @@ static bool32 AnyUsefulStatIsRaised(u32 battler)
         }
     }
 
-    return FALSE;
-}
-
-struct Pokemon *GetPartyBattlerPartyData(u32 battlerId, u32 switchBattler)
-{
-    struct Pokemon *mon;
-    if (GetBattlerSide(battlerId) == B_SIDE_PLAYER)
-        mon = &gPlayerParty[switchBattler];
-    else
-        mon = &gEnemyParty[switchBattler];
-    return mon;
-}
-
-static bool32 PartyBattlerShouldAvoidHazards(u32 currBattler, u32 switchBattler)
-{
-    struct Pokemon *mon = GetPartyBattlerPartyData(currBattler, switchBattler);
-    u32 ability = GetMonAbility(mon);   // we know our own party data
-    u32 holdEffect;
-    u32 flags = gSideStatuses[GetBattlerSide(currBattler)] & (SIDE_STATUS_SPIKES | SIDE_STATUS_STEALTH_ROCK | SIDE_STATUS_STICKY_WEB | SIDE_STATUS_TOXIC_SPIKES);
-    s32 hazardDamage = 0;
-    u32 type1 = GetMonData(mon, MON_DATA_TYPE1, NULL);  /* AI_TRAIT_CHECKS MON_DATA_ACCESS */
-    u32 type2 = GetMonData(mon, MON_DATA_TYPE2, NULL);
-    u32 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
-
-    if (flags == 0)
-        return FALSE;
-
-    if ((ability == ABILITY_MAGIC_GUARD || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ABILITY_MAGIC_GUARD))  /* AI_TRAIT_CHECKS MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
-        return FALSE;
-    if (gFieldStatuses & STATUS_FIELD_MAGIC_ROOM || (ability == ABILITY_KLUTZ || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ABILITY_KLUTZ))
-        holdEffect = HOLD_EFFECT_NONE;
-    else
-        holdEffect = gItems[GetMonData(mon, MON_DATA_HELD_ITEM, NULL)].holdEffect;
-    if (holdEffect == HOLD_EFFECT_HEAVY_DUTY_BOOTS)
-        return FALSE;
-
-    if (flags & SIDE_STATUS_STEALTH_ROCK)
-        hazardDamage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, type1, type2, maxHp);
-
-    if (flags & SIDE_STATUS_SPIKES && ((type1 != TYPE_FLYING && type2 != TYPE_FLYING
-        && ability != ABILITY_LEVITATE && ability != ABILITY_EELEVATE && GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_LEVITATE && GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_EELEVATE && holdEffect != HOLD_EFFECT_AIR_BALLOON)  /* AI_TRAIT_CHECKS HIT_ITEM_TRIGGERS EELEVATE_EFFECT MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
-        || holdEffect == HOLD_EFFECT_IRON_BALL || gFieldStatuses & STATUS_FIELD_GRAVITY))
-    {
-        s32 spikesDmg = maxHp / ((5 - gSideTimers[GetBattlerSide(currBattler)].spikesAmount) * 2);
-        if (spikesDmg == 0)
-            spikesDmg = 1;
-        hazardDamage += spikesDmg;
-    }
-
-    if (hazardDamage >= GetMonData(mon, MON_DATA_HP, NULL))  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION MON_DATA_ACCESS */
-        return TRUE;
     return FALSE;
 }
 
@@ -3454,7 +3468,7 @@ void FreeRestoreBattleMons(struct BattlePokemon *savedBattleMons)
 }
 
 // party logic
-s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, struct BattlePokemon switchinCandidate, bool8 isPartyMonAttacker)
+s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, u32 partyIndex, bool8 isPartyMonAttacker)
 {
     s32 dmg;
     u8 effectiveness;
@@ -3466,8 +3480,17 @@ s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, struct Battl
 
     // Damage reads both gBattleMons and cached AI data. Replace and restore
     // both so one candidate cannot change the next candidate's score.
-    gBattleMons[slot] = switchinCandidate;
-    AI_DATA->abilities[slot] = switchinCandidate.ability;
+    // Kleen | Tera belongs to a party member, Dynamax to a live turn.
+    // A replacement may bring its own Tera but cannot inherit either
+    // transformation from the outgoing battler.
+    u32 oldIndex = gBattlerPartyIndexes[slot];
+    bool32 wasDynamaxed = IsDynamaxed(slot);
+    u8 queued = gBattleStruct->dynamax.toDynamax;
+    gBattlerPartyIndexes[slot] = partyIndex;
+    gBattleStruct->dynamax.dynamaxed[slot] = FALSE;
+    gBattleStruct->dynamax.toDynamax &= ~gBitTable[slot];
+    gBattleMons[slot] = AI_DATA->switchinCandidate.battleMon;
+    AI_DATA->abilities[slot] = gBattleMons[slot].ability;
     AI_DATA->holdEffects[slot] = GetBattlerHoldEffect(slot, TRUE);
     AI_DATA->holdEffectParams[slot] = GetBattlerHoldEffectParam(slot);
     AI_DATA->shouldDynamax[slot] = FALSE;
@@ -3480,6 +3503,9 @@ s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, struct Battl
     AI_DATA->holdEffectParams[slot] = param;
     AI_DATA->shouldDynamax[slot] = dynamax;
     AI_DATA->shouldTerastal[slot] = tera;
+    gBattlerPartyIndexes[slot] = oldIndex;
+    gBattleStruct->dynamax.dynamaxed[slot] = wasDynamaxed;
+    gBattleStruct->dynamax.toDynamax = queued;
     FreeRestoreBattleMons(savedBattleMons);
     return dmg;
 }
@@ -3875,6 +3901,37 @@ bool32 AI_MoveMakesContact(u32 ability, u32 holdEffect, u32 move)
 }
 
 //TODO - this could use some more sophisticated logic
+// Kleen | A status move stores the generic attack ID for its crystal.
+// That ID says nothing about the bonus. Avoid spending Z-Power on a
+// capped stat, a redundant heal or a reset with nothing to restore.
+static bool32 HasUsefulZBonus(u32 battler, u32 move)
+{
+    u32 effect = gBattleMoves[move].zMoveEffect;
+    if (effect == Z_EFFECT_CURSE)
+        effect = IS_BATTLER_OF_TYPE(battler, TYPE_GHOST) ? Z_EFFECT_RECOVER_HP : Z_EFFECT_ATK_UP_1;
+
+    switch (effect)
+    {
+    case Z_EFFECT_NONE:
+        return move == MOVE_NATURE_POWER || move == MOVE_ASSIST || move == MOVE_METRONOME;
+    case Z_EFFECT_RESET_STATS:
+        return CountNegativeStatStages(battler) != 0;
+    case Z_EFFECT_ALL_STATS_UP_1:
+        for (u32 stat = STAT_ATK; stat <= STAT_SPDEF; stat++)
+            if (gBattleMons[battler].statStages[stat] < MAX_STAT_STAGE)
+                return TRUE;
+        return FALSE;
+    case Z_EFFECT_BOOST_CRITS:
+        return !(gBattleMons[battler].status2 & STATUS2_FOCUS_ENERGY);
+    case Z_EFFECT_RECOVER_HP:
+        return gBattleMons[battler].hp < gBattleMons[battler].maxHP;
+    case Z_EFFECT_ATK_UP_1 ... Z_EFFECT_EVSN_UP_3:
+        return gBattleMons[battler].statStages[STAT_ATK + (effect - Z_EFFECT_ATK_UP_1) % (STAT_EVASION - STAT_ATK + 1)] < MAX_STAT_STAGE;
+    default:
+        return TRUE;
+    }
+}
+
 bool32 ShouldUseZMove(u32 battlerAtk, u32 battlerDef, u32 chosenMove)
 {
     // simple logic. just upgrades chosen move to z move if possible, unless regular move would kill opponent
@@ -3883,21 +3940,22 @@ bool32 ShouldUseZMove(u32 battlerAtk, u32 battlerDef, u32 chosenMove)
     if (gBattleStruct->zmove.used[battlerAtk])
         return FALSE;   //cant use z move twice
 
-    if (IsViableZMove(battlerAtk, chosenMove))
+    u16 zMove = ResolveZMove(battlerAtk, chosenMove);
+    if (zMove != MOVE_NONE)
     {
         u8 effectiveness;
+        if (IS_MOVE_STATUS(chosenMove))
+            return HasUsefulZBonus(battlerAtk, chosenMove);
+        // Kleen | Eevee uses the status move instead of attacking.
+        if (zMove == MOVE_EXTREME_EVOBOOST)
+            return TRUE;
 
         if (gBattleMons[battlerDef].ability == ABILITY_DISGUISE && gBattleMons[battlerDef].species == SPECIES_MIMIKYU_DISGUISED)
             return FALSE; // Don't waste a Z-Move busting disguise
         if (gBattleMons[battlerDef].ability == ABILITY_ICE_FACE && gBattleMons[battlerDef].species == SPECIES_EISCUE_ICE_FACE && IS_MOVE_PHYSICAL(chosenMove))
             return FALSE; // Don't waste a Z-Move busting Ice Face
 
-        if (IS_MOVE_STATUS(chosenMove) && !IS_MOVE_STATUS(gBattleStruct->zmove.chosenZMove))
-            return FALSE;
-        else if (!IS_MOVE_STATUS(chosenMove) && IS_MOVE_STATUS(gBattleStruct->zmove.chosenZMove))
-            return FALSE;
-
-        if (!IS_MOVE_STATUS(chosenMove) && AI_CalcDamageSaveBattlers(chosenMove, battlerAtk, battlerDef, &effectiveness, FALSE) >= gBattleMons[battlerDef].hp)
+        if (AI_CalcDamageSaveBattlers(chosenMove, battlerAtk, battlerDef, &effectiveness, FALSE) >= gBattleMons[battlerDef].hp)
             return FALSE;   // don't waste damaging z move if can otherwise faint target
 
         return TRUE;

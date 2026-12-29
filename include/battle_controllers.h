@@ -314,6 +314,9 @@ void Task_PlayerController_RestoreBgmAfterCry(u8 taskId);
 void ActionSelectionCreateCursorAt(u8 cursorPos, u8 unused);
 void ActionSelectionDestroyCursorAt(u8 cursorPos);
 void InitMoveSelectionsVarsAndStrings(u32 battler);
+u32 GetMoveTargetForSelection(u32 battler, u16 move);
+u8 GetMoveDisplayTyping(u32 battler, u16 move);
+void DisplayMoveTypeAndEffectiveness(u32 battler, u16 move);
 void MoveSelectionCreateCursorAt(u8 cursorPos, u8 arg1);
 void MoveSelectionDestroyCursorAt(u8 cursorPosition);
 

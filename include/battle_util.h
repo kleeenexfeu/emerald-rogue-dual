@@ -87,11 +87,13 @@ enum
     CANCELLER_IN_LOVE,
     CANCELLER_BIDE,
     CANCELLER_THAW,
+    // Kleen | A move lost to a flinch never starts. Powder and powder
+    // immunity, however, stop a move after the user spends Z-Power.
+    CANCELLER_Z_MOVES,
     CANCELLER_POWDER_MOVE,
     CANCELLER_POWDER_STATUS,
     CANCELLER_THROAT_CHOP,
     CANCELLER_MULTIHIT_MOVES,
-    CANCELLER_Z_MOVES,
     CANCELLER_END,
     CANCELLER_PSYCHIC_TERRAIN,
     CANCELLER_END2,
@@ -172,6 +174,8 @@ u32 IsAbilityOnField(u32 ability);
 u32 IsAbilityOnFieldExcept(u32 battler, u32 ability);
 u32 IsAbilityPreventingEscape(u32 battler);
 bool32 IsBattlerProtected(u32 battler, u32 move);
+bool32 IsMovePartiallyProtected(u32 battlerAtk, u32 battlerDef, u32 move);
+u32 GetBindingDamage(u32 battler, bool32 forAI);
 bool32 CanBattlerEscape(u32 battler); // no ability check
 void BattleScriptExecute(const u8 *BS_ptr);
 void BattleScriptPushCursorAndCallback(const u8 *BS_ptr);
@@ -199,7 +203,9 @@ uq4_12_t CalcPartyMonTypeEffectivenessMultiplier(u16 move, u16 speciesDef, u16 a
 uq4_12_t GetTypeModifier(u32 atkType, u32 defType);
 s32 GetStealthHazardDamage(u8 hazardType, u32 battler);
 s32 GetStealthHazardDamageByTypesAndHP(u8 hazardType, u8 type1, u8 type2, u32 maxHp);
+bool32 HasTrainerMegaEvolved(u32 battler);
 bool32 CanMegaEvolve(u32 battler);
+bool32 HasTrainerUltraBursted(u32 battler);
 bool32 CanUltraBurst(u32 battler);
 bool32 IsBattlerMegaEvolved(u32 battler);
 bool32 IsBattlerPrimalReverted(u32 battler);
@@ -235,6 +241,7 @@ bool32 BlocksPrankster(u16 move, u32 battlerPrankster, u32 battlerDef, bool32 ch
 u16 GetUsedHeldItem(u32 battler);
 bool32 IsBattlerWeatherAffected(u32 battler, u32 weatherFlags);
 u32 GetBattlerMoveTargetType(u32 battler, u32 move);
+u32 GetMegaMoveTypeForSelection(u32 battler, u32 move);
 u32 GetTraitMoveType(u32 move, u32 ability, bool32 teraTypeLocked);  /* MOVE_POWER_PREVIEW */
 u32 GetMonMoveType(struct Pokemon *mon, u32 move);  /* MOVE_POWER_PREVIEW */
 u32 GetMonMovePower(struct Pokemon *mon, u32 move, u32 power);  /* MOVE_POWER_PREVIEW */

@@ -388,20 +388,31 @@ TEST("Kleen Hoenn Sinnoh Unova and seasonal forms decode all four idle poses")  
 
 TEST("Kleen partial views leave the missing side alone")  /* IDLE_PLAYBACK */
 {
-    u32 pos;
+    u32 pos, species;
     AllocateMonSpritesGfx();
     for (pos = 0; pos < MAX_BATTLERS_COUNT; pos++)
     {
         bool32 front = (pos & BIT_SIDE) == B_SIDE_OPPONENT;
         u8 *slot = gMonSpritesGfxPtr->sprites.byte[pos];
-        const struct SpeciesInfo *info = &gSpeciesInfo[SPECIES_LUCARIO];
-        LZ77UnCompWram(front ? info->frontPic : info->backPic, slot);
-        TestLoadBattlerIdle(pos, SPECIES_LUCARIO, MON_MALE);
-        EXPECT(gMonSpritesGfxPtr->idle[pos].enabled == front);
-        info = &gSpeciesInfo[SPECIES_ROTOM_MOW];
-        LZ77UnCompWram(front ? info->frontPic : info->backPic, slot);
-        TestLoadBattlerIdle(pos, SPECIES_ROTOM_MOW, MON_MALE);
-        EXPECT(gMonSpritesGfxPtr->idle[pos].enabled == !front);
+        // Kleen | Lucario and Fraxure now have both views. Exercise every
+        // remaining partial sheet without tying a missing view to one species.
+        for (species = 1; species < NUM_SPECIES; ++species)
+        {
+            const struct SpeciesInfo *info = &gSpeciesInfo[species];
+            if (species == SPECIES_LUCARIO || species == SPECIES_FRAXURE)
+            {
+                LZ77UnCompWram(front ? info->frontPic : info->backPic, slot);
+                TestLoadBattlerIdle(pos, species, MON_MALE);
+                EXPECT(gMonSpritesGfxPtr->idle[pos].enabled);
+            }
+            else if (info->idle && (info->idle->front.playback == IDLE_NONE) != (info->idle->back.playback == IDLE_NONE))
+            {
+                bool32 hasFront = info->idle->front.playback != IDLE_NONE;
+                LZ77UnCompWram(front ? info->frontPic : info->backPic, slot);
+                TestLoadBattlerIdle(pos, species, MON_MALE);
+                EXPECT(gMonSpritesGfxPtr->idle[pos].enabled == (front == hasFront));
+            }
+        }
     }
     FreeMonSpritesGfx();
 }

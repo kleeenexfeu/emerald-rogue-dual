@@ -56,6 +56,33 @@ void ApplyBattlerVisualsForTeraAnim(u32 battler, bool32 insideAnim)
     }
 }
 
+// Kleen | Ogerpon and Terapagos have forms tied to their own Tera
+// transformation. A copy cannot enter those forms or copy one in use.
+static bool32 HasExclusiveTeraForm(u32 battler)
+{
+    u16 species = GET_BASE_SPECIES_ID(gBattleMons[battler].species);
+    return species == SPECIES_OGERPON || species == SPECIES_TERAPAGOS;
+}
+
+bool32 IsTransformBlockedByTera(u32 user, u32 target)
+{
+    if (IsTerastallized(user) && GetBattlerTeraType(user) == TYPE_STELLAR)
+        return TRUE;
+    return (IsTerastallized(user) || IsTerastallized(target)) && HasExclusiveTeraForm(target);
+}
+
+// Kleen | A second controller may have submitted its action before the
+// first transformation resolved. Recheck ownership on the actual turn.
+bool32 CanActivateTera(u32 battler)
+{
+    if ((gBattleMons[battler].status2 & STATUS2_TRANSFORMED) && HasExclusiveTeraForm(battler))
+        return FALSE;
+    if (gBattleStruct->tera.alreadyTerastallized[battler])
+        return FALSE;
+    return !(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || !IsPartnerMonFromSameTrainer(battler)
+        || !gBattleStruct->tera.alreadyTerastallized[BATTLE_PARTNER(battler)];
+}
+
 // Returns whether a battler can Terastallize.
 bool32 CanTerastallize(u32 battler)
 {
@@ -78,11 +105,8 @@ bool32 CanTerastallize(u32 battler)
         return FALSE;
     }
 
-    // Check if Trainer has already Terastallized.
-    if (gBattleStruct->tera.alreadyTerastallized[battler])
-    {
+    if (!CanActivateTera(battler))
         return FALSE;
-    }
 
     // Check if species isn't allowed to Tera.
     if (species == SPECIES_RAYQUAZA_MEGA
@@ -93,8 +117,7 @@ bool32 CanTerastallize(u32 battler)
 
     if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE
         && IsPartnerMonFromSameTrainer(battler)
-        && (gBattleStruct->tera.alreadyTerastallized[BATTLE_PARTNER(battler)]
-        || (gBattleStruct->tera.toTera & gBitTable[BATTLE_PARTNER(battler)])))
+        && (gBattleStruct->tera.toTera & gBitTable[BATTLE_PARTNER(battler)]))
     {
         return FALSE;
     }
@@ -123,18 +146,30 @@ bool32 IsTerastallized(u32 battler)
 }
 
 
+// Kleen | A normal doubles team shares one Tera user. Two separate
+// trainers can each spend the same type without affecting their partner.
+static u32 StellarOwner(u32 battler)
+{
+    if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && !IsPartnerMonFromSameTrainer(battler))
+        return battler;
+    return GetBattlerSide(battler);
+}
+
 // Uses up a type's Stellar boost.
 void ExpendTypeStellarBoost(u32 battler, u32 type)
 {
+    // Kleen | Stellar Terapagos can reuse every type's boost indefinitely.
+    if (gBattleMons[battler].species == SPECIES_TERAPAGOS_STELLAR)
+        return;
     if (type < 32) // avoid OOB access
-        gBattleStruct->tera.stellarBoostFlags[GetBattlerSide(battler)] |= gBitTable[type];
+        gBattleStruct->tera.stellarBoostFlags[StellarOwner(battler)] |= gBitTable[type];
 }
 
 // Checks whether a type's Stellar boost has been expended.
 bool32 IsTypeStellarBoosted(u32 battler, u32 type)
 {
     if (type < 32) // avoid OOB access
-        return !(gBattleStruct->tera.stellarBoostFlags[GetBattlerSide(battler)] & gBitTable[type]);
+        return !(gBattleStruct->tera.stellarBoostFlags[StellarOwner(battler)] & gBitTable[type]);
     else
         return FALSE;
 }
@@ -174,20 +209,13 @@ uq4_12_t GetTeraMultiplier(u32 battler, u32 type)
         else
             return UQ_4_12(2.0);
     }
-    // Base or Tera type only.
-    else if ((type == teraType && !IS_BATTLER_OF_BASE_TYPE(battler, type))
-             || (type != teraType && IS_BATTLER_OF_BASE_TYPE(battler, type)))
-    {
-        if (hasAdaptability)
-            return UQ_4_12(2.0);
-        else
-            return UQ_4_12(1.5);
-    }
-    // Neither base or Tera type.
-    else
-    {
-        return UQ_4_12(1.0);
-    }
+    // Kleen | Adaptability follows the Tera type. Other original types
+    // retain only their ordinary same-type bonus.
+    if (type == teraType && hasAdaptability)
+        return UQ_4_12(2.0);
+    if (type == teraType || IS_BATTLER_OF_BASE_TYPE(battler, type))
+        return UQ_4_12(1.5);
+    return UQ_4_12(1.0);
 }
 
 // Most values pulled from the Tera type icon palette.

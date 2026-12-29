@@ -4,6 +4,8 @@
 void PrepareBattlerForTera(u32 battler);
 void ApplyBattlerVisualsForTeraAnim(u32 battler, bool32 insideAnim);
 bool32 CanTerastallize(u32 battler);
+bool32 CanActivateTera(u32 battler);
+bool32 IsTransformBlockedByTera(u32 user, u32 target);
 u32 GetBattlerTeraType(u32 battler);
 bool32 IsTerastallized(u32 battler);
 void ExpendTypeStellarBoost(u32 battler, u32 type);

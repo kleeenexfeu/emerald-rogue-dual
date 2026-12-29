@@ -1276,11 +1276,34 @@ static void SwapPartyPokemon(struct Pokemon *mon1, struct Pokemon *mon2)
 
 static void ReleasePartyPokemon(u8 slot, bool8 compactPartySlots)
 {
-    RemoveMonAtSlot(slot, TRUE, compactPartySlots);
-
-    if(gMain.inBattle)
+    if (gMain.inBattle)
     {
-        gBattleStruct->changedSpecies[B_SIDE_PLAYER][GetPartyIdFromBattlePartyId(slot)] = SPECIES_NONE;
+        u32 battler;
+        u32 partyId = GetPartyIdFromBattleSlot(slot);
+
+        // Kleen | The catch menu displays the active Pokemon first. The
+        // run's held items and form records still use field party indices.
+        UpdatePartyToFieldOrder();
+        for (battler = 0; battler < gBattlersCount; battler++)
+        {
+            if (GetBattlerSide(battler) == B_SIDE_PLAYER && gBattlerPartyIndexes[battler] == partyId
+                && IsDynamaxed(battler))
+                UndoDynamax(battler);
+        }
+
+        // Store the departing Pokemon in its regular form. The catch that
+        // takes this slot must not inherit its forms, terrain or evolution.
+        TryFormChange(partyId, B_SIDE_PLAYER, FORM_CHANGE_END_BATTLE);
+        gBattleStruct->changedSpecies[B_SIDE_PLAYER][partyId] = SPECIES_NONE;
+        gBattleStruct->appearedInBattle &= ~(1u << partyId);
+        gBattleStruct->tera.isTerastallized[B_SIDE_PLAYER] &= ~(1u << partyId);
+        gLeveledUpInBattle &= ~(1u << partyId);
+        RemoveMonAtSlot(partyId, TRUE, FALSE);
+        UpdatePartyToBattleOrder();
+    }
+    else
+    {
+        RemoveMonAtSlot(slot, TRUE, compactPartySlots);
     }
 }
 
@@ -4432,6 +4455,15 @@ static void UpdatePartyItemPreview(void)  /* HELD_ITEM_CURSOR */
 }
 
 #if TESTING
+// Kleen | Recorded battles skip the full-party prompt. Exercise its menu
+// order, release callback and closing order without the interactive UI.
+void TestReleaseForCatch(u8 slot)
+{
+    UpdatePartyToBattleOrder();
+    ReleasePartyPokemon(slot, FALSE);
+    UpdatePartyToFieldOrder();
+}
+
 // Kleen: exercise the field party's input task and slide animation against  [PARTY_SHORTCUTS]
 // real windows, party icons and held-item markers in the ROM tests.
 void TestSetupPartyMoves(void)

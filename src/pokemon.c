@@ -1623,6 +1623,16 @@ static u16 MonTryLearningNewMoveInternal(struct Pokemon *mon, bool8 firstMove, b
     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
 
+    // Kleen | Ultra Burst is temporary. Keep level-up moves in sync with
+    // the fused form's learnset even if it is now receiving EXP on the bench.
+    if (species == SPECIES_NECROZMA_ULTRA && gMain.inBattle && gBattleStruct != NULL
+     && gBattleStruct->expGetterMonId < PARTY_SIZE && mon == &gPlayerParty[gBattleStruct->expGetterMonId])
+    {
+        u16 original = gBattleStruct->changedSpecies[B_SIDE_PLAYER][gBattleStruct->expGetterMonId];
+        if (original == SPECIES_NECROZMA_DUSK_MANE || original == SPECIES_NECROZMA_DAWN_WINGS)
+            species = original;
+    }
+
     // since you can learn more than one move per level
     // the game needs to know whether you decided to
     // learn it or keep the old set to avoid asking
@@ -5796,9 +5806,23 @@ bool32 TryFormChange(u32 monId, u32 side, u16 method)
 
     if (targetSpecies != SPECIES_NONE)
     {
-        TryToSetBattleFormChangeMoves(&party[monId], method);
-        SetMonData(&party[monId], MON_DATA_SPECIES, &targetSpecies);
-        CalculateMonStats(&party[monId]);
+        struct Pokemon *mon = &party[monId];
+        u32 hp = mon->hp;
+        u32 maxHP = mon->maxHP;
+
+        TryToSetBattleFormChangeMoves(mon, method);
+        SetMonData(mon, MON_DATA_SPECIES, &targetSpecies);
+        CalculateMonStats(mon);
+
+        // Kleen | HP-raising temporary forms (e.g. Stellar Terapagos)
+        // gain the difference in max HP on entry. Remove that bonus at
+        // battle end, keeping earned levels, damage and fainting intact.
+        if ((method == FORM_CHANGE_END_BATTLE || method == FORM_CHANGE_END_BATTLE_TERRAIN)
+            && hp && maxHP > mon->maxHP)
+        {
+            u32 bonus = maxHP - mon->maxHP;
+            mon->hp = hp > bonus ? hp - bonus : 1;
+        }
         return TRUE;
     }
 

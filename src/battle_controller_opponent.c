@@ -557,31 +557,19 @@ static void OpponentHandleChooseMove(u32 battler)
             default:
                 {
                     u16 chosenMove = moveInfo->moves[chosenMoveId];
+                    u32 gimmick = 0;
 
-                    if (GetBattlerMoveTargetType(battler, chosenMove) & (MOVE_TARGET_USER_OR_SELECTED | MOVE_TARGET_USER))
-                        gBattlerTarget = battler;
-                    if (GetBattlerMoveTargetType(battler, chosenMove) & MOVE_TARGET_BOTH)
-                    {
-                        gBattlerTarget = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-                        if (gAbsentBattlerFlags & gBitTable[gBattlerTarget])
-                            gBattlerTarget = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
-                    }
-                    if (ShouldUseZMove(battler, gBattlerTarget, chosenMove))
-                        QueueZMove(battler, chosenMove);
-                    // If opponent can Mega Evolve, do it.
+                    // Kleen | Commit the transformation before resolving the target.
                     if (CanMegaEvolve(battler))
-                        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (RET_MEGA_EVOLUTION) | (gBattlerTarget << 8));
-                    // If opponent can Ultra Burst, do it.
+                        gimmick = RET_MEGA_EVOLUTION;
                     else if (CanUltraBurst(battler))
-                        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (RET_ULTRA_BURST) | (gBattlerTarget << 8));
-                    // If opponent can Dynamax and is allowed in the partydata, do it.
-                    else if (CanDynamax(battler) && AI_DATA->shouldDynamax[battler])
-                        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (RET_DYNAMAX) | (gBattlerTarget << 8));
-                    // If opponent can Terastal and is allowed in the partydata, do it.
-                    else if (CanTerastallize(battler) && AI_DATA->shouldTerastal[battler])
-                        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (RET_TERASTAL) | (gBattlerTarget << 8));
-                    else
-                        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, (chosenMoveId) | (gBattlerTarget << 8));
+                        gimmick = RET_ULTRA_BURST;
+                    else if (AI_DATA->shouldDynamax[battler] && CanDynamax(battler))
+                        gimmick = RET_DYNAMAX;
+                    else if (AI_DATA->shouldTerastal[battler] && CanTerastallize(battler))
+                        gimmick = RET_TERASTAL;
+                    gBattlerTarget = AI_ChooseMoveTarget(battler, gBattlerTarget, chosenMove, gimmick);
+                    BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, chosenMoveId | gimmick | (gBattlerTarget << 8));
                 }
                 break;
             }

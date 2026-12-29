@@ -1071,12 +1071,15 @@ static void AnimSkillSwapOrb(struct Sprite *sprite)
 void AnimTask_ExtrasensoryDistortion(u8 taskId)
 {
     s16 i;
-    u8 yOffset;
+    const struct Sprite *sprite = &gSprites[gBattlerSpriteIds[gBattleAnimTarget]];
+    s16 top = sprite->y + sprite->y2 - MON_PIC_HEIGHT / 2;
     struct ScanlineEffectParams scanlineParams;
     struct Task *task = &gTasks[taskId];
 
-    yOffset = GetBattlerYCoordWithElevation(gBattleAnimTarget);
-    task->data[14] = yOffset - 32;
+    // Kleen | Extrasensory and Mystical Power distort the 64 rows actually
+    // copied by MoveBattlerSpriteToBG, including the target's current offset.
+    task->data[14] = max(0, top);
+    task->data[15] = min(DISPLAY_HEIGHT - 1, top + MON_PIC_HEIGHT - 1);
 
     switch (gBattleAnimArgs[0])
     {
@@ -1084,24 +1087,21 @@ void AnimTask_ExtrasensoryDistortion(u8 taskId)
         task->data[11] = 2;
         task->data[12] = 5;
         task->data[13] = 64;
-        task->data[15] = yOffset + 32;
         break;
     case 1:
         task->data[11] = 2;
         task->data[12] = 5;
         task->data[13] = 192;
-        task->data[15] = yOffset + 32;
         break;
     case 2:
         task->data[11] = 4;
         task->data[12] = 4;
         task->data[13] = 0;
-        task->data[15] = yOffset + 32;
         break;
     }
 
-    if (task->data[14] < 0)
-        task->data[14] = 0;
+    // Keep the wave anchored to the sprite if its top is above the screen.
+    task->data[13] = (task->data[13] + (task->data[14] - top) * task->data[11]) & 0xFF;
 
     if (GetBattlerSpriteBGPriorityRank(gBattleAnimTarget) == 1)
     {
@@ -1114,7 +1114,9 @@ void AnimTask_ExtrasensoryDistortion(u8 taskId)
         scanlineParams.dmaDest = &REG_BG2HOFS;
     }
 
-    for (i = task->data[14]; i <= task->data[14] + 64; i++)
+    // Kleen | HBlank reads both buffers across the whole screen. Unaffected
+    // rows need this layer's normal horizontal scroll, even between stages.
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
         gScanlineEffectRegBuffers[0][i] = task->data[10];
         gScanlineEffectRegBuffers[1][i] = task->data[10];
@@ -1145,9 +1147,8 @@ static void AnimTask_ExtrasensoryDistortion_Step(u8 taskId)
             else if (var2 < 0)
                 var2 -= (task->data[1] & 3);
 
-            gScanlineEffectRegBuffers[0][i] = task->data[10] + var2;
-            gScanlineEffectRegBuffers[1][i] = task->data[10] + var2;
-            sineIndex += task->data[11];
+            gScanlineEffectRegBuffers[gScanlineEffect.srcBuffer][i] = task->data[10] + var2;
+            sineIndex = (sineIndex + task->data[11]) & 0xFF;
             i++;
         }
 

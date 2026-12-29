@@ -216,7 +216,7 @@ SINGLE_BATTLE_TEST("Kleen Max and Z attacks discard positive and negative base p
     }
 }
 
-SINGLE_BATTLE_TEST("Kleen Z status drops the base priority while normal Baby-Doll Eyes keeps it")  /* POWERED_MOVE_RULES */
+SINGLE_BATTLE_TEST("Kleen normal and Z-Baby-Doll Eyes both keep their positive priority")  /* POWERED_MOVE_RULES */
 {
     bool32 z;
     PARAMETRIZE { z = TRUE; }
@@ -227,14 +227,12 @@ SINGLE_BATTLE_TEST("Kleen Z status drops the base priority while normal Baby-Dol
     } WHEN {
         TURN { MOVE(opponent, MOVE_BABY_DOLL_EYES, zMove: z); MOVE(player, MOVE_TACKLE); }
     } SCENE {
-        if (z) {
-            ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
-            ANIMATION(ANIM_TYPE_MOVE, MOVE_BABY_DOLL_EYES, opponent);
-        } else {
-            ANIMATION(ANIM_TYPE_MOVE, MOVE_BABY_DOLL_EYES, opponent);
-            ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
-        }
+        // Kleen | Z-status still uses Baby-Doll Eyes. The generic Fairy
+        // attack's neutral priority only applies to damaging base moves.
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BABY_DOLL_EYES, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
     } THEN {
+        EXPECT_EQ(gBattleStruct->zmove.used[1], z);
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1);
     }
 }

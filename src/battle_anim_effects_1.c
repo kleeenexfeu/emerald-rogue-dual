@@ -6568,8 +6568,10 @@ static void ReloadBattlerSprites(u32 battler, struct Pokemon *party)
     BattleLoadMonSpriteGfx(&party[gBattlerPartyIndexes[battler]], battler);
     CreateBattlerSprite(battler);
     UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], &party[gBattlerPartyIndexes[battler]], HEALTHBOX_ALL);
-    // If battler is mega evolved / primal reversed, hide the sprite until the move animation finishes.
+    // Kleen | Reloading a healthbox creates its type icon. Keep both
+    // indicators hidden until the healthboxes return after Ally Switch.
     MegaIndicator_SetVisibilities(gHealthboxSpriteIds[battler], TRUE);
+    TeraIndicator_SetVisibilities(gHealthboxSpriteIds[battler], TRUE);
 }
 
 static void AnimTask_AllySwitchDataSwap(u8 taskId)
@@ -6602,6 +6604,22 @@ static void AnimTask_AllySwitchDataSwap(u8 taskId)
     SWAP(gLockedMoves[battlerAtk], gLockedMoves[battlerPartner], temp);
     SWAP(gBattleStruct->moveTarget[battlerAtk], gBattleStruct->moveTarget[battlerPartner], temp);
     SWAP(gMoveSelectionCursor[battlerAtk], gMoveSelectionCursor[battlerPartner], temp);
+
+    // Kleen | Ally Switch moves the Pokémon and its pending action together.
+    // Trainer use flags and position-based healing stay put. Active Tera and
+    // changed forms already follow the party indexes swapped below.
+    SWAP(gBattleStruct->dynamax.dynamaxed[battlerAtk], gBattleStruct->dynamax.dynamaxed[battlerPartner], temp);
+    SWAP(gBattleStruct->dynamax.dynamaxTurns[battlerAtk], gBattleStruct->dynamax.dynamaxTurns[battlerPartner], temp);
+    SWAP(gBattleStruct->dynamax.usingMaxMove[battlerAtk], gBattleStruct->dynamax.usingMaxMove[battlerPartner], temp);
+    SWAP(gBattleStruct->dynamax.baseMove[battlerAtk], gBattleStruct->dynamax.baseMove[battlerPartner], temp);
+    SWAP(gBattleStruct->dynamax.splits[battlerAtk], gBattleStruct->dynamax.splits[battlerPartner], temp);
+    SWAP(gBattleStruct->zmove.toBeUsed[battlerAtk], gBattleStruct->zmove.toBeUsed[battlerPartner], temp);
+    SWAP(gBattleStruct->zmove.baseMoves[battlerAtk], gBattleStruct->zmove.baseMoves[battlerPartner], temp);
+    SWAP(gBattleStruct->zmove.splits[battlerAtk], gBattleStruct->zmove.splits[battlerPartner], temp);
+    SWAP(gBattleStruct->zmove.possibleZMoves[battlerAtk], gBattleStruct->zmove.possibleZMoves[battlerPartner], temp);
+    SWAP(gBattleStruct->bonusCritStages[battlerAtk], gBattleStruct->bonusCritStages[battlerPartner], temp);
+    SWAP(gBattleStruct->choicedMove[battlerAtk], gBattleStruct->choicedMove[battlerPartner], temp);
+
     // Swap turn order, so that all the battlers take action
     SWAP(gChosenActionByBattler[battlerAtk], gChosenActionByBattler[battlerPartner], temp);
     for (i = 0; i < MAX_BATTLERS_COUNT; i++)
@@ -6622,11 +6640,16 @@ static void AnimTask_AllySwitchDataSwap(u8 taskId)
     SwitchTwoBattlersInParty(battlerAtk, battlerPartner);
     SWAP(gBattlerPartyIndexes[battlerAtk], gBattlerPartyIndexes[battlerPartner], temp);
 
-    // For Snipe Shot and abilities Stalwart/Propeller Tail - keep the original target.
-    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
+    // Kleen | Only the two swapped targets moved. A Z or Max attack
+    // replaces Snipe Shot, but either active ability can still track a foe.
+    for (i = 0; i < gBattlersCount; i++)
     {
-        u16 ability = GetBattlerAbility(i);
-        if (gChosenMoveByBattler[i] == MOVE_SNIPE_SHOT || ability == ABILITY_PROPELLER_TAIL || ability == ABILITY_STALWART)
+        u32 target = gBattleStruct->moveTarget[i];
+        if (target != battlerAtk && target != battlerPartner)
+            continue;
+        if ((gChosenMoveByBattler[i] == MOVE_SNIPE_SHOT
+             && !gBattleStruct->dynamax.usingMaxMove[i] && gBattleStruct->zmove.toBeUsed[i] == MOVE_NONE)
+            || BattlerHasTrait(i, ABILITY_PROPELLER_TAIL) || BattlerHasTrait(i, ABILITY_STALWART))
             gBattleStruct->moveTarget[i] ^= BIT_FLANK;
     }
 
@@ -6644,7 +6667,11 @@ static void AnimTask_AllySwitchDataSwap(u8 taskId)
 
     Free(data);
 
-    gBattleScripting.battler = battlerPartner;
+    // Kleen | Move-end bookkeeping must run on the user in its new slot.
+    // The old slot now holds the partner named in the message, whose queued
+    // Z-Move or Max Move must survive until its own action.
+    gBattleScripting.battler = battlerAtk;
+    gBattlerAttacker = gBattlerTarget = battlerPartner;
     DestroyAnimVisualTask(taskId);
 }
 

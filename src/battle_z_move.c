@@ -42,17 +42,13 @@
 #include "constants/abilities.h"
 #include "constants/moves.h"
 
-#define STAT_STAGE(battler, stat) (gBattleMons[battler].statStages[stat - 1])
-
 // Function Declarations
 static void SpriteCB_ZMoveTrigger(struct Sprite *sprite);
 static u16 GetSignatureZMove(u16 move, u16 species, u16 item);
-static u16 GetTypeBasedZMove(u16 move, u8 battler);
+static u16 GetTypeBasedZMove(u16 move);
 static void ZMoveSelectionDisplayPpNumber(u32 battler);
 static void ZMoveSelectionDisplayPower(u16 move, u16 zMove);
 static void ShowZMoveTriggerSprite(u8 battleId);
-static bool32 AreStatsMaxed(u8 battler, u8 n);
-static void ZMoveSelectionDisplayMoveType(u16 zMove, u32 battler);
 
 // Const Data
 static const struct SignatureZMove sSignatureZMoves[] =
@@ -154,11 +150,19 @@ void ClearQueuedZMove(u32 battler)  /* POWERED_MOVE_RULES */
     gBattleStruct->zmove.possibleZMoves[battler] = 0;
 }
 
+static bool32 PartnerHasQueuedZMove(u32 battler)
+{
+    return (gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && IsPartnerMonFromSameTrainer(battler)
+        && gBattleStruct->zmove.toBeUsed[BATTLE_PARTNER(battler)] != MOVE_NONE;
+}
+
 void QueueZMove(u8 battler, u16 baseMove)
 {
     // chosenZMove is also used by other battlers and by the menu scan.
     // Resolve the actual move and held crystal again when committing it.
-    if (baseMove == MOVE_NONE || !IsViableZMove(battler, baseMove))
+    // Kleen | AI partners can choose simultaneously. Reserve the trainer's
+    // use here as well as hiding the button in the interactive menu.
+    if (baseMove == MOVE_NONE || PartnerHasQueuedZMove(battler) || !IsViableZMove(battler, baseMove))
     {
         ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
         return;
@@ -172,7 +176,15 @@ void QueueZMove(u8 battler, u16 baseMove)
         gBattleStruct->zmove.splits[battler] = gBattleMoves[baseMove].split;
 }
 
-bool32 IsViableZMove(u8 battler, u16 move)
+// Kleen | Z-status keeps the base move's own target and priority. Eevee's
+// Last Resort is a damaging base move, so it really becomes Extreme Evoboost.
+u16 GetZMoveForAction(u16 baseMove, u16 zMove)
+{
+    return zMove != MOVE_NONE && !IS_MOVE_STATUS(baseMove) ? zMove : baseMove;
+}
+
+// Availability scans, including Encore, must not change another cursor's preview.
+u16 ResolveZMove(u8 battler, u16 move)
 {
     u32 item;
     u16 holdEffect;
@@ -183,18 +195,18 @@ bool32 IsViableZMove(u8 battler, u16 move)
     for (moveSlotIndex = 0; moveSlotIndex < MAX_MON_MOVES; moveSlotIndex++)
     {
         if (gBattleMons[battler].moves[moveSlotIndex] == move && gBattleMons[battler].pp[moveSlotIndex] == 0)
-            return FALSE;
+            return MOVE_NONE;
     }
 
     if (gBattleStruct->zmove.used[battler])
-        return FALSE;
+        return MOVE_NONE;
 
     // Add '| BATTLE_TYPE_FRONTIER' to below if issues occur
     if (gBattleTypeFlags & (BATTLE_TYPE_SAFARI | BATTLE_TYPE_WALLY_TUTORIAL))
-        return FALSE;
+        return MOVE_NONE;
 
     if ((GetBattlerPosition(battler) == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(battler) == B_POSITION_PLAYER_RIGHT)) && !CheckBagHasItem(ITEM_Z_POWER_RING, 1))
-        return FALSE;
+        return MOVE_NONE;
 
     holdEffect = ItemId_GetHoldEffect(item);
 
@@ -202,18 +214,32 @@ bool32 IsViableZMove(u8 battler, u16 move)
     {
         u16 zMove = GetSignatureZMove(move, gBattleMons[battler].species, item);
         if (zMove != MOVE_NONE)
-        {
-            gBattleStruct->zmove.chosenZMove = zMove;  // Signature z move exists
-            return TRUE;
-        }
+            return zMove;
 
-        if (move != MOVE_NONE && zMove != MOVE_Z_STATUS && gBattleMoves[move].type == ItemId_GetSecondaryId(item))
-        {
-            gBattleStruct->zmove.chosenZMove = GetTypeBasedZMove(move, battler);
-            return TRUE;
-        }
+        if (move != MOVE_NONE && gBattleMoves[move].type == ItemId_GetSecondaryId(item))
+            return GetTypeBasedZMove(move);
     }
 
+    return MOVE_NONE;
+}
+
+bool32 IsViableZMove(u8 battler, u16 move)
+{
+    gBattleStruct->zmove.chosenZMove = ResolveZMove(battler, move);
+    return gBattleStruct->zmove.chosenZMove != MOVE_NONE;
+}
+
+bool32 HasUsableZMove(u32 battler)
+{
+    if (!PartnerHasQueuedZMove(battler))
+    {
+        for (u32 slot = 0; slot < MAX_MON_MOVES; slot++)
+        {
+            u16 move = gBattleMons[battler].moves[slot];
+            if (move != MOVE_NONE && ResolveZMove(battler, move) != MOVE_NONE)
+                return TRUE;
+        }
+    }
     return FALSE;
 }
 
@@ -223,14 +249,14 @@ void GetUsableZMoves(u8 battler, u16 *moves)
     gBattleStruct->zmove.possibleZMoves[battler] = 0;
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (moves[i] != MOVE_NONE && IsViableZMove(battler, moves[i]))
+        if (moves[i] != MOVE_NONE && ResolveZMove(battler, moves[i]) != MOVE_NONE)
             gBattleStruct->zmove.possibleZMoves[battler] |= (1 << i);
     }
 }
 
 bool32 IsZMoveUsable(u8 battler, u16 moveIndex)
 {
-    if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && IsPartnerMonFromSameTrainer(battler) && gBattleStruct->zmove.toBeUsed[BATTLE_PARTNER(battler)] != MOVE_NONE)
+    if (PartnerHasQueuedZMove(battler))
         return FALSE;   // Player's other mon has a z move queued up already
     if (gBattleStruct->zmove.possibleZMoves[battler] & (1 << moveIndex))
         return TRUE;
@@ -345,7 +371,7 @@ static u16 GetSignatureZMove(u16 move, u16 species, u16 item)
     return MOVE_NONE;
 }
 
-static u16 GetTypeBasedZMove(u16 move, u8 battler)
+static u16 GetTypeBasedZMove(u16 move)
 {
     u8 moveType = gBattleMoves[move].type;
 
@@ -358,6 +384,16 @@ static u16 GetTypeBasedZMove(u16 move, u8 battler)
         return MOVE_TWINKLE_TACKLE + (moveType - TYPE_FAIRY);
     else
         return MOVE_BREAKNECK_BLITZ + (moveType - 1);
+}
+
+// Kleen | Normalium Z pays for Nature Power. The terrain's attack supplies
+// the Z-Move type, power and category. Keep PP on the original move slot.
+u16 ActivateCalledZMove(u32 battler, u16 move)
+{
+    gBattleStruct->zmove.active = TRUE;
+    gBattleStruct->zmove.baseMoves[battler] = move;
+    gBattleStruct->zmove.activeSplit = gBattleMoves[move].split;
+    return GetTypeBasedZMove(move);
 }
 
 bool32 MoveSelectionDisplayZMove(u16 zmove, u32 battler)
@@ -476,7 +512,9 @@ bool32 MoveSelectionDisplayZMove(u16 zmove, u32 battler)
         BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_NAME_1);
 
         ZMoveSelectionDisplayPpNumber(battler);
-        ZMoveSelectionDisplayMoveType(zmove, battler);
+        // Kleen | Show the same type and matchup panel as the other moves.
+        // Never consult the last executed attack's dynamicMoveType here.
+        DisplayMoveTypeAndEffectiveness(battler, GetZMoveForAction(move, zmove));
         MoveSelectionCreateCursorAt(0, 0);
         return TRUE;
     }
@@ -487,10 +525,7 @@ bool32 MoveSelectionDisplayZMove(u16 zmove, u32 battler)
 static void ZMoveSelectionDisplayPower(u16 move, u16 zMove)
 {
     u8 *txtPtr;
-    u16 power = GetZMovePower(move);
-
-    if (zMove >= MOVE_CATASTROPIKA)
-        power = gBattleMoves[zMove].power;
+    u16 power = GetZMovePower(move, zMove);
 
     if (gBattleMoves[move].split != SPLIT_STATUS)
     {
@@ -512,22 +547,6 @@ static void ZMoveSelectionDisplayPpNumber(u32 battler)
     *(txtPtr)++ = CHAR_SLASH;
     ConvertIntToDecimalStringN(txtPtr, 1, STR_CONV_MODE_RIGHT_ALIGN, 2);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
-}
-
-static void ZMoveSelectionDisplayMoveType(u16 zMove, u32 battler)
-{
-    u8 *txtPtr;
-    u8 zMoveType;
-
-    GET_MOVE_TYPE(zMove, zMoveType);
-
-    txtPtr = StringCopy(gDisplayedStringBattle, gText_MoveInterfaceType);
-    *(txtPtr)++ = EXT_CTRL_CODE_BEGIN;
-    *(txtPtr)++ = EXT_CTRL_CODE_FONT;
-    *(txtPtr)++ = FONT_NORMAL;
-
-    StringCopy(txtPtr, gTypeNames[zMoveType]);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
 }
 
 const u8 *GetZMoveName(u16 move)
@@ -560,7 +579,8 @@ void SetZEffect(void)
     switch (gBattleStruct->zmove.effect)
     {
     case Z_EFFECT_RESET_STATS:
-        for (i = 0; i < NUM_BATTLE_STATS - 1; i++)
+        // Kleen | Index zero is HP. Reset every negative stage, including evasion.
+        for (i = STAT_ATK; i <= STAT_EVASION; i++)
         {
             if (gBattleMons[gBattlerAttacker].statStages[i] < DEFAULT_STAT_STAGE)
                 gBattleMons[gBattlerAttacker].statStages[i] = DEFAULT_STAT_STAGE;
@@ -570,13 +590,20 @@ void SetZEffect(void)
         gBattlescriptCurrInstr = BattleScript_ZEffectPrintString;
         break;
     case Z_EFFECT_ALL_STATS_UP_1:
-        if (!AreStatsMaxed(gBattlerAttacker, STAT_SPDEF))
+    {
+        bool32 raised = FALSE;
+        // Kleen | Unlike a reset, this boost stops at Sp. Def. Skip capped
+        // stats individually and print the message only when a stage changed.
+        for (i = STAT_ATK; i <= STAT_SPDEF; i++)
         {
-            for (i = 0; i < STAT_ACC - 1; i++) // Doesn't increase Acc or Evsn
+            if (gBattleMons[gBattlerAttacker].statStages[i] < MAX_STAT_STAGE)
             {
-                if (gBattleMons[gBattlerAttacker].statStages[i] < 12)
-                    ++gBattleMons[gBattlerAttacker].statStages[i];
+                ++gBattleMons[gBattlerAttacker].statStages[i];
+                raised = TRUE;
             }
+        }
+        if (raised)
+        {
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_Z_ALL_STATS_UP;
             BattleScriptPush(gBattlescriptCurrInstr + Z_EFFECT_BS_LENGTH);
             gBattlescriptCurrInstr = BattleScript_ZEffectPrintString;
@@ -586,6 +613,7 @@ void SetZEffect(void)
             gBattlescriptCurrInstr += Z_EFFECT_BS_LENGTH;
         }
         break;
+    }
     case Z_EFFECT_BOOST_CRITS:
         if (!(gBattleMons[gBattlerAttacker].status2 & STATUS2_FOCUS_ENERGY))
         {
@@ -620,7 +648,9 @@ void SetZEffect(void)
         }
         break;
     case Z_EFFECT_RESTORE_REPLACEMENT_HP:
-        gBattleStruct->zmove.healReplacement = TRUE;
+        // Kleen | Memento can wait until the end of the turn for a replacement.
+        // Another slot switching first must never take this heal.
+        gBattleStruct->zmove.healReplacementMask |= gBitTable[gBattlerAttacker];
         BattleScriptPush(gBattlescriptCurrInstr + Z_EFFECT_BS_LENGTH);
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_Z_HP_TRAP;
         gBattlescriptCurrInstr = BattleScript_ZEffectPrintString;
@@ -648,19 +678,13 @@ void SetZEffect(void)
     gBattleStruct->zmove.zStatusActive = FALSE;
 }
 
-static bool32 AreStatsMaxed(u8 battler, u8 n)
+u16 GetZMovePower(u16 move, u16 zMove)
 {
-    u32 i;
-    for (i = STAT_ATK; i <= n; i++)
-    {
-        if (STAT_STAGE(battler, i) < MAX_STAT_STAGE)
-            return FALSE;
-    }
-    return TRUE;
-}
+    // Kleen | Only generic crystals scale with the underlying move. Share
+    // this decision between the menu, damage calculation and AI estimates.
+    if (zMove >= MOVE_CATASTROPIKA && zMove <= LAST_Z_MOVE)
+        return gBattleMoves[zMove].power;
 
-u16 GetZMovePower(u16 move)
-{
     if (gBattleMoves[move].split == SPLIT_STATUS)
         return 0;
     if (gBattleMoves[move].effect == EFFECT_OHKO)
@@ -668,12 +692,46 @@ u16 GetZMovePower(u16 move)
 
     switch (move)
     {
+        // Kleen | These moves list power per hit. Their Z-Moves deliver
+        // one 140-power attack regardless of the number of hits rolled.
+        case MOVE_BONE_RUSH:
+        case MOVE_BULLET_SEED:
+        case MOVE_ICICLE_SPEAR:
+        case MOVE_PIN_MISSILE:
+        case MOVE_ROCK_BLAST:
+        case MOVE_TAIL_SLAP:     return 140;
+        // Kleen | Variable-power moves often have a placeholder power of
+        // one. Their Z-Moves use fixed values, even at full HP or low weight.
+        case MOVE_TRIPLE_KICK:
         case MOVE_MEGA_DRAIN:    return 120;
+        case MOVE_DOUBLE_HIT:
+        case MOVE_MAGNITUDE:     return 140;
+        case MOVE_LOW_KICK:
+        case MOVE_GRASS_KNOT:
+        case MOVE_HEAVY_SLAM:
+        case MOVE_HEAT_CRASH:
+        case MOVE_FLAIL:
+        case MOVE_REVERSAL:
+        case MOVE_RETURN:
+        case MOVE_FRUSTRATION:
+        case MOVE_ENDEAVOR:
+        case MOVE_NATURAL_GIFT:
+        case MOVE_TRUMP_CARD:
+        case MOVE_GYRO_BALL:
+        case MOVE_PUNISHMENT:
+        case MOVE_POWER_TRIP:
+        case MOVE_STORED_POWER:  return 160;
+        case MOVE_FINAL_GAMBIT:
+        case MOVE_THOUSAND_ARROWS: return 180;
+        case MOVE_LANDS_WRATH:   return 185;
+        case MOVE_CRUSH_GRIP:
+        case MOVE_WRING_OUT:     return 190;
         case MOVE_CORE_ENFORCER: return 140;
         case MOVE_WEATHER_BALL:  return 160;
         case MOVE_HEX:           return 160;
         case MOVE_FLYING_PRESS:  return 170;
         case MOVE_GEAR_GRIND:    return 180;
+        case MOVE_MULTI_ATTACK:  return 185;
         case MOVE_V_CREATE:      return 220;
         default:
         {

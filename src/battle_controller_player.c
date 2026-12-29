@@ -484,8 +484,8 @@ static void HandleInputChooseTarget(u32 battler)
 {
     s32 i;
     static const u8 identities[MAX_BATTLERS_COUNT] = {B_POSITION_PLAYER_LEFT, B_POSITION_PLAYER_RIGHT, B_POSITION_OPPONENT_RIGHT, B_POSITION_OPPONENT_LEFT};
-    u16 move = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_MOVE1 + gMoveSelectionCursor[battler], NULL);  /* MON_DATA_ACCESS */
-    u16 moveTarget = GetBattlerMoveTargetType(battler, move);
+    u16 move = gBattleMons[battler].moves[gMoveSelectionCursor[battler]];
+    u16 moveTarget = GetMoveTargetForSelection(battler, move);
 
     DoBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX, 15, 1);
     for (i = 0; i < gBattlersCount; i++)
@@ -728,6 +728,21 @@ static void TryShowAsTarget(u32 battler)
     }
 }
 
+// Kleen | Use the same target rules on entry and when moving the cursor.
+// Pending Stellar form belongs to the preview only, not the live battler.
+u32 GetMoveTargetForSelection(u32 battler, u16 move)
+{
+    if (IsDynamaxed(battler) || gBattleStruct->dynamax.playerSelect)
+        move = GetMaxMoveForSelection(battler, move);
+    else
+        move = GetZMoveForAction(move, gBattleStruct->zmove.toBeUsed[battler]);
+
+    if (move == MOVE_TERA_STARSTORM && gBattleStruct->tera.playerSelect
+        && gBattleMons[battler].species == SPECIES_TERAPAGOS_TERASTAL)
+        return MOVE_TARGET_BOTH;
+    return GetBattlerMoveTargetType(battler, move);
+}
+
 static void HandleInputChooseMove(u32 battler)
 {
     u16 moveTarget;
@@ -741,22 +756,14 @@ static void HandleInputChooseMove(u32 battler)
 
     if (JOY_NEW(A_BUTTON))
     {
+        u16 chosenMove = moveInfo->moves[gMoveSelectionCursor[battler]];
         PlaySE(SE_SELECT);
-        moveTarget = GetBattlerMoveTargetType(battler, moveInfo->moves[gMoveSelectionCursor[battler]]);
-
         if (gBattleStruct->zmove.viewing)
         {
-            u16 chosenMove = moveInfo->moves[gMoveSelectionCursor[battler]];
-
             QueueZMove(battler, chosenMove);
             gBattleStruct->zmove.viewing = FALSE;
-            if (gBattleMoves[moveInfo->moves[gMoveSelectionCursor[battler]]].split != SPLIT_STATUS)
-                moveTarget = MOVE_TARGET_SELECTED;  //damaging z moves always have selected target
         }
-
-        // Status moves turn into Max Guard when Dynamaxed, targets user.
-        if ((IsDynamaxed(battler) || gBattleStruct->dynamax.playerSelect))
-            moveTarget = gBattleMoves[GetMaxMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]])].target;
+        moveTarget = GetMoveTargetForSelection(battler, chosenMove);
 
         if (moveTarget & MOVE_TARGET_USER)
             gMultiUsePlayerCursor = battler;
@@ -941,6 +948,7 @@ static void HandleInputChooseMove(u32 battler)
         {
             gBattleStruct->mega.playerSelect ^= 1;
             ChangeMegaTriggerSprite(gBattleStruct->mega.triggerSpriteId, gBattleStruct->mega.playerSelect);
+            MoveSelectionDisplayMoveType(battler);
             PlaySE(SE_SELECT);
         }
         else if (CanUltraBurst(battler))
@@ -965,6 +973,7 @@ static void HandleInputChooseMove(u32 battler)
             MoveSelectionDisplayMoveNames(battler);
             MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
             ChangeDynamaxTriggerSprite(gBattleStruct->dynamax.triggerSpriteId, gBattleStruct->dynamax.playerSelect);
+            MoveSelectionDisplayMoveType(battler);
             PlaySE(SE_SELECT);
         }
         else if (CanTerastallize(battler))
@@ -1503,17 +1512,7 @@ static void Task_GiveExpToMon(u8 taskId)
         if (currExp + gainedExp >= nextLvlExp)
         {
             SetMonData(mon, MON_DATA_EXP, &nextLvlExp);
-            gBattleStruct->dynamax.levelUpHP = GetMonData(mon, MON_DATA_HP, NULL) \
-                + UQ_4_12_TO_INT((gBattleScripting.levelUpHP * UQ_4_12(1.5)) + UQ_4_12_ROUND);
-            CalculateMonStats(mon);
-
-            // Reapply Dynamax HP multiplier after stats are recalculated.
-            if (IsDynamaxed(battler) && monId == gBattlerPartyIndexes[battler])
-            {
-                ApplyDynamaxHPMultiplier(battler, mon);
-                gBattleMons[battler].hp = gBattleStruct->dynamax.levelUpHP;
-                SetMonData(mon, MON_DATA_HP, &gBattleMons[battler].hp);
-            }
+            RecalculateMonStatsInBattle(battler, mon);
 
             gainedExp -= nextLvlExp - currExp;
             BtlController_EmitTwoReturnValues(battler, BUFFER_B, RET_VALUE_LEVELED_UP, gainedExp);
@@ -1589,17 +1588,7 @@ static void Task_GiveExpWithExpBar(u8 taskId)
             if (currExp + gainedExp >= expOnNextLvl)
             {
                 SetMonData(&gPlayerParty[monId], MON_DATA_EXP, &expOnNextLvl);
-                gBattleStruct->dynamax.levelUpHP = GetMonData(&gPlayerParty[monId], MON_DATA_HP, NULL) \
-                    + UQ_4_12_TO_INT((gBattleScripting.levelUpHP * UQ_4_12(1.5)) + UQ_4_12_ROUND);
-                CalculateMonStats(&gPlayerParty[monId]);
-
-                // Reapply Dynamax HP multiplier after stats are recalculated.
-                if (IsDynamaxed(battler) && monId == gBattlerPartyIndexes[battler])
-                {
-                    ApplyDynamaxHPMultiplier(battler, &gPlayerParty[monId]);
-                    gBattleMons[battler].hp = gBattleStruct->dynamax.levelUpHP;
-                    SetMonData(&gPlayerParty[monId], MON_DATA_HP, &gBattleMons[battler].hp);
-                }
+                RecalculateMonStatsInBattle(battler, &gPlayerParty[monId]);
 
                 gainedExp -= expOnNextLvl - currExp;
                 BtlController_EmitTwoReturnValues(battler, BUFFER_B, RET_VALUE_LEVELED_UP, gainedExp);
@@ -1749,7 +1738,7 @@ static void MoveSelectionDisplayMoveNames(u32 battler)
         MoveSelectionDestroyCursorAt(i);
         if ((gBattleStruct->dynamax.playerSelect && CanDynamax(battler))
             || IsDynamaxed(battler))
-            StringCopy(gDisplayedStringBattle, gMoveNames[GetMaxMove(battler, moveInfo->moves[i])]);
+            StringCopy(gDisplayedStringBattle, gMoveNames[GetMaxMoveForSelection(battler, moveInfo->moves[i])]);
         else
             StringCopy(gDisplayedStringBattle, gMoveNames[moveInfo->moves[i]]);
         // Prints on windows B_WIN_MOVE_NAME_1, B_WIN_MOVE_NAME_2, B_WIN_MOVE_NAME_3, B_WIN_MOVE_NAME_4
@@ -1782,9 +1771,13 @@ static void MoveSelectionDisplayPpNumber(u32 battler)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
-static u8 GetMoveDisplayTyping(u32 battler, u16 move)
+u8 GetMoveDisplayTyping(u32 battler, u16 move)
 {
     u8 moveType = gBattleMoves[move].type;
+
+    // Already resolved. Never borrow a previous attack's dynamic type.
+    if (IsZMove(move) || IsMaxMove(move))
+        return moveType;
 
     if(move == MOVE_HIDDEN_POWER)
         return CalcMonHiddenPowerType(&gPlayerParty[gBattlerPartyIndexes[battler]]);
@@ -1814,7 +1807,13 @@ static u8 GetMoveDisplayTyping(u32 battler, u16 move)
     }
 
     // Preview active conversions without changing the next attack or consuming a gem.
-    if (!IsMaxMove(move))
+    if (gBattleStruct->mega.playerSelect)
+    {
+        u32 converted = GetMegaMoveTypeForSelection(battler, move);
+        if (converted != TYPE_NONE)
+            return converted;
+    }
+    else
     {
         bool32 locked = (move == MOVE_TERA_BLAST && (gBattleStruct->tera.playerSelect || IsTerastallized(battler)))
                      || (move == MOVE_TERA_STARSTORM && moveType == TYPE_STELLAR);
@@ -1952,17 +1951,18 @@ static u8 const* GetDisplayEffectivenessShortString(u8 effectiveness)
 
 static void MoveSelectionDisplayMoveType(u32 battler)
 {
-    u8 *txtPtr;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
     u16 move = moveInfo->moves[gMoveSelectionCursor[battler]];
+
+    if ((gBattleStruct->dynamax.playerSelect && CanDynamax(battler)) || IsDynamaxed(battler))
+        move = GetMaxMoveForSelection(battler, move);
+    DisplayMoveTypeAndEffectiveness(battler, move);
+}
+
+void DisplayMoveTypeAndEffectiveness(u32 battler, u16 move)
+{
+    u8 *txtPtr;
     u8 displayType = GetMoveDisplayTyping(battler, move);
-    
-    if ((gBattleStruct->dynamax.playerSelect && CanDynamax(battler))
-        || IsDynamaxed(battler))
-    {
-        move = GetMaxMove(battler, move);
-        displayType = GetMoveDisplayTyping(battler, move);
-    }
 
     txtPtr = gDisplayedStringBattle;
     txtPtr = StringCopy(txtPtr, gTypeNames[displayType]);
@@ -2428,11 +2428,13 @@ static void PlayerHandleChooseMove(u32 battler)
     {
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
         PUSH_ASSISTANT_STATE2(BATTLE, CHOOSE_MOVE);
-        InitMoveSelectionsVarsAndStrings(battler);
+        // Kleen | Clear the previous cursor's toggles before drawing this one.
         gBattleStruct->mega.playerSelect = FALSE;
         gBattleStruct->burst.playerSelect = FALSE;
         gBattleStruct->dynamax.playerSelect = FALSE;
         gBattleStruct->tera.playerSelect = FALSE;
+        gBattleStruct->zmove.viewing = FALSE;
+        InitMoveSelectionsVarsAndStrings(battler);
         if (!IsMegaTriggerSpriteActive())
             gBattleStruct->mega.triggerSpriteId = 0xFF;
         if (CanMegaEvolve(battler))

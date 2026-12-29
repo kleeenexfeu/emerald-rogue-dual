@@ -2749,6 +2749,20 @@ static const struct BattleWindowText *const sBattleTextOnWindowsInfo[] =
 
 static const u8 sRecordedBattleTextSpeeds[] = {8, 4, 1, 0};
 
+// Kleen | Use the move ID in the message. Z-Hypnosis still has the
+// Hypnosis ID, so a terrain block must not display the first Z attack
+// (Breakneck Blitz). Called moves and Max Moves have their own IDs too.
+static const u8 *GetBattleMessageMoveName(u16 move)
+{
+    if (IsZMove(move))
+        return GetZMoveName(move);
+    if (IsMaxMove(move))
+        return GetMaxMoveName(move);
+    if (move >= MOVES_COUNT)
+        return sATypeMove_Table[gBattleStruct->stringMoveType];
+    return gMoveNames[move];
+}
+
 void BufferStringBattle(u16 stringID, u32 battler)
 {
     s32 i;
@@ -2952,15 +2966,7 @@ void BufferStringBattle(u16 stringID, u32 battler)
         }
         break;
     case STRINGID_USEDMOVE: // pokemon used a move msg
-        if (gBattleStruct->zmove.active && gBattleStruct->zmove.activeSplit != SPLIT_STATUS)
-            StringCopy(gBattleTextBuff3, GetZMoveName(gBattleMsgDataPtr->currentMove));
-        else if (IsMaxMove(gBattleMsgDataPtr->currentMove))
-            StringCopy(gBattleTextBuff3, GetMaxMoveName(gBattleMsgDataPtr->currentMove));
-        else if (gBattleMsgDataPtr->currentMove >= MOVES_COUNT)
-            StringCopy(gBattleTextBuff3, sATypeMove_Table[*(&gBattleStruct->stringMoveType)]);
-        else
-            StringCopy(gBattleTextBuff3, gMoveNames[gBattleMsgDataPtr->currentMove]);
-
+        StringCopy(gBattleTextBuff3, GetBattleMessageMoveName(gBattleMsgDataPtr->currentMove));
         stringPtr = sText_AttackerUsedX;
         break;
     case STRINGID_BATTLEEND: // battle end
@@ -3368,20 +3374,10 @@ u32 BattleStringExpandPlaceholders(const u8 *src, u8 *dst)
                 HANDLE_NICKNAME_STRING_CASE(gBattleScripting.battler)
                 break;
             case B_TXT_CURRENT_MOVE: // current move name
-                if (gBattleStruct->zmove.active)
-                    toCpy = GetZMoveName(gBattleMsgDataPtr->currentMove);
-                else if (gBattleMsgDataPtr->currentMove >= MOVES_COUNT)
-                    toCpy = sATypeMove_Table[gBattleStruct->stringMoveType];
-                else
-                    toCpy = gMoveNames[gBattleMsgDataPtr->currentMove];
+                toCpy = GetBattleMessageMoveName(gBattleMsgDataPtr->currentMove);
                 break;
             case B_TXT_LAST_MOVE: // originally used move name
-                if (gBattleStruct->zmove.active)
-                    toCpy = GetZMoveName(gBattleMsgDataPtr->originallyUsedMove);
-                else if (gBattleMsgDataPtr->originallyUsedMove >= MOVES_COUNT)
-                    toCpy = sATypeMove_Table[gBattleStruct->stringMoveType];
-                else
-                    toCpy = gMoveNames[gBattleMsgDataPtr->originallyUsedMove];
+                toCpy = GetBattleMessageMoveName(gBattleMsgDataPtr->originallyUsedMove);
                 break;
             case B_TXT_LAST_ITEM:
                 CopyItemName(gLastUsedItem, text);

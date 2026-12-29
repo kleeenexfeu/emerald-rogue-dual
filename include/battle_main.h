@@ -31,6 +31,7 @@ struct MultiPartnerMenuPokemon
 
 void CB2_InitBattle(void);
 void BattleMainCB2(void);
+void RestorePartyAfterBattle(void);
 void CB2_QuitRecordedBattle(void);
 void VBlankCB_Battle(void);
 void SpriteCB_VsLetterDummy(struct Sprite *sprite);
@@ -71,6 +72,7 @@ u32 GetWhichBattlerFaster(u32 battler1, u32 battler2, bool32 ignoreChosenMoves);
 void RunBattleScriptCommands_PopCallbacksStack(void);
 void RunBattleScriptCommands(void);
 void SpecialStatusesClear(void);
+u16 GetMaxMoveForSelection(u32 battler, u16 move);
 void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk);
 bool32 IsWildMonSmart(void);
 u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, u16 trainerNum, const struct Trainer *trainer, bool32 firstTrainer, u32 battleTypeFlags);

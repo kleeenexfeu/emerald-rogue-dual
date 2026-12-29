@@ -6747,9 +6747,12 @@ void Rogue_Battle_StartWildBattle(void)
     RememberPartyHeldItems();
     RememberPartyHealth();
 
-    // enable tera for this fight
-    if(IsTerastallizeEnabled())
+    // Kleen | Wild Tera permission belongs to this encounter only.
+    // The orb's charge is tracked separately and survives this cleanup.
+    if (IsTerastallizeEnabled())
         FlagSet(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+    else
+        FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
 
     RogueQuest_OnTrigger(QUEST_TRIGGER_WILD_BATTLE_START);
 
@@ -6768,6 +6771,7 @@ void Rogue_Battle_EndWildBattle(void)
     CheckAndNotifyForFaintedMons();
     RogueQuest_OnTrigger(QUEST_TRIGGER_WILD_BATTLE_END);
 
+    FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
     FlagClear(FLAG_ROGUE_IN_SNAG_BATTLE);
 
     if(DidCompleteWildChain(gBattleOutcome))

@@ -1670,9 +1670,7 @@ static void Cmd_attackcanceler(void)
         return;
     }
 
-    // Z-moves and Max Moves bypass protection, but deal reduced damage (factored in AccumulateOtherModifiers)
-    if ((gBattleStruct->zmove.active || IsMaxMove(gCurrentMove))
-         && IS_BATTLER_PROTECTED(gBattlerTarget))
+    if (IsMovePartiallyProtected(gBattlerAttacker, gBattlerTarget, gCurrentMove))
     {
         BattleScriptPush(cmd->nextInstr);
         gBattlescriptCurrInstr = BattleScript_CouldntFullyProtect;
@@ -1855,7 +1853,9 @@ static bool32 AccuracyCalcHelper(u16 move)
         return TRUE;
     }
 
-    if (gBattleStruct->zmove.active && !(gStatuses3[gBattlerTarget] & STATUS3_SEMI_INVULNERABLE))
+    // Kleen | Z-Hypnosis already granted Speed. The sleep attempt still
+    // rolls Hypnosis's accuracy, even though a damaging Z-Move would hit.
+    if (IsZMove(move) && !(gStatuses3[gBattlerTarget] & STATUS3_SEMI_INVULNERABLE))
     {
         JumpIfMoveFailed(7, move);
         return TRUE;
@@ -2184,7 +2184,11 @@ static void Cmd_ppreduce(void)
             ppToDeduct++;
     }
 
-    if (!(gHitMarker & (HITMARKER_NO_PPDEDUCT | HITMARKER_NO_ATTACKSTRING)) && gBattleMons[gBattlerAttacker].pp[gCurrMovePos])
+    // Kleen | A Dancer copy has no move slot. gCurrMovePos still points
+    // to the original dancer's move, which might be the copier's Z slot.
+    if (!gSpecialStatuses[gBattlerAttacker].dancerOriginalTarget
+        && !(gHitMarker & (HITMARKER_NO_PPDEDUCT | HITMARKER_NO_ATTACKSTRING))
+        && gBattleMons[gBattlerAttacker].pp[gCurrMovePos])
     {
         gProtectStructs[gBattlerAttacker].notFirstStrike = TRUE;
 
@@ -2249,15 +2253,17 @@ s32 CalcCritChanceStageArgs(u32 battlerAtk, u32 battlerDef, u32 move, bool32 rec
     else
     {
         critChance  = 2 * ((gBattleMons[battlerAtk].status2 & STATUS2_FOCUS_ENERGY) != 0)
-                    + (gBattleMoves[move].highCritRatio)
+                    // Kleen | Pikachu's signature Z-Move adds two stages on its own.
+                    + (move == MOVE_10000000_VOLT_THUNDERBOLT ? 2 : gBattleMoves[move].highCritRatio)
                     + (holdEffectAtk == HOLD_EFFECT_SCOPE_LENS)
                     + 2 * (holdEffectAtk == HOLD_EFFECT_LUCKY_PUNCH && gBattleMons[battlerAtk].species == SPECIES_CHANSEY)
                     + 2 * BENEFITS_FROM_LEEK(battlerAtk, holdEffectAtk)
                     //+ 2 * (B_AFFECTION_MECHANICS == TRUE && GetBattlerAffectionHearts(battlerAtk) == AFFECTION_FIVE_HEARTS) // TODO -MAKE THIS A FLAT 10% BECAUSE THIS IS CRAZY
                     + (HasTraitWithAbility(battlerAtk, abilityAtk, ABILITY_SUPER_LUCK))
-                    + gBattleStruct->bonusCritStages[gBattlerAttacker];
+                    // Kleen | The AI can be evaluating a different attacker from the one on screen.
+                    + gBattleStruct->bonusCritStages[battlerAtk];
 
-        if(GetBattlerSide(gBattlerAttacker) == B_SIDE_OPPONENT)
+        if (GetBattlerSide(battlerAtk) == B_SIDE_OPPONENT)
             critChance += (s32)GetCurseValue(EFFECT_CRIT_CHANCE);
         else
             critChance += (s32)GetCharmValue(EFFECT_CRIT_CHANCE);
@@ -2275,8 +2281,8 @@ s32 CalcCritChanceStageArgs(u32 battlerAtk, u32 battlerDef, u32 move, bool32 rec
 
 s32 CalcCritChanceStage(u32 battlerAtk, u32 battlerDef, u32 move, bool32 recordAbility)
 {
-    u32 abilityAtk = GetBattlerAbility(gBattlerAttacker);
-    u32 abilityDef = GetBattlerAbility(gBattlerTarget);
+    u32 abilityAtk = GetBattlerAbility(battlerAtk);
+    u32 abilityDef = GetBattlerAbility(battlerDef);
     u32 holdEffectAtk = GetBattlerHoldEffect(battlerAtk, TRUE);
     return CalcCritChanceStageArgs(battlerAtk, battlerDef, move, recordAbility, abilityAtk, abilityDef, holdEffectAtk);
 }
@@ -3737,6 +3743,9 @@ void SetMoveEffect(bool32 primary, u32 certain)
                     else
                         gDisableStructs[gEffectBattler].wrapTurns = B_BINDING_TURNS >= GEN_5 ? (Random() % 2) + 4 : (Random() % 4) + 2;
 
+                    // Kleen | A normal bind can follow Rapid Spin or a G-Max trap expiring.
+                    gDisableStructs[gEffectBattler].gMaxTrap = FALSE;
+                    gDisableStructs[gEffectBattler].gMaxBindingBand = FALSE;
                     gBattleStruct->wrappedMove[gEffectBattler] = gCurrentMove;
                     gBattleStruct->wrappedBy[gEffectBattler] = gBattlerAttacker;
 
@@ -3944,7 +3953,8 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 }
                 break;
             case MOVE_EFFECT_RECOIL_HP_25: // Struggle
-                gBattleMoveDamage = (gBattleMons[gEffectBattler].maxHP) / 4;
+                // Kleen | Running out of PP during Dynamax does not enlarge recoil.
+                gBattleMoveDamage = GetNonDynamaxMaxHP(gEffectBattler) / 4;
                 if (gBattleMoveDamage == 0)
                     gBattleMoveDamage = 1;
                 if (BattlerHasTrait(gEffectBattler, ABILITY_PARENTAL_BOND))  /* DUAL_ABILITY_LOGIC */
@@ -4688,25 +4698,12 @@ static void Cmd_getexp(void)
     case 2: // set exp value to the poke in expgetter_id and print message
         if (gBattleControllerExecFlags == 0)
         {
-            u32 battler = 0xFF;
             bool32 wasSentOut = ((gBattleStruct->expSentInMons & gBitTable[*expMonId]) != 0);
             holdEffect = GetMonHoldEffect(&gPlayerParty[*expMonId]);
 
-            // update battle mon structure after level up
-            if (gBattlerPartyIndexes[0] == *expMonId && gBattleMons[0].hp)
-                battler = 0;
-            else if (gBattlerPartyIndexes[2] == *expMonId && gBattleMons[2].hp && (gBattleTypeFlags & BATTLE_TYPE_DOUBLE))
-                battler = 2;
-
-            // RogueNote: Dynamax Workaround
-            // Leveling up while Dynamaxed is a bit bugged with health atm so just don't allow it for now
-            if(battler != 0xFF && IsDynamaxed(battler))
-            {
-
-                gBattleScripting.getexpState = 5;
-                gBattleMoveDamage = 0; // used for exp
-            }
-            else if ((holdEffect != HOLD_EFFECT_EXP_SHARE && !wasSentOut && !IsGen6ExpShareEnabled())
+            // Kleen | Both level-up paths preserve the boosted HP pool.
+            // Active Dynamax users can receive their normal Rogue rewards.
+            if ((holdEffect != HOLD_EFFECT_EXP_SHARE && !wasSentOut && !IsGen6ExpShareEnabled())
              || GetMonData(&gPlayerParty[*expMonId], MON_DATA_SPECIES_OR_EGG, NULL) == SPECIES_EGG)  /* MON_DATA_ACCESS */
             {
                 gBattleScripting.getexpState = 5;
@@ -4830,6 +4827,11 @@ static void Cmd_getexp(void)
         if (gBattleControllerExecFlags == 0)
         {
             u32 expBattler = gBattleStruct->expGetterBattlerId;
+            // Kleen | Both EXP controller paths have finished updating the
+            // recipient here, including awards below the next level. A bench
+            // award can use an active ally's controller, so match the slot.
+            if (gBattlerPartyIndexes[expBattler] == *expMonId)
+                gBattleMons[expBattler].experience = GetMonData(&gPlayerParty[*expMonId], MON_DATA_EXP, NULL);
             if (gBattleResources->bufferB[expBattler][0] == CONTROLLER_TWORETURNVALUES && gBattleResources->bufferB[expBattler][1] == RET_VALUE_LEVELED_UP)
             {
                 u16 temp, battler = 0xFF;
@@ -4879,9 +4881,20 @@ static void Cmd_getexp(void)
 
                 if (battler != 0xFF)
                 {
-                    CopyMonLevelAndBaseStatsToBattleMon(battler, &gPlayerParty[*expMonId]);
-                    if (gStatuses3[battler] & STATUS3_POWER_TRICK)
-                        SWAP(gBattleMons[battler].attack, gBattleMons[battler].defense, temp);
+                    // Kleen | A transformed battler levels its own HP but
+                    // keeps the five combat stats it copied from the target.
+                    if (gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+                    {
+                        gBattleMons[battler].level = GetMonData(&gPlayerParty[*expMonId], MON_DATA_LEVEL, NULL);
+                        gBattleMons[battler].hp = GetMonData(&gPlayerParty[*expMonId], MON_DATA_HP, NULL);
+                        gBattleMons[battler].maxHP = GetMonData(&gPlayerParty[*expMonId], MON_DATA_MAX_HP, NULL);
+                    }
+                    else
+                    {
+                        CopyMonLevelAndBaseStatsToBattleMon(battler, &gPlayerParty[*expMonId]);
+                        if (gStatuses3[battler] & STATUS3_POWER_TRICK)
+                            SWAP(gBattleMons[battler].attack, gBattleMons[battler].defense, temp);
+                    }
                 }
 
                 gBattleScripting.getexpState = 5;
@@ -6026,6 +6039,12 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_CHOICE_MOVE: // update choice band move
+            // Kleen | Neither record Max moves nor clear a pre-existing lock.
+            if (IsDynamaxed(gBattlerAttacker))
+            {
+                gBattleScripting.moveendState++;
+                break;
+            }
             if (gHitMarker & HITMARKER_OBEYS
              && (HOLD_EFFECT_CHOICE(holdEffectAtk) || BattlerHasTrait(gBattlerAttacker, ABILITY_GORILLA_TACTICS))  /* DUAL_ABILITY_LOGIC */
              && gChosenMove != MOVE_STRUGGLE
@@ -6219,8 +6238,11 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             else
                 gBattleStruct->lastMoveFailed &= ~(gBitTable[gBattlerAttacker]);
 
-            // Set ShellTrap to activate after the attacker's turn if target was hit by a physical move.
+            // Kleen | Only a real Shell Trap can jump ahead after a hit.
+            // Its Z and Max replacements follow their own turn order.
             if (gBattleMoves[gChosenMoveByBattler[gBattlerTarget]].effect == EFFECT_SHELL_TRAP
+                && gBattleStruct->zmove.toBeUsed[gBattlerTarget] == MOVE_NONE
+                && !gBattleStruct->dynamax.usingMaxMove[gBattlerTarget]
                 && gBattlerTarget != gBattlerAttacker
                 && GetBattlerSide(gBattlerTarget) != GetBattlerSide(gBattlerAttacker)
                 && gProtectStructs[gBattlerTarget].physicalDmg
@@ -6450,6 +6472,15 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                     }
                 }
             }
+            // Kleen | All targets and strikes share one Stellar boost. Only
+            // spend it after a hit, before a forced switch can replace the
+            // attacker. The last target alone may have blocked the move.
+            if (gSpecialStatuses[gBattlerAttacker].damagedMons
+                && IsTerastallized(gBattlerAttacker)
+                && GetBattlerTeraType(gBattlerAttacker) == TYPE_STELLAR
+                && !IS_MOVE_STATUS(gCurrentMove))
+                ExpendTypeStellarBoost(gBattlerAttacker, moveType);
+
             gMultiHitCounter = 0;
             gSpecialStatuses[gBattlerAttacker].parentalBondState = PARENTAL_BOND_OFF;
             gSpecialStatuses[gBattlerAttacker].multiHitOn = 0;
@@ -6747,9 +6778,9 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gSpecialStatuses[gBattlerAttacker].preventLifeOrbDamage = 0;
             gSpecialStatuses[gBattlerTarget].berryReduced = FALSE;
             gBattleScripting.moveEffect = 0;
-            // clear attacker z move data
+            // Kleen | End the active effect here. The selected move belongs
+            // to the turn's owner and is cleared in HandleAction_ActionFinished.
             gBattleStruct->zmove.active = FALSE;
-            gBattleStruct->zmove.toBeUsed[gBattlerAttacker] = MOVE_NONE;
             gBattleStruct->zmove.effect = EFFECT_HIT;
             gBattleStruct->hitSwitchTargetFailed = FALSE;
             gBattleStruct->isAtkCancelerForCalledMove = FALSE;
@@ -7484,6 +7515,21 @@ static void Cmd_switchineffects(void)
         gLastUsedAbility = ABILITY_NEUTRALIZING_GAS;  /* TRAIT_SUPPRESSION TRIGGERED_ABILITY_NAME */
         gBattlescriptCurrInstr = BattleScript_SwitchInAbilityMsgRet;
     }
+    // Kleen | Consume the slot's Z-heal even at full HP, before hazards.
+    // The script resumes this same command, so clear the bit before yielding.
+    else if (gBattleStruct->zmove.healReplacementMask & gBitTable[battler])
+    {
+        gBattleStruct->zmove.healReplacementMask &= ~gBitTable[battler];
+        if (gBattleMons[battler].hp < gBattleMons[battler].maxHP)
+        {
+            gBattleMoveDamage = -gBattleMons[battler].maxHP;
+            gBattleScripting.battler = battler;
+            BattleScriptPushCursor();
+            gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_Z_HP_TRAP;
+            gBattlescriptCurrInstr = BattleScript_HealReplacementZMove;
+        }
+        return;
+    }
     // Healing Wish activates before hazards.
     // Starting from Gen8 - it heals only pokemon which can be healed. In gens 5,6,7 the effect activates anyways.
     else if (((gBattleStruct->storedHealingWish & gBitTable[battler]) || (gBattleStruct->storedLunarDance & gBitTable[battler]))
@@ -7583,16 +7629,6 @@ static void Cmd_switchineffects(void)
 
         if (gBattleMoveDamage != 0)
             SetDmgHazardsBattlescript(battler, B_MSG_SHARPSTEELDMG);
-    }
-    else if (gBattleMons[battler].hp != gBattleMons[battler].maxHP && gBattleStruct->zmove.healReplacement)
-    {
-        gBattleStruct->zmove.healReplacement = FALSE;
-        gBattleMoveDamage = -1 * (gBattleMons[battler].maxHP);
-        gBattleScripting.battler = battler;
-        BattleScriptPushCursor();
-        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_Z_HP_TRAP;
-        gBattlescriptCurrInstr = BattleScript_HealReplacementZMove;
-        return;
     }
     else
     {
@@ -8104,14 +8140,44 @@ static void Cmd_hidepartystatussummary(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | These callers spend the original move's PP and Z-Power once.
+// A called attack supplies its own type, power and category. A status
+// move runs normally without a second bonus. Instruct has a different user.
+static u16 ResolveCalledZMove(u16 caller, u16 move)
+{
+    if (!gBattleStruct->zmove.active || gBattleStruct->zmove.baseMoves[gBattlerAttacker] != caller
+        || move == MOVE_NONE || move == MOVE_STRUGGLE || IS_MOVE_STATUS(move))
+        return move;
+
+    switch (caller)
+    {
+    case MOVE_ASSIST:
+    case MOVE_COPYCAT:
+    case MOVE_ME_FIRST:
+    case MOVE_METRONOME:
+    case MOVE_MIRROR_MOVE:
+    case MOVE_NATURE_POWER:
+    case MOVE_SLEEP_TALK:
+        move = ActivateCalledZMove(gBattlerAttacker, move);
+        gBattleStruct->dynamicMoveType = 0;
+        SetTypeBeforeUsingMove(move, gBattlerAttacker);
+        break;
+    }
+    return move;
+}
+
 static void Cmd_jumptocalledmove(void)
 {
     CMD_ARGS(bool8 notChosenMove);
 
+    u16 move = ResolveCalledZMove(gCurrentMove, gCalledMove);
+    if (move != gCalledMove)
+        gBattlerTarget = GetMoveTarget(move, NO_TARGET_OVERRIDE);
+
     if (cmd->notChosenMove)
-        gCurrentMove = gCalledMove;
+        gCurrentMove = move;
     else
-        gChosenMove = gCurrentMove = gCalledMove;
+        gChosenMove = gCurrentMove = move;
 
     gBattlescriptCurrInstr = gBattleScriptsForMoveEffects[gBattleMoves[gCurrentMove].effect];
 }
@@ -9132,9 +9198,10 @@ static void HandleScriptMegaPrimalBurst(u32 caseId, u32 battler, u32 type)
         UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
         if (side == B_SIDE_OPPONENT)
             SetBattlerShadowSpriteCallback(battler, gBattleMons[battler].species);
-        if (type == HANDLE_TYPE_MEGA_EVOLUTION)
+        // Kleen | A failed form change must leave the trainer's Mega available.
+        if (type == HANDLE_TYPE_MEGA_EVOLUTION && IsBattlerMegaEvolved(battler))
             gBattleStruct->mega.alreadyEvolved[position] = TRUE;
-        if (type == HANDLE_TYPE_ULTRA_BURST)
+        if (type == HANDLE_TYPE_ULTRA_BURST && IsBattlerUltraBursted(battler))
             gBattleStruct->burst.alreadyBursted[position] = TRUE;
     }
 }
@@ -11542,7 +11609,7 @@ static void Cmd_tryhealhalfhealth(void)
 static void SetMoveForMirrorMove(u32 move)
 {
     gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
-    gCurrentMove = move;
+    gCurrentMove = ResolveCalledZMove(MOVE_MIRROR_MOVE, move);
     SetAtkCancellerForCalledMove();
     gBattlerTarget = GetMoveTarget(gCurrentMove, NO_TARGET_OVERRIDE);
     gBattlescriptCurrInstr = gBattleScriptsForMoveEffects[gBattleMoves[gCurrentMove].effect];
@@ -11987,6 +12054,9 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     s32 magnitude;
     bool32 affectsUser = (flags & MOVE_EFFECT_AFFECTS_USER);
     bool32 mirrorArmored = (flags & STAT_CHANGE_MIRROR_ARMOR);
+    // Kleen | Simple and Contrary affect the underlying move normally.
+    // Only the separate Z-Power boost has a fixed direction and size.
+    bool32 zPower = (flags & STAT_CHANGE_Z_POWER);
     bool32 ownTrait = (flags & STAT_CHANGE_OWN_TRAIT);  /* DROP_REACTIONS STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
 
     if (affectsUser)
@@ -12008,7 +12078,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     else
         gSpecialStatuses[battler].changedStatsBattlerId = gBattlerAttacker;
 
-    flags &= ~(MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_MIRROR_ARMOR);
+    flags &= ~(MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_MIRROR_ARMOR | STAT_CHANGE_Z_POWER);
 
     if (flags & MOVE_EFFECT_CERTAIN)
         certain = TRUE;
@@ -12018,7 +12088,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
         notProtectAffected++;
     flags &= ~STAT_CHANGE_NOT_PROTECT_AFFECTED;
 
-    if (HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
+    if (!zPower && HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
     {
         statValue ^= STAT_BUFF_NEGATIVE;
         gBattleScripting.statChanger ^= STAT_BUFF_NEGATIVE;
@@ -12034,7 +12104,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     // Keep the unpacked amount local so it cannot overflow the sign bit or
     // be doubled again when a script reuses the same change for another mon.
     magnitude = GET_STAT_BUFF_VALUE(statValue);
-    if (HasTraitWithAbility(battler, battlerAbility, ABILITY_SIMPLE))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
+    if (!zPower && HasTraitWithAbility(battler, battlerAbility, ABILITY_SIMPLE))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
     {
         magnitude *= 2;
         RecordAbilityBattle(battler, ABILITY_SIMPLE);  /* TRIGGERED_ABILITY_NAME STAT_STAGE_RULES */
@@ -12914,7 +12984,8 @@ static void Cmd_weatherdamage(void)
             {
                 gBattlerAbility = gBattlerAttacker;
                 gLastUsedAbility = ABILITY_ICE_BODY;  /* TRIGGERED_ABILITY_NAME */
-                gBattleMoveDamage = gBattleMons[gBattlerAttacker].maxHP / 16;
+                // Kleen | Use the same Ice Body amount as hail during Dynamax.
+                gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerAttacker) / 16;
                 if (gBattleMoveDamage == 0)
                     gBattleMoveDamage = 1;
                 gBattleMoveDamage *= -1;
@@ -13035,6 +13106,7 @@ static void Cmd_transformdataexecution(void)
     gChosenMove = MOVE_UNAVAILABLE;
     gBattlescriptCurrInstr = cmd->nextInstr;
     if (gBattleMons[gBattlerTarget].status2 & STATUS2_TRANSFORMED
+        || IsTransformBlockedByTera(gBattlerAttacker, gBattlerTarget)
         || gBattleStruct->illusion[gBattlerTarget].on
         || gStatuses3[gBattlerTarget] & STATUS3_SEMI_INVULNERABLE)
     {
@@ -13205,7 +13277,8 @@ static void Cmd_metronome(void)
     u32 moveCount = MOVES_COUNT_GEN1;
 #endif
 
-    gCurrentMove = RandomUniformExcept(RNG_METRONOME, 1, moveCount - 1, InvalidMetronomeMove);
+    u16 move = RandomUniformExcept(RNG_METRONOME, 1, moveCount - 1, InvalidMetronomeMove);
+    gCurrentMove = ResolveCalledZMove(MOVE_METRONOME, move);
     gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
     SetAtkCancellerForCalledMove();
     gBattlescriptCurrInstr = gBattleScriptsForMoveEffects[gBattleMoves[gCurrentMove].effect];
@@ -14467,7 +14540,7 @@ static void Cmd_callterrainattack(void)
     CMD_ARGS();
 
     gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
-    gCurrentMove = GetNaturePowerMove();
+    gCurrentMove = ResolveCalledZMove(MOVE_NATURE_POWER, GetNaturePowerMove());
     gBattlerTarget = GetMoveTarget(gCurrentMove, NO_TARGET_OVERRIDE);
     BattleScriptPush(gBattleScriptsForMoveEffects[gBattleMoves[gCurrentMove].effect]);
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -15034,7 +15107,9 @@ static void Cmd_assistattackselect(void)
             {
                 u16 move = GetMonData(&party[monId], MON_DATA_MOVE1 + moveId, NULL);
 
-                if (gBattleMoves[move].assistBanned)
+                // Kleen | A teammate may know fewer than four moves.
+                // Empty slots must never be selected by Assist or Z-Assist.
+                if (move == MOVE_NONE || gBattleMoves[move].assistBanned)
                     continue;
 
                 validMoves[chooseableMovesNo++] = move;

@@ -59,7 +59,7 @@ enum MaxMoveEffect
 bool32 IsDynamaxed(u16 battlerId);
 bool32 CanDynamax(u16 battlerId);
 bool32 IsGigantamaxed(u16 battlerId);
-void ApplyDynamaxHPMultiplier(u32 battler, struct Pokemon* mon);
+void RecalculateMonStatsInBattle(u32 battler, struct Pokemon *mon);
 void PrepareBattlerForDynamax(u16 battlerId);
 u16 GetNonDynamaxHP(u16 battlerId);
 u16 GetNonDynamaxMaxHP(u32 battlerId);
@@ -70,7 +70,7 @@ bool32 IsMoveBlockedByDynamax(u16 move);
 bool32 ShouldUseMaxMove(u16 battlerId, u16 baseMove);
 u16 GetTypeBasedMaxMove(u16 battlerId, u16 type);  /* POWERED_MOVE_RULES */
 u16 GetMaxMove(u16 battlerId, u16 baseMove);
-u8 GetMaxMovePower(u16 move);
+u8 GetMaxMovePower(u16 move, u16 maxMove);
 bool32 IsMaxMove(u16 move);
 const u8 *GetMaxMoveName(u16 move);
 void ChooseDamageNonTypesString(u8 type);

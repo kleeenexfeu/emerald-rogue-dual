@@ -774,6 +774,18 @@ static bool8 FindMonWithFlagsAndSuperEffective(u32 battler, u16 flags, u8 modulo
     return FALSE;
 }
 
+// Kleen | Entry hazards, weather and passive damage use the defensive
+// type. Leave the base types intact for Tera STAB in attack calculations.
+static void ApplySwitchinTeraType(u32 battler, u32 index, struct BattlePokemon *mon)
+{
+    if (gBattleStruct->tera.isTerastallized[GetBattlerSide(battler)] & gBitTable[index])
+    {
+        u32 type = GetMonData(&GetBattlerParty(battler)[index], MON_DATA_TERA_TYPE, NULL);
+        if (type != TYPE_STELLAR)
+            mon->type1 = mon->type2 = type;
+    }
+}
+
 static bool32 CanMonSurviveHazardSwitchin(u32 battler)
 {
     u32 battlerIn1, battlerIn2;
@@ -785,7 +797,9 @@ static bool32 CanMonSurviveHazardSwitchin(u32 battler)
     if (HasTraitWithAbility(battler, ability, ABILITY_REGENERATOR))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
         battlerHp = min(gBattleMons[battler].maxHP, battlerHp + gBattleMons[battler].maxHP / 3);
 
-    hazardDamage = GetSwitchinHazardsDamage(battler, &gBattleMons[battler]);
+    struct BattlePokemon returning = gBattleMons[battler];
+    ApplySwitchinTeraType(battler, gBattlerPartyIndexes[battler], &returning);
+    hazardDamage = GetSwitchinHazardsDamage(battler, &returning);
 
     // Battler will faint to hazards, check to see if another mon can clear them
     if (hazardDamage >= battlerHp)
@@ -1216,7 +1230,7 @@ static u32 GetBestMonDmg(struct Pokemon *party, int firstId, int lastId, u8 inva
             if (aiMove != MOVE_NONE && gBattleMoves[aiMove].power != 0)
             {
                 aiMove = GetMonData(&party[i], MON_DATA_MOVE1 + j, NULL);  /* AI_SWITCH_PREDICTION MON_DATA_ACCESS */
-                dmg = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, AI_DATA->switchinCandidate.battleMon, TRUE);
+                dmg = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, i, TRUE);
                 if (bestDmg < dmg)
                 {
                     bestDmg = dmg;
@@ -1258,9 +1272,23 @@ static u32 GetSwitchinHazardsDamage(u32 battler, struct BattlePokemon *mon)  /* 
         return 0;
     if (flags & SIDE_STATUS_STEALTH_ROCK)
         damage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_STEALTH_ROCK].type, mon->type1, mon->type2, mon->maxHP);
+    if (flags & SIDE_STATUS_STEELSURGE)
+        damage += GetStealthHazardDamageByTypesAndHP(gBattleMoves[MOVE_G_MAX_STEELSURGE].type, mon->type1, mon->type2, mon->maxHP);
     if ((flags & SIDE_STATUS_SPIKES) && IsMonGrounded(mon))
         damage += max(1, mon->maxHP / ((5 - gSideTimers[side].spikesAmount) * 2));
     return damage;
+}
+
+// Kleen | A pivot and a manual switch must agree on lethal entry damage.
+bool32 PartyBattlerShouldAvoidHazards(u32 battler, u32 index)
+{
+    struct BattlePokemon incoming = {0};
+    if (index >= PARTY_SIZE || !(gSideStatuses[GetBattlerSide(battler)]
+        & (SIDE_STATUS_SPIKES | SIDE_STATUS_STEALTH_ROCK | SIDE_STATUS_STEELSURGE)))
+        return FALSE;
+    PokemonToBattleMon(&GetBattlerParty(battler)[index], &incoming);
+    ApplySwitchinTeraType(battler, index, &incoming);
+    return GetSwitchinHazardsDamage(battler, &incoming) >= incoming.hp;
 }
 
 static u32 SwitchinStatus(u32 battler, const struct BattlePokemon *mon)
@@ -1324,10 +1352,9 @@ static s32 SwitchinStatusLoss(const struct BattlePokemon *mon, u32 status, u32 t
 
 // Local simulation. A failed switch must not poison the actual party member
 // or let a berry revive it. Stop at a stable cycle or a generous turn cap.
-static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler)
+static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler, const struct BattlePokemon *mon, u32 hazardDamage)
 {
-    const struct BattlePokemon *mon = &AI_DATA->switchinCandidate.battleMon;
-    s32 hp = (s32)mon->hp - (s32)GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon);
+    s32 hp = (s32)mon->hp - (s32)hazardDamage;
     u32 status = SwitchinStatus(battler, mon), item = CandidateItem(mon), turn;
     s32 weather = GetSwitchinWeatherImpact(mon), itemImpact = 0;
     u32 duration = gWishFutureKnock.weatherDuration;
@@ -1425,7 +1452,7 @@ static int GetRandomSwitchinWithBatonPass(int aliveCount, int bits, int firstId,
         return PARTY_SIZE;
 }
 
-static s32 GetMaxDamagePlayerCouldDealToSwitchin(u32 battler, u32 opposingBattler, struct BattlePokemon battleMon)
+static s32 GetMaxDamagePlayerCouldDealToSwitchin(u32 battler, u32 opposingBattler, u32 partyIndex)
 {
     int i = 0;
     u32 playerMove;
@@ -1436,7 +1463,7 @@ static s32 GetMaxDamagePlayerCouldDealToSwitchin(u32 battler, u32 opposingBattle
         playerMove = gBattleMons[opposingBattler].moves[i];
         if (playerMove != MOVE_NONE && playerMove != MOVE_UNAVAILABLE && gBattleMoves[playerMove].power != 0)
         {
-            damageTaken = AI_CalcPartyMonDamage(playerMove, opposingBattler, battler, battleMon, FALSE);
+            damageTaken = AI_CalcPartyMonDamage(playerMove, opposingBattler, battler, partyIndex, FALSE);
             if (damageTaken > maxDamageTaken)
                 maxDamageTaken = damageTaken;
         }
@@ -1497,7 +1524,11 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
             continue;
 
         // Get max number of hits for player to KO AI mon
-        hitsToKO = GetSwitchinHitsToKO(GetMaxDamagePlayerCouldDealToSwitchin(battler, opposingBattler, AI_DATA->switchinCandidate.battleMon), battler);
+        struct BattlePokemon incoming = AI_DATA->switchinCandidate.battleMon;
+        ApplySwitchinTeraType(battler, i, &incoming);
+        u32 hazardDamage = GetSwitchinHazardsDamage(battler, &incoming);
+        hitsToKO = GetSwitchinHitsToKO(GetMaxDamagePlayerCouldDealToSwitchin(battler, opposingBattler, i),
+                                      battler, &incoming, hazardDamage);
 
         // Track max hits to KO and set GetBestMonDefensive if applicable
         if(hitsToKO > maxHitsToKO)
@@ -1507,7 +1538,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 defensiveMonId = i;
         }
 
-        typeMatchup = GetSwitchinTypeMatchup(opposingBattler, AI_DATA->switchinCandidate.battleMon);
+        typeMatchup = GetSwitchinTypeMatchup(opposingBattler, incoming);
 
         // Check that good type matchups gets at least two turns and set GetBestMonTypeMatchup if applicable
         if (typeMatchup < bestResist)
@@ -1529,7 +1560,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
 
             // Only do damage calc if switching after KO, don't need it otherwise and saves ~0.02s per turn
             if (isSwitchAfterKO && aiMove != MOVE_NONE && gBattleMoves[aiMove].power != 0)
-                damageDealt = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, AI_DATA->switchinCandidate.battleMon, TRUE);
+                damageDealt = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, i, TRUE);
 
             damageDealt /= Rogue_GetSwitchAIDamageDivisor(gTrainerBattleOpponent_A, i);
 
@@ -1572,7 +1603,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 if (damageDealt > playerMonHP)
                 {
                     // If AI mon is faster and doesn't die to hazards
-                    if ((GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0) && AI_DATA->switchinCandidate.battleMon.hp > GetSwitchinHazardsDamage(battler, &AI_DATA->switchinCandidate.battleMon))  /* ABSOLUTE_ZERO_ATTACK AI_TRAIT_CHECKS AI_SWITCH_PREDICTION MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
+                    if ((GetMoveOrderSpeed(aiMonSpeed, aiMove) > playerMonSpeed || gBattleMoves[aiMove].priority > 0) && incoming.hp > hazardDamage)  /* ABSOLUTE_ZERO_ATTACK AI_TRAIT_CHECKS AI_SWITCH_PREDICTION MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
                     {
                         // We have a revenge killer
                         revengeKillerId = i;

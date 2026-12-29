@@ -159,56 +159,73 @@ bool32 CanDynamax(u16 battlerId)
 // Returns whether a battler is transformed into a Gigantamax form.
 bool32 IsGigantamaxed(u16 battlerId)
 {
-    if ((gSpeciesInfo[gBattleMons[battlerId].species].isGigantamax))
-        return TRUE;
-    return FALSE;
+    return !(gBattleMons[battlerId].status2 & STATUS2_TRANSFORMED)
+        && gSpeciesInfo[gBattleMons[battlerId].species].isGigantamax;
 }
 
-// Applies the HP Multiplier for Dynamaxed Pokemon and Raid Bosses.
-void ApplyDynamaxHPMultiplier(u32 battler, struct Pokemon* mon)
+// Kleen | Round up when entering Dynamax, then round to the nearest
+// normal HP on exit. This exactly restores every uninjured starting value.
+static u32 BoostedHP(u32 hp)
 {
-    if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA)  /* MON_DATA_ACCESS */
-        return;
-    else
-    {
-        u32 scale = 150;// + 5 * GetMonData(mon, MON_DATA_DYNAMAX_LEVEL);
-        u32 hp = (GetMonData(mon, MON_DATA_HP, NULL) * scale + 99) / 100;
-        u32 maxHP = (GetMonData(mon, MON_DATA_MAX_HP, NULL) * scale + 99) / 100;
-        SetMonData(mon, MON_DATA_HP, &hp);
-        SetMonData(mon, MON_DATA_MAX_HP, &maxHP);
-    }
+    return (3 * hp + 1) / 2;
 }
 
-// Returns the non-Dynamax HP of a Pokemon.
+static u32 NormalHP(u32 hp)
+{
+    return (2 * hp + 1) / 3;
+}
+
+static void SetDynamaxHP(u32 battler, struct Pokemon *mon, u32 hp, u32 maxHP)
+{
+    gBattleMons[battler].hp = hp;
+    gBattleMons[battler].maxHP = maxHP;
+    SetMonData(mon, MON_DATA_HP, &hp);
+    SetMonData(mon, MON_DATA_MAX_HP, &maxHP);
+}
+
+// Kleen | A level gain or weather form change can recalculate max HP
+// while damage is already measured in Dynamax HP. Only add the growth in
+// max HP, even when Rogue grants several levels in the same battle.
+void RecalculateMonStatsInBattle(u32 battler, struct Pokemon *mon)
+{
+    // Exp Share may use one active battler's controller for a different
+    // slot. Check the recipient, including a partner on the other flank.
+    if (IsDoubleBattle() && mon != GetBattlerPartyData(battler)
+        && IsDynamaxed(BATTLE_PARTNER(battler)) && mon == GetBattlerPartyData(BATTLE_PARTNER(battler)))
+        battler = BATTLE_PARTNER(battler);
+    if (!IsDynamaxed(battler) || mon != GetBattlerPartyData(battler)
+        || GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_SHEDINJA)
+    {
+        CalculateMonStats(mon);
+        return;
+    }
+
+    u32 oldMaxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+    u32 hp = GetMonData(mon, MON_DATA_HP, NULL);
+    CalculateMonStats(mon);
+    u32 maxHP = BoostedHP(GetMonData(mon, MON_DATA_MAX_HP, NULL));
+    if (hp && maxHP > oldMaxHP)
+        hp += maxHP - oldMaxHP;
+    SetDynamaxHP(battler, mon, min(hp, maxHP), maxHP);
+}
+
 u16 GetNonDynamaxHP(u16 battlerId)
 {
-    if (!IsDynamaxed(battlerId) || gBattleMons[battlerId].species == SPECIES_SHEDINJA)
-        return gBattleMons[battlerId].hp;
-    else
-    {
-        u16 mult = UQ_4_12(1.0/1.5); // placeholder // need to consider MON_DATA_DYNAMAX_LEVEL ?
-        u16 hp = UQ_4_12_TO_INT((gBattleMons[battlerId].hp * mult) + UQ_4_12_ROUND);
-        return hp;
-    }
+    u32 hp = gBattleMons[battlerId].hp;
+    return IsDynamaxed(battlerId) ? NormalHP(hp) : hp;
 }
 
-// Returns the non-Dynamax Max HP of a Pokemon.
 u16 GetNonDynamaxMaxHP(u32 battlerId)
 {
-    if (!IsDynamaxed(battlerId) || gBattleMons[battlerId].species == SPECIES_SHEDINJA)
-        return gBattleMons[battlerId].maxHP;
-    else
-    {
-        u16 mult = UQ_4_12(1.0/1.5); // placeholder
-        u16 maxHP = UQ_4_12_TO_INT((gBattleMons[battlerId].maxHP * mult) + UQ_4_12_ROUND);
-        return maxHP;
-    }
+    u32 maxHP = gBattleMons[battlerId].maxHP;
+    return IsDynamaxed(battlerId) ? NormalHP(maxHP) : maxHP;
 }
 
 // Sets flags used for Dynamaxing and checks Gigantamax forms.
 void PrepareBattlerForDynamax(u16 battlerId)
 {
     u8 side = GetBattlerSide(battlerId);
+    struct Pokemon *mon = GetBattlerPartyData(battlerId);
 
     gBattleStruct->dynamax.alreadyDynamaxed[side] = TRUE;
     gBattleStruct->dynamax.dynamaxed[battlerId] = TRUE;
@@ -216,30 +233,34 @@ void PrepareBattlerForDynamax(u16 battlerId)
 
     // Substitute is removed upon Dynamaxing.
     gBattleMons[battlerId].status2 &= ~STATUS2_SUBSTITUTE;
+    // Kleen | Status animations also check the doll's remaining HP.
+    gDisableStructs[battlerId].substituteHP = 0;
     ClearBehindSubstituteBit(battlerId);
 
-    // Choiced Moves are reset upon Dynamaxing.
-    gBattleStruct->choicedMove[battlerId] = MOVE_NONE;
+    // Kleen | Leave the old Choice lock in place. Max Moves ignore it
+    // until reversion, and switching or losing the item still clears it.
 
     // Try Gigantamax form change.
     if (!(gBattleMons[battlerId].status2 & STATUS2_TRANSFORMED)) // Ditto cannot Gigantamax.
         TryBattleFormChange(battlerId, FORM_CHANGE_BATTLE_GIGANTAMAX);
+
+    // Kleen | Scale HP once for either form. Transform copies the target's
+    // combat stats, ability and types, but keeps the user's own HP.
+    if (GetMonData(mon, MON_DATA_SPECIES, NULL) != SPECIES_SHEDINJA)
+        SetDynamaxHP(battlerId, mon, BoostedHP(GetMonData(mon, MON_DATA_HP, NULL)),
+                     BoostedHP(GetMonData(mon, MON_DATA_MAX_HP, NULL)));
 }
 
 // Unsets the flags used for Dynamaxing and reverts max HP if needed.
 void UndoDynamax(u16 battlerId)
 {
-    u8 side = GetBattlerSide(battlerId);
-    u8 monId = gBattlerPartyIndexes[battlerId];
-
-    // Revert HP if battler is still Dynamaxed.
+    // Kleen | Regenerator runs before the next healthbox refresh. Restore
+    // the real maximum in both copies before switch-out effects run.
     if (IsDynamaxed(battlerId))
     {
-        struct Pokemon *mon = (side == B_SIDE_PLAYER) ? &gPlayerParty[monId] : &gEnemyParty[monId];
-        u16 mult = UQ_4_12(1.0/1.5); // placeholder
-        gBattleMons[battlerId].hp = UQ_4_12_TO_INT((GetMonData(mon, MON_DATA_HP, NULL) * mult + 1) + UQ_4_12_ROUND); // round up  [MON_DATA_ACCESS]
-        SetMonData(mon, MON_DATA_HP, &gBattleMons[battlerId].hp);
-        CalculateMonStats(mon);
+        struct Pokemon *mon = GetBattlerPartyData(battlerId);
+        SetDynamaxHP(battlerId, mon, NormalHP(GetMonData(mon, MON_DATA_HP, NULL)),
+                     NormalHP(GetMonData(mon, MON_DATA_MAX_HP, NULL)));
     }
 
     // Makes sure there are no Dynamax flags set, including on switch / faint.
@@ -294,20 +315,14 @@ bool32 ShouldUseMaxMove(u16 battlerId, u16 baseMove)
 
 u16 GetTypeBasedMaxMove(u16 battlerId, u16 type)  /* POWERED_MOVE_RULES */
 {
-    // Gigantamax check
-    u32 i;
-    u16 species = gBattleMons[battlerId].species;
-    u16 targetSpecies = SPECIES_NONE;
+    // Kleen | Use the actual G-Max form in battle or the eligible form
+    // in the menu. Both lookups exclude species copied by Transform.
+    u16 species = IsGigantamaxed(battlerId) ? gBattleMons[battlerId].species
+        : GetBattleFormChangeTargetSpecies(battlerId, FORM_CHANGE_BATTLE_GIGANTAMAX);
 
-    if (!gSpeciesInfo[species].isGigantamax)
-        targetSpecies = GetBattleFormChangeTargetSpecies(battlerId, FORM_CHANGE_BATTLE_GIGANTAMAX);
-
-    if (targetSpecies != SPECIES_NONE)
-        species = targetSpecies;
-
-    if (gSpeciesInfo[species].isGigantamax)
+    if (species != SPECIES_NONE && gSpeciesInfo[species].isGigantamax)
     {
-        for (i = 0; i < ARRAY_COUNT(sGMaxMoveTable); i++)
+        for (u32 i = 0; i < ARRAY_COUNT(sGMaxMoveTable); i++)
         {
             if (sGMaxMoveTable[i].species == species && sGMaxMoveTable[i].moveType == type)
                 return sGMaxMoveTable[i].gmaxMove;
@@ -364,20 +379,24 @@ enum
 };
 
 // Gets the base power of a Max Move.
-u8 GetMaxMovePower(u16 move)
+u8 GetMaxMovePower(u16 move, u16 maxMove)
 {
     u8 tier;
-    // G-Max Drum Solo, G-Max Hydrosnipe, and G-Max Fireball always have 160 base power.
-    if (gBattleMoves[GetMaxMove(gBattlerAttacker, move)].argument == MAX_EFFECT_FIXED_POWER)
+    // Kleen | Use the resolved Max Move. Rebuilding it from the live
+    // attacker can overwrite a queued category while the AI scores a foe.
+    if (gBattleMoves[maxMove].argument == MAX_EFFECT_FIXED_POWER)
         return 160;
 
     // Exceptions to all other rules below:
     switch (move)
     {
         case MOVE_TRIPLE_KICK:   return 80;
-        case MOVE_GEAR_GRIND:    return 100;
-        case MOVE_DUAL_WINGBEAT: return 100;
-        case MOVE_TRIPLE_AXEL:   return 140;
+        // Kleen | These moves have explicit Max powers. The ordinary
+        // tables see only a single hit or the move's unmodified power.
+        case MOVE_SURGING_STRIKES: return 130;
+        case MOVE_DYNAMAX_CANNON:
+        case MOVE_RISING_VOLTAGE:
+        case MOVE_TRIPLE_AXEL:     return 140;
     }
 
     tier = GetMaxPowerTier(move);
@@ -439,11 +458,8 @@ static u8 GetMaxPowerTier(u16 move)
         case EFFECT_COUNTER:
         case EFFECT_PRESENT:
         case EFFECT_BEAT_UP:
-        case EFFECT_WEATHER_BALL:
         case EFFECT_FLING:
-        case EFFECT_ELECTRO_BALL:
         case EFFECT_METAL_BURST:
-        case EFFECT_TERRAIN_PULSE:
         case EFFECT_PUNISHMENT:
         case EFFECT_TRUMP_CARD:
         case EFFECT_SONICBOOM:
@@ -451,9 +467,11 @@ static u8 GetMaxPowerTier(u16 move)
         case EFFECT_NATURAL_GIFT:
         case EFFECT_MIRROR_COAT:
         case EFFECT_DRAGON_RAGE:
-        case EFFECT_FINAL_GAMBIT:
-        //case EFFECT_DRAGON_DARTS:
             return MAX_POWER_TIER_2;
+        case EFFECT_WEATHER_BALL:
+        case EFFECT_ELECTRO_BALL:
+        case EFFECT_TERRAIN_PULSE:
+        case EFFECT_ENDEAVOR:
         case EFFECT_OHKO:
         case EFFECT_RETURN:
         case EFFECT_FRUSTRATION:
@@ -464,6 +482,7 @@ static u8 GetMaxPowerTier(u16 move)
         case EFFECT_MAGNITUDE:
         case EFFECT_WRING_OUT:
             return MAX_POWER_TIER_6;
+        case EFFECT_FINAL_GAMBIT:
         case EFFECT_FLAIL:
         case EFFECT_LOW_KICK:
             return MAX_POWER_TIER_7;
@@ -577,15 +596,12 @@ static u32 GetMaxMoveStatusEffect(u16 move)
 #define MEMBERS_7(a, b, c, d, e, f, g) a; b; c; d; e; f; g;
 #define MEMBERS_8(a, b, c, d, e, f, g, h) a; b; c; d; e; f; g; h;
 
-// Updates Dynamax HP multipliers and healthboxes.
+// Kleen | This also runs on ordinary switches. Only refresh the display.
 void BS_UpdateDynamax(void)
 {
     NATIVE_ARGS();
     u16 battler = gBattleScripting.battler;
     struct Pokemon *mon = &GetSideParty(GetBattlerSide(battler))[gBattlerPartyIndexes[battler]];
-
-    if (!IsGigantamaxed(battler)) // RecalcBattlerStats will get called on form change.
-        RecalcBattlerStats(battler, mon);
 
     UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -801,27 +817,24 @@ void BS_SetMaxMoveEffect(void)
         case MAX_EFFECT_SANDBLAST_FOES:
         case MAX_EFFECT_FIRE_SPIN_FOES:
         {
-            // Affects both opponents, but doesn't print strings so we can handle it here.
-            u8 battler;
-            for (battler = 0; battler < MAX_BATTLERS_COUNT; ++battler)
+            // Kleen | Both foes stay bound when the user leaves. Save the
+            // user's item effect on each victim so a replacement's item
+            // cannot change the damage, and keep the real source for text.
+            u32 holdEffect = GetBattlerHoldEffect(gBattlerAttacker, TRUE);
+            for (u32 battler = 0; battler < gBattlersCount; ++battler)
             {
-                if (GetBattlerSide(battler) != GetBattlerSide(gBattlerTarget))
+                if (GetBattlerSide(battler) != GetBattlerSide(gBattlerTarget) || !IsBattlerAlive(battler))
                     continue;
                 if (!(gBattleMons[battler].status2 & STATUS2_WRAPPED))
                 {
                     gBattleMons[battler].status2 |= STATUS2_WRAPPED;
-                    if (GetBattlerHoldEffect(gBattlerAttacker, TRUE) == HOLD_EFFECT_GRIP_CLAW)
-                #if B_BINDING_TURNS >= GEN_5
-                        gDisableStructs[battler].wrapTurns = 7;
+                    if (holdEffect == HOLD_EFFECT_GRIP_CLAW)
+                        gDisableStructs[battler].wrapTurns = B_BINDING_TURNS >= GEN_5 ? 7 : 5;
                     else
-                        gDisableStructs[battler].wrapTurns = (Random() % 2) + 4;
-                #else
-                        gDisableStructs[battler].wrapTurns = 5;
-                    else
-                        gDisableStructs[battler].wrapTurns = (Random() % 4) + 2;
-                #endif
-                    // The Wrap effect does not expire when the user switches, so here's some cheese.
-                    gBattleStruct->wrappedBy[battler] = gBattlerTarget;
+                        gDisableStructs[battler].wrapTurns = B_BINDING_TURNS >= GEN_5 ? (Random() % 2) + 4 : (Random() % 4) + 2;
+                    gBattleStruct->wrappedBy[battler] = gBattlerAttacker;
+                    gDisableStructs[battler].gMaxTrap = TRUE;
+                    gDisableStructs[battler].gMaxBindingBand = holdEffect == HOLD_EFFECT_BINDING_BAND;
                     if (maxEffect == MAX_EFFECT_SANDBLAST_FOES)
                         gBattleStruct->wrappedMove[battler] = MOVE_SAND_TOMB;
                     else
@@ -1003,7 +1016,9 @@ void BS_TrySetStatus2(void)
             u8 atkGender = GetGenderForSpecies(gBattleMons[gBattlerAttacker].species, gBattleMons[gBattlerAttacker].genderFlag);
             u8 defGender = GetGenderForSpecies(gBattleMons[gBattlerTarget].species, gBattleMons[gBattlerTarget].genderFlag);
             if (!(gBattleMons[gBattlerTarget].status2 & STATUS2_INFATUATION)
-                && gBattleMons[gBattlerTarget].ability != ABILITY_OBLIVIOUS
+                // Kleen | Either ability slot can prevent infatuation,
+                // unless that trait is currently suppressed.
+                && !BattlerHasTrait(gBattlerTarget, ABILITY_OBLIVIOUS)
                 && !IsAbilityOnSide(gBattlerTarget, ABILITY_AROMA_VEIL)
                 && atkGender != defGender
                 && atkGender != MON_GENDERLESS
@@ -1058,6 +1073,8 @@ void BS_DamageNonTypes(void)
         && IsBattlerAlive(gBattlerAttacker)
         && !BattlerHasTrait(gBattlerAttacker, ABILITY_MAGIC_GUARD))  /* DUAL_ABILITY_LOGIC */
     {
+        // Kleen | Opposing G-Max fields can deal different damage types.
+        ChooseDamageNonTypesString(gSideTimers[side].damageNonTypesType);
         gBattleMoveDamage = GetNonDynamaxMaxHP(gBattlerAttacker) / 6;
         if (gBattleMoveDamage == 0)
             gBattleMoveDamage = 1;

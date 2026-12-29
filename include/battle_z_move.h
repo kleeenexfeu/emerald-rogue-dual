@@ -16,6 +16,7 @@ struct SignatureZMove
 bool8 IsZMove(u16 move);
 void ClearQueuedZMove(u32 battler);  /* POWERED_MOVE_RULES */
 void QueueZMove(u8 battler, u16 baseMove);
+u16 ResolveZMove(u8 battler, u16 move);
 bool32 IsViableZMove(u8 battler, u16 move);
 bool32 TryChangeZIndicator(u8 battler, u8 moveIndex);
 void CreateZMoveTriggerSprite(u8, bool8);
@@ -27,6 +28,9 @@ const u8 *GetZMoveName(u16 move);
 void SetZEffect(void);
 bool32 IsZMoveUsable(u8 battler, u16 moveIndex);
 void GetUsableZMoves(u8 battler, u16 *moves);
-u16 GetZMovePower(u16 move);
+u16 GetZMovePower(u16 move, u16 zMove);
+u16 ActivateCalledZMove(u32 battler, u16 move);
+u16 GetZMoveForAction(u16 baseMove, u16 zMove);
+bool32 HasUsableZMove(u32 battler);
 
 #endif // GUARD_BATTLE_Z_MOVE_H

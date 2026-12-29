@@ -87,6 +87,7 @@ static void CB2_HandleStartBattle(void);
 static void TryCorrectShedinjaLanguage(struct Pokemon *mon);
 static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum, bool8 firstTrainer);
 static void BattleMainCB1(void);
+static void UpdateBattleDisplay(void);
 static void CB2_EndLinkBattle(void);
 static void EndLinkBattleInSteps(void);
 static void CB2_InitAskRecordBattle(void);
@@ -1666,7 +1667,10 @@ void BattleMainCB2(void)
             else
             {
                 RunTasks();
-                VBlankCB_Battle();
+                // Kleen | Extra animation ticks can run during visible scanlines.
+                // Restarting HBlank DMA here replays row zero halfway down the
+                // picture and sends a strip of the target to the screen edge.
+                UpdateBattleDisplay();
 
                 // Call it again to make sure everything is behaving as it should (this is crazy town now)
                 if (gMain.callback1)
@@ -1935,7 +1939,7 @@ void CreateTrainerPartyForPlayer(void)
     CreateNPCTrainerPartyFromTrainer(gPlayerParty, 0, NULL, TRUE, BATTLE_TYPE_TRAINER);
 }
 
-void VBlankCB_Battle(void)
+static void UpdateBattleDisplay(void)
 {
     // Change gRngSeed every vblank unless the battle could be recorded.
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
@@ -1956,6 +1960,12 @@ void VBlankCB_Battle(void)
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
+}
+
+void VBlankCB_Battle(void)
+{
+    UpdateBattleDisplay();
+    // Kleen | Start the scanline table once per displayed frame, including at 2-4x.
     ScanlineEffect_InitHBlankDmaTransfer();
 }
 
@@ -3028,7 +3038,8 @@ void SwitchInClearSetData(u32 battler)
     {
         if (gBattleMons[i].status2 & STATUS2_INFATUATED_WITH(battler))
             gBattleMons[i].status2 &= ~STATUS2_INFATUATED_WITH(battler);
-        if ((gBattleMons[i].status2 & STATUS2_WRAPPED) && *(gBattleStruct->wrappedBy + i) == battler)
+        if ((gBattleMons[i].status2 & STATUS2_WRAPPED) && !gDisableStructs[i].gMaxTrap
+            && gBattleStruct->wrappedBy[i] == battler)
             gBattleMons[i].status2 &= ~STATUS2_WRAPPED;
         if ((gStatuses4[i] & STATUS4_SYRUP_BOMB) && *(gBattleStruct->stickySyrupdBy + i) == battler)
             gStatuses4[i] &= ~STATUS4_SYRUP_BOMB;
@@ -3141,7 +3152,8 @@ const u8* FaintClearSetData(u32 battler)
             gBattleMons[i].status2 &= ~STATUS2_ESCAPE_PREVENTION;
         if (gBattleMons[i].status2 & STATUS2_INFATUATED_WITH(battler))
             gBattleMons[i].status2 &= ~STATUS2_INFATUATED_WITH(battler);
-        if ((gBattleMons[i].status2 & STATUS2_WRAPPED) && *(gBattleStruct->wrappedBy + i) == battler)
+        if ((gBattleMons[i].status2 & STATUS2_WRAPPED) && !gDisableStructs[i].gMaxTrap
+            && gBattleStruct->wrappedBy[i] == battler)
             gBattleMons[i].status2 &= ~STATUS2_WRAPPED;
         if ((gStatuses4[i] & STATUS4_SYRUP_BOMB) && *(gBattleStruct->stickySyrupdBy + i) == battler)
             gStatuses4[i] &= ~STATUS4_SYRUP_BOMB;
@@ -3225,6 +3237,9 @@ const u8* FaintClearSetData(u32 battler)
 
     Ai_UpdateFaintData(battler);
     TryBattleFormChange(battler, FORM_CHANGE_FAINT);
+    // Kleen | A revived Pokémon returns to its regular typing. Keep the
+    // trainer's spent Tera charge and leave ordinary switches untouched.
+    gBattleStruct->tera.isTerastallized[GetBattlerSide(battler)] &= ~gBitTable[gBattlerPartyIndexes[battler]];
 
     gBattleStruct->overwrittenAbilities[battler] = ABILITY_NONE;
 
@@ -3822,6 +3837,10 @@ void BattleTurnPassed(void)
     if (HandleWishPerishSongOnTurnEnd())
         return;
 
+    // Kleen | A blocked Z-Parting Shot must not heal a switch on a later
+    // turn. Wait until fainted slots (including Z-Memento) have been filled.
+    gBattleStruct->zmove.healReplacementMask = 0;
+
     // Clear only after every end-of-turn ability has had a chance to act.
     memset(gBattleStruct->pickupOrder, 0, sizeof(gBattleStruct->pickupOrder));
     gBattleStruct->pickupSequence = 0;
@@ -3996,6 +4015,18 @@ enum
     STATE_SELECTION_SCRIPT_MAY_RUN
 };
 
+// Kleen | Keep automatic Encore when the player has no alternative. When
+// a powered move is available, let Fight open and validate the actual choice.
+// The same decision controls how many recorded inputs to undo in doubles.
+static bool32 AutoSelectEncore(u32 battler)
+{
+    if (gDisableStructs[battler].encoredMove == MOVE_NONE || IsDynamaxed(battler))
+        return FALSE;
+    if (GetBattlerSide(battler) != B_SIDE_PLAYER || (gBattleTypeFlags & BATTLE_TYPE_PALACE))
+        return TRUE;
+    return !CanDynamax(battler) && !HasUsableZMove(battler);
+}
+
 static void HandleTurnActionSelectionState(void)
 {
     s32 i, battler;
@@ -4079,7 +4110,7 @@ static void HandleTurnActionSelectionState(void)
                         *(gBattleStruct->moveTarget + battler) = gBattleResources->bufferB[battler][3];
                         return;
                     }
-                    else if (gDisableStructs[battler].encoredMove != 0)
+                    else if (AutoSelectEncore(battler))
                     {
                         gChosenMoveByBattler[battler] = gDisableStructs[battler].encoredMove;
                         *(gBattleStruct->chosenMovePositions + battler) = gDisableStructs[battler].encoredMovePos;
@@ -4197,7 +4228,7 @@ static void HandleTurnActionSelectionState(void)
                     }
                     else if (gChosenActionByBattler[GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler)))] == B_ACTION_USE_MOVE
                              && (gProtectStructs[GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler)))].noValidMoves
-                                || gDisableStructs[GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler)))].encoredMove))
+                                || AutoSelectEncore(GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler))))))
                     {
                         RecordedBattle_ClearBattlerAction(GetBattlerAtPosition(BATTLE_PARTNER(GetBattlerPosition(battler))), 1);
                     }
@@ -4290,6 +4321,8 @@ static void HandleTurnActionSelectionState(void)
                         }
                         else if (TrySetCantSelectMoveBattleScript(battler))
                         {
+                            // A rejected request must not turn the next choice into a Z-Move.
+                            ClearQueuedZMove(battler);
                             RecordedBattle_ClearBattlerAction(battler, 1);
                             gBattleCommunication[battler] = STATE_SELECTION_SCRIPT;
                             *(gBattleStruct->selectionScriptFinished + battler) = FALSE;
@@ -4316,7 +4349,13 @@ static void HandleTurnActionSelectionState(void)
                             else if (gBattleResources->bufferB[battler][2] & RET_ULTRA_BURST)
                                 gBattleStruct->burst.toBurst |= gBitTable[battler];
                             else if (gBattleResources->bufferB[battler][2] & RET_DYNAMAX)
-                                gBattleStruct->dynamax.toDynamax |= gBitTable[battler];
+                            {
+                                // Kleen | Reserve the side's Dynamax before converting the
+                                // move. A simultaneous second request uses its base move.
+                                if (!gBattleStruct->dynamax.alreadyDynamaxed[GetBattlerSide(battler)]
+                                    && !(gBattleStruct->dynamax.toDynamax & gBitTable[BATTLE_PARTNER(battler)]))
+                                    gBattleStruct->dynamax.toDynamax |= gBitTable[battler];
+                            }
                             else if (gBattleResources->bufferB[battler][2] & RET_TERASTAL)
                                 gBattleStruct->tera.toTera |= gBitTable[battler];
 
@@ -4692,16 +4731,9 @@ s8 GetMovePriority(u32 battler, u16 move)
         move = GetTypeBasedMaxMove(battler, gBattleMoves[move].type);
     }
 
-    if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)  /* POWERED_MOVE_RULES */
-    {
-        u16 zMove = gBattleStruct->zmove.toBeUsed[battler];
-        // Z-status moves still execute the original effect (e.g. Prankster).
-        if (!IS_MOVE_STATUS(move))
-            move = zMove;
-        priority = gBattleMoves[zMove].priority;
-    }
-    else
-        priority = gBattleMoves[move].priority;
+    // Kleen | Z-Protect keeps +4. Z-Quick Attack uses the generic Z-Move's 0.
+    move = GetZMoveForAction(move, gBattleStruct->zmove.toBeUsed[battler]);  /* POWERED_MOVE_RULES */
+    priority = gBattleMoves[move].priority;
 
     if (HasTraitWithAbility(battler, ability, ABILITY_GALE_WINGS)  /* DUAL_ABILITY_LOGIC */
         && (B_GALE_WINGS < GEN_7 || BATTLER_MAX_HP(battler))
@@ -5038,6 +5070,8 @@ static bool32 TryDoGimmicksBeforeMoves(void)
                 gBattlerAttacker = order[i];
                 gBattleScripting.battler = gBattlerAttacker;
                 gBattleStruct->tera.toTera &= ~(gBitTable[gBattlerAttacker]);
+                if (!CanActivateTera(gBattlerAttacker))
+                    continue;
                 PrepareBattlerForTera(gBattlerAttacker);
                 PREPARE_TYPE_BUFFER(gBattleTextBuff1, GetBattlerTeraType(gBattlerAttacker));
                 if (TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_TERASTALLIZATION))
@@ -5057,11 +5091,17 @@ static bool32 TryDoGimmicksBeforeMoves(void)
                 return TRUE;
             }
             // Mega Evo Check
-            if (gBattleStruct->mega.toEvolve & gBitTable[order[i]]
-                && !(gProtectStructs[order[i]].noValidMoves))
+            if (gBattleStruct->mega.toEvolve & gBitTable[order[i]])
             {
                 gBattlerAttacker = order[i];
                 gBattleStruct->mega.toEvolve &= ~(gBitTable[gBattlerAttacker]);
+                // Kleen | The partner may already have evolved since the
+                // menu opened. Consume stale requests without an animation.
+                if (gProtectStructs[gBattlerAttacker].noValidMoves
+                    || HasTrainerMegaEvolved(gBattlerAttacker)
+                    || (GetBattleFormChangeTargetSpecies(gBattlerAttacker, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM) == SPECIES_NONE
+                        && GetBattleFormChangeTargetSpecies(gBattlerAttacker, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE) == SPECIES_NONE))
+                    continue;
                 gLastUsedItem = gBattleMons[gBattlerAttacker].item;
                 if (GetBattleFormChangeTargetSpecies(gBattlerAttacker, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE) != SPECIES_NONE)
                     BattleScriptExecute(BattleScript_WishMegaEvolution);
@@ -5070,11 +5110,14 @@ static bool32 TryDoGimmicksBeforeMoves(void)
                 return TRUE;
             }
             // Ultra Burst Check
-            if (gBattleStruct->burst.toBurst & gBitTable[order[i]]
-                && !(gProtectStructs[order[i]].noValidMoves))
+            if (gBattleStruct->burst.toBurst & gBitTable[order[i]])
             {
                 battler = gBattlerAttacker = order[i];
                 gBattleStruct->burst.toBurst &= ~(gBitTable[battler]);
+                // Kleen | Discard stale or copied requests before starting the animation.
+                if (gProtectStructs[battler].noValidMoves || HasTrainerUltraBursted(battler)
+                    || GetBattleFormChangeTargetSpecies(battler, FORM_CHANGE_BATTLE_ULTRA_BURST) == SPECIES_NONE)
+                    continue;
                 gLastUsedItem = gBattleMons[battler].item;
                 BattleScriptExecute(BattleScript_UltraBurst);
                 return TRUE;
@@ -5105,6 +5148,11 @@ static bool32 TryDoMoveEffectsBeforeMoves(void)
             {
                 gBattleStruct->focusPunchBattlers |= gBitTable[battlers[i]];
                 gBattlerAttacker = battlers[i];
+                // Kleen | Z and Max attacks replace the base move, including
+                // its pre-turn setup and Beak Blast's contact burn.
+                if (gBattleStruct->zmove.toBeUsed[gBattlerAttacker] != MOVE_NONE
+                    || gBattleStruct->dynamax.usingMaxMove[gBattlerAttacker])
+                    continue;
                 switch (gChosenMoveByBattler[gBattlerAttacker])
                 {
                 case MOVE_FOCUS_PUNCH:
@@ -5408,9 +5456,50 @@ static void HandleEndTurn_MonFled(void)
     gBattleMainFunc = HandleEndTurn_FinishBattle;
 }
 
+// Kleen | The battle test runner stops just before the party goes back
+// to the overworld. Keep this exact cleanup callable from regression tests.
+void RestorePartyAfterBattle(void)
+{
+    u32 i;
+
+    // Undo Dynamax HP multiplier before recalculating stats.
+    for (i = 0; i < gBattlersCount; ++i)
+    {
+        if (IsDynamaxed(i))
+            UndoDynamax(i);
+    }
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        bool8 changedForm = FALSE;
+
+        // Appeared in battle and didn't faint
+        if ((gBattleStruct->appearedInBattle & gBitTable[i]) && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) != 0)
+            changedForm = TryFormChange(i, B_SIDE_PLAYER, FORM_CHANGE_END_BATTLE_TERRAIN);
+
+        if (!changedForm)
+            changedForm = TryFormChange(i, B_SIDE_PLAYER, FORM_CHANGE_END_BATTLE);
+
+        // Clear original species field
+        gBattleStruct->changedSpecies[B_SIDE_PLAYER][i] = SPECIES_NONE;
+        gBattleStruct->changedSpecies[B_SIDE_OPPONENT][i] = SPECIES_NONE;
+
+        // Recalculate the stats of every party member before the end
+        if (!changedForm && B_RECALCULATE_STATS >= GEN_5)
+            CalculateMonStats(&gPlayerParty[i]);
+    }
+    // Clear battle mon species to avoid a bug on the next battle that causes
+    // healthboxes loading incorrectly due to it trying to create a Mega Indicator
+    // if the previous battler would've had it.
+    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
+    {
+        gBattleMons[i].species = SPECIES_NONE;
+    }
+}
+
 static void HandleEndTurn_FinishBattle(void)
 {
-    u32 i, battler;
+    u32 battler;
 
     if (gCurrentActionFuncId == B_ACTION_TRY_FINISH || gCurrentActionFuncId == B_ACTION_FINISHED)
     {
@@ -5448,39 +5537,7 @@ static void HandleEndTurn_FinishBattle(void)
         if (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE || B_RESTORE_HELD_BATTLE_ITEMS == TRUE)
             TryRestoreHeldItems();
 
-        // Undo Dynamax HP multiplier before recalculating stats.
-        for (i = 0; i < gBattlersCount; ++i)
-        {
-            if (IsDynamaxed(i))
-                UndoDynamax(i);
-        }
-
-        for (i = 0; i < PARTY_SIZE; i++)
-        {
-            bool8 changedForm = FALSE;
-
-            // Appeared in battle and didn't faint
-            if ((gBattleStruct->appearedInBattle & gBitTable[i]) && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) != 0)
-                changedForm = TryFormChange(i, B_SIDE_PLAYER, FORM_CHANGE_END_BATTLE_TERRAIN);
-
-            if (!changedForm)
-                changedForm = TryFormChange(i, B_SIDE_PLAYER, FORM_CHANGE_END_BATTLE);
-
-            // Clear original species field
-            gBattleStruct->changedSpecies[B_SIDE_PLAYER][i] = SPECIES_NONE;
-            gBattleStruct->changedSpecies[B_SIDE_OPPONENT][i] = SPECIES_NONE;
-
-            // Recalculate the stats of every party member before the end
-            if (!changedForm && B_RECALCULATE_STATS >= GEN_5)
-                CalculateMonStats(&gPlayerParty[i]);
-        }
-        // Clear battle mon species to avoid a bug on the next battle that causes
-        // healthboxes loading incorrectly due to it trying to create a Mega Indicator
-        // if the previous battler would've had it.
-        for (i = 0; i < MAX_BATTLERS_COUNT; i++)
-        {
-            gBattleMons[i].species = SPECIES_NONE;
-        }
+        RestorePartyAfterBattle();
 
         // RogueNote: New home for post battle checks
 
@@ -5647,34 +5704,29 @@ void RunBattleScriptCommands(void)
 // Kleen | Terrain Pulse chooses its type here. Its power is handled separately by
 // CalcMoveBasePower. Both must agree when an airborne Teravolt user simulates Electric
 // Terrain.
-void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
+// Kleen | Resolve one slot independently. The last attack's type can still be
+// set during move selection, including an explicit override to Normal.
+static u8 ResolveDynamicMoveType(u32 move, u32 battlerAtk, u16 holdEffect, bool8 *ateBoost)
 {
     u32 moveType, ateType, attackerAbility;
-    u16 holdEffect = GetBattlerHoldEffect(battlerAtk, TRUE);
-
-    if (move == MOVE_STRUGGLE)
-        return;
-
-    gBattleStruct->dynamicMoveType = 0;
-    gBattleStruct->ateBoost[battlerAtk] = 0;
-    gSpecialStatuses[battlerAtk].gemBoost = FALSE;
+    u8 dynamicType = 0;
 
     if (gBattleMoves[move].effect == EFFECT_WEATHER_BALL)
     {
         if (MoveUsesSun(battlerAtk, GetBattlerAbility(battlerAtk)))  /* PERSONAL_SUN */
-            gBattleStruct->dynamicMoveType = TYPE_FIRE | F_DYNAMIC_TYPE_SET;
+            dynamicType = TYPE_FIRE | F_DYNAMIC_TYPE_SET;
         else if (WEATHER_HAS_EFFECT)
         {
             if (gBattleWeather & B_WEATHER_RAIN && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA)
-                gBattleStruct->dynamicMoveType = TYPE_WATER | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_WATER | F_DYNAMIC_TYPE_SET;
             else if (gBattleWeather & B_WEATHER_SANDSTORM)
-                gBattleStruct->dynamicMoveType = TYPE_ROCK | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_ROCK | F_DYNAMIC_TYPE_SET;
             else if (gBattleWeather & B_WEATHER_SUN && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA)
-                gBattleStruct->dynamicMoveType = TYPE_FIRE | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_FIRE | F_DYNAMIC_TYPE_SET;
             else if (gBattleWeather & (B_WEATHER_HAIL |B_WEATHER_SNOW))
-                gBattleStruct->dynamicMoveType = TYPE_ICE | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_ICE | F_DYNAMIC_TYPE_SET;
             else
-                gBattleStruct->dynamicMoveType = TYPE_NORMAL | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_NORMAL | F_DYNAMIC_TYPE_SET;
         }
     }
     else if (gBattleMoves[move].effect == EFFECT_HIDDEN_POWER)
@@ -5688,39 +5740,39 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
 
         // Subtract 4 instead of 1 below because 3 types are excluded (TYPE_NORMAL and TYPE_MYSTERY and TYPE_FAIRY and TYPE_STELLAR)
         // The final + 1 skips past Normal, and the following conditional skips TYPE_MYSTERY
-        gBattleStruct->dynamicMoveType = ((NUMBER_OF_MON_TYPES - 5) * typeBits) / 63 + 1;
-        if (gBattleStruct->dynamicMoveType >= TYPE_MYSTERY)
-            gBattleStruct->dynamicMoveType++;
+        dynamicType = ((NUMBER_OF_MON_TYPES - 5) * typeBits) / 63 + 1;
+        if (dynamicType >= TYPE_MYSTERY)
+            dynamicType++;
 
-        gBattleStruct->dynamicMoveType |= F_DYNAMIC_TYPE_IGNORE_PHYSICALITY | F_DYNAMIC_TYPE_SET;
+        dynamicType |= F_DYNAMIC_TYPE_IGNORE_PHYSICALITY | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_CHANGE_TYPE_ON_ITEM && holdEffect == gBattleMoves[move].argument)
     {
         if (gBattleMons[battlerAtk].item != ITEM_LEGEND_PLATE && gBattleMons[battlerAtk].item != ITEM_LEGEND_MEMORY)  /* LEGEND_TYPE_SELECTION */
-            gBattleStruct->dynamicMoveType = ItemId_GetSecondaryId(gBattleMons[battlerAtk].item) | F_DYNAMIC_TYPE_SET;
+            dynamicType = ItemId_GetSecondaryId(gBattleMons[battlerAtk].item) | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_REVELATION_DANCE)
     {
         if (IsTerastallized(battlerAtk) && GetBattlerTeraType(battlerAtk) != TYPE_STELLAR)
-            gBattleStruct->dynamicMoveType = GetBattlerTeraType(battlerAtk);
+            dynamicType = GetBattlerTeraType(battlerAtk);
         else if (gBattleMons[battlerAtk].type1 != TYPE_MYSTERY)
-            gBattleStruct->dynamicMoveType = gBattleMons[battlerAtk].type1 | F_DYNAMIC_TYPE_SET;
+            dynamicType = gBattleMons[battlerAtk].type1 | F_DYNAMIC_TYPE_SET;
         else if (gBattleMons[battlerAtk].type2 != TYPE_MYSTERY)
-            gBattleStruct->dynamicMoveType = gBattleMons[battlerAtk].type2 | F_DYNAMIC_TYPE_SET;
+            dynamicType = gBattleMons[battlerAtk].type2 | F_DYNAMIC_TYPE_SET;
         else if (gBattleMons[battlerAtk].type3 != TYPE_MYSTERY)
-            gBattleStruct->dynamicMoveType = gBattleMons[battlerAtk].type3 | F_DYNAMIC_TYPE_SET;
+            dynamicType = gBattleMons[battlerAtk].type3 | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_RAGING_BULL
             && (gBattleMons[battlerAtk].species == SPECIES_TAUROS_PALDEAN_COMBAT_BREED
              || gBattleMons[battlerAtk].species == SPECIES_TAUROS_PALDEAN_BLAZE_BREED
              || gBattleMons[battlerAtk].species == SPECIES_TAUROS_PALDEAN_AQUA_BREED))
     {
-            gBattleStruct->dynamicMoveType = gBattleMons[battlerAtk].type2 | F_DYNAMIC_TYPE_SET;
+            dynamicType = gBattleMons[battlerAtk].type2 | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_NATURAL_GIFT)
     {
         if (ItemId_GetPocket(gBattleMons[battlerAtk].item) == POCKET_BERRIES)
-            gBattleStruct->dynamicMoveType = gNaturalGiftTable[ITEM_TO_BERRY(gBattleMons[battlerAtk].item)].type;
+            dynamicType = gNaturalGiftTable[ITEM_TO_BERRY(gBattleMons[battlerAtk].item)].type;
     }
     else if (gBattleMoves[move].effect == EFFECT_TERRAIN_PULSE)
     {
@@ -5728,24 +5780,24 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
         if (AttackerTerrainAffects(terrain, battlerAtk, STATUS_FIELD_TERRAIN_ANY))
         {
             if (terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
-                gBattleStruct->dynamicMoveType = TYPE_ELECTRIC | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_ELECTRIC | F_DYNAMIC_TYPE_SET;
             else if (terrain & STATUS_FIELD_GRASSY_TERRAIN)
-                gBattleStruct->dynamicMoveType = TYPE_GRASS | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_GRASS | F_DYNAMIC_TYPE_SET;
             else if (terrain & STATUS_FIELD_MISTY_TERRAIN)
-                gBattleStruct->dynamicMoveType = TYPE_FAIRY | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_FAIRY | F_DYNAMIC_TYPE_SET;
             else if (terrain & STATUS_FIELD_PSYCHIC_TERRAIN)
-                gBattleStruct->dynamicMoveType = TYPE_PSYCHIC | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_PSYCHIC | F_DYNAMIC_TYPE_SET;
             else //failsafe
-                gBattleStruct->dynamicMoveType = TYPE_NORMAL | F_DYNAMIC_TYPE_SET;
+                dynamicType = TYPE_NORMAL | F_DYNAMIC_TYPE_SET;
         }
     }
     else if (gBattleMoves[move].effect == EFFECT_TERA_BLAST && IsTerastallized(battlerAtk))
     {
-        gBattleStruct->dynamicMoveType = GetBattlerTeraType(battlerAtk) | F_DYNAMIC_TYPE_SET;
+        dynamicType = GetBattlerTeraType(battlerAtk) | F_DYNAMIC_TYPE_SET;
     }
     else if (gBattleMoves[move].effect == EFFECT_TERA_STARSTORM && gBattleMons[battlerAtk].species == SPECIES_TERAPAGOS_STELLAR)
     {
-        gBattleStruct->dynamicMoveType = TYPE_STELLAR | F_DYNAMIC_TYPE_SET;
+        dynamicType = TYPE_STELLAR | F_DYNAMIC_TYPE_SET;
     }
 
     attackerAbility = GetBattlerAbility(battlerAtk);
@@ -5758,20 +5810,54 @@ void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
         ateType = GetTraitMoveType(move, traitId, teraTypeLocked);  /* MOVE_POWER_PREVIEW */
         if (ateType == TYPE_NONE)
             continue;
-        gBattleStruct->dynamicMoveType = ateType | F_DYNAMIC_TYPE_SET;
-        if (traitId != ABILITY_LIQUID_VOICE && !IsDynamaxed(battlerAtk))
-            gBattleStruct->ateBoost[battlerAtk] = 1;
+        dynamicType = ateType | F_DYNAMIC_TYPE_SET;
+        if (ateBoost != NULL && traitId != ABILITY_LIQUID_VOICE && !IsDynamaxed(battlerAtk))
+            *ateBoost = TRUE;
         break;
     }
-    if (!gBattleStruct->dynamicMoveType && move == MOVE_AURA_WHEEL && gBattleMons[battlerAtk].species == SPECIES_MORPEKO_HANGRY)
+    if (!dynamicType && move == MOVE_AURA_WHEEL && gBattleMons[battlerAtk].species == SPECIES_MORPEKO_HANGRY)
     {
-        gBattleStruct->dynamicMoveType = TYPE_DARK | F_DYNAMIC_TYPE_SET;
+        dynamicType = TYPE_DARK | F_DYNAMIC_TYPE_SET;
     }
 
-    GET_MOVE_TYPE(move, moveType);
+    moveType = dynamicType ? (dynamicType & DYNAMIC_TYPE_MASK) : gBattleMoves[move].type;
     if ((gFieldStatuses & STATUS_FIELD_ION_DELUGE && moveType == TYPE_NORMAL)
         || gStatuses4[battlerAtk] & STATUS4_ELECTRIFIED)
-        gBattleStruct->dynamicMoveType = TYPE_ELECTRIC | F_DYNAMIC_TYPE_SET;
+        dynamicType = TYPE_ELECTRIC | F_DYNAMIC_TYPE_SET;
+
+    return dynamicType;
+}
+
+// Kleen | The menu needs the same conversions as execution without priming
+// a gem, changing the damage split or overwriting another battler's type.
+u16 GetMaxMoveForSelection(u32 battler, u16 move)
+{
+    u8 savedItemBattler = gPotentialItemEffectBattler;
+    u8 dynamicType;
+    u16 maxMove;
+
+    if (move == MOVE_NONE || move == MOVE_STRUGGLE)
+        return move;
+    if (IS_MOVE_STATUS(move))
+        return MOVE_MAX_GUARD;
+
+    dynamicType = ResolveDynamicMoveType(move, battler, GetBattlerHoldEffect(battler, TRUE), NULL);
+    maxMove = GetTypeBasedMaxMove(battler, dynamicType ? (dynamicType & DYNAMIC_TYPE_MASK) : gBattleMoves[move].type);
+    gPotentialItemEffectBattler = savedItemBattler;
+    return maxMove;
+}
+
+void SetTypeBeforeUsingMove(u32 move, u32 battlerAtk)
+{
+    u32 moveType;
+    u16 holdEffect = GetBattlerHoldEffect(battlerAtk, TRUE);
+
+    if (move == MOVE_STRUGGLE)
+        return;
+
+    gBattleStruct->ateBoost[battlerAtk] = FALSE;
+    gSpecialStatuses[battlerAtk].gemBoost = FALSE;
+    gBattleStruct->dynamicMoveType = ResolveDynamicMoveType(move, battlerAtk, holdEffect, &gBattleStruct->ateBoost[battlerAtk]);
 
     // Check if a gem should activate.
     GET_MOVE_TYPE(move, moveType);
