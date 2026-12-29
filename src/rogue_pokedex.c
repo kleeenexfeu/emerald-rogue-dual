@@ -3561,7 +3561,7 @@ static void MonInfo_CreateSprites(bool8 includeType)
         u16 pal[16];
         u16 offset = OBJ_PLTT_ID(gSprites[sPokedexMenu->pageSprites[MON_SPRITE_FRONT_PIC]].oam.paletteNum);
         memcpy(pal, &gPlttBufferUnfaded[offset], sizeof(pal));
-        if (RogueGift_TintPalette(individual->box.otId, individual->box.traits.types, isShiny, pal))  /* UNIQUE_COLORS */
+        if (RogueGift_TintPalette(individual->box.otId, RogueGift_ActiveTypeFlags(&individual->box), isShiny, pal))  /* UNIQUE_COLORS */
             LoadPalette(pal, offset, sizeof(pal));
     }
 

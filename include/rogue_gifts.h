@@ -22,7 +22,8 @@ u16 RogueGift_GetCustomMonAbility(u32 id, u8 i);
 u16 RogueGift_GetCustomMonAbilityCount(u32 id);
 #define UNIQUE_STAT_UNITS 3  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
 u8 RogueGift_MoveType(u32 id, u8 slot);  /* UNIQUE_TYPES_AND_STATS */
-u8 RogueGift_ResolveTypeFlags(u32 id, u8 flags);  /* UNIQUE_TYPES_AND_STATS */
+u8 RogueGift_ResolveTypeFlags(u16 species, u32 id, u8 flags);  /* UNIQUE_TYPES_AND_STATS */
+u8 RogueGift_ActiveTypeFlags(const struct BoxPokemon *mon);
 bool8 RogueGift_TintPalette(u32 id, u8 flags, bool8 shiny, u16 *pal);  /* UNIQUE_COLORS */
 void RogueGift_CreateWithTraits(u32 id, struct UniqueTraits traits, struct Pokemon *mon, u16 species, u8 level, u8 fixedIV);  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 struct UniqueMon *RogueGift_FindUnique(u16 species);  /* UNIQUE_PC_MENU */

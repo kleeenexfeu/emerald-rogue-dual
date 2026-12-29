@@ -2615,6 +2615,11 @@ static u8 GetDataPokemonType(struct BoxPokemon *mon, u8 customtype)  /* MON_DATA
     u8 type = GetBoxMonData(mon, customtype, NULL);
     u16 item = GetBoxMonData(mon, MON_DATA_HELD_ITEM, NULL);
     u16 ability = GetBoxMonData(mon, MON_DATA_ABILITY, NULL);
+    u8 bit = customtype == MON_DATA_CUSTOM_TYPE1 ? 1 : 2;
+
+    // Kleen | Ignore a colliding Unique override without changing saved data.
+    if (type && (mon->traits.types & bit) && !(RogueGift_ActiveTypeFlags(mon) & bit))
+        type = 0;
 
     if (type != 0)
     {
@@ -4884,7 +4889,7 @@ const u32 *GetIndividualMonPalette(const struct BoxPokemon *mon, u16 species, u8
     if (species == SPECIES_EGG || !mon->traits.types || !(mon->otId & OTID_FLAG_DYNAMIC_CUSTOM_MON))  /* DYNAMIC_MON_POOLS */
         return base;
     LZ77UnCompWram(base, pal);
-    if (!RogueGift_TintPalette(mon->otId, mon->traits.types, shiny, pal))  /* UNIQUE_COLORS */
+    if (!RogueGift_TintPalette(mon->otId, RogueGift_ActiveTypeFlags(mon), shiny, pal))  /* UNIQUE_COLORS */
         return base;
     compressed[0] = 0x2010; // LZ77, 32 uncompressed bytes
     for (i = 0; i < 4; i++)

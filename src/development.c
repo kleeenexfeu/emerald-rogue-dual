@@ -411,10 +411,15 @@ static u16 UniqueValue(u8 f)  /* UNIQUE_EDITING */
     }
 }
 
+static u8 UniqueTypeFlags(const struct UniqueMon *m)
+{
+    return RogueGift_ResolveTypeFlags(m->species, m->customMonId, m->traits.types);
+}
+
 static u8 UniqueType(u8 slot)  /* UNIQUE_EDITING */
 {
     const struct UniqueMon *m = UniqueDraft();  /* UNIQUE_EDITING UNIQUE_PC_MENU */
-    u8 flags = RogueGift_ResolveTypeFlags(m->customMonId, m->traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+    u8 flags = UniqueTypeFlags(m);
     u8 type = RogueGift_MoveType(m->customMonId, slot);
     return (flags & (1u << slot)) && type != TYPE_NONE ? type : gSpeciesInfo[m->species].types[slot];
 }
@@ -494,12 +499,10 @@ static void SetUnique(u8 f, u16 v)  /* UNIQUE_EDITING */
     }
     default: return;
     }
-    u8 flags = RogueGift_ResolveTypeFlags(m->customMonId, m->traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
-    if (flags != m->traits.types)
-    {
-        m->traits.types = flags;
-        sDev.notice = S("Same move types. Only type 1 changes.");
-    }
+    // Kleen | Keep the requested switches in the draft. Either half of a
+    // valid type swap would temporarily duplicate the other type on its own.
+    if (UniqueTypeFlags(m) != m->traits.types)
+        sDev.notice = S("Duplicate type. Using base instead.");
     sDev.dirty |= 1u << sDev.slot;
 }
 
@@ -1084,7 +1087,8 @@ static void DrawUniques(void)  /* UNIQUE_EDITING */
             value = RogueGift_GetRarityName(v);
         else if (f == D_SOURCE1 || f == D_SOURCE2)
         {
-            p = StringCopy(buf, v ? S("Move   ") : S("Base   "));
+            bool8 active = (UniqueTypeFlags(m) & (1u << (f - D_SOURCE1))) != 0;
+            p = StringCopy(buf, active ? S("Move   ") : v ? S("Base!  ") : S("Base   "));
             StringCopy(p, gTypeNames[UniqueType(f - D_SOURCE1)]);
             value = buf;
         }
@@ -1325,14 +1329,19 @@ static bool8 ChooseSlot(u8 start)  /* PARTY_EDITING */
     return FALSE;
 }
 
+static bool8 UniqueRollChanged(const struct UniqueMon *m, const struct UniqueMon *original)
+{
+    return m->customMonId != original->customMonId || m->species != original->species
+        || memcmp(&m->traits, &original->traits, sizeof(m->traits)) != 0;
+}
+
 static const u8 *CheckUnique(u8 slot)  /* UNIQUE_EDITING */
 {
     struct UniqueMon *m = &sDev.uniques[slot];  /* UNIQUE_PC_MENU */
     if (!RogueGift_IsDynamicMonSlotEnabled(slot) || !m->countDown)
         return S("Slot unavailable. Reopen the editor.");
     const struct UniqueMon *original = RogueGift_GetDynamicUniqueMon(slot);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-    if (m->customMonId == original->customMonId && m->species == original->species &&  /* UNIQUE_IDENTITY */
-        !memcmp(&m->traits, &original->traits, sizeof(m->traits)))
+    if (!UniqueRollChanged(m, original))
         return NULL; // A timer change alone never converts or revalidates the roll.
     if (!Allowed(D_SPECIES, m->species))
         return S("Choose a valid base family.");
@@ -1380,7 +1389,15 @@ static void ApplyUniques(void)  /* UNIQUE_EDITING */
     }
     for (u8 i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         if (sDev.dirty & (1u << i))
-            *RogueGift_GetDynamicUniqueMon(i) = sDev.uniques[i];
+        {
+            struct UniqueMon *saved = RogueGift_GetDynamicUniqueMon(i);
+            struct UniqueMon *draft = &sDev.uniques[i];
+            // Kleen | Commit only the previewed overrides. A timer-only edit
+            // still leaves the original saved roll byte-for-byte intact.
+            if (UniqueRollChanged(draft, saved))
+                draft->traits.types = UniqueTypeFlags(draft);
+            *saved = *draft;
+        }
     sDev.dirty = 0;  /* UNIQUE_PC_MENU */
     sDev.notice = S("Tracker updated. Save normally to keep it.");
 }

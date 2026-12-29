@@ -439,13 +439,45 @@ u8 RogueGift_MoveType(u32 id, u8 slot)  /* UNIQUE_TYPES_AND_STATS */
     return TYPE_NONE;
 }
 
-// A pair of identical move types replaces only the first type. Recheck
-// stored tracker entries too, so old rolls preview and spawn the same way.
-u8 RogueGift_ResolveTypeFlags(u32 id, u8 flags)  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+// Kleen | Resolve both rolls together. An individual replacement can match
+// the untouched type, but replacing BOTH can produce a perfectly valid swap.
+u8 RogueGift_ResolveTypeFlags(u16 species, u32 id, u8 flags)  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
 {
-    if (flags == 3 && RogueGift_MoveType(id, 0) == RogueGift_MoveType(id, 1))
-        return 1;
+    if (!flags || species >= NUM_SPECIES)
+        return 0;
+
+    const u8 *base = gSpeciesInfo[species].types;
+    u8 first = (flags & 1) ? RogueGift_MoveType(id, 0) : TYPE_NONE;
+    u8 second = (flags & 2) ? RogueGift_MoveType(id, 1) : TYPE_NONE;
+
+    // Keep the first move's priority when both rolled the same type.
+    if (first == TYPE_NONE)
+        flags &= ~1;
+    if (second == TYPE_NONE || second == first)
+        flags &= ~2;
+
+    // A surviving single override must not cost a dual-type species a type.
+    if (base[0] != base[1]
+        && ((flags == 1 && first == base[1]) || (flags == 2 && second == base[0])))
+        return 0;
     return flags;
+}
+
+// Kleen | Old catches and Safari entries retain their original bytes. Recheck
+// the roll for the current form, leaving independent party editor changes alone.
+u8 RogueGift_ActiveTypeFlags(const struct BoxPokemon *mon)
+{
+    u8 flags = mon->traits.types;
+    if (!flags || !(mon->otId & OTID_FLAG_CUSTOM_MON) || !(mon->otId & OTID_FLAG_DYNAMIC_CUSTOM_MON))
+        return flags;
+
+    u8 active = RogueGift_ResolveTypeFlags(mon->species, mon->otId, flags);
+    if (active == flags)
+        return flags;
+    if (mon->customType1 != ((flags & 1) ? (F_DYNAMIC_TYPE_SET | RogueGift_MoveType(mon->otId, 0)) : 0)
+        || mon->customType2 != ((flags & 2) ? (F_DYNAMIC_TYPE_SET | RogueGift_MoveType(mon->otId, 1)) : 0))
+        return flags;
+    return active;
 }
 
 // OT-only ability lookups are for fixed gifts. Dynamic overrides live on the individual.
@@ -573,7 +605,7 @@ static void ApplyUniqueTraits(struct Pokemon *mon, struct UniqueTraits traits)  
 {
     struct BoxPokemon *box = &mon->box;  /* MON_DATA_ACCESS */
     u8 i;
-    traits.types = RogueGift_ResolveTypeFlags(box->otId, traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+    traits.types = RogueGift_ResolveTypeFlags(box->species, box->otId, traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     box->traits = traits;
     for (i = 0; i < 2; ++i)
     {
@@ -759,7 +791,7 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *tr
             traits->types |= 1u << i;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     }
 
-    traits->types = RogueGift_ResolveTypeFlags(id, traits->types);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+    traits->types = RogueGift_ResolveTypeFlags(species, id, traits->types);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
 
     // Uniform 0/1/2 boosts. Sample without replacement.  [DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS]
     count = Random() % 3;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */

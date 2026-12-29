@@ -1207,7 +1207,7 @@ void ScriptMenu_DisplayUniqueMonInfo(void)  /* UNIQUE_PC_MENU */
         ScriptContext_Enable();
         return;
     }
-    preview.traits.types = RogueGift_ResolveTypeFlags(preview.customMonId, preview.traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+    preview.traits.types = RogueGift_ResolveTypeFlags(preview.species, preview.customMonId, preview.traits.types);  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     ShowPokemonPic(preview.species, 1, 0, FALSE, &preview);
     windowId = CreateWindowFromRectWithBaseBlockOffset(12, 0, UNIQUE_INFO_WIDTH, UNIQUE_INFO_HEIGHT,  /* UNIQUE_PC_MENU */
                                                        UNIQUE_PIC_WIDTH * UNIQUE_PIC_HEIGHT);

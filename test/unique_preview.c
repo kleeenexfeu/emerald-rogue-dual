@@ -19,7 +19,7 @@ static void CheckTrackedTypes(u32 id, u8 flags, u8 expectedFlags, u8 first, u8 s
     };
 
     // Exercise both the preview's interpretation and creation from an old tracker roll.
-    EXPECT_EQ(RogueGift_ResolveTypeFlags(id, flags), expectedFlags);
+    EXPECT_EQ(RogueGift_ResolveTypeFlags(SPECIES_LARVITAR, id, flags), expectedFlags);
     RogueGift_CreateWithTraits(id, traits, mon, SPECIES_LARVITAR, 25, 31);
     EXPECT_EQ((u32)mon->box.traits.types, expectedFlags);
     EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), first);
@@ -49,6 +49,74 @@ TEST("Unique preview keeps distinct types and a real Normal type override")  /* 
 {
     CheckTrackedTypes(TRACKED_ID(MOVE_SURF, MOVE_THUNDERBOLT), 3, 3, TYPE_WATER, TYPE_ELECTRIC);
     CheckTrackedTypes(TRACKED_ID(MOVE_TACKLE, MOVE_SCRATCH), 3, 1, TYPE_NORMAL, TYPE_GROUND);
+}
+
+TEST("Kleen Unique preview keeps Dragon and Fire on the reported Epic Reshiram")
+{
+    struct Pokemon *mon = &gEnemyParty[0];
+    u32 id = OTID_FLAG_CUSTOM_MON | OTID_FLAG_DYNAMIC_CUSTOM_MON
+           | MOVE_V_CREATE | (MOVE_THUNDERCLAP << 10) | (MOVE_MAKE_IT_RAIN << 20);
+    struct UniqueTraits traits = {
+        .rarity = UNIQUE_RARITY_EPIC, .types = 1, .innate = ABILITY_GUTS, .customInnate = TRUE,
+        .stats = (1 << STAT_DEF) | (1 << STAT_SPEED),
+    };
+
+    EXPECT_EQ(RogueGift_ResolveTypeFlags(SPECIES_RESHIRAM, id, traits.types), 0);
+    RogueGift_CreateWithTraits(id, traits, mon, SPECIES_RESHIRAM, 25, 31);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_DRAGON);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), TYPE_FIRE);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_TYPE1, NULL), 0);
+    EXPECT_EQ((u32)mon->box.traits.types, 0);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_INNATE_ID, NULL), ABILITY_GUTS);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_DEF, NULL), 3);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_SPEED, NULL), 3);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE1, NULL), MOVE_V_CREATE);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE2, NULL), MOVE_THUNDERCLAP);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE3, NULL), MOVE_MAKE_IT_RAIN);
+
+    // Both changes together are valid even though the first alone is not.
+    traits.types = 3;
+    RogueGift_CreateWithTraits(id, traits, mon, SPECIES_RESHIRAM, 25, 31);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_FIRE);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), TYPE_ELECTRIC);
+}
+
+TEST("Kleen Unique preview rejects either collision but preserves a complete swap")
+{
+    u32 swap = TRACKED_ID(MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE);
+    CheckTrackedTypes(swap, 1, 0, TYPE_ROCK, TYPE_GROUND);
+    CheckTrackedTypes(swap, 2, 0, TYPE_ROCK, TYPE_GROUND);
+    CheckTrackedTypes(swap, 3, 3, TYPE_GROUND, TYPE_ROCK);
+    CheckTrackedTypes(TRACKED_ID(MOVE_EARTHQUAKE, MOVE_DIG), 3, 0, TYPE_ROCK, TYPE_GROUND);
+    CheckTrackedTypes(TRACKED_ID(MOVE_EARTHQUAKE, MOVE_NONE), 3, 0, TYPE_ROCK, TYPE_GROUND);
+}
+
+TEST("Kleen Unique preview respects evolution and old saved overrides without editing the record")
+{
+    struct Pokemon *mon = &gEnemyParty[0];
+    struct UniqueTraits traits = {.types = 1};
+    u32 id = TRACKED_ID(MOVE_FLY, MOVE_THUNDERBOLT);
+    RogueGift_CreateWithTraits(id, traits, mon, SPECIES_CHARMANDER, 25, 31);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_FLYING);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), TYPE_FIRE);
+
+    // Simulate the same saved bytes after evolution. Charizard already has Flying.
+    mon->box.species = SPECIES_CHARIZARD;
+    struct BoxPokemon before = mon->box;
+    EXPECT_EQ(RogueGift_ActiveTypeFlags(&mon->box), 0);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_FIRE);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), TYPE_FLYING);
+    EXPECT(GetIndividualMonPalette(&mon->box, SPECIES_CHARIZARD, 0, FALSE)
+           == GetMonSpritePalFromSpecies(SPECIES_CHARIZARD, 0, FALSE));
+    EXPECT_EQ(memcmp(&before, &mon->box, sizeof(before)), 0);
+    mon->box.species = SPECIES_CHARMANDER;
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_FLYING);
+
+    // A party editor change independent of the stored move is still intentional.
+    mon->box.species = SPECIES_CHARIZARD;
+    mon->box.customType1 = F_DYNAMIC_TYPE_SET | TYPE_WATER;
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE1, NULL), TYPE_WATER);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_TYPE2, NULL), TYPE_FLYING);
 }
 
 TEST("Unique preview shortcut requires both the lab upgrade and meeting Bill")  /* UNIQUE_IDENTITY */

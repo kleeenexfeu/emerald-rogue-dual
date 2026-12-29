@@ -417,7 +417,7 @@ u16 const* FollowMon_GetGraphicsForPalSlot(u16 palSlot)
                 if (mon->box.traits.types && FollowMon_GetMonGraphics(mon) == species + (shiny ? FOLLOWMON_SHINY_OFFSET : 0))
                 {
                     memcpy(tinted, base, sizeof(tinted));
-                    if (RogueGift_TintPalette(mon->box.otId, mon->box.traits.types, shiny, tinted))  /* FIELD_PALETTE_LIMITS UNIQUE_COLORS */
+                    if (RogueGift_TintPalette(mon->box.otId, RogueGift_ActiveTypeFlags(&mon->box), shiny, tinted))  /* FIELD_PALETTE_LIMITS UNIQUE_COLORS */
                         return tinted;
                 }
                 break;

@@ -374,6 +374,30 @@ TEST("Development Unique Editor applies moves, types, ability, innate and boosts
     EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_SPATK, NULL), 3);  /* UNIQUE_TYPES_AND_STATS */
 }
 
+TEST("Kleen Development Unique Editor permits swaps and drops only a final collision")
+{
+    struct UniqueMon *m = SetupTrackedFamily();
+    EXPECT(DevTestUniqueStart());
+    DevTestSet(D_MOVE1, MOVE_EARTHQUAKE);
+    DevTestSet(D_MOVE2, MOVE_ROCK_SLIDE);
+    DevTestSet(D_SOURCE1, 1);
+    DevTestSet(D_SOURCE2, 1);
+    EXPECT(DevTestApply());
+    EXPECT_EQ((u32)m->traits.types, 3);
+    DevTestSet(D_SOURCE1, 0);
+    EXPECT(DevTestApply());
+    EXPECT_EQ((u32)m->traits.types, 0);
+
+    // A timer-only edit on a legacy entry preserves the original tracker roll.
+    m->traits.types = 1;
+    EXPECT(DevTestUniqueStart());
+    DevTestSet(D_TIMER, 90);
+    EXPECT(DevTestApply());
+    EXPECT_EQ((u32)m->countDown, 90);
+    EXPECT_EQ((u32)m->traits.types, 1);
+    EXPECT_EQ(RogueGift_ResolveTypeFlags(m->species, m->customMonId, m->traits.types), 0);
+}
+
 TEST("Development Unique Editor skips expired slots and validates all edits before writing")  /* DEBUG_MENU_ACCESS UNIQUE_EDITING */
 {
     struct UniqueMon *first = SetupTrackedFamily();
