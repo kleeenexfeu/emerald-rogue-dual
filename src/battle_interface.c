@@ -1431,29 +1431,144 @@ void ChangeMegaTriggerSprite(u8 spriteId, u8 animId)
 #define tBattler    data[0]
 #define tHide       data[1]
 
+// Kleen | A white pointer with a dark outline stays readable over either
+// battler. All five icon palettes leave colors 14 and 15 free, so browsing
+// uses one tile and no additional OBJ palette, even in a double battle.
+static const u32 sGimmickCursorTiles[] =
+{
+    0x00000000, 0xEEEEEEEE, 0xEFFFFFFE, 0x0EFFFFE0,
+    0x00EFFE00, 0x000EE000, 0x00000000, 0x00000000,
+};
+static const struct SpriteFrameImage sGimmickCursorImage[] = { obj_frame_tiles(sGimmickCursorTiles) };
+static const union AnimCmd sGimmickCursorAnim[] = { ANIMCMD_FRAME(0, 0), ANIMCMD_END };
+static const union AnimCmd *const sGimmickCursorAnims[] = { sGimmickCursorAnim };
+static const struct OamData sGimmickCursorOam = { .shape = SPRITE_SHAPE(8x8), .size = SPRITE_SIZE(8x8), .priority = 0 };
+static const struct SpriteTemplate sGimmickCursor =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &sGimmickCursorOam,
+    .anims = sGimmickCursorAnims,
+    .images = sGimmickCursorImage,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+// Store ID + 1 in the trigger. Zero is the default for new sprites.
+#define tCursor data[4]
+static void ClearGimmickCursor(struct Sprite *trigger)
+{
+    if (trigger->tCursor)
+    {
+        struct Sprite *cursor = &gSprites[trigger->tCursor - 1];
+        if (cursor->template == &sGimmickCursor)
+            DestroySprite(cursor);
+        trigger->tCursor = 0;
+    }
+}
+
+void SetBattleTriggerState(u8 spriteId, bool32 selected, bool32 focused)
+{
+    if (spriteId >= MAX_SPRITES)
+        return;
+
+    struct Sprite *trigger = &gSprites[spriteId];
+    if (!trigger->inUse || trigger->tHide)
+        return;
+    bool32 zMove = trigger->template->paletteTag == TAG_ZMOVE_TRIGGER_PAL;
+    if (!zMove)
+        StartSpriteAnimIfDifferent(trigger, selected || focused);
+
+    // Rebuild from the unfaded colors every time. Repeated navigation
+    // must not accumulate gray, and Z has no separate inactive frame.
+    u32 palId = IndexOfSpritePaletteTag(trigger->template->paletteTag);
+    if (palId == 0xFF)
+        return;
+    u32 offset = OBJ_PLTT_ID(palId);
+    const u16 *original = &gPlttBufferUnfaded[offset];
+    u16 *colors = &gPlttBufferFaded[offset];
+    CpuCopy16(original, colors, PLTT_SIZE_4BPP);
+    if (focused || (!selected && zMove))
+    {
+        TintPalette_GrayScale(colors + 1, 13);
+        if (focused)
+        {
+            // Half saturation while the arrow is on this icon.
+            for (u32 i = 1; i < 14; ++i)
+            {
+                u16 c = original[i];
+                u32 gray = GET_R(colors[i]);
+                colors[i] = RGB2((GET_R(c) + gray) / 2, (GET_G(c) + gray) / 2, (GET_B(c) + gray) / 2);
+            }
+        }
+    }
+
+    if (!focused)
+        ClearGimmickCursor(trigger);
+    else if (!trigger->tCursor)
+    {
+        u8 id = CreateSpriteAtEnd(&sGimmickCursor, trigger->x, trigger->y - 20, 0);
+        if (id < MAX_SPRITES)
+        {
+            trigger->tCursor = id + 1;
+            gSprites[id].oam.paletteNum = palId;
+        }
+    }
+    if (focused)
+    {
+        colors[14] = RGB(4, 4, 6);
+        colors[15] = RGB_WHITE;
+    }
+}
+
+// Kleen | Column zero preserves the single button position. Multiple
+// buttons start five pixels clear of the HP frame, with two pixels
+// between the 24px-wide graphics and the same slide time in every column.
+void SetBattleTriggerColumn(u8 spriteId, u32 column)
+{
+    if (spriteId < MAX_SPRITES)
+        gSprites[spriteId].data[3] = column ? 5 + 26 * (column - 1) : 0;
+}
+
 // The same button can be reused by the other battler before it finishes
 // sliding out. Track bounded progress relative to the current healthbox.
 // Returning TRUE tells the owner to release the sprite and its graphics.
 bool32 UpdateBattleTriggerSlide(struct Sprite *sprite, bool32 zMove)  /* BATTLE_BUTTON_SLIDE */
 {
-    s16 travel = zMove ? 14 : 15;
+    // Kleen | Only the original standalone Z button has a shorter slide.
+    s16 travel = zMove && !sprite->data[3] ? 14 : 15;
     s16 progress = sprite->data[2];
     const struct Sprite *box;
     if ((u16)sprite->tBattler >= MAX_BATTLERS_COUNT || gHealthboxSpriteIds[sprite->tBattler] >= MAX_SPRITES)
+    {
+        ClearGimmickCursor(sprite);
         return TRUE;
+    }
     box = &gSprites[gHealthboxSpriteIds[sprite->tBattler]];
     if (sprite->tHide)
         progress = max(0, progress - 1);
     else
         progress = min(travel, progress + 1);
     sprite->data[2] = progress;
-    sprite->x = box->x - 15 - progress;
+    sprite->x = box->x - 15 - progress - sprite->data[3];
     sprite->x2 = box->x2;
     sprite->y = box->y + ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) ? 4 : (zMove ? 10 : 11));
     sprite->y2 = box->y2;
+    if (sprite->tHide)
+        ClearGimmickCursor(sprite);
+    else if (sprite->tCursor)
+    {
+        // Follow the healthbox bounce and the slide, even if START was
+        // pressed before the row reached its final position.
+        struct Sprite *cursor = &gSprites[sprite->tCursor - 1];
+        cursor->x = sprite->x + sprite->x2;
+        cursor->y = sprite->y + sprite->y2 - 20;
+    }
     sprite->oam.priority = progress == travel ? 1 : 2;
     return sprite->tHide && progress == 0;
 }
+
+#undef tCursor
 
 void CreateMegaTriggerSprite(u8 battlerId, u8 palId)
 {

@@ -188,3 +188,128 @@ for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
                 # Hand-set line breaks must not cause another unwanted wrap.
                 assert call("GetStringWidth", 1, extra, 0) <= 148, index
     passed(f"{kind} descriptions verified, including {revised} summary overrides.")
+
+# Kleen | Max IDs are beyond both regular move-description tables. Verify
+# each real entry and measure the two lines against the Summary text area.
+for move in range(M("MAX_GUARD"), M("G_MAX_RAPID_FLOW") + 1):
+    ptr = call("GetSummaryMoveDescription", move)
+    assert ptr == r("sMaxMoveDescriptions", 4, (move - M("MAX_GUARD")) * 4)
+    content = bytes(U.mem_read(ptr, 128)).split(b"\xff")[0]
+    assert content and content.count(b"\xfe") <= 1
+    assert call("GetStringWidth", 1, ptr, 0) <= 148, move
+passed("All 52 Max and G-Max descriptions fit the Summary text area.")
+
+
+def check_max_summary():
+    # A switched-in right battler occupies party slot 4 and menu row 1.
+    # A second Rayquaza on the bench must not inherit the presentation.
+    init()
+    call("SetDefaultFontsPointer")
+    screen = 0x2020000
+    party = sym["gPlayerParty"]
+    mode = screen + 0x40BC
+    state = screen + 0x40F4
+    w("sMonSummaryScreen", screen, 4)
+    w(screen, party, 4)
+    w(mode, 1)  # SUMMARY_MODE_LOCK_MOVES
+    w(mode + 4, 2)  # PSS_PAGE_BATTLE_MOVES
+    w("gMain", 2, 1, 0x439)  # inBattle
+    w("gBattleTypeFlags", 1, 4)
+    w("gBattlersCount", 4)
+    w("gBattlerPartyIndexes", 4, 2, 4)
+    U.mem_write(sym["gBattlePartyCurrentOrder"], bytes.fromhex("04 23 15"))
+    w("gBattleSpritesDataPtr", 0x2026000, 4)
+    w(0x2026000, 0x2026100, 4)
+    mon(2, "RAYQUAZA", "AIR_LOCK")
+    base = [M(n) for n in ("DRAGON_ASCENT", "AIR_SLASH", "PROTECT", "DRAGON_CLAW")]
+    active = sym["gBattleMons"] + 2 * 96
+    U.mem_write(active + 12, struct.pack("<4H", *base))
+    U.mem_write(active + 37, bytes([3, 12, 9, 14]))
+    w(screen + 0x56, S("RAYQUAZA"), 2)
+    for slot in (0, 1, 4):
+        w(screen + 0x5100, S("RAYQUAZA"), 2)
+        call("SetMonData", party + slot * 72, 8, screen + 0x5100)
+        U.mem_write(party + slot * 72 + 62, struct.pack("<HH", 100, 100))
+
+    powers, splits, descriptions, names = [], [], [], []
+    palette = 2 * (256 + 16 * 3)
+    def render(uc, pc, size, data):
+        a, b, x, y = [uc.reg_read(UC_ARM_REG_R0 + i) for i in range(4)]
+        if pc == sym["AddTextPrinterParameterized4"]:
+            ptr = r(uc.reg_read(UC_ARM_REG_SP) + 16, 4)
+            content = bytes(uc.mem_read(ptr, 80)).split(b"\xff")[0]
+            if x == 53 and y == 1:
+                powers.append(content)
+            elif x == 0 and b == 7:
+                names.append(ptr)
+            elif x == 6 and y in (0, 16):
+                descriptions.append(content)
+        elif pc == sym["ShowSplitIcon"]:
+            splits.append(a)
+        elif pc == sym["CpuSet"]:  # Emulate the BIOS transfer, not the tint.
+            length = (x & 0x1FFFFF) * (4 if x & 0x4000000 else 2)
+            uc.mem_write(b, bytes(uc.mem_read(a, length)))
+        uc.reg_write(UC_ARM_REG_R0, 3 if pc == sym["IndexOfSpritePaletteTag"] else 0)
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    targets = ("AddWindowFromTemplateList", "AddTextPrinterParameterized4",
+               "ShowSplitIcon", "PutWindowTilemap", "ScheduleBgCopyTilemapToVram",
+               "FillWindowPixelRect", "GetIndividualMonPalette", "LoadCompressedSpritePaletteWithTag",
+               "IndexOfSpritePaletteTag", "SetMultiuseSpriteTemplateToPokemon", "CpuSet")
+    hooks = [U.hook_add(UC_HOOK_CODE, render, begin=sym[n], end=sym[n]) for n in targets]
+    U.ctl_flush_tb()
+
+    def portrait(tinted):
+        # Start with a white portrait and guard the palettes on both sides.
+        U.mem_write(sym["gPlttBufferUnfaded"] + palette - 2, b"\xff\x7f" * 18)
+        w(state, 1, 2)
+        call("LoadMonGfxAndSprite", screen + 12, state)
+        color = 31 | (23 << 5) | (26 << 10) if tinted else 0x7FFF
+        result = struct.unpack("<18H", U.mem_read(sym["gPlttBufferUnfaded"] + palette - 2, 36))
+        assert result == (0x7FFF,) + (color,) * 16 + (0x7FFF,), result
+
+    w(mode + 2, 1)
+    assert call("GetSummaryBattleMove", base[0]) == base[0]
+    call("PrepareBattlerForDynamax", 2)
+    before = bytes(U.mem_read(party, 432)), bytes(U.mem_read(active, 96))
+    for slot in (0, 1, 4, 1):
+        w(mode + 2, slot)
+        assert call("GetSummaryMaxBattler") == (2 if slot == 1 else 4)
+        portrait(slot == 1)
+        if slot != 1:
+            assert call("GetSummaryBattleMove", base[0]) == base[0]
+            continue
+        w(state, 1, 2)
+        call("ExtractMonDataToSummaryStruct", screen + 12)
+        assert bytes(U.mem_read(screen + 0x68, 12)) == struct.pack("<4H4B", *base, 3, 12, 9, 14)
+        for i, effect in enumerate(("MAX_AIRSTREAM", "MAX_AIRSTREAM", "MAX_GUARD", "MAX_WYRMWIND")):
+            display = call("GetSummaryBattleMove", base[i])
+            assert display == M(effect)
+            call("PrintMoveNameAndPP", i)
+            call("PrintMoveDetails", base[i])
+            full = call("GetMaxMoveName", display)
+            expected = full if call("GetStringWidth", 7, full, 0) <= 72 else sym["gMoveNames"] + display * 13
+            assert names[-1] == expected, (i, names[-1], expected, full, call("GetStringWidth", 7, full, 0))
+            desc = call("GetSummaryMoveDescription", display)
+            expected_desc = bytes(U.mem_read(desc, 128)).split(b"\xff")[0]
+            assert b"\xfe".join(descriptions[-2:]) == expected_desc, (descriptions, expected_desc)
+        assert powers[-4:] == [b"\xa2\xa5\xa1", b"\xa2\xa4\xa1", b"\xae"*3, b"\xa2\xa4\xa1"], powers
+        assert splits[-4:] == [0, 1, 2, 0], splits
+
+    assert before == (bytes(U.mem_read(party, 432)), bytes(U.mem_read(active, 96)))
+    w(active, S("CHARIZARD_GIGANTAMAX"), 2)
+    assert call("GetSummaryBattleMove", M("FLAMETHROWER")) == M("G_MAX_WILDFIRE")
+    w(active, S("RAYQUAZA"), 2)
+    for field in (mode + 1, screen + 0x40F6, screen + 0x40F8):  # Box, catch, Safari
+        w(field, 1)
+        assert call("GetSummaryBattleMove", base[0]) == base[0]
+        w(field, 0)
+    call("UndoDynamax", 2)
+    portrait(False)
+    assert call("GetSummaryBattleMove", base[0]) == base[0]
+    for hook in hooks:
+        U.hook_del(hook)
+    passed("Summary follows a reordered Max user, protects teammates and restores the normal palette and moves.")
+
+
+check_max_summary()

@@ -4,22 +4,72 @@
 #include "global.h"
 
 // These bit positions are part of the v9 save format. Add new bits at the end.
-// Store opt-outs so that unused space in older saves gives the same defaults.
 #define TWEAK_ILLUSION_BOOST (1u << 0)
 #define TWEAK_SPEED_BALL     (1u << 1)
+#define TWEAK_ALL_GIMMICKS   (1u << 2)
+#define TWEAK_UNLIMITED_TERA_ORB (1u << 5) // Bits 3 and 4 are Gimmick Battles.
+#define TWEAK_FLEXIBLE_Z_CRYSTALS (1u << 6)
+
+// Kleen | Each stored bit flips a default. Existing v9 saves keep their
+// current scope, and the optional gimmick switches default to Off.
+#define TWEAK_DEFAULT_OFF    (TWEAK_ALL_GIMMICKS | TWEAK_UNLIMITED_TERA_ORB | TWEAK_FLEXIBLE_Z_CRYSTALS)
+
+// Kleen | Bits 3 and 4 hold a separate player preference. Normal is zero
+// so loading an earlier save keeps the usual battle restrictions.
+enum GimmickScope
+{
+    GIMMICK_SCOPE_NORMAL,
+    GIMMICK_SCOPE_KEY,
+    GIMMICK_SCOPE_TRAINERS,
+    GIMMICK_SCOPE_ALL,
+    GIMMICK_SCOPE_COUNT,
+};
+
+#define GIMMICK_SCOPE_SHIFT  3
+#define GIMMICK_SCOPE_MASK   (3u << GIMMICK_SCOPE_SHIFT)
+
+static inline u32 GetGimmickScope(void)
+{
+    u32 flags = gSaveBlockPlayerPtr == NULL ? 0 : gSaveBlockPlayerPtr->disabledTweaks;
+    return (flags & GIMMICK_SCOPE_MASK) >> GIMMICK_SCOPE_SHIFT;
+}
+
+static inline void SetGimmickScope(u32 scope)
+{
+    if (scope >= GIMMICK_SCOPE_COUNT)
+        scope = GIMMICK_SCOPE_NORMAL;
+    gSaveBlockPlayerPtr->disabledTweaks = (gSaveBlockPlayerPtr->disabledTweaks & ~GIMMICK_SCOPE_MASK)
+        | (scope << GIMMICK_SCOPE_SHIFT);
+}
 
 static inline bool32 BattleTweakEnabled(u32 mask)
 {
-    return gSaveBlockPlayerPtr == NULL || !(gSaveBlockPlayerPtr->disabledTweaks & mask);  /* FOUR_SAVE_BLOCKS */
+    u32 flags = gSaveBlockPlayerPtr == NULL ? 0 : gSaveBlockPlayerPtr->disabledTweaks;  /* FOUR_SAVE_BLOCKS */
+    return !((flags ^ TWEAK_DEFAULT_OFF) & mask);
+}
+
+static inline bool32 AllowAllGimmicks(void)
+{
+    return BattleTweakEnabled(TWEAK_ALL_GIMMICKS);
+}
+
+// Kleen | The menu check and the cost at activation must agree. Keep the
+// normal charge flag intact while the override is on, even if it was empty.
+static inline bool32 UnlimitedTeraOrb(void)
+{
+    return BattleTweakEnabled(TWEAK_UNLIMITED_TERA_ORB);
+}
+
+static inline bool32 FlexibleZCrystals(void)
+{
+    return BattleTweakEnabled(TWEAK_FLEXIBLE_Z_CRYSTALS);
 }
 
 static inline void SetBattleTweak(u32 mask, bool32 enabled)
 {
     // Change only this option, preserving any flags written by a later build.
-    if (enabled)
-        gSaveBlockPlayerPtr->disabledTweaks &= ~mask;
-    else
-        gSaveBlockPlayerPtr->disabledTweaks |= mask;
+    u32 bits = enabled ? TWEAK_DEFAULT_OFF : ~TWEAK_DEFAULT_OFF;
+    gSaveBlockPlayerPtr->disabledTweaks = (gSaveBlockPlayerPtr->disabledTweaks & ~mask) | (bits & mask);
 }
 
 #endif // GUARD_BATTLE_TWEAKS_H

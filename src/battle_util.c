@@ -3868,6 +3868,10 @@ u8 AtkCanceller_UnableToUseMove(u32 moveType)
                 gBattleStruct->zmove.activeSplit = gBattleStruct->zmove.splits[gBattlerAttacker];
                 RecordItemEffectBattle(gBattlerAttacker, HOLD_EFFECT_Z_CRYSTAL);
                 gBattleStruct->zmove.used[gBattlerAttacker] = TRUE;
+                // Kleen | Only actual Z activation commits this holder.
+                // Its partner shares the Z use, never the transformation lock.
+                if (FlexibleZCrystals())
+                    gBattleStruct->transformationUsers[GetBattlerSide(gBattlerAttacker)] |= gBitTable[gBattlerPartyIndexes[gBattlerAttacker]];
                 if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && IsPartnerMonFromSameTrainer(gBattlerAttacker))
                     gBattleStruct->zmove.used[BATTLE_PARTNER(gBattlerAttacker)] = TRUE; //if 1v1 double, set partner used flag as well
 
@@ -11206,6 +11210,10 @@ s32 GetStealthHazardDamage(u8 hazardType, u32 battler)
 
 bool32 IsPartnerMonFromSameTrainer(u32 battler)
 {
+    // Kleen | MULTI splits the player's team in a scripted two-on-one.
+    // Both opposing slots still spend the same trainer's gimmicks.
+    if (GetBattlerSide(battler) == B_SIDE_OPPONENT && (gBattleTypeFlags & BATTLE_TYPE_TRAINER) && BATTLE_TWO_VS_ONE_OPPONENT)
+        return TRUE;
     if (GetBattlerSide(battler) == B_SIDE_OPPONENT && gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
         return FALSE;
     else if (GetBattlerSide(battler) == B_SIDE_PLAYER && gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER)
@@ -11243,6 +11251,14 @@ bool32 DoesSpeciesUseHoldItemToChangeForm(u16 species, u16 heldItemId)
     return FALSE;
 }
 
+// Kleen | A flexible holder needs the icon row even when the encounter
+// only permits one of Max and Tera. Other Pokémon keep their usual controls.
+bool32 CanChooseBattleGimmick(u32 battler)
+{
+    return AllowAllGimmicks()
+        || (FlexibleZCrystals() && ItemId_GetHoldEffect(gBattleMons[battler].item) == HOLD_EFFECT_Z_CRYSTAL);
+}
+
 // Kleen | The two positions share one Mega only when they belong to the
 // same trainer. Read battle state again when resolving simultaneous inputs.
 bool32 HasTrainerMegaEvolved(u32 battler)
@@ -11257,9 +11273,7 @@ bool32 CanMegaEvolve(u32 battler)
     u32 itemId, holdEffect;
     struct Pokemon *mon;
 
-    // Check if Player has a Mega Ring
-    if ((GetBattlerPosition(battler) == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(battler) == B_POSITION_PLAYER_RIGHT))
-     && !CheckBagHasItem(ITEM_MEGA_RING, 1))
+    if (!Rogue_CanUseBattleGimmick(battler, ITEM_MEGA_RING))
         return FALSE;
 
     // Check if trainer already mega evolved a pokemon.
@@ -11300,8 +11314,9 @@ bool32 CanMegaEvolve(u32 battler)
     // Check if there is an entry in the evolution table for Wish Mega Evolution.
     if (GetBattleFormChangeTargetSpecies(battler, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE) != SPECIES_NONE)
     {
-        // Can't Wish Mega Evolve if holding a Z Crystal.
-        if (holdEffect != HOLD_EFFECT_Z_CRYSTAL)
+        // Kleen | Dragon Ascent needs no stone. A flexible holder can
+        // choose this route without ever spending its trainer's Z-Move.
+        if (holdEffect != HOLD_EFFECT_Z_CRYSTAL || FlexibleZCrystals())
             return TRUE;
     }
 
@@ -11323,9 +11338,7 @@ bool32 CanUltraBurst(u32 battler)
     u32 itemId, holdEffect;
     struct Pokemon *mon;
 
-    // Check if Player has a Z Ring
-    if ((GetBattlerPosition(battler) == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(battler) == B_POSITION_PLAYER_RIGHT))
-     && !CheckBagHasItem(ITEM_Z_POWER_RING, 1))
+    if (!Rogue_CanUseBattleGimmick(battler, ITEM_Z_POWER_RING))
         return FALSE;
 
     // Check if trainer already ultra bursted a pokemon.
@@ -11408,10 +11421,12 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, u16 method)
     struct FormChange formChange;
     u16 heldItem;
 
-    // Kleen | Rayquaza needs no stone. A held-item check alone would let
-    // Dragon Ascent offer a Mega on top of active Dynamax or Tera.
-    if ((method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM || method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE)
-        && (IsDynamaxed(battler) || IsTerastallized(battler)))
+    // Kleen | Dragon Ascent and Ultra Burst can both share a held item
+    // with another choice. Recheck the party slot even after Max expires.
+    if ((method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM || method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE
+            || method == FORM_CHANGE_BATTLE_ULTRA_BURST)
+        && (IsDynamaxed(battler) || IsTerastallized(battler)
+            || (CanChooseBattleGimmick(battler) && HasUsedBattleTransformation(battler))))
         return SPECIES_NONE;
 
     // Kleen | The move menu, Mega preview and form change must agree.
@@ -11573,6 +11588,13 @@ bool32 TryBattleFormChange(u32 battler, u16 method)
         targetSpecies = GetFormChangeTargetSpecies(&party[monId], method, 0);
     if (targetSpecies != SPECIES_NONE)
     {
+        // Kleen | Record only successful transformations. This also covers
+        // a revived Dragon Ascent user without a stone. Ultra's later Z-Move
+        // remains independent of its form change.
+        if (method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM || method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE
+            || method == FORM_CHANGE_BATTLE_ULTRA_BURST)
+            gBattleStruct->transformationUsers[side] |= gBitTable[monId];
+
         // Saves the original species on the first form change.
         if (gBattleStruct->changedSpecies[side][monId] == SPECIES_NONE)
             gBattleStruct->changedSpecies[side][monId] = gBattleMons[battler].species;

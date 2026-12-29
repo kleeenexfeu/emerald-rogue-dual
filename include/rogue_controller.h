@@ -168,6 +168,8 @@ u16 Rogue_SelectHoneyTreeEncounterRoom(void);
 
 void Rogue_SelectMiniBossRewardMons();
 
+bool32 Rogue_IsPlayerGimmickUser(u32 battler);
+bool32 Rogue_CanUseBattleGimmick(u32 battler, u16 keyItem);
 void Rogue_Battle_StartTrainerBattle(void);
 void Rogue_Battle_TrainerTeamReady(void);
 void Rogue_Battle_RestoreTrainerSeed(void);  /* EVEN_DOUBLE_TEAMS */

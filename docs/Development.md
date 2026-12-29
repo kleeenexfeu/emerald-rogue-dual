@@ -11,9 +11,9 @@ Direct builds use `make -j8 RELEASE=0 all` for debug and `make -j8 RELEASE=1 all
 
 ## Getting around
 
-The debug build shows **Start → Debug** by default on new games and existing v9 saves. To hide it, open **Option → Debug** just below Cheats and change the single **Start option** setting to Off with Left or Right. Exit Option with B and save in-game to remember the choice. Turning it off hides the tools, disables their shortcuts and cancels any queued battle inspector. Existing edits and settings are retained. The standard build hides both entries, regardless of the stored preference.
+The debug build always shows **Start → Debug** in the hub and on runs. The standard build hides it. Older saves that hid Debug work the same way as new saves. Neither build has a Debug switch in Option.
 
-With the switch on, open **Start → Debug** or hold **R** and press **Start** in the field. The top row, **How to Debug**, opens a ten-page reference. Turn pages with Left/Right or L/R. In the grid, move with the D-pad and press A to open a tool. Up from the top goes to Back. Press B to return to the grid. B at the grid returns to Start or directly to the field if you used the shortcut.
+In a debug build, open **Start → Debug** or hold **R** and press **Start** in the field. The top row, **How to Debug**, opens an eleven-page reference. Turn pages with Left/Right or L/R. In the grid, move with the D-pad and press A to open a tool. Up from the top goes to Back. Press B to return to the grid. B at the grid returns to Start or directly to the field if you used the shortcut.
 
 | Tool | What to expect |
 | --- | --- |
@@ -140,7 +140,7 @@ tools/mgba-rom-test-hydra/mgba-rom-test-hydra tools/mgba/mgba-rom-test arm-none-
 
 The debug build also previewed Savage Spin-Out, Ice Burn, Surf and Protect. All 22 previews alternated singles and doubles, completed without timeout and returned to their initial sprite and tile allocation counts. Initial playback and replay of Savage Spin-Out showed a single white text panel after the scene-wide fade. Real battle windows retained the original palette. The existing scripts share some effects, including G-Max Wildfire with Max Flare, Cannonade with Geyser, and Resonance with Hailstorm.
 
-1. Check Start in the hub and on a run. Verify a single Debug entry and no legacy shortcuts. Turn Debug off in Option, try R + Start and verify the ordinary menu opens. Re-enable Debug and reopen the grid. In standard, check that neither menu contains Debug. Use each direction, open every grid cell and back out. Repeat with R + Start. Cancel the item, flag, sound and warp pickers. Confirm movement resumes. Test the queued inspector, exit, then reopen with Select.
+1. Check Start in the hub and on a run, including a save that previously hid Debug. Verify one Debug entry in the debug build and none in standard. In both builds, check that Option has no Debug row. In debug, open the grid from Start, move in each direction, open each tool and back out. Repeat with R + Start. Cancel the item, flag, sound and warp pickers. Confirm movement resumes. Test the queued inspector, exit, then reopen with Select. In standard, R + Start should open the ordinary Start menu.
 2. Launch Savage Spin-Out. The whole scene should fade in together with a white message panel. Check pause, step and replay. In a real battle verify the usual message and action windows.
 3. Try every editor row. Cancel a list, back out of Apply, back out of Discard, then discard a draft. Repeat with Apply. Check swapped slots in the normal party screen. Save a private copy and load from a fresh boot.
 4. Test Mega Charizard X and Y, an invalid Mega choice, Dynamax, both Tera phases and a four-actor shiny scene. Interrupt effects before and during the flash. Pause, step, loop and change moves repeatedly. Compare the field and the party before and after each return.
@@ -155,7 +155,7 @@ The debug build also previewed Savage Spin-Out, Ice Burn, Surf and Protect. All 
 
 ## Save layout and deferred forms
 
-All 198 original quest IDs and 36 additional IDs are unchanged from Masteries and Ledges. The latter occupy 72 previously reserved bytes. The reserved word at offset 3276 keeps bits 0 and 1 for the retired shortcuts. Bit 2 stores an explicit opt-out. A zero value shows Debug only in debug builds. Version 9 retains its existing block sizes. The supplied active-run save was round-tripped using a private flash copy and a standard → debug → standard sequence.
+All 198 original quest IDs and 36 additional IDs are unchanged from Masteries and Ledges. The latter occupy 72 previously reserved bytes. The reserved word at offset 3276 retains the retired shortcut bits (0 and 1) and the old hide-Debug bit (2). Both builds ignore these bits and leave their values intact. Version 9 retains its existing block sizes. The supplied active-run save was round-tripped using a private flash copy and a standard → debug → standard sequence.
 
 The 11 disabled stones cover 14 forms. Their mechanics are present but sprite and palette references reuse other forms. Zygarde uses Complete, Absol Z, Garchomp Z and Lucario Z reuse earlier Megas, and Heatran, Darkrai, Zeraora, Golisopod, Magearna in both colors, Baxcalibur and all three Tatsugiri forms use base art. The six standalone quests for Heatran, Darkrai, Zeraora, Wimpod, Frigibax and Tatsugiri remain hidden. Existing Absol, Gible, Riolu, Zygarde and Magearna quests keep their original rewards.
 

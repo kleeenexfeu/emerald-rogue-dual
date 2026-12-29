@@ -314,6 +314,26 @@ void Task_PlayerController_RestoreBgmAfterCry(u8 taskId);
 void ActionSelectionCreateCursorAt(u8 cursorPos, u8 unused);
 void ActionSelectionDestroyCursorAt(u8 cursorPos);
 void InitMoveSelectionsVarsAndStrings(u32 battler);
+// Kleen | Local Fight menu choices from left to right. Only the existing
+// RET_* values travel through the controller buffer. Z-Moves use their queue.
+enum MoveGimmick
+{
+    MOVE_GIMMICK_NONE,
+    MOVE_GIMMICK_MEGA  = 1 << 0,
+    MOVE_GIMMICK_BURST = 1 << 1,
+    MOVE_GIMMICK_Z     = 1 << 2,
+    MOVE_GIMMICK_MAX   = 1 << 3,
+    MOVE_GIMMICK_TERA  = 1 << 4,
+};
+u32 GetMoveGimmickOptions(u32 battler, u32 moveIndex);
+enum MoveGimmickInput
+{
+    GIMMICK_INPUT_NONE,
+    GIMMICK_INPUT_FOCUS,
+    GIMMICK_INPUT_CANCEL,
+    GIMMICK_INPUT_APPLY,
+};
+u32 UpdateMoveGimmickMenu(u32 battler, u32 options, u8 *cursor, u16 keys);
 u32 GetMoveTargetForSelection(u32 battler, u16 move);
 u8 GetMoveDisplayTyping(u32 battler, u16 move);
 void DisplayMoveTypeAndEffectiveness(u32 battler, u16 move);

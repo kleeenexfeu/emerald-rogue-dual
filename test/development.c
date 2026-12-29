@@ -3,28 +3,20 @@
 #include "rogue_baked.h"
 #include "test/test.h"
 
-TEST("Debug access defaults on only in a debug ROM and respects the saved opt-out")  /* DEBUG_MENU_ACCESS */
+TEST("Debug access follows the build and preserves legacy save preferences")  /* DEBUG_MENU_ACCESS */
 {
     u32 original = gSaveBlockPlayerPtr->developmentTools;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
+    // Kleen | Cover new saves and every combination of the two retired
+    // pins and the old hide bit. Preserve unrelated bits in older saves.
     gSaveBlockPlayerPtr->developmentTools = 0;
-#if ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU
-    EXPECT(DebugMenuEnabled());
-    // Simulate both retired pins and an unrelated high bit.
-    gSaveBlockPlayerPtr->developmentTools = 0x80000003u;
-    EXPECT(DebugMenuEnabled());
-    DebugSetMenuEnabled(FALSE);
-    EXPECT(!DebugMenuEnabled());
-    EXPECT_EQ(gSaveBlockPlayerPtr->developmentTools, 0x80000007u);
-    DebugSetMenuEnabled(TRUE);
-    EXPECT(DebugMenuEnabled());
-    EXPECT_EQ(gSaveBlockPlayerPtr->developmentTools, 0x80000003u);
-#else
-    EXPECT(!DebugMenuEnabled());
-    gSaveBlockPlayerPtr->developmentTools = 3;
-    EXPECT(!DebugMenuEnabled());
-    gSaveBlockPlayerPtr->developmentTools |= DEV_HIDE_DEBUG_MENU;
-    EXPECT(!DebugMenuEnabled());
-#endif
+    EXPECT_EQ(DebugMenuEnabled(), ROGUE_DEBUG_ACTIVE);
+    EXPECT_EQ(gSaveBlockPlayerPtr->developmentTools, 0u);
+    for (u32 bits = 0; bits < 8; ++bits)
+    {
+        gSaveBlockPlayerPtr->developmentTools = 0x80000000u | bits;
+        EXPECT_EQ(DebugMenuEnabled(), ROGUE_DEBUG_ACTIVE);
+        EXPECT_EQ(gSaveBlockPlayerPtr->developmentTools, 0x80000000u | bits);
+    }
     gSaveBlockPlayerPtr->developmentTools = original;
 }
 
@@ -82,13 +74,13 @@ TEST("Debug help text fits the field of view")  /* DEBUG_MENU_ACCESS */
     EXPECT(DevTestGuideFits());
 }
 
-TEST("Debug menu off clears a queued inspector even after re-enabling")  /* DEBUG_MENU_ACCESS */
+TEST("Debug inspector requests survive an access check on a legacy save")  /* DEBUG_MENU_ACCESS */
 {
     u32 original = gSaveBlockPlayerPtr->developmentTools;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
-    DebugSetMenuEnabled(TRUE);
+    gSaveBlockPlayerPtr->developmentTools = 1u << 2;
     DevTestToggleDebugRequest();
-    DebugSetMenuEnabled(FALSE);
-    DebugSetMenuEnabled(TRUE);
+    EXPECT(DebugMenuEnabled());
+    EXPECT(DebugConsumeBattleRequest());
     EXPECT(!DebugConsumeBattleRequest());
     gSaveBlockPlayerPtr->developmentTools = original;
 }

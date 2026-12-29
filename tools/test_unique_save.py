@@ -465,10 +465,21 @@ catch_opt = options.index("MENUITEM_ALWAYS_CATCH")
 keep_opt = options.index("MENUITEM_KEEP_FAINTED")
 illusion_opt = options.index("MENUITEM_ILLUSION_BOOST")
 speed_opt = options.index("MENUITEM_SPEED_BALL")
+gimmicks_opt = options.index("MENUITEM_ALL_GIMMICKS")
+scope_opt = options.index("MENUITEM_GIMMICK_SCOPE")
+unlimited_orb_opt = options.index("MENUITEM_UNLIMITED_TERA_ORB")
+flexible_z_opt = options.index("MENUITEM_FLEXIBLE_Z_CRYSTALS")
 # Old profiles have a zeroed reserve. Keep the two cheat choices independent.
 assert call(option_helpers["GetMenuItemValue"], illusion_opt) == 1
 assert call(option_helpers["GetMenuItemValue"], speed_opt) == 1
+assert call(option_helpers["GetMenuItemValue"], gimmicks_opt) == 0
+assert call(option_helpers["GetMenuItemValue"], scope_opt) == 0
+assert call(option_helpers["GetMenuItemValue"], unlimited_orb_opt) == 0
+assert call(option_helpers["GetMenuItemValue"], flexible_z_opt) == 0
 call(option_helpers["SetMenuItemValue"], catch_opt, 0)
+has_cheats = "sText_Cheats" in syms
+if not has_cheats:
+    w(profile + 25, r(profile + 25, 1) | 8, 1)  # Keep Fainted saved by debug.
 call(option_helpers["SetMenuItemValue"], keep_opt, 1)
 # Nonzero canaries in every tail. Keep them out of box data and legacy header.
 tails = [addr(k) + syms[k][1] - 4 for k in regions]
@@ -480,6 +491,10 @@ for counter in (1, 2):
     # Give each generation opposite settings to exercise damaged-slot fallback.
     call(option_helpers["SetMenuItemValue"], illusion_opt, counter == 1)
     call(option_helpers["SetMenuItemValue"], speed_opt, counter != 1)
+    call(option_helpers["SetMenuItemValue"], gimmicks_opt, counter != 1)
+    call(option_helpers["SetMenuItemValue"], scope_opt, 1 if counter == 1 else 3)
+    call(option_helpers["SetMenuItemValue"], unlimited_orb_opt, counter == 1)
+    call(option_helpers["SetMenuItemValue"], flexible_z_opt, counter != 1)
     w("gRngRogueValue", counter * 100)
     assert call("TrySavingData", 0) == 1
     assert r("gSaveCounter") == counter
@@ -507,7 +522,12 @@ def load(status, counter):
         assert call(option_helpers["GetMenuItemValue"], catch_opt) == 0
         assert call(option_helpers["GetMenuItemValue"], illusion_opt) == (counter == 1)
         assert call(option_helpers["GetMenuItemValue"], speed_opt) == (counter != 1)
-        assert call(option_helpers["GetMenuItemValue"], keep_opt) == 1
+        assert call(option_helpers["GetMenuItemValue"], gimmicks_opt) == (counter != 1)
+        assert call(option_helpers["GetMenuItemValue"], scope_opt) == (1 if counter == 1 else 3)
+        assert call(option_helpers["GetMenuItemValue"], unlimited_orb_opt) == (counter == 1)
+        assert call(option_helpers["GetMenuItemValue"], flexible_z_opt) == (counter != 1)
+        assert call(option_helpers["GetMenuItemValue"], keep_opt) == has_cheats
+        assert r(profile + 25, 1) & 8
         for i, tail in enumerate(tails):
             assert r(tail) == 0x12345000 + i
         check(mon, 1)
@@ -882,7 +902,7 @@ def check_catch_route(route, active, outcome, badges):
             call("Rogue_SetConfigToggle", 8, 1)
             call(option_helpers["SetMenuItemValue"], keep_opt, int(route == "kept"))
             call("RemoveAnyFaintedMons", 0)
-            assert r("gPlayerPartyCount", 1) == int(route == "kept")
+            assert r("gPlayerPartyCount", 1) == int(has_cheats and route == "kept")
     w("gBattleOutcome", outcome, 1)
     call("Rogue_EndRun")
     assert not call("Rogue_IsRunActive")

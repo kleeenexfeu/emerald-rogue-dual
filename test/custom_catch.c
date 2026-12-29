@@ -4,6 +4,7 @@
 #include "test/test.h"
 #include "event_data.h"
 #include "load_save.h"
+#include "option_menu.h"
 #include "rogue_controller.h"
 #include "rogue_gifts.h"
 #include "rogue_save.h"
@@ -105,7 +106,10 @@ static void CheckCatchRoute(enum CatchRoute route, bool32 active)
             Rogue_SetConfigToggle(CONFIG_TOGGLE_RELEASE_MONS, TRUE);
             gSaveBlockPlayerPtr->optionsKeepFainted = route == KEEP_FAINTED;
             RemoveAnyFaintedMons(FALSE);
-            EXPECT_EQ(gPlayerPartyCount, route == KEEP_FAINTED);
+            // Kleen | A release build preserves a saved cheat without
+            // letting it override the run's release-on-fainting rule.
+            EXPECT_EQ(gPlayerPartyCount, ROGUE_DEBUG_ACTIVE && route == KEEP_FAINTED);
+            EXPECT_EQ((bool32)gSaveBlockPlayerPtr->optionsKeepFainted, route == KEEP_FAINTED);
         }
     }
 

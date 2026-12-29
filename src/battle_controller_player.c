@@ -9,12 +9,14 @@
 #include "battle_message.h"
 #include "battle_setup.h"
 #include "battle_z_move.h"
+#include "battle_tweaks.h"
 #include "bg.h"
 #include "data.h"
 #include "item.h"
 #include "item_menu.h"
 #include "link.h"
 #include "main.h"
+#include "menu.h"
 #include "m4a.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -101,7 +103,6 @@ static void Task_GiveExpWithExpBar(u8);
 static void Task_UpdateLvlInHealthbox(u8);
 static void PrintLinkStandbyMsg(void);
 
-static void ReloadMoveNames(u32 battler);
 
 static void (*const sPlayerBufferCommands[CONTROLLER_CMDS_COUNT])(u32 battler) =
 {
@@ -466,6 +467,228 @@ static void HandleInputChooseAction(u32 battler)
 #endif
 }
 
+// Kleen | Use one list for the visible buttons and the icon cursor.
+// The highlighted move determines Z eligibility. A partner's queued
+// action has already reserved its own gimmick before this menu opens.
+u32 GetMoveGimmickOptions(u32 battler, u32 moveIndex)
+{
+    u32 choices = MOVE_GIMMICK_NONE;
+    if (CanMegaEvolve(battler))
+        choices |= MOVE_GIMMICK_MEGA;
+    if (CanUltraBurst(battler))
+        choices |= MOVE_GIMMICK_BURST;
+    if (IsZMoveUsable(battler, moveIndex))
+        choices |= MOVE_GIMMICK_Z;
+    if (CanDynamax(battler))
+        choices |= MOVE_GIMMICK_MAX;
+    if (CanTerastallize(battler))
+        choices |= MOVE_GIMMICK_TERA;
+
+    // Keep the original controller priority when neither tweak applies.
+    return CanChooseBattleGimmick(battler) ? choices : choices & -choices;
+}
+
+static u32 SelectedMoveGimmick(void)
+{
+    if (gBattleStruct->mega.playerSelect)
+        return MOVE_GIMMICK_MEGA;
+    if (gBattleStruct->burst.playerSelect)
+        return MOVE_GIMMICK_BURST;
+    if (gBattleStruct->zmove.viewing)
+        return MOVE_GIMMICK_Z;
+    if (gBattleStruct->dynamax.playerSelect)
+        return MOVE_GIMMICK_MAX;
+    if (gBattleStruct->tera.playerSelect)
+        return MOVE_GIMMICK_TERA;
+    return MOVE_GIMMICK_NONE;
+}
+
+// Selecting a preview never reserves a use. Clear all other previews
+// together so Max targeting and Tera typing cannot leak across choices.
+static void SelectMoveGimmick(u32 choice)
+{
+    gBattleStruct->mega.playerSelect = choice == MOVE_GIMMICK_MEGA;
+    gBattleStruct->burst.playerSelect = choice == MOVE_GIMMICK_BURST;
+    gBattleStruct->zmove.viewing = choice == MOVE_GIMMICK_Z;
+    gBattleStruct->dynamax.playerSelect = choice == MOVE_GIMMICK_MAX;
+    gBattleStruct->tera.playerSelect = choice == MOVE_GIMMICK_TERA;
+}
+
+// Kleen | The cursor is temporary. Browsing never changes a move, its
+// targets or the confirmed gimmick. Zero means the move grid owns input.
+u32 UpdateMoveGimmickMenu(u32 battler, u32 options, u8 *cursor, u16 keys)
+{
+    u32 active = SelectedMoveGimmick();
+    u32 focus = *cursor;
+
+    if (!focus)
+    {
+        if (keys & B_BUTTON)
+        {
+            if (!active || (!CanChooseBattleGimmick(battler) && active != MOVE_GIMMICK_Z))
+                return GIMMICK_INPUT_NONE;
+            SelectMoveGimmick(MOVE_GIMMICK_NONE);
+            return GIMMICK_INPUT_APPLY;
+        }
+        if (!(keys & START_BUTTON) || !options)
+            return GIMMICK_INPUT_NONE;
+
+        // The original one-button toggle remains available with the tweak off.
+        if (!CanChooseBattleGimmick(battler))
+        {
+            SelectMoveGimmick(active ? MOVE_GIMMICK_NONE : options & -options);
+            return GIMMICK_INPUT_APPLY;
+        }
+        *cursor = (active & options) ? active : options & -options;
+        return GIMMICK_INPUT_FOCUS;
+    }
+
+    if ((keys & (B_BUTTON | START_BUTTON)) || !(focus & options))
+    {
+        *cursor = MOVE_GIMMICK_NONE;
+        return GIMMICK_INPUT_CANCEL;
+    }
+    if (keys & A_BUTTON)
+    {
+        SelectMoveGimmick(focus == active ? MOVE_GIMMICK_NONE : focus);
+        *cursor = MOVE_GIMMICK_NONE;
+        return GIMMICK_INPUT_APPLY;
+    }
+    if (keys & (DPAD_LEFT | DPAD_RIGHT))
+    {
+        // Skip unavailable choices and wrap, including the single-icon case.
+        do
+        {
+            if (keys & DPAD_LEFT)
+                focus = focus == MOVE_GIMMICK_MEGA ? MOVE_GIMMICK_TERA : focus >> 1;
+            else
+                focus = focus == MOVE_GIMMICK_TERA ? MOVE_GIMMICK_MEGA : focus << 1;
+        } while (!(focus & options));
+        if (focus != *cursor)
+        {
+            *cursor = focus;
+            return GIMMICK_INPUT_FOCUS;
+        }
+    }
+    return GIMMICK_INPUT_NONE;
+}
+
+// Kleen | Reflow only when the highlighted move gains or loses Z.
+// The other icons keep their palettes and the selected preview. Copy their
+// slide progress so Z never slides through its neighbour on insertion.
+static void LayoutMoveGimmickButtons(u32 options)
+{
+    u32 column = (options & (options - 1)) ? 1 : 0;
+    u8 anchor = SPRITE_NONE;
+    if (options & MOVE_GIMMICK_TERA)
+        SetBattleTriggerColumn(anchor = gBattleStruct->tera.triggerSpriteId, column++);
+    if (options & MOVE_GIMMICK_MAX)
+        SetBattleTriggerColumn(anchor = gBattleStruct->dynamax.triggerSpriteId, column++);
+    if (options & MOVE_GIMMICK_Z)
+        SetBattleTriggerColumn(gBattleStruct->zmove.triggerSpriteId, column++);
+    if (options & MOVE_GIMMICK_BURST)
+        SetBattleTriggerColumn(anchor = gBattleStruct->burst.triggerSpriteId, column++);
+    if (options & MOVE_GIMMICK_MEGA)
+        SetBattleTriggerColumn(anchor = gBattleStruct->mega.triggerSpriteId, column);
+    if ((options & MOVE_GIMMICK_Z) && anchor < MAX_SPRITES && gBattleStruct->zmove.triggerSpriteId < MAX_SPRITES)
+        gSprites[gBattleStruct->zmove.triggerSpriteId].data[2] = gSprites[anchor].data[2];
+}
+
+static void UpdateMoveGimmickButtons(u32 battler)
+{
+    u32 slot = gMoveSelectionCursor[battler];
+    bool32 hadZ = gBattleStruct->zmove.viable;
+    if (TryChangeZIndicator(battler, slot) != hadZ && FlexibleZCrystals())
+        LayoutMoveGimmickButtons(GetMoveGimmickOptions(battler, slot));
+}
+
+static void RefreshGimmickIcons(u32 battler, u32 options, u32 cursor)
+{
+    u32 active = SelectedMoveGimmick();
+    if (options & MOVE_GIMMICK_MEGA)
+        SetBattleTriggerState(gBattleStruct->mega.triggerSpriteId, active == MOVE_GIMMICK_MEGA, cursor == MOVE_GIMMICK_MEGA);
+    if (options & MOVE_GIMMICK_BURST)
+        SetBattleTriggerState(gBattleStruct->burst.triggerSpriteId, active == MOVE_GIMMICK_BURST, cursor == MOVE_GIMMICK_BURST);
+    if ((options & MOVE_GIMMICK_Z) && CanChooseBattleGimmick(battler))
+        SetBattleTriggerState(gBattleStruct->zmove.triggerSpriteId, active == MOVE_GIMMICK_Z, cursor == MOVE_GIMMICK_Z);
+    if (options & MOVE_GIMMICK_MAX)
+        SetBattleTriggerState(gBattleStruct->dynamax.triggerSpriteId, active == MOVE_GIMMICK_MAX, cursor == MOVE_GIMMICK_MAX);
+    if (options & MOVE_GIMMICK_TERA)
+        SetBattleTriggerState(gBattleStruct->tera.triggerSpriteId, active == MOVE_GIMMICK_TERA, cursor == MOVE_GIMMICK_TERA);
+}
+
+static void HandleInputChooseGimmick(u32 battler);
+
+static void RedrawMoveChoices(u32 battler)
+{
+    MoveSelectionDisplayMoveNames(battler);
+    MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
+    MoveSelectionDisplayPpNumber(battler);
+    MoveSelectionDisplayMoveType(battler);
+}
+
+static bool32 HandleGimmickKey(u32 battler, u16 keys)
+{
+    u32 slot = gMoveSelectionCursor[battler];
+    u32 options = GetMoveGimmickOptions(battler, slot);
+    bool32 browsing = gBattlerControllerFuncs[battler] == HandleInputChooseGimmick;
+    u8 cursor = browsing ? gMultiUsePlayerCursor : MOVE_GIMMICK_NONE;
+    u32 action = UpdateMoveGimmickMenu(battler, options, &cursor, keys);
+    if (action == GIMMICK_INPUT_NONE)
+        return FALSE;
+
+    gPlayerDpadHoldFrames = 0;
+    gMultiUsePlayerCursor = cursor;
+    RefreshGimmickIcons(battler, options, cursor);
+    if (action == GIMMICK_INPUT_FOCUS)
+    {
+        // A Z preview always occupies the top-left window, regardless
+        // of which of the four base moves the player originally chose.
+        if (!browsing)
+            MoveSelectionDestroyCursorAt(gBattleStruct->zmove.viewing ? 0 : slot);
+        gBattlerControllerFuncs[battler] = HandleInputChooseGimmick;
+    }
+    else
+    {
+        gBattlerControllerFuncs[battler] = HandleInputChooseMove;
+        if (action == GIMMICK_INPUT_CANCEL)
+            MoveSelectionCreateCursorAt(gBattleStruct->zmove.viewing ? 0 : slot, 0);
+        else if (gBattleStruct->zmove.viewing)
+        {
+            const struct ChooseMoveStruct *info = (const struct ChooseMoveStruct *)&gBattleResources->bufferA[battler][4];
+            // The Z preview plays the confirmation sound itself.
+            MoveSelectionDisplayZMove(ResolveZMove(battler, info->moves[slot]), battler);
+            return TRUE;
+        }
+        else
+            RedrawMoveChoices(battler);
+    }
+    PlaySE(SE_SELECT);
+    return TRUE;
+}
+
+static void HandleInputChooseGimmick(u32 battler)
+{
+    if (JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON | DPAD_LEFT | DPAD_RIGHT))
+        HandleGimmickKey(battler, gMain.newKeys);
+}
+
+// Kleen | Single targets, spread previews and immediate moves must all
+// submit the same one selection. Z-Moves were queued when A was pressed.
+static void EmitSelectedMove(u32 battler)
+{
+    u32 choice = gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8);
+    switch (SelectedMoveGimmick())
+    {
+    case MOVE_GIMMICK_MEGA:  choice |= RET_MEGA_EVOLUTION; break;
+    case MOVE_GIMMICK_BURST: choice |= RET_ULTRA_BURST; break;
+    case MOVE_GIMMICK_MAX:   choice |= RET_DYNAMAX; break;
+    case MOVE_GIMMICK_TERA:  choice |= RET_TERASTAL; break;
+    }
+    BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, choice);
+    SelectMoveGimmick(MOVE_GIMMICK_NONE);
+}
+
 static void CancelTargetSelection(u32 battler)
 {
     if (gBattleStruct->zmove.toBeUsed[battler] != MOVE_NONE)  /* POWERED_MOVE_RULES */
@@ -473,8 +696,14 @@ static void CancelTargetSelection(u32 battler)
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
         ClearQueuedZMove(battler);
         GetUsableZMoves(battler, moveInfo->moves);
-        ReloadMoveNames(battler);
+        // Kleen | B at the target step releases only the reservation.
+        // Leave the preview in place so A can requeue the same Z-Move.
+        if (CanChooseBattleGimmick(battler) && IsZMoveUsable(battler, gMoveSelectionCursor[battler]))
+            SelectMoveGimmick(MOVE_GIMMICK_Z);
+        else
+            RedrawMoveChoices(battler);
     }
+    gPlayerDpadHoldFrames = 0;
     gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(battler, BOUNCE_MON, 7, 1);
@@ -503,16 +732,7 @@ static void HandleInputChooseTarget(u32 battler)
     {
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
-        if (gBattleStruct->mega.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_MEGA_EVOLUTION | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->burst.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_ULTRA_BURST | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->dynamax.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_DYNAMAX | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->tera.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_TERASTAL | (gMultiUsePlayerCursor << 8));
-        else
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
+        EmitSelectedMove(battler);
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
         TryHideLastUsedBall();
         HideTriggerSprites();
@@ -665,16 +885,7 @@ static void HandleInputShowEntireFieldTargets(u32 battler)
     {
         PlaySE(SE_SELECT);
         HideAllTargets();
-        if (gBattleStruct->mega.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_MEGA_EVOLUTION | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->burst.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_ULTRA_BURST | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->dynamax.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_DYNAMAX | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->tera.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_TERASTAL | (gMultiUsePlayerCursor << 8));
-        else
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
+        EmitSelectedMove(battler);
         HideTriggerSprites();
         PlayerBufferExecCompleted(battler);
     }
@@ -697,16 +908,7 @@ static void HandleInputShowTargets(u32 battler)
     {
         PlaySE(SE_SELECT);
         HideShownTargets(battler);
-        if (gBattleStruct->mega.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_MEGA_EVOLUTION | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->burst.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_ULTRA_BURST | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->dynamax.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_DYNAMAX | (gMultiUsePlayerCursor << 8));
-        else if (gBattleStruct->tera.playerSelect)
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_TERASTAL | (gMultiUsePlayerCursor << 8));
-        else
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
+        EmitSelectedMove(battler);
         HideTriggerSprites();
         TryHideLastUsedBall();
         PlayerBufferExecCompleted(battler);
@@ -818,16 +1020,7 @@ static void HandleInputChooseMove(u32 battler)
         {
         case 0:
         default:
-            if (gBattleStruct->mega.playerSelect)
-                BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_MEGA_EVOLUTION | (gMultiUsePlayerCursor << 8));
-            else if (gBattleStruct->burst.playerSelect)
-                BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_ULTRA_BURST | (gMultiUsePlayerCursor << 8));
-            else if (gBattleStruct->dynamax.playerSelect)
-                BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_DYNAMAX | (gMultiUsePlayerCursor << 8));
-            else if (gBattleStruct->tera.playerSelect)
-                BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | RET_TERASTAL | (gMultiUsePlayerCursor << 8));
-            else
-                BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
+            EmitSelectedMove(battler);
             HideTriggerSprites();
             TryHideLastUsedBall();
             PlayerBufferExecCompleted(battler);
@@ -854,23 +1047,15 @@ static void HandleInputChooseMove(u32 battler)
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
+        if (HandleGimmickKey(battler, B_BUTTON))
+            return;
         PlaySE(SE_SELECT);
-        if (gBattleStruct->zmove.viewing)
-        {
-            ReloadMoveNames(battler);
-        }
-        else
-        {
-            gBattleStruct->mega.playerSelect = FALSE;
-            gBattleStruct->burst.playerSelect = FALSE;
-            gBattleStruct->dynamax.playerSelect = FALSE;
-            gBattleStruct->tera.playerSelect = FALSE;
-            ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
-            gBattleStruct->zmove.viable = FALSE;
-            BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, 0xFFFF);
-            HideTriggerSprites();
-            PlayerBufferExecCompleted(battler);
-        }
+        SelectMoveGimmick(MOVE_GIMMICK_NONE);
+        ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
+        gBattleStruct->zmove.viable = FALSE;
+        BtlController_EmitTwoReturnValues(battler, BUFFER_B, 10, 0xFFFF);
+        HideTriggerSprites();
+        PlayerBufferExecCompleted(battler);
     }
     else if (JOY_NEW(DPAD_LEFT) && !gBattleStruct->zmove.viewing)
     {
@@ -882,7 +1067,7 @@ static void HandleInputChooseMove(u32 battler)
             MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
             MoveSelectionDisplayPpNumber(battler);
             MoveSelectionDisplayMoveType(battler);
-            TryChangeZIndicator(battler, gMoveSelectionCursor[battler]);
+            UpdateMoveGimmickButtons(battler);
         }
     }
     else if (JOY_NEW(DPAD_RIGHT) && !gBattleStruct->zmove.viewing)
@@ -896,7 +1081,7 @@ static void HandleInputChooseMove(u32 battler)
             MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
             MoveSelectionDisplayPpNumber(battler);
             MoveSelectionDisplayMoveType(battler);
-            TryChangeZIndicator(battler, gMoveSelectionCursor[battler]);
+            UpdateMoveGimmickButtons(battler);
         }
     }
     else if (JOY_NEW(DPAD_UP) && !gBattleStruct->zmove.viewing)
@@ -909,7 +1094,7 @@ static void HandleInputChooseMove(u32 battler)
             MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
             MoveSelectionDisplayPpNumber(battler);
             MoveSelectionDisplayMoveType(battler);
-            TryChangeZIndicator(battler, gMoveSelectionCursor[battler]);
+            UpdateMoveGimmickButtons(battler);
         }
     }
     else if (JOY_NEW(DPAD_DOWN) && !gBattleStruct->zmove.viewing)
@@ -923,7 +1108,7 @@ static void HandleInputChooseMove(u32 battler)
             MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
             MoveSelectionDisplayPpNumber(battler);
             MoveSelectionDisplayMoveType(battler);
-            TryChangeZIndicator(battler, gMoveSelectionCursor[battler]);
+            UpdateMoveGimmickButtons(battler);
         }
     }
     else if (JOY_NEW(SELECT_BUTTON) && !gBattleStruct->zmove.viewing)
@@ -944,60 +1129,8 @@ static void HandleInputChooseMove(u32 battler)
     }
     else if (JOY_NEW(START_BUTTON))
     {
-        if (CanMegaEvolve(battler))
-        {
-            gBattleStruct->mega.playerSelect ^= 1;
-            ChangeMegaTriggerSprite(gBattleStruct->mega.triggerSpriteId, gBattleStruct->mega.playerSelect);
-            MoveSelectionDisplayMoveType(battler);
-            PlaySE(SE_SELECT);
-        }
-        else if (CanUltraBurst(battler))
-        {
-            gBattleStruct->burst.playerSelect ^= 1;
-            ChangeBurstTriggerSprite(gBattleStruct->burst.triggerSpriteId, gBattleStruct->burst.playerSelect);
-            PlaySE(SE_SELECT);
-        }
-        else if (gBattleStruct->zmove.viable)
-        {
-            // show z move name / info
-            //TODO: brighten z move symbol
-            PlaySE(SE_SELECT);
-            if (!gBattleStruct->zmove.viewing && IsViableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]))
-                MoveSelectionDisplayZMove(gBattleStruct->zmove.chosenZMove, battler);
-            else
-                ReloadMoveNames(battler);
-        }
-        else if (CanDynamax(battler))
-        {
-            gBattleStruct->dynamax.playerSelect ^= 1;
-            MoveSelectionDisplayMoveNames(battler);
-            MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
-            ChangeDynamaxTriggerSprite(gBattleStruct->dynamax.triggerSpriteId, gBattleStruct->dynamax.playerSelect);
-            MoveSelectionDisplayMoveType(battler);
-            PlaySE(SE_SELECT);
-        }
-        else if (CanTerastallize(battler))
-        {
-            gBattleStruct->tera.playerSelect ^= 1;
-            ChangeTeraTriggerSprite(gBattleStruct->tera.triggerSpriteId, gBattleStruct->tera.playerSelect);
-            MoveSelectionDisplayMoveType(battler); // For Tera Blast / Tera Starstorm
-            PlaySE(SE_SELECT);
-        }
+        HandleGimmickKey(battler, START_BUTTON);
     }
-}
-
-static void ReloadMoveNames(u32 battler)
-{
-    gBattleStruct->mega.playerSelect = FALSE;
-    gBattleStruct->burst.playerSelect = FALSE;
-    gBattleStruct->dynamax.playerSelect = FALSE;
-    gBattleStruct->tera.playerSelect = FALSE;
-    gBattleStruct->zmove.viewing = FALSE;
-    MoveSelectionDestroyCursorAt(battler);
-    MoveSelectionDisplayMoveNames(battler);
-    MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
-    MoveSelectionDisplayPpNumber(battler);
-    MoveSelectionDisplayMoveType(battler);
 }
 
 static u32 UNUSED HandleMoveInputUnused(u32 battler)
@@ -1050,6 +1183,28 @@ static u32 UNUSED HandleMoveInputUnused(u32 battler)
     return var;
 }
 
+// Kleen | Fight can open during Encore to allow a gimmick. SELECT must
+// keep the lock, copied moves and Last Resort history on the same moves.
+static void SwapMoveSlotState(u32 battler, u32 first, u32 second)
+{
+    struct DisableStruct *state = &gDisableStructs[battler];
+    u32 slots = gBitTable[first] | gBitTable[second];
+
+    if (state->encoredMove != MOVE_NONE)
+    {
+        if (state->encoredMovePos == first)
+            state->encoredMovePos = second;
+        else if (state->encoredMovePos == second)
+            state->encoredMovePos = first;
+    }
+
+    // Flip both bits only when exactly one of the slots was marked.
+    if ((state->mimickedMoves & slots) != 0 && (state->mimickedMoves & slots) != slots)
+        state->mimickedMoves ^= slots;
+    if ((state->usedMoves & slots) != 0 && (state->usedMoves & slots) != slots)
+        state->usedMoves ^= slots;
+}
+
 static void HandleMoveSwitching(u32 battler)
 {
     u8 perMovePPBonuses[MAX_MON_MOVES];
@@ -1079,11 +1234,7 @@ static void HandleMoveSwitching(u32 battler)
             moveInfo->maxPp[gMoveSelectionCursor[battler]] = moveInfo->maxPp[gMultiUsePlayerCursor];
             moveInfo->maxPp[gMultiUsePlayerCursor] = i;
 
-            if (gDisableStructs[battler].mimickedMoves & gBitTable[gMoveSelectionCursor[battler]])
-            {
-                gDisableStructs[battler].mimickedMoves &= (~gBitTable[gMoveSelectionCursor[battler]]);
-                gDisableStructs[battler].mimickedMoves |= gBitTable[gMultiUsePlayerCursor];
-            }
+            SwapMoveSlotState(battler, gMoveSelectionCursor[battler], gMultiUsePlayerCursor);
 
             MoveSelectionDisplayMoveNames(battler);
 
@@ -1151,6 +1302,7 @@ static void HandleMoveSwitching(u32 battler)
         MoveSelectionDisplayPpNumber(battler);
         MoveSelectionDisplayMoveType(battler);
         GetUsableZMoves(battler, moveInfo->moves);
+        UpdateMoveGimmickButtons(battler);
     }
     else if (JOY_NEW(B_BUTTON | SELECT_BUTTON))
     {
@@ -1731,13 +1883,13 @@ static void MoveSelectionDisplayMoveNames(u32 battler)
 {
     s32 i;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    bool32 showMax = IsDynamaxed(battler) || (gBattleStruct->dynamax.playerSelect && CanDynamax(battler));
     gNumberOfMovesToChoose = 0;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         MoveSelectionDestroyCursorAt(i);
-        if ((gBattleStruct->dynamax.playerSelect && CanDynamax(battler))
-            || IsDynamaxed(battler))
+        if (showMax)
             StringCopy(gDisplayedStringBattle, gMoveNames[GetMaxMoveForSelection(battler, moveInfo->moves[i])]);
         else
             StringCopy(gDisplayedStringBattle, gMoveNames[moveInfo->moves[i]]);
@@ -1754,20 +1906,21 @@ static void MoveSelectionDisplayPpString(u32 battler)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP);
 }
 
+static void FormatMovePp(u8 *dst, const struct ChooseMoveStruct *info, u32 slot)
+{
+    dst = ConvertIntToDecimalStringN(dst, info->currentPp[slot], STR_CONV_MODE_RIGHT_ALIGN, 2);
+    *dst++ = CHAR_SLASH;
+    ConvertIntToDecimalStringN(dst, info->maxPp[slot], STR_CONV_MODE_RIGHT_ALIGN, 2);
+}
+
 static void MoveSelectionDisplayPpNumber(u32 battler)
 {
-    u8 *txtPtr;
-    struct ChooseMoveStruct *moveInfo;
-
-    if (gBattleResources->bufferA[battler][2] == TRUE) // check if we didn't want to display pp number
+    const struct ChooseMoveStruct *info = (const struct ChooseMoveStruct *)&gBattleResources->bufferA[battler][4];
+    if (gBattleResources->bufferA[battler][2] == TRUE)
         return;
 
     SetPpNumbersPaletteInMoveSelection(battler);
-    moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    txtPtr = ConvertIntToDecimalStringN(gDisplayedStringBattle, moveInfo->currentPp[gMoveSelectionCursor[battler]], STR_CONV_MODE_RIGHT_ALIGN, 2);
-    *(txtPtr)++ = CHAR_SLASH;
-    ConvertIntToDecimalStringN(txtPtr, moveInfo->maxPp[gMoveSelectionCursor[battler]], STR_CONV_MODE_RIGHT_ALIGN, 2);
-
+    FormatMovePp(gDisplayedStringBattle, info, gMoveSelectionCursor[battler]);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
@@ -1793,6 +1946,19 @@ u8 GetMoveDisplayTyping(u32 battler, u16 move)
         else
             moveType = gBattleMoves[MOVE_IVY_CUDGEL].type;
         return moveType;
+    }
+    else if (move == MOVE_REVELATION_DANCE)
+    {
+        // Kleen | Match ResolveDynamicMoveType while the Tera preview is
+        // still reversible. Stellar keeps the first available battle type.
+        if ((gBattleStruct->tera.playerSelect || IsTerastallized(battler)) && GetBattlerTeraType(battler) != TYPE_STELLAR)
+            moveType = GetBattlerTeraType(battler);
+        else if (gBattleMons[battler].type1 != TYPE_MYSTERY)
+            moveType = gBattleMons[battler].type1;
+        else if (gBattleMons[battler].type2 != TYPE_MYSTERY)
+            moveType = gBattleMons[battler].type2;
+        else if (gBattleMons[battler].type3 != TYPE_MYSTERY)
+            moveType = gBattleMons[battler].type3;
     }
     else if (move == MOVE_TERA_BLAST)
     {
@@ -1959,20 +2125,46 @@ static void MoveSelectionDisplayMoveType(u32 battler)
     DisplayMoveTypeAndEffectiveness(battler, move);
 }
 
+// Kleen | Reuse the 64x32 move-switch window over the same right panel.
+// Three compact rows keep PP and both matchups visible. Two attacks can
+// share a Max name while their base moves give them different powers.
+static void DrawMaxMoveDetails(u32 battler, u16 maxMove, u8 type, const u8 *effectiveness)
+{
+    static const u8 normal[] = {TEXT_COLOR_TRANSPARENT, 13, 15};
+    static const u8 ppColors[] = {TEXT_COLOR_TRANSPARENT, 12, 11};
+    static const u8 powerLabel[] = _("Power");
+    static const u8 dash[] = _("-");
+    const struct ChooseMoveStruct *info = (const struct ChooseMoveStruct *)&gBattleResources->bufferA[battler][4];
+    u32 slot = gMoveSelectionCursor[battler];
+    u8 text[8];
+    u8 win = B_WIN_SWITCH_PROMPT;
+
+    FillWindowPixelBuffer(win, PIXEL_FILL(14));
+    AddTextPrinterParameterized3(win, FONT_SMALL_NARROW, 0, 0, normal, TEXT_SKIP_DRAW, gTypeNames[type]);
+    if (gBattleResources->bufferA[battler][2] != TRUE)
+    {
+        FormatMovePp(text, info, slot);
+        AddTextPrinterParameterized3(win, FONT_SMALL_NARROW, 36, 0, ppColors, TEXT_SKIP_DRAW, text);
+    }
+    AddTextPrinterParameterized3(win, FONT_SMALL_NARROW, 0, 10, normal, TEXT_SKIP_DRAW, powerLabel);
+    if (maxMove == MOVE_MAX_GUARD)
+        StringCopy(text, dash);
+    else
+        ConvertIntToDecimalStringN(text, GetMaxMovePower(info->moves[slot], maxMove), STR_CONV_MODE_LEFT_ALIGN, 3);
+    AddTextPrinterParameterized3(win, FONT_SMALL_NARROW, 61 - GetStringWidth(FONT_SMALL_NARROW, text, 0), 10, normal, TEXT_SKIP_DRAW, text);
+    AddTextPrinterParameterized3(win, FONT_SMALL_NARROW, 0, 20, normal, TEXT_SKIP_DRAW, effectiveness);
+    PutWindowTilemap(win);
+    CopyWindowToVram(win, COPYWIN_FULL);
+}
+
 void DisplayMoveTypeAndEffectiveness(u32 battler, u16 move)
 {
     u8 *txtPtr;
     u8 displayType = GetMoveDisplayTyping(battler, move);
 
+    if (!IsMaxMove(move))
+        BattlePutTextOnWindow(gTypeNames[displayType], B_WIN_PP);
     txtPtr = gDisplayedStringBattle;
-    txtPtr = StringCopy(txtPtr, gTypeNames[displayType]);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP);
-
-    txtPtr = gDisplayedStringBattle;
-    //*(txtPtr)++ = CHAR_SPACER;
-    //*(txtPtr)++ = CHAR_SPACER;
-    //*(txtPtr)++ = CHAR_SLASH;
-    //*(txtPtr)++ = CHAR_NEWLINE;
 
     if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || gBattleMoves[move].power == 0)
     {
@@ -2016,8 +2208,11 @@ void DisplayMoveTypeAndEffectiveness(u32 battler, u16 move)
         txtPtr = StringCopy(txtPtr, GetDisplayEffectivenessLongString(effectiveness));
     }
 
-    *(txtPtr)++ = EOS;
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+    *txtPtr = EOS;
+    if (IsMaxMove(move))
+        DrawMaxMoveDetails(battler, move, displayType, gDisplayedStringBattle);
+    else
+        BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
 }
 
 #define FLIP_VERTICAL (0x08 << 8)
@@ -2364,7 +2559,7 @@ static u32 ChooseRandomMoveAndTarget(u32 battler)
     }
 
 #ifdef ROGUE_EXPANSION
-    if (CanMegaEvolve(battler))
+    if (CanMegaEvolve(battler) && !HasUsableZMove(battler))
     {
         chosenMoveId |= RET_MEGA_EVOLUTION;
     }
@@ -2376,8 +2571,8 @@ static u32 ChooseRandomMoveAndTarget(u32 battler)
     {
         QueueZMove(battler, gBattleMons[battler].moves[chosenMoveId]);
     }
-    // Dynamax last mon slot
-    else if(gBattlerPartyIndexes[battler] == gPlayerPartyCount - 1)
+    // Kleen | Leave the automatic player's Z option open on later turns.
+    else if (gBattlerPartyIndexes[battler] == gPlayerPartyCount - 1 && !HasUsableZMove(battler))
     {
         if (CanDynamax(battler))
         {
@@ -2406,6 +2601,35 @@ static void PlayerChooseMoveInAutoBattle(u32 battler)
     PlayerBufferExecCompleted(battler);
 }
 
+// Kleen | Reuse a button that is still sliding out, but reassign
+// its position for the new battler. Place the lowest choice bit on the left.
+static void ShowMoveGimmickButtons(u32 battler, u32 options)
+{
+    if (!IsMegaTriggerSpriteActive())
+        gBattleStruct->mega.triggerSpriteId = 0xFF;
+    if (!IsBurstTriggerSpriteActive())
+        gBattleStruct->burst.triggerSpriteId = 0xFF;
+    if (!IsDynamaxTriggerSpriteActive())
+        gBattleStruct->dynamax.triggerSpriteId = 0xFF;
+    if (!IsTeraTriggerSpriteActive())
+        gBattleStruct->tera.triggerSpriteId = 0xFF;
+    if (!IsZMoveTriggerSpriteActive())
+        gBattleStruct->zmove.triggerSpriteId = 0xFF;
+
+    if (options & MOVE_GIMMICK_TERA)
+        CreateTeraTriggerSprite(battler, 0);
+    if (options & MOVE_GIMMICK_MAX)
+        CreateDynamaxTriggerSprite(battler, 0);
+    gBattleStruct->zmove.viable = (options & MOVE_GIMMICK_Z) != 0;
+    if (gBattleStruct->zmove.viable)
+        CreateZMoveTriggerSprite(battler, TRUE);
+    if (options & MOVE_GIMMICK_BURST)
+        CreateBurstTriggerSprite(battler, 0);
+    if (options & MOVE_GIMMICK_MEGA)
+        CreateMegaTriggerSprite(battler, 0);
+    LayoutMoveGimmickButtons(options);
+}
+
 static void PlayerHandleChooseMove(u32 battler)
 {
 #ifdef ROGUE_FEATURE_AUTOMATION
@@ -2429,34 +2653,10 @@ static void PlayerHandleChooseMove(u32 battler)
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
         PUSH_ASSISTANT_STATE2(BATTLE, CHOOSE_MOVE);
         // Kleen | Clear the previous cursor's toggles before drawing this one.
-        gBattleStruct->mega.playerSelect = FALSE;
-        gBattleStruct->burst.playerSelect = FALSE;
-        gBattleStruct->dynamax.playerSelect = FALSE;
-        gBattleStruct->tera.playerSelect = FALSE;
-        gBattleStruct->zmove.viewing = FALSE;
+        SelectMoveGimmick(MOVE_GIMMICK_NONE);
         InitMoveSelectionsVarsAndStrings(battler);
-        if (!IsMegaTriggerSpriteActive())
-            gBattleStruct->mega.triggerSpriteId = 0xFF;
-        if (CanMegaEvolve(battler))
-            CreateMegaTriggerSprite(battler, 0);
-        if (!IsBurstTriggerSpriteActive())
-            gBattleStruct->burst.triggerSpriteId = 0xFF;
-        if (CanUltraBurst(battler))
-            CreateBurstTriggerSprite(battler, 0);
-        if (!IsDynamaxTriggerSpriteActive())
-            gBattleStruct->dynamax.triggerSpriteId = 0xFF;
-        if (CanDynamax(battler))
-            CreateDynamaxTriggerSprite(battler, 0);
-        if (!IsZMoveTriggerSpriteActive())
-            gBattleStruct->zmove.triggerSpriteId = 0xFF;
-        if (!IsTeraTriggerSpriteActive())
-            gBattleStruct->tera.triggerSpriteId = 0xFF;
-        if (CanTerastallize(battler))
-            CreateTeraTriggerSprite(battler, 0);
-
         GetUsableZMoves(battler, moveInfo->moves);
-        gBattleStruct->zmove.viable = IsZMoveUsable(battler, gMoveSelectionCursor[battler]);
-        CreateZMoveTriggerSprite(battler, gBattleStruct->zmove.viable);
+        ShowMoveGimmickButtons(battler, GetMoveGimmickOptions(battler, gMoveSelectionCursor[battler]));
         gBattlerControllerFuncs[battler] = HandleChooseMoveAfterDma3;
     }
 }

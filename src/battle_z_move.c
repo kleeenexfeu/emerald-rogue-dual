@@ -8,6 +8,7 @@
 #include "battle_interface.h"
 #include "battle_message.h"
 #include "battle_z_move.h"
+#include "battle_tweaks.h"
 #include "battle_scripts.h"
 #include "graphics.h"
 #include "sprite.h"
@@ -201,11 +202,17 @@ u16 ResolveZMove(u8 battler, u16 move)
     if (gBattleStruct->zmove.used[battler])
         return MOVE_NONE;
 
+    // Kleen | Max ending or switching out must not unlock this crystal.
+    // Ultra Burst is the prerequisite for Ultra Necrozma's signature Z.
+    if (FlexibleZCrystals() && HasUsedBattleTransformation(battler)
+        && !(item == ITEM_ULTRANECROZIUM_Z && IsBattlerUltraBursted(battler)))
+        return MOVE_NONE;
+
     // Add '| BATTLE_TYPE_FRONTIER' to below if issues occur
     if (gBattleTypeFlags & (BATTLE_TYPE_SAFARI | BATTLE_TYPE_WALLY_TUTORIAL))
         return MOVE_NONE;
 
-    if ((GetBattlerPosition(battler) == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(battler) == B_POSITION_PLAYER_RIGHT)) && !CheckBagHasItem(ITEM_Z_POWER_RING, 1))
+    if (!Rogue_CanUseBattleGimmick(battler, ITEM_Z_POWER_RING))
         return MOVE_NONE;
 
     holdEffect = ItemId_GetHoldEffect(item);
@@ -268,7 +275,14 @@ bool32 TryChangeZIndicator(u8 battler, u8 moveIndex)
     bool32 viableZMove = IsZMoveUsable(battler, moveIndex);
 
     if (gBattleStruct->zmove.viable && !viableZMove)
-        HideZMoveTriggerSprite();   // Was a viable z move, now is not -> slide out
+    {
+        HideZMoveTriggerSprite();
+        // Kleen | A mixed row closes the gap immediately. Do not slide
+        // the departing Z through a neighbouring icon while changing moves.
+        u8 id = gBattleStruct->zmove.triggerSpriteId;
+        if (id < MAX_SPRITES && gSprites[id].data[3])
+            gSprites[id].data[2] = 0;
+    }
     else if (!gBattleStruct->zmove.viable && viableZMove)
         ShowZMoveTriggerSprite(battler);   // Was not a viable z move, now is -> slide back in
 
@@ -313,6 +327,10 @@ void CreateZMoveTriggerSprite(u8 battler, bool8 viable)
     }
     gSprites[gBattleStruct->zmove.triggerSpriteId].tBattler = battler;
     gSprites[gBattleStruct->zmove.triggerSpriteId].tHide = (viable == TRUE) ? FALSE : TRUE;
+    // Kleen | Z has only a full-color frame. Start it gray here as well
+    // when moving from an incompatible move back to an eligible one.
+    if (CanChooseBattleGimmick(battler))
+        SetBattleTriggerState(gBattleStruct->zmove.triggerSpriteId, FALSE, FALSE);
 }
 
 static void SpriteCB_ZMoveTrigger(struct Sprite *sprite)

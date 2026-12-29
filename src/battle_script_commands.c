@@ -1,4 +1,5 @@
 #include "global.h"
+#include "option_menu.h"
 #include "innate.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
@@ -15964,7 +15965,7 @@ static void Cmd_handleballthrow(void)
         // The option only overrides the roll after all capture restrictions.
         gBattleSpritesDataPtr->animationData->isCriticalCapture = FALSE;
         gBattleSpritesDataPtr->animationData->criticalCaptureSuccess = FALSE;
-        if (gSaveBlockPlayerPtr->optionsAlwaysCatch || Rogue_UseSafariBattle()  /* GUARANTEED_CATCH FOUR_SAVE_BLOCKS */
+        if (AlwaysCatchEnabled() || Rogue_UseSafariBattle()  /* GUARANTEED_CATCH FOUR_SAVE_BLOCKS */
             || odds >= 255 || ballMultiplier == 12345 || gLastUsedItem == ITEM_MASTER_BALL)
         {
             BtlController_EmitBallThrowAnim(gBattlerAttacker, BUFFER_A, Rogue_UseSafariBattle() ? BALL_1_SHAKE : BALL_3_SHAKES_SUCCESS);

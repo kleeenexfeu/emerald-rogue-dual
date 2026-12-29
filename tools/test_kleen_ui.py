@@ -309,3 +309,153 @@ if "CreateFollowerPreview" in sym:
     for hook in hooks:
         U.hook_del(hook)
     passed("Native follower scale, placement and field restoration passed for 14 previews.")
+
+
+# Kleen | Trace the actual right-hand Fight panel for preview, execution
+# and reversion. Two base moves turn into the same Max Move with distinct
+# power. Neither the last executed attack nor the Z preview is authoritative.
+def check_max_panel():
+    init()
+    call("InitHeap", 0x2019000, 0x10000)
+    w("gBattleSpritesDataPtr", 0x2021200, 4)
+    w(0x2021200, 0x2021300, 4)
+    call("SetDefaultFontsPointer")
+    call("UpdateBagItemsPointers")
+    assert call("AddBagItem", 716, 1)  # Dynamax Band
+    w(r("gSaveBlockPlayerPtr", 4) + 3272, 3 << 3, 4)  # Gimmick Battles: All
+    mon(0, "RAYQUAZA", "AIR_LOCK")
+    moves = [M(name) for name in ("DRAGON_ASCENT", "AIR_SLASH", "PROTECT", "SLUDGE_BOMB")]
+    pp = [5, 15, 10, 10]
+    info = r("gBattleResources", 4) + 8 * 4 + 4  # bufferA[0] + 4
+    U.mem_write(info, struct.pack("<4H8B", *moves, *pp, *pp))
+    U.mem_write(sym["gBattleMons"] + 12, struct.pack("<4H", *moves))
+    U.mem_write(sym["gBattleMons"] + 37, bytes(pp))
+    printed = {}
+    ordinary = []
+
+    def capture(uc, pc, size, data):
+        if pc == sym["AddTextPrinterParameterized3"]:
+            x, y = uc.reg_read(UC_ARM_REG_R2), uc.reg_read(UC_ARM_REG_R3)
+            address = r(uc.reg_read(UC_ARM_REG_SP) + 8, 4)
+            assert uc.reg_read(UC_ARM_REG_R0) == 11  # B_WIN_SWITCH_PROMPT
+            printed[x, y] = bytes(uc.mem_read(address, 64)).split(b"\xff")[0]
+        if pc == sym["BattlePutTextOnWindow"]:
+            ordinary.append(uc.reg_read(UC_ARM_REG_R1))
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    hooks = [U.hook_add(UC_HOOK_CODE, capture, begin=sym[name], end=sym[name])
+             for name in ("PutWindowTilemap", "FillWindowPixelBuffer", "CopyWindowToVram",
+                          "BattlePutTextOnWindow", "AddTextPrinterParameterized3")]
+    U.ctl_flush_tb()
+    cursor = 0x2021000
+    for stage in ("normal", "preview", "cancel", "active", "expired"):
+        if stage in ("preview", "cancel"):
+            assert call("UpdateMoveGimmickMenu", 0, 8, cursor, 8) == 3  # START
+        elif stage == "active":
+            call("PrepareBattlerForDynamax", 0)
+        elif stage == "expired":
+            call("UndoDynamax", 0)
+        for slot, power in enumerate((140, 130, 0, 90)):
+            printed.clear()
+            ordinary.clear()
+            w("gMoveSelectionCursor", slot)
+            call("MoveSelectionDisplayMoveType", 0)
+            if stage not in ("preview", "active"):
+                assert not printed and ordinary == [7, 10], (stage, ordinary)
+                continue
+            assert not ordinary and len(printed) == 5
+            number = next(t for (x, y), t in printed.items() if y == 10 and x)
+            expected = bytes(0xA1 + int(c) for c in str(power)) if power else b"\xae"
+            assert number == expected, (stage, slot, number, expected)
+            assert b"\xba" in printed[36, 0] and printed[0, 20]
+    for hook in hooks:
+        U.hook_del(hook)
+    passed("Fight shows slot-specific Max power, Max Guard, PP and matchups only in preview and active Max.")
+
+
+check_max_panel()
+
+
+# Kleen | Reordering during Encore is possible while a gimmick is available.
+def check_gimmick_reorder():
+    init()
+    call("InitHeap", 0x2019000, 0x10000)
+    call("UpdateBagItemsPointers")
+    assert call("AddBagItem", 716, 1)
+    w(r("gSaveBlockPlayerPtr", 4) + 3272, 3 << 3, 4)
+    assert call("CanDynamax", 0)
+
+    def skip_io(uc, pc, size, data):
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    hooks = [U.hook_add(UC_HOOK_CODE, skip_io, begin=sym[name], end=sym[name])
+             for name in ("BattlePutTextOnWindow", "PlaySE", "CopyToBgTilemapBufferRect_ChangePalette",
+                          "CopyBgTilemapBufferToVram", "CpuSet")]
+    U.ctl_flush_tb()
+    choices = r("gBattleResources", 4) + 36
+    moves = [M(n) for n in ("FLAMETHROWER", "LAST_RESORT", "PROTECT", "AIR_SLASH")]
+    U.mem_write(choices, struct.pack("<4H8B", *moves, 1, 2, 3, 4, 15, 5, 10, 15))
+    U.mem_write(sym["gBattleMons"] + 12, struct.pack("<4H", *moves))
+    U.mem_write(sym["gBattleMons"] + 37, bytes([1, 2, 3, 4]))
+    state = sym["gDisableStructs"]
+    w(state + 14, moves[0], 2)  # encoredMove, slot 0
+    w(state + 24, 2 << 4)       # encoreTimer
+    w(state + 32, 9 << 2)       # mimickedMoves, slots 0 and 3
+    w(state + 43, 13 << 4)      # usedMoves, all except Last Resort
+    for key, locked in ((2, 0), (1, 1), (4, 0)):  # B cancels, A swaps, SELECT swaps back
+        w("gMoveSelectionCursor", 1)
+        w("gMultiUsePlayerCursor", 0)
+        w("gMain", key, 2, 0x2E)
+        call("HandleMoveSwitching", 0)
+        assert r(state + 23) == locked and r(state + 24) == 2 << 4
+        assert r("gBattleMons", 2, 12 + 2 * locked) == moves[0]
+        assert r("gBattleMons", 1, 37 + locked) == 1
+        assert (r(state + 32) >> 2) & 15 == (8 | (1 << locked))
+        w("gCurrMovePos", 1 - locked)
+        assert call("CanUseLastResort", 0)
+    passed("SELECT and cancel preserve Encore, copied slots, PP and Last Resort history.")
+
+    # The 1/1 Z preview always has the full palette. Cancelling restores
+    # low base PP independently of which move slot the cursor occupies.
+    for slot in range(4):
+        w("gMoveSelectionCursor", slot)
+        w(choices + 8 + slot, 1)
+        w(choices + 12 + slot, 15)
+        for key, pp in ((8, 1), (2, 15)):
+            assert call("UpdateMoveGimmickMenu", 0, 4, 0x2021000, key) == 3
+            call("SetPpNumbersPaletteInMoveSelection", 0)
+            color = call("GetCurrentPpToMaxPpState", 1, pp)
+            assert r("gPlttBufferUnfaded", 2, 2 * (5 * 16 + 12)) == r("gPPTextPalette", 2, 4 * color)
+    for hook in hooks:
+        U.hook_del(hook)
+    passed("Z previews use full PP colors in every slot and B restores the original colors.")
+
+
+check_gimmick_reorder()
+
+
+def check_revelation_dance_preview():
+    fields = re.findall(r"^\s*(MON_DATA_\w+),", Path("include/pokemon.h").read_text(), re.M)
+    fire, water, stellar = 10, 11, 19
+    dance = M("REVELATION_DANCE")
+    for tera, expected in ((water, water), (stellar, fire)):
+        init()
+        mon(0, "ORICORIO", "DANCER", fire)
+        w("gBattleMons", 2, 1, 35)  # Flying secondary type
+        w("gBattleMons", 0, 2, 70)  # no innate conversion
+        w(0x3006000, tera, 4)
+        call("SetMonData", sym["gPlayerParty"], fields.index("MON_DATA_TERA_TYPE"), 0x3006000)
+        assert call("GetBattlerTeraType", 0) == tera
+        assert call("GetMoveDisplayTyping", 0, dance) == fire
+        assert call("GetMaxMoveForSelection", 0, dance) == M("MAX_FLARE")
+        for preview in (expected, fire):  # START to preview, START again to cancel
+            assert call("UpdateMoveGimmickMenu", 0, 16, 0x2021000, 8) == 3
+            assert call("GetMoveDisplayTyping", 0, dance) == preview
+            assert not call("IsTerastallized", 0)
+        call("PrepareBattlerForTera", 0)
+        assert call("IsTerastallized", 0)
+        assert call("GetMoveDisplayTyping", 0, dance) == expected
+    passed("Revelation Dance follows Tera preview, cancellation and activation, including Stellar.")
+
+
+check_revelation_dance_preview()

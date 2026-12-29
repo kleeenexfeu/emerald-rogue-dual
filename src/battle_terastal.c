@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_tweaks.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
@@ -24,15 +25,15 @@ void PrepareBattlerForTera(u32 battler)
     u32 index = gBattlerPartyIndexes[battler];
 
     // Update TeraData fields.
+    gBattleStruct->transformationUsers[side] |= gBitTable[index];
     gBattleStruct->tera.isTerastallized[side] |= gBitTable[index];
     gBattleStruct->tera.alreadyTerastallized[battler] = TRUE;
 
-    // Remove Tera Orb charge.    
+    // Kleen | An independent ally uses its own Orb. The player still pays
+    // for Terastallizing on either of their own slots.
     if (B_FLAG_TERA_ORB_CHARGED != 0
-        //&& B_FLAG_TERA_ORB_NO_COST != 0
-        //&& !FlagGet(B_FLAG_TERA_ORB_NO_COST)
-        && side == B_SIDE_PLAYER
-        && !(gBattleTypeFlags & BATTLE_TYPE_DOUBLE && !IsPartnerMonFromSameTrainer(battler)))
+        && Rogue_IsPlayerGimmickUser(battler)
+        && !UnlimitedTeraOrb())
     {
         FlagClear(B_FLAG_TERA_ORB_CHARGED);
     }
@@ -75,6 +76,8 @@ bool32 IsTransformBlockedByTera(u32 user, u32 target)
 // first transformation resolved. Recheck ownership on the actual turn.
 bool32 CanActivateTera(u32 battler)
 {
+    if (IsDynamaxed(battler) || (CanChooseBattleGimmick(battler) && HasUsedBattleTransformation(battler)))
+        return FALSE;
     if ((gBattleMons[battler].status2 & STATUS2_TRANSFORMED) && HasExclusiveTeraForm(battler))
         return FALSE;
     if (gBattleStruct->tera.alreadyTerastallized[battler])
@@ -89,21 +92,8 @@ bool32 CanTerastallize(u32 battler)
     u16 species = gBattleMons[battler].species;
     u32 holdEffect = GetBattlerHoldEffect(battler, FALSE);
 
-    if(!IsTerastallizeEnabled())
+    if (!IsTerastallizeEnabled() || !Rogue_CanUseBattleGimmick(battler, ITEM_TERA_ORB))
         return FALSE;
-
-    // Don't allow both gimmicks
-    if(FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE))
-        return FALSE;
-
-    // Check if Player has Tera Orb and has charge.
-    if (B_FLAG_TERA_ORB_CHARGED != 0
-        && (battler == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && battler == B_POSITION_PLAYER_RIGHT))
-        && !(CheckBagHasItem(ITEM_TERA_ORB, 1)
-        && FlagGet(B_FLAG_TERA_ORB_CHARGED)))
-    {
-        return FALSE;
-    }
 
     if (!CanActivateTera(battler))
         return FALSE;
@@ -122,8 +112,8 @@ bool32 CanTerastallize(u32 battler)
         return FALSE;
     }
 
-    // Check if battler is holding a Z-Crystal or Mega Stone.
-    if (holdEffect == HOLD_EFFECT_Z_CRYSTAL || holdEffect == HOLD_EFFECT_MEGA_STONE)
+    // Kleen | Flexible crystals still require a usable Orb and legal species.
+    if (holdEffect == HOLD_EFFECT_MEGA_STONE || (holdEffect == HOLD_EFFECT_Z_CRYSTAL && !FlexibleZCrystals()))
     {
         return FALSE;
     }

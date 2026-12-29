@@ -1,4 +1,5 @@
 #include "global.h"
+#include "option_menu.h"
 #include "constants/battle.h"
 #include "constants/battle_frontier.h"
 #include "constants/items.h"
@@ -1685,7 +1686,7 @@ void Rogue_HealAlivePlayerParty()
     for(i = 0; i < gPlayerPartyCount; i++)
     {
         u16 maxHP;
-        if (!gSaveBlockPlayerPtr->optionsKeepFainted && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) == 0)  /* KEEP_FAINTED_RULES MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
+        if (!KeepFaintedEnabled() && GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) == 0)  /* KEEP_FAINTED_RULES MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
             continue;
         maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP, NULL);
         arg[0] = maxHP;

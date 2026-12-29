@@ -222,6 +222,22 @@ def damage(n, t=0):
 
 
 if __name__ == "__main__":
+    # Kleen | Exercise both Start lists with the old hide-Debug bit set
+    # and clear. Derive action IDs from this build's menu declaration.
+    has_debug = "Debug_ShowFromStart" in sym
+    actions = Path("src/start_menu.c").read_text().split("// Menu actions", 1)[1].split("};", 1)[0]
+    action_names = re.findall(r"^    MENU_ACTION_(\w+),", actions, re.M)
+    for builder in ("BuildNormalStartMenu", "BuildRogueRunStartMenu"):
+        for legacy_bits in (0, 4, 0x80000007):
+            init()
+            prefs = r("gSaveBlockPlayerPtr", 4) + 3276
+            w(prefs, legacy_bits, 4)
+            call(builder)
+            rows = U.mem_read(sym["sCurrentStartMenuActions"], r("sNumStartMenuActions"))
+            assert rows.count(action_names.index("DEBUG")) == int(has_debug)
+            assert r(prefs, 4) == legacy_bits
+    passed("Hub and run Start menus follow the build and ignore the old Debug switch")
+
     init()
     # Cross-check the computed stride with the ROM's own name accessor.
     # The names occupy the same position in two consecutive species rows.
@@ -954,7 +970,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     w("sMonSummaryScreen", pc, 4)
     for (
         name
-    ) in "AddWindow FillWindowPixelBuffer IsDynamaxEnabled SetStandardWindowBorderStyle CopyWindowToVram".split():
+    ) in "AddWindow FillWindowPixelBuffer SetStandardWindowBorderStyle CopyWindowToVram".split():
         hook(name, lambda: 0)
     # Capture actual arguments at the renderer boundary.
     printed = []
@@ -989,7 +1005,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     def capture2():
         preview_rows.append((U.reg_read(UC_ARM_REG_R1), U.reg_read(UC_ARM_REG_R3), r(U.reg_read(UC_ARM_REG_SP), 4)))
         text = U.reg_read(UC_ARM_REG_R2)
-        printed.append(bytes(U.mem_read(text, 60)).split(b"\xff")[0])
+        printed.append(bytes(U.mem_read(text, 96)).split(b"\xff")[0])
 
     hook("AddTextPrinterParameterized", capture2)
     U.ctl_flush_tb()
@@ -1063,6 +1079,7 @@ def test_innate_patch():  # PERMANENT_INNATE
         key=lambda addr: abs(addr - sym["OnOff_DrawChoices"]),
     )
     hook("SetGpuReg", lambda: 0)
+    hook("FillWindowPixelRect", lambda: 0)
     U.ctl_flush_tb()
     init()
     running = 0
@@ -1086,39 +1103,70 @@ def test_innate_patch():  # PERMANENT_INNATE
         w("gMain", 0, 2, 0x2E)
 
     def text_at(name):
-        return bytes(U.mem_read(sym[name], 32)).split(b"\xff")[0]
+        return bytes(U.mem_read(sym[name], 96)).split(b"\xff")[0]
 
-    # Exercise the real options task for each page, including the shorter
-    # release menu. Cancel belongs to the cycle. L/R still clamp at the ends.
+    # Kleen | Enter each page via the real task so it sets the font and
+    # row spacing. B must put the Start arrow back on the original label.
     cursor = sym["gTasks"] + 4 * 40 + 8
-    has_debug = "sText_StartOption" in sym
-    last_rows = [7 if has_debug else 6, 3, 6, 2, 6, 3, 2]
+    assert ("sText_Cheats" in sym) == has_debug
+    assert "sText_StartOption" not in sym and "sText_DebugMenu" not in sym
+    arrow = text_at("gText_SelectorArrow3")
+
+    def check_arrow(key, page, row):
+        printed.clear()
+        preview_rows.clear()
+        press(key)
+        assert (r(cursor + 2, 2), r(cursor, 2)) == (page, row)
+        expected = (0, 0, 12 * row) if page == 6 else (1, 0, 16 * row + 1)
+        assert [pos for pos, text in zip(preview_rows, printed) if text == arrow] == [expected]
+
+    # Enter Game and return once to initialize the root window.
+    check_arrow(1, 1, 0)
+    check_arrow(2, 0, 0)
+    pages = [(1, 3), (2, 6), (3, 2), (4, 6), (6, 6)]
     if has_debug:
-        last_rows.append(1)
-    for page, last in enumerate(last_rows):
-        w(cursor + 2, page, 2)
-        w(cursor, 0, 2)
+        pages.append((5, 3))
+    for parent_row, (page, last) in enumerate([(0, len(pages))] + pages, start=-1):
+        if page:
+            w(cursor, parent_row, 2)
+            check_arrow(1, page, 0)
         for key, expected in ((64, last), (128, 0), (128, 1), (64, 0),
                               (512, 0), (256, min(4, last)), (256, last),
                               (256, last), (512, max(last - 4, 0))):
-            press(key)
-            assert r(cursor, 2) == expected, (page, key, expected, r(cursor, 2))
-            assert r(cursor + 2, 2) == page
+            check_arrow(key, page, expected)
+        if page:
+            check_arrow(2, 0, parent_row)
     w(cursor, 0, 4)
     assert bytes(U.mem_read(sb2, 64)) == before
-    passed("Options wraps both ways on every page and preserves shoulder jumps")
+    passed("Options arrow follows every page, wrap, shoulder jump and return")
 
-    # Open Tweaks immediately above Cheats. Each input must preserve all
+    # Open Tweaks from the main menu. Each input must preserve all
     # other settings, including an unknown flag from a future build.
     flags = sb2 + 3272
     w(flags, 1 << 31, 4)
     for _ in range(4):
         press(128)
     printed.clear()
+    preview_rows.clear()
     press(1)
-    for label in ("sText_IllusionBoost", "sText_SpeedBall"):
-        assert text_at(label) in printed
-    assert printed.count(text_at("gText_BattleSceneOn")) == 2
+    labels = ("sText_IllusionBoost", "sText_SpeedBall", "sText_AllGimmicks",
+              "sText_GimmickScope", "sText_UnlimitedTeraOrb", "sText_FlexibleZCrystals",
+              "gText_OptionMenuCancel")
+    # Leave an eight-pixel gap after the longest label on Graphics.
+    value_x = 132
+    assert 8 + call("GetStringWidth", 1, sym["gText_BattleSceneKey"], 0) + 8 <= value_x
+    assert value_x + call("GetStringWidth", 0, sym["sText_GimmickKey"], 0) <= 208
+    for row, label in enumerate(labels):
+        font, x, y = preview_rows[printed.index(text_at(label))]
+        assert (font, x, y) == (0, 8, 12 * row)
+        assert x + call("GetStringWidth", font, sym[label], 0) + 8 <= value_x
+    on_text = text_at("gText_BattleSceneOn")
+    off_text = text_at("gText_BattleSceneOff")
+    normal_text = text_at("sText_GimmickNormal")
+    values = [on_text, on_text, off_text, normal_text, off_text, off_text]
+    assert [(pos, text) for pos, text in zip(preview_rows, printed) if text in values] == [
+        ((0, value_x, row * 12), value) for row, value in enumerate(values)
+    ]
     for bit in (1, 2):
         press(16)
         assert r(flags, 4) == (1 << 31) | bit
@@ -1127,108 +1175,289 @@ def test_innate_patch():  # PERMANENT_INNATE
         assert r(flags, 4) == 1 << 31
         if bit == 1:
             press(128)
+    # Kleen | The third row is opt-in. Check the actual hint geometry and
+    # that the setting survives backing out and opening Tweaks again.
+    def check_hint(name, index=-1):
+        assert printed[index] == text_at(name), name
+        font, x, y = preview_rows[index]
+        assert x + call("GetStringWidth", font, sym[name], 0) <= 208
+        assert font == 0 and y >= len(labels) * 12 and y + 24 <= 112
+
+    hint = "sText_AllGimmicksHelp"
+    assert text_at(hint) not in printed
+    press(128)
+    check_hint(hint)
+    press(16)
+    assert r(flags, 4) == (1 << 31) | 4
+    assert printed[-1] == text_at("gText_BattleSceneOn")
+    press(128)
+    check_hint("sText_GimmickNormalHelp")
+    for key, scope in ((16, 1), (16, 2), (16, 3), (16, 0), (32, 3)):
+        press(key)
+        assert r(flags, 4) == (1 << 31) | 4 | (scope << 3)
+        label = ("sText_GimmickNormal", "sText_GimmickKey", "sText_GimmickTrainers", "sText_GimmickAll")[scope]
+        assert printed[-2] == text_at(label)
+        font, x, y = preview_rows[-2]
+        assert x + call("GetStringWidth", font, sym[label], 0) <= 208
+        check_hint(label + "Help")
+    orb_hint = "sText_UnlimitedTeraOrbHelp"
+    assert text_at(orb_hint) not in printed
+    press(128)
+    check_hint(orb_hint)
+    press(16)
+    assert r(flags, 4) == (1 << 31) | 4 | (3 << 3) | (1 << 5)
+    assert printed[-1] == text_at("gText_BattleSceneOn")
+    crystal_hint = "sText_FlexibleZCrystalsHelp"
+    assert text_at(crystal_hint) not in printed
+    press(128)
+    check_hint(crystal_hint)
+    press(16)
+    assert r(flags, 4) == (1 << 31) | 4 | (3 << 3) | (1 << 5) | (1 << 6)
+    assert printed[-1] == text_at("gText_BattleSceneOn")
+    press(2)
+    printed.clear()
+    press(1)
+    assert printed.count(text_at("gText_BattleSceneOn")) == 5
+    assert text_at("sText_GimmickAll") in printed
+    assert text_at(hint) not in printed
+    assert text_at(orb_hint) not in printed
+    assert text_at(crystal_hint) not in printed
+    press(128)
+    press(128)
+    press(32)
+    assert r(flags, 4) == (1 << 31) | (3 << 3) | (1 << 5) | (1 << 6)
+    assert printed[-1] == text_at("gText_BattleSceneOff")
+    press(128)
+    press(16)
+    assert r(flags, 4) == (1 << 31) | (1 << 5) | (1 << 6)
+    check_hint("sText_GimmickNormalHelp")
+    press(128)
+    check_hint(orb_hint)
+    press(32)
+    assert r(flags, 4) == (1 << 31) | (1 << 6)
+    assert printed[-1] == text_at("gText_BattleSceneOff")
+    press(128)
+    check_hint(crystal_hint)
+    press(32)
+    assert r(flags, 4) == 1 << 31
+    assert printed[-1] == text_at("gText_BattleSceneOff")
     press(2)
     assert r("gTasks", 2, 4 * 40 + 8) == 4
     assert bytes(U.mem_read(sb2, 64)) == before
-    passed("Tweaks menu, both opt-outs and preservation of unknown bits")
+    passed("Tweaks menu, both opt-outs, All Gimmicks, battle scopes, Unlimited Tera Orb, Flexible Z-Crystals and layout")
 
-    def select_toggle():
-        # Cheats follows Tweaks. Back returns to the previous selection.
-        for _ in range(5 - r("gTasks", 2, 4 * 40 + 8)):
-            press(128)
-        printed.clear()
-        press(1)
-        for label in ("sText_AllInnates", "sText_AlwaysCatch", "sText_KeepFainted"):
-            assert text_at(label) in printed, printed
-        assert r("gTasks", 2, 4 * 40 + 8) == 0
+    # Kleen | Drive the real Tweaks task and Fight eligibility against the
+    # same save. No simulated unlocks, hand-written flags or forced choices.
+    # This fixture is a wild battle with an uncharged Orb and Dragon Ascent.
+    battle_mon = bytes(U.mem_read(sym["gBattleMons"], 96))
+    make("RAYQUAZA")
+    mon(0, "RAYQUAZA", "AIR_LOCK")
+    setv(9, 377)  # Flyinium Z
+    w("gBattleMons", 377, 2, 48)
+    w("gBattleMons", M("DRAGON_ASCENT"), 2, 12)
+    w("gBattleMons", 5, 1, 37)
+    call("InitHeap", 0x2019000, 0x10000)
+    for key_item in (714, 715, 716, 783):  # Key Stone, Z-Power Ring, Band, Orb
+        assert call("AddBagItem", key_item, 1)
+    mega, z_move, max_move, tera = 1, 4, 8, 16
 
-    select_toggle()
-    assert text_at("gText_BattleSceneOff") in printed
+    def fight(expected):
+        call("GetUsableZMoves", 0, sym["gBattleMons"] + 12)
+        actual = call("GetMoveGimmickOptions", 0, 0)
+        assert actual == expected, (hex(r(flags, 4)), actual, expected)
+
+    press(1)
+    fight(z_move)
     press(128)
-    assert r("gTasks", 2, 4 * 40 + 8) == 1
-    press(16)
-    assert printed[-1] == text_at("gText_BattleSceneOn")
-    catch_on = bytes(U.mem_read(sb2, 64))
-    assert sum((a ^ b).bit_count() for a, b in zip(before, catch_on)) == 1
-    assert not get(79) and not get(79, e)
-    press(32)
-    assert printed[-1] == text_at("gText_BattleSceneOff")
-    assert bytes(U.mem_read(sb2, 64)) == before
     press(128)
-    press(16)
-    keep_on = bytes(U.mem_read(sb2, 64))
-    assert sum((a ^ b).bit_count() for a, b in zip(before, keep_on)) == 1
-    assert keep_on != catch_on
-    press(32)
-    assert bytes(U.mem_read(sb2, 64)) == before
+    press(16)   # All Gimmicks On
+    press(128)
+    press(16)   # Key Trainers
+    fight(0)
+    press(16)   # Trainers
+    fight(0)
+    press(16)   # All
+    fight(z_move)
+    press(128)
+    press(128)
+    press(16)   # Flexible Z-Crystals On
+    fight(mega | z_move | max_move)
+    press(64)
+    press(16)   # Unlimited Tera Orb On
+    fight(mega | z_move | max_move | tera)
     press(64)
     press(64)
-    passed("100% Catch and Keep Fainted independent On/Off input")  # GUARANTEED_CATCH KEEP_FAINTED_RULES
+    press(32)   # All Gimmicks Off leaves one of the encounter's Max/Tera pair.
+    call("GetUsableZMoves", 0, sym["gBattleMons"] + 12)
+    assert call("GetMoveGimmickOptions", 0, 0) in (mega | z_move | max_move, mega | z_move | tera)
     press(16)
-    assert printed[-1] == text_at("gText_BattleSceneOn")
-    on = bytes(U.mem_read(sb2, 64))
-    assert sum((a ^ b).bit_count() for a, b in zip(before, on)) == 1
+    fight(mega | z_move | max_move | tera)
+    press(128)
+    press(128)
+    press(32)
+    fight(mega | z_move | max_move)
+    press(128)
+    press(32)
+    fight(z_move)
+    press(64)
+    press(64)
+    press(16)   # Normal
+    press(64)
+    press(32)   # All Gimmicks Off
     press(2)
-    assert state()[1:] == (312, 312, 0)
-    assert state(e)[1:] == (A("TECHNICIAN"), A("TECHNICIAN"), 0)
-    assert get(79, p + 72) == saved and get(83, p + 72)
-    assert not call("GetInnateToUnlock", p) and not unlock()
-    assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
-    assert call("GetItemCountInBag", 37) == 1
-    for slot, ab in [(0, 312), (1, A("TECHNICIAN"))]:
-        call("CopyMonAbilityAndTypesToBattleMon", slot)
-        assert call("GetBattlerInnate", slot) == ab
-    call("RogueSafari_CopyToSafariMon", p, pc + 400)
-    assert not (r(pc + 406) & 128)
-    assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
-    setv(37, 1)
-    assert get(79) == 0
-    setv(37, 0)
-    make("SALAMENCE", new, pc + 12)
-    w("sMonSummaryScreen", pc, 4)
-    printed.clear()
-    call("PrintMonAbilityName")
-    call("PrintMonAbilityDescription")
-    assert (32, sym["gAbilityNames"] + 17 * A("TECHNICIAN"), (0, 6, 5)) in printed
-    assert any(
-        y == 32 and ptr == sym["sText_InnateGlobal"] for y, ptr, colors in printed
-    )
-    call("SetDefaultFontsPointer")
-    assert call("GetStringWidth", 1, sym["sText_InnateGlobal"], 0) <= 40
-    assert call("GetStringWidth", 1, sym["sText_AllInnates"], 0) <= 116
-    assert call("GetStringWidth", 1, sym["sText_AlwaysCatch"], 0) <= 116
-    assert call("GetStringWidth", 1, sym["sText_KeepFainted"], 0) <= 116
-    for label in ("sText_IllusionBoost", "sText_SpeedBall"):
-        assert call("GetStringWidth", 1, sym[label], 0) <= 116
-    unique = call("RogueGift_GetDynamicUniqueMon", 0)
-    w(unique, new, 4)
-    w(unique + 4, overrides[new], 4)
-    w(unique + 8, S("SALAMENCE") | (32 << 11), 4)
-    printed.clear()
-    call("PrintUniqueMonInfoToWindow", 1, 0)
-    assert printed[1].startswith(
-        bytes(U.mem_read(sym["sText_UniqueMonInnateGlobal"], 10))
-    )
-    assert bytes((0xFC, 0x01, 6)) in printed[1]  # All Innates is on.
-    select_toggle()
-    assert text_at("gText_BattleSceneOn") in printed
-    press(32)
-    assert printed[-1] == text_at("gText_BattleSceneOff")
-    assert bytes(U.mem_read(sb2, 64)) == before
-    assert state()[1:] == (0, 312, 0) and not get(79, e)
-    assert get(79, p + 72) == saved and get(83, p + 72)
-    assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
-    assert call("GetInnateToUnlock", p) == 312
-    for slot in (0, 1):
-        call("CopyMonAbilityAndTypesToBattleMon", slot)
-        assert not call("GetBattlerInnate", slot)
-    passed(
-        "All Innates menu input, both sides, custom, locked, permanent, egg, Safari, item and summary"
-    )
+    assert r(flags, 4) == 1 << 31
+    U.mem_write(p, party)
+    U.mem_write(sym["gBattleMons"], battle_mon)
+    call("ClearQueuedZMove", 0)
+    passed("Real Tweaks inputs restrict and restore the four Fight icons on a Flyinium Z holder")
 
-    # Confirm current suppression rules for an innate supplied by the override.  # TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC
-    press(16)
+    # Kleen | Re-enter the actual menu mid-run. Exercise both directions
+    # on every row and keep the high, unrelated save bit intact.
+    running = 1
+    printed.clear()
+    preview_rows.clear()
+    press(1)
+    title = "sText_Tweaks" if has_debug else "sText_TweaksLocked"
+    assert text_at(title) in printed
+    assert call("GetStringWidth", 1, sym[title], 0) <= 200
+    hints = ("sText_IllusionBoostHelp", "sText_SpeedBallHelp", hint,
+             "sText_GimmickNormalHelp", orb_hint, crystal_hint)
+    for row, (name, bit) in enumerate(zip(hints, (1, 2, 4, 8, 32, 64))):
+        check_hint(name, -1 if row else -2)
+        press(16)
+        assert r(flags, 4) == (1 << 31) | (bit if has_debug else 0)
+        press(32)
+        assert r(flags, 4) == 1 << 31
+        press(128)
+    check_hint("sText_OptionCancelHelp")
+    press(1)
+    assert r(cursor, 2) == 4 and r(cursor + 2, 2) == 0
+    passed("Tweaks help and mid-run editing rules for all six options")
+
+    if has_debug:
+        def select_toggle():
+            # Cheats follows Tweaks. Back returns to the previous selection.
+            for _ in range(5 - r("gTasks", 2, 4 * 40 + 8)):
+                press(128)
+            printed.clear()
+            press(1)
+            check_hint("sText_AllInnatesHelp", -2)
+            press(64)
+            check_hint("sText_OptionCancelHelp")
+            press(128)
+            check_hint("sText_AllInnatesHelp")
+            for label in ("sText_AllInnates", "sText_AlwaysCatch", "sText_KeepFainted"):
+                assert text_at(label) in printed, printed
+            assert r("gTasks", 2, 4 * 40 + 8) == 0
+
+        select_toggle()
+        assert text_at("gText_BattleSceneOff") in printed
+        press(128)
+        check_hint("sText_AlwaysCatchHelp")
+        assert r("gTasks", 2, 4 * 40 + 8) == 1
+        press(16)
+        assert printed[-1] == text_at("gText_BattleSceneOn")
+        catch_on = bytes(U.mem_read(sb2, 64))
+        assert sum((a ^ b).bit_count() for a, b in zip(before, catch_on)) == 1
+        assert not get(79) and not get(79, e)
+        press(32)
+        assert printed[-1] == text_at("gText_BattleSceneOff")
+        assert bytes(U.mem_read(sb2, 64)) == before
+        press(128)
+        check_hint("sText_KeepFaintedHelp")
+        press(16)
+        keep_on = bytes(U.mem_read(sb2, 64))
+        assert sum((a ^ b).bit_count() for a, b in zip(before, keep_on)) == 1
+        assert keep_on != catch_on
+        press(32)
+        assert bytes(U.mem_read(sb2, 64)) == before
+        press(64)
+        press(64)
+        passed("100% Catch and Keep Fainted independent On/Off input")  # GUARANTEED_CATCH KEEP_FAINTED_RULES
+        press(16)
+        assert printed[-1] == text_at("gText_BattleSceneOn")
+        on = bytes(U.mem_read(sb2, 64))
+        assert sum((a ^ b).bit_count() for a, b in zip(before, on)) == 1
+        press(2)
+        assert state()[1:] == (312, 312, 0)
+        assert state(e)[1:] == (A("TECHNICIAN"), A("TECHNICIAN"), 0)
+        assert get(79, p + 72) == saved and get(83, p + 72)
+        assert not call("GetInnateToUnlock", p) and not unlock()
+        assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
+        assert call("GetItemCountInBag", 37) == 1
+        for slot, ab in [(0, 312), (1, A("TECHNICIAN"))]:
+            call("CopyMonAbilityAndTypesToBattleMon", slot)
+            assert call("GetBattlerInnate", slot) == ab
+        call("RogueSafari_CopyToSafariMon", p, pc + 400)
+        assert not (r(pc + 406) & 128)
+        assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
+        setv(37, 1)
+        assert get(79) == 0
+        setv(37, 0)
+        make("SALAMENCE", new, pc + 12)
+        w("sMonSummaryScreen", pc, 4)
+        printed.clear()
+        call("PrintMonAbilityName")
+        call("PrintMonAbilityDescription")
+        assert (32, sym["gAbilityNames"] + 17 * A("TECHNICIAN"), (0, 6, 5)) in printed
+        assert any(
+            y == 32 and ptr == sym["sText_InnateGlobal"] for y, ptr, colors in printed
+        )
+        call("SetDefaultFontsPointer")
+        assert call("GetStringWidth", 1, sym["sText_InnateGlobal"], 0) <= 40
+        assert call("GetStringWidth", 1, sym["sText_AllInnates"], 0) <= 116
+        assert call("GetStringWidth", 1, sym["sText_AlwaysCatch"], 0) <= 116
+        assert call("GetStringWidth", 1, sym["sText_KeepFainted"], 0) <= 116
+        for label in ("sText_IllusionBoost", "sText_SpeedBall"):
+            assert call("GetStringWidth", 1, sym[label], 0) <= 116
+        unique = call("RogueGift_GetDynamicUniqueMon", 0)
+        w(unique, new, 4)
+        w(unique + 4, overrides[new], 4)
+        w(unique + 8, S("SALAMENCE") | (32 << 11), 4)
+        printed.clear()
+        call("PrintUniqueMonInfoToWindow", 1, 0)
+        assert printed[1].startswith(
+            bytes(U.mem_read(sym["sText_UniqueMonInnateGlobal"], 10))
+        )
+        assert bytes((0xFC, 0x01, 6)) in printed[1]  # All Innates is on.
+        select_toggle()
+        assert text_at("gText_BattleSceneOn") in printed
+        press(32)
+        assert printed[-1] == text_at("gText_BattleSceneOff")
+        assert bytes(U.mem_read(sb2, 64)) == before
+        assert state()[1:] == (0, 312, 0) and not get(79, e)
+        assert get(79, p + 72) == saved and get(83, p + 72)
+        assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
+        assert call("GetInnateToUnlock", p) == 312
+        for slot in (0, 1):
+            call("CopyMonAbilityAndTypesToBattleMon", slot)
+            assert not call("GetBattlerInnate", slot)
+        passed(
+            "All Innates menu input, both sides, custom, locked, permanent, egg, Safari, item and summary"
+        )
+
+    else:
+        # A profile saved in debug may still have all cheats switched on.
+        # Reading those options and visiting the menu must leave it intact.
+        w(sb2 + 25, r(sb2 + 25) | 0x0B)
+        press(1)
+        press(2)
+        assert r(sb2 + 25) & 0x0B == 0x0B
+        assert not get(79) and not get(79, e)
+        assert get(79, p + 72) == saved and get(83, p + 72)
+        assert call("GetInnateToUnlock", p) == 312
+        for slot in (0, 1):
+            call("CopyMonAbilityAndTypesToBattleMon", slot)
+            assert not call("GetBattlerInnate", slot)
+        passed("Release ignores saved All Innates and preserves permanent unlocks")
+
+    running = 0
+    # Verify suppression with the override or a permanent unlock.  # TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC
+    if has_debug:
+        press(16)
     make("KYUREM_BLACK", 0, e)
+    if not has_debug:
+        assert unlock(e)
     call("CopyMonAbilityAndTypesToBattleMon", 1)
     assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
     for ab in ("MOLD_BREAKER", "TERAVOLT", "TURBOBLAZE", "TRINITY_CORE"):

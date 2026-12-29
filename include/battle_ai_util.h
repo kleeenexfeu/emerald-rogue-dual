@@ -24,6 +24,7 @@ void ClearBattlerItemEffectHistory(u32 battlerId);
 void SaveBattlerData(u32 battlerId);
 void SetBattlerData(u32 battlerId);
 void RestoreBattlerData(u32 battlerId);
+u16 AI_ResolveMaxGuard(u32 battler, u16 move);
 u32 GetAIChosenMove(u32 battlerId);
 u32 GetTotalBaseStat(u32 species);
 bool32 IsTruantMonVulnerable(u32 battlerAI, u32 opposingBattler);

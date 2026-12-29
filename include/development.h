@@ -2,12 +2,7 @@
 #define GUARD_DEVELOPMENT_H
 #include "config/development.h"
 
-
-// Save an opt-out. Zero-initialized v9 saves and new games get the
-// default ON in a debug build. Bits 0 and 1 belong to the retired pins.
-#define DEV_HIDE_DEBUG_MENU (1u << 2)
 bool8 DebugMenuEnabled(void);  /* DEBUG_MENU_ACCESS */
-void DebugSetMenuEnabled(bool8 enabled);
 void CB2_HowToDebug(void);
 void CB2_DebugBattleGuide(void);  /* BATTLE_INSPECTOR */
 bool8 DebugConsumeBattleRequest(void);  /* BATTLE_INSPECTOR */

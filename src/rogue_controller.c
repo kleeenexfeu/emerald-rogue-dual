@@ -1,4 +1,5 @@
 #include "global.h"
+#include "option_menu.h"
 #include "constants/abilities.h"
 #include "constants/battle.h"
 #include "constants/battle_string_ids.h"
@@ -18,6 +19,7 @@
 
 #include "battle.h"
 #include "battle_util.h"
+#include "battle_tweaks.h"
 #include "battle_setup.h"
 #include "berry.h"
 #include "event_data.h"
@@ -159,6 +161,7 @@ struct RogueLocalData
     bool8 hasBattleInputStarted : 1;
     bool8 hasPendingSnagBattle : 1;
     bool8 hasPendingRidemonTrappedCheck : 1;
+    bool8 playerPrefersDynamax : 1; // Kleen | One roll per encounter when both items compete.
 };
 
 #ifdef ROGUE_FEATURE_HOT_TRACKING
@@ -6049,7 +6052,7 @@ void RemoveAnyFaintedMons(bool8 keepItems)
     bool8 skipReleasing = FALSE;
 
     // Keep this override separate from difficulty, quest tracking and shop rules.
-    if (gSaveBlockPlayerPtr->optionsKeepFainted)  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
+    if (KeepFaintedEnabled())  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
         return;
 
     if(Rogue_IsRunActive())
@@ -6185,6 +6188,58 @@ static void UNUSED TempRestoreEnemyTeam()
     gRogueLocal.hasUseEnemyTeamTempSave = FALSE;
 }
 
+// Kleen | Check and spend the same trainer's items in partner battles.
+bool32 Rogue_IsPlayerGimmickUser(u32 battler)
+{
+    u32 position = GetBattlerPosition(battler);
+    return position == B_POSITION_PLAYER_LEFT
+        || (position == B_POSITION_PLAYER_RIGHT && IsPartnerMonFromSameTrainer(battler));
+}
+
+// Kleen | The two encounter flags also drive opposing team generation.
+// An expanded player setting must never give a route trainer a boss team.
+bool32 Rogue_CanUseBattleGimmick(u32 battler, u16 keyItem)
+{
+    bool32 player = Rogue_IsPlayerGimmickUser(battler);
+    u32 scope = player ? GetGimmickScope() : GIMMICK_SCOPE_NORMAL;
+
+    if (player)
+    {
+        if (gBattleTypeFlags & (BATTLE_TYPE_SAFARI | BATTLE_TYPE_WALLY_TUTORIAL))
+            return FALSE;
+        if ((scope == GIMMICK_SCOPE_TRAINERS || scope == GIMMICK_SCOPE_KEY)
+            && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+            return FALSE;
+        if (scope == GIMMICK_SCOPE_KEY
+            && (gTrainerBattleOpponent_A >= gRogueTrainerCount || !Rogue_IsKeyTrainer(gTrainerBattleOpponent_A)))
+            return FALSE;
+        if (!CheckBagHasItem(keyItem, 1))
+            return FALSE;
+        if (keyItem == ITEM_TERA_ORB && B_FLAG_TERA_ORB_CHARGED
+            && !UnlimitedTeraOrb() && !FlagGet(B_FLAG_TERA_ORB_CHARGED))
+            return FALSE;
+    }
+
+    if (keyItem != ITEM_DYNAMAX_BAND && keyItem != ITEM_TERA_ORB)
+        return TRUE;
+
+    if (scope != GIMMICK_SCOPE_NORMAL)
+    {
+        // With mixing disabled, keep one choice for the entire encounter.
+        // Never reroll when the cursor moves, the partner acts or a mon switches.
+        if (AllowAllGimmicks() || !CheckBagHasItem(keyItem == ITEM_DYNAMAX_BAND ? ITEM_TERA_ORB : ITEM_DYNAMAX_BAND, 1))
+            return TRUE;
+        return (keyItem == ITEM_DYNAMAX_BAND) == gRogueLocal.playerPrefersDynamax;
+    }
+
+    // Normal retains the game's existing player Orb rules. The Tera
+    // encounter flag controls the trainer's plan, not the player's charge.
+    if (keyItem == ITEM_DYNAMAX_BAND)
+        return FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE)
+            && (AllowAllGimmicks() || !FlagGet(FLAG_ROGUE_TERASTALLIZE_BATTLE));
+    return AllowAllGimmicks() || !FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE);
+}
+
 static bool8 AllowBattleGimics(u16 trainerNum, bool8 keyBattlesOnly)
 {
     if(Rogue_IsRunActive())
@@ -6228,13 +6283,21 @@ static void SetupTrainerBattleInternal(u16 trainerNum)
     else
         FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
 
-    // Only allow one to be active at once, but make it random
-    if(FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE) && FlagGet(FLAG_ROGUE_TERASTALLIZE_BATTLE))
+    // Kleen | Keep the original coin toss and RNG sequence by default.
+    // A wider player scope can also offer the Band in ordinary trainer battles.
+    gRogueLocal.playerPrefersDynamax = FALSE;
+    if (!AllowAllGimmicks())
     {
-        if(RogueRandom() % 2)
-            FlagClear(FLAG_ROGUE_DYNAMAX_BATTLE);
-        else
-            FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+        if (FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE) && FlagGet(FLAG_ROGUE_TERASTALLIZE_BATTLE))
+        {
+            if (RogueRandom() % 2)
+                FlagClear(FLAG_ROGUE_DYNAMAX_BATTLE);
+            else
+                FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+            gRogueLocal.playerPrefersDynamax = FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE);
+        }
+        else if (GetGimmickScope() >= GIMMICK_SCOPE_TRAINERS && IsDynamaxEnabled() && IsTerastallizeEnabled())
+            gRogueLocal.playerPrefersDynamax = RogueRandom() % 2;
     }
 
     switch(Rogue_GetConfigRange(CONFIG_RANGE_BATTLE_FORMAT))
@@ -6746,6 +6809,11 @@ void Rogue_Battle_StartWildBattle(void)
     gRogueLocal.hasBattleEventOccurred = FALSE;
     RememberPartyHeldItems();
     RememberPartyHealth();
+
+    // Kleen | Never carry a trainer's selection into a wild encounter.
+    FlagClear(FLAG_ROGUE_DYNAMAX_BATTLE);
+    gRogueLocal.playerPrefersDynamax = !AllowAllGimmicks() && GetGimmickScope() == GIMMICK_SCOPE_ALL
+        && IsDynamaxEnabled() && IsTerastallizeEnabled() && (RogueRandom() % 2);
 
     // Kleen | Wild Tera permission belongs to this encounter only.
     // The orb's charge is tracked separately and survives this cleanup.

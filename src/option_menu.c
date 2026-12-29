@@ -1,8 +1,9 @@
 #include "global.h"
-#include "development.h"
 #include "battle_tweaks.h"
 #include "innate_options.h"
 #include "option_menu.h"
+#include "rogue_controller.h"
+#include "constants/songs.h"
 #include "main.h"
 #include "menu.h"
 #include "m4a.h"
@@ -64,8 +65,10 @@ enum
     MENUITEM_ILLUSION_BOOST,
     MENUITEM_SPEED_BALL,
     MENUITEM_CANCEL,
-    MENUITEM_MENU_DEV,
-    MENUITEM_DEV_DEBUG,
+    MENUITEM_ALL_GIMMICKS,
+    MENUITEM_GIMMICK_SCOPE,
+    MENUITEM_UNLIMITED_TERA_ORB,
+    MENUITEM_FLEXIBLE_Z_CRYSTALS,
 };
 
 enum
@@ -77,7 +80,6 @@ enum
     SUBMENUITEM_AUDIO,
     SUBMENUITEM_CHEATS,
     SUBMENUITEM_TWEAKS,
-    SUBMENUITEM_DEV,
     SUBMENUITEM_COUNT,
 };
 
@@ -88,8 +90,10 @@ enum
     WIN_OPTIONS
 };
 
-#define MAX_MENUITEM_COUNT 8
-#define YPOS_SPACING      ((ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU) ? 14 : 16)  /* DEBUG_MENU_ACCESS */
+#define MAX_MENUITEM_COUNT 7
+#define YPOS_SPACING      16
+#define OPTION_LABEL_X    8
+#define TWEAK_ROW_SPACING 12
 
 extern const u8 gText_16Spaces[];
 extern const u8 gText_32Spaces[];
@@ -99,12 +103,12 @@ static void Task_OptionMenuFadeIn(u8 taskId);
 static void Task_OptionMenuProcessInput(u8 taskId);
 static void Task_OptionMenuSave(u8 taskId);
 static void Task_OptionMenuFadeOut(u8 taskId);
-static void HighlightOptionMenuItem(u8 selection);
+static void DrawOptionSelection(u8 submenu, u8 selection);
 static void DrawSubmenuTitle(u8 submenu);
-static void DrawOptionMenuTexts(u8 submenu, bool8 includeChoices);
+static void DrawOptionMenuTexts(u8 submenu, u8 selection);
 static void DrawBgWindowFrames(void);
 static u8 GetMenuItemValue(u8 menuItem);
-static void SetMenuItemValue(u8 menuItem, u8 value);
+static bool8 SetMenuItemValue(u8 menuItem, u8 value);
 
 static u8 TextSpeed_ProcessInput(u8 menuOffset, u8 selection);
 static void TextSpeed_DrawChoices(u8 menuOffset, u8 selection);
@@ -117,6 +121,8 @@ static void AutoRun_DrawChoices(u8 menuOffset, u8 selection);
 static u8 NicknameMode_ProcessInput(u8 menuOffset, u8 selection);
 static void NicknameMode_DrawChoices(u8 menuOffset, u8 selection);
 static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection);
+static u8 GimmickScope_ProcessInput(u8 menuOffset, u8 selection);
+static void GimmickScope_DrawChoices(u8 menuOffset, u8 selection);
 static void TimeOfDaySeason_DrawChoices(u8 menuOffset, u8 selection);
 static void OnOff_DrawChoices(u8 menuOffset, u8 selection);
 static u8 Sound_ProcessInput(u8 menuOffset, u8 selection);
@@ -135,9 +141,8 @@ static u8 Empty_ProcessInput(u8 menuOffset, u8 selection);
 static void Empty_DrawChoices(u8 menuOffset, u8 selection);
 
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
+EWRAM_DATA static u8 sRowSpacing = 0;
 
-//static const u16 sOptionMenuText_Pal[] = INCBIN_U16("graphics/interface/option_menu_text.gbapal");
-static const u16 sOptionMenuText_Pal[] = INCBIN_U16("graphics/interface/option_menu_text2.gbapal"); // <- inserts extra greens
 // note: this is only used in the Japanese release
 static const u8 sEqualSignGfx[] = INCBIN_U8("graphics/interface/option_menu_equals_sign.4bpp");
 
@@ -167,18 +172,37 @@ struct MenuEntries
     const u8 menuOptions[MAX_MENUITEM_COUNT];
 };
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-// Match the Start entry, then name the switch after what it shows.
-static const u8 sText_DebugMenu[] = _("Debug");
-static const u8 sText_StartOption[] = _("Start option");
-#endif
 static const u8 sText_Tweaks[] = _("Tweaks");
+static const u8 sText_TweaksLocked[] = _("Tweaks (locked during runs)");
+static const u8 sText_OptionCancelHelp[] = _("Return to the Options menu.");
+static const u8 sText_IllusionBoostHelp[] = _("Deal 30% more damage while\nIllusion hides your Pokémon.");
+static const u8 sText_SpeedBallHelp[] = _("Electro Ball has 80 power and uses\nSpeed instead of Sp. Atk.");
 static const u8 sText_IllusionBoost[] = _("Illusion +30%");  /* ILLUSION_POWER */
 static const u8 sText_SpeedBall[] = _("Speed Electro Ball");  /* ELECTRO_BALL_TWEAK */
+static const u8 sText_AllGimmicks[] = _("All Gimmicks");
+static const u8 sText_AllGimmicksHelp[] = _("Use each gimmick once per battle.\n{START_BUTTON} opens icons. {A_BUTTON} toggles.");
+static const u8 sText_GimmickScope[] = _("Gimmick Battles");
+static const u8 sText_GimmickNormal[] = _("{SHADOW LIGHT_GREEN}Normal");
+static const u8 sText_GimmickKey[] = _("{SHADOW LIGHT_GREEN}Key Trainers");
+static const u8 sText_GimmickTrainers[] = _("{SHADOW LIGHT_GREEN}Trainers");
+static const u8 sText_GimmickAll[] = _("{SHADOW LIGHT_GREEN}All");
+static const u8 sText_GimmickNormalHelp[] = _("Each gimmick keeps its usual\nbattle restrictions.");
+static const u8 sText_GimmickKeyHelp[] = _("Only against key Trainers,\nsuch as Gym Leaders.");
+static const u8 sText_GimmickTrainersHelp[] = _("Against any Trainer, including\nTrainers on routes.");
+static const u8 sText_GimmickAllHelp[] = _("Trainer and wild battles.\nYou still need the right items.");
+static const u8 sText_UnlimitedTeraOrb[] = _("Unlimited Tera Orb");
+static const u8 sText_UnlimitedTeraOrbHelp[] = _("Use the Orb without recharging.\nStill once per battle.");
+static const u8 sText_FlexibleZCrystals[] = _("Flexible Z-Crystals");
+static const u8 sText_FlexibleZCrystalsHelp[] = _("The holder can choose another\ngimmick instead of a Z-Move.");
+#if CHEATS_AVAILABLE
+static const u8 sText_AllInnatesHelp[] = _("Activate every Pokémon's innate\non both sides without unlocking it.");
+static const u8 sText_AlwaysCatchHelp[] = _("Any Ball catches a wild Pokémon\nif you can throw it.");
+static const u8 sText_KeepFaintedHelp[] = _("Fainted Pokémon stay on the team\nand revive when the team heals.");
 static const u8 sText_Cheats[] = _("Cheats");
 static const u8 sText_KeepFainted[] = _("Keep Fainted");  /* KEEP_FAINTED_RULES */
 static const u8 sText_AlwaysCatch[] = _("100% Catch");  /* GUARANTEED_CATCH */
 static const u8 sText_AllInnates[] = _("All Innates");  /* GLOBAL_INNATES */
+#endif
 
 static const struct MenuEntry sOptionMenuItems[] =
 {
@@ -242,10 +266,6 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = NicknameMode_ProcessInput,
         .drawChoices = NicknameMode_DrawChoices
     },
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-    [MENUITEM_MENU_DEV] = { .itemName = sText_DebugMenu, .processInput = Empty_ProcessInput, .drawChoices = Empty_DrawChoices },
-    [MENUITEM_DEV_DEBUG] = { .itemName = sText_StartOption, .processInput = Toggle_ProcessInput, .drawChoices = OnOff_DrawChoices },
-#endif
     [MENUITEM_MENU_TWEAKS] =
     {
         .itemName = sText_Tweaks,
@@ -264,6 +284,31 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = Toggle_ProcessInput,
         .drawChoices = OnOff_DrawChoices
     },
+    [MENUITEM_ALL_GIMMICKS] =
+    {
+        .itemName = sText_AllGimmicks,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_GIMMICK_SCOPE] =
+    {
+        .itemName = sText_GimmickScope,
+        .processInput = GimmickScope_ProcessInput,
+        .drawChoices = GimmickScope_DrawChoices
+    },
+    [MENUITEM_UNLIMITED_TERA_ORB] =
+    {
+        .itemName = sText_UnlimitedTeraOrb,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_FLEXIBLE_Z_CRYSTALS] =
+    {
+        .itemName = sText_FlexibleZCrystals,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+#if CHEATS_AVAILABLE
     [MENUITEM_MENU_CHEATS] =
     {
         .itemName = sText_Cheats,
@@ -288,6 +333,7 @@ static const struct MenuEntry sOptionMenuItems[] =
         .processInput = Toggle_ProcessInput,
         .drawChoices = OnOff_DrawChoices
     },
+#endif
     [MENUITEM_TIME_OF_DAY] = 
     {
         .itemName = gText_TimeOfDay,
@@ -374,9 +420,8 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_MENU_UI,
             MENUITEM_MENU_AUDIO,
             MENUITEM_MENU_TWEAKS,
+#if CHEATS_AVAILABLE
             MENUITEM_MENU_CHEATS,
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-            MENUITEM_MENU_DEV,
 #endif
             MENUITEM_CANCEL
         }
@@ -392,17 +437,6 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_CANCEL
         }
     },
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-    [SUBMENUITEM_DEV] =
-    {
-        .titleName = sText_DebugMenu,
-        .menuOptions =
-        {
-            MENUITEM_DEV_DEBUG,
-            MENUITEM_CANCEL
-        }
-    },
-#endif
     [SUBMENUITEM_TWEAKS] =
     {
         .titleName = sText_Tweaks,
@@ -410,9 +444,14 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
         {
             MENUITEM_ILLUSION_BOOST,
             MENUITEM_SPEED_BALL,
+            MENUITEM_ALL_GIMMICKS,
+            MENUITEM_GIMMICK_SCOPE,
+            MENUITEM_UNLIMITED_TERA_ORB,
+            MENUITEM_FLEXIBLE_Z_CRYSTALS,
             MENUITEM_CANCEL
         }
     },
+#if CHEATS_AVAILABLE
     [SUBMENUITEM_CHEATS] =
     {
         .titleName = sText_Cheats,
@@ -424,6 +463,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_CANCEL
         }
     },
+#endif
     [SUBMENUITEM_GRAPHICS] = 
     {
         .titleName = gText_OptionGraphics,
@@ -553,14 +593,12 @@ void CB2_InitOptionMenu(void)
         ChangeBgY(3, 0, BG_COORD_SET);
         InitWindows(sOptionMenuWinTemplates);
         DeactivateAllTextPrinters();
-        SetGpuReg(REG_OFFSET_WIN0H, 0);
-        SetGpuReg(REG_OFFSET_WIN0V, 0);
-        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0);
-        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1 | WINOUT_WIN01_CLR);
-        SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_DARKEN);
+        // Kleen | The cursor is part of the text layer. Keep the whole
+        // window white, including the help below the selectable rows.
+        SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
-        SetGpuReg(REG_OFFSET_BLDY, 4);
-        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+        SetGpuReg(REG_OFFSET_BLDY, 0);
+        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
         ShowBg(0);
         ShowBg(1);
         gMain.state++;
@@ -582,9 +620,21 @@ void CB2_InitOptionMenu(void)
         gMain.state++;
         break;
     case 5:
-        LoadPalette(sOptionMenuText_Pal, 16, sizeof(sOptionMenuText_Pal));
+    {
+        // Kleen | Start's white window, text and cursor also work for the
+        // help lines. Options strings use the light red and light blue
+        // slots for Off and On, so map them to readable red and green.
+        u16 colors[16];
+        memcpy(colors, gStandardMenuPalette, sizeof(colors));
+        colors[TEXT_COLOR_LIGHT_RED] = gStandardMenuPalette[TEXT_COLOR_RED];
+        colors[TEXT_COLOR_GREEN] = gStandardMenuPalette[TEXT_COLOR_DARK_GRAY];
+        colors[TEXT_COLOR_LIGHT_GREEN] = gStandardMenuPalette[TEXT_COLOR_LIGHT_GRAY];
+        colors[TEXT_COLOR_BLUE] = gStandardMenuPalette[TEXT_COLOR_LIGHT_GREEN];
+        colors[TEXT_COLOR_LIGHT_BLUE] = gStandardMenuPalette[TEXT_COLOR_GREEN];
+        LoadPalette(colors, BG_PLTT_ID(1), sizeof(colors));
         gMain.state++;
         break;
+    }
     case 6:
         PutWindowTilemap(0);
         //DrawSubmenuTitle();
@@ -608,11 +658,8 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].data[TD_MENUSELECTION] = 0;
         gTasks[taskId].data[TD_SUBMENU] = 0;
 
-        DrawOptionMenuTexts(gTasks[taskId].data[TD_SUBMENU], TRUE);
-        DrawSubmenuTitle(gTasks[taskId].data[TD_SUBMENU]);
-        HighlightOptionMenuItem(gTasks[taskId].data[TD_MENUSELECTION]);
-
-        CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+        DrawOptionMenuTexts(SUBMENUITEM_NONE, 0);
+        DrawSubmenuTitle(SUBMENUITEM_NONE);
         gMain.state++;
         break;
     }
@@ -628,6 +675,52 @@ static void Task_OptionMenuFadeIn(u8 taskId)
 {
     if (!gPaletteFade.active)
         gTasks[taskId].func = Task_OptionMenuProcessInput;
+}
+
+// Kleen | Keep the values and descriptions readable during a run.
+// Only release builds lock changes to Tweaks during a run.
+static bool32 TweaksLocked(void)
+{
+    return !ROGUE_DEBUG_ACTIVE && Rogue_IsRunActive();
+}
+
+static bool32 HasOptionHelp(u8 submenu)
+{
+    return submenu == SUBMENUITEM_TWEAKS || (CHEATS_AVAILABLE && submenu == SUBMENUITEM_CHEATS);
+}
+
+// The two lines below the rows belong to the highlighted item. Clear
+// both on every change, including the first row and the return option.
+static void DrawOptionHelp(u8 menuItem)
+{
+    static const u8 *const scopeHelp[GIMMICK_SCOPE_COUNT] =
+    {
+        [GIMMICK_SCOPE_NORMAL] = sText_GimmickNormalHelp,
+        [GIMMICK_SCOPE_KEY] = sText_GimmickKeyHelp,
+        [GIMMICK_SCOPE_TRAINERS] = sText_GimmickTrainersHelp,
+        [GIMMICK_SCOPE_ALL] = sText_GimmickAllHelp,
+    };
+    const u8 *help;
+    switch (menuItem)
+    {
+    case MENUITEM_ILLUSION_BOOST:      help = sText_IllusionBoostHelp; break;
+    case MENUITEM_SPEED_BALL:          help = sText_SpeedBallHelp; break;
+    case MENUITEM_ALL_GIMMICKS:        help = sText_AllGimmicksHelp; break;
+    case MENUITEM_GIMMICK_SCOPE:       help = scopeHelp[GetGimmickScope()]; break;
+    case MENUITEM_UNLIMITED_TERA_ORB:  help = sText_UnlimitedTeraOrbHelp; break;
+    case MENUITEM_FLEXIBLE_Z_CRYSTALS: help = sText_FlexibleZCrystalsHelp; break;
+#if CHEATS_AVAILABLE
+    case MENUITEM_ALL_INNATES:         help = sText_AllInnatesHelp; break;
+    case MENUITEM_ALWAYS_CATCH:        help = sText_AlwaysCatchHelp; break;
+    case MENUITEM_KEEP_FAINTED:        help = sText_KeepFaintedHelp; break;
+#endif
+    case MENUITEM_CANCEL:              help = sText_OptionCancelHelp; break;
+    default:                           help = NULL; break;
+    }
+
+    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0, 88, 208, 24);
+    if (help != NULL)
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_SMALL, help, 8, 88, TEXT_SKIP_DRAW, NULL);
 }
 
 static void Task_OptionMenuProcessInput(u8 taskId)
@@ -666,22 +759,18 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             submenuChanged = TRUE;
             break;
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-        case MENUITEM_MENU_DEV:
-            submenuSelection = SUBMENUITEM_DEV;
-            submenuChanged = TRUE;
-            break;
-#endif
         case MENUITEM_MENU_TWEAKS:
             submenuSelection = SUBMENUITEM_TWEAKS;
             submenuChanged = TRUE;
             break;
 
+#if CHEATS_AVAILABLE
         case MENUITEM_MENU_CHEATS:
             submenuSelection = SUBMENUITEM_CHEATS;
             submenuChanged = TRUE;
             break;
 
+#endif
         case MENUITEM_MENU_AUDIO:
             submenuSelection = SUBMENUITEM_AUDIO;
             submenuChanged = TRUE;
@@ -692,7 +781,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     {
         u8 last = 0;
         // Cancel is the last selectable row. Its index differs by submenu
-        // and by build because the debug settings are optional.
+        // and by build because Cheats is exclusive to debug builds.
         while (last + 1 < MAX_MENUITEM_COUNT && sOptionMenuEntries[submenuSelection].menuOptions[last] != MENUITEM_CANCEL)
             last++;
 
@@ -706,7 +795,12 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         else
             menuSelection = min(menuSelection + QUICK_JUMP_AMOUNT, last);
 
-        HighlightOptionMenuItem(menuSelection);
+        // Clear only the old arrow. Labels and values stay in place.
+        FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0,
+                            gTasks[taskId].data[TD_MENUSELECTION] * sRowSpacing,
+                            OPTION_LABEL_X, sRowSpacing);
+        DrawOptionSelection(submenuSelection, menuSelection);
+        CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
         gTasks[taskId].data[TD_MENUSELECTION] = menuSelection;
     }
     else if(menuItem != MENUITEM_CANCEL)
@@ -718,11 +812,18 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 
         currOption = sOptionMenuItems[menuItem].processInput(menuSelection, prevOption);
 
-        if(prevOption != currOption)
+        if (prevOption != currOption)
         {
+            // Kleen | Never draw a rejected change, even for one frame.
+            if (!SetMenuItemValue(menuItem, currOption))
+            {
+                sArrowPressed = FALSE;
+                PlaySE(SE_FAILURE);
+                return;
+            }
             sOptionMenuItems[menuItem].drawChoices(menuSelection, currOption);
-
-            SetMenuItemValue(menuItem, currOption);
+            if (menuItem == MENUITEM_GIMMICK_SCOPE)
+                DrawOptionHelp(menuItem);
         }
 
         if (sArrowPressed)
@@ -747,9 +848,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         gTasks[taskId].data[TD_MENUSELECTION] = menuSelection;
         gTasks[taskId].data[TD_SUBMENU] = submenuSelection;
 
-        DrawOptionMenuTexts(submenuSelection, TRUE);
+        DrawOptionMenuTexts(submenuSelection, menuSelection);
         DrawSubmenuTitle(submenuSelection);
-        HighlightOptionMenuItem(menuSelection);
     }
 }
 
@@ -769,10 +869,19 @@ static void Task_OptionMenuFadeOut(u8 taskId)
     }
 }
 
-static void HighlightOptionMenuItem(u8 index)
+// Kleen | Draw the Start menu arrow on the same baseline as each label,
+// including the compact Tweaks rows above the two-line help area.
+static void DrawOptionRowText(const u8 *text, u8 x, u8 y)
 {
-    SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(16, DISPLAY_WIDTH - 16));
-    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(index * YPOS_SPACING + 40, (index + 1) * YPOS_SPACING + 40));
+    bool32 compact = sRowSpacing == TWEAK_ROW_SPACING;
+    AddTextPrinterParameterized(WIN_OPTIONS, compact ? FONT_SMALL : FONT_NORMAL, text, x, compact ? y : y + 1, TEXT_SKIP_DRAW, NULL);
+}
+
+static void DrawOptionSelection(u8 submenu, u8 selection)
+{
+    DrawOptionRowText(gText_SelectorArrow3, 0, selection * sRowSpacing);
+    if (HasOptionHelp(submenu))
+        DrawOptionHelp(sOptionMenuEntries[submenu].menuOptions[selection]);
 }
 
 static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
@@ -790,7 +899,7 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
     }
 
     dst[i] = EOS;
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
+    DrawOptionRowText(dst, x, y);
 }
 
 static u8 TextSpeed_ProcessInput(u8 menuOffset, u8 selection)
@@ -816,7 +925,8 @@ static u8 TextSpeed_ProcessInput(u8 menuOffset, u8 selection)
     return selection;
 }
 
-#define VALUE_X_OFFSET 124
+// Kleen | Leave a full tile after the longest Graphics label.
+#define VALUE_X_OFFSET 132
 
 static void DrawChoiceSelection(u8 menuOffset, u8 selection, u8 const** strings, u8 stringCount)
 {
@@ -824,12 +934,12 @@ static void DrawChoiceSelection(u8 menuOffset, u8 selection, u8 const** strings,
     u8 style = 0;
 
     // Hack to wipe tiles????
-    DrawOptionMenuChoice(gText_32Spaces, VALUE_X_OFFSET, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(gText_32Spaces, VALUE_X_OFFSET, menuOffset * sRowSpacing, 0);
 
     AGB_ASSERT(selection < stringCount);
     text = strings[min(selection, stringCount - 1)];
 
-    DrawOptionMenuChoice(text, VALUE_X_OFFSET, menuOffset * YPOS_SPACING, style);
+    DrawOptionMenuChoice(text, VALUE_X_OFFSET, menuOffset * sRowSpacing, style);
 }
 
 static void TextSpeed_DrawChoices(u8 menuOffset, u8 selection)
@@ -970,6 +1080,31 @@ static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection)
 static void OnOff_DrawChoices(u8 menuOffset, u8 selection)
 {
     const u8 *options[] = {gText_BattleSceneOff, gText_BattleSceneOn};
+    DrawChoiceSelection(menuOffset, selection, options, ARRAY_COUNT(options));
+}
+
+static u8 GimmickScope_ProcessInput(u8 menuOffset, u8 selection)
+{
+    if (JOY_NEW(DPAD_RIGHT))
+        selection = selection + 1 == GIMMICK_SCOPE_COUNT ? 0 : selection + 1;
+    else if (JOY_NEW(DPAD_LEFT))
+        selection = selection == 0 ? GIMMICK_SCOPE_COUNT - 1 : selection - 1;
+    else
+        return selection;
+
+    sArrowPressed = TRUE;
+    return selection;
+}
+
+static void GimmickScope_DrawChoices(u8 menuOffset, u8 selection)
+{
+    const u8 *options[GIMMICK_SCOPE_COUNT] =
+    {
+        [GIMMICK_SCOPE_NORMAL] = sText_GimmickNormal,
+        [GIMMICK_SCOPE_KEY] = sText_GimmickKey,
+        [GIMMICK_SCOPE_TRAINERS] = sText_GimmickTrainers,
+        [GIMMICK_SCOPE_ALL] = sText_GimmickAll,
+    };
     DrawChoiceSelection(menuOffset, selection, options, ARRAY_COUNT(options));
 }
 
@@ -1225,39 +1360,32 @@ static void Empty_DrawChoices(u8 menuOffset, u8 selection)
 
 static void DrawSubmenuTitle(u8 submenu)
 {
+    const u8 *title = sOptionMenuEntries[submenu].titleName;
+    if (submenu == SUBMENUITEM_TWEAKS && TweaksLocked())
+        title = sText_TweaksLocked;
     FillWindowPixelBuffer(WIN_TEXT_OPTION, PIXEL_FILL(1));
-    AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, sOptionMenuEntries[submenu].titleName, 8, 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, title, 8, 1, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_TEXT_OPTION, COPYWIN_FULL);
 }
 
-static void DrawOptionMenuTexts(u8 submenu, bool8 includeChoices)
+static void DrawOptionMenuTexts(u8 submenu, u8 selection)
 {
     u8 i;
+    sRowSpacing = submenu == SUBMENUITEM_TWEAKS ? TWEAK_ROW_SPACING : YPOS_SPACING;
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
 
     for (i = 0; i < MAX_MENUITEM_COUNT; i++)
     {
         u8 menuItem = sOptionMenuEntries[submenu].menuOptions[i];
 
-        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItems[menuItem].itemName, 8, (i * YPOS_SPACING) + 1, TEXT_SKIP_DRAW, NULL);
-
-        if(menuItem == MENUITEM_CANCEL)
+        DrawOptionRowText(sOptionMenuItems[menuItem].itemName, OPTION_LABEL_X, i * sRowSpacing);
+        if (menuItem == MENUITEM_CANCEL)
             break;
+
+        sOptionMenuItems[menuItem].drawChoices(i, GetMenuItemValue(menuItem));
     }
 
-    if(includeChoices)
-    {
-        for (i = 0; i < MAX_MENUITEM_COUNT; i++)
-        {
-            u8 menuItem = sOptionMenuEntries[submenu].menuOptions[i];
-        
-            sOptionMenuItems[menuItem].drawChoices(i, GetMenuItemValue(menuItem));
-
-            if(menuItem == MENUITEM_CANCEL)
-                break;
-        }
-    }
-
+    DrawOptionSelection(submenu, selection);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }
 
@@ -1283,20 +1411,24 @@ static u8 GetMenuItemValue(u8 menuItem)
     case MENUITEM_NICKNAME_MODE:
         return gSaveBlockPlayerPtr->optionsNicknameMode;
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-    case MENUITEM_DEV_DEBUG:
-        return DebugMenuEnabled();
-#endif
     case MENUITEM_ALL_INNATES:  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
         return AllInnatesEnabled();  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
     case MENUITEM_ILLUSION_BOOST:
         return BattleTweakEnabled(TWEAK_ILLUSION_BOOST);  /* ILLUSION_POWER */
     case MENUITEM_SPEED_BALL:
         return BattleTweakEnabled(TWEAK_SPEED_BALL);  /* ELECTRO_BALL_TWEAK */
+    case MENUITEM_ALL_GIMMICKS:
+        return AllowAllGimmicks();
+    case MENUITEM_GIMMICK_SCOPE:
+        return GetGimmickScope();
+    case MENUITEM_UNLIMITED_TERA_ORB:
+        return UnlimitedTeraOrb();
+    case MENUITEM_FLEXIBLE_Z_CRYSTALS:
+        return FlexibleZCrystals();
     case MENUITEM_KEEP_FAINTED:  /* KEEP_FAINTED_RULES */
-        return gSaveBlockPlayerPtr->optionsKeepFainted;  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
+        return KeepFaintedEnabled();  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
     case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */
-        return gSaveBlockPlayerPtr->optionsAlwaysCatch;
+        return AlwaysCatchEnabled();
 
     case MENUITEM_TIME_OF_DAY:
         return gSaveBlockPlayerPtr->timeOfDayVisuals;
@@ -1335,8 +1467,17 @@ static u8 GetMenuItemValue(u8 menuItem)
     return 0;
 }
 
-static void SetMenuItemValue(u8 menuItem, u8 value)
+static bool8 SetMenuItemValue(u8 menuItem, u8 value)
 {
+    // Kleen | Check the page membership on writes only. New Tweaks rows
+    // inherit the same run lock without relying on consecutive menu IDs.
+    if (TweaksLocked())
+    {
+        const u8 *rows = sOptionMenuEntries[SUBMENUITEM_TWEAKS].menuOptions;
+        for (u32 i = 0; i < MAX_MENUITEM_COUNT && rows[i] != MENUITEM_CANCEL; ++i)
+            if (menuItem == rows[i])
+                return FALSE;
+    }
     switch (menuItem)
     {
     case MENUITEM_TEXTSPEED:
@@ -1363,20 +1504,9 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         gSaveBlockPlayerPtr->optionsNicknameMode = value;
         break;
 
-#if (ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU)  /* DEBUG_MENU_ACCESS */
-    case MENUITEM_DEV_DEBUG:
-        DebugSetMenuEnabled(value);
-        break;
-#endif
+#if CHEATS_AVAILABLE
     case MENUITEM_ALL_INNATES:  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
         SetAllInnatesEnabled(value);
-        break;
-    // Profile preferences stay outside the run preset and reward calculation.
-    case MENUITEM_ILLUSION_BOOST:
-        SetBattleTweak(TWEAK_ILLUSION_BOOST, value);  /* ILLUSION_POWER */
-        break;
-    case MENUITEM_SPEED_BALL:
-        SetBattleTweak(TWEAK_SPEED_BALL, value);  /* ELECTRO_BALL_TWEAK */
         break;
     case MENUITEM_KEEP_FAINTED:  /* KEEP_FAINTED_RULES */
         gSaveBlockPlayerPtr->optionsKeepFainted = !!value;  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
@@ -1384,7 +1514,26 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
     case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */
         gSaveBlockPlayerPtr->optionsAlwaysCatch = !!value;
         break;
-
+#endif
+    // Profile preferences stay outside the run preset and reward calculation.
+    case MENUITEM_ILLUSION_BOOST:
+        SetBattleTweak(TWEAK_ILLUSION_BOOST, value);  /* ILLUSION_POWER */
+        break;
+    case MENUITEM_SPEED_BALL:
+        SetBattleTweak(TWEAK_SPEED_BALL, value);  /* ELECTRO_BALL_TWEAK */
+        break;
+    case MENUITEM_ALL_GIMMICKS:
+        SetBattleTweak(TWEAK_ALL_GIMMICKS, value);
+        break;
+    case MENUITEM_GIMMICK_SCOPE:
+        SetGimmickScope(value);
+        break;
+    case MENUITEM_UNLIMITED_TERA_ORB:
+        SetBattleTweak(TWEAK_UNLIMITED_TERA_ORB, value);
+        break;
+    case MENUITEM_FLEXIBLE_Z_CRYSTALS:
+        SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, value);
+        break;
     case MENUITEM_TIME_OF_DAY:
         gSaveBlockPlayerPtr->timeOfDayVisuals = value;
         break;
@@ -1443,7 +1592,10 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
     case MENUITEM_FRAMETYPE:
         gSaveBlockPlayerPtr->optionsWindowFrameType = value;
         break;
+    default:
+        return FALSE;
     }
+    return TRUE;
 }
 
 #define TILE_TOP_CORNER_L 0x1A2

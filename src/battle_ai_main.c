@@ -8,6 +8,7 @@
 #include "battle_controllers.h"
 #include "battle_factory.h"
 #include "battle_setup.h"
+#include "battle_tweaks.h"
 #include "battle_z_move.h"
 #include "battle_terastal.h"
 #include "data.h"
@@ -393,8 +394,19 @@ static void SetBattlerAiGimmickData(u32 battler, struct AiLogicData *aiData)
 {
     bool32 isSecondTrainer = (GetBattlerPosition(battler) == B_POSITION_OPPONENT_RIGHT) && (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) && !BATTLE_TWO_VS_ONE_OPPONENT;
     u16 trainerId = isSecondTrainer ? gTrainerBattleOpponent_B : gTrainerBattleOpponent_A;
-    aiData->shouldDynamax[battler] = (CanDynamax(battler) && Rogue_ShouldDynamaxMon(trainerId, gBattlerPartyIndexes[battler], CountAIAliveNonEggMonsExcept(gBattlerPartyIndexes[battler])));
-    aiData->shouldTerastal[battler] = (CanTerastallize(battler) && Rogue_ShouldTerastallizeMon(trainerId, gBattlerPartyIndexes[battler], CountAIAliveNonEggMonsExcept(gBattlerPartyIndexes[battler])));
+    u8 slot = gBattlerPartyIndexes[battler];
+    bool32 canMax = CanDynamax(battler);
+    bool32 canTera = CanTerastallize(battler);
+
+    // Kleen | Match the controller's priority. The final Pokémon can
+    // qualify for both fallbacks, but can only select one transformation.
+    // A trainer's last-mon fallback must not override its usable crystal.
+    if ((!canMax && !canTera) || (CanChooseBattleGimmick(battler) && (CanMegaEvolve(battler) || CanUltraBurst(battler)))
+        || (FlexibleZCrystals() && HasUsableZMove(battler)))
+        return;
+    u8 others = CountAIAliveNonEggMonsExcept(slot);
+    aiData->shouldDynamax[battler] = canMax && Rogue_ShouldDynamaxMon(trainerId, slot, others);
+    aiData->shouldTerastal[battler] = !aiData->shouldDynamax[battler] && canTera && Rogue_ShouldTerastallizeMon(trainerId, slot, others);
 }
 
 static u32 Ai_SetMoveAccuracy(struct AiLogicData *aiData, u32 battlerAtk, u32 battlerDef, u32 move)
@@ -462,7 +474,10 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
             continue;
 
         SetBattlerAiData(battlerAtk, aiData);
-        SetBattlerAiGimmickData(battlerAtk, aiData);
+        // Kleen | The trainer plan indexes gEnemyParty. A player or ally
+        // in the same slot must not inherit that Max or Tera prediction.
+        if (GetBattlerSide(battlerAtk) == B_SIDE_OPPONENT)
+            SetBattlerAiGimmickData(battlerAtk, aiData);
         SetBattlerAiMovesData(aiData, battlerAtk, battlersCount);
     }
 }
@@ -734,7 +749,7 @@ static inline bool32 ShouldConsiderMoveForBattler(u32 battlerAi, u32 battlerDef,
 {
     if (battlerAi == BATTLE_PARTNER(battlerDef))
     {
-        if (gBattleMoves[move].target == MOVE_TARGET_BOTH || gBattleMoves[move].target == MOVE_TARGET_OPPONENTS_FIELD)
+        if (move == MOVE_MAX_GUARD || gBattleMoves[move].target == MOVE_TARGET_BOTH || gBattleMoves[move].target == MOVE_TARGET_OPPONENTS_FIELD)
             return FALSE;
     }
     return TRUE;
@@ -747,7 +762,11 @@ static inline void BattleAI_DoAIProcessing(struct AI_ThinkingStruct *aiThink, u3
         if (gBattleMons[battlerAi].pp[aiThink->movesetIndex] == 0)
             aiThink->moveConsidered = MOVE_NONE;
         else
-            aiThink->moveConsidered = gBattleMons[battlerAi].moves[aiThink->movesetIndex];
+        {
+            // Kleen | All passes must see protection, including first-turn
+            // setup, sleep, healing, repeat-use penalties and ally support.
+            aiThink->moveConsidered = AI_ResolveMaxGuard(battlerAi, gBattleMons[battlerAi].moves[aiThink->movesetIndex]);
+        }
 
         // There is no point in calculating scores for all 3 battlers(2 opponents + 1 ally) with certain moves.
         if (aiThink->moveConsidered != MOVE_NONE
@@ -3329,10 +3348,6 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
     bool32 isDoubleBattle = IsValidDoubleBattle(battlerAtk);
     u32 i;
 
-    // The AI should understand that while Dynamaxed, status moves function like Protect.
-    if (IsDynamaxed(battlerAtk) && gBattleMoves[move].split == SPLIT_STATUS)
-        moveEffect = EFFECT_PROTECT;
-
     // Targeting partner, check benefits of doing that instead
     if (IS_TARGETING_PARTNER(battlerAtk, battlerDef))
         return score;
@@ -3710,8 +3725,8 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         {
             if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_CURE_SLP
               || aiData->holdEffects[battlerAtk] == HOLD_EFFECT_CURE_STATUS
-              || HasMoveEffect(EFFECT_SLEEP_TALK, battlerAtk)
-              || HasMoveEffect(EFFECT_SNORE, battlerAtk)
+              || HasMoveEffect(battlerAtk, EFFECT_SLEEP_TALK)
+              || HasMoveEffect(battlerAtk, EFFECT_SNORE)
               || HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_SHED_SKIN)  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
               || HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_EARLY_BIRD)
               || (AI_GetWeather(aiData) & B_WEATHER_RAIN && gWishFutureKnock.weatherDuration != 1 && HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_HYDRATION) && aiData->holdEffects[battlerAtk] != HOLD_EFFECT_UTILITY_UMBRELLA))

@@ -1,14 +1,10 @@
 #include "global.h"
 #include "development.h"
-// All entry points share this check, including the shortcuts which skip  [DEBUG_MENU_ACCESS]
-// Start. An enabled preference may be present in a standard ROM's save.
+// Kleen | Start and its shortcuts follow the build, even on saves that
+// previously hid Debug. Leave the reserved save word untouched.
 bool8 DebugMenuEnabled(void)  /* DEBUG_MENU_ACCESS */
 {
-#if ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU
-    return (gSaveBlockPlayerPtr->developmentTools & DEV_HIDE_DEBUG_MENU) == 0;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
-#else
-    return FALSE;
-#endif
+    return ROGUE_DEBUG_ACTIVE && DEBUG_OVERWORLD_MENU;
 }
 
 #if defined(ROGUE_DEBUG) || DEV_MENU_ENABLED
@@ -187,7 +183,7 @@ static const struct GuidePage sGuide[GUIDE_COUNT] =
         S("Shortcut  Hold R and press START."),
         S("Use all four directions to move."),
         S("A opens a tool. B goes back."),
-        S("Option > Debug > Start option")}},
+        S("Only debug builds show these tools.")}},
     [GUIDE_FIELD] = {S("Field tools"), {
         S("Utilities has maps, warps and weather."),
         S("Rogue Utils has run and team tools."),
@@ -262,19 +258,6 @@ static const struct GuidePage sGuide[GUIDE_COUNT] =
 static EWRAM_DATA u8 sGuidePage = 0;
 // Temporary by design. A reboot or a new ROM must not inherit a request.
 static EWRAM_DATA bool8 sDebugNextBattle = FALSE;
-
-void DebugSetMenuEnabled(bool8 enabled)
-{
-    // Keep the other bits intact when switching between v9 builds. A
-    // pending inspector request must not come back after an off/on cycle.
-    if (enabled)
-        gSaveBlockPlayerPtr->developmentTools &= ~DEV_HIDE_DEBUG_MENU;  /* DEBUG_MENU_ACCESS FOUR_SAVE_BLOCKS */
-    else
-    {
-        gSaveBlockPlayerPtr->developmentTools |= DEV_HIDE_DEBUG_MENU;
-        sDebugNextBattle = FALSE;
-    }
-}
 #endif
 
 // Function-local text can outlive a switch arm. Keep it in ROM.

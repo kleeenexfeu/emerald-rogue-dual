@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_tweaks.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
@@ -110,22 +111,10 @@ bool32 CanDynamax(u16 battlerId)
     u16 species = gBattleMons[battlerId].species;
     u16 holdEffect = ItemId_GetHoldEffect(gBattleMons[battlerId].item);
 
-    if(!IsDynamaxEnabled())
+    if (!IsDynamaxEnabled() || !Rogue_CanUseBattleGimmick(battlerId, ITEM_DYNAMAX_BAND))
         return FALSE;
 
-    // Check if Dynamax battle flag is set. This needs to be defined in include/config/battle.h
-    #if B_FLAG_DYNAMAX_BATTLE != 0
-    if (!FlagGet(B_FLAG_DYNAMAX_BATTLE))
-    #endif
-        return FALSE;
-
-    // Don't allow both gimmicks
-    if(FlagGet(FLAG_ROGUE_TERASTALLIZE_BATTLE))
-        return FALSE;
-
-    // Check if Player has a Dynamax Band.
-    if ((GetBattlerPosition(battlerId) == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(battlerId) == B_POSITION_PLAYER_RIGHT))
-          && !CheckBagHasItem(ITEM_DYNAMAX_BAND, 1))
+    if (IsTerastallized(battlerId) || (CanChooseBattleGimmick(battlerId) && HasUsedBattleTransformation(battlerId)))
         return FALSE;
 
     // Check if species isn't allowed to Dynamax.
@@ -138,8 +127,8 @@ bool32 CanDynamax(u16 battlerId)
         || species == SPECIES_PIKIN_MEGA)
         return FALSE;
 
-    // Cannot Dynamax if you can Mega Evolve or use a Z-Move
-    if (holdEffect == HOLD_EFFECT_MEGA_STONE || holdEffect == HOLD_EFFECT_Z_CRYSTAL)
+    // Kleen | A flexible crystal offers a choice. Stones still reserve Mega.
+    if (holdEffect == HOLD_EFFECT_MEGA_STONE || (holdEffect == HOLD_EFFECT_Z_CRYSTAL && !FlexibleZCrystals()))
         return FALSE;
 
     // Cannot Dynamax if your side has already or will Dynamax.
@@ -227,6 +216,7 @@ void PrepareBattlerForDynamax(u16 battlerId)
     u8 side = GetBattlerSide(battlerId);
     struct Pokemon *mon = GetBattlerPartyData(battlerId);
 
+    gBattleStruct->transformationUsers[side] |= gBitTable[gBattlerPartyIndexes[battlerId]];
     gBattleStruct->dynamax.alreadyDynamaxed[side] = TRUE;
     gBattleStruct->dynamax.dynamaxed[battlerId] = TRUE;
     gBattleStruct->dynamax.dynamaxTurns[battlerId] = DYNAMAX_TURNS_COUNT;
@@ -315,10 +305,13 @@ bool32 ShouldUseMaxMove(u16 battlerId, u16 baseMove)
 
 u16 GetTypeBasedMaxMove(u16 battlerId, u16 type)  /* POWERED_MOVE_RULES */
 {
-    // Kleen | Use the actual G-Max form in battle or the eligible form
-    // in the menu. Both lookups exclude species copied by Transform.
-    u16 species = IsGigantamaxed(battlerId) ? gBattleMons[battlerId].species
-        : GetBattleFormChangeTargetSpecies(battlerId, FORM_CHANGE_BATTLE_GIGANTAMAX);
+    // Kleen | Once Max has started the live form is authoritative. The
+    // Summary screen may temporarily reorder the party behind this slot.
+    u16 species = SPECIES_NONE;
+    if (IsGigantamaxed(battlerId))
+        species = gBattleMons[battlerId].species;
+    else if (!IsDynamaxed(battlerId))
+        species = GetBattleFormChangeTargetSpecies(battlerId, FORM_CHANGE_BATTLE_GIGANTAMAX);
 
     if (species != SPECIES_NONE && gSpeciesInfo[species].isGigantamax)
     {

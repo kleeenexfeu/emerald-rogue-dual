@@ -203,6 +203,7 @@ uq4_12_t CalcPartyMonTypeEffectivenessMultiplier(u16 move, u16 speciesDef, u16 a
 uq4_12_t GetTypeModifier(u32 atkType, u32 defType);
 s32 GetStealthHazardDamage(u8 hazardType, u32 battler);
 s32 GetStealthHazardDamageByTypesAndHP(u8 hazardType, u8 type1, u8 type2, u32 maxHp);
+bool32 CanChooseBattleGimmick(u32 battler);
 bool32 HasTrainerMegaEvolved(u32 battler);
 bool32 CanMegaEvolve(u32 battler);
 bool32 HasTrainerUltraBursted(u32 battler);

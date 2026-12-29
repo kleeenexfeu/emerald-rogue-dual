@@ -41,7 +41,7 @@ TEST("Summary shows the first applicable type conversion and stacks independent 
 TEST("Summary respects locked innates and variable power without changing the saved unlock")  /* MOVE_POWER_PREVIEW */
 {
     struct Pokemon mon = {0};
-    bool32 previous = AllInnatesEnabled();  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
+    bool32 previous = gSaveBlockPlayerPtr->optionsAllInnates;  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
     mon.box.species = SPECIES_SALAMENCE;
     mon.box.traits.ability = ABILITY_TECHNICIAN;
     mon.box.traits.customInnate = TRUE;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
@@ -49,7 +49,14 @@ TEST("Summary respects locked innates and variable power without changing the sa
     SetAllInnatesEnabled(FALSE);
     CheckPreview(&mon, MOVE_TACKLE, TYPE_NORMAL, 60);
     SetAllInnatesEnabled(TRUE);
-    CheckPreview(&mon, MOVE_TACKLE, TYPE_FLYING, 72);
+    // Kleen | A saved debug override must not turn a locked innate on
+    // in the release build or overwrite the Pokémon's individual lock.
+    EXPECT_EQ(AllInnatesEnabled(), ROGUE_DEBUG_ACTIVE);
+    if (ROGUE_DEBUG_ACTIVE)
+        CheckPreview(&mon, MOVE_TACKLE, TYPE_FLYING, 72);
+    else
+        CheckPreview(&mon, MOVE_TACKLE, TYPE_NORMAL, 60);
+    EXPECT(gSaveBlockPlayerPtr->optionsAllInnates);
     EXPECT(!mon.box.innateActive);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     SetAllInnatesEnabled(previous);
     SetBattleTweak(TWEAK_SPEED_BALL, FALSE);

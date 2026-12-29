@@ -3931,11 +3931,13 @@ void SetPpNumbersPaletteInMoveSelection(u32 battler)
     const u16 *palPtr = gPPTextPalette;
     u8 var;
 
-    if (!gBattleStruct->zmove.viewing)
+    // Kleen | The Z preview shows one available use in every slot. Restore
+    // the base move's PP color when the player cancels the preview.
+    if (gBattleStruct->zmove.viewing)
+        var = GetCurrentPpToMaxPpState(1, 1);
+    else
         var = GetCurrentPpToMaxPpState(chooseMoveStruct->currentPp[gMoveSelectionCursor[battler]],
                          chooseMoveStruct->maxPp[gMoveSelectionCursor[battler]]);
-    else
-        var = GetCurrentPpToMaxPpState(chooseMoveStruct->currentPp[gMoveSelectionCursor[battler]], gBattleMoves[gMoveSelectionCursor[battler]].pp);
 
     gPlttBufferUnfaded[BG_PLTT_ID(5) + 12] = palPtr[(var * 2) + 0];
     gPlttBufferUnfaded[BG_PLTT_ID(5) + 11] = palPtr[(var * 2) + 1];

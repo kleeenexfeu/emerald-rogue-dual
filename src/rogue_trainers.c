@@ -8,6 +8,7 @@
 
 #include "battle.h"
 #include "battle_setup.h"
+#include "battle_tweaks.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "malloc.h"
@@ -83,6 +84,7 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
 static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct RoguePokemonCompetitiveSet* preset, struct RoguePokemonCompetitiveSetRules* presetRules);
 static void ReorderPartyMons(u16 trainerNum, struct Pokemon *party, u8 monCount);
 static void AssignAnySpecialMons(u16 trainerNum, struct Pokemon *party, u8 monCount);
+static bool32 PlanBothGimmicks(void);
 static bool8 IsChoiceItem(u16 itemId);
 
 u16 Rogue_GetDynamicTrainer(u16 i)
@@ -2119,6 +2121,11 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
     ReorderPartyMons(trainerNum, party, monCount);
     AssignAnySpecialMons(trainerNum, party, monCount);
     TryUnlockTrainerAce(trainerNum, party, monCount);  /* TRAINER_ACE_INNATES EVEN_DOUBLE_TEAMS PERMANENT_INNATE */
+
+    // Kleen | The second trainer's local indices start at zero. Once both
+    // aces are set, plan against the actual battle slots, including gaps.
+    if (!firstTrainer && PlanBothGimmicks())
+        AssignAnySpecialMons(gTrainerBattleOpponent_A, gEnemyParty, PARTY_SIZE);
     
     CalculateEnemyPartyCount();
     AGB_ASSERT(gEnemyPartyCount == monCount + (firstTrainer ? 0 : min(CalculatePartyCount(gEnemyParty), PARTY_SIZE / 2)));
@@ -2153,6 +2160,9 @@ void Rogue_CompleteDoubleBattleParty(u16 trainerNum)  /* EVEN_DOUBLE_TEAMS */
 {
     CompleteDoubleParty(trainerNum, gEnemyParty, gEnemyPartyCount);
     CalculateEnemyPartyCount();
+    // Kleen | The final quest can replace the entire generated party.
+    if (PlanBothGimmicks())
+        AssignAnySpecialMons(trainerNum, gEnemyParty, gEnemyPartyCount);
 }
 
 static void RecordTrainerHeldItem(struct TrainerPartyScratch *scratch, u16 item)
@@ -4148,9 +4158,77 @@ static u16 CalculateTerastallizeScore(struct Pokemon *mon)
 }
 #endif
 
+static bool32 PlanBothGimmicks(void)
+{
+    return AllowAllGimmicks() && FlagGet(FLAG_ROGUE_DYNAMAX_BATTLE) && FlagGet(FLAG_ROGUE_TERASTALLIZE_BATTLE)
+        && IsDynamaxEnabled() && IsTerastallizeEnabled();
+}
+
+#ifdef ROGUE_EXPANSION
+// Kleen | Compare pairs so a strong Tera specialist can leave Dynamax
+// to another Pokémon. Easier trainers prefer their last eligible slots.
+static struct TrainerTemp ChooseGimmickPair(struct Pokemon *party, u8 count, bool32 bestSlot)
+{
+    struct TrainerTemp plan = {PARTY_SIZE, PARTY_SIZE};
+    u16 tera[PARTY_SIZE + 1] = {0}; // The unassigned slot scores zero.
+    u32 bestScore = 0;
+    for (u32 i = 0; i < count; ++i)
+    {
+        u16 species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG, NULL);
+        if (species == SPECIES_NONE || species == SPECIES_EGG
+            || (species == SPECIES_MAREEP && IsMegaEvolutionEnabled() && MonKnowsMove(&party[i], MOVE_HURRICANE)))
+            continue;
+        tera[i] = CalculateTerastallizeScore(&party[i]);
+        if (tera[i] && !bestSlot)
+            tera[i] = i + 1;
+        if (tera[i] && tera[i] >= tera[plan.teraSlot])
+            plan.teraSlot = i; // Fallback when no Pokémon can Dynamax.
+    }
+
+    for (u32 i = 0; i < count; ++i)
+    {
+        // Every item or move that disqualifies Tera also blocks Dynamax.
+        if (!tera[i])
+            continue;
+        u32 score = CalculateDynamaxScore(&party[i]);
+        if (!score)
+            continue;
+        if (!bestSlot)
+            score = i + 1;
+        u8 partner = PARTY_SIZE;
+        for (u32 j = 0; j < count; ++j)
+            if (i != j && tera[j] && tera[j] >= tera[partner])
+                partner = j;
+        score += tera[partner];
+        if (score >= bestScore)
+        {
+            bestScore = score;
+            plan.dynamaxSlot = i;
+            plan.teraSlot = partner;
+        }
+    }
+    return plan;
+}
+
+#if TESTING
+void TestChooseGimmickPair(u8 count, bool32 bestSlot, u8 *dynamax, u8 *tera)
+{
+    struct TrainerTemp plan = ChooseGimmickPair(gEnemyParty, count, bestSlot);
+    *dynamax = plan.dynamaxSlot;
+    *tera = plan.teraSlot;
+}
+#endif
+#endif
+
 static void AssignAnySpecialMons(u16 trainerNum, struct Pokemon *party, u8 monCount)
 {
 #ifdef ROGUE_EXPANSION
+    if (PlanBothGimmicks())
+    {
+        sTrainerTemp = ChooseGimmickPair(party, monCount, ShouldBattleGimicBestSlot(trainerNum, BATTLE_GIMIC_DYNAMAX));
+        return;
+    }
+
     // Assign default and handle above
     sTrainerTemp.dynamaxSlot = PARTY_SIZE;
     sTrainerTemp.teraSlot = PARTY_SIZE;

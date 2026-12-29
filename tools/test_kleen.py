@@ -98,12 +98,13 @@ w("gBattleSpritesDataPtr", 0x2018000, 4)
 w(0x2018008, 0x2018100, 4)
 mon(1, "KYUREM", "PRESSURE")
 call("SetDefaultOptions")
-assert call("GetMenuItemValue", opt)
+has_cheats = "sText_Cheats" in sym
+assert call("GetMenuItemValue", opt) == has_cheats
 
 
 def throw(enabled, ball, expected, flags=0):
     call("SetMenuItemValue", opt, enabled)
-    assert call("GetMenuItemValue", opt) == enabled
+    assert call("GetMenuItemValue", opt) == (enabled and has_cheats)
     w("gBattleTypeFlags", flags, 4)
     w("gLastUsedItem", ball, 2)
     w("gBattlescriptCurrInstr", 0, 4)
@@ -113,7 +114,7 @@ def throw(enabled, ball, expected, flags=0):
 
 roll = 65535
 throw(0, 1, "ShakeBallThrow")
-throw(1, 1, "SuccessBallThrow")
+throw(1, 1, "SuccessBallThrow" if has_cheats else "ShakeBallThrow")
 throw(0, 4, "SuccessBallThrow")
 throw(1, 1, "TrainerBallBlock", 1 << 3)
 throw(1, 1, "WallyBallThrow", 1 << 9)
@@ -123,7 +124,7 @@ throw(0, 1, "SuccessBallThrow")
 call("FlagClear", 0x21)
 roll = 0
 throw(0, 1, "SuccessBallThrow")
-passed("Default ON, normal success/failure, guaranteed capture, Master Ball, trainer, tutorial and Safari.")  # GUARANTEED_CATCH
+passed("Build-specific catch rules, normal success/failure, Master Ball, trainer, tutorial and Safari.")  # GUARANTEED_CATCH
 
 # Exercise summary extraction and the strings passed to the actual text printer.
 init()
@@ -187,7 +188,7 @@ def change_hp(mon_ptr, value):
 for difficulty in (2, 3):
     init()
     call("SetDefaultOptions")
-    assert call("GetMenuItemValue", keep)
+    assert call("GetMenuItemValue", keep) == has_cheats
     assert not call("Rogue_ShouldReleaseFaintedMons")
     call("SetMenuItemValue", keep, 0)
     call("Rogue_SetDifficultyPreset", difficulty)
@@ -201,17 +202,20 @@ for difficulty in (2, 3):
     assert party_stat(second, "HP") == party_stat(second, "MAX_HP") > 1
     call("SetMenuItemValue", keep, 1)
     call("SetMenuItemValue", opt, 1)
-    call("RemoveAnyFaintedMons", 0)
-    assert party_stat(first, "SPECIES") == S("CHARMANDER") and party_stat(first, "HP") == 0
+    assert call("GetMenuItemValue", keep) == has_cheats
+    assert call("GetMenuItemValue", opt) == has_cheats
     call("Rogue_HealAlivePlayerParty")
-    assert party_stat(first, "HP") == party_stat(first, "MAX_HP") > 1
+    assert party_stat(first, "HP") == (party_stat(first, "MAX_HP") if has_cheats else 0)
     assert call("Rogue_GetDifficultyPreset") == difficulty
     assert call("Rogue_GetDifficultyRewardLevel") == difficulty
     assert call("Rogue_ShouldReleaseFaintedMons")
-    call("SetMenuItemValue", keep, 0)
-    assert call("GetMenuItemValue", opt)
     change_hp(first, 0)
     call("RemoveAnyFaintedMons", 0)
+    if has_cheats:
+        assert party_stat(first, "SPECIES") == S("CHARMANDER") and party_stat(first, "HP") == 0
+        call("SetMenuItemValue", keep, 0)
+        assert call("GetMenuItemValue", opt)
+        call("RemoveAnyFaintedMons", 0)
     assert party_stat(first, "SPECIES") == S("SQUIRTLE") and not party_stat(second, "SPECIES")
 passed("Hard and Brutal keep their presets and reward levels. Release, keep and healing.")  # KEEP_FAINTED_RULES
 

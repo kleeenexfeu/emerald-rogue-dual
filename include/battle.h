@@ -514,7 +514,6 @@ struct DynamaxData
     u8 splits[MAX_BATTLERS_COUNT];
     u16 baseMove[MAX_BATTLERS_COUNT]; // base move of Max Move
     u16 lastUsedBaseMove;
-    u16 levelUpHP;
 };
 
 struct LostItem
@@ -626,6 +625,10 @@ struct BattleStruct
     struct UltraBurstData burst;
     struct ZMoveData zmove;
     struct DynamaxData dynamax;
+    // Kleen | Reuse the two unused Dynamax level-up bytes. A slot keeps
+    // its transformation history across switches, Max expiry and revival.
+    // Flexible Z-Crystals also commit the slot here on Z activation.
+    u8 transformationUsers[NUM_BATTLE_SIDES];
     struct TeraData tera;
     const u8 *trainerSlideMsg;
     bool8 trainerSlideLowHpMsgDone;
@@ -1076,6 +1079,11 @@ static inline u32 GetBattlerPosition(u32 battler)
 static inline u32 GetBattlerSide(u32 battler)
 {
     return GetBattlerPosition(battler) & BIT_SIDE;
+}
+
+static inline bool32 HasUsedBattleTransformation(u32 battler)
+{
+    return (gBattleStruct->transformationUsers[GetBattlerSide(battler)] & (1u << gBattlerPartyIndexes[battler])) != 0;
 }
 
 static inline struct Pokemon *GetSideParty(u32 side)

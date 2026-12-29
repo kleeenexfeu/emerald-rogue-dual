@@ -136,6 +136,8 @@ u8 GetScaledHPFraction(s16 hp, s16 maxhp, u8 scale);
 u8 GetHPBarLevel(s16 hp, s16 maxhp);
 void CreateAbilityPopUp(u8 battlerId, u32 ability, bool32 isDoubleBattle);
 void DestroyAbilityPopUp(u8 battlerId);
+void SetBattleTriggerState(u8 spriteId, bool32 selected, bool32 focused);
+void SetBattleTriggerColumn(u8 spriteId, u32 column);
 bool32 UpdateBattleTriggerSlide(struct Sprite *sprite, bool32 zMove);  /* BATTLE_BUTTON_SLIDE */
 void HideTriggerSprites(void);
 bool32 CanThrowLastUsedBall(void);

@@ -538,8 +538,10 @@ Avalanche and Doodle select one target. Springtide Storm hits both foes. Sky Att
 
 Conversion determines the played animation and priority. A damaging conversion drops the base attack’s priority. Max Guard uses its own priority. The queue is cleared so a replacement cannot execute the outgoing battler’s Z choice. Check regular attacks in the same move slot after a switch.
 
-**Source**  `src/battle_main.c:4636` · `src/battle_controller_player.c:471` · `src/battle_z_move.c:149`  
-**Checks**  `test/battle/kleen_reports.c:219` · `test/battle/kleen_playback.c:31`
+From the turn a trainer plans to Dynamax, the AI scores status moves as Max Guard. It weighs protection against an incoming attack and penalizes repeated use. In doubles, an ally can recognize when the Max user has chosen to guard. After Dynamax ends, the original moves regain their usual effects.
+
+**Source**  `src/battle_ai_main.c` · `src/battle_ai_util.c` · `src/battle_main.c:4636` · `src/battle_controller_player.c:471` · `src/battle_z_move.c:149`  
+**Checks**  `test/kleen_gimmick_ai.c` · `test/battle/kleen_reports.c:219` · `test/battle/kleen_playback.c:31`
 
 ### Max Move absorption · `MAX_MOVE_ABSORPTION`
 
@@ -1111,7 +1113,7 @@ The picture loader checks the array length before reading artwork. It falls back
 
 ### Debug access and native commands · `DEBUG_MENU_ACCESS`
 
-In Debug, open Start → Debug or hold R and press Start. The guide and two-dimensional menu replace the older shortcuts. Option → Debug can hide access and cancel a queued inspector. The standard build keeps it hidden. Native commands handle unsigned variables, gift IVs, shiny and ability choices, move 255, Pokédex rebuild and picker cancellation.
+Debug builds always offer Start → Debug in the hub and on runs. Hold R and press Start to open the grid directly. The standard build hides the tools. Both builds ignore the retired access preference in older saves. Native commands handle unsigned variables, gift IVs, shiny and ability choices, move 255, Pokédex rebuild and picker cancellation.
 
 **Source**  `src/development.c:5` · `src/debug.c:1156` · `src/start_menu.c:361`  
 **Checks**  `test/development.c:6`

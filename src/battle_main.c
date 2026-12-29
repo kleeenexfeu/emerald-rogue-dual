@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_tweaks.h"
 #include "battle_anim.h"
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
@@ -4024,6 +4025,10 @@ static bool32 AutoSelectEncore(u32 battler)
         return FALSE;
     if (GetBattlerSide(battler) != B_SIDE_PLAYER || (gBattleTypeFlags & BATTLE_TYPE_PALACE))
         return TRUE;
+    // Kleen | An Encored partner may still transform while using the
+    // locked move, even after the first battler reserved Dynamax.
+    if (CanChooseBattleGimmick(battler) && (CanMegaEvolve(battler) || CanUltraBurst(battler) || CanTerastallize(battler)))
+        return FALSE;
     return !CanDynamax(battler) && !HasUsableZMove(battler);
 }
 
@@ -4352,7 +4357,9 @@ static void HandleTurnActionSelectionState(void)
                             {
                                 // Kleen | Reserve the side's Dynamax before converting the
                                 // move. A simultaneous second request uses its base move.
-                                if (!gBattleStruct->dynamax.alreadyDynamaxed[GetBattlerSide(battler)]
+                                if (!IsTerastallized(battler)
+                                    && !(CanChooseBattleGimmick(battler) && HasUsedBattleTransformation(battler))
+                                    && !gBattleStruct->dynamax.alreadyDynamaxed[GetBattlerSide(battler)]
                                     && !(gBattleStruct->dynamax.toDynamax & gBitTable[BATTLE_PARTNER(battler)]))
                                     gBattleStruct->dynamax.toDynamax |= gBitTable[battler];
                             }
@@ -4722,13 +4729,14 @@ s8 GetMovePriority(u32 battler, u16 move)
     u16 ability = GetBattlerAbility(battler);
 
     // Use the converted move's priority before applying independent modifiers.  [MOVE_ORDER_SPEED POWERED_MOVE_RULES]
-    // Avoid GetMaxMove here: it writes the damage split and reads the last
-    // attack's dynamic type, which is not resolved yet during turn sorting.
+    // Kleen | Resolve the type for Gale Wings before sorting. The preview
+    // helper leaves the current attack's type and damage split untouched.
     if (gBattleStruct->dynamax.usingMaxMove[battler] && move != MOVE_STRUGGLE)
     {
         if (IS_MOVE_STATUS(move))
             return gBattleMoves[MOVE_MAX_GUARD].priority;
-        move = GetTypeBasedMaxMove(battler, gBattleMoves[move].type);
+        if (!IsMaxMove(move))
+            move = GetMaxMoveForSelection(battler, move);
     }
 
     // Kleen | Z-Protect keeps +4. Z-Quick Attack uses the generic Z-Move's 0.

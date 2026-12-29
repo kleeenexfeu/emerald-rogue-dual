@@ -372,7 +372,7 @@ static void PlayerPartnerHandleChooseMove(u32 battler)
         u32 gimmick = 0;
 
         // Kleen | Commit the transformation before resolving the target.
-        if (CanMegaEvolve(battler))
+        if (CanMegaEvolve(battler) && !HasUsableZMove(battler))
             gimmick = RET_MEGA_EVOLUTION;
         else if (CanUltraBurst(battler))
             gimmick = RET_ULTRA_BURST;

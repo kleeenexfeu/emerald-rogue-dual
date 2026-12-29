@@ -373,9 +373,25 @@ static const u16 sEncouragedEncoreEffects[] =
 };
 
 // Functions
+// Kleen | The trainer plans Dynamax before the controller queues it.
+// Resolve status moves for scoring only. Damaging moves still need their
+// original slot, power and category for the Max damage simulation.
+u16 AI_ResolveMaxGuard(u32 battler, u16 move)
+{
+    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE)
+        return MOVE_NONE;
+    if (IS_MOVE_STATUS(move) && (AI_DATA->shouldDynamax[battler] || ShouldUseMaxMove(battler, move))
+        && !IsMaxMove(move) && !IsZMove(move))
+        return GetMaxMoveForSelection(battler, move);
+    return move;
+}
+
 u32 GetAIChosenMove(u32 battlerId)
 {
-    return (gBattleMons[battlerId].moves[gBattleStruct->aiMoveOrAction[battlerId]]);
+    u32 slot = gBattleStruct->aiMoveOrAction[battlerId];
+    if (slot >= MAX_MON_MOVES)
+        return MOVE_NONE;
+    return AI_ResolveMaxGuard(battlerId, gBattleMons[battlerId].moves[slot]);
 }
 
 bool32 AI_RandLessThan(u32 val)
@@ -2143,7 +2159,8 @@ bool32 HasMoveEffect(u32 battlerId, u32 moveEffect)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (moves[i] != MOVE_NONE && moves[i] != MOVE_UNAVAILABLE && gBattleMoves[moves[i]].effect == moveEffect)
+        u16 move = AI_ResolveMaxGuard(battlerId, moves[i]);
+        if (move != MOVE_NONE && gBattleMoves[move].effect == moveEffect)
             return TRUE;
     }
 
@@ -3273,10 +3290,20 @@ u32 GetAllyChosenMove(u32 battlerId)
 
     if (!IsBattlerAlive(partnerBattler) || !IsAiBattlerAware(partnerBattler))
         return MOVE_NONE;
-    else if (partnerBattler > battlerId) // Battler with the lower id chooses the move first.
-        return gLastMoves[partnerBattler];
-    else
-        return gBattleMons[partnerBattler].moves[gBattleStruct->chosenMovePositions[partnerBattler]];
+    if (partnerBattler > battlerId) // No choice yet. Project the last known move.
+        return AI_ResolveMaxGuard(partnerBattler, gLastMoves[partnerBattler]);
+
+    // Kleen | The earlier Max user's slot decides whether it will guard
+    // or attack. The controller hasn't written chosenMovePositions yet.
+    // Keep ordinary doubles predictions unchanged outside Max turns.
+    if (BattlerHasAi(partnerBattler)
+        && (AI_DATA->shouldDynamax[partnerBattler] || ShouldUseMaxMove(partnerBattler, MOVE_NONE)))
+        return GetAIChosenMove(partnerBattler);
+
+    u32 slot = gBattleStruct->chosenMovePositions[partnerBattler];
+    if (slot >= MAX_MON_MOVES)
+        return MOVE_NONE;
+    return AI_ResolveMaxGuard(partnerBattler, gBattleMons[partnerBattler].moves[slot]);
 }
 
 //PARTNER_MOVE_EFFECT_IS_SAME

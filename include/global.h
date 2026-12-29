@@ -578,7 +578,7 @@ struct SaveBlockPlayer  /* FOUR_SAVE_BLOCKS */
 
     // Append zero-default fields here. Reduce the pad by one word per 4 bytes.
     // Keep older fields in place. See the layout checks in src/save.c.
-    u32 developmentTools; // v9 reserved word. Bits 0-1 are legacy pins, bit 2 hides the debug menu.  [DEBUG_MENU_ACCESS]
+    u32 developmentTools; // v9 reserved word. Bits 0-2 are retired shortcut and Debug preferences.  [DEBUG_MENU_ACCESS]
     u32 padSaveBlockPlayer[126];  /* FOUR_SAVE_BLOCKS */
 };
 

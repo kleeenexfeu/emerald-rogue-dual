@@ -166,3 +166,87 @@ assert party()[:3] == original[:3] and party()[3] and not any(party()[4:])
 assert call("CalculateEnemyPartyCount") == 4
 assert party(sym["sTemporaryPlayerParty"]) == original
 passed("The final quest's swapped party is even and the saved player team is intact.")
+
+# Kleen | TESTING substitutes trainer zero and bypasses run-item checks.
+# Check the actual release encounter roll and eligibility on both flanks.
+init()
+call("InitHeap", 0x2020000, 0x10000)
+mega_ring, z_ring, band, orb = 714, 715, 716, 783
+keys = (mega_ring, z_ring, band, orb)
+for key in keys:
+    assert call("AddBagItem", key, 1)
+call("FlagSet", 0x20)  # Active run, all four unlocks cached at entry
+w("gRogueRun", 15, 1, 0x467)
+assert all(call(name) for name in ("IsMegaEvolutionEnabled", "IsZMovesEnabled",
+                                   "IsDynamaxEnabled", "IsTerastallizeEnabled"))
+max_flag, tera_flag, charge = 0x27, 0x68, 0x67
+call("FlagSet", charge)
+tweaks = r("gSaveBlockPlayerPtr", 4) + 3272
+for scope in range(4):  # Normal, Key Trainers, Trainers, All
+    w(tweaks, 4 | scope << 3, 4)
+    for t in (route, boss, rival, chief):
+        setup(6, DOUBLE, t)
+        call("SetupTrainerBattleInternal", t)
+        key_battle = t != route
+        assert bool(call("FlagGet", max_flag)) == key_battle
+        if key_battle:
+            assert call("FlagGet", tera_flag)
+        for battler in (0, 2):
+            for key in keys:
+                enabled = key_battle or scope >= 2 or (scope == 0 and key != band)
+                assert bool(call("Rogue_CanUseBattleGimmick", battler, key)) == enabled, (scope, t, battler, key)
+        assert bool(call("CanDynamax", 1)) == key_battle
+        assert bool(call("CanDynamax", 0)) == (key_battle or scope >= 2)
+        assert bool(call("CanTerastallize", 0)) == (key_battle or scope != 1)
+    w("gBattleTypeFlags", DOUBLE, 4)
+    call("FlagClear", max_flag)
+    for key in keys:
+        enabled = scope == 3 or (scope == 0 and key != band)
+        assert bool(call("Rogue_CanUseBattleGimmick", 0, key)) == enabled
+passed("Shared gimmick settings in wild, regular, boss, rival and team boss encounters.")
+
+for mode in (0, 3):
+    difficulty = mode
+    setup(6, DOUBLE, boss)
+    call("SetupTrainerBattleInternal", boss)
+    for species, expected in ((("ZACIAN", "ABRA"), (1, 0)), (("ZACIAN",), (6, 0)), (("ABRA",), (0, 6))):
+        for i, name in enumerate(species):
+            w(ENEMY + MON_SIZE * i + 12, S(name), 2)
+        call("AssignAnySpecialMons", boss, ENEMY, len(species))
+        assert tuple(U.mem_read(sym["sTrainerTemp"], 2)) == expected
+passed("Opposing trainers assign eligible Max and Tera slots at both difficulty extremes.")
+
+for scope in range(4):
+    w(tweaks, scope << 3, 4)
+    for t in (boss, route):
+        for seed in range(12):
+            setup(6, DOUBLE, t, seed=seed)
+            call("SetupTrainerBattleInternal", t)
+            pair = (call("CanDynamax", 0), call("CanTerastallize", 0))
+            assert sum(pair) == int(scope != 1 or t == boss), (scope, t, seed, pair)
+            assert pair == (call("CanDynamax", 2), call("CanTerastallize", 2))
+            assert not (call("FlagGet", max_flag) and call("FlagGet", tera_flag))
+passed("With All Gimmicks off a single Max or Tera choice stays fixed across both player slots.")
+
+# Kleen | Both teams have identical active slots. Only the opponent's
+# planned Tera Starstorm should spread, and only its Max move should lose
+# the spread targeting of the original attack.
+difficulty = 1
+w(tweaks, 4, 4)
+setup(6, DOUBLE, boss)
+call("SetupTrainerBattleInternal", boss)
+w("gBattlersCount", 4)
+for slot, (species, ability) in enumerate((("TERAPAGOS_TERASTAL", "TERA_SHELL"), ("ABRA", "SYNCHRONIZE"))):
+    for side, base in enumerate((PLAYER, ENEMY)):
+        battler = 2 * slot + side
+        mon(battler, species, ability)
+        w("gBattlerPartyIndexes", slot, 2, 2 * battler)
+        call("CreateMon", base + MON_SIZE * slot, S(species), 50, 31, 1, slot + 1, 1, 0)
+call("AssignAnySpecialMons", boss, ENEMY, 2)
+assert tuple(U.mem_read(sym["sTrainerTemp"], 2)) == (1, 0)
+ai_data = r(r("gBattleResources", 4), 4, 20)  # struct BattleResources.aiData
+call("SetAiLogicDataForTurn", ai_data)
+selected, both = 0, 8
+assert [call("AI_GetBattlerMoveTargetType", i, M("TERA_STARSTORM")) for i in (0, 1)] == [selected, both]
+assert [call("AI_GetBattlerMoveTargetType", i, M("DAZZLING_GLEAM")) for i in (2, 3)] == [both, selected]
+passed("AI Max and Tera plans affect only the opposing trainer's targets in mirrored doubles.")

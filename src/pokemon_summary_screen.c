@@ -47,6 +47,7 @@
 #include "strings.h"
 #include "task.h"
 #include "text.h"
+#include "util.h"
 #include "window.h"
 #include "constants/battle_move_effects.h"
 #include "constants/hold_effects.h"
@@ -373,6 +374,7 @@ static void SummaryScreen_DestroyAnimDelayTask(void);
 
 // const rom data
 #include "data/text/move_descriptions.h"
+#include "data/text/max_move_descriptions.h"
 #include "data/text/summary_descriptions.h"
 #include "data/text/nature_names.h"
 
@@ -1742,6 +1744,37 @@ static bool8 DecompressGraphics(void)
     return FALSE;
 }
 
+// Kleen | Only show live moves for the in-battle party menu. Catch comparison
+// and Safari previews also lock moves, but should display the stored moves.
+static bool32 IsBattlePartySummary(void)
+{
+    return sMonSummaryScreen != NULL && gMain.inBattle && gBattleStruct != NULL
+        && sMonSummaryScreen->mode == SUMMARY_MODE_LOCK_MOVES
+        && !sMonSummaryScreen->isBoxMon && !sMonSummaryScreen->isSafari
+        && !sMonSummaryScreen->caughtSlotPlusOne
+        && sMonSummaryScreen->monList.mons == gPlayerParty
+        && sMonSummaryScreen->curMonIndex < PARTY_SIZE;
+}
+
+static u32 GetSummaryMaxBattler(void)
+{
+    u32 battler;
+
+    if (!IsBattlePartySummary())
+        return MAX_BATTLERS_COUNT;
+
+    // Match the slot, not the species. Transform, duplicates and the second
+    // active battler in doubles all need the same mapping after a switch.
+    for (battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (IsBattlerAlive(battler) && GetBattlerSide(battler) == B_SIDE_PLAYER
+            && IsDynamaxed(battler) && gBattlerPartyIndexes[battler] < PARTY_SIZE
+            && GetPartyIdFromBattlePartyId(gBattlerPartyIndexes[battler]) == sMonSummaryScreen->curMonIndex)
+            return battler;
+    }
+    return MAX_BATTLERS_COUNT;
+}
+
 // Kleen | Copy the selected record into the same display buffer whether it came from the
 // party or the catch. This lets the usual sprite, move and stat drawing code serve both
 // views.
@@ -1754,10 +1787,10 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
         RogueSafari_CreatePreview(mon, sMonSummaryScreen->curMonIndex);  /* SAFARI_SELECTION */
         Rogue_CorrectMonDetails(mon, 1);
     }
-    else if (sMonSummaryScreen->caughtSlotPlusOne)
+    else if (sMonSummaryScreen->caughtSlotPlusOne || IsBattlePartySummary())
     {
-        // Use the existing display copy. Never edit either party during comparison.
-        if (sMonSummaryScreen->viewingCatch)  /* CATCH_COMPARISON */
+        // Correct only the display copy when inspecting either party in battle.
+        if (sMonSummaryScreen->caughtSlotPlusOne && sMonSummaryScreen->viewingCatch)  /* CATCH_COMPARISON */
             *mon = gEnemyParty[sMonSummaryScreen->caughtSlotPlusOne - 1];
         else
             *mon = gPlayerParty[sMonSummaryScreen->curMonIndex];
@@ -1798,13 +1831,21 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->isEgg = GetMonData(mon, MON_DATA_IS_EGG, NULL);
         break;
     case 1:
+    {
+        // Kleen | Keep base IDs for PP and contest data. Use the live slots so
+        // copied moves and their remaining PP agree with the Fight menu.
+        u32 battler = GetSummaryMaxBattler();
+        const struct BattlePokemon *active = battler < MAX_BATTLERS_COUNT ? &gBattleMons[battler] : NULL;
         for (i = 0; i < MAX_MON_MOVES; i++)
         {
-            sum->moves[i] = GetMonData(mon, MON_DATA_MOVE1+i, NULL);
-            sum->pp[i] = GetMonData(mon, MON_DATA_PP1+i, NULL);
+            sum->moves[i] = active ? active->moves[i] : GetMonData(mon, MON_DATA_MOVE1+i, NULL);
+            if (sum->moves[i] >= MOVES_COUNT)
+                sum->moves[i] = MOVE_NONE;
+            sum->pp[i] = active ? active->pp[i] : GetMonData(mon, MON_DATA_PP1+i, NULL);
         }
-        sum->ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES, NULL);
+        sum->ppBonuses = active ? active->ppBonuses : GetMonData(mon, MON_DATA_PP_BONUSES, NULL);
         break;
+    }
     case 2:
         if (sMonSummaryScreen->monList.mons == gPlayerParty || sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->handleDeoxys == TRUE)
         {
@@ -3724,6 +3765,8 @@ static const u8 sIllusionBoostDescription[] = _("Appears as a partner. Deals 30%
 
 u32 GetDisplayedMovePower(u16 move)  /* MOVE_POWER_PREVIEW */
 {
+    if (move >= MOVES_COUNT_ALL)
+        return 0;
     if (move == MOVE_ELECTRO_BALL && !BattleTweakEnabled(TWEAK_SPEED_BALL))  /* ELECTRO_BALL_TWEAK */
         return 1; // Variable power is shown as dashes.
     return gBattleMoves[move].power;
@@ -3731,6 +3774,11 @@ u32 GetDisplayedMovePower(u16 move)  /* MOVE_POWER_PREVIEW */
 
 const u8 *GetDisplayedMoveDescription(u16 move)
 {
+    // Kleen | Both regular description tables end before the Max Move IDs.
+    if (IsMaxMove(move))
+        return sMaxMoveDescriptions[move - FIRST_MAX_MOVE];
+    if (move == MOVE_NONE || move >= MOVES_COUNT)
+        return gNotDoneYetDescription;
     if (move == MOVE_ELECTRO_BALL && BattleTweakEnabled(TWEAK_SPEED_BALL))
         return sSpeedBallDescription;
     return gMoveDescriptionPointers[move - 1];
@@ -3747,7 +3795,7 @@ static const u8 *GetSummaryAbilityDescription(u16 ability)
 
 const u8 *GetSummaryMoveDescription(u16 move)
 {
-    if (sSummaryMoveDescriptions[move] != NULL)
+    if (move < MOVES_COUNT && sSummaryMoveDescriptions[move] != NULL)
         return sSummaryMoveDescriptions[move];
     return GetDisplayedMoveDescription(move);  /* MOVE_POWER_PREVIEW */
 }
@@ -4542,6 +4590,18 @@ static void Task_PrintBattleMoves(u8 taskId)
     data[0]++;
 }
 
+// Kleen | Use the same read-only conversion as Fight, without touching the
+// queued move, its category or the original move slots.
+static u16 GetSummaryBattleMove(u16 baseMove)
+{
+    u32 battler;
+
+    if (baseMove == MOVE_NONE || baseMove >= MOVES_COUNT)
+        return MOVE_NONE;
+    battler = GetSummaryMaxBattler();
+    return battler == MAX_BATTLERS_COUNT ? baseMove : GetMaxMoveForSelection(battler, baseMove);
+}
+
 static void PrintMoveNameAndPP(u8 moveIndex)
 {
     u8 pp;
@@ -4554,8 +4614,18 @@ static void PrintMoveNameAndPP(u8 moveIndex)
 
     if (move != 0)
     {
+        u16 display = sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES ? GetSummaryBattleMove(move) : move;
         pp = CalculatePPWithBonus(move, summary->ppBonuses, moveIndex);
-        PrintTextOnWindow(moveNameWindowId, gMoveNames[move], 0, moveIndex * 16 + 1, 0, 1);
+        if (IsMaxMove(display))
+        {
+            // Use the full name when it fits, otherwise Fight's compact name.
+            const u8 *name = GetMaxMoveName(display);
+            if (GetStringWidth(FONT_NARROW, name, 0) > sPageMovesTemplate[PSS_DATA_WINDOW_MOVE_NAMES].width * 8)
+                name = gMoveNames[display];
+            AddTextPrinterParameterized4(moveNameWindowId, FONT_NARROW, 0, moveIndex * 16 + 1, 0, 0, sTextColors[1], 0, name);
+        }
+        else
+            PrintTextOnWindow(moveNameWindowId, gMoveNames[move], 0, moveIndex * 16 + 1, 0, 1);
         ConvertIntToDecimalStringN(gStringVar1, summary->pp[moveIndex], STR_CONV_MODE_RIGHT_ALIGN, 2);
         ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_RIGHT_ALIGN, 2);
         DynamicPlaceholderTextUtil_Reset();
@@ -4577,14 +4647,20 @@ static void PrintMoveNameAndPP(u8 moveIndex)
     PrintTextOnWindow(ppValueWindowId, text, x, moveIndex * 16 + 1, 0, ppState);
 }
 
-static void PrintMovePowerAndAccuracy(u16 moveIndex)
+static void PrintMovePowerAndAccuracy(u16 baseMove, u16 moveIndex)
 {
     const u8 *text;
     if (moveIndex != 0)
     {
         FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(0), 53, 0, 19, 32);
 
-        u32 power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));  /* MOVE_POWER_PREVIEW */
+        u32 power;
+        if (moveIndex == MOVE_MAX_GUARD)
+            power = 0;
+        else if (IsMaxMove(moveIndex))
+            power = GetMaxMovePower(baseMove, moveIndex);
+        else
+            power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));  /* MOVE_POWER_PREVIEW */
         if (power < 2)
         {
             text = gText_ThreeDashes;
@@ -4687,13 +4763,16 @@ static void PrintMoveDetails(u16 move)
     {
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
-            moveEffect = gBattleMoves[move].effect;
+            u16 display = GetSummaryBattleMove(move);
+            moveEffect = gBattleMoves[display].effect;
+            // Each Max Move inherits its own base category. The battle-wide
+            // activeSplit can belong to a different move or battler.
             if (B_SHOW_SPLIT_ICON == TRUE)
-                ShowSplitIcon(GetBattleMoveSplit(move));
-            PrintMovePowerAndAccuracy(move);
+                ShowSplitIcon(IsMaxMove(display) ? gBattleMoves[move].split : GetBattleMoveSplit(move));
+            PrintMovePowerAndAccuracy(move, display);
 
             if (moveEffect != EFFECT_PLACEHOLDER)
-                StartMoveScroll(windowId, GetSummaryMoveDescription(move));
+                StartMoveScroll(windowId, GetSummaryMoveDescription(display));
             else
                 StartMoveScroll(windowId, gNotDoneYetDescription);
         }
@@ -4954,7 +5033,8 @@ static void SetMoveTypeIcons(void)
     {
         if (summary->moves[i] != MOVE_NONE)
         {
-            u32 type = GetMonMoveType(&sMonSummaryScreen->currentMon, summary->moves[i]);  /* MOVE_POWER_PREVIEW */
+            u16 display = GetSummaryBattleMove(summary->moves[i]);
+            u32 type = IsMaxMove(display) ? gBattleMoves[display].type : GetMonMoveType(&sMonSummaryScreen->currentMon, summary->moves[i]);  /* MOVE_POWER_PREVIEW */
             SetTypeSpritePosAndPal(type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
         }
         else
@@ -5053,6 +5133,18 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
         return 0xFF;
     case 1:
         LoadCompressedSpritePaletteWithTag(GetIndividualMonPalette(&mon->box, summary->species2, GetGenderForSpecies(summary->species2, summary->genderFlag), summary->isShiny), summary->species2);  /* UNIQUE_COLORS */
+        if (GetSummaryMaxBattler() < MAX_BATTLERS_COUNT)
+        {
+            // Kleen | Apply battle's Dynamax tint to this sprite's allocated
+            // palette only. Keep the tinted copy through the screen fade-in.
+            u8 palette = IndexOfSpritePaletteTag(summary->species2);
+            if (palette != 0xFF)
+            {
+                u16 offset = OBJ_PLTT_ID(palette);
+                BlendPalette(offset, 16, 4, RGB(31, 0, 12));
+                CpuCopy32(gPlttBufferFaded + offset, gPlttBufferUnfaded + offset, PLTT_SIZEOF(16));
+            }
+        }
         SetMultiuseSpriteTemplateToPokemon(summary->species2, B_POSITION_OPPONENT_LEFT);
         (*state)++;
         return 0xFF;
