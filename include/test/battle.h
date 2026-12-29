@@ -691,6 +691,15 @@ struct BattleTestData
     struct ExpectedAiScore expectedAiScores[MAX_BATTLERS_COUNT][MAX_TURNS][MAX_AI_SCORE_COMPARISION_PER_TURN]; // Max 4 comparisions per turn
     struct AILogLine aiLogLines[MAX_BATTLERS_COUNT][MAX_MON_MOVES][MAX_AI_LOG_LINES];
     u8 aiLogPrintedForMove[MAX_BATTLERS_COUNT]; // Marks ai score log as printed for move, so the same log isn't displayed multiple times.
+
+    // Kleen | Controllers with HP commands pending when this slot's first bar starts.
+    u8 firstHpBarMask[MAX_BATTLERS_COUNT];
+    u8 firstStatMask; // Recipients of the first stat animation in this trial.
+
+    // Kleen | Optional signed stage offsets for the start of turn one.
+    // Seed after entry abilities so setup cannot consume items or queue copies.
+    s8 startingStages[MAX_BATTLERS_COUNT][NUM_BATTLE_STATS];
+    bool8 startingStagesApplied;
 };
 
 struct BattleTestRunnerState

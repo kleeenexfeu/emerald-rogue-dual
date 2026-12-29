@@ -48,20 +48,26 @@ DOUBLE_BATTLE_TEST("Contrary raises Attack when Intimidated in a double battle",
         TURN { MOVE(opponentLeft, MOVE_TACKLE, target: playerLeft); MOVE(opponentRight, MOVE_TACKLE, target: playerRight); }
     } SCENE {
         ABILITY_POPUP(playerLeft, ABILITY_INTIMIDATE);
+        // Kleen | Reversed gains have their own popup. Only actual drops
+        // enter the shared animation after both recipients were checked.
         if (abilityLeft == ABILITY_CONTRARY) {
             ABILITY_POPUP(opponentLeft, ABILITY_CONTRARY);
             ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentLeft);
             MESSAGE("Foe Spinda's Attack rose!");
-        } else {
-            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentLeft);
-            MESSAGE("Mightyena's Intimidate cuts Foe Spinda's attack!");
         }
         if (abilityRight == ABILITY_CONTRARY) {
             ABILITY_POPUP(opponentRight, ABILITY_CONTRARY);
             ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentRight);
             MESSAGE("Foe Spinda's Attack rose!");
-        } else {
-            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentRight);
+        }
+        if (abilityLeft != ABILITY_CONTRARY && abilityRight != ABILITY_CONTRARY) {
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentLeft);
+            MESSAGE("Intimidate cut Spinda and Spinda's Attack!");
+        } else if (abilityLeft != ABILITY_CONTRARY || abilityRight != ABILITY_CONTRARY) {
+            if (abilityLeft == ABILITY_CONTRARY)
+                ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentRight);
+            else
+                ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentLeft);
             MESSAGE("Mightyena's Intimidate cuts Foe Spinda's attack!");
         }
         HP_BAR(playerLeft, captureDamage: &results[i].damageLeft);

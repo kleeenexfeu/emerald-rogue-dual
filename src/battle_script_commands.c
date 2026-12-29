@@ -2,6 +2,9 @@
 #include "option_menu.h"
 #include "innate.h"
 #include "battle.h"
+#include "kleen_spread.h"
+#include "kleen_battlers.h"
+#include "kleen_spread_stats.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_message.h"
 #include "battle_anim.h"
@@ -339,6 +342,8 @@ static const u16 sWhiteOutBadgeMoney[9] = { 8, 16, 24, 36, 48, 64, 80, 100, 120 
 
 #define STAT_CHANGE_WORKED      0
 #define STAT_CHANGE_DIDNT_WORK  1
+#define STAT_CHANGE_DEFERRED    2
+extern const u8 BattleScript_KleenDropMoveAnimation[];
 
 #define LEVEL_UP_BANNER_START 416
 #define LEVEL_UP_BANNER_END   512
@@ -2297,6 +2302,24 @@ s32 GetCritHitChance(s32 critChanceIndex)
         return sCriticalHitChance[critChanceIndex];
 }
 
+static void MoveValuesCleanUp(void);
+static u32 GetArgumentStatusEffect(void)
+{
+    switch (gBattleMoves[gCurrentMove].argument)
+    {
+    case STATUS1_SLEEP: return MOVE_EFFECT_SLEEP;
+    case STATUS1_BURN: return MOVE_EFFECT_BURN;
+    case STATUS1_FREEZE: return MOVE_EFFECT_FREEZE;
+    case STATUS1_PARALYSIS: return MOVE_EFFECT_PARALYSIS;
+    case STATUS1_POISON: return MOVE_EFFECT_POISON;
+    case STATUS1_TOXIC_POISON: return MOVE_EFFECT_TOXIC;
+    case STATUS1_FROSTBITE: return MOVE_EFFECT_FROSTBITE;
+    default: return 0;
+    }
+}
+
+#include "kleen_spread.inc.c"
+
 static void Cmd_critcalc(void)
 {
     CMD_ARGS();
@@ -2880,7 +2903,7 @@ static void Cmd_critmessage(void)
 
     if (gBattleControllerExecFlags == 0)
     {
-        if (gIsCriticalHit == TRUE && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT))
+        if (!SpreadActive(SPREAD_SECONDARIES) && gIsCriticalHit == TRUE && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT))
         {
             PrepareStringBattle(STRINGID_CRITICALHIT, gBattlerAttacker);
 
@@ -2901,7 +2924,7 @@ static void Cmd_effectivenesssound(void)
     if (gBattleControllerExecFlags)
         return;
 
-    if (!(gMoveResultFlags & MOVE_RESULT_MISSED))
+    if (!SpreadActive(SPREAD_SECONDARIES) && !(gMoveResultFlags & MOVE_RESULT_MISSED))
     {
         switch (gMoveResultFlags & ~MOVE_RESULT_MISSED)
         {
@@ -3089,6 +3112,18 @@ static void Cmd_resultmessage(void)
         }
     }
 
+    // Kleen | Keep the result bits for Weakness Policy and other checks.
+    // Only the generic text was already shown for the whole group.
+    if (SpreadActive(SPREAD_SECONDARIES)
+        && (stringId == STRINGID_SUPEREFFECTIVE || stringId == STRINGID_NOTVERYEFFECTIVE
+            || (stringId == STRINGID_PKMNPROTECTEDITSELF && (sSpread.messages[SPREAD_PROTECTED] & gBitTable[gBattlerTarget]))
+            || (stringId == STRINGID_PKMNAVOIDEDATTACK && (sSpread.messages[SPREAD_AVOIDED] & gBitTable[gBattlerTarget]))
+            || (stringId == STRINGID_ITDOESNTAFFECT && (sSpread.messages[SPREAD_IMMUNE] & gBitTable[gBattlerTarget]))))
+    {
+        gBattleCommunication[MSG_DISPLAY] = 0;
+        stringId = 0;
+    }
+
     if (stringId)
         PrepareStringBattle(stringId, gBattlerAttacker);
 
@@ -3113,6 +3148,33 @@ static void Cmd_printstring(void)
         u16 id = cmd->id;
 
         gBattlescriptCurrInstr = cmd->nextInstr;
+        if (id == STRINGID_QUASHSUCCESS && gCurrentMove == MOVE_ROAR_OF_TIME && SpreadActive(SPREAD_SECONDARIES))
+        {
+            // Kleen | The pending-action check and the Quash flag stay
+            // per foe. Only combine the confirmations after both checks.
+            sSpread.postponed |= gBitTable[gBattlerTarget];
+            gBattleCommunication[MSG_DISPLAY] = 0;
+            return;
+        }
+        // Kleen | The popup already names the active trait. Use the actual
+        // capped gain for the text (rose, sharply rose or drastically rose).
+        if (SpreadActive(SPREAD_FAINTS) && sSpread.koCount > 1
+            && (id == STRINGID_LASTABILITYRAISEDSTAT || id == STRINGID_ATTACKERABILITYSTATRAISE))
+            id = STRINGID_ATTACKERSSTATROSE;
+        if (id == STRINGID_TARGETFAINTED && SpreadActive(SPREAD_FAINTS) && sSpread.koCount > 1)
+        {
+            // The group is already off screen. Announce it before the
+            // first Soul-Heart or Receiver popup. Sequential substitute
+            // swaps instead keep the announcement after the last slide.
+            if (!sSpread.announced && (sSpread.jointFaint || SpreadLastFaint()))
+            {
+                sSpread.announced = TRUE;
+                KleenPrintSpreadResult(SPREAD_FAINT, sSpread.fainted);
+            }
+            else
+                gBattleCommunication[MSG_DISPLAY] = 0;
+            return;
+        }
         PrepareStringBattle(id, gBattlerAttacker);
         gBattleCommunication[MSG_DISPLAY] = 1;
     }
@@ -3279,7 +3341,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
 {
     s32 i, affectsUser = 0;
     bool32 statusChanged = FALSE;
-    bool32 mirrorArmorReflected = (BattlerHasTrait(gBattlerTarget, ABILITY_MIRROR_ARMOR));  /* HAZARD_OWNERSHIP DUAL_ABILITY_LOGIC */
+    const u8 *effectInstr = gBattlescriptCurrInstr;
     u32 flags = 0;
     u16 battlerAbility;
     bool8 activateAfterFaint = FALSE;
@@ -3332,7 +3394,15 @@ void SetMoveEffect(bool32 primary, u32 certain)
      || GetBattlerHoldEffect(gEffectBattler, TRUE) == HOLD_EFFECT_COVERT_CLOAK)
       && !(gHitMarker & HITMARKER_STATUS_ABILITY_EFFECT)
       && !primary
-      && (gBattleScripting.moveEffect <= MOVE_EFFECT_TRI_ATTACK || gBattleScripting.moveEffect >= MOVE_EFFECT_SMACK_DOWN)) // Exclude stat lowering effects
+      && (gBattleScripting.moveEffect <= MOVE_EFFECT_TRI_ATTACK || gBattleScripting.moveEffect >= MOVE_EFFECT_SMACK_DOWN
+          // Kleen | Anchor Shot and Spirit Shackle trap as a secondary.
+          // Thousand Waves traps on a successful direct hit even through Cloak.
+          || (gBattleScripting.moveEffect == MOVE_EFFECT_PREVENT_ESCAPE
+              && (gCurrentMove == MOVE_ANCHOR_SHOT || gCurrentMove == MOVE_SPIRIT_SHACKLE))
+          // Kleen | A blocked secondary drop cannot be reflected or reversed.
+          || (!affectsUser && gBattleScripting.moveendState == MOVEEND_SUM_DAMAGE
+              && ((gBattleScripting.moveEffect >= MOVE_EFFECT_ATK_MINUS_1 && gBattleScripting.moveEffect <= MOVE_EFFECT_EVS_MINUS_1)
+                  || (gBattleScripting.moveEffect >= MOVE_EFFECT_ATK_MINUS_2 && gBattleScripting.moveEffect <= MOVE_EFFECT_EVS_MINUS_2)))))
     {
         if (HasTraitWithAbility(gEffectBattler, battlerAbility, ABILITY_SHIELD_DUST))
             RecordAbilityBattle(gEffectBattler, ABILITY_SHIELD_DUST);  /* TRIGGERED_ABILITY_NAME */
@@ -3345,7 +3415,11 @@ void SetMoveEffect(bool32 primary, u32 certain)
         && !primary && gBattleScripting.moveEffect <= MOVE_EFFECT_CONFUSION)
         INCREMENT_RESET_RETURN
 
-    if (TestSheerForceFlag(gBattlerAttacker, gCurrentMove) && gBattleScripting.moveEffect != MOVE_EFFECT_CHARGING)
+    // Kleen | A move's secondary can be removed while Toxic Chain on
+    // the other ability slot still succeeds on the same damaging hit.
+    if (TestSheerForceFlag(gBattlerAttacker, gCurrentMove) && gBattleScripting.moveEffect != MOVE_EFFECT_CHARGING
+        && !((gHitMarker & HITMARKER_STATUS_ABILITY_EFFECT) && gBattleScripting.moveEffect == MOVE_EFFECT_TOXIC
+             && gLastUsedAbility == ABILITY_TOXIC_CHAIN))
         INCREMENT_RESET_RETURN
 
     if (gBattleMons[gEffectBattler].hp == 0 && !activateAfterFaint)
@@ -3692,6 +3766,17 @@ void SetMoveEffect(bool32 primary, u32 certain)
                     if (payday > gPaydayMoney)
                         gPaydayMoney = 0xFFFF;
 
+                    // Kleen | Make It Rain pays per eligible recipient. Keep
+                    // all coin increments but let the first one announce them.
+                    if (SpreadActive(SPREAD_SECONDARIES))
+                    {
+                        if (sSpread.coinsShown)
+                        {
+                            gBattlescriptCurrInstr++;
+                            break;
+                        }
+                        sSpread.coinsShown = TRUE;
+                    }
                     BattleScriptPush(gBattlescriptCurrInstr + 1);
                     gBattlescriptCurrInstr = BattleScript_MoveEffectPayDay;
                 }
@@ -3790,14 +3875,17 @@ void SetMoveEffect(bool32 primary, u32 certain)
             case MOVE_EFFECT_ACC_MINUS_1:
             case MOVE_EFFECT_EVS_MINUS_1:
                 flags = affectsUser;
-                if (mirrorArmorReflected && !affectsUser)
-                    flags |= STAT_CHANGE_ALLOW_PTR;
+                // Kleen | King's Shield and similar reactions run inside
+                // move-end and must not join the attacker's original drop.
+                if (!affectsUser && gBattleScripting.moveendState == MOVEEND_SUM_DAMAGE
+                    && (sSpread.phase == SPREAD_IDLE || SpreadActive(SPREAD_SECONDARIES)))
+                    flags |= STAT_CHANGE_SPREAD_MOVE;
 
                 if (ChangeStatBuffs((s8)(SET_STAT_BUFF_VALUE(1) | STAT_BUFF_NEGATIVE),  /* STAT_STAGE_RULES */
                                     gBattleScripting.moveEffect - MOVE_EFFECT_ATK_MINUS_1 + 1,
                                     flags | STAT_CHANGE_UPDATE_MOVE_EFFECT, gBattlescriptCurrInstr + 1))
                 {
-                    if (!mirrorArmorReflected)
+                    if (gBattlescriptCurrInstr == effectInstr)
                         gBattlescriptCurrInstr++;
                 }
                 else
@@ -3805,7 +3893,10 @@ void SetMoveEffect(bool32 primary, u32 certain)
                     gBattleScripting.animArg1 = gBattleScripting.moveEffect & ~(MOVE_EFFECT_AFFECTS_USER | MOVE_EFFECT_CERTAIN);
                     gBattleScripting.animArg2 = 0;
                     BattleScriptPush(gBattlescriptCurrInstr + 1);
-                    gBattlescriptCurrInstr = BattleScript_StatDown;
+                    // Kleen | Contrary has already reversed the effect. The
+                    // wrong text table also fires Defiant on a successful rise.
+                    gBattlescriptCurrInstr = (gBattleScripting.animArg1 >= MOVE_EFFECT_ATK_PLUS_1
+                        && gBattleScripting.animArg1 <= MOVE_EFFECT_EVS_PLUS_1) ? BattleScript_StatUp : BattleScript_StatDown;
                 }
                 break;
             case MOVE_EFFECT_ATK_PLUS_2:
@@ -3838,13 +3929,16 @@ void SetMoveEffect(bool32 primary, u32 certain)
             case MOVE_EFFECT_ACC_MINUS_2:
             case MOVE_EFFECT_EVS_MINUS_2:
                 flags = affectsUser;
-                if (mirrorArmorReflected && !affectsUser)
-                    flags |= STAT_CHANGE_ALLOW_PTR;
+                // Kleen | King's Shield and similar reactions run inside
+                // move-end and must not join the attacker's original drop.
+                if (!affectsUser && gBattleScripting.moveendState == MOVEEND_SUM_DAMAGE
+                    && (sSpread.phase == SPREAD_IDLE || SpreadActive(SPREAD_SECONDARIES)))
+                    flags |= STAT_CHANGE_SPREAD_MOVE;
                 if (ChangeStatBuffs((s8)(SET_STAT_BUFF_VALUE(2) | STAT_BUFF_NEGATIVE),  /* STAT_STAGE_RULES */
                                     gBattleScripting.moveEffect - MOVE_EFFECT_ATK_MINUS_2 + 1,
                                     flags | STAT_CHANGE_UPDATE_MOVE_EFFECT, gBattlescriptCurrInstr + 1))
                 {
-                    if (!mirrorArmorReflected)
+                    if (gBattlescriptCurrInstr == effectInstr)
                         gBattlescriptCurrInstr++;
                 }
                 else
@@ -3852,7 +3946,9 @@ void SetMoveEffect(bool32 primary, u32 certain)
                     gBattleScripting.animArg1 = gBattleScripting.moveEffect & ~(MOVE_EFFECT_AFFECTS_USER | MOVE_EFFECT_CERTAIN);
                     gBattleScripting.animArg2 = 0;
                     BattleScriptPush(gBattlescriptCurrInstr + 1);
-                    gBattlescriptCurrInstr = BattleScript_StatDown;
+                    // Use the resolved direction for two-stage changes too.
+                    gBattlescriptCurrInstr = (gBattleScripting.animArg1 >= MOVE_EFFECT_ATK_PLUS_2
+                        && gBattleScripting.animArg1 <= MOVE_EFFECT_EVS_PLUS_2) ? BattleScript_StatUp : BattleScript_StatDown;
                 }
                 break;
             case MOVE_EFFECT_RECHARGE:
@@ -4002,10 +4098,8 @@ void SetMoveEffect(bool32 primary, u32 certain)
                         && !(gStatuses3[BATTLE_PARTNER(gBattlerTarget)] & STATUS3_SEMI_INVULNERABLE)
                         && !BattlerHasTrait(BATTLE_PARTNER(gBattlerTarget), ABILITY_MAGIC_GUARD))  /* DUAL_ABILITY_LOGIC */
                 {
-                    gBattleScripting.savedBattler = BATTLE_PARTNER(gBattlerTarget);
-                    gBattleMoveDamage = gBattleMons[BATTLE_PARTNER(gBattlerTarget)].hp / 16;
-                    if (gBattleMoveDamage == 0)
-                        gBattleMoveDamage = 1;
+                    // Kleen | Wait for the primary faint script before
+                    // writing damage. It can reuse gBattleMoveDamage.
                     gBattlescriptCurrInstr = BattleScript_MoveEffectFlameBurst;
                 }
                 break;
@@ -4296,6 +4390,12 @@ static void Cmd_tryfaintmon(void)
     const u8 *faintScript;
 
     battler = GetBattlerForBattleScript(cmd->battler);
+    if (!cmd->isSpikes && cmd->battler == BS_TARGET && SpreadActive(SPREAD_SECONDARIES)
+        && (sSpread.fainted & gBitTable[battler]))
+    {
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        return;
+    }
     if (cmd->isSpikes != 0)
     {
         if (gHitMarker & HITMARKER_FAINTED(battler))
@@ -4318,7 +4418,8 @@ static void Cmd_tryfaintmon(void)
         else
         {
             destinyBondBattler = gBattlerAttacker;
-            faintScript = BattleScript_FaintTarget;
+            faintScript = SpreadActive(SPREAD_FAINTS) && sSpread.jointFaint
+                ? BattleScript_KleenSpreadCleanup : BattleScript_FaintTarget;
         }
         if (!(gAbsentBattlerFlags & gBitTable[battler])
          && gBattleMons[battler].hp == 0)
@@ -5461,8 +5562,9 @@ static void Cmd_call(void)
 {
     CMD_ARGS(const u8 *instr);
 
-    BattleScriptPush(cmd->nextInstr);
-    gBattlescriptCurrInstr = cmd->instr;
+    // Kleen | Without a return slot, entering the callee would steal
+    // the previous caller's return address.
+    gBattlescriptCurrInstr = BattleScriptPush(cmd->nextInstr) ? cmd->instr : cmd->nextInstr;
 }
 
 static void Cmd_setroost(void)
@@ -5622,6 +5724,15 @@ static void Cmd_playstatchangeanimation(void)
     u32 ability = GetBattlerAbility(battler);
     u32 stats = cmd->stats;
 
+    // Kleen | Venom Drench queues one check for each of its three stats.
+    // Contrary still gets its ordinary upward animation.
+    if (gCurrentMove == MOVE_VENOM_DRENCH && (flags & STAT_CHANGE_NEGATIVE)
+        && KleenCanGroupMoveDrop() && !HasTraitWithAbility(battler, ability, ABILITY_CONTRARY))
+    {
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        return;
+    }
+
     // Handle Contrary and Simple
     if (HasTraitWithAbility(battler, ability, ABILITY_CONTRARY))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
     {
@@ -5780,6 +5891,36 @@ static u32 GetNextTarget(u32 moveTarget)
     return i;
 }
 
+// Kleen | Shield retaliation temporarily reverses the actors. Restore the
+// caller on return even if a nested drop triggers both defensive traits.
+static bool32 TryShieldDrop(u16 effect)
+{
+    u32 user = gBattlerAttacker;
+    gProtectStructs[user].touchedProtectLike = FALSE;
+    if (!KleenCallWithBattlers(BattleScript_KingsShieldEffect))
+        return FALSE;
+    gBattlerAttacker = gBattlerTarget;
+    gBattlerTarget = user;
+    gBattleScripting.moveEffect = effect;
+    return TRUE;
+}
+
+// Kleen | U-turn and other pivot moves normally reach a party selection
+// after this command. When a switching item activates, its script owns the
+// switch. Resume at the ordinary move tail to avoid a second selection.
+// If there is no room to call the script the item stays held, so keep the
+// move's original continuation as well as its original battlers.
+static bool32 TryCallSwitchItem(const u8 *script)
+{
+    const u8 *resume = gBattlescriptCurrInstr;
+    if (gBattleMoves[gCurrentMove].effect == EFFECT_HIT_ESCAPE)
+        gBattlescriptCurrInstr = BattleScript_MoveEnd;
+    if (KleenCallWithBattlers(script))
+        return TRUE;
+    gBattlescriptCurrInstr = resume;
+    return FALSE;
+}
+
 static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
 {
     CMD_ARGS(u8 endMode, u8 endState);
@@ -5791,6 +5932,10 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
     u16 *choicedMoveAtk = NULL;
     u32 endMode, endState;
     u32 originallyUsedMove;
+
+    if (cmd->endMode == 0 && gBattleScripting.moveendState == MOVEEND_SUM_DAMAGE
+        && (gBattleControllerExecFlags || SpreadMoveEnd()))
+        return;
 
     if (gChosenMove == MOVE_UNAVAILABLE)
         originallyUsedMove = MOVE_NONE;
@@ -5828,17 +5973,7 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 }
                 else if (gProtectStructs[gBattlerTarget].kingsShielded)
                 {
-                    gProtectStructs[gBattlerAttacker].touchedProtectLike = FALSE;
-                    i = gBattlerAttacker;
-                    gBattlerAttacker = gBattlerTarget;
-                    gBattlerTarget = i; // gBattlerTarget and gBattlerAttacker are swapped in order to activate Defiant, if applicable
-                    if (B_KINGS_SHIELD_LOWER_ATK >= GEN_8)
-                        gBattleScripting.moveEffect = MOVE_EFFECT_ATK_MINUS_1;
-                    else
-                        gBattleScripting.moveEffect = MOVE_EFFECT_ATK_MINUS_2;
-                    BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_KingsShieldEffect;
-                    effect = 1;
+                    effect = TryShieldDrop(B_KINGS_SHIELD_LOWER_ATK >= GEN_8 ? MOVE_EFFECT_ATK_MINUS_1 : MOVE_EFFECT_ATK_MINUS_2);
                 }
                 else if (gProtectStructs[gBattlerTarget].banefulBunkered)
                 {
@@ -5851,25 +5986,11 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 }
                 else if (gProtectStructs[gBattlerTarget].obstructed && gBattleMoves[gCurrentMove].effect != EFFECT_SUCKER_PUNCH && gBattleMoves[gCurrentMove].effect != EFFECT_UPPER_HAND)
                 {
-                    gProtectStructs[gBattlerAttacker].touchedProtectLike = FALSE;
-                    i = gBattlerAttacker;
-                    gBattlerAttacker = gBattlerTarget;
-                    gBattlerTarget = i; // gBattlerTarget and gBattlerAttacker are swapped in order to activate Defiant, if applicable
-                    gBattleScripting.moveEffect = MOVE_EFFECT_DEF_MINUS_2;
-                    BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_KingsShieldEffect;
-                    effect = 1;
+                    effect = TryShieldDrop(MOVE_EFFECT_DEF_MINUS_2);
                 }
                 else if (gProtectStructs[gBattlerTarget].silkTrapped)
                 {
-                    gProtectStructs[gBattlerAttacker].touchedProtectLike = FALSE;
-                    i = gBattlerAttacker;
-                    gBattlerAttacker = gBattlerTarget;
-                    gBattlerTarget = i; // gBattlerTarget and gBattlerAttacker are swapped in order to activate Defiant, if applicable
-                    gBattleScripting.moveEffect = MOVE_EFFECT_SPD_MINUS_1;
-                    BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_KingsShieldEffect;
-                    effect = 1;
+                    effect = TryShieldDrop(MOVE_EFFECT_SPD_MINUS_1);
                 }
                 else if (gProtectStructs[gBattlerTarget].burningBulwarked)
                 {
@@ -5946,35 +6067,17 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
         case MOVEEND_RECOIL:
             if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
                 && !(gHitMarker & HITMARKER_UNABLE_TO_USE_MOVE)
-                && IsBattlerAlive(gBattlerAttacker)
-                && gBattleScripting.savedDmg != 0) // Some checks may be redundant alongside this one
+                && IsBattlerAlive(gBattlerAttacker) && gBattleScripting.savedDmg != 0)
             {
-                switch (gBattleMoves[gCurrentMove].effect)
+                u32 moveEffect = gBattleMoves[gCurrentMove].effect;
+                u32 divisor = RecoilDivisor(moveEffect);
+                if (divisor)
                 {
-                case EFFECT_RECOIL_25: // Take Down, 25% recoil
-                    gBattleMoveDamage = max(1, gBattleScripting.savedDmg / 4);
+                    gBattleMoveDamage = max(1, gBattleScripting.savedDmg / (s32)divisor);
                     BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_MoveEffectRecoil;
+                    gBattlescriptCurrInstr = moveEffect == EFFECT_RECOIL_33_STATUS
+                        ? BattleScript_MoveEffectRecoilWithStatus : BattleScript_MoveEffectRecoil;
                     effect = TRUE;
-                    break;
-                case EFFECT_RECOIL_33: // Double Edge, 33 % recoil
-                    gBattleMoveDamage = max(1, gBattleScripting.savedDmg / 3);
-                    BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_MoveEffectRecoil;
-                    effect = TRUE;
-                    break;
-                case EFFECT_RECOIL_50: // Head Smash, 50 % recoil
-                    gBattleMoveDamage = max(1, gBattleScripting.savedDmg / 2);
-                    BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_MoveEffectRecoil;
-                    effect = TRUE;
-                    break;
-                case EFFECT_RECOIL_33_STATUS: // Flare Blitz - can burn, Volt Tackle - can paralyze
-                    gBattleMoveDamage = max(1, gBattleScripting.savedDmg / 3);
-                    BattleScriptPushCursor();
-                    gBattlescriptCurrInstr = BattleScript_MoveEffectRecoilWithStatus;
-                    effect = TRUE;
-                    break;
                 }
             }
             gBattleScripting.moveendState++;
@@ -5985,6 +6088,12 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_ABILITIES: // Such as abilities activating on contact(Poison Spore, Rough Skin, etc.).
+            if (SpreadActive(SPREAD_FINISH))
+            {
+                // Both ability slots were resolved in the DamagingHit passes.
+                gBattleScripting.moveendState++;
+                break;
+            }
             if (!gSpecialStatuses[gBattlerTarget].innateDefensePending  /* DUAL_ABILITY_LOGIC */
              && AbilityBattleEffects(ABILITYEFFECT_MOVE_END, gBattlerTarget, 0, 0, 0))
             {
@@ -6081,7 +6190,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_ITEM_EFFECTS_TARGET:
-            if (ItemBattleEffects(ITEMEFFECT_TARGET, gBattlerTarget, FALSE))
+            if (!(SpreadActive(SPREAD_FINISH) && GetBattlerHoldEffect(gBattlerTarget, TRUE) == HOLD_EFFECT_ROCKY_HELMET)
+                && ItemBattleEffects(ITEMEFFECT_TARGET, gBattlerTarget, FALSE))
                 effect = TRUE;
             gBattleScripting.moveendState++;
             break;
@@ -6140,7 +6250,12 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             break; // MOVEEND_MOVE_EFFECTS2
         }
         case MOVEEND_ITEM_EFFECTS_ALL: // item effects for all battlers
-            if (ItemBattleEffects(ITEMEFFECT_MOVE_END, 0, FALSE))
+            // Kleen | Every target gets its own item and Knock Off first.
+            // Otherwise a Sitrus on the last slot can be eaten while the
+            // first is still resolving. Keep normal between-hit scans.
+            if (SpreadActive(SPREAD_FINISH) && sSpread.cursor + 1 < sSpread.count)
+                gBattleScripting.moveendState++;
+            else if (ItemBattleEffects(ITEMEFFECT_MOVE_END, 0, FALSE))
                 effect = TRUE;
             else
                 gBattleScripting.moveendState++;
@@ -6234,7 +6349,10 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_UPDATE_LAST_MOVES:
-            if (gMoveResultFlags & (MOVE_RESULT_FAILED | MOVE_RESULT_DOESNT_AFFECT_FOE))
+            // Kleen | An immune last slot cannot make a partial hit count
+            // as a failure for Stomping Tantrum or Temper Flare.
+            if (!gProtectStructs[gBattlerAttacker].targetAffected
+                && (gMoveResultFlags & (MOVE_RESULT_FAILED | MOVE_RESULT_DOESNT_AFFECT_FOE)))
                 gBattleStruct->lastMoveFailed |= gBitTable[gBattlerAttacker];
             else
                 gBattleStruct->lastMoveFailed &= ~(gBitTable[gBattlerAttacker]);
@@ -6366,6 +6484,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 gProtectStructs[gBattlerAttacker].targetAffected = TRUE;
 
             gBattleStruct->targetsDone[gBattlerAttacker] |= gBitTable[gBattlerTarget];
+            if (SpreadNextTarget())
+                return;
             if (!(gHitMarker & HITMARKER_UNABLE_TO_USE_MOVE)
                 && gBattleTypeFlags & BATTLE_TYPE_DOUBLE
                 && !gProtectStructs[gBattlerAttacker].chargingTurn
@@ -6508,12 +6628,10 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                       && BATTLER_TURN_DAMAGED(battler)
                       && CountUsablePartyMons(battler) > 0)  // Has mon to switch into
                     {
+                        if (!TryCallSwitchItem(BattleScript_EjectButtonActivates))
+                            break;
                         gBattleScripting.battler = battler;
                         gLastUsedItem = gBattleMons[battler].item;
-                        if (gBattleMoves[gCurrentMove].effect == EFFECT_HIT_ESCAPE)
-                            gBattlescriptCurrInstr = BattleScript_MoveEnd;  // Prevent user switch-in selection
-                        BattleScriptPushCursor();
-                        gBattlescriptCurrInstr = BattleScript_EjectButtonActivates;
                         effect = TRUE;
                         break; // Only the fastest Eject Button activates
                     }
@@ -6543,16 +6661,14 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                       && BATTLER_TURN_DAMAGED(battler)
                       && CanBattlerSwitch(gBattlerAttacker))
                     {
-                        gLastUsedItem = gBattleMons[battler].item;
-                        // A spread move may have finished on someone other than the holder.
-                        gBattleStruct->savedBattlerTarget = gBattlerTarget;
-                        gBattlerTarget = gBattleScripting.battler = battler;
+                        if (!TryCallSwitchItem(BattleScript_RedCardActivates))
+                            break;
+                        // Kleen | The holder need not be the last recipient.
+                        // A blocked switch leaves the user's Life Orb cost intact.
+                        gBattlerTarget = battler;
                         gEffectBattler = gBattlerAttacker;
-                        if (gBattleMoves[gCurrentMove].effect == EFFECT_HIT_ESCAPE)
-                            gBattlescriptCurrInstr = BattleScript_MoveEnd;  // Prevent user switch-in selection
-                        BattleScriptPushCursor();
-                        gBattlescriptCurrInstr = BattleScript_RedCardActivates;
-                        gSpecialStatuses[gBattlerAttacker].preventLifeOrbDamage = TRUE;
+                        gBattleScripting.battler = battler;
+                        gLastUsedItem = gBattleMons[battler].item;
                         effect = TRUE;
                         break;  // Only fastest red card activates
                     }
@@ -6574,12 +6690,15 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                      && !(gCurrentMove == MOVE_PARTING_SHOT && CanBattlerSwitch(gBattlerAttacker))  // Does not activate if attacker used Parting Shot and can switch out  [PARTING_SHOT_REACTIONS]
                      && CountUsablePartyMons(battler) > 0)  // Has mon to switch into
                     {
+                        // Kleen | An ally or a defender can spend its Pack
+                        // before the move user's item is checked. Leave the
+                        // user's Life Orb and Shell Bell records alone here.
+                        // SwitchInClearSetData clears only the departing slot.
+                        if (!KleenCallWithBattlers(BattleScript_EjectPackActivates))
+                            break;
                         gProtectStructs[battler].statFell = FALSE;
                         gBattleScripting.battler = battler;
                         gLastUsedItem = gBattleMons[battler].item;
-                        BattleScriptPushCursor();
-                        gBattlescriptCurrInstr = BattleScript_EjectPackActivates;
-                        gSpecialStatuses[gBattlerAttacker].preventLifeOrbDamage = TRUE;
                         effect = TRUE;
                         break;  // Only fastest eject pack activates
                     }
@@ -6611,7 +6730,7 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
               && !(gWishFutureKnock.knockedOffMons[GetBattlerSide(gBattlerAttacker)] & gBitTable[gBattlerPartyIndexes[gBattlerAttacker]])   // But not knocked off
               && !(TestSheerForceFlag(gBattlerAttacker, gCurrentMove))  // Pickpocket doesn't activate for sheer force
               && IsMoveMakingContact(gCurrentMove, gBattlerAttacker)    // Pickpocket requires contact
-              && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT))           // Obviously attack needs to have worked
+              && gProtectStructs[gBattlerAttacker].targetAffected)      // Kleen | Check contact per holder below, even if a different slot protected.
             {
                 u8 battlers[4] = {0, 1, 2, 3};
                 SortBattlersBySpeed(battlers, FALSE); // Pickpocket activates for fastest mon without item
@@ -6627,15 +6746,15 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                       && gBattleMons[battler].item == ITEM_NONE                                         // Pickpocketer can't have an item already
                       && CanStealItem(battler, gBattlerAttacker, gBattleMons[gBattlerAttacker].item))   // Cannot steal plates, mega stones, etc
                     {
+                        if (!KleenCallWithBattlers(BattleScript_Pickpocket))
+                            break;
                         gBattlerTarget = gBattlerAbility = battler;
-                        // Battle scripting is super brittle so we shall do the item exchange now (if possible)
+                        // Transfer before the popup. Restoring roles leaves item changes intact.
                         if (!BattlerHasTrait(gBattlerAttacker, ABILITY_STICKY_HOLD))
                             StealTargetItem(gBattlerTarget, gBattlerAttacker);  // Target takes attacker's item
 
                         gEffectBattler = gBattlerAttacker;
-                        BattleScriptPushCursor();
                         gLastUsedAbility = ABILITY_PICKPOCKET;  /* TRIGGERED_ABILITY_NAME */
-                        gBattlescriptCurrInstr = BattleScript_Pickpocket;   // Includes sticky hold check to print separate string
                         effect = TRUE;
                         break; // Pickpocket activates on fastest mon, so exit loop.
                     }
@@ -6736,7 +6855,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_SAME_MOVE_TURNS:
-            if (gCurrentMove != gLastResultingMoves[gBattlerAttacker] || gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
+            if (gCurrentMove != gLastResultingMoves[gBattlerAttacker]
+                || (!gProtectStructs[gBattlerAttacker].targetAffected && (gMoveResultFlags & MOVE_RESULT_NO_EFFECT)))
                 gBattleStruct->sameMoveTurns[gBattlerAttacker] = 0;
             else if (gCurrentMove == gLastResultingMoves[gBattlerAttacker] && gSpecialStatuses[gBattlerAttacker].parentalBondState != PARENTAL_BOND_1ST_HIT)
                 gBattleStruct->sameMoveTurns[gBattlerAttacker]++;
@@ -8831,6 +8951,10 @@ static void Cmd_useitemonopponent(void)
 
 static bool32 HasAttackerFaintedTarget(void)
 {
+    // Kleen | One boost for the full KO count, after the last cleanup.
+    if (SpreadActive(SPREAD_FAINTS))
+        return IsBattlerAlive(gBattlerAttacker) && SpreadLastFaint()
+            && (sSpread.fainted & gBitTable[gBattlerTarget]);
     if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
         && gBattleMoves[gCurrentMove].power != 0
         && (gLastHitBy[gBattlerTarget] == 0xFF || gLastHitBy[gBattlerTarget] == gBattlerAttacker)
@@ -8917,6 +9041,8 @@ static void RemoveAllTerrains(void)
     ResetTerrainAbilities();    // remove the terrain  [TERRAIN_REMOVAL]
 }
 
+// Kleen | Borrow the side for its message only. The command can be
+// re-entered once per hazard, without using gEffectBattler as scratch.
 #define DEFOG_CLEAR(status, structField, battlescript, move)\
 {                                                           \
     if (*sideStatuses & status)                             \
@@ -8927,8 +9053,8 @@ static void RemoveAllTerrains(void)
                 PREPARE_MOVE_BUFFER(gBattleTextBuff1, move);\
             *sideStatuses &= ~status;                       \
             sideTimer->structField = 0;                     \
-            BattleScriptPushCursor();                       \
-            gBattlescriptCurrInstr = battlescript;          \
+            if (KleenCallWithBattlers(battlescript))        \
+                gBattlerAttacker = i;                       \
         }                                                   \
         return TRUE;                                        \
     }                                                       \
@@ -8937,14 +9063,12 @@ static void RemoveAllTerrains(void)
 static bool32 TryDefogClear(u32 battlerAtk, bool32 clear)
 {
     s32 i;
-    u8 saveBattler = gBattlerAttacker;
 
     for (i = 0; i < 2; i++)
     {
         struct SideTimer *sideTimer = &gSideTimers[i];
         u32 *sideStatuses = &gSideStatuses[i];
 
-        gBattlerAttacker = i; // For correct battle string. Ally's / Foe's
         if (GetBattlerSide(battlerAtk) != i)
         {
             DEFOG_CLEAR(SIDE_STATUS_REFLECT, reflectTimer, BattleScript_SideStatusWoreOffReturn, MOVE_REFLECT);
@@ -8963,14 +9087,16 @@ static bool32 TryDefogClear(u32 battlerAtk, bool32 clear)
             if (clear)  /* TERRAIN_REMOVAL */
             {
                 RemoveAllTerrains();
-                BattleScriptPushCursor();
-                gBattlescriptCurrInstr = BattleScript_TerrainEnds_Ret;
+                // Kleen | Terrain removal used the player-side iteration
+                // for its background animation. Keep that anchor even when
+                // the foe used Defog, then return to the real user before
+                // the next screen or hazard is checked.
+                if (KleenCallWithBattlers(BattleScript_TerrainEnds_Ret))
+                    gBattlerAttacker = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             }
             return TRUE;
         }
     }
-
-    gBattlerAttacker = saveBattler;
 
     return FALSE;
 }
@@ -8978,15 +9104,12 @@ static bool32 TryDefogClear(u32 battlerAtk, bool32 clear)
 static bool32 TryTidyUpClear(bool32 clear)  /* TIDY_UP_CLEANUP */
 {
     s32 i;
-    u8 saveBattler = gBattlerAttacker;
 
     for (i = 0; i < NUM_BATTLE_SIDES; i++)
     {
         struct SideTimer *sideTimer = &gSideTimers[i];
         u32 *sideStatuses = &gSideStatuses[i];
 
-        if (clear) // The availability check must never change the user.  [TIDY_UP_CLEANUP]
-            gBattlerAttacker = i;
         DEFOG_CLEAR(SIDE_STATUS_SPIKES, spikesAmount, BattleScript_SpikesDefog, 0);
         DEFOG_CLEAR(SIDE_STATUS_STEALTH_ROCK, stealthRockAmount, BattleScript_StealthRockDefog, 0);
         DEFOG_CLEAR(SIDE_STATUS_TOXIC_SPIKES, toxicSpikesAmount, BattleScript_ToxicSpikesDefog, 0);
@@ -9000,18 +9123,15 @@ static bool32 TryTidyUpClear(bool32 clear)  /* TIDY_UP_CLEANUP */
         {
             if (clear)
             {
-                gBattlerTarget = i;
                 gDisableStructs[i].substituteHP = 0;
                 gBattleMons[i].status2 &= ~STATUS2_SUBSTITUTE;
-                BattleScriptPushCursor();
-                gBattlescriptCurrInstr = BattleScript_SubstituteFade;
+                if (KleenCallWithBattlers(BattleScript_SubstituteFade))
+                    gBattlerTarget = i;
             }
-            gBattlerAttacker = saveBattler;
             return TRUE;
         }
     }
 
-    gBattlerAttacker = saveBattler;
     return FALSE;
 }
 
@@ -9842,13 +9962,13 @@ static void Cmd_various(void)
     case VARIOUS_SAVE_TARGET:
     {
         VARIOUS_ARGS();
-        gBattleStruct->savedBattlerTarget = gBattlerTarget;
+        KleenSaveTarget();
         break;
     }
     case VARIOUS_RESTORE_TARGET:
     {
         VARIOUS_ARGS();
-        gBattlerTarget = gBattleStruct->savedBattlerTarget;
+        KleenRestoreTarget();
         break;
     }
     case VARIOUS_INSTANT_HP_DROP:
@@ -9894,7 +10014,7 @@ static void Cmd_various(void)
           && !NoAliveMonsForEitherParty()
           && CompareStat(gBattlerAttacker, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN))
         {
-            SET_STATCHANGER(STAT_ATK, 1, FALSE);
+            SET_STATCHANGER(STAT_ATK, SpreadBoostStages(), FALSE);
             PREPARE_STAT_BUFFER(gBattleTextBuff1, STAT_ATK);
             BattleScriptPush(cmd->nextInstr);
             gLastUsedAbility = battlerAbility;
@@ -9919,7 +10039,7 @@ static void Cmd_various(void)
           && !NoAliveMonsForEitherParty()
           && CompareStat(gBattlerAttacker, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN))
         {
-            SET_STATCHANGER(STAT_SPATK, 1, FALSE);
+            SET_STATCHANGER(STAT_SPATK, SpreadBoostStages(), FALSE);
             PREPARE_STAT_BUFFER(gBattleTextBuff1, STAT_SPATK);
             BattleScriptPush(cmd->nextInstr);
             gLastUsedAbility = battlerAbility;
@@ -9976,7 +10096,7 @@ static void Cmd_various(void)
             && CompareStat(gBattlerAttacker, i, MAX_STAT_STAGE, CMP_LESS_THAN))
         {
             gLastUsedAbility = BattlerHasTrait(battler, ABILITY_EELEVATE) ? ABILITY_EELEVATE : ABILITY_BEAST_BOOST;  /* EELEVATE_EFFECT TRIGGERED_ABILITY_NAME DUAL_ABILITY_LOGIC */
-            SET_STATCHANGER(i, 1, FALSE);
+            SET_STATCHANGER(i, SpreadBoostStages(), FALSE);
             PREPARE_STAT_BUFFER(gBattleTextBuff1, i);
             BattleScriptPush(cmd->nextInstr);
             gBattlescriptCurrInstr = BattleScript_AttackerAbilityStatRaise;
@@ -10244,33 +10364,7 @@ static void Cmd_various(void)
     case VARIOUS_ARGUMENT_STATUS_EFFECT:
     {
         VARIOUS_ARGS();
-        switch (gBattleMoves[gCurrentMove].argument)
-        {
-        case STATUS1_SLEEP:
-            gBattleScripting.moveEffect = MOVE_EFFECT_SLEEP;
-            break;
-        case STATUS1_BURN:
-            gBattleScripting.moveEffect = MOVE_EFFECT_BURN;
-            break;
-        case STATUS1_FREEZE:
-            gBattleScripting.moveEffect = MOVE_EFFECT_FREEZE;
-            break;
-        case STATUS1_PARALYSIS:
-            gBattleScripting.moveEffect = MOVE_EFFECT_PARALYSIS;
-            break;
-        case STATUS1_POISON:
-            gBattleScripting.moveEffect = MOVE_EFFECT_POISON;
-            break;
-        case STATUS1_TOXIC_POISON:
-            gBattleScripting.moveEffect = MOVE_EFFECT_TOXIC;
-            break;
-        case STATUS1_FROSTBITE:
-            gBattleScripting.moveEffect = MOVE_EFFECT_FROSTBITE;
-            break;
-        default:
-            gBattleScripting.moveEffect = 0;
-            break;
-        }
+        gBattleScripting.moveEffect = GetArgumentStatusEffect();
         if (gBattleScripting.moveEffect != 0)
         {
             BattleScriptPush(cmd->nextInstr);
@@ -10580,11 +10674,15 @@ static void Cmd_various(void)
         DestroyAbilityPopUp(battler);
         break;
     }
+    case VARIOUS_MIRROR_HERB_BOOST:
     case VARIOUS_TOTEM_BOOST:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
+        struct QueuedStatBoost *queue;
         battler = gBattlerAttacker;
-        if (gQueuedStatBoosts[battler].stats == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+        queue = cmd->id == VARIOUS_MIRROR_HERB_BOOST
+              ? &gBattleResources->mirrorHerb[battler] : &gQueuedStatBoosts[battler];
+        if (queue->stats == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
         {
             gBattlescriptCurrInstr = cmd->nextInstr;    // stats done, exit
         }
@@ -10592,21 +10690,21 @@ static void Cmd_various(void)
         {
             for (i = 0; i < (NUM_BATTLE_STATS - 1); i++)
             {
-                if (gQueuedStatBoosts[battler].stats & (1 << i))
+                if (queue->stats & (1 << i))
                 {
-                    if (gQueuedStatBoosts[battler].statChanges[i] <= -1)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
-                        SET_STATCHANGER(i + 1, abs(gQueuedStatBoosts[battler].statChanges[i]), TRUE);
+                    if (queue->statChanges[i] <= -1)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+                        SET_STATCHANGER(i + 1, abs(queue->statChanges[i]), TRUE);
                     else
-                        SET_STATCHANGER(i + 1, gQueuedStatBoosts[battler].statChanges[i], FALSE);
+                        SET_STATCHANGER(i + 1, queue->statChanges[i], FALSE);
 
-                    gQueuedStatBoosts[battler].stats &= ~(1 << i);
+                    queue->stats &= ~(1 << i);
                     // Kleen | The next gain of this stat can arrive in the same turn.
-                    gQueuedStatBoosts[battler].statChanges[i] = 0;
+                    queue->statChanges[i] = 0;
                     gBattleScripting.battler = battler;
                     gBattlerTarget = battler;
-                    if (gQueuedStatBoosts[battler].stats & 0x80)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+                    if (queue->stats & 0x80)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
                     {
-                        gQueuedStatBoosts[battler].stats &= ~0x80; // set 'aura flared to life' flag
+                        queue->stats &= ~0x80; // set 'aura flared to life' flag
                         gBattlescriptCurrInstr = BattleScript_TotemFlaredToLife;
                     }
                     else
@@ -11536,6 +11634,13 @@ static void Cmd_tryexplosion(void)
     if (gBattleControllerExecFlags)
         return;
 
+    // Kleen | The user sacrifices its HP just once for all recipients.
+    if (SpreadActive(SPREAD_COLLECT))
+    {
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        return;
+    }
+
     if ((dampBattler = IsAbilityOnField(ABILITY_DAMP)))
     {
         // Failed, a battler has Damp
@@ -11968,6 +12073,9 @@ static void Cmd_setdrainedhp(void)
 
     if (gBattleMoves[gCurrentMove].argument != 0)
         gBattleMoveDamage = (gHpDealt * gBattleMoves[gCurrentMove].argument / 100);
+    else if (SpreadActive(SPREAD_SECONDARIES) || gCurrentMove == MOVE_PARABOLIC_CHARGE || gCurrentMove == MOVE_MATCHA_GOTCHA)
+        // Kleen | Round each recipient's actual loss up before Big Root.
+        gBattleMoveDamage = (gHpDealt + 1) / 2;
     else
         gBattleMoveDamage = (gHpDealt / 2);
 
@@ -12047,6 +12155,14 @@ static u16 ReverseStatChangeMoveEffect(u16 moveEffect)
 
 // Kleen | Apply Contrary to the sign and Simple to the size separately. For example, a  [STAT_STAGE_RULES]
 // one-stage drop becomes a two-stage rise when both traits are active.
+// Kleen | Sum real gains from all foes in this event, even when two
+// Defiants raise the same stat. Twelve stages cover the full -6 to +6 range.
+static void QueueCopiedBoost(struct QueuedStatBoost *queue, u32 stat, u32 gain)
+{
+    queue->stats |= 1 << (stat - 1);
+    queue->statChanges[stat - 1] = min(MAX_STAT_STAGE, queue->statChanges[stat - 1] + gain);
+}
+
 static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr)  /* STAT_STAGE_RULES */
 {
     bool32 certain = FALSE;
@@ -12055,9 +12171,13 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     s32 magnitude;
     bool32 affectsUser = (flags & MOVE_EFFECT_AFFECTS_USER);
     bool32 mirrorArmored = (flags & STAT_CHANGE_MIRROR_ARMOR);
+    bool32 secondary = (flags & STAT_CHANGE_UPDATE_MOVE_EFFECT);
+    u32 spreadFlags = flags & STAT_CHANGE_SPREAD_MASK;
+    bool32 byIntimidate = (spreadFlags & STAT_CHANGE_SPREAD_ENTRY) && statId == STAT_ATK;
     // Kleen | Simple and Contrary affect the underlying move normally.
     // Only the separate Z-Power boost has a fixed direction and size.
     bool32 zPower = (flags & STAT_CHANGE_Z_POWER);
+    bool32 copied = (flags & STAT_CHANGE_COPIED);
     bool32 ownTrait = (flags & STAT_CHANGE_OWN_TRAIT);  /* DROP_REACTIONS STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
 
     if (affectsUser)
@@ -12079,7 +12199,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
     else
         gSpecialStatuses[battler].changedStatsBattlerId = gBattlerAttacker;
 
-    flags &= ~(MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_MIRROR_ARMOR | STAT_CHANGE_Z_POWER);
+    flags &= ~(MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_MIRROR_ARMOR | STAT_CHANGE_Z_POWER | STAT_CHANGE_SPREAD_MASK | STAT_CHANGE_COPIED);
 
     if (flags & MOVE_EFFECT_CERTAIN)
         certain = TRUE;
@@ -12089,17 +12209,27 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
         notProtectAffected++;
     flags &= ~STAT_CHANGE_NOT_PROTECT_AFFECTED;
 
+    // Kleen | Rebuild the packed request even when C calls us directly.
+    // A previous Weak Armor boost may have left a positive sign here.
+    // The animation, message and Defiant check must all see the direction
+    // of THIS change after Contrary. Only reverse the move effect itself
+    // for a secondary, since a script can be handling a different effect.
+    gBattleScripting.statChanger = (u8)statValue | statId;
+
     if (!zPower && HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
     {
         statValue ^= STAT_BUFF_NEGATIVE;
         gBattleScripting.statChanger ^= STAT_BUFF_NEGATIVE;
         RecordAbilityBattle(battler, ABILITY_CONTRARY);  /* TRIGGERED_ABILITY_NAME STAT_STAGE_RULES */
-        if (flags & STAT_CHANGE_UPDATE_MOVE_EFFECT)
+        if (secondary)
         {
-            flags &= ~STAT_CHANGE_UPDATE_MOVE_EFFECT;
             gBattleScripting.moveEffect = ReverseStatChangeMoveEffect(gBattleScripting.moveEffect);
         }
     }
+
+    // Kleen | Drop the bookkeeping flag even without Contrary. Leaving
+    // it set hid Mirror Armor's return script and bypassed secondary checks.
+    flags &= ~STAT_CHANGE_UPDATE_MOVE_EFFECT;
 
     // Contrary changes direction. Simple independently scales the amount.
     // Keep the unpacked amount local so it cannot overflow the sign bit or
@@ -12135,15 +12265,18 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             }
             return STAT_CHANGE_DIDNT_WORK;
         }
-        else if (gCurrentMove != MOVE_CURSE
+        // Kleen | A foe shielding itself cannot protect the move user
+        // from the cost of hitting its partner. Entering the failure
+        // script here would restart move-end inside the self-drop.
+        else if (!affectsUser && gCurrentMove != MOVE_CURSE
                  && notProtectAffected != TRUE && JumpIfMoveAffectedByProtect(gCurrentMove))
         {
             gBattlescriptCurrInstr = BattleScript_ButItFailed;
             return STAT_CHANGE_DIDNT_WORK;
         }
         else if ((battlerHoldEffect == HOLD_EFFECT_CLEAR_AMULET
-              || CanAbilityPreventStatLoss(battlerAbility, BattlerHasTrait(gBattlerAttacker, ABILITY_INTIMIDATE))  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
-              || CanAbilityPreventStatLoss(GetBattlerInnate(battler), BattlerHasTrait(gBattlerAttacker, ABILITY_INTIMIDATE)))
+              || CanAbilityPreventStatLoss(battlerAbility, byIntimidate)  /* STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
+              || CanAbilityPreventStatLoss(GetBattlerInnate(battler), byIntimidate))
               && (!affectsUser || mirrorArmored) && !certain && gCurrentMove != MOVE_CURSE)
         {
             if (flags == STAT_CHANGE_ALLOW_PTR)
@@ -12166,7 +12299,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                     {
                         gBattlerAbility = battler;
                         gBattlescriptCurrInstr = BattleScript_AbilityNoStatLoss;
-                        gLastUsedAbility = CanAbilityPreventStatLoss(battlerAbility, BattlerHasTrait(gBattlerAttacker, ABILITY_INTIMIDATE))  /* TRIGGERED_ABILITY_NAME STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
+                        gLastUsedAbility = CanAbilityPreventStatLoss(battlerAbility, byIntimidate)  /* TRIGGERED_ABILITY_NAME STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
                             ? battlerAbility : GetBattlerInnate(battler);
                         RecordAbilityBattle(battler, gLastUsedAbility);
                     }
@@ -12219,9 +12352,14 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             }
             return STAT_CHANGE_DIDNT_WORK;
         }
-        else if (HasTraitWithAbility(battler, battlerAbility, ABILITY_MIRROR_ARMOR) && !affectsUser && !mirrorArmored && gBattlerAttacker != gBattlerTarget && battler == gBattlerTarget)  /* HAZARD_OWNERSHIP DUAL_ABILITY_LOGIC */
+        else if (!affectsUser && !mirrorArmored && gBattlerAttacker != gBattlerTarget && battler == gBattlerTarget
+              && gBattleMons[battler].statStages[statId] > MIN_STAT_STAGE
+              && HasTraitWithAbility(battler, battlerAbility, ABILITY_MIRROR_ARMOR))
         {
-            if (flags == STAT_CHANGE_ALLOW_PTR)
+            // Kleen | A damage secondary only borrows a return address for
+            // an actual reflection. At -6 it must neither bounce nor turn
+            // the successful hit into a missed status move.
+            if (flags == STAT_CHANGE_ALLOW_PTR || (secondary && BS_ptr != NULL))
             {
                 // Reflect the original amount. Only the recipient scales it.  [STAT_STAGE_RULES]
                 SET_STATCHANGER(statId, GET_STAT_BUFF_VALUE(statValue), TRUE);
@@ -12274,6 +12412,12 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             }
             else
             {
+                // Kleen | Only successful drops enter the shared animation.
+                // Keep both the stage and its item trigger pending until
+                // every eligible target has been assessed.
+                if (spreadFlags && !affectsUser && !mirrorArmored && statValue < 0
+                    && KleenQueueSpreadDrop(statId, -statValue, spreadFlags))
+                    return STAT_CHANGE_DEFERRED;
                 gProtectStructs[battler].statFell = TRUE;   // Eject pack, lash out
                 gBattleCommunication[MULTISTRING_CHOOSER] = (gBattlerTarget == battler); // B_MSG_ATTACKER_STAT_FELL or B_MSG_DEFENDER_STAT_FELL
             }
@@ -12313,26 +12457,27 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             gBattleCommunication[MULTISTRING_CHOOSER] = (gBattlerTarget == battler);
             gProtectStructs[battler].statRaised = TRUE;
 
-            // check mirror herb
-            for (index = 0; index < gBattlersCount; index++)
+            // Kleen | Each effect sees the original gain independently. Ignore
+            // only the copy itself, so later real boosts still qualify this turn.
+            if (!copied)
             {
-                if (GetBattlerSide(index) == GetBattlerSide(battler))
-                    continue; // Only triggers on opposing side
-                if (BattlerHasTrait(index, ABILITY_OPPORTUNIST)  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
-                        && gProtectStructs[battler].activateOpportunist == 0) // don't activate opportunist on other mon's opportunist raises  [OPPORTUNIST_COPY STAT_STAGE_RULES]
+                for (index = 0; index < gBattlersCount; index++)
                 {
-                    gProtectStructs[index].activateOpportunist = 2;      // set stats to copy  [OPPORTUNIST_COPY STAT_STAGE_RULES]
-                    gQueuedStatBoosts[index].stats |= (1 << (statId - 1));    // -1 to start at atk  [OPPORTUNIST_COPY STAT_STAGE_RULES]
-                    // Two opponents can grant more than the four magnitude bits can encode.
-                    gQueuedStatBoosts[index].statChanges[statId - 1] =
-                        min(MAX_STAT_STAGE, gQueuedStatBoosts[index].statChanges[statId - 1] + statValue);
-                }
-                else if (GetBattlerHoldEffect(index, TRUE) == HOLD_EFFECT_MIRROR_HERB
-                        && gBattleMons[index].statStages[statId] < MAX_STAT_STAGE)
-                {
-                    gProtectStructs[index].eatMirrorHerb = 1;
-                    gQueuedStatBoosts[index].stats |= (1 << (statId - 1));    // -1 to start at atk
-                    gQueuedStatBoosts[index].statChanges[statId - 1] = statValue;  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+                    // Kleen | Contrary copies towards -6. Use the holder's
+                    // direction for both queues and the post-copy Herb check.
+                    if (GetBattlerSide(index) == GetBattlerSide(battler) || !IsBattlerAlive(index)
+                     || !CompareStat(index, statId, MAX_STAT_STAGE, CMP_LESS_THAN))
+                        continue;
+                    if (BattlerHasTrait(index, ABILITY_OPPORTUNIST))  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
+                    {
+                        gProtectStructs[index].activateOpportunist = 2;
+                        QueueCopiedBoost(&gQueuedStatBoosts[index], statId, statValue);
+                    }
+                    if (GetBattlerHoldEffect(index, TRUE) == HOLD_EFFECT_MIRROR_HERB)
+                    {
+                        gProtectStructs[index].eatMirrorHerb = TRUE;
+                        QueueCopiedBoost(&gBattleResources->mirrorHerb[index], statId, statValue);
+                    }
                 }
             }
         }
@@ -12362,8 +12507,11 @@ static void Cmd_statbuffchange(void)
     const u8 *ptrBefore = gBattlescriptCurrInstr;
     const u8 *failInstr = cmd->failInstr;
 
-    if (ChangeStatBuffs(GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger), GET_STAT_BUFF_ID(gBattleScripting.statChanger), flags, failInstr) == STAT_CHANGE_WORKED)  /* STAT_STAGE_RULES */
+    u32 result = ChangeStatBuffs(GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger), GET_STAT_BUFF_ID(gBattleScripting.statChanger), flags, failInstr);
+    if (result == STAT_CHANGE_WORKED)
         gBattlescriptCurrInstr = cmd->nextInstr;
+    else if (result == STAT_CHANGE_DEFERRED && (flags & STAT_CHANGE_SPREAD_MOVE))
+        gBattlescriptCurrInstr = BattleScript_KleenDropMoveAnimation;
     else if (gBattlescriptCurrInstr == ptrBefore) // Prevent infinite looping.
         gBattlescriptCurrInstr = failInstr;
 }
@@ -15466,6 +15614,12 @@ static void Cmd_settypebasedhalvers(void)
 
 bool32 DoesSubstituteBlockMove(u32 battlerAtk, u32 battlerDef, u32 move)
 {
+    // Kleen | A KO can end Neutralizing Gas and restore Infiltrator.
+    // The impact and its secondary must both use the original hit check.
+    if (gBattleResources && (sSpread.phase == SPREAD_IMPACT || sSpread.phase == SPREAD_SECONDARIES)
+        && battlerAtk == sSpread.attacker && move == sSpread.move
+        && (sSpread.flash & gBitTable[battlerDef]))
+        return sSpread.hit[battlerDef].substitute;
     if (!(gBattleMons[battlerDef].status2 & STATUS2_SUBSTITUTE))
         return FALSE;
     else if (gBattleMoves[move].ignoresSubstitute)
@@ -17636,17 +17790,14 @@ void BS_TryDefog(void)
 
     if (cmd->clear)
     {
-        if (TryDefogClear(gEffectBattler, TRUE))
+        if (TryDefogClear(gBattlerAttacker, TRUE))
             return;
         else
             gBattlescriptCurrInstr = cmd->nextInstr;
     }
     else
     {
-        u8 attacker = gBattlerAttacker;  /* TERRAIN_REMOVAL */
-        bool32 found = TryDefogClear(attacker, FALSE);
-        gBattlerAttacker = attacker;
-        if (found)
+        if (TryDefogClear(gBattlerAttacker, FALSE))  /* TERRAIN_REMOVAL */
             gBattlescriptCurrInstr = cmd->nextInstr;
         else
             gBattlescriptCurrInstr = cmd->failInstr;
@@ -17679,10 +17830,20 @@ void BS_TryTriggerStatusForm(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
-// Invoked once per opposing target, after cancellation and before damage.
-// Preserve the spread animation counters and unrelated flags such as Endure.
-// Kleen | Break the target's protection and the team's screens on a successful hit.
-// Clearing the side effects here also benefits allies attacking later in the turn.
+// Kleen | Flame Burst borrows the slot opposite the original target on
+// the same side. Its splash has a fixed cost even on an injured partner.
+// Use the same unscaled HP as other fractional damage during Dynamax.
+// The surrounding savebattlers pair restores the primary target after
+// this partner's own possible faint, before move-end items are checked.
+void BS_KleenFlameBurstPartner(void)
+{
+    NATIVE_ARGS();
+    gBattlerTarget = BATTLE_PARTNER(gBattlerTarget);
+    gBattleScripting.battler = gBattlerTarget;
+    gBattleMoveDamage = max(1, GetNonDynamaxMaxHP(gBattlerTarget) / 16);
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 // Intimidate has no move-end pass when it triggers on a switch. Wait
 // until both targets and their Defiant/Competitive reactions have finished.
 // Resume this opcode after each end3 so doubles never overwrite a pending popup.
@@ -17694,6 +17855,21 @@ void BS_UpdateParadoxBoosts(void)  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
         gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | Return to the same instruction after each popup or item.
+void BS_KleenFlushSideDrops(void)
+{
+    NATIVE_ARGS();
+    if (!KleenFlushSideDrops())
+        gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+void BS_KleenStepSpreadStats(void)
+{
+    NATIVE_ARGS();
+    if (!KleenStepSpreadStats())
+        gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 void BS_TryWhiteHerbs(void)  /* WHITE_HERB_TIMING */
 {
     NATIVE_ARGS();
@@ -17701,6 +17877,8 @@ void BS_TryWhiteHerbs(void)  /* WHITE_HERB_TIMING */
         gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | Break protection and screens after each target's hit check.
+// Keep spread animation counters and unrelated flags such as Endure.
 void BS_AbsoluteZeroBreak(void)  /* ABSOLUTE_ZERO_ATTACK */
 {
     NATIVE_ARGS();

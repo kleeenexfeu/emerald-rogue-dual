@@ -5,6 +5,7 @@ extern const u8 BattleScript_SupersweetSyrupActivates[];
 extern const u8 BattleScript_OpportunistCopyStatChange[];
 extern const u8 BattleScript_MirrorHerbCopyStatChange[];
 extern const u8 BattleScript_MirrorHerbCopyStatChangeEnd2[];
+extern const u8 BattleScript_MirrorHerbCopyStatChangeEnd3[];
 extern const u8 BattleScript_NotAffected[];
 extern const u8 BattleScript_HitFromCritCalc[];
 extern const u8 BattleScript_HitFromCalc[];
@@ -340,6 +341,7 @@ extern const u8 BattleScript_FickleBeamBoosted[];  /* FICKLE_BEAM_ROLL */
 extern const u8 BattleScript_SpectralThiefSteal[];
 extern const u8 BattleScript_StatUpMsg[];
 extern const u8 BattleScript_BothDefenderStats[];
+extern const u8 BattleScript_DefenderStatThenRattled[];
 extern const u8 BattleScript_AbilityRaisesDefenderStat[];
 extern const u8 BattleScript_PowderMoveNoEffect[];
 extern const u8 BattleScript_GrassyTerrainHeals[];

@@ -306,16 +306,26 @@ DOUBLE_BATTLE_TEST("Wide Guard protects self and ally from multi-target moves")
             HP_BAR(opponentLeft);
         } else if (move == MOVE_HYPER_VOICE) {
             NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_HYPER_VOICE, playerLeft);
-            MESSAGE("Foe Wobbuffet protected itself!");
-            NOT HP_BAR(opponentLeft);
-            MESSAGE("Foe Wobbuffet protected itself!");
-            NOT HP_BAR(opponentRight);
+            MESSAGE("Wobbuffet and Wobbuffet protected themselves!");
+            NONE_OF {
+                HP_BAR(opponentLeft);
+                HP_BAR(opponentRight);
+            }
         } else { // Surf
-            MESSAGE("Foe Wobbuffet protected itself!");
-            NOT HP_BAR(opponentLeft);
+            // Kleen | The partner is the sole HP update at the common impact.
             HP_BAR(playerRight);
-            MESSAGE("Foe Wobbuffet protected itself!");
-            NOT HP_BAR(opponentRight);
+            MESSAGE("Wobbuffet and Wobbuffet protected themselves!");
+            NONE_OF {
+                HP_BAR(opponentLeft);
+                HP_BAR(opponentRight);
+            }
+        }
+    } THEN {
+        if (move != MOVE_TACKLE) {
+            EXPECT_EQ(opponentLeft->hp, opponentLeft->maxHP);
+            EXPECT_EQ(opponentRight->hp, opponentRight->maxHP);
+            EXPECT_EQ(gBattleTestRunnerState->data.firstHpBarMask[B_POSITION_OPPONENT_LEFT], 0);
+            EXPECT_EQ(gBattleTestRunnerState->data.firstHpBarMask[B_POSITION_OPPONENT_RIGHT], 0);
         }
     }
 }
@@ -340,10 +350,11 @@ DOUBLE_BATTLE_TEST("Wide Guard can not fail on consecutive turns")
             MESSAGE("Foe Wobbuffet used Wide Guard!");
             ANIMATION(ANIM_TYPE_MOVE, MOVE_WIDE_GUARD, opponentLeft);
             NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_HYPER_VOICE, playerLeft);
-            MESSAGE("Foe Wobbuffet protected itself!");
-            NOT HP_BAR(opponentLeft);
-            MESSAGE("Foe Wobbuffet protected itself!");
-            NOT HP_BAR(opponentRight);
+            MESSAGE("Wobbuffet and Wobbuffet protected themselves!");
+            NONE_OF {
+                HP_BAR(opponentLeft);
+                HP_BAR(opponentRight);
+            }
         }
     }
 }

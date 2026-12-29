@@ -376,8 +376,16 @@ if __name__ == "__main__":
     assert call("GetMonData2", p, 79) == 0
     passed("custom primary and duplicate summary")
 
-ss = 0x2006820
-cb = 0x2006C20
+# Kleen | The size byte follows the last four-byte GBA pointer in each
+# stack. Read the capacity from the same header as the battle engine.
+stack_depth = int(re.search(
+    r"^#define BATTLE_SCRIPT_STACK_DEPTH\s+(\d+)",
+    Path("include/battle.h").read_text(), re.M,
+).group(1))
+init()
+resources = r("gBattleResources", 4)
+ss = r(resources, 4, 4) + 4 * stack_depth
+cb = r(resources, 4, 8) + 4 * stack_depth
 
 
 def setup(a, b, i=0):
@@ -483,7 +491,16 @@ for x, y in [
         stat(1) == 8 and stat(4) == (6 if "WEAK_ARMOR" in (x, y) else 8) and r(ss) == 0
     )
 passed("Defiant, Competitive and Weak Armor on self and opponent stat changes")  # DROP_REACTIONS
-for m, n in [(6, 0), (7, 7), (8, 0), (0, 8)]:
+# A reaction needs three script slots and one callback. The old limit
+# should now be safe, as should the exact boundary of that reservation.
+for m, n in [(6, 0), (8, 8), (stack_depth - 3, stack_depth - 1)]:
+    setup("BLAZE", "DRIZZLE")
+    w(ss, m)
+    w(cb, n)
+    assert event(0) == 1 and r("gBattleWeather", 2)
+    assert (r(ss), r(cb)) == (m + 1, n + 1)
+for m, n in [(stack_depth - 2, 0), (stack_depth - 1, stack_depth - 1),
+             (stack_depth, 0), (0, stack_depth)]:
     setup("BLAZE", "DRIZZLE")
     w(ss, m)
     w(cb, n)
@@ -499,8 +516,13 @@ mon(1, "CHARMANDER", "OPPORTUNIST")
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert event(18) == 1
 w("gBattlerTarget", 0)
-call("ChangeStatBuffs", 8, 1, 1, 0)
+# The script marks only the copied change. A later real gain can be copied.
+copied_shift = int(re.search(r"#define STAT_CHANGE_COPIED\s+\(1 << (\d+)\)",
+                             Path("include/constants/battle_script_commands.h").read_text()).group(1))
+call("ChangeStatBuffs", 8, 1, 1 | (1 << copied_shift), 0)
 assert event(18) == 0
+call("ChangeStatBuffs", 8, 1, 1, 0)
+assert event(18) == 1
 passed("Opportunist no rebound")  # OPPORTUNIST_COPY
 
 init()

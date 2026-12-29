@@ -124,11 +124,11 @@ DOUBLE_BATTLE_TEST("Wind Power activates correctly for every battler with the ab
         ANIMATION(ANIM_TYPE_MOVE, MOVE_AIR_CUTTER, opponentLeft);
 
         HP_BAR(playerLeft);
+        HP_BAR(playerRight);
         if (abilityLeft == ABILITY_WIND_POWER) {
             ABILITY_POPUP(playerLeft, ABILITY_WIND_POWER);
             MESSAGE("Being hit by Air Cutter charged Wattrel with power!");
         }
-        HP_BAR(playerRight);
         if (abilityRight == ABILITY_WIND_POWER) {
             ABILITY_POPUP(playerRight, ABILITY_WIND_POWER);
             MESSAGE("Being hit by Air Cutter charged Wattrel with power!");
@@ -165,16 +165,16 @@ DOUBLE_BATTLE_TEST("Wind Power activates correctly for every battler with the ab
         ANIMATION(ANIM_TYPE_MOVE, MOVE_PETAL_BLIZZARD, opponentLeft);
 
         HP_BAR(playerLeft);
+        HP_BAR(playerRight);
+        HP_BAR(opponentRight);
         if (abilityLeft == ABILITY_WIND_POWER) {
             ABILITY_POPUP(playerLeft, ABILITY_WIND_POWER);
             MESSAGE("Being hit by PetalBlizzrd charged Wattrel with power!");
         }
-        HP_BAR(playerRight);
         if (abilityRight == ABILITY_WIND_POWER) {
             ABILITY_POPUP(playerRight, ABILITY_WIND_POWER);
             MESSAGE("Being hit by PetalBlizzrd charged Wattrel with power!");
         }
-        HP_BAR(opponentRight);
         NOT HP_BAR(opponentLeft);
     }
     THEN {

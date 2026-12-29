@@ -34,9 +34,9 @@ DOUBLE_BATTLE_TEST("Matcha Gatcha can burn both targets")
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_MATCHA_GOTCHA, playerLeft);
         HP_BAR(opponentLeft);
+        HP_BAR(opponentRight);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_BRN, opponentLeft);
         STATUS_ICON(opponentLeft, burn: TRUE);
-        HP_BAR(opponentRight);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_BRN, opponentRight);
         STATUS_ICON(opponentRight, burn: TRUE);
     }
@@ -59,8 +59,11 @@ DOUBLE_BATTLE_TEST("Matcha Gatcha recovers 50% of the damage dealt from both tar
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_MATCHA_GOTCHA, playerLeft);
         HP_BAR(opponentLeft, captureDamage: &damageLeft);
-        HP_BAR(playerLeft, captureDamage: &healedLeft);
         HP_BAR(opponentRight, captureDamage: &damageRight);
+        HP_BAR(playerLeft, captureDamage: &healedLeft);
         HP_BAR(playerLeft, captureDamage: &healedRight);
+    } THEN {
+        EXPECT_EQ(-healedLeft, (damageLeft + 1) / 2);
+        EXPECT_EQ(-healedRight, (damageRight + 1) / 2);
     }
 }

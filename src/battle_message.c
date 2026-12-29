@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "kleen_spread.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_message.h"
@@ -2763,6 +2764,8 @@ static const u8 *GetBattleMessageMoveName(u16 move)
     return gMoveNames[move];
 }
 
+static void BufferSpreadMessage(void);
+
 void BufferStringBattle(u16 stringID, u32 battler)
 {
     s32 i;
@@ -2790,6 +2793,9 @@ void BufferStringBattle(u16 stringID, u32 battler)
 
     switch (stringID)
     {
+    case STRINGID_SPREAD_RESULT:
+        BufferSpreadMessage();
+        return;
     case STRINGID_INTROMSG: // first battle msg
         if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
         {
@@ -3108,6 +3114,127 @@ static void GetBattlerNick(u32 battler, u8 *dst)
         mon = illusionMon;
     GetMonData(mon, MON_DATA_NICKNAME, dst);
     StringGet_Nickname(dst);
+}
+
+// Kleen | Send a mask, not a joined string, through the small controller
+// text buffers. Resolve nicknames (including Illusion) when the box opens.
+void KleenPrintSpreadResult(u32 kind, u32 battlerMask)
+{
+    gBattleTextBuff3[0] = kind;
+    gBattleTextBuff3[1] = battlerMask;
+    PrepareStringBattle(STRINGID_SPREAD_RESULT, gBattlerAttacker);
+    gBattleCommunication[MSG_DISPLAY] = 1;
+}
+
+void KleenPrintSpreadStat(u32 battlerMask, u32 stat, u32 stages, bool32 intimidate)
+{
+    gBattleTextBuff3[2] = stat;
+    gBattleTextBuff3[3] = stages;
+    KleenPrintSpreadResult(intimidate ? SPREAD_INTIMIDATE : SPREAD_DROP, battlerMask);
+}
+
+// The message window has two lines. Prefer a single break between words,
+// falling back to scrolling the same box for unusually wide nicknames.
+static void WrapSpreadMessage(u8 *line)
+{
+    bool32 first = TRUE;
+    u32 width = GetBattleWindowTemplatePixelWidth(gBattleScripting.windowsType, B_WIN_MSG) - 8;
+    while (GetStringWidth(FONT_NORMAL, line, 0) > width)
+    {
+        u8 *p, *last = NULL;
+        for (p = line; *p != EOS; p++)
+        {
+            if (*p == CHAR_SPACE)
+            {
+                u32 left, right;
+                *p = EOS;
+                left = GetStringWidth(FONT_NORMAL, line, 0);
+                *p = CHAR_SPACE;
+                if (left > width)
+                    break;
+                right = GetStringWidth(FONT_NORMAL, p + 1, 0);
+                if (last && left >= right)
+                {
+                    u32 prevLeft;
+                    *last = EOS;
+                    prevLeft = GetStringWidth(FONT_NORMAL, line, 0);
+                    *last = CHAR_SPACE;
+                    if (GetStringWidth(FONT_NORMAL, last + 1, 0) - prevLeft <= left - right)
+                        break;
+                }
+                last = p;
+                if (left >= right)
+                    break;
+            }
+        }
+        if (!last)
+            break;
+        *last = first ? CHAR_NEWLINE : CHAR_PROMPT_SCROLL;
+        first = FALSE;
+        line = last + 1;
+    }
+}
+
+static void BufferSpreadMessage(void)
+{
+    u32 i, kind = gBattleTextBuff3[0], mask = gBattleTextBuff3[1];
+    u32 stat = gBattleTextBuff3[2], stages = gBattleTextBuff3[3];
+    u8 nick[POKEMON_NAME_LENGTH + 1];
+    u8 *end = gDisplayedStringBattle;
+    bool32 first = TRUE;
+
+    *end = EOS;
+    switch (kind)
+    {
+    case SPREAD_CRITICAL:   end = StringCopy(end, COMPOUND_STRING("A critical hit on ")); break;
+    case SPREAD_SUPER:      end = StringCopy(end, COMPOUND_STRING("Super effective on ")); break;
+    case SPREAD_RESISTED:   end = StringCopy(end, COMPOUND_STRING("Not very effective on ")); break;
+    case SPREAD_IMMUNE:     end = StringCopy(end, COMPOUND_STRING("It doesn't affect ")); break;
+    case SPREAD_INTIMIDATE: end = StringCopy(end, COMPOUND_STRING("Intimidate cut ")); break;
+    }
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        if (!(mask & (1u << i)))
+            continue;
+        mask &= ~(1u << i);
+        if (!first)
+            end = StringCopy(end, mask ? COMPOUND_STRING(", ") : COMPOUND_STRING(" and "));
+        GetBattlerNick(i, nick);
+        end = StringCopy(end, nick);
+        first = FALSE;
+    }
+    if (kind == SPREAD_FAINT)
+        StringCopy(end, COMPOUND_STRING(" fainted!\p"));
+    else if (kind == SPREAD_POSTPONED)
+    {
+        u32 recipients = gBattleTextBuff3[1];
+        StringCopy(end, recipients & (recipients - 1) ? COMPOUND_STRING("'s moves were postponed!") : COMPOUND_STRING("'s move was postponed!"));
+    }
+    else if (kind == SPREAD_DROP || kind == SPREAD_INTIMIDATE)
+    {
+        end = StringCopy(end, COMPOUND_STRING("'s "));
+        if (stat < NUM_BATTLE_STATS)
+            end = StringCopy(end, gStatNamesTable[stat]);
+        if (kind == SPREAD_INTIMIDATE)
+            StringCopy(end, COMPOUND_STRING("!"));
+        else if (stages >= 3)
+            StringCopy(end, COMPOUND_STRING(" severely fell!"));
+        else if (stages == 2)
+            StringCopy(end, COMPOUND_STRING(" harshly fell!"));
+        else
+            StringCopy(end, COMPOUND_STRING(" fell!"));
+    }
+    else if (kind == SPREAD_PROTECTED)
+        StringCopy(end, COMPOUND_STRING(" protected themselves!"));
+    else if (kind == SPREAD_AVOIDED)
+        StringCopy(end, COMPOUND_STRING(" avoided the attack!"));
+    else if (kind == SPREAD_RESISTED)
+        StringCopy(end, COMPOUND_STRING("."));
+    else if (kind == SPREAD_IMMUNE)
+        StringCopy(end, COMPOUND_STRING("…"));
+    else
+        StringCopy(end, COMPOUND_STRING("!"));
+    WrapSpreadMessage(gDisplayedStringBattle);
 }
 
 #define HANDLE_NICKNAME_STRING_CASE(battler)                          \

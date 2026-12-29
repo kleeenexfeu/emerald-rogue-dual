@@ -243,6 +243,8 @@
 #define VARIOUS_TRY_REVIVAL_BLESSING                 150
 #define VARIOUS_APPLY_TERASTALLIZATION                151
 
+#define VARIOUS_MIRROR_HERB_BOOST                    152
+
 // Cmd_manipulatedamage
 #define DMG_CHANGE_SIGN            0
 #define DMG_RECOIL_FROM_MISS       1
@@ -264,6 +266,14 @@
 #define STAT_CHANGE_Z_POWER                 (1 << 3)   // Only the bonus before a Z-status move.
 #define STAT_CHANGE_NOT_PROTECT_AFFECTED    (1 << 5)
 #define STAT_CHANGE_UPDATE_MOVE_EFFECT      (1 << 6)
+// Kleen | Select a queue only for the original drop, never its reactions.
+#define STAT_CHANGE_SPREAD_MOVE             (1 << 8)
+#define STAT_CHANGE_SPREAD_MULTI            (1 << 9)
+#define STAT_CHANGE_SPREAD_ENTRY            (1 << 10)
+#define STAT_CHANGE_SPREAD_SIDE             (1 << 11)
+// Kleen | A copied boost cannot trigger another copy on either side.
+#define STAT_CHANGE_COPIED                  (1 << 12)
+#define STAT_CHANGE_SPREAD_MASK             (STAT_CHANGE_SPREAD_MOVE | STAT_CHANGE_SPREAD_MULTI | STAT_CHANGE_SPREAD_ENTRY | STAT_CHANGE_SPREAD_SIDE)
 
 // stat change flags for Cmd_playstatchangeanimation
 #define STAT_CHANGE_NEGATIVE             (1 << 0)

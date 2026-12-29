@@ -66,21 +66,21 @@ DOUBLE_BATTLE_TEST("Stamina activates correctly for every battler with the abili
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EARTHQUAKE, opponentLeft);
 
+        // Kleen | Every bar must start before the first Defense boost.
         HP_BAR(playerLeft);
+        HP_BAR(playerRight);
+        HP_BAR(opponentRight);
         if (abilityLeft == ABILITY_STAMINA) {
             STAMINA_STAT_RAISE(playerLeft, "Wobbuffet's Defense rose!");
         }
-        NOT HP_BAR(opponentLeft); // We need to check the attacker itself does NOT get damaged. There was an issue when the targets would get overwritten by the Stamina's stat raise.
-
-        HP_BAR(playerRight);
         if (abilityRight == ABILITY_STAMINA) {
             STAMINA_STAT_RAISE(playerRight, "Wobbuffet's Defense rose!");
         }
-        NOT HP_BAR(opponentLeft); // We need to check the attacker itself does NOT get damaged. There was an issue when the targets would get overwritten by the Stamina's stat raise.
-
-        HP_BAR(opponentRight);
+        NOT HP_BAR(opponentLeft);
     }
     THEN {
+        EXPECT_EQ(playerLeft->statStages[STAT_DEF], DEFAULT_STAT_STAGE + (abilityLeft == ABILITY_STAMINA));
+        EXPECT_EQ(playerRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE + (abilityRight == ABILITY_STAMINA));
         EXPECT_NE(playerLeft->hp, playerLeft->maxHP);
         EXPECT_NE(playerRight->hp, playerRight->maxHP);
         EXPECT_NE(opponentRight->hp, opponentRight->maxHP);

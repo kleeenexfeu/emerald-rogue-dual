@@ -16,6 +16,8 @@
 #include "battle_debug.h"
 #include "battle_dynamax.h"
 #include "battle_terastal.h"
+#include "kleen_battlers.h"
+#include "kleen_spread.h"
 
 #include "rogue_controller.h"
 
@@ -385,22 +387,100 @@ struct BattleHistory
     u16 heldItems[MAX_BATTLERS_COUNT];
 };
 
+// Kleen | Count suspended callers, not the number of effects in a turn.
+// Spread snapshots, battler saves and callbacks all use this capacity.
+#define BATTLE_SCRIPT_STACK_DEPTH 20
+
 struct BattleScriptsStack
 {
-    const u8 *ptr[8];
+    const u8 *ptr[BATTLE_SCRIPT_STACK_DEPTH];
     u8 size;
+    // Kleen | One bit per return address, in the three padding bytes.
+    u8 restoreBattlers[(BATTLE_SCRIPT_STACK_DEPTH + 7) / 8];
 };
 
 struct BattleCallbacksStack
 {
-    void (*function[8])(void);
+    void (*function[BATTLE_SCRIPT_STACK_DEPTH])(void);
     u8 size;
+};
+
+// Kleen | Spread hits resume by target. Each snapshot keeps the script
+// return addresses and battler roles that belonged to that particular hit.
+struct SpreadHit
+{
+    struct BattleScriptsStack stack;
+    const u8 *resume;
+    s32 damage, dealt;
+    u32 markers;
+    struct KleenBattlers roles;
+    u16 result, effect, effect2, synchronize;
+    u8 miss, critical;
+    bool8 contactProtect, substitute, disguise, iceFace, apply;
+};
+
+struct KleenSpreadState
+{
+    struct SpreadHit hit[MAX_BATTLERS_COUNT];
+    u8 order[MAX_BATTLERS_COUNT];
+    u8 phase, count, cursor, visited, remaining;
+    u8 attacker, flash, bars, fainted, koCount;
+    u8 messages[SPREAD_IMMUNE + 1];
+    u8 postponed;
+    u8 wave, slot;
+    bool8 jointFaint, announced, coinsShown;
+    u16 move;
+};
+
+// Kleen | Keep the result of the normal protection, ability and magnitude
+// checks. The largest spread debuff (Venom Drench) changes three stats.
+// A switch-in effect has its own row so it cannot consume a move's drops.
+struct DropRow
+{
+    u8 stat;
+    u8 stages[MAX_BATTLERS_COUNT];
+};
+
+struct SpreadStats
+{
+    struct DropRow move[3];
+    struct DropRow side;
+    bool8 entry;
+    bool8 sideActive;
+    u8 messages;
+    u8 reactions;
+    bool8 checkOrb;
+    u8 savedStat;
+    u8 savedChooser;
+};
+
+struct BattlerStack
+{
+    u8 size;
+    u8 skipped;
+};
+
+struct KleenBattlerStacks
+{
+    struct BattlerStack attacker, target, all;
+    u8 attackers[BATTLE_SCRIPT_STACK_DEPTH];
+    u8 targets[BATTLE_SCRIPT_STACK_DEPTH];
+    struct KleenBattlers frames[BATTLE_SCRIPT_STACK_DEPTH];
+    // Kleen | Only C calls tagged for automatic restoration use these.
+    u16 moves[BATTLE_SCRIPT_STACK_DEPTH];
+    u8 attackerParty[BATTLE_SCRIPT_STACK_DEPTH];
 };
 
 struct StatsArray
 {
     u16 stats[NUM_STATS];
 };
+
+struct QueuedStatBoost
+{
+    u8 stats;   // bitfield for each battle stat that is set if the stat changes
+    s8 statChanges[NUM_BATTLE_STATS - 1];    // highest bit being set decreases the stat
+}; /* size = 8 */
 
 struct BattleResources
 {
@@ -415,6 +495,15 @@ struct BattleResources
     u8 bufferA[MAX_BATTLERS_COUNT][0x200];
     u8 bufferB[MAX_BATTLERS_COUNT][0x200];
     u8 transferBuffer[0x100];
+
+    // Kleen | This scratch space has the same lifetime as the battle.
+    // Append it to the existing allocation to preserve all buffer offsets
+    // and avoid allocating or freeing memory in the middle of a move.
+    struct KleenSpreadState spread;
+    struct KleenBattlerStacks roles;
+    struct SpreadStats drops;
+    // Kleen | A holder can copy the same event via its trait and its item.
+    struct QueuedStatBoost mirrorHerb[MAX_BATTLERS_COUNT];
 };
 
 #define AI_THINKING_STRUCT ((struct AI_ThinkingStruct *)(gBattleResources->ai))
@@ -733,7 +822,9 @@ STATIC_ASSERT(sizeof(((struct BattleStruct *)0)->palaceFlags) * 8 >= MAX_BATTLER
 
 #define BATTLER_MAX_HP(battlerId)(gBattleMons[battlerId].hp == gBattleMons[battlerId].maxHP)
 #define TARGET_TURN_DAMAGED ((gSpecialStatuses[gBattlerTarget].physicalDmg != 0 || gSpecialStatuses[gBattlerTarget].specialDmg != 0) || (gBattleStruct->enduredDamage & gBitTable[gBattlerTarget]))
-#define BATTLER_TURN_DAMAGED(battlerId) ((gSpecialStatuses[battlerId].physicalDmg != 0 || gSpecialStatuses[battlerId].specialDmg != 0) || (gBattleStruct->enduredDamage & gBitTable[battler]))
+// Kleen | An Endure hit at 1 HP still counts for this holder. Use the
+// requested slot even when the caller is iterating over other battlers.
+#define BATTLER_TURN_DAMAGED(battlerId) ((gSpecialStatuses[battlerId].physicalDmg != 0 || gSpecialStatuses[battlerId].specialDmg != 0) || (gBattleStruct->enduredDamage & gBitTable[battlerId]))
 
 #define IS_BATTLER_OF_TYPE(battlerId, type)((GetBattlerType(battlerId, 0, FALSE) == type || GetBattlerType(battlerId, 1, FALSE) == type || (GetBattlerType(battlerId, 2, FALSE) != TYPE_MYSTERY && GetBattlerType(battlerId, 2, FALSE) == type)))
 #define IS_BATTLER_OF_BASE_TYPE(battlerId, type)((GetBattlerType(battlerId, 0, TRUE) == type || GetBattlerType(battlerId, 1, TRUE) == type || (GetBattlerType(battlerId, 2, TRUE) != TYPE_MYSTERY && GetBattlerType(battlerId, 2, TRUE) == type)))
@@ -943,12 +1034,6 @@ struct MonSpritesGfx
     u16 backSpecies[MAX_BATTLERS_COUNT / 2];
     u16 *buffer;
 };
-
-struct QueuedStatBoost
-{
-    u8 stats;   // bitfield for each battle stat that is set if the stat changes
-    s8 statChanges[NUM_BATTLE_STATS - 1];    // highest bit being set decreases the stat
-}; /* size = 8 */
 
 // All battle variables are declared in battle_main.c
 extern u16 gBattle_BG0_X;

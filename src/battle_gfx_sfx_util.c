@@ -1,4 +1,5 @@
 #include "global.h"
+#include "kleen_spread_stats.h"
 #include "battle.h"
 #include "battle_main.h"
 #include "mon_idle.h"
@@ -467,8 +468,11 @@ bool8 TryHandleLaunchBattleTableAnimation(u8 activeBattler, u8 atkBattler, u8 de
 {
     u8 taskId;
 
+    // Kleen | A tagged drop lists only targets that passed Substitute
+    // checks. Sound moves can reach both foes even behind two substitutes.
     if (gBattleSpritesDataPtr->battlerData[activeBattler].behindSubstitute
-        && !ShouldAnimBeDoneRegardlessOfSubstitute(tableId))
+        && !ShouldAnimBeDoneRegardlessOfSubstitute(tableId)
+        && !(tableId == B_ANIM_STATS_CHANGE && (argument & 0xF000) == KLEEN_STAT_ANIM_TAG))
     {
         return TRUE;
     }

@@ -17,6 +17,8 @@ struct AnimStatsChangeData
     u8 battler1;
     u8 battler2;
     bool8 hidBattler2;
+    u8 maskCount;
+    u8 maskIds[MAX_BATTLERS_COUNT];
     s16 data[8];
     u16 species;
 };
@@ -402,14 +404,11 @@ static void AnimTask_DrawFallingWhiteLinesOnAttacker_Step(u8 taskId)
 #define aDecrease         data[0]
 #define aAnimStatId       data[1]
 #define aIsTarget         data[2]
-#define aMultipleBattlers data[3] // Always false. Changes for multiple battlers are instead run sequentially.
+#define aBattlerMask      data[3]
 #define aSharply          data[4]
 
 // Task data defines for InitStatsChangeAnimation
-#define tAnimSpriteId1    data[0]
 #define tVelocity         data[1]
-#define tMultipleBattlers data[2]
-#define tAnimSpriteId2    data[3]
 #define tTargetBlend      data[4]
 #define tWaitTime         data[5]
 #define tHidBattler2      data[6]
@@ -424,6 +423,11 @@ void InitStatsChangeAnimation(u8 taskId)
     u8 i;
 
     sAnimStatsChangeData = AllocZeroed(sizeof(struct AnimStatsChangeData));
+    if (sAnimStatsChangeData == NULL)
+    {
+        DestroyAnimVisualTask(taskId);
+        return;
+    }
     for (i = 0; i < ARRAY_COUNT(sAnimStatsChangeData->data); i++)
         sAnimStatsChangeData->data[i] = gBattleAnimArgs[i];
 
@@ -438,8 +442,8 @@ static void StatsChangeAnimation_Step1(u8 taskId)
         sAnimStatsChangeData->battler1 = gBattleAnimTarget;
 
     sAnimStatsChangeData->battler2 = BATTLE_PARTNER(sAnimStatsChangeData->battler1);
-    if (IsContest() || (sAnimStatsChangeData->aMultipleBattlers && !IsBattlerSpriteVisible(sAnimStatsChangeData->battler2)))
-        sAnimStatsChangeData->aMultipleBattlers = FALSE;
+    if (IsContest() || !sAnimStatsChangeData->aBattlerMask)
+        sAnimStatsChangeData->aBattlerMask = gBitTable[sAnimStatsChangeData->battler1];
 
     gBattle_WIN0H = 0;
     gBattle_WIN0V = 0;
@@ -453,7 +457,7 @@ static void StatsChangeAnimation_Step1(u8 taskId)
     if (!IsContest())
         SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1);
 
-    if (IsDoubleBattle() && !sAnimStatsChangeData->aMultipleBattlers)
+    if (IsDoubleBattle() && !(sAnimStatsChangeData->aBattlerMask & gBitTable[sAnimStatsChangeData->battler2]))
     {
         if (GetBattlerPosition(sAnimStatsChangeData->battler1) == B_POSITION_OPPONENT_RIGHT
          || GetBattlerPosition(sAnimStatsChangeData->battler1) == B_POSITION_PLAYER_LEFT)
@@ -486,16 +490,24 @@ static void StatsChangeAnimation_Step1(u8 taskId)
 static void StatsChangeAnimation_Step2(u8 taskId)
 {
     struct BattleAnimBgData animBgData;
-    u8 spriteId, spriteId2;
-    u8 battlerSpriteId;
+    u32 i, slot;
 
-    spriteId2 = 0;
-    battlerSpriteId = gBattlerSpriteIds[sAnimStatsChangeData->battler1];
-    spriteId = CreateInvisibleSpriteCopy(sAnimStatsChangeData->battler1, battlerSpriteId, sAnimStatsChangeData->species);
-    if (sAnimStatsChangeData->aMultipleBattlers)
+    // Kleen | Share one scrolling layer across the exact affected sprites,
+    // including the attacker's partner for Bulldoze. No extra tile sheets.
+    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
     {
-        battlerSpriteId = gBattlerSpriteIds[sAnimStatsChangeData->battler2];
-        spriteId2 = CreateInvisibleSpriteCopy(sAnimStatsChangeData->battler2, battlerSpriteId, sAnimStatsChangeData->species);
+        u8 copy;
+        if (!(sAnimStatsChangeData->aBattlerMask & gBitTable[i])
+            || (i != sAnimStatsChangeData->battler1 && !IsBattlerSpriteVisible(i)))
+            continue;
+        // An exhausted object pool must not manufacture a mask ID.
+        for (slot = 0; slot < MAX_SPRITES && gSprites[slot].inUse; slot++)
+            ;
+        if (slot == MAX_SPRITES)
+            break;
+        copy = CreateInvisibleSpriteCopy(i, gBattlerSpriteIds[i], sAnimStatsChangeData->species);
+        if (copy < MAX_SPRITES)
+            sAnimStatsChangeData->maskIds[sAnimStatsChangeData->maskCount++] = copy;
     }
 
     GetBattleAnimBg1Data(&animBgData);
@@ -558,9 +570,6 @@ static void StatsChangeAnimation_Step2(u8 taskId)
         gTasks[taskId].tWaitTime = 30;
     }
 
-    gTasks[taskId].tAnimSpriteId1 = spriteId;
-    gTasks[taskId].tMultipleBattlers = sAnimStatsChangeData->aMultipleBattlers;
-    gTasks[taskId].tAnimSpriteId2 = spriteId2;
     gTasks[taskId].tHidBattler2 = sAnimStatsChangeData->hidBattler2;
     gTasks[taskId].tBattler2SpriteId = gBattlerSpriteIds[sAnimStatsChangeData->battler2];
     gTasks[taskId].func = StatsChangeAnimation_Step3;
@@ -621,9 +630,8 @@ static void StatsChangeAnimation_Step3(u8 taskId)
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
 
-        DestroySprite(&gSprites[gTasks[taskId].tAnimSpriteId1]);
-        if (gTasks[taskId].tMultipleBattlers)
-            DestroySprite(&gSprites[gTasks[taskId].tAnimSpriteId2]);
+        while (sAnimStatsChangeData->maskCount)
+            DestroySprite(&gSprites[sAnimStatsChangeData->maskIds[--sAnimStatsChangeData->maskCount]]);
 
         // Restore battler 2's priority
         if (gTasks[taskId].tHidBattler2 == TRUE)
@@ -638,12 +646,9 @@ static void StatsChangeAnimation_Step3(u8 taskId)
 #undef aDecrease
 #undef aAnimStatId
 #undef aIsTarget
-#undef aMultipleBattlers
+#undef aBattlerMask
 #undef aSharply
-#undef tAnimSpriteId1
 #undef tVelocity
-#undef tMultipleBattlers
-#undef tAnimSpriteId2
 #undef tTargetBlend
 #undef tWaitTime
 #undef tHidBattler2

@@ -17,14 +17,6 @@ SINGLE_BATTLE_TEST("Seed Sower sets up Grassy Terrain when hit by an attack")
 }
 
 #define ABILITY_PARAM(n)(abilities[n] = (k == n) ? ABILITY_SEED_SOWER : ABILITY_HARVEST)
-#define MOVE_HIT(target, position)                      \
-{                                                       \
-    HP_BAR(target);                                     \
-    if (abilities[position] == ABILITY_SEED_SOWER) {    \
-        ABILITY_POPUP(target);                          \
-        MESSAGE("Grass grew to cover the battlefield!");\
-    }                                                   \
-}
 
 DOUBLE_BATTLE_TEST("Multi-target moves hit correct battlers after Seed Sower is triggered") // #2796
 {
@@ -64,63 +56,21 @@ DOUBLE_BATTLE_TEST("Multi-target moves hit correct battlers after Seed Sower is 
             MOVE(playerRight, (attacker == B_POSITION_PLAYER_RIGHT) ? usedMove : MOVE_CELEBRATE);
         }
     } SCENE {
-        // ANIMATION(ANIM_TYPE_MOVE, usedMove);
-        if (usedMove == MOVE_HYPER_VOICE) {
-            if ((attacker & BIT_SIDE) == B_SIDE_OPPONENT) {
-                if (attacker == B_POSITION_OPPONENT_LEFT) {
-                    MOVE_HIT(playerLeft, B_POSITION_PLAYER_LEFT);
-                    MOVE_HIT(playerRight, B_POSITION_PLAYER_RIGHT);
-                } else {
-                    MOVE_HIT(playerRight, B_POSITION_PLAYER_RIGHT);
-                    MOVE_HIT(playerLeft, B_POSITION_PLAYER_LEFT);
-                }
-                NONE_OF {
-                    HP_BAR(opponentLeft);
-                    HP_BAR(opponentRight);
-                }
-            } else {
-                if (attacker == B_POSITION_PLAYER_LEFT) {
-                    MOVE_HIT(opponentLeft, B_POSITION_OPPONENT_LEFT);
-                    MOVE_HIT(opponentRight, B_POSITION_OPPONENT_RIGHT);
-                } else {
-                    MOVE_HIT(opponentRight, B_POSITION_OPPONENT_RIGHT);
-                    MOVE_HIT(opponentLeft, B_POSITION_OPPONENT_LEFT);
-                }
-                NONE_OF {
-                    HP_BAR(playerLeft);
-                    HP_BAR(playerRight);
-                }
-            }
-        } else { // SURF
-            switch (attacker) {
-            case B_POSITION_PLAYER_LEFT:
-                MOVE_HIT(opponentLeft, B_POSITION_OPPONENT_LEFT);
-                MOVE_HIT(playerRight, B_POSITION_PLAYER_RIGHT);
-                MOVE_HIT(opponentRight, B_POSITION_OPPONENT_RIGHT);
-                NOT HP_BAR(playerLeft);
-                break;
-            case B_POSITION_OPPONENT_LEFT:
-                MOVE_HIT(playerLeft, B_POSITION_PLAYER_LEFT);
-                MOVE_HIT(playerRight, B_POSITION_PLAYER_RIGHT);
-                MOVE_HIT(opponentRight, B_POSITION_OPPONENT_RIGHT);
-                NOT HP_BAR(opponentLeft);
-                break;
-            case B_POSITION_PLAYER_RIGHT:
-                MOVE_HIT(playerLeft, B_POSITION_PLAYER_LEFT);
-                MOVE_HIT(opponentLeft, B_POSITION_OPPONENT_LEFT);
-                MOVE_HIT(opponentRight, B_POSITION_OPPONENT_RIGHT);
-                NOT HP_BAR(playerRight);
-                break;
-            case B_POSITION_OPPONENT_RIGHT:
-                MOVE_HIT(playerLeft, B_POSITION_PLAYER_LEFT);
-                MOVE_HIT(opponentLeft, B_POSITION_OPPONENT_LEFT);
-                MOVE_HIT(playerRight, B_POSITION_PLAYER_RIGHT);
-                NOT HP_BAR(opponentRight);
-                break;
-            }
-        }
+        // Kleen | Controllers start in slot order for both move shapes. Seed
+        // Sower runs only after every recipient has taken its direct hit.
+        ANIMATION(ANIM_TYPE_MOVE, usedMove, &gBattleMons[attacker]);
+        for (j = 0; j < MAX_BATTLERS_COUNT; j++)
+            if (j != attacker && (usedMove == MOVE_SURF || (j & BIT_SIDE) != (attacker & BIT_SIDE)))
+                HP_BAR(&gBattleMons[j]);
+        for (j = 0; j < MAX_BATTLERS_COUNT; j++)
+            if (abilities[j] == ABILITY_SEED_SOWER)
+                ABILITY_POPUP(&gBattleMons[j], ABILITY_SEED_SOWER);
+        MESSAGE("Grass grew to cover the battlefield!");
+    } THEN {
+        for (j = 0; j < MAX_BATTLERS_COUNT; j++)
+            if (j == attacker || (usedMove == MOVE_HYPER_VOICE && (j & BIT_SIDE) == (attacker & BIT_SIDE)))
+                EXPECT_EQ(gBattleTestRunnerState->data.firstHpBarMask[j], 0);
     }
 }
 
 #undef ABILITY_PARAM
-#undef MOVE_HIT

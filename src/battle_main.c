@@ -2990,6 +2990,13 @@ void SwitchInClearSetData(u32 battler)
     s32 i;
     struct DisableStruct disableStructCopy = gDisableStructs[battler];
 
+    // Kleen | A pending copy belongs to the outgoing Pokémon, never its replacement.
+    if (gProtectStructs[battler].activateOpportunist)
+        gQueuedStatBoosts[battler] = (struct QueuedStatBoost){0};
+    gProtectStructs[battler].activateOpportunist = 0;
+    gProtectStructs[battler].eatMirrorHerb = FALSE;
+    gBattleResources->mirrorHerb[battler] = (struct QueuedStatBoost){0};
+
     ClearQueuedZMove(battler);  /* POWERED_MOVE_RULES */
     ClearIllusionMon(battler);
     if (gBattleMoves[gCurrentMove].effect != EFFECT_BATON_PASS)
@@ -3107,6 +3114,14 @@ void SwitchInClearSetData(u32 battler)
     // Reset damage to prevent things like red card activating if the switched-in mon is holding it
     gSpecialStatuses[battler].physicalDmg = 0;
     gSpecialStatuses[battler].specialDmg = 0;
+    // Kleen | A forced switch can happen before move-end items resolve.
+    // Neither the outgoing attacker's damage nor a defender's Endure hit
+    // belongs to the new occupant of the same slot.
+    gBattleStruct->enduredDamage &= ~gBitTable[battler];
+    gSpecialStatuses[battler].shellBellTotal = 0;
+    gSpecialStatuses[battler].damagedMons = 0;
+    gSpecialStatuses[battler].preventLifeOrbDamage = FALSE;
+    gProtectStructs[battler].targetAffected = FALSE;
 
     // Reset G-Max Chi Strike boosts.
     gBattleStruct->bonusCritStages[battler] = 0;
@@ -5020,6 +5035,7 @@ static void TurnValuesCleanUp(bool8 var0)
         else
         {
             memset(&gProtectStructs[i], 0, sizeof(struct ProtectStruct));
+            gBattleResources->mirrorHerb[i] = (struct QueuedStatBoost){0};
             memset(&gQueuedStatBoosts[i], 0, sizeof(struct QueuedStatBoost));  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
 
             if (gDisableStructs[i].isFirstTurn)

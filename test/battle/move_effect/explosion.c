@@ -82,12 +82,11 @@ DOUBLE_BATTLE_TEST("Explosion causes everyone to faint in a double battle")
     } SCENE {
         HP_BAR(playerLeft, hp: 0);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EXPLOSION, playerLeft);
+        NOT HP_BAR(playerLeft); // Kleen | Self-damage must not repeat for later targets.
         HP_BAR(opponentLeft, hp: 0);
-        MESSAGE("Foe Abra fainted!");
         HP_BAR(playerRight, hp: 0);
-        MESSAGE("Wynaut fainted!");
         HP_BAR(opponentRight, hp: 0);
-        MESSAGE("Foe Kadabra fainted!");
+        MESSAGE("Abra, Wynaut and Kadabra fainted!");
         MESSAGE("Wobbuffet fainted!");
     }
 }

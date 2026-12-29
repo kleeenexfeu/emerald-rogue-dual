@@ -1,4 +1,5 @@
 #include "global.h"
+#include "kleen_spread_stats.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "decompress.h"
@@ -533,7 +534,17 @@ void AnimTask_StatsChange(u8 taskId)
     s16 animStatId = 0;
     bool16 sharply = FALSE;
 
-    switch (gBattleSpritesDataPtr->animationData->animArg)
+    u16 argument = gBattleSpritesDataPtr->animationData->animArg;
+    u32 mask = 0;
+
+    // Kleen | Keep untagged animation arguments unchanged.
+    if ((argument & 0xF000) == KLEEN_STAT_ANIM_TAG)
+    {
+        mask = (argument >> KLEEN_STAT_ANIM_MASK_SHIFT) & 0xF;
+        argument &= 0xFF;
+    }
+
+    switch (argument)
     {
     case STAT_ANIM_PLUS1 + STAT_ATK:     goesDown = FALSE;  animStatId = STAT_ANIM_PAL_ATK;      break;
     case STAT_ANIM_PLUS1 + STAT_DEF:     goesDown = FALSE;  animStatId = STAT_ANIM_PAL_DEF;      break;
@@ -580,7 +591,7 @@ void AnimTask_StatsChange(u8 taskId)
     gBattleAnimArgs[0] = goesDown;
     gBattleAnimArgs[1] = animStatId;
     gBattleAnimArgs[2] = FALSE; // Whether it's the target, rather than attacker
-    gBattleAnimArgs[3] = FALSE; // Whether it hits multiple battlers
+    gBattleAnimArgs[3] = mask; // Kleen | Include only successful recipients.
     gBattleAnimArgs[4] = sharply;
     gTasks[taskId].func = InitStatsChangeAnimation;
     gTasks[taskId].func(taskId);

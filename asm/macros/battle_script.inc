@@ -1717,6 +1717,25 @@
 	various \battler, VARIOUS_SWITCHIN_ABILITIES
 	.endm
 
+	@ Kleen | Use a matching pair on every exit. The single-role stacks
+	@ are independent. Use savebattlers for nested item/ability scripts
+	@ that also borrow effect, scripting, ability or item battlers.
+	.macro saveattacker
+	callnative BS_KleenSaveAttacker
+	.endm
+
+	.macro restoreattacker
+	callnative BS_KleenRestoreAttacker
+	.endm
+
+	.macro savebattlers
+	callnative BS_KleenSaveBattlers
+	.endm
+
+	.macro restorebattlers
+	callnative BS_KleenRestoreBattlers
+	.endm
+
 	.macro savetarget
 	various BS_TARGET, VARIOUS_SAVE_TARGET
 	.endm

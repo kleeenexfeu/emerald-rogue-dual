@@ -1,8 +1,12 @@
 #include "global.h"
+#include "kleen_spread_stats.h"
 #include "development.h"
 #include "battle_tweaks.h"
 #include "innate.h"
 #include "battle.h"
+#include "kleen_spread.h"
+#include "kleen_battlers.h"
+
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_pyramid.h"
@@ -830,6 +834,7 @@ void HandleAction_ActionFinished(void)
     gBattleCommunication[4] = 0;
     gBattleScripting.multihitMoveEffect = 0;
     gBattleResources->battleScriptsStack->size = 0;
+    KleenResetSpread();
 
     if (B_RECALC_TURN_AFTER_ACTIONS >= GEN_8 && !afterYouActive && !gBattleStruct->pledgeMove)
     {
@@ -1351,13 +1356,57 @@ static bool32 TraitScriptSpace(void)  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
         && callbacks->size + 1 <= ARRAY_COUNT(callbacks->function);
 }
 
-void PrepareStringBattle(u16 stringId, u32 battler)
+// Kleen | A combined drop uses one text box, but all its recipients
+// must still get their individual ability checks and popups.
+void KleenTryDropReaction(u16 stringId)
 {
     u32 targetSide = GetBattlerSide(gBattlerTarget);
-    u16 battlerAbility = GetBattlerAbility(battler);
     u16 targetAbility = GetBattlerAbility(gBattlerTarget);
-    bool32 defiant = HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_DEFIANT);  /* DROP_REACTIONS DUAL_ABILITY_LOGIC */
-    bool32 competitive = HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_COMPETITIVE);
+    bool32 defiant = HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_DEFIANT)
+                 && CompareStat(gBattlerTarget, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN);
+    bool32 competitive = HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_COMPETITIVE)
+                     && CompareStat(gBattlerTarget, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN);
+    // Kleen | Rattled can share an Intimidate trigger with either trait.
+    // Resolve the attack boost first, then Speed, then any Adrenaline Orb.
+    bool32 rattled = B_UPDATED_INTIMIDATE >= GEN_8 && stringId == STRINGID_PKMNCUTSATTACKWITH
+                 && HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_RATTLED)
+                 && CompareStat(gBattlerTarget, STAT_SPEED, MAX_STAT_STAGE, CMP_LESS_THAN);
+    // Check Defiant and Competitive stat raise whenever a stat is lowered.
+    if ((stringId == STRINGID_DEFENDERSSTATFELL || stringId == STRINGID_PKMNCUTSATTACKWITH)
+              && TraitScriptSpace()  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
+              && (defiant || competitive)
+              && gSpecialStatuses[gBattlerTarget].changedStatsBattlerId != BATTLE_PARTNER(gBattlerTarget)
+              && ((gSpecialStatuses[gBattlerTarget].changedStatsBattlerId != gBattlerTarget) || gBattleScripting.stickyWebStatDrop == 1)
+              && !(gBattleScripting.stickyWebStatDrop == 1 && gSideTimers[targetSide].stickyWebBattlerSide == targetSide)) // Sticky Web must have been set by the foe
+    {
+        // Consume this drop before scheduling the script. Its own stat
+        // changes cannot count as another opponent-inflicted drop.
+        gBattleScripting.stickyWebStatDrop = 0;
+        gSpecialStatuses[gBattlerTarget].changedStatsBattlerId = gBattlerTarget;
+        gBattlerAbility = gBattlerTarget;
+        BattleScriptPushCursor();
+        if (defiant && competitive)
+            gBattlescriptCurrInstr = BattleScript_BothDefenderStats;
+        else if (rattled)
+            gBattlescriptCurrInstr = BattleScript_DefenderStatThenRattled;
+        else
+            gBattlescriptCurrInstr = BattleScript_AbilityRaisesDefenderStat;
+        gLastUsedAbility = defiant ? ABILITY_DEFIANT : ABILITY_COMPETITIVE;  /* DROP_REACTIONS TRIGGERED_ABILITY_NAME DUAL_ABILITY_LOGIC */
+        SET_STATCHANGER((defiant ? STAT_ATK : STAT_SPATK), 2, FALSE);
+    }
+    else if (rattled && TraitScriptSpace())
+    {
+        gBattlerAbility = gBattlerTarget;
+        BattleScriptPushCursor();
+        gBattlescriptCurrInstr = BattleScript_AbilityRaisesDefenderStat;
+        gLastUsedAbility = ABILITY_RATTLED;  /* TRIGGERED_ABILITY_NAME */
+        SET_STATCHANGER(STAT_SPEED, 1, FALSE);
+    }
+}
+
+void PrepareStringBattle(u16 stringId, u32 battler)
+{
+    u16 battlerAbility = GetBattlerAbility(battler);
     // Support for Contrary ability.
     // If a move attempted to raise stat - print "won't increase".
     // If a move attempted to lower stat - print "won't decrease".
@@ -1371,38 +1420,12 @@ void PrepareStringBattle(u16 stringId, u32 battler)
     else if (stringId == STRINGID_STATSWONTINCREASE2 && HasTraitWithAbility(battler, battlerAbility, ABILITY_CONTRARY))
         stringId = STRINGID_STATSWONTDECREASE2;
 
-    // Check Defiant and Competitive stat raise whenever a stat is lowered.
-    else if ((stringId == STRINGID_DEFENDERSSTATFELL || stringId == STRINGID_PKMNCUTSATTACKWITH)
-              && TraitScriptSpace()  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
-              && ((defiant && CompareStat(gBattlerTarget, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN))  /* DROP_REACTIONS DUAL_ABILITY_LOGIC */
-                 || (competitive && CompareStat(gBattlerTarget, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN)))
-              && gSpecialStatuses[gBattlerTarget].changedStatsBattlerId != BATTLE_PARTNER(gBattlerTarget)
-              && ((gSpecialStatuses[gBattlerTarget].changedStatsBattlerId != gBattlerTarget) || gBattleScripting.stickyWebStatDrop == 1)
-              && !(gBattleScripting.stickyWebStatDrop == 1 && gSideTimers[targetSide].stickyWebBattlerSide == targetSide)) // Sticky Web must have been set by the foe
-    {
-        // Consume this drop before scheduling the script. Its own stat
-        // changes cannot count as another opponent-inflicted drop.
-        gBattleScripting.stickyWebStatDrop = 0;
-        gSpecialStatuses[gBattlerTarget].changedStatsBattlerId = gBattlerTarget;
-        defiant = defiant && CompareStat(gBattlerTarget, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN);  /* DROP_REACTIONS DUAL_ABILITY_LOGIC */
-        competitive = competitive && CompareStat(gBattlerTarget, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN);
-        gBattlerAbility = gBattlerTarget;
-        BattleScriptPushCursor();
-        gBattlescriptCurrInstr = defiant && competitive ? BattleScript_BothDefenderStats : BattleScript_AbilityRaisesDefenderStat;
-        gLastUsedAbility = defiant ? ABILITY_DEFIANT : ABILITY_COMPETITIVE;  /* DROP_REACTIONS TRIGGERED_ABILITY_NAME DUAL_ABILITY_LOGIC */
-        SET_STATCHANGER((defiant ? STAT_ATK : STAT_SPATK), 2, FALSE);
-    }
-#if  B_UPDATED_INTIMIDATE >= GEN_8
-    else if (stringId == STRINGID_PKMNCUTSATTACKWITH && HasTraitWithAbility(gBattlerTarget, targetAbility, ABILITY_RATTLED)
-            && TraitScriptSpace() && CompareStat(gBattlerTarget, STAT_SPEED, MAX_STAT_STAGE, CMP_LESS_THAN))  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
-    {
-        gBattlerAbility = gBattlerTarget;
-        BattleScriptPushCursor();
-        gBattlescriptCurrInstr = BattleScript_AbilityRaisesDefenderStat;
-        gLastUsedAbility = ABILITY_RATTLED;  /* TRIGGERED_ABILITY_NAME */
-        SET_STATCHANGER(STAT_SPEED, 1, FALSE);
-    }
-#endif
+    // Kleen | Growl and Max Strike still use the drop table after Contrary
+    // reverses the change. A successful rise cannot trigger a drop reaction.
+    else if (stringId == STRINGID_DEFENDERSSTATFELL && !(gBattleScripting.statChanger & STAT_BUFF_NEGATIVE))
+        stringId = STRINGID_DEFENDERSSTATROSE;
+    else if (stringId == STRINGID_DEFENDERSSTATFELL || stringId == STRINGID_PKMNCUTSATTACKWITH)
+        KleenTryDropReaction(stringId);
 
     // Signal for the trainer slide-in system.
     if ((stringId == STRINGID_ITDOESNTAFFECT || stringId == STRINGID_PKMNWASNTAFFECTED || stringId == STRINGID_PKMNUNAFFECTED)
@@ -1462,20 +1485,39 @@ void UpdateSentPokesToOpponentValue(u32 battler)
     }
 }
 
-void BattleScriptPush(const u8 *bsPtr)
+// Kleen | A full stack must never write through its own size byte.
+// Callers that can skip a subscript use the result before jumping.
+bool32 BattleScriptPush(const u8 *bsPtr)
 {
-    gBattleResources->battleScriptsStack->ptr[gBattleResources->battleScriptsStack->size++] = bsPtr;
+    struct BattleScriptsStack *stack = gBattleResources->battleScriptsStack;
+    if (stack->size >= ARRAY_COUNT(stack->ptr))
+        return FALSE;
+    // Kleen | A reused entry starts as an ordinary call, even if an earlier
+    // action ended without unwinding a saved battler frame.
+    stack->restoreBattlers[stack->size / 8] &= ~(1u << (stack->size % 8));
+    stack->ptr[stack->size++] = bsPtr;
+    return TRUE;
 }
 
 void BattleScriptPushCursor(void)
 {
-    gBattleResources->battleScriptsStack->ptr[gBattleResources->battleScriptsStack->size++] = gBattlescriptCurrInstr;
+    BattleScriptPush(gBattlescriptCurrInstr);
 }
 
 void BattleScriptPop(void)
 {
-    if (gBattleResources->battleScriptsStack->size != 0)
-        gBattlescriptCurrInstr = gBattleResources->battleScriptsStack->ptr[--gBattleResources->battleScriptsStack->size];
+    struct BattleScriptsStack *stack = gBattleResources->battleScriptsStack;
+    if (stack->size)
+    {
+        u32 depth = --stack->size;
+        gBattlescriptCurrInstr = stack->ptr[depth];
+        // Kleen | The same script can be called by ordinary assembly and
+        // by a C command which borrowed the battlers. Only the latter owns
+        // a frame here. Testing the destination address would confuse the
+        // two, especially when nested reactions resume the same command.
+        if (stack->restoreBattlers[depth / 8] & (1u << (depth % 8)))
+            KleenReturnWithBattlers();
+    }
 }
 
 static bool32 IsGravityPreventingMove(u32 move)
@@ -4562,6 +4604,63 @@ bool32 TryUpdateParadoxBoosts(bool32 allowItem)  /* BOOSTER_HANDOFF PARADOX_BOOS
     return FALSE;
 }
 
+// Kleen | Costar takes a snapshot, including drops and critical-hit
+// effects. Direct assignment does not announce a new boost to either foe.
+static bool32 CopyCostarStages(u32 battler)
+{
+    u32 ally = BATTLE_PARTNER(battler);
+    struct BattlePokemon *dst = &gBattleMons[battler];
+    const struct BattlePokemon *src = &gBattleMons[ally];
+
+    if (!IsDoubleBattle() || !IsBattlerAlive(ally))
+        return FALSE;
+    if (memcmp(dst->statStages, src->statStages, sizeof(dst->statStages)) == 0
+     && !((dst->status2 ^ src->status2) & STATUS2_FOCUS_ENERGY_ANY)
+     && !((gStatuses3[battler] ^ gStatuses3[ally]) & STATUS3_LASER_FOCUS)
+     && gBattleStruct->bonusCritStages[battler] == gBattleStruct->bonusCritStages[ally])
+        return FALSE;
+
+    memcpy(dst->statStages, src->statStages, sizeof(dst->statStages));
+    dst->status2 = (dst->status2 & ~STATUS2_FOCUS_ENERGY_ANY) | (src->status2 & STATUS2_FOCUS_ENERGY_ANY);
+    gStatuses3[battler] = (gStatuses3[battler] & ~STATUS3_LASER_FOCUS) | (gStatuses3[ally] & STATUS3_LASER_FOCUS);
+    gDisableStructs[battler].laserFocusTimer = gDisableStructs[ally].laserFocusTimer;
+    gBattleStruct->bonusCritStages[battler] = gBattleStruct->bonusCritStages[ally];
+    return TRUE;
+}
+
+// Kleen | Returning to a switch or move must restore all borrowed roles.
+// If the same holder has both effects, let Opportunist finish first.
+static bool32 PrepareMirrorHerb(u32 battler)
+{
+    struct QueuedStatBoost *queue;
+
+    if (!gProtectStructs[battler].eatMirrorHerb
+     || gProtectStructs[battler].activateOpportunist == 2
+     || !IsBattlerAlive(battler)
+     || GetBattlerHoldEffect(battler, TRUE) != HOLD_EFFECT_MIRROR_HERB
+     || !TraitScriptSpace())
+        return FALSE;
+
+    // Kleen | Recheck after Opportunist. Keep the Herb if every gain
+    // capped out, or consume it for just the stats that can still rise.
+    queue = &gBattleResources->mirrorHerb[battler];
+    for (u32 i = 0; i < ARRAY_COUNT(queue->statChanges); i++)
+    {
+        if ((queue->stats & (1u << i)) && !CompareStat(battler, i + 1, MAX_STAT_STAGE, CMP_LESS_THAN))
+        {
+            queue->stats &= ~(1 << i);
+            queue->statChanges[i] = 0;
+        }
+    }
+    gProtectStructs[battler].eatMirrorHerb = FALSE;
+    if (!queue->stats)
+        return FALSE;
+    KleenSaveBattlers();
+    gLastUsedItem = gBattleMons[battler].item;
+    gBattleScripting.battler = gBattlerAttacker = gPotentialItemEffectBattler = battler;
+    return TRUE;
+}
+
 // Kleen | Give the main ability the first chance to handle the event. Only the cases listed
 // below can fall through to a second pass. Starting two battle scripts at once could
 // overwrite the first one's message or target.
@@ -5246,14 +5345,17 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             }
             break;
         case ABILITY_COSTAR:
-            if (!gSpecialStatuses[battler].switchInAbilityDone
-             && IsDoubleBattle()
-             && IsBattlerAlive(BATTLE_PARTNER(battler))
-             && CountBattlerStatIncreases(BATTLE_PARTNER(battler), FALSE))
+            if (!gSpecialStatuses[battler].switchInAbilityDone)
             {
+                // Kleen | Even an identical snapshot finishes Costar. A later
+                // innate or item can change our stats before the entry scan resumes.
                 gSpecialStatuses[battler].switchInAbilityDone = TRUE;
-                for (i = 0; i < NUM_BATTLE_STATS; i++)
-                    gBattleMons[battler].statStages[i] = gBattleMons[BATTLE_PARTNER(battler)].statStages[i];
+                if (!CopyCostarStages(battler))
+                    break;
+                // Kleen | Name the entrant and its partner for the message,
+                // then resume hazards and entry traits on the original battler.
+                KleenSaveBattlers();
+                gBattlerAttacker = battler;
                 gBattlerTarget = BATTLE_PARTNER(battler);
                 BattleScriptPushCursorAndCallback(BattleScript_CostarActivates);
                 effect++;
@@ -5306,7 +5408,8 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                 if (CompareStat(battler, stat, MAX_STAT_STAGE, CMP_EQUAL))
                     break;
 
-                gBattleScripting.savedBattler = gBattlerAttacker;
+                // Kleen | This shared entry script never reads savedBattler.
+                // Leave the interrupted script's slot alone, like Intrepid Sword.
                 gBattlerAttacker = battler;
                 gSpecialStatuses[battler].switchInAbilityDone = TRUE;
                 SET_STATCHANGER(stat, 1, FALSE);
@@ -5865,7 +5968,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
              && IsBattlerAlive(gBattlerAttacker)
              && TARGET_TURN_DAMAGED
              && IsMoveMakingContact(move, gBattlerAttacker)
-             && gBattleStruct->overwrittenAbilities[gBattlerAttacker] != GetBattlerAbility(gBattlerTarget))
+             && gBattleStruct->overwrittenAbilities[gBattlerAttacker] != gLastUsedAbility)
             {
                 switch (gBattleMons[gBattlerAttacker].ability)
                 {
@@ -5888,7 +5991,8 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
                         break;
                     }
 
-                    gLastUsedAbility = gBattleMons[gBattlerAttacker].ability = gBattleStruct->overwrittenAbilities[gBattlerAttacker] = gBattleMons[gBattlerTarget].ability;
+                    // Kleen | The reacting trait can be the holder's innate.
+                    gBattleMons[gBattlerAttacker].ability = gBattleStruct->overwrittenAbilities[gBattlerAttacker] = gLastUsedAbility;
                     BattleScriptPushCursor();
                     gBattlescriptCurrInstr = BattleScript_MummyActivates;
                     effect++;
@@ -6326,6 +6430,32 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
     case ABILITYEFFECT_MOVE_END_ATTACKER: // Same as above, but for attacker
         switch (gLastUsedAbility)
         {
+        case ABILITY_TOXIC_CHAIN:
+            // Kleen | Roll independently for each surviving recipient,
+            // including the partner. Contact is irrelevant. Use this hit's
+            // damage flags, never HP lost to a doll or Mind Blown's cost.
+            // Check the two secondary blockers explicitly since the ability
+            // marker bypasses their normal move check in SetMoveEffect.
+            if (gBattlerTarget != gBattlerAttacker && !IS_MOVE_STATUS(gCurrentMove)
+             && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
+             && !gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && TARGET_TURN_DAMAGED && IsBattlerAlive(gBattlerTarget)
+             && !DoesSubstituteBlockMove(gBattlerAttacker, gBattlerTarget, gCurrentMove)
+             && !BattlerHasTrait(gBattlerTarget, ABILITY_SHIELD_DUST)
+             && GetBattlerHoldEffect(gBattlerTarget, TRUE) != HOLD_EFFECT_COVERT_CLOAK
+             && CanBePoisoned(gBattlerAttacker, gBattlerTarget)
+             && RandomWeighted(RNG_TOXIC_CHAIN, 7, 3))
+            {
+                extern const u8 BattleScript_KleenToxicChain[];
+                gBattlerAbility = gBattleScripting.battler = gBattlerAttacker;
+                gBattleScripting.moveEffect = MOVE_EFFECT_TOXIC;
+                PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
+                BattleScriptPushCursor();
+                gBattlescriptCurrInstr = BattleScript_KleenToxicChain;
+                gHitMarker |= HITMARKER_STATUS_ABILITY_EFFECT;
+                effect++;
+            }
+            break;
         case ABILITY_POISON_TOUCH:
             if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
              && gBattleMons[gBattlerTarget].hp != 0
@@ -6407,26 +6537,36 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
         }
         break;
     case ABILITYEFFECT_OPPORTUNIST:
-        /* Similar to ABILITYEFFECT_IMMUNITY in that it loops through all battlers.
-         * Is called after ABILITYEFFECT_ON_SWITCHIN to copy any boosts
-         * from switch in abilities e.g. intrepid sword, as
-         */
+        // Kleen | Drain one queued copy per callback. The move, switch or
+        // end-turn scan resumes here without nesting a script per holder.
         for (battler = 0; battler < gBattlersCount; battler++)
         {
-            if (gProtectStructs[battler].activateOpportunist == 2  /* OPPORTUNIST_COPY */
-             && BattlerHasTrait(battler, ABILITY_OPPORTUNIST) && IsBattlerAlive(battler))  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
+            if (gProtectStructs[battler].activateOpportunist != 2)
+                continue;
+            if (!IsBattlerAlive(battler) || !BattlerHasTrait(battler, ABILITY_OPPORTUNIST))
             {
-                if (!TraitScriptSpace())  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
-                    return 0;
-                // Let the caller resume the scan after this script. A copied
-                // boost is never a new boost for another Opportunist.
-                gBattleScripting.savedBattler = gBattlerAttacker;
-                gBattleScripting.battler = gBattlerAttacker = gBattlerAbility = battler;  /* TRIGGERED_ABILITY_NAME */
-                gProtectStructs[battler].activateOpportunist = 1;
-                gLastUsedAbility = ABILITY_OPPORTUNIST;
-                BattleScriptPushCursorAndCallback(BattleScript_OpportunistCopyStatChange);  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
-                effect = 1;
-                break;
+                gProtectStructs[battler].activateOpportunist = 0;
+                gQueuedStatBoosts[battler] = (struct QueuedStatBoost){0};
+                continue;
+            }
+            if (!TraitScriptSpace())
+                return 0;
+            KleenSaveBattlers();
+            gBattleScripting.battler = gBattlerAttacker = gBattlerAbility = battler;
+            gProtectStructs[battler].activateOpportunist = 1;
+            gLastUsedAbility = ABILITY_OPPORTUNIST;
+            BattleScriptPushCursorAndCallback(BattleScript_OpportunistCopyStatChange);
+            RecordAbilityBattle(battler, ABILITY_OPPORTUNIST);
+            return 1;
+        }
+        // A late gain (e.g. Speed Boost) can arrive after the ordinary item
+        // scan. An earlier Herb script already cleared its own pending bit.
+        for (battler = 0; battler < gBattlersCount; battler++)
+        {
+            if (PrepareMirrorHerb(battler))
+            {
+                BattleScriptPushCursorAndCallback(BattleScript_MirrorHerbCopyStatChangeEnd3);
+                return 1;
             }
         }
         break;
@@ -6736,7 +6876,7 @@ bool32 TryPrimalReversion(u32 battler)
         else
         {
             // edge case for scenarios like a switch-in after activated eject button
-            gBattleScripting.savedBattler = gBattlerAttacker;
+            KleenSaveAttacker();
             gBattlerAttacker = battler;
             BattleScriptExecute(BattleScript_PrimalReversionRestoreAttacker);
         }
@@ -6976,17 +7116,23 @@ bool32 CanBattlerEscape(u32 battler) // no ability check
 
 void BattleScriptExecute(const u8 *BS_ptr)
 {
+    struct BattleCallbacksStack *callbacks = gBattleResources->battleCallbackStack;
+    if (callbacks->size >= ARRAY_COUNT(callbacks->function))
+        return;
     gBattlescriptCurrInstr = BS_ptr;
-    gBattleResources->battleCallbackStack->function[gBattleResources->battleCallbackStack->size++] = gBattleMainFunc;
+    callbacks->function[callbacks->size++] = gBattleMainFunc;
     gBattleMainFunc = RunBattleScriptCommands_PopCallbacksStack;
     gCurrentActionFuncId = 0;
 }
 
 void BattleScriptPushCursorAndCallback(const u8 *BS_ptr)
 {
-    BattleScriptPushCursor();
+    // Kleen | Save both halves of an end3 return or leave both intact.
+    struct BattleCallbacksStack *callbacks = gBattleResources->battleCallbackStack;
+    if (callbacks->size >= ARRAY_COUNT(callbacks->function) || !BattleScriptPush(gBattlescriptCurrInstr))
+        return;
     gBattlescriptCurrInstr = BS_ptr;
-    gBattleResources->battleCallbackStack->function[gBattleResources->battleCallbackStack->size++] = gBattleMainFunc;
+    callbacks->function[callbacks->size++] = gBattleMainFunc;
     gBattleMainFunc = RunBattleScriptCommands;
 }
 
@@ -7336,7 +7482,10 @@ static u8 TrySetEnigmaBerry(u32 battler)
 {
     if (IsBattlerAlive(battler)
      && !DoesSubstituteBlockMove(gBattlerAttacker, battler, gCurrentMove)
-     && ((TARGET_TURN_DAMAGED && gMoveResultFlags & MOVE_RESULT_SUPER_EFFECTIVE) || gBattleScripting.overrideBerryRequirements)
+     // Kleen | The global scan has every holder, but the effectiveness
+     // flag still belongs to just the current recipient.
+     && ((battler == gBattlerTarget && TARGET_TURN_DAMAGED && gMoveResultFlags & MOVE_RESULT_SUPER_EFFECTIVE)
+         || gBattleScripting.overrideBerryRequirements)
      && !(gBattleScripting.overrideBerryRequirements && gBattleMons[battler].hp == gBattleMons[battler].maxHP)
      && (B_HEAL_BLOCKING < GEN_5 || !(gStatuses3[battler] & STATUS3_HEAL_BLOCK)))
     {
@@ -7359,7 +7508,9 @@ static u8 DamagedStatBoostBerryEffect(u32 battler, u8 statId, u8 split)
     if (IsBattlerAlive(battler)
      && CompareStat(battler, statId, MAX_STAT_STAGE, CMP_LESS_THAN)
      && (gBattleScripting.overrideBerryRequirements
-         || (!DoesSubstituteBlockMove(gBattlerAttacker, battler, gCurrentMove)
+         // Kleen | A nearby hit cannot activate a protected holder's
+         // Kee or Maranga. Scripted berry consumption still overrides it.
+         || (battler == gBattlerTarget && !DoesSubstituteBlockMove(gBattlerAttacker, battler, gCurrentMove)
              && GetBattleMoveSplit(gCurrentMove) == split
              && battler != gBattlerAttacker
              && TARGET_TURN_DAMAGED))
@@ -7555,11 +7706,8 @@ static u8 TryConsumeMirrorHerb(u32 battler, bool32 execute)
 {
     u8 effect = 0;
 
-    if (gProtectStructs[battler].eatMirrorHerb) {
-        gLastUsedItem = gBattleMons[battler].item;
-        gBattleScripting.savedBattler = gBattlerAttacker;
-        gBattleScripting.battler = gBattlerAttacker = battler;
-        gProtectStructs[battler].eatMirrorHerb = 0;
+    if (PrepareMirrorHerb(battler))
+    {
         if (execute) {
             BattleScriptExecute(BattleScript_MirrorHerbCopyStatChangeEnd2);
         } else {
@@ -7715,7 +7863,7 @@ static u8 ItemEffectMoveEnd(u32 battler, u16 holdEffect)
     case HOLD_EFFECT_MENTAL_HERB:
         if (GetMentalHerbEffect(battler))
         {
-            gBattleScripting.savedBattler = gBattlerAttacker;
+            KleenSaveAttacker();
             gBattlerAttacker = battler;
             BattleScriptPushCursor();
             gBattlescriptCurrInstr = BattleScript_MentalHerbCureRet;
@@ -8061,18 +8209,13 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
                  && CountUsablePartyMons(battler) > 0
                  && !(gCurrentMove == MOVE_PARTING_SHOT && CanBattlerSwitch(gBattlerAttacker))) // Does not activate if attacker used Parting Shot and can switch out  [PARTING_SHOT_REACTIONS]
                 {
+                    if (moveTurn && !KleenCallWithBattlers(BattleScript_EjectPackActivate_Ret))
+                        break;
                     gProtectStructs[battler].statFell = FALSE;
                     gBattleScripting.battler = battler;
                     effect = ITEM_STATS_CHANGE;
-                    if (moveTurn)
-                    {
-                        BattleScriptPushCursor();
-                        gBattlescriptCurrInstr = BattleScript_EjectPackActivate_Ret;
-                    }
-                    else
-                    {
+                    if (!moveTurn)
                         BattleScriptExecute(BattleScript_EjectPackActivate_End2);
-                    }
                 }
                 break;
             case HOLD_EFFECT_BERSERK_GENE:
@@ -8326,7 +8469,7 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
             case HOLD_EFFECT_MENTAL_HERB:
                 if (GetMentalHerbEffect(battler))
                 {
-                    gBattleScripting.savedBattler = gBattlerAttacker;
+                    KleenSaveAttacker();
                     gBattlerAttacker = battler;
                     BattleScriptExecute(BattleScript_MentalHerbCureEnd2);
                     effect = ITEM_EFFECT_OTHER;
@@ -8623,7 +8766,7 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
                 effect = TrySetEnigmaBerry(battler);
                 break;
             case HOLD_EFFECT_JABOCA_BERRY:  // consume and damage attacker if used physical move
-                if (IsBattlerAlive(battler)
+                if (IsBattlerAlive(battler) && IsBattlerAlive(gBattlerAttacker)
                  && TARGET_TURN_DAMAGED
                  && !DoesSubstituteBlockMove(gBattlerAttacker, battler, gCurrentMove)
                  && IS_MOVE_PHYSICAL(gCurrentMove)
@@ -8643,7 +8786,7 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
                 }
                 break;
             case HOLD_EFFECT_ROWAP_BERRY:  // consume and damage attacker if used special move
-                if (IsBattlerAlive(battler)
+                if (IsBattlerAlive(battler) && IsBattlerAlive(gBattlerAttacker)
                  && TARGET_TURN_DAMAGED
                  && !DoesSubstituteBlockMove(gBattlerAttacker, battler, gCurrentMove)
                  && IS_MOVE_SPECIAL(gCurrentMove)
@@ -12234,6 +12377,10 @@ bool32 IsBattlerWeatherAffected(u32 battler, u32 weatherFlags)
 // Possible return values are defined in battle.h following MOVE_TARGET_SELECTED
 u32 GetBattlerMoveTargetType(u32 battler, u32 move)
 {
+#if TESTING
+    if (move != MOVE_NONE && move == gTestSpreadMove)
+        return gTestSpreadFoesOnly ? MOVE_TARGET_BOTH : MOVE_TARGET_FOES_AND_ALLY;
+#endif
 #if DEV_ANIMATION_LAB  /* ANIMATION_LAB_CONTROLS MOVE_TARGET_RESOLUTION */
     if (DevLabActive() && DevTargetKind() != 0)
         return DevTargetKind() - 1;

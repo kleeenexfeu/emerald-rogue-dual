@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "kleen_spread.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "malloc.h"
@@ -24,6 +25,8 @@ void AllocateBattleResources(void)  /* DUAL_ABILITY_LOGIC */
 #endif
 
     gBattleResources = AllocZeroed(sizeof(*gBattleResources));
+    // Kleen | The per-target snapshots and nested saves now live here.
+    KleenResetSpread();
     gBattleResources->flags = AllocZeroed(sizeof(*gBattleResources->flags));
     gBattleResources->battleScriptsStack = AllocZeroed(sizeof(*gBattleResources->battleScriptsStack));
     gBattleResources->battleCallbackStack = AllocZeroed(sizeof(*gBattleResources->battleCallbackStack));

@@ -47,14 +47,10 @@ DOUBLE_BATTLE_TEST("Make It Rain lowers special attack by one stage if it hits b
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_MAKE_IT_RAIN, playerLeft);
         HP_BAR(opponentLeft);
-        // Pay Day scatters coins per target. The self-drop is once per move.
-        MESSAGE("Coins scattered everywhere!");
-        NONE_OF {
-            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, playerLeft);
-            MESSAGE("Wobbuffet's Sp. Atk fell!");
-        }
         HP_BAR(opponentRight);
+        // Kleen | Pay per hit and announce it just once, like the self-drop.
         MESSAGE("Coins scattered everywhere!");
+        NOT MESSAGE("Coins scattered everywhere!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, playerLeft);
         MESSAGE("Wobbuffet's Sp. Atk fell!");
     } THEN {

@@ -8,6 +8,8 @@
 #include "fieldmap.h"
 #include "item_menu.h"
 #include "innate.h"
+#include "kleen_spread_stats.h"
+#include "kleen_spread.h"
 #include "main.h"
 #include "malloc.h"
 #include "random.h"
@@ -36,6 +38,10 @@
 #define DATA gBattleTestRunnerState->data
 
 #define RNG_SEED_DEFAULT 0x00000000
+
+EWRAM_DATA u16 gTestSpreadMove = MOVE_NONE;
+EWRAM_DATA bool8 gTestSpreadFoesOnly = FALSE;
+EWRAM_DATA u8 gTestSpreadRecoilDivisor = 0;
 
 #undef Q_4_12
 #define Q_4_12(n) (s32)((n) * 4096)
@@ -262,6 +268,9 @@ static void BattleTest_Run(void *data)
     const struct BattleTest *test = data;
 
     memset(&DATA, 0, sizeof(DATA));
+    gTestSpreadMove = MOVE_NONE;
+    gTestSpreadFoesOnly = FALSE;
+    gTestSpreadRecoilDivisor = 0;
 
     DATA.recordedBattle.rngSeed = RNG_SEED_DEFAULT;
     DATA.recordedBattle.textSpeed = OPTIONS_TEXT_SPEED_FAST;
@@ -645,6 +654,16 @@ void TestRunner_Battle_RecordAnimation(u32 animType, u32 animId)
     s32 match;
     struct QueuedEvent *event;
 
+    // Kleen | Record the argument seen by the animation, even in headless mode.
+    if (animType == ANIM_TYPE_GENERAL && animId == B_ANIM_STATS_CHANGE && !DATA.firstStatMask)
+    {
+        u16 arg = gBattleSpritesDataPtr->animationData->animArg;
+        if ((arg & 0xF000) == KLEEN_STAT_ANIM_TAG)
+            DATA.firstStatMask = (arg >> KLEEN_STAT_ANIM_MASK_SHIFT) & 0xF;
+        else
+            DATA.firstStatMask = gBitTable[gBattleAnimAttacker];
+    }
+
     if (DATA.queuedEvent == DATA.queuedEventsCount)
         return;
 
@@ -734,6 +753,17 @@ void TestRunner_Battle_RecordHP(u32 battlerId, u32 oldHP, u32 newHP)
     s32 queuedEvent;
     s32 match;
     struct QueuedEvent *event;
+
+    // Kleen | Consecutive HP_BAR entries alone also match sequential animations.
+    // Check pending controller commands at dispatch, before any bars complete.
+    if (!DATA.firstHpBarMask[battlerId])
+    {
+        u32 i;
+        for (i = 0; i < gBattlersCount; ++i)
+            if ((gBattleControllerExecFlags & gBitTable[i])
+                && gBattleResources->bufferA[i][0] == CONTROLLER_HEALTHBARUPDATE)
+                DATA.firstHpBarMask[battlerId] |= gBitTable[i];
+    }
 
     if (DATA.queuedEvent == DATA.queuedEventsCount)
         return;
@@ -1410,7 +1440,10 @@ static void CB2_BattleTest_NextTrial(void)
         gTestRunnerState.result = TEST_RESULT_PASS;
         DATA.recordedBattle.rngSeed = ISO_RANDOMIZE1(STATE->runTrial);
         DATA.queuedEvent = 0;
+        memset(DATA.firstHpBarMask, 0, sizeof(DATA.firstHpBarMask));
+        DATA.firstStatMask = 0;
         DATA.lastActionTurn = 0;
+        DATA.startingStagesApplied = FALSE;
         DATA.turnTimeoutCounter = 0;
         SetVariablesForRecordedBattle(&DATA.recordedBattle);
         SetMainCallback2(CB2_InitBattle);
@@ -1863,6 +1896,28 @@ void TestRunner_Battle_CheckBattleRecordActionType(u32 battlerId, u32 recordInde
 
     if (DATA.battleRecordTypes[battlerId][recordIndex] != RECORDED_BYTE)
     {
+        // Kleen | Seed the position once, after all initial switch-in
+        // scripts. Only nonzero offsets override the actual opening stages.
+        if (!DATA.startingStagesApplied)
+        {
+            DATA.startingStagesApplied = TRUE;
+            for (u32 b = 0; b < gBattlersCount; b++)
+            {
+                for (u32 stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
+                {
+                    s32 offset = DATA.startingStages[b][stat];
+                    if (offset < -DEFAULT_STAT_STAGE || offset > MAX_STAT_STAGE - DEFAULT_STAT_STAGE)
+                        Test_ExitWithResult(TEST_RESULT_INVALID, "Invalid starting stage %d", offset);
+                    if (offset)
+                        gBattleMons[b].statStages[stat] = DEFAULT_STAT_STAGE + offset;
+                }
+            }
+        }
+        // Kleen | OpenTurn builds the recording before playback starts.
+        // Reset the two-minute timer at each actual turn, even with full
+        // animations. Repeated actions in a stuck turn cannot reset it.
+        if (DATA.lastActionTurn != gBattleResults.battleTurnCounter)
+            DATA.turnTimeoutCounter = 0;
         DATA.lastActionTurn = gBattleResults.battleTurnCounter;
 
         if (actionType != DATA.battleRecordTypes[battlerId][recordIndex])

@@ -33,11 +33,15 @@ SINGLE_BATTLE_TEST("Moves with the cantUseTwice flag strike again if fast encore
     PARAMETRIZE { move = MOVE_BLOOD_MOON; }
     GIVEN {
         ASSUME(gBattleMoves[MOVE_ENCORE].effect == EFFECT_ENCORE);
-        PLAYER(SPECIES_WOBBUFFET);
+        // Kleen | Give the user a legal choice while the previous move
+        // is on cooldown. Faster Encore replaces that choice this turn.
+        // With only one move, Fight can already have forced Struggle
+        // before Encore runs, which tests a different situation.
+        PLAYER(SPECIES_WOBBUFFET) { Moves(move, MOVE_CELEBRATE); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, move); }
-        TURN { MOVE(opponent, MOVE_ENCORE); FORCED_MOVE(player); }
+        TURN { MOVE(opponent, MOVE_ENCORE); MOVE(player, MOVE_CELEBRATE); }
         TURN { FORCED_MOVE(player); }
         TURN { FORCED_MOVE(player); }
     } SCENE {
@@ -46,6 +50,8 @@ SINGLE_BATTLE_TEST("Moves with the cantUseTwice flag strike again if fast encore
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ENCORE, opponent);
         ANIMATION(ANIM_TYPE_MOVE, move, player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STRUGGLE, player);
+        // Struggle breaks the consecutive-use restriction on turn four.
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
     }
 }
 
