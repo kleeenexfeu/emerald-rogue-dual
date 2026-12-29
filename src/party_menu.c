@@ -1,6 +1,7 @@
 #include "global.h"
 #include "malloc.h"
 #include "battle.h"
+#include "battle_tweaks.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_gfx_sfx_util.h"
@@ -2734,7 +2735,8 @@ static u8 CreateLevelUpStatsWindow(void)
 
 static void RemoveLevelUpStatsWindow(void)
 {
-    ClearWindowTilemap(sPartyMenuInternal->windowId[0]);
+    // Kleen | Candy can skip the stats window. The helper checks WINDOW_NONE
+    // before clearing both the frame and the tilemap.
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
 }
 
@@ -5127,6 +5129,8 @@ void ItemUseCB_AbilityCapsule(u8 taskId, TaskFunc task)
     gTasks[taskId].func = Task_AbilityCapsule;
 }
 
+static const u8 sText_InnatePatchDisabled[] = _("Innates are off in Gameplay.\nThe Innate Patch wasn't used.{PAUSE_UNTIL_PRESS}");
+
 // Kleen | The confirmation and the actual change happen on different frames. Keep the
 // proposed ability tied to the selected Pokemon until the player answers.
 void Task_AbilityPatch(u8 taskId)
@@ -5149,9 +5153,11 @@ void Task_AbilityPatch(u8 taskId)
             : (mon->box.traits.ability || !GetAbilityBySpecies(tSpecies, tAbilityNum, otId))))
         {
         noEffect:
+            // Kleen | Keep Patches brought from the hub. Only the Gameplay
+            // switch gets this message, including a failed recheck after Yes.
             gPartyMenuUseExitCallback = FALSE;
             PlaySE(SE_SELECT);
-            DisplayPartyMenuMessage(gText_WontHaveEffect, 1);
+            DisplayPartyMenuMessage(innate && !InnatesEnabled() ? sText_InnatePatchDisabled : gText_WontHaveEffect, TRUE);
             ScheduleBgCopyTilemapToVram(2);
             gTasks[taskId].func = Task_ClosePartyMenuAfterText;
             return;

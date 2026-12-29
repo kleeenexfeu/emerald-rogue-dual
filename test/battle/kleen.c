@@ -2,7 +2,9 @@
 #include "test/battle.h"
 #include "battle_ai_util.h"
 #include "battle_main.h"
+#include "battle_tweaks.h"
 #include "battle_util.h"
+#include "constants/hold_effects.h"
 
 #define KLEEN_AI_FLAGS (AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT)  /* AI_TRAIT_CHECKS */
 
@@ -127,5 +129,192 @@ SINGLE_BATTLE_TEST("Kleen Kyurem field shortcuts charge and hit once without con
     } THEN {
         EXPECT_EQ(player->item, ITEM_POWER_HERB);
         EXPECT_EQ(player->statStages[move == MOVE_FREEZE_SHOCK ? STAT_ATK : STAT_SPATK], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+// Kleen | The faster opponent's Splash separates the two actual turns.
+// In classic mode neither the field nor a personal ability skips charging.
+SINGLE_BATTLE_TEST("Kleen ice charge toggles both stat boosts and field shortcuts")
+{
+    u32 move, enabled;
+    PARAMETRIZE { move = MOVE_ICE_BURN; enabled = TRUE; }
+    PARAMETRIZE { move = MOVE_ICE_BURN; enabled = FALSE; }
+    PARAMETRIZE { move = MOVE_FREEZE_SHOCK; enabled = TRUE; }
+    PARAMETRIZE { move = MOVE_FREEZE_SHOCK; enabled = FALSE; }
+    u32 field = move == MOVE_ICE_BURN ? MOVE_SUNNY_DAY : MOVE_ELECTRIC_TERRAIN;
+    GIVEN {
+        SetBattleTweak(TWEAK_ICE_CHARGE, enabled);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); Moves(move); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(200); }
+    } WHEN {
+        TURN { MOVE(opponent, field); MOVE(player, move); }
+        if (!enabled)
+            TURN { MOVE(opponent, MOVE_SPLASH); SKIP_TURN(player); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, field, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        if (enabled)
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+        else
+        {
+            NOT HP_BAR(opponent);
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_SPLASH, opponent);
+        }
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT_EQ(player->statStages[move == MOVE_ICE_BURN ? STAT_SPATK : STAT_ATK], DEFAULT_STAT_STAGE + enabled);
+        EXPECT_EQ(player->pp[0], gBattleMoves[move].pp - 1);
+        AI_DATA->abilities[0] = ABILITY_SHADOW_TAG;
+        AI_DATA->holdEffects[0] = HOLD_EFFECT_NONE;
+        AI_DATA->weatherHasEffect = TRUE;
+        EXPECT_EQ(IsChargingMove(0, gBattleMoves[move].effect), !enabled);
+        SetBattleTweak(TWEAK_ICE_CHARGE, TRUE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Kleen ice charge off consumes the opponent's Power Herb and keeps the secondary effect")
+{
+    u32 move;
+    PARAMETRIZE { move = MOVE_ICE_BURN; }
+    PARAMETRIZE { move = MOVE_FREEZE_SHOCK; }
+    GIVEN {
+        SetBattleTweak(TWEAK_ICE_CHARGE, FALSE);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Innate(ABILITY_TRINITY_CORE); Item(ITEM_POWER_HERB); }
+    } WHEN {
+        TURN { MOVE(opponent, move, secondaryEffect: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, opponent);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, move, opponent);
+        HP_BAR(player);
+    } THEN {
+        EXPECT_EQ(opponent->item, ITEM_NONE);
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(opponent->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+        EXPECT(player->status1 & (move == MOVE_ICE_BURN ? STATUS1_BURN : STATUS1_PARALYSIS));
+        AI_DATA->holdEffects[1] = HOLD_EFFECT_POWER_HERB;
+        EXPECT(!IsChargingMove(1, gBattleMoves[move].effect));
+        AI_DATA->holdEffects[1] = HOLD_EFFECT_NONE;
+        EXPECT(IsChargingMove(1, gBattleMoves[move].effect));
+        SetBattleTweak(TWEAK_ICE_CHARGE, TRUE);
+        EXPECT(!IsChargingMove(1, gBattleMoves[move].effect));
+    }
+}
+
+// Kleen | Compare each prediction to the damage at its actual release
+// stage. Evaluating a candidate must never give the user a real stat change.
+SINGLE_BATTLE_TEST("Kleen ice charge AI projects the boost once and skips it for Max Moves")
+{
+    u32 move;
+    PARAMETRIZE { move = MOVE_ICE_BURN; }
+    PARAMETRIZE { move = MOVE_FREEZE_SHOCK; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(move, MOVE_SPLASH); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SPLASH); }
+    } THEN {
+        static const struct { u16 ability, innate; s8 before, after; } cases[] = {
+            {ABILITY_SHADOW_TAG, ABILITY_NONE, 6, 7},
+            {ABILITY_SIMPLE, ABILITY_NONE, 6, 8},
+            {ABILITY_SHADOW_TAG, ABILITY_CONTRARY, 6, 5},
+            {ABILITY_CONTRARY, ABILITY_SIMPLE, 6, 4},
+            {ABILITY_SHADOW_TAG, ABILITY_SIMPLE, 11, 12},
+            {ABILITY_CONTRARY, ABILITY_SIMPLE, 1, 0},
+            {ABILITY_SHEER_FORCE, ABILITY_NONE, 6, 6},
+        };
+        u8 effectiveness;
+        u32 stat = move == MOVE_ICE_BURN ? STAT_SPATK : STAT_ATK;
+        u32 effect = gBattleMoves[move].effect;
+        AI_DATA->abilities[0] = player->ability;
+        AI_DATA->abilities[1] = ABILITY_SHADOW_TAG;
+        EXPECT_EQ(ShouldSetSun(1, ABILITY_SHADOW_TAG, HOLD_EFFECT_NONE), move == MOVE_ICE_BURN);
+        opponent->innate = ABILITY_TRINITY_CORE;
+        EXPECT(!ShouldSetSun(1, ABILITY_SHADOW_TAG, HOLD_EFFECT_NONE));
+        EXPECT(!IsChargingMove(1, effect));
+
+        for (u32 i = 0; i < ARRAY_COUNT(cases); ++i)
+        {
+            AI_DATA->abilities[1] = opponent->ability = cases[i].ability;
+            opponent->innate = cases[i].innate;
+            opponent->statStages[stat] = cases[i].before;
+            s32 predicted = AI_CalcDamageSaveBattlers(move, 1, 0, &effectiveness, FALSE);
+            EXPECT_EQ(opponent->statStages[stat], cases[i].before);
+            opponent->statStages[stat] = cases[i].after;
+            opponent->status2 |= STATUS2_MULTIPLETURNS;
+            EXPECT(!IsChargingMove(1, effect));
+            EXPECT_EQ(predicted, AI_CalcDamageSaveBattlers(move, 1, 0, &effectiveness, FALSE));
+            opponent->status2 &= ~STATUS2_MULTIPLETURNS;
+            SetBattleTweak(TWEAK_ICE_CHARGE, FALSE);
+            EXPECT_EQ(predicted, AI_CalcDamageSaveBattlers(move, 1, 0, &effectiveness, FALSE));
+            SetBattleTweak(TWEAK_ICE_CHARGE, TRUE);
+        }
+
+        AI_DATA->abilities[1] = opponent->ability = ABILITY_SHADOW_TAG;
+        AI_DATA->shouldDynamax[1] = TRUE;
+        EXPECT(!IsChargingMove(1, effect));
+        s32 maxDamage = AI_CalcDamageSaveBattlers(move, 1, 0, &effectiveness, FALSE);
+        SetBattleTweak(TWEAK_ICE_CHARGE, FALSE);
+        EXPECT(!ShouldSetSun(1, ABILITY_SHADOW_TAG, HOLD_EFFECT_NONE));
+        EXPECT_EQ(maxDamage, AI_CalcDamageSaveBattlers(move, 1, 0, &effectiveness, FALSE));
+        AI_DATA->shouldDynamax[1] = FALSE;
+        gBattleStruct->dynamax.dynamaxed[1] = TRUE;
+        EXPECT(!IsChargingMove(1, effect));
+        gBattleStruct->dynamax.dynamaxed[1] = FALSE;
+        EXPECT(IsChargingMove(1, effect));
+        SetBattleTweak(TWEAK_ICE_CHARGE, TRUE);
+    }
+}
+
+// Kleen | Loading a different party slot must apply the same mask as the
+// opening turn. Both saved unlocks have to work again on the next load.
+SINGLE_BATTLE_TEST("Kleen no innates masks a switch-in and the opponent without erasing either unlock")
+{
+    GIVEN {
+        SetBattleTweak(TWEAK_NO_INNATES, TRUE);
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET) { Innate(ABILITY_WATER_ABSORB); }
+        OPPONENT(SPECIES_WOBBUFFET) { Innate(ABILITY_VOLT_ABSORB); }
+    } WHEN {
+        TURN { SWITCH(player, 1); MOVE(opponent, MOVE_WATER_GUN); }
+        TURN { MOVE(player, MOVE_THUNDER_SHOCK); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WATER_GUN, opponent);
+        HP_BAR(player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THUNDER_SHOCK, player);
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT_EQ(player->innate, ABILITY_NONE);
+        EXPECT_EQ(opponent->innate, ABILITY_NONE);
+        EXPECT_EQ(GetMonData(&gPlayerParty[1], MON_DATA_INNATE_ACTIVE, NULL), TRUE);
+        EXPECT_EQ(GetMonData(&gEnemyParty[0], MON_DATA_INNATE_ACTIVE, NULL), TRUE);
+        SetBattleTweak(TWEAK_NO_INNATES, FALSE);
+        EXPECT_EQ(GetMonData(&gPlayerParty[1], MON_DATA_ABILITY_2, NULL), ABILITY_WATER_ABSORB);
+        EXPECT_EQ(GetMonData(&gEnemyParty[0], MON_DATA_ABILITY_2, NULL), ABILITY_VOLT_ABSORB);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Kleen no innates suppresses both teams' secondary abilities and keeps primary abilities")
+{
+    GIVEN {
+        SetBattleTweak(TWEAK_NO_INNATES, TRUE);
+        PLAYER(SPECIES_WOBBUFFET) { Innate(ABILITY_MOLD_BREAKER); }
+        PLAYER(SPECIES_WOBBUFFET) { Innate(ABILITY_TELEPATHY); }
+        OPPONENT(SPECIES_WOBBUFFET) { Innate(ABILITY_WATER_ABSORB); }
+        OPPONENT(SPECIES_VAPOREON) { MaxHP(320); HP(100); Ability(ABILITY_WATER_ABSORB); Innate(ABILITY_STORM_DRAIN); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_SURF); }
+    } SCENE {
+        ABILITY_POPUP(opponentRight, ABILITY_WATER_ABSORB);
+        HP_BAR(opponentRight, damage: -80);
+    } THEN {
+        EXPECT_EQ(opponentRight->hp, 180);
+        EXPECT_LT(opponentLeft->hp, opponentLeft->maxHP);
+        EXPECT_LT(playerRight->hp, playerRight->maxHP);
+        EXPECT_EQ(opponentRight->ability, ABILITY_WATER_ABSORB);
+        EXPECT_EQ(opponentRight->innate, ABILITY_NONE);
+        SetBattleTweak(TWEAK_NO_INNATES, FALSE);
     }
 }

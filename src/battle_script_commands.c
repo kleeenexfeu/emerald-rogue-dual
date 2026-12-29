@@ -11,6 +11,7 @@
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
 #include "battle_scripts.h"
+#include "battle_tweaks.h"
 #include "battle_z_move.h"
 #include "constants/moves.h"
 #include "constants/abilities.h"
@@ -2978,7 +2979,7 @@ static u16 ScriptAbility(u32 battler)  /* TRIGGERED_ABILITY_NAME DUAL_ABILITY_LO
         && battler != gBattlerTarget && BattlerHasTrait(battler, ABILITY_DAMP))
         return ABILITY_DAMP;
     if (battler == gBattlerAbility && gLastUsedAbility != ABILITY_NONE
-        && gLastUsedAbility == ResolveInnateId(gBattleMons[battler].innate))  /* TRIGGERED_ABILITY_NAME INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
+        && gLastUsedAbility == ResolveBattleInnate(gBattleMons[battler].innate))  /* TRIGGERED_ABILITY_NAME INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
         return gLastUsedAbility;
     return gBattleMons[battler].ability;
 }
@@ -6808,7 +6809,7 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                     gSpecialStatuses[i].emergencyExited = TRUE;
                     gLastUsedAbility = (gBattleMons[i].ability == ABILITY_EMERGENCY_EXIT  /* TRIGGERED_ABILITY_NAME */
                         || gBattleMons[i].ability == ABILITY_WIMP_OUT)
-                        ? gBattleMons[i].ability : ResolveInnateId(gBattleMons[i].innate);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
+                        ? gBattleMons[i].ability : ResolveBattleInnate(gBattleMons[i].innate);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
                     gBattlerTarget = gBattlerAbility = i;
                     BattleScriptPushCursor();
                     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER || GetBattlerSide(i) == B_SIDE_PLAYER)
@@ -12163,11 +12164,23 @@ static void QueueCopiedBoost(struct QueuedStatBoost *queue, u32 stat, u32 gain)
     queue->statChanges[stat - 1] = min(MAX_STAT_STAGE, queue->statChanges[stat - 1] + gain);
 }
 
+// Kleen | A blocked drop resumes at the command's failure branch, or
+// after the secondary effect. Save the original roles before borrowing
+// the popup owner. If either stack is full, take that same branch directly.
+static bool32 TryCallStatGuard(const u8 *script, const u8 *resume)
+{
+    if (resume == NULL)
+        return FALSE;
+    gBattlescriptCurrInstr = resume;
+    return KleenCallWithBattlers(script);
+}
+
 static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr)  /* STAT_STAGE_RULES */
 {
     bool32 certain = FALSE;
     bool32 notProtectAffected = FALSE;
     u32 index, battler, battlerAbility, battlerHoldEffect;
+    u8 previousItemHolder = gPotentialItemEffectBattler;
     s32 magnitude;
     bool32 affectsUser = (flags & MOVE_EFFECT_AFFECTS_USER);
     bool32 mirrorArmored = (flags & STAT_CHANGE_MIRROR_ARMOR);
@@ -12187,6 +12200,9 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
 
     battlerAbility = GetBattlerAbility(battler);
     battlerHoldEffect = GetBattlerHoldEffect(battler, TRUE);
+    // Kleen | Looking up the effect also sets its message owner. Keep the
+    // caller's owner until an item actually starts a protection script.
+    gPotentialItemEffectBattler = previousItemHolder;
 
     // Weak Armor changes the target's own stats, even though a foe hit it.  [STAT_STAGE_RULES]
     if (flags & STAT_CHANGE_OWN_TRAIT)  /* DROP_REACTIONS STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
@@ -12255,11 +12271,9 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                 {
                     gBattlescriptCurrInstr = BS_ptr;
                 }
-                else
+                else if (TryCallStatGuard(BattleScript_MistProtected, BS_ptr))
                 {
-                    BattleScriptPush(BS_ptr);
                     gBattleScripting.battler = battler;
-                    gBattlescriptCurrInstr = BattleScript_MistProtected;
                     gSpecialStatuses[battler].statLowered = TRUE;
                 }
             }
@@ -12287,18 +12301,20 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                 }
                 else
                 {
-                    BattleScriptPush(BS_ptr);
+                    const u8 *script = battlerHoldEffect == HOLD_EFFECT_CLEAR_AMULET
+                        ? BattleScript_ItemNoStatLoss : BattleScript_AbilityNoStatLoss;
+                    if (!TryCallStatGuard(script, BS_ptr))
+                        return STAT_CHANGE_DIDNT_WORK;
                     gBattleScripting.battler = battler;
                     if (battlerHoldEffect == HOLD_EFFECT_CLEAR_AMULET)
                     {
+                        gPotentialItemEffectBattler = battler;
                         gLastUsedItem = gBattleMons[battler].item;
-                        gBattlescriptCurrInstr = BattleScript_ItemNoStatLoss;
                         RecordItemEffectBattle(battler, HOLD_EFFECT_CLEAR_AMULET);
                     }
                     else
                     {
                         gBattlerAbility = battler;
-                        gBattlescriptCurrInstr = BattleScript_AbilityNoStatLoss;
                         gLastUsedAbility = CanAbilityPreventStatLoss(battlerAbility, byIntimidate)  /* TRIGGERED_ABILITY_NAME STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
                             ? battlerAbility : GetBattlerInnate(battler);
                         RecordAbilityBattle(battler, gLastUsedAbility);
@@ -12316,12 +12332,10 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                 {
                     gBattlescriptCurrInstr = BS_ptr;
                 }
-                else
+                else if (TryCallStatGuard(BattleScript_FlowerVeilProtectsRet, BS_ptr))
                 {
-                    BattleScriptPush(BS_ptr);
                     gBattleScripting.battler = battler;
                     gBattlerAbility = index - 1;
-                    gBattlescriptCurrInstr = BattleScript_FlowerVeilProtectsRet;
                     gLastUsedAbility = ABILITY_FLOWER_VEIL;
                     gSpecialStatuses[battler].statLowered = TRUE;
                 }
@@ -12334,12 +12348,10 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                 || (HasTraitWithAbility(battler, battlerAbility, ABILITY_HYPER_CUTTER) && statId == STAT_ATK)
                 || (HasTraitWithAbility(battler, battlerAbility, ABILITY_BIG_PECKS) && statId == STAT_DEF)))
         {
-            if (flags == STAT_CHANGE_ALLOW_PTR)
+            if (flags == STAT_CHANGE_ALLOW_PTR && TryCallStatGuard(BattleScript_AbilityNoSpecificStatLoss, BS_ptr))
             {
-                BattleScriptPush(BS_ptr);
                 gBattleScripting.battler = battler;
                 gBattlerAbility = battler;
-                gBattlescriptCurrInstr = BattleScript_AbilityNoSpecificStatLoss;
                 if (statId == STAT_ATK)  /* STAT_STAGE_RULES */
                     gLastUsedAbility = ABILITY_HYPER_CUTTER;  /* TRIGGERED_ABILITY_NAME */
                 else if (statId == STAT_DEF)
@@ -12359,15 +12371,14 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             // Kleen | A damage secondary only borrows a return address for
             // an actual reflection. At -6 it must neither bounce nor turn
             // the successful hit into a missed status move.
-            if (flags == STAT_CHANGE_ALLOW_PTR || (secondary && BS_ptr != NULL))
+            if ((flags == STAT_CHANGE_ALLOW_PTR || secondary)
+                && TryCallStatGuard(BattleScript_MirrorArmorReflect, BS_ptr))
             {
                 // Reflect the original amount. Only the recipient scales it.  [STAT_STAGE_RULES]
                 SET_STATCHANGER(statId, GET_STAT_BUFF_VALUE(statValue), TRUE);
-                BattleScriptPush(BS_ptr);
                 gBattleScripting.battler = battler;
                 gBattlerAbility = battler;
                 gLastUsedAbility = ABILITY_MIRROR_ARMOR;  /* HAZARD_OWNERSHIP TRIGGERED_ABILITY_NAME */
-                gBattlescriptCurrInstr = BattleScript_MirrorArmorReflect;
                 RecordAbilityBattle(battler, ABILITY_MIRROR_ARMOR);
             }
             return STAT_CHANGE_DIDNT_WORK;
@@ -17468,6 +17479,14 @@ void BS_SetRemoveTerrain(void)
         gFieldTimers.terrainTimer = (atkHoldEffect == HOLD_EFFECT_TERRAIN_EXTENDER) ? 8 : 5;
         gBattlescriptCurrInstr = cmd->nextInstr;
     }
+}
+
+// Kleen | Keep the ordinary charging animation, PP cost and Power Herb
+// handling in both modes. Only the boost and field shortcut are optional.
+void BS_JumpIfIceChargeDisabled(void)
+{
+    NATIVE_ARGS(const u8 *jumpInstr);
+    gBattlescriptCurrInstr = BattleTweakEnabled(TWEAK_ICE_CHARGE) ? cmd->nextInstr : cmd->jumpInstr;
 }
 
 // Kleen | Freeze Shock asks whether this attack sees Electric Terrain. Keep this local to  [ICE_CHARGE_MOVES BATTLE_ITEM_CHECKS TERRAIN_REMOVAL]

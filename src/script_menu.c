@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_tweaks.h"
 #include "innate_options.h"
 #include "main.h"
 #include "battle_main.h"
@@ -12,6 +13,7 @@
 #include "list_menu.h"
 #include "malloc.h"
 #include "menu.h"
+#include "menu_helpers.h"
 #include "palette.h"
 #include "party_menu.h"
 #include "pokemon_summary_screen.h"
@@ -1124,7 +1126,9 @@ static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)  /* UNIQUE_PC_MENU */
         traits.ability = RogueGift_GetCustomMonAbility(id, 0);
 
     // Keep traits visible when paging through long Exotic move lists.
-    u8 traitsCount = !!traits.ability + !!(traits.customInnate && traits.innate) + !!traits.stats;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    // Kleen | Only hide the preview row. Keep the Unique roll intact.
+    bool8 showInnate = InnatesEnabled() && traits.customInnate && traits.innate;
+    u8 traitsCount = !!traits.ability + showInnate + !!traits.stats;
     u8 capacity = UNIQUE_ROWS - traitsCount;
     pages = max(1, (moveCount + capacity - 1) / capacity);
     u8 first = page * capacity;
@@ -1152,7 +1156,7 @@ static u8 PrintUniqueMonInfoToWindow(u8 windowId, u8 page)  /* UNIQUE_PC_MENU */
         StringExpandPlaceholders(gStringVar4, sText_UniqueMonAbility);
         PrintUniqueRow(windowId, y + stride * row++);
     }
-    if (traits.customInnate && traits.innate)  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    if (showInnate)
     {
         StringCopy(gStringVar1, gAbilityNames[traits.innate]);
         StringExpandPlaceholders(gStringVar4, AllInnatesEnabled() ? sText_UniqueMonInnateGlobal : sText_UniqueMonInnate);  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC UNIQUE_PC_MENU */
@@ -1424,6 +1428,176 @@ static void Task_ShowItemDescriptionInput(u8 taskId)
 }
 
 static u8 const sText_ItemName[] = _("{COLOR BLUE}{STR_VAR_1}");
+
+// Kleen | The field script uses 8004 for the recipe, 8005 for quantity,
+// 8006 for the window and 8007 for the available Oran Berries.
+static u16 PotionBerryCost(u16 item)
+{
+    switch (item)
+    {
+    case ITEM_POTION:       return 2;
+    case ITEM_SUPER_POTION: return 5;
+    case ITEM_HYPER_POTION: return 20;
+    case ITEM_MAX_POTION:   return 40;
+    default:                return 0;
+    }
+}
+
+void ScriptMenu_PreparePotionBatch(void)
+{
+    u16 cost = PotionBerryCost(gSpecialVar_0x8004);
+
+    gSpecialVar_0x8005 = 0;
+    gSpecialVar_0x8006 = WINDOW_NONE;
+    gSpecialVar_0x8007 = CountTotalItemQuantityInBag(ITEM_ORAN_BERRY);
+    gSpecialVar_Result = cost != 0 && gSpecialVar_0x8007 >= cost;
+    if (cost != 0)
+    {
+        CopyItemName(gSpecialVar_0x8004, gStringVar1);
+        ConvertIntToDecimalStringN(gStringVar2, cost, STR_CONV_MODE_LEFT_ALIGN, 2);
+    }
+}
+
+static void PrintPotionLine(u8 window, u8 y, const u8 *label, const u8 *value)
+{
+    int x = 142 - GetStringWidth(FONT_NORMAL, value, 0);
+    AddTextPrinterParameterized(window, FONT_NORMAL, label, 2, y, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(window, FONT_NORMAL, value, x, y, TEXT_SKIP_DRAW, NULL);
+}
+
+static void DrawPotionBatch(u16 limit, bool32 first)
+{
+    u8 window = gSpecialVar_0x8006;
+    u16 cost = PotionBerryCost(gSpecialVar_0x8004) * gSpecialVar_0x8005;
+    u8 text[24];
+    u8 *end;
+
+    FillWindowPixelBuffer(window, PIXEL_FILL(1));
+    end = StringCopy(text, COMPOUND_STRING("{COLOR BLUE}{SHADOW LIGHT_BLUE}×"));
+    end = ConvertIntToDecimalStringN(end, gSpecialVar_0x8005, STR_CONV_MODE_LEFT_ALIGN, 3);
+    end = StringCopy(end, COMPOUND_STRING(" / "));
+    ConvertIntToDecimalStringN(end, limit, STR_CONV_MODE_LEFT_ALIGN, 3);
+    PrintPotionLine(window, 0, ItemId_GetName(gSpecialVar_0x8004), text);
+    ConvertIntToDecimalStringN(text, gSpecialVar_0x8007, STR_CONV_MODE_LEFT_ALIGN, 5);
+    PrintPotionLine(window, 16, COMPOUND_STRING("Oran Berries"), text);
+    ConvertIntToDecimalStringN(text, cost, STR_CONV_MODE_LEFT_ALIGN, 5);
+    PrintPotionLine(window, 32, COMPOUND_STRING("Batch cost"), text);
+    ConvertIntToDecimalStringN(text, gSpecialVar_0x8007 - cost, STR_CONV_MODE_LEFT_ALIGN, 5);
+    PrintPotionLine(window, 48, COMPOUND_STRING("Left over"), text);
+    CopyWindowToVram(window, first ? COPYWIN_FULL : COPYWIN_GFX);
+}
+
+// Kleen | gotonative polls once per frame. Use the shop's controls and
+// allow a whole stack per brew, even when the shop's 99-item cap is lower.
+bool8 ScriptMenu_ChoosePotionBatch(void)
+{
+    u16 price = PotionBerryCost(gSpecialVar_0x8004);
+    s16 quantity = gSpecialVar_0x8005;
+    u8 window = gSpecialVar_0x8006;
+    u16 limit = price ? min(MAX_BAG_ITEM_CAPACITY, gSpecialVar_0x8007 / price) : 0;
+
+    gSpecialVar_Result = FALSE;
+    if (window == WINDOW_NONE)
+    {
+        struct WindowTemplate template = CreateWindowTemplate(0, 11, 2, 18, 8, 15, 100);
+        if (!limit)
+            return TRUE;
+        window = AddWindow(&template);
+        if (window == WINDOW_NONE)
+            return TRUE;
+        PutWindowTilemap(window);
+        SetStandardWindowBorderStyle(window, FALSE);
+        gSpecialVar_0x8006 = window;
+        gSpecialVar_0x8005 = 1;
+        DrawPotionBatch(limit, TRUE);
+        return FALSE;
+    }
+
+    if (AdjustQuantityAccordingToDPadInput(&quantity, limit))
+    {
+        gSpecialVar_0x8005 = quantity;
+        DrawPotionBatch(limit, FALSE);
+        return FALSE;
+    }
+    if (!JOY_NEW(A_BUTTON | B_BUTTON))
+        return FALSE;
+
+    PlaySE(SE_SELECT);
+    ClearStdWindowAndFrameToTransparent(window, FALSE);
+    CopyWindowToVram(window, COPYWIN_MAP);
+    RemoveWindow(window);
+    gSpecialVar_0x8006 = WINDOW_NONE;
+    if (JOY_NEW(B_BUTTON))
+    {
+        gSpecialVar_0x8005 = 0;
+        return TRUE;
+    }
+
+    CopyItemName(gSpecialVar_0x8004, gStringVar1);
+    ConvertIntToDecimalStringN(gStringVar2, quantity, STR_CONV_MODE_LEFT_ALIGN, 3);
+    ConvertIntToDecimalStringN(gStringVar3, quantity * price, STR_CONV_MODE_LEFT_ALIGN, 5);
+    gSpecialVar_Result = TRUE;
+    return TRUE;
+}
+
+// Kleen | When no new slot can be opened, AddBagItem only accepts a
+// quantity that fits in one stack. Use all partial stacks in that case.
+static bool32 AddBrewedPotions(u16 item, u16 quantity)
+{
+    struct BagPocket *pocket = &gBagPockets[ItemId_GetPocket(item) - 1];
+    u32 i;
+
+    if (GetBagUnreservedFreeSlots() && pocket->capacity < 255)
+        return AddBagItem(item, quantity);
+
+    for (i = 0; i < pocket->capacity && quantity; ++i)
+    {
+        struct ItemSlot *slot = &pocket->itemSlots[i];
+        if (slot->itemId == item)
+        {
+            u16 count = GetBagItemQuantity(&slot->quantity);
+            if (count < MAX_BAG_ITEM_CAPACITY)
+            {
+                u16 add = min(quantity, MAX_BAG_ITEM_CAPACITY - count);
+                SetBagItemQuantity(&slot->quantity, count + add);
+                quantity -= add;
+            }
+        }
+    }
+    return quantity == 0;
+}
+
+void ScriptMenu_BrewPotionBatch(void)
+{
+    u16 item = gSpecialVar_0x8004;
+    u16 quantity = gSpecialVar_0x8005;
+    u16 cost = PotionBerryCost(item);
+    struct ItemSlot *backup;
+    const u32 size = sizeof(gSaveBlockWorldPtr->bagPockets);
+
+    gSpecialVar_Result = FALSE;
+    gSpecialVar_0x8005 = 0;
+    if (!cost || !quantity || quantity > MAX_BAG_ITEM_CAPACITY
+        || !CheckBagHasItem(ITEM_ORAN_BERRY, cost * quantity))
+        return;
+
+    // Kleen | Removing the last berries may free the only slot. Restore
+    // the original stacks and their order if the entire batch won't fit.
+    backup = Alloc(size);
+    if (backup == NULL)
+        return;
+    memcpy(backup, gSaveBlockWorldPtr->bagPockets, size);
+    if (RemoveBagItem(ITEM_ORAN_BERRY, cost * quantity) && AddBrewedPotions(item, quantity))
+    {
+        gSpecialVar_Result = TRUE;
+    }
+    else
+    {
+        memcpy(gSaveBlockWorldPtr->bagPockets, backup, size);
+        UpdateBagItemsPointers();
+    }
+    Free(backup);
+}
 
 static void PrintItemDescriptionToWindow(u8 windowId, u16 itemId)
 {

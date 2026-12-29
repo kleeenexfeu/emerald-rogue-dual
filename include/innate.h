@@ -2,6 +2,7 @@
 #define GUARD_INNATE_H
 
 #include "constants/abilities.h"
+#include "battle_tweaks.h"
 
 // Only for slot two. Use adjacent ability IDs, never the compressed unique
 // pool index. Explicit replacements handle consecutive banned pairs without
@@ -31,6 +32,13 @@ static inline u16 ResolveInnateId(u16 id)  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_
 #endif
     default:                       return id;
     }
+}
+
+// Kleen | Battle data can also come from a controller or a simulation.
+// Only gate live effects. ResolveInnateId still validates stored identities.
+static inline u16 ResolveBattleInnate(u16 id)
+{
+    return InnatesEnabled() ? ResolveInnateId(id) : ABILITY_NONE;
 }
 
 #endif // GUARD_INNATE_H

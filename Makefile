@@ -441,10 +441,14 @@ $(C_BUILDDIR)/data.o: src/data/rogue_strings.h
 $(C_BUILDDIR)/credits.o: src/data/credits.h
 # Rebuild species innates on NODEP builds when the table changes.  BUILD_WORKFLOW INNATE_ASSIGNMENTS
 $(C_BUILDDIR)/pokemon.o: src/data/rogue/species_innates.h
+# Kleen | Build the single-ability Summary tilemap even with NODEP=1.
+$(C_BUILDDIR)/pokemon_summary_screen.o: graphics/summary_screen/page_info_single.bin.lz
 # Kleen | Rebuild saddle positions when applying ride data on a NODEP build.
 $(C_BUILDDIR)/rogue_ridemon.o: src/data/rogue_ridemon_infos.h
 # The Unique tracker now opens its portrait together with the details.  BUILD_WORKFLOW UNIQUE_PC_MENU
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
+# Kleen | Reassemble the Potion Cauldron script on incremental NODEP builds.
+$(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Area_FarmingField/scripts.inc
 # A change to the preview coordinates or cancellation API must also
 # invalidate cached viewer objects when automatic dependencies are off.
 $(C_BUILDDIR)/pokemon_debug.o: include/pokemon_debug.h

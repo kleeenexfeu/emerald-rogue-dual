@@ -54,100 +54,53 @@ script Rogue_Area_FarmingField_OnMapLoad
 script Rogue_Area_FarmingField_MakePotions
 {
     lock
-
     msgbox(format("It's a Potion Cauldron!"))
 
-    checkitemspace(ITEM_MOOMOO_MILK, 1)
-    if(var(VAR_RESULT) == NO)
-    {
-        msgbox(format("You don't have any free room in your Bag."))
-    }
-    else
+    // Kleen | Return to the recipes after each batch, cancellation or error.
+    setvar(VAR_RESULT, 0)
+    while(var(VAR_RESULT) != MULTI_B_PRESSED)
     {
         begindynamicmultichoice
-        appenddynamicmultichoice("Potion", 0)
-        appenddynamicmultichoice("Super Potion", 1)
-        appenddynamicmultichoice("Hyper Potion", 2)
-        appenddynamicmultichoice("Max Potion", 3)
+        appenddynamicmultichoice("Potion", ITEM_POTION)
+        appenddynamicmultichoice("Super Potion", ITEM_SUPER_POTION)
+        appenddynamicmultichoice("Hyper Potion", ITEM_HYPER_POTION)
+        appenddynamicmultichoice("Max Potion", ITEM_MAX_POTION)
         appenddynamicmultichoice("Exit", MULTI_B_PRESSED)
 
         message(format("What would you like to make?"))
         waitmessage
         enddynamicmultichoice(1, 0, 6, TRUE)
 
-        switch(var(VAR_RESULT))
+        if(var(VAR_RESULT) != MULTI_B_PRESSED)
         {
-            case 0:
-                msgbox(format("To make a Potion, 2 Oran Berries are needed."))
-
-                checkitem(ITEM_ORAN_BERRY, 2)
+            copyvar(VAR_0x8004, VAR_RESULT)
+            callnative(ScriptMenu_PreparePotionBatch)
+            if(var(VAR_RESULT) == NO)
+            {
+                msgbox("You need {STR_VAR_2} Oran Berries\nfor one {STR_VAR_1}.")
+            }
+            else
+            {
+                message("How many would you like to brew?\n{DPAD_UPDOWN} 1    {DPAD_LEFTRIGHT} 10    {A_BUTTON} OK    {B_BUTTON} Back")
+                waitmessage
+                gotonative(ScriptMenu_ChoosePotionBatch)
                 if(var(VAR_RESULT) == YES)
                 {
-                    msgbox(format("Would you like to brew a Potion?"), MSGBOX_YESNO)
+                    msgbox("Brew {STR_VAR_1} ×{STR_VAR_2}\nfor {STR_VAR_3} Oran Berries?", MSGBOX_YESNO)
                     if(var(VAR_RESULT) == YES)
                     {
-                        removeitem(ITEM_ORAN_BERRY, 2)
-                        additem(ITEM_POTION, 1)
+                        callnative(ScriptMenu_BrewPotionBatch)
+                        if(var(VAR_RESULT) == YES)
+                        {
+                            msgbox("You brewed {STR_VAR_1} ×{STR_VAR_2}!")
+                        }
+                        else
+                        {
+                            msgbox("Couldn't brew that batch.\nCheck your Berries and Bag space.")
+                        }
                     }
                 }
-                else
-                {
-                    msgbox(format("You don't have enough Berries to brew this."))
-                }
-
-            case 1:
-                msgbox(format("To make a Super Potion, 5 Oran Berries are needed."))
-
-                checkitem(ITEM_ORAN_BERRY, 5)
-                if(var(VAR_RESULT) == YES)
-                {
-                    msgbox(format("Would you like to brew a Super Potion?"), MSGBOX_YESNO)
-                    if(var(VAR_RESULT) == YES)
-                    {
-                        removeitem(ITEM_ORAN_BERRY, 5)
-                        additem(ITEM_SUPER_POTION, 1)
-                    }
-                }
-                else
-                {
-                    msgbox(format("You don't have enough Berries to brew this."))
-                }
-
-            case 2:
-                msgbox(format("To make a Hyper Potion, 20 Oran Berries are needed."))
-
-                checkitem(ITEM_ORAN_BERRY, 20)
-                if(var(VAR_RESULT) == YES)
-                {
-                    msgbox(format("Would you like to brew a Hyper Potion?"), MSGBOX_YESNO)
-                    if(var(VAR_RESULT) == YES)
-                    {
-                        removeitem(ITEM_ORAN_BERRY, 20)
-                        additem(ITEM_HYPER_POTION, 1)
-                    }
-                }
-                else
-                {
-                    msgbox(format("You don't have enough Berries to brew this."))
-                }
-
-            case 3:
-                msgbox(format("To make a Max Potion, 40 Oran Berries are needed."))
-
-                checkitem(ITEM_ORAN_BERRY, 40)
-                if(var(VAR_RESULT) == YES)
-                {
-                    msgbox(format("Would you like to brew a Max Potion?"), MSGBOX_YESNO)
-                    if(var(VAR_RESULT) == YES)
-                    {
-                        removeitem(ITEM_ORAN_BERRY, 40)
-                        additem(ITEM_MAX_POTION, 1)
-                    }
-                }
-                else
-                {
-                    msgbox(format("You don't have enough Berries to brew this."))
-                }
+            }
         }
     }
 

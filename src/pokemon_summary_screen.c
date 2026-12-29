@@ -429,6 +429,8 @@ struct TilemapCtrl
 };
 
 static const u16 sStatusTilemap[] = INCBIN_U16("graphics/summary_screen/status_tilemap.bin");
+// Kleen | Pokabbie's original Info page has separate trainer, ability and memo headings.
+static const u32 sSingleAbilityInfoTilemap[] = INCBIN_U32("graphics/summary_screen/page_info_single.bin.lz");
 static const struct TilemapCtrl sStatusTilemapCtrl1 =
 {
     sStatusTilemap, 1, 10, 2, 0, 18
@@ -669,6 +671,27 @@ static const struct WindowTemplate sPageInfoTemplate[] =
         .baseBlock = 631,
     },
 };
+// Kleen | Match the original Info tilemap, including the shorter ability
+// window. The memo can start immediately after its four rows in tile memory.
+static const struct WindowTemplate sSingleAbilityInfoTemplate[] =
+{
+    [PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER] = {0, 11,  4, 11, 2, 6, 451},
+    [PSS_DATA_WINDOW_INFO_ID]               = {0, 22,  4,  7, 2, 6, 473},
+    [PSS_DATA_WINDOW_INFO_ABILITY]          = {0, 11,  9, 18, 4, 6, 487},
+    [PSS_DATA_WINDOW_INFO_MEMO]             = {0, 11, 14, 18, 6, 6, 559},
+};
+
+// Kleen | The egg background always uses the original Profile and State rows.
+static bool32 UseDualInfoLayout(void)
+{
+    return !sMonSummaryScreen->summary.isEgg && InnatesEnabled();
+}
+
+static u8 InfoTypeRow(void)
+{
+    return UseDualInfoLayout() ? 4 : 6;
+}
+
 static const struct WindowTemplate sPageSkillsTemplate[] =
 {
     [PSS_DATA_WINDOW_SKILLS_HELD_ITEM] = {
@@ -1395,8 +1418,12 @@ static void DestroySplitIcon(void)
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
-    if (sMonSummaryScreen == NULL)
+    // Kleen | A battle lends its existing portrait buffers. Outside battle
+    // the chooser also needs its own buffers before it can take control.
+    if (sMonSummaryScreen == NULL
+        || (gMonSpritesGfxPtr == NULL && CreateMonSpritesGfxManager(MON_SPR_GFX_MANAGER_A, MON_SPR_GFX_MODE_NORMAL) == NULL))
     {
+        TRY_FREE_AND_SET_NULL(sMonSummaryScreen);
         // Kleen | A failed chooser must never reuse the previous move slot.
         if (mode == SUMMARY_MODE_SELECT_MOVE)
             sMoveSlotToReplace = gSpecialVar_0x8005 = MAX_MON_MOVES;
@@ -1447,9 +1474,6 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     sMonSummaryScreen->currTabIndex = sMonSummaryScreen->minTabIndex;
 
     SummaryScreen_SetAnimDelayTaskId(TASK_NONE);
-
-    if (gMonSpritesGfxPtr == NULL)
-        CreateMonSpritesGfxManager(MON_SPR_GFX_MANAGER_A, MON_SPR_GFX_MODE_NORMAL);
 
     SetMainCallback2(CB2_InitSummaryScreen);
 }
@@ -1689,7 +1713,8 @@ static bool8 DecompressGraphics(void)
     case 1:
         if (FreeTempTileDataBuffersIfPossible() != 1)
         {
-            LZDecompressWram(gSummaryPage_Info_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
+            LZDecompressWram(InnatesEnabled() ? gSummaryPage_Info_Tilemap : sSingleAbilityInfoTilemap,
+                             sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
             sMonSummaryScreen->switchCounter++;
         }
         break;
@@ -2278,10 +2303,9 @@ static bool8 IsValidToViewInMulti(struct Pokemon *mon)
 {
     if (GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS */
         return FALSE;
-    else if (sMonSummaryScreen->curMonIndex != 0 || !GetMonData(mon, MON_DATA_IS_EGG, NULL))
-        return TRUE;
-    else
-        return FALSE;
+    // Kleen | Multi battles change the party order. Eggs still have only
+    // an Info page, regardless of which slot the player started from.
+    return sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO || !GetMonData(mon, MON_DATA_IS_EGG, NULL);
 }
 
 static void ChangePage(u8 taskId, s8 delta)
@@ -3277,6 +3301,7 @@ static void ResetWindows(void)
     u8 i;
 
     InitWindows(sSummaryTemplate);
+    SetWindowAttribute(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE, WINDOW_TILEMAP_TOP, InfoTypeRow());
     DeactivateAllTextPrinters();
     for (i = 0; i < PSS_LABEL_WINDOW_END; i++)
         FillWindowPixelBuffer(i, PIXEL_FILL(0));
@@ -3598,6 +3623,11 @@ static u8 AddWindowFromTemplateList(const struct WindowTemplate *template, u8 te
     return *windowIdPtr;
 }
 
+static u8 AddInfoWindow(u8 templateId)
+{
+    return AddWindowFromTemplateList(UseDualInfoLayout() ? sPageInfoTemplate : sSingleAbilityInfoTemplate, templateId);
+}
+
 static void RemoveWindowByIndex(u8 windowIndex)
 {
     u8 *windowIdPtr = &sMonSummaryScreen->windowIds[windowIndex];
@@ -3628,6 +3658,14 @@ static void CreateTextPrinterTask(u8 pageIndex)
 
 static void PrintInfoPageText(void)
 {
+    // Kleen | Browsing the party normally reuses the windows. Switching
+    // between an egg and a dual-ability mon changes their size and position.
+    u8 row = InfoTypeRow();
+    bool32 rebuild = sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_INFO_ABILITY] != WINDOW_NONE
+        && gWindows[PSS_LABEL_WINDOW_POKEMON_INFO_TYPE].window.tilemapTop != row;
+    if (rebuild)
+        ClearPageWindowTilemaps(PSS_PAGE_INFO);
+    SetWindowAttribute(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE, WINDOW_TILEMAP_TOP, row);
     if (sMonSummaryScreen->summary.isEgg)
     {
         PrintEggOTName();
@@ -3644,6 +3682,8 @@ static void PrintInfoPageText(void)
         BufferMonTrainerMemo();
         PrintMonTrainerMemo();
     }
+    if (rebuild)
+        PutPageWindowTilemaps(PSS_PAGE_INFO);
 }
 
 static void Task_PrintInfoPage(u8 taskId)
@@ -3684,7 +3724,7 @@ static void PrintMonOTName(void)
     if (InBattleFactory() != TRUE && InSlateportBattleTent() != TRUE)
     {
         u32 customMonId = RogueGift_GetCustomMonIdBySpecies(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.OTID);
-        windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER);
+        windowId = AddInfoWindow(PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER);
 
         if(customMonId != 0 && RogueGift_DisplayCustomMonRarity(customMonId))
         {
@@ -3720,15 +3760,15 @@ static void PrintMonOTID(void)
             xPos = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
             
             if (sMonSummaryScreen->summary.OTGender == 0)
-                PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 5);
+                PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 5);
             else
-                PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 6);
+                PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 6);
         }
         else
         {
             ConvertIntToDecimalStringN(StringCopy(gStringVar1, gText_IDNumber2), (u16)sMonSummaryScreen->summary.OTID, STR_CONV_MODE_LEADING_ZEROS, 5);
             xPos = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
-            PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 1);
+            PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 1);
         }
     }
 }
@@ -3741,12 +3781,13 @@ static void PrintMonAbilityName(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
-    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);  /* INNATE_ASSIGNMENTS MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
-    bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityNames[ability], 0, 1, 0, 2);
+    bool32 dual = InnatesEnabled();
+    u16 ability2 = dual ? GetMonData(mon, MON_DATA_INNATE_ID, NULL) : ABILITY_NONE;
+    u8 window = AddInfoWindow(PSS_DATA_WINDOW_INFO_ABILITY);
+    PrintTextOnWindow(window, gAbilityNames[ability], 0, 1, 0, dual ? SUMMARY_TEXT_COLOR_RED : 1);
     if (ability2 != ABILITY_NONE)
     {
-        u8 window = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+        bool32 unlocked = GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
         PrintTextOnWindow(window, gAbilityNames[ability2], 0, 32, 0, active ? 2 : 13);
         if (!unlocked)
@@ -3754,13 +3795,15 @@ static void PrintMonAbilityName(void)
     }
     if(IsDynamaxEnabled() && (sMonSummaryScreen->summary.gigatamaxFactor || RogueQuest_GetMonMasteryFlag(sMonSummaryScreen->summary.species)))
     {
-        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), sText_GmaxFactor, 118, 1, 0, SUMMARY_TEXT_COLOR_RED);
+        PrintTextOnWindow(window, sText_GmaxFactor, 118, 1, 0, SUMMARY_TEXT_COLOR_RED);
     }
 }
 
 // Keep the compact move text and power consistent across the Summary,
 // Move Relearner and TM screens. The battle move table itself stays constant.
 static const u8 sSpeedBallDescription[] = _("Uses the user's Speed\ninstead of Sp. Atk.");
+static const u8 sStandardIceBurn[] = _("Hits on the next turn.\nMay burn the target.");
+static const u8 sStandardFreezeShock[] = _("Hits on the next turn.\nMay paralyze the target.");
 static const u8 sIllusionBoostDescription[] = _("Appears as a partner. Deals 30% more damage while disguised.");  /* DISGUISE_DEFENDER ILLUSION_POWER */
 
 u32 GetDisplayedMovePower(u16 move)  /* MOVE_POWER_PREVIEW */
@@ -3772,7 +3815,7 @@ u32 GetDisplayedMovePower(u16 move)  /* MOVE_POWER_PREVIEW */
     return gBattleMoves[move].power;
 }
 
-const u8 *GetDisplayedMoveDescription(u16 move)
+static const u8 *GetMoveDescriptionForDisplay(u16 move, bool32 summary)
 {
     // Kleen | Both regular description tables end before the Max Move IDs.
     if (IsMaxMove(move))
@@ -3781,7 +3824,18 @@ const u8 *GetDisplayedMoveDescription(u16 move)
         return gNotDoneYetDescription;
     if (move == MOVE_ELECTRO_BALL && BattleTweakEnabled(TWEAK_SPEED_BALL))
         return sSpeedBallDescription;
+    // Kleen | Both the shop and the longer Summary text must follow the
+    // charge rule. The normal versions have no stat gain or field shortcut.
+    if ((move == MOVE_ICE_BURN || move == MOVE_FREEZE_SHOCK) && !BattleTweakEnabled(TWEAK_ICE_CHARGE))
+        return move == MOVE_ICE_BURN ? sStandardIceBurn : sStandardFreezeShock;
+    if (summary && sSummaryMoveDescriptions[move] != NULL)
+        return sSummaryMoveDescriptions[move];
     return gMoveDescriptionPointers[move - 1];
+}
+
+const u8 *GetDisplayedMoveDescription(u16 move)
+{
+    return GetMoveDescriptionForDisplay(move, FALSE);
 }
 
 static const u8 *GetSummaryAbilityDescription(u16 ability)
@@ -3795,9 +3849,7 @@ static const u8 *GetSummaryAbilityDescription(u16 ability)
 
 const u8 *GetSummaryMoveDescription(u16 move)
 {
-    if (move < MOVES_COUNT && sSummaryMoveDescriptions[move] != NULL)
-        return sSummaryMoveDescriptions[move];
-    return GetDisplayedMoveDescription(move);  /* MOVE_POWER_PREVIEW */
+    return GetMoveDescriptionForDisplay(move, TRUE);  /* MOVE_POWER_PREVIEW */
 }
 
 // Timings in frames at normal GBA speed (about 60 fps).
@@ -3825,6 +3877,13 @@ static u8 AbilityChar(u8 c)
     return c == CHAR_NEWLINE ? CHAR_SPACE : c;
 }
 
+// Kleen | The original single description starts one pixel lower. Keep
+// the same baseline on the first frame and throughout the scrolling loop.
+static u8 AbilityTextTop(u8 window, u8 index)
+{
+    return gWindows[window].window.height == 4 ? 17 : 16 + 32 * index;
+}
+
 // Kleen | Prepare a separate scrolling position for each ability. Short text can stay still
 // while a longer description beside it keeps moving.
 static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)  /* SUMMARY_SCROLLING DUAL_ABILITY_LOGIC */
@@ -3832,7 +3891,7 @@ static void StartAbilityScroll(u8 window, u8 index, const u8 *text, u8 color)  /
     struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
     u8 line[ABILITY_WIDTH + 1];
     u32 width = 0, i;
-    u8 y = 16 + 32 * index;
+    u8 y = AbilityTextTop(window, index);
     bool32 flattened = FALSE;
 
     // Limit even the initial draw. A long string can wrap the printer's 8-bit X.
@@ -3877,7 +3936,7 @@ static void UpdateAbilityScroll(u8 window, u8 index)  /* SUMMARY_SCROLLING */
 {
     struct SummaryScroll *scroll = &sMonSummaryScreen->abilities[index];
     u32 rows[16], x, y;
-    u8 top = 16 + 32 * index;
+    u8 top = AbilityTextTop(window, index);
     const u16 *glyph;
     const u8 *colors;
     u8 c;
@@ -4090,7 +4149,8 @@ static void UpdateDescriptionScrolling(void)  /* SUMMARY_SCROLLING */
         if (window != WINDOW_NONE)
         {
             UpdateAbilityScroll(window, 0);
-            UpdateAbilityScroll(window, 1);
+            if (InnatesEnabled())
+                UpdateAbilityScroll(window, 1);
         }
     }
     else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
@@ -4105,13 +4165,15 @@ static void PrintMonAbilityDescription(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     u16 ability = GetMonData(mon, MON_DATA_ABILITY, NULL);
-    u16 ability2 = GetMonData(mon, MON_DATA_INNATE_ID, NULL);  /* INNATE_ASSIGNMENTS MON_DATA_ACCESS DUAL_ABILITY_LOGIC */
-    bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
-    u8 window = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+    u16 ability2 = InnatesEnabled() ? GetMonData(mon, MON_DATA_INNATE_ID, NULL) : ABILITY_NONE;
+    u8 window = AddInfoWindow(PSS_DATA_WINDOW_INFO_ABILITY);
     StartAbilityScroll(window, 0, GetSummaryAbilityDescription(ability), 0);  /* SUMMARY_SCROLLING DUAL_ABILITY_LOGIC */
     sMonSummaryScreen->abilities[1].start = NULL;
     if (ability2 != ABILITY_NONE)
+    {
+        bool32 active = GetMonData(mon, MON_DATA_ABILITY_2, NULL) != ABILITY_NONE;
         StartAbilityScroll(window, 1, GetSummaryAbilityDescription(ability2), active ? 0 : 13);
+    }
 }
 
 static void BufferMonTrainerMemo(void)
@@ -4175,7 +4237,7 @@ static void BufferMonTrainerMemo(void)
 
 static void PrintMonTrainerMemo(void)
 {
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO), gStringVar4, 0, 1, 0, 0);
+    PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_MEMO), gStringVar4, 0, 1, 0, 0);
 }
 
 static void BufferNatureString(void)
@@ -4232,7 +4294,7 @@ static bool8 IsInGamePartnerMon(void)
 
 static void PrintEggOTName(void)
 {
-    u32 windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER);
+    u32 windowId = AddInfoWindow(PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER);
     u32 width = GetStringWidth(FONT_NORMAL, gText_OTSlash, 0);
     PrintTextOnWindow(windowId, gText_OTSlash, 0, 1, 0, 1);
     PrintTextOnWindow(windowId, gText_FiveMarks, width, 1, 0, 1);
@@ -4244,7 +4306,7 @@ static void PrintEggOTID(void)
     StringCopy(gStringVar1, gText_IDNumber2);
     StringAppend(gStringVar1, gText_FiveMarks);
     x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ID), gStringVar1, x, 1, 0, 1);
+    PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_ID), gStringVar1, x, 1, 0, 1);
 }
 
 static void PrintEggState(void)
@@ -4263,7 +4325,7 @@ static void PrintEggState(void)
     else
         text = gText_EggWillTakeALongTime;
 
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), text, 0, 1, 0, 0);
+    PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_ABILITY), text, 0, 1, 0, 0);
 }
 
 static void PrintEggMemo(void)
@@ -4287,7 +4349,7 @@ static void PrintEggMemo(void)
         text = gText_OddEggFoundByCouple;
     }
 
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO), text, 0, 1, 0, 0);
+    PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_MEMO), text, 0, 1, 0, 0);
 }
 
 static void PrintSkillsPageText(void)
@@ -5000,17 +5062,21 @@ static void SetMonTypeIcons(void)
 {
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
+    // Kleen | Keep the type and Tera icons on the same row as the Type label.
+    u8 y = InfoTypeRow() * 8;
+    // The icons are reused when browsing the party. Eggs have no Tera badge.
+    SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 2, TRUE);
     if (summary->isEgg)
     {
-        SetTypeSpritePosAndPal(TYPE_MYSTERY, 120, 32, SPRITE_ARR_ID_TYPE);
+        SetTypeSpritePosAndPal(TYPE_MYSTERY, 120, y, SPRITE_ARR_ID_TYPE);
         SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
     }
     else
     {
-        SetTypeSpritePosAndPal(GetMonData(mon, MON_DATA_TYPE1, NULL), 120, 32, SPRITE_ARR_ID_TYPE);
+        SetTypeSpritePosAndPal(GetMonData(mon, MON_DATA_TYPE1, NULL), 120, y, SPRITE_ARR_ID_TYPE);
         if (GetMonData(mon, MON_DATA_TYPE1, NULL) != GetMonData(mon, MON_DATA_TYPE2, NULL))
         {
-            SetTypeSpritePosAndPal(GetMonData(mon, MON_DATA_TYPE2, NULL), 160, 32, SPRITE_ARR_ID_TYPE + 1);
+            SetTypeSpritePosAndPal(GetMonData(mon, MON_DATA_TYPE2, NULL), 160, y, SPRITE_ARR_ID_TYPE + 1);
             SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, FALSE);
         }
         else
@@ -5020,7 +5086,7 @@ static void SetMonTypeIcons(void)
         //if (P_SHOW_TERA_TYPE >= GEN_9)
         if(IsTerastallizeEnabled()) // todo - should show this even if tera is disabled, only in hub and only after having unlocked it
         {
-            SetTypeSpritePosAndPal(TERA_TYPE_OFFSET + summary->teraType, 200, 32, SPRITE_ARR_ID_TYPE + 2);
+            SetTypeSpritePosAndPal(TERA_TYPE_OFFSET + summary->teraType, 200, y, SPRITE_ARR_ID_TYPE + 2);
         }
     }
 }

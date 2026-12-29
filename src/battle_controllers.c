@@ -1142,7 +1142,7 @@ static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
     case STRINGID_PKMNPREVENTSPOISONINGWITH:
         // These strings pair the effect battler's name with the target's slot.
         if (gEffectBattler < MAX_BATTLERS_COUNT && gBattlerTarget < MAX_BATTLERS_COUNT
-            && ability && ability == ResolveInnateId(gBattleMons[gEffectBattler].innate))  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
+            && ability && ability == ResolveBattleInnate(gBattleMons[gEffectBattler].innate))  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
             info->abilities[gBattlerTarget] = ability;
         return;
     case STRINGID_PKMNSXTOOKATTACK:
@@ -1153,7 +1153,7 @@ static void SetMessageAbility(struct BattleMsgData *info, u16 stringId)
     }
 
     if (owner < MAX_BATTLERS_COUNT && ability != ABILITY_NONE
-        && ability == ResolveInnateId(gBattleMons[owner].innate))  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
+        && ability == ResolveBattleInnate(gBattleMons[owner].innate))  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
         info->abilities[owner] = ability;
 }
 

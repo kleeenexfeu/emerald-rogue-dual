@@ -8,6 +8,7 @@
 #include "battle_controllers.h"
 #include "battle_ai_main.h"
 #include "battle_ai_switch_items.h"
+#include "battle_tweaks.h"
 #include "battle_factory.h"
 #include "battle_setup.h"
 #include "event_data.h"
@@ -477,7 +478,7 @@ void RecordAllMoves(u32 battler)
 void RecordAbilityBattle(u32 battlerId, u32 abilityId)
 {
     // An innate is public species data, not a discovery of the primary.  [AI_TRAIT_CHECKS TRIGGERED_ABILITY_NAME DUAL_ABILITY_LOGIC]
-    if (abilityId && abilityId == ResolveInnateId(gBattleMons[battlerId].innate)  /* AI_TRAIT_CHECKS INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
+    if (abilityId && abilityId == ResolveBattleInnate(gBattleMons[battlerId].innate)  /* AI_TRAIT_CHECKS INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
         && abilityId != gBattleMons[battlerId].ability)
         return;
     BATTLE_HISTORY->abilities[battlerId] = abilityId;
@@ -753,6 +754,28 @@ static inline s32 LowestRollDmg(s32 dmg)
     return dmg;
 }
 
+// Kleen | The ice charge happens before damage, even with a Power Herb
+// or a field shortcut. Predict the stage without running a stat script.
+static s8 PredictIceChargeStage(u32 battler, u32 stat)
+{
+    u32 ability = AI_DATA->abilities[battler];
+    s32 stage = gBattleMons[battler].statStages[stat];
+    s32 amount = HasTraitWithAbility(battler, ability, ABILITY_SIMPLE) ? 2 : 1;
+
+    if (HasTraitWithAbility(battler, ability, ABILITY_SHEER_FORCE))
+        return stage;
+    if (!HasTraitWithAbility(battler, ability, ABILITY_CONTRARY))
+        return min(MAX_STAT_STAGE, stage + amount);
+
+    // ChangeStatBuffs treats the reversed secondary as a drop.
+    if (gSideTimers[GetBattlerSide(battler)].mistTimer || IsFlowerVeilProtected(battler)
+        || (stat == STAT_ATK && HasTraitWithAbility(battler, ability, ABILITY_HYPER_CUTTER))
+        || HasTraitWithAbility(battler, ability, ABILITY_SHIELD_DUST)
+        || AI_DATA->holdEffects[battler] == HOLD_EFFECT_COVERT_CLOAK)
+        return stage;
+    return max(MIN_STAT_STAGE, stage - amount);
+}
+
 // Kleen | Estimate the move with the same offensive category as the live attack. Absolute
 // Zero can favor Attack on one Kyurem and Special Attack on another.
 s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectiveness, bool32 considerZPower, u32 weather)
@@ -837,6 +860,8 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     if (gBattleMoves[move].power)
     {
         s32 critChanceIndex, normalDmg, fixedBasePower, n;
+        s8 *chargeStage = NULL;
+        s8 savedStage = 0;
 
         ProteanTryChangeType(battlerAtk, aiData->abilities[battlerAtk], move, moveType);
         // Certain moves like Rollout calculate damage based on values which change during the move execution, but before calling dmg calc.
@@ -852,6 +877,17 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
         default:
             fixedBasePower = 0;
             break;
+        }
+        // Kleen | Use the resolved move so Max and Z attacks never inherit
+        // the boost. On the release turn the live stage already includes it.
+        if ((move == MOVE_ICE_BURN || move == MOVE_FREEZE_SHOCK)
+            && BattleTweakEnabled(TWEAK_ICE_CHARGE)
+            && !(gBattleMons[battlerAtk].status2 & STATUS2_MULTIPLETURNS))
+        {
+            u32 stat = move == MOVE_ICE_BURN ? STAT_SPATK : STAT_ATK;
+            chargeStage = &gBattleMons[battlerAtk].statStages[stat];
+            savedStage = *chargeStage;
+            *chargeStage = PredictIceChargeStage(battlerAtk, stat);
         }
         normalDmg = CalculateMoveDamageVars(move, battlerAtk, battlerDef, moveType, fixedBasePower,
                                              effectivenessMultiplier, weather, FALSE,
@@ -873,6 +909,8 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
         {
             dmg = LowestRollDmg(normalDmg);
         }
+        if (chargeStage != NULL)
+            *chargeStage = savedStage;
 
         if (!gBattleStruct->zmove.active)
         {
@@ -1244,6 +1282,7 @@ u32 AI_WhoStrikesFirst(u32 battlerAI, u32 battler2, u32 moveConsidered)
     u32 fasterAI = 0, fasterPlayer = 0, i;
     s8 prioAI = 0;
     s8 prioBattler2 = 0;
+    u16 otherMove = MOVE_NONE;
     u16 *battler2Moves = GetMovesArray(battler2);
 
     // Check move priorities first.
@@ -1252,7 +1291,10 @@ u32 AI_WhoStrikesFirst(u32 battlerAI, u32 battler2, u32 moveConsidered)
     {
         if (battler2Moves[i] == MOVE_NONE || battler2Moves[i] == MOVE_UNAVAILABLE)
             continue;
-        prioBattler2 = GetMovePriority(battler2, battler2Moves[i]);
+        // Kleen | Use the same candidate as the priority comparison.
+        // Reading the live selection would leak the player's choice to AI.
+        otherMove = battler2Moves[i];
+        prioBattler2 = GetMovePriority(battler2, otherMove);
         if (prioBattler2 > prioAI && !CanIndexMoveFaintTarget(battler2, battlerAI, i, 2))
             continue;
 
@@ -1275,7 +1317,7 @@ u32 AI_WhoStrikesFirst(u32 battlerAI, u32 battler2, u32 moveConsidered)
         if (prioAI > prioBattler2)
             return AI_IS_FASTER;    // if we didn't know any of battler 2's moves to compare priorities, assume they don't have a prio+ move
         // Priorities are the same(at least comparing to moves the AI is aware of), decide by speed.
-        if (GetWhichBattlerFasterArgs(battlerAI, battler2, TRUE,
+        if (GetWhichBattlerFasterArgs(battlerAI, battler2, moveConsidered, otherMove,
                                       AI_DATA->abilities[battlerAI], AI_DATA->abilities[battler2],
                                       AI_DATA->holdEffects[battlerAI], AI_DATA->holdEffects[battler2],
                                       GetMoveOrderSpeed(AI_DATA->speedStats[battlerAI], moveConsidered), AI_DATA->speedStats[battler2],  /* ABSOLUTE_ZERO_ATTACK AI_TRAIT_CHECKS MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
@@ -1481,11 +1523,7 @@ bool32 DoesBattlerIgnoreAbilityChecks(u32 battlerAtk, u32 atkAbility, u32 move)
     if (AI_THINKING_STRUCT->aiFlags & AI_FLAG_NEGATE_UNAWARE)
         return FALSE;   // AI handicap flag: doesn't understand ability suppression concept
 
-    if (IsMoldBreakerTypeAbility(atkAbility) || IsMoldBreakerTypeAbility(GetBattlerInnate(battlerAtk))
-        || gBattleMoves[move].ignoresTargetAbility)
-        return TRUE;
-
-    return FALSE;
+    return MoveBypassesAbilities(move, atkAbility, GetBattlerInnate(battlerAtk));
 }
 
 static inline bool32 AI_WeatherHasEffect(struct AiLogicData *aiData)
@@ -1821,7 +1859,8 @@ bool32 ShouldSetSun(u32 battlerAtk, u32 atkAbility, u32 holdEffect)
       || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_SOLAR_POWER)
       || HasTraitWithAbility(battlerAtk, atkAbility, ABILITY_HARVEST)  /* AI_TRAIT_CHECKS ITEM_RECOVERY_ORDER DUAL_ABILITY_LOGIC */
       || HasMoveEffect(battlerAtk, EFFECT_SOLAR_BEAM)
-      || HasMoveEffect(battlerAtk, EFFECT_ICE_BURN)  /* AI_TRAIT_CHECKS ICE_CHARGE_MOVES */
+      || (BattleTweakEnabled(TWEAK_ICE_CHARGE) && HasMoveEffect(battlerAtk, EFFECT_ICE_BURN)
+          && !MoveUsesSun(battlerAtk, atkAbility))  /* AI_TRAIT_CHECKS ICE_CHARGE_MOVES */
       || HasMoveEffect(battlerAtk, EFFECT_MORNING_SUN)
       || HasMoveEffect(battlerAtk, EFFECT_SYNTHESIS)
       || HasMoveEffect(battlerAtk, EFFECT_MOONLIGHT)
@@ -1912,7 +1951,8 @@ bool32 ShouldLowerStat(u32 battler, u32 battlerAbility, u32 stat)
         {
             if (AI_WhoStrikesFirst(sBattler_AI, battler, AI_THINKING_STRUCT->moveConsidered) == AI_IS_FASTER
                 && CountUsablePartyMons(sBattler_AI) == 0
-                && !HasMoveEffect(sBattler_AI, EFFECT_ELECTRO_BALL))
+                // Kleen | Only classic Electro Ball benefits from slowing the target.
+                && (BattleTweakEnabled(TWEAK_SPEED_BALL) || !HasMoveEffect(sBattler_AI, EFFECT_ELECTRO_BALL)))
                 return FALSE;
         }
         return TRUE;
@@ -2470,13 +2510,25 @@ bool32 IsEncoreEncouragedEffect(u32 moveEffect)
 
 bool32 IsChargingMove(u32 battlerAtk, u32 effect)
 {
+    // Kleen | Scoring still passes the base effect for damaging Max Moves.
+    if (AI_DATA->shouldDynamax[battlerAtk] || ShouldUseMaxMove(battlerAtk, MOVE_NONE))
+        return FALSE;
+
     switch (effect)
     {
-    case EFFECT_FREEZE_SHOCK:  /* AI_TRAIT_CHECKS ICE_CHARGE_MOVES */
-        if (GetMoveTerrain(battlerAtk, AI_DATA->abilities[battlerAtk]) & STATUS_FIELD_ELECTRIC_TERRAIN)  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN */
-            return FALSE;
-        return AI_DATA->holdEffects[battlerAtk] != HOLD_EFFECT_POWER_HERB;
     case EFFECT_ICE_BURN:  /* ICE_CHARGE_MOVES */
+    case EFFECT_FREEZE_SHOCK:
+        // Kleen | A Herb works in both modes. Only the enhanced moves
+        // can skip a turn through the field or a personal ability.
+        if ((gBattleMons[battlerAtk].status2 & STATUS2_MULTIPLETURNS)
+            || AI_DATA->holdEffects[battlerAtk] == HOLD_EFFECT_POWER_HERB)
+            return FALSE;
+        if (!BattleTweakEnabled(TWEAK_ICE_CHARGE))
+            return TRUE;
+        if (effect == EFFECT_FREEZE_SHOCK)
+            return !(GetMoveTerrain(battlerAtk, AI_DATA->abilities[battlerAtk]) & STATUS_FIELD_ELECTRIC_TERRAIN);
+        return !MoveUsesSun(battlerAtk, AI_DATA->abilities[battlerAtk])
+            && (AI_DATA->holdEffects[battlerAtk] == HOLD_EFFECT_UTILITY_UMBRELLA || !(AI_GetWeather(AI_DATA) & B_WEATHER_SUN));
     case EFFECT_SOLAR_BEAM:
         if (MoveUsesSun(battlerAtk, AI_DATA->abilities[battlerAtk]) || (AI_GetWeather(AI_DATA) & B_WEATHER_SUN))  /* AI_TRAIT_CHECKS PERSONAL_SUN */
             return FALSE;

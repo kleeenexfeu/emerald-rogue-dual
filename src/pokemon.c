@@ -1997,7 +1997,7 @@ u16 GetInnateToUnlock(struct Pokemon *mon)  /* PERMANENT_INNATE DUAL_ABILITY_LOG
 {
     u16 id;
     // A global override must never cost a Patch or stamp a trainer's ace.
-    if (mon->box.innateActive || mon->box.isEgg || AllInnatesEnabled())  /* GLOBAL_INNATES PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+    if (!InnatesEnabled() || mon->box.innateActive || mon->box.isEgg || AllInnatesEnabled())  /* GLOBAL_INNATES PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         return ABILITY_NONE;
     id = DefaultInnate(&mon->box);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     return id && id != GetMonAbility(mon) ? id : ABILITY_NONE;
@@ -2245,7 +2245,9 @@ static u32 ReadStoredMon(struct BoxPokemon *boxMon, struct Pokemon *partyMon, s3
         retVal = GetStoredAbility(boxMon);
         break;
     case MON_DATA_ABILITY_2:
-        retVal = ActiveInnate(boxMon);  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
+        // Kleen | Keep the ID and permanent flag readable below for the
+        // editor, Safari and return to the hub, even in single-ability play.
+        retVal = InnatesEnabled() ? ActiveInnate(boxMon) : ABILITY_NONE;
         if (retVal && retVal == GetStoredAbility(boxMon))
             retVal = ABILITY_NONE;
         break;
@@ -5074,7 +5076,6 @@ void SetWildMonHeldItem(void)
         u16 chanceNotRare = 95;
         u16 count = (WILD_DOUBLE_BATTLE) ? 2 : 1;
         u16 i;
-        u16 heldItem = 0;
 
         if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG, 0)
             && (GetMonAbility(&gPlayerParty[0]) == ABILITY_COMPOUND_EYES
@@ -5086,11 +5087,15 @@ void SetWildMonHeldItem(void)
 
         for (i = 0; i < count; i++)
         {
-            if (GetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM, NULL) != ITEM_NONE)
-                continue; // prevent ovewriting previously set item
-            
-            rnd = Random() % 100;
+            // Kleen | Roll and apply each wild item to the same slot.
+            // A missing second foe or a preset item needs no random draw.
+            u16 heldItem;
             species = GetMonData(&gEnemyParty[i], MON_DATA_SPECIES, 0);
+            if (species == SPECIES_NONE || species >= NUM_SPECIES
+                || GetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM, NULL) != ITEM_NONE)
+                continue;
+
+            rnd = Random() % 100;
             if (gSpeciesInfo[species].itemCommon == gSpeciesInfo[species].itemRare && gSpeciesInfo[species].itemCommon != ITEM_NONE)
             {
                 // Both held items are the same, 100% chance to hold item
@@ -5105,12 +5110,12 @@ void SetWildMonHeldItem(void)
                 else
                     heldItem = gSpeciesInfo[species].itemRare;
             }
-        }
 
-        if(heldItem)
-        {
-            Rogue_ModifyWildMonHeldItem(&heldItem);
-            SetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM, &heldItem);
+            if (heldItem != ITEM_NONE)
+            {
+                Rogue_ModifyWildMonHeldItem(&heldItem);
+                SetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM, &heldItem);
+            }
         }
     }
 }
@@ -5386,12 +5391,6 @@ static bool8 ShouldSkipFriendshipChange(void)
 // MON_SPR_GFX_MODE_FULL_PARTY is set up to allocate 7 sprites (party + trainer?)
 // using a generic 64x64 template, and is also never used.
 
-// Between the unnecessarily large sizes below, a mistake allocating the spritePointers
-// field, and the fact that ultimately only 1 of the 4 sprite positions is used, this
-// system wastes a good deal of memory.
-
-#define ALLOC_FAIL_BUFFER (1 << 0)
-#define ALLOC_FAIL_STRUCT (1 << 1)
 #define GFX_MANAGER_ACTIVE 0xA3 // Arbitrary value
 
 static void InitMonSpritesGfx_Battle(struct MonSpritesGfxManager* gfx)
@@ -5412,11 +5411,14 @@ static void InitMonSpritesGfx_FullParty(struct MonSpritesGfxManager* gfx)
     u16 i, j;
     for (i = 0; i < gfx->numSprites; i++)
     {
+        // Kleen | Each portrait owns numFrames entries, even when the
+        // party and trainer together need seven portrait slots.
+        struct SpriteFrameImage *frames = &gfx->frameImages[i * gfx->numFrames];
         gfx->templates[i] = sSpriteTemplate_64x64;
         for (j = 0; j < gfx->numFrames; j++)
-            gfx->frameImages[i * gfx->numSprites + j].data = &gfx->spritePointers[i][j * MON_PIC_SIZE];
+            frames[j].data = &gfx->spritePointers[i][j * MON_PIC_SIZE];
 
-        gfx->templates[i].images = &gfx->frameImages[i * gfx->numSprites];
+        gfx->templates[i].images = frames;
         gfx->templates[i].anims = gAnims_MonPic;
         gfx->templates[i].paletteTag = i;
     }
@@ -5425,10 +5427,8 @@ static void InitMonSpritesGfx_FullParty(struct MonSpritesGfxManager* gfx)
 struct MonSpritesGfxManager *CreateMonSpritesGfxManager(u8 managerId, u8 mode)
 {
     u8 i;
-    u8 failureFlags;
     struct MonSpritesGfxManager *gfx;
 
-    failureFlags = 0;
     managerId %= MON_SPR_GFX_MANAGERS_COUNT;
     gfx = AllocZeroed(sizeof(*gfx));
     if (gfx == NULL)
@@ -5454,69 +5454,35 @@ struct MonSpritesGfxManager *CreateMonSpritesGfxManager(u8 managerId, u8 mode)
         break;
     }
 
-    // Set up sprite / sprite pointer buffers
-    gfx->spriteBuffer = AllocZeroed(gfx->dataSize * MON_PIC_SIZE * MAX_MON_PIC_FRAMES * gfx->numSprites);
-    gfx->spritePointers = AllocZeroed(gfx->numSprites * 32); // ? Only * 4 is necessary, perhaps they were thinking bits.
-    if (gfx->spriteBuffer == NULL || gfx->spritePointers == NULL)
-    {
-        failureFlags |= ALLOC_FAIL_BUFFER;
-    }
-    else
-    {
-        for (i = 0; i < gfx->numSprites; i++)
-            gfx->spritePointers[i] = gfx->spriteBuffer + (gfx->dataSize * MON_PIC_SIZE * MAX_MON_PIC_FRAMES * i);
-    }
-
-    // Set up sprite structs
-    gfx->templates = AllocZeroed(sizeof(struct SpriteTemplate) * gfx->numSprites);
-    gfx->frameImages = AllocZeroed(sizeof(struct SpriteFrameImage) * gfx->numSprites * gfx->numFrames);
-    if (gfx->templates == NULL || gfx->frameImages == NULL)
-    {
-        failureFlags |= ALLOC_FAIL_STRUCT;
-    }
-    else
-    {
-        for (i = 0; i < gfx->numFrames * gfx->numSprites; i++)
-            gfx->frameImages[i].size = MON_PIC_SIZE;
-
-        switch (gfx->mode)
-        {
-        case MON_SPR_GFX_MODE_FULL_PARTY:
-            InitMonSpritesGfx_FullParty(gfx);
-            break;
-        case MON_SPR_GFX_MODE_NORMAL:
-        case MON_SPR_GFX_MODE_BATTLE:
-        default:
-            InitMonSpritesGfx_Battle(gfx);
-            break;
-        }
-    }
-
-    // If either of the allocations failed free their respective members
-    if (failureFlags & ALLOC_FAIL_STRUCT)
+    // Kleen | Summary is reopened repeatedly from teaching and storage.
+    // Publish the manager only after every allocation succeeds. A failed
+    // open must release even the parts that were allocated successfully.
+    gfx->spriteBuffer = AllocZeroed(gfx->dataSize * MON_PIC_SIZE * gfx->numFrames * gfx->numSprites);
+    gfx->spritePointers = AllocZeroed(sizeof(*gfx->spritePointers) * gfx->numSprites);
+    gfx->templates = AllocZeroed(sizeof(*gfx->templates) * gfx->numSprites);
+    gfx->frameImages = AllocZeroed(sizeof(*gfx->frameImages) * gfx->numSprites * gfx->numFrames);
+    if (!gfx->spriteBuffer || !gfx->spritePointers || !gfx->templates || !gfx->frameImages)
     {
         TRY_FREE_AND_SET_NULL(gfx->frameImages);
         TRY_FREE_AND_SET_NULL(gfx->templates);
-    }
-    if (failureFlags & ALLOC_FAIL_BUFFER)
-    {
         TRY_FREE_AND_SET_NULL(gfx->spritePointers);
         TRY_FREE_AND_SET_NULL(gfx->spriteBuffer);
-    }
-
-    if (failureFlags)
-    {
-        // Clear, something failed to allocate
-        memset(gfx, 0, sizeof(*gfx));
         Free(gfx);
-    }
-    else
-    {
-        gfx->active = GFX_MANAGER_ACTIVE;
-        sMonSpritesGfxManagers[managerId] = gfx;
+        return NULL;
     }
 
-    return sMonSpritesGfxManagers[managerId];
+    for (i = 0; i < gfx->numSprites; i++)
+        gfx->spritePointers[i] = gfx->spriteBuffer + gfx->dataSize * MON_PIC_SIZE * gfx->numFrames * i;
+    for (i = 0; i < gfx->numFrames * gfx->numSprites; i++)
+        gfx->frameImages[i].size = MON_PIC_SIZE;
+    if (gfx->mode == MON_SPR_GFX_MODE_FULL_PARTY)
+        InitMonSpritesGfx_FullParty(gfx);
+    else
+        InitMonSpritesGfx_Battle(gfx);
+
+    gfx->active = GFX_MANAGER_ACTIVE;
+    sMonSpritesGfxManagers[managerId] = gfx;
+    return gfx;
 }
 
 void DestroyMonSpritesGfxManager(u8 managerId)
@@ -5525,28 +5491,21 @@ void DestroyMonSpritesGfxManager(u8 managerId)
 
     managerId %= MON_SPR_GFX_MANAGERS_COUNT;
     gfx = sMonSpritesGfxManagers[managerId];
-    if (gfx == NULL)
+    sMonSpritesGfxManagers[managerId] = NULL;
+    if (gfx == NULL || gfx->active != GFX_MANAGER_ACTIVE)
         return;
 
-    if (gfx->active != GFX_MANAGER_ACTIVE)
-    {
-        memset(gfx, 0, sizeof(*gfx));
-    }
-    else
-    {
-        TRY_FREE_AND_SET_NULL(gfx->frameImages);
-        TRY_FREE_AND_SET_NULL(gfx->templates);
-        TRY_FREE_AND_SET_NULL(gfx->spritePointers);
-        TRY_FREE_AND_SET_NULL(gfx->spriteBuffer);
-        memset(gfx, 0, sizeof(*gfx));
-        Free(gfx);
-    }
+    Free(gfx->frameImages);
+    Free(gfx->templates);
+    Free(gfx->spritePointers);
+    Free(gfx->spriteBuffer);
+    Free(gfx);
 }
 
 u8 *MonSpritesGfxManager_GetSpritePtr(u8 managerId, u8 spriteNum)
 {
     struct MonSpritesGfxManager *gfx = sMonSpritesGfxManagers[managerId % MON_SPR_GFX_MANAGERS_COUNT];
-    if (gfx->active != GFX_MANAGER_ACTIVE)
+    if (gfx == NULL || gfx->active != GFX_MANAGER_ACTIVE)
     {
         return NULL;
     }

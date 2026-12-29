@@ -6925,19 +6925,6 @@ bool32 IsNeutralizingGasOnField(void)
     return FALSE;
 }
 
-bool32 IsMyceliumMightOnField(void)
-{
-    u32 i;
-
-    for (i = 0; i < gBattlersCount; i++)
-    {
-        if (IsBattlerAlive(i) && (gBattleMons[i].ability == ABILITY_MYCELIUM_MIGHT || gBattleMons[i].innate == ABILITY_MYCELIUM_MIGHT) && IS_MOVE_STATUS(gCurrentMove))  /* DUAL_ABILITY_LOGIC */
-            return TRUE;
-    }
-
-    return FALSE;
-}
-
 // Kleen | Trinity Core shares the ability bypass of Teravolt and Turboblaze. Its weather  [PERSONAL_TERRAIN PERSONAL_SUN]
 // and terrain effects are handled separately in MoveUsesSun and GetMoveTerrain.
 bool32 IsMoldBreakerAffected(u32 ability)  /* TRAIT_SUPPRESSION */
@@ -6951,6 +6938,16 @@ bool32 IsMoldBreakerTypeAbility(u32 ability)
             || ability == ABILITY_TURBOBLAZE || ability == ABILITY_TRINITY_CORE);  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN */
 }
 
+// Kleen | Share the same rule with the AI. Mycelium Might belongs
+// to the user of a status move and never disables the entire field.
+bool32 MoveBypassesAbilities(u32 move, u32 primary, u32 innate)
+{
+    return IsMoldBreakerTypeAbility(primary) || IsMoldBreakerTypeAbility(innate)
+        || gBattleMoves[move].ignoresTargetAbility
+        || ((primary == ABILITY_MYCELIUM_MIGHT || innate == ABILITY_MYCELIUM_MIGHT)
+            && IS_MOVE_STATUS(move));
+}
+
 // Innates stay attached to the species through ability replacement and
 // suppression. Mold Breaker and moves that bypass abilities check both slots.
 // Kleen | This is where identical slots collapse into one. If both resolve to Simple, the
@@ -6958,7 +6955,7 @@ bool32 IsMoldBreakerTypeAbility(u32 ability)
 // Sharpness or Super Luck bonus.
 static u32 RawInnate(u32 battler)  /* DUAL_ABILITY_LOGIC */
 {
-    u32 innate = ResolveInnateId(gBattleMons[battler].innate);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
+    u32 innate = ResolveBattleInnate(gBattleMons[battler].innate);  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
     return innate == gBattleMons[battler].ability ? ABILITY_NONE : innate;
 }
 
@@ -6974,10 +6971,9 @@ static bool32 BypassesTrait(u32 battler, u32 ability)  /* TRAIT_SUPPRESSION DUAL
         || gActionsByTurnOrder[gCurrentTurnActionNumber] != B_ACTION_USE_MOVE)
         return FALSE;
 
-    return (IsMoldBreakerTypeAbility(gBattleMons[gBattlerAttacker].ability)
-            && !(gStatuses3[gBattlerAttacker] & STATUS3_GASTRO_ACID))  /* TRAIT_SUPPRESSION */
-        || IsMoldBreakerTypeAbility(RawInnate(gBattlerAttacker))
-        || gBattleMoves[gCurrentMove].ignoresTargetAbility;
+    // Read the user's active slots without re-entering this bypass check.
+    return MoveBypassesAbilities(gCurrentMove, PrimaryBeforeMoveBypass(gBattlerAttacker),
+                                 RawInnate(gBattlerAttacker));
 }
 
 // Kleen | Start with the unique second trait, then check whether the current attack can  [BATTLE_ITEM_CHECKS]
@@ -7018,9 +7014,6 @@ static u32 ApplyPrimarySuppression(u32 battler, u32 ability)  /* TRAIT_SUPPRESSI
         return ABILITY_NONE;
 
     if (IsNeutralizingGasOnField() && !IsNeutralizingGasBannedAbility(ability))
-        return ABILITY_NONE;
-
-    if (IsMyceliumMightOnField())
         return ABILITY_NONE;
 
     return ability;

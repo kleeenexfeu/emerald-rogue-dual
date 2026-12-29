@@ -1276,6 +1276,8 @@ BattleScript_EffectIceBurn::  @ ICE_CHARGE_MOVES PERSONAL_SUN
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING, BattleScript_TwoTurnMovesSecondTurn
 	setbyte sTWOTURN_STRINGID, B_MSG_TURN1_ICE_BURN  @ ICE_CHARGE_MOVES
 	call BattleScriptFirstChargingTurn  @ ICE_CHARGE_MOVES CHARGE_ANIMATION
+	callnative BS_JumpIfIceChargeDisabled
+	.4byte BattleScript_KyuremPowerHerb
 	setmoveeffect MOVE_EFFECT_SP_ATK_PLUS_1 | MOVE_EFFECT_AFFECTS_USER
 	seteffectsecondary
 	jumpifweatheraffected BS_ATTACKER, B_WEATHER_SUN, BattleScript_TwoTurnMovesSecondTurn
@@ -1288,6 +1290,8 @@ BattleScript_EffectFreezeShock::  @ ICE_CHARGE_MOVES PERSONAL_TERRAIN
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING, BattleScript_TwoTurnMovesSecondTurn
 	setbyte sTWOTURN_STRINGID, B_MSG_TURN1_FREEZE_SHOCK  @ ICE_CHARGE_MOVES
 	call BattleScriptFirstChargingTurn  @ ICE_CHARGE_MOVES CHARGE_ANIMATION
+	callnative BS_JumpIfIceChargeDisabled
+	.4byte BattleScript_KyuremPowerHerb
 	setmoveeffect MOVE_EFFECT_ATK_PLUS_1 | MOVE_EFFECT_AFFECTS_USER
 	seteffectsecondary
 	jumpifterrainaffected BS_ATTACKER, STATUS_FIELD_ELECTRIC_TERRAIN, BattleScript_TwoTurnMovesSecondTurn

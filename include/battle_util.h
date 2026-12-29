@@ -149,6 +149,7 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
 bool32 TryPrimalReversion(u32 battler);
 bool32 IsNeutralizingGasOnField(void);
 bool32 IsMoldBreakerTypeAbility(u32 ability);
+bool32 MoveBypassesAbilities(u32 move, u32 primary, u32 innate);
 bool32 IsMoldBreakerAffected(u32 ability);  /* TRAIT_SUPPRESSION */
 u32 GetBattlerAbility(u32 battler);
 bool32 TryUpdateParadoxBoosts(bool32 allowItem);  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
@@ -275,7 +276,6 @@ bool32 CanBeConfused(u32 battler);
 bool32 IsBattlerTerrainAffected(u32 battler, u32 terrainFlag);
 u32 GetBattlerAffectionHearts(u32 battler);
 u32 CountBattlerStatIncreases(u32 battler, bool32 countEvasionAcc);
-bool32 IsMyceliumMightOnField(void);
 void ResetTerrainAbilities(void);  /* TERRAIN_REMOVAL */
 bool32 ChangeTypeBasedOnTerrain(u32 battler);
 void RemoveConfusionStatus(u32 battler);

@@ -4787,13 +4787,20 @@ s8 GetMovePriority(u32 battler, u16 move)
 }
 
 // Function for AI with variables provided as arguments to speed the computation time
-u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMoves, u32 ability1, u32 ability2,
+u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, u32 move1, u32 move2, u32 ability1, u32 ability2,
                               u32 holdEffectBattler1, u32 holdEffectBattler2, u32 speedBattler1, u32 speedBattler2, s32 priority1, s32 priority2)
 {
     u32 strikesFirst = 0;
 
     if (priority1 == priority2)
     {
+        // Kleen | Compare the moves, not just the holders. Only the one
+        // using a status move waits if the other holder attacks directly.
+        bool32 delay1 = move1 != MOVE_NONE && IS_MOVE_STATUS(move1)
+            && HasTraitWithAbility(battler1, ability1, ABILITY_MYCELIUM_MIGHT);
+        bool32 delay2 = move2 != MOVE_NONE && IS_MOVE_STATUS(move2)
+            && HasTraitWithAbility(battler2, ability2, ABILITY_MYCELIUM_MIGHT);
+
         // QUICK CLAW / CUSTAP - always first
         // LAGGING TAIL - always last
         // STALL - always last
@@ -4814,10 +4821,8 @@ u32 GetWhichBattlerFasterArgs(u32 battler1, u32 battler2, bool32 ignoreChosenMov
             strikesFirst = 1;
         else if (HasTraitWithAbility(battler2, ability2, ABILITY_STALL) && !HasTraitWithAbility(battler1, ability1, ABILITY_STALL))
             strikesFirst = 0;
-        else if (HasTraitWithAbility(battler1, ability1, ABILITY_MYCELIUM_MIGHT) && !HasTraitWithAbility(battler2, ability2, ABILITY_MYCELIUM_MIGHT) && IS_MOVE_STATUS(gChosenMoveByBattler[battler1]))
-            strikesFirst = 1;
-        else if (HasTraitWithAbility(battler2, ability2, ABILITY_MYCELIUM_MIGHT) && !HasTraitWithAbility(battler1, ability1, ABILITY_MYCELIUM_MIGHT) && IS_MOVE_STATUS(gChosenMoveByBattler[battler2]))
-            strikesFirst = 0;
+        else if (delay1 != delay2)
+            strikesFirst = delay1 ? 1 : 0;
         else
         {
             if (speedBattler1 == speedBattler2)
@@ -4884,6 +4889,7 @@ static u32 ChosenMoveOrderSpeed(u32 battler, u32 speed)  /* ABSOLUTE_ZERO_ATTACK
 u32 GetWhichBattlerFaster(u32 battler1, u32 battler2, bool32 ignoreChosenMoves)
 {
     s32 priority1 = 0, priority2 = 0;
+    u32 move1 = MOVE_NONE, move2 = MOVE_NONE;
     u32 ability1 = GetBattlerAbility(battler1);
     u32 speedBattler1 = GetBattlerTotalSpeedStat(battler1);
     u32 holdEffectBattler1 = GetBattlerHoldEffect(battler1, TRUE);
@@ -4895,17 +4901,19 @@ u32 GetWhichBattlerFaster(u32 battler1, u32 battler2, bool32 ignoreChosenMoves)
     {
         if (gChosenActionByBattler[battler1] == B_ACTION_USE_MOVE)
         {
+            move1 = gProtectStructs[battler1].noValidMoves ? MOVE_STRUGGLE : gChosenMoveByBattler[battler1];
             priority1 = GetChosenMovePriority(battler1);  /* MOVE_ORDER_SPEED POWERED_MOVE_RULES */
             speedBattler1 = ChosenMoveOrderSpeed(battler1, speedBattler1);  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
         }
         if (gChosenActionByBattler[battler2] == B_ACTION_USE_MOVE)
         {
+            move2 = gProtectStructs[battler2].noValidMoves ? MOVE_STRUGGLE : gChosenMoveByBattler[battler2];
             priority2 = GetChosenMovePriority(battler2);
             speedBattler2 = ChosenMoveOrderSpeed(battler2, speedBattler2);  /* ABSOLUTE_ZERO_ATTACK MOVE_ORDER_SPEED ROAR_OF_TIME_ATTACK */
         }
     }
 
-    return GetWhichBattlerFasterArgs(battler1, battler2, ignoreChosenMoves, ability1, ability2,
+    return GetWhichBattlerFasterArgs(battler1, battler2, move1, move2, ability1, ability2,
                                      holdEffectBattler1, holdEffectBattler2, speedBattler1, speedBattler2, priority1, priority2);
 }
 

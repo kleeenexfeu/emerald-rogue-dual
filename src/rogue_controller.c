@@ -2264,6 +2264,10 @@ extern const struct RogueItem gRogueItems[];
 
 bool8 Rogue_IsItemEnabled(u16 itemId)
 {
+    // Kleen | Skip unusable rewards. Existing Patches stay in the bag.
+    if (itemId == ITEM_INNATE_PATCH && !InnatesEnabled())
+        return FALSE;
+
     if (IS_RETIRED_ITEM(itemId) || IsDeferredMegaStone(itemId))  /* PREVIEW_ONLY_MEGAS MEGA_ROSTER RETIRED_SYSTEMS */
         return FALSE;
 

@@ -154,7 +154,7 @@ def mon(slot, s, ab, typ=0):
     U.mem_write(a + 24, b"\6" * 8)
     w(a + 34, typ)
     w(a + 35, typ)
-    w(a + 36, 255)
+    w(a + 36, 9)  # TYPE_MYSTERY is the empty third type on the field.
     w(a + 44, 50)
 
 
@@ -730,6 +730,39 @@ def test_innate_patch():  # PERMANENT_INNATE
         call("RogueSafari_CopyFromSafariMon", pc, e)
         assert state() == state(e)
     passed("Safari")
+
+    # Kleen | The global switch hides live slot two, including previously
+    # copied battle slots. It must not write back to the boxed records.
+    init()
+    no_innates = 1 << 7
+    settings = r("gSaveBlockPlayerPtr", 4) + 3272
+    for ot in (0, old, new):
+        make("SALAMENCE", ot)
+        make(a=e)
+        assert unlock()
+        original, locked = state(), state(e)
+        records = [bytes(U.mem_read(a, 72)) for a in (p, e)]
+        call("CopyMonAbilityAndTypesToBattleMon", 0)
+        assert call("GetBattlerInnate", 0) == original[1] != 0
+        w(settings, no_innates, 4)
+        assert not call("GetBattlerInnate", 0)
+        assert state() == (original[0], 0, original[2], 1)
+        assert not call("GetBoxMonData", p, 79, 0)
+        assert call("GetBoxMonData", p, 83, 0) == 1
+        assert state(e) == locked and not call("GetInnateToUnlock", e) and not unlock(e)
+        for slot in (0, 1):
+            call("CopyMonAbilityAndTypesToBattleMon", slot)
+            assert not call("GetBattlerInnate", slot)
+        assert records == [bytes(U.mem_read(a, 72)) for a in (p, e)]
+        call("RogueSafari_CopyToSafariMon", p, pc)
+        call("RogueSafari_CopyFromSafariMon", pc, e)
+        assert state(e) == state()
+        w(settings, 0, 4)
+        assert state(e) == state() == original
+        call("CopyMonAbilityAndTypesToBattleMon", 1)
+        assert call("GetBattlerInnate", 1) == original[1]
+    passed("Turning Play with innate off preserves locked, active and Unique records through PC, battle and Safari")
+
     for idx in range(1, 64):
         pool_id = r("sDynamicCustomMonAbilities", 2, 2 * (idx - 1))
         for flag in (0, 1):
@@ -828,9 +861,13 @@ def test_innate_patch():  # PERMANENT_INNATE
         ),
         key=lambda a: abs(a - sym["Task_AbilityPatch"]),
     )
+    # The compiler can inline DisplayPartyMenuMessage into the item task.
+    patch_messages = []
+    for name in ("PrintMessage", "DisplayPartyMenuMessage"):
+        hook(name, lambda: patch_messages.append(U.reg_read(UC_ARM_REG_R0)))
     for (
         name
-    ) in "PrintMessage CreateTask CreateYesNoMenu FuncIsActiveTask PlaySE DisplayPartyMenuMessage ScheduleBgCopyTilemapToVram IsPartyMenuTextPrinterActive PartyMenuDisplayYesNoMenu ClearStdWindowAndFrameToTransparent ClearWindowTilemap DisplayPartyMenuStdMessage SetUpItemUseCallback".split():
+    ) in "CreateTask CreateYesNoMenu FuncIsActiveTask PlaySE ScheduleBgCopyTilemapToVram IsPartyMenuTextPrinterActive PartyMenuDisplayYesNoMenu ClearStdWindowAndFrameToTransparent ClearWindowTilemap DisplayPartyMenuStdMessage SetUpItemUseCallback".split():
         hook(name, lambda name=name: 1 if name == "CreateTask" else 0)
     choice = 0
     hook("Menu_ProcessInputNoWrapClearOnChoose", lambda: choice)
@@ -851,6 +888,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     def usepatch(answer, slot=0):
         nonlocal choice
         choice = answer
+        patch_messages.clear()
         w("gPartyMenu", slot, 1, 9)
         w("gTasks", 0x8000001, 4)
         call("ItemUseCB_AbilityPatch", 0, 0x8000001)
@@ -865,6 +903,13 @@ def test_innate_patch():  # PERMANENT_INNATE
     init()
     make()
     pack(37, 1)
+    w(settings, no_innates, 4)
+    assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
+    assert not get(83) and call("GetItemCountInBag", 37) == 1
+    assert patch_messages == [sym["sText_InnatePatchDisabled"]]
+    call("SetDefaultFontsPointer")
+    assert call("GetStringWidth", 1, patch_messages[0], 0) <= 224
+    w(settings, 0, 4)
     w("sSpeciesInnates", A("TRACE"), 2, 2 * sp)
     assert usepatch(0) == sym["Task_ClosePartyMenu"]
     assert state()[1:] == (A("ILLUMINATE"), A("ILLUMINATE"), 1)
@@ -963,6 +1008,10 @@ def test_innate_patch():  # PERMANENT_INNATE
         and ace(1, 12, 2, 1) == [1]
     )
     assert ace(2, 3) == [] and ace(2, 4) == [2]
+    w(settings, no_innates, 4)
+    assert not ace(2, 4) and not any(get(83, e + i * 72) for i in range(3))
+    assert not call("Rogue_IsItemEnabled", 37) and call("Rogue_IsItemEnabled", 91)
+    w(settings, 0, 4)
     assert not ace(8, 10) and not ace(16, 6) and not ace(32, 8)
     running = 0
     assert not ace(1, 5)
@@ -971,6 +1020,28 @@ def test_innate_patch():  # PERMANENT_INNATE
     wins = [s for s in range(512) if ace(4, 5, seed=s)]
     assert 3 <= len(wins) <= 34 and ace(4, 5, seed=wins[0]) == [2]
     passed("trainer ace cases OK, route wins in 512 seeds:", len(wins))
+
+    # Kleen | A qualifying route seed, boss, champion and rival all stay
+    # locked. A hub Patch remains in the bag, even after repeated attempts.
+    init()
+    make()
+    running = 0
+    pack(37, 1)
+    w(settings, no_innates, 4)
+    running = 1
+    for flag, n, seed in ((1, 0, 1), (1, 12, 1), (2, 4, 1), (4, 5, wins[0])):
+        assert not ace(flag, n, seed=seed)
+        assert not any(get(83, e + i * 72) for i in range(3))
+    original = bytes(U.mem_read(p, 72))
+    for _ in range(2):
+        assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
+        assert patch_messages == [sym["sText_InnatePatchDisabled"]]
+        assert bytes(U.mem_read(p, 72)) == original and call("GetItemCountInBag", 37) == 1
+        assert not r("gPartyMenuUseExitCallback")
+    pack(91, 1)
+    assert usepatch(0) == sym["Task_ClosePartyMenu"] and get(38) == 2
+    assert call("GetItemCountInBag", 37) == 1 and not call("GetItemCountInBag", 91)
+    passed("Innates off blocks every eligible trainer and keeps the hub Patch with a dedicated message")
     init()
     call("SetDefaultFontsPointer")
     assert call("Rogue_IsItemEnabled", 37) and r("gItemIconTable", 8, 8 * 37) == r(
@@ -1069,7 +1140,14 @@ def test_innate_patch():  # PERMANENT_INNATE
         # The default dark gray blends into the label. Locked names use
         # light gray, while the custom ability stays green.
         assert bytes((0xFC, 0x01, 3 if ot == new else 6)) in printed[1]
-    passed("unique window both labels, names and three moves")
+        original_lines = printed[:]
+        w(settings, no_innates, 4)
+        printed.clear()
+        call("PrintUniqueMonInfoToWindow", 1, 0)
+        assert printed == (original_lines[:1] + original_lines[2:] if ot == new else original_lines)
+        assert r(a + 4, 4) == overrides[ot]
+        w(settings, 0, 4)
+    passed("Unique preview hides only the innate, keeping the primary ability and all three moves")
 
     # Maximum density, including the widest ability in the random pool.
     # Measure what the ARM renderer actually sends to the font engine.
@@ -1134,76 +1212,114 @@ def test_innate_patch():  # PERMANENT_INNATE
     assert "sText_StartOption" not in sym and "sText_DebugMenu" not in sym
     arrow = text_at("gText_SelectorArrow3")
 
-    def check_arrow(key, page, row):
+    def check_arrow(key, page, row, x=0):
         printed.clear()
         preview_rows.clear()
         press(key)
         assert (r(cursor + 2, 2), r(cursor, 2)) == (page, row)
-        expected = (0, 0, 12 * row) if page == 6 else (1, 0, 16 * row + 1)
+        expected = (0, x, 12 * row) if page in (6, 7) else (1, x, 16 * row + 1)
         assert [pos for pos, text in zip(preview_rows, printed) if text == arrow] == [expected]
 
-    # Enter Game and return once to initialize the root window.
-    check_arrow(1, 1, 0)
-    check_arrow(2, 0, 0)
-    pages = [(1, 3), (2, 6), (3, 2), (4, 6), (6, 6)]
-    if has_debug:
-        pages.append((5, 3))
-    for parent_row, (page, last) in enumerate([(0, len(pages))] + pages, start=-1):
-        if page:
-            w(cursor, parent_row, 2)
-            check_arrow(1, page, 0)
+    def check_navigation(page, last):
         for key, expected in ((64, last), (128, 0), (128, 1), (64, 0),
                               (512, 0), (256, min(4, last)), (256, last),
                               (256, last), (512, max(last - 4, 0))):
             check_arrow(key, page, expected)
-        if page:
-            check_arrow(2, 0, parent_row)
-    w(cursor, 0, 4)
-    assert bytes(U.mem_read(sb2, 64)) == before
-    passed("Options arrow follows every page, wrap, shoulder jump and return")
 
-    # Open Tweaks from the main menu. Each input must preserve all
-    # other settings, including an unknown flag from a future build.
+    # Enter Game and return once to initialize the root window.
+    check_arrow(1, 1, 0)
+    check_arrow(2, 0, 0)
+    right_x = 104
+    for label, x, end in (("sText_Gameplay", 8, right_x), ("sText_MinorTweaks", right_x + 8, 208)):
+        assert preview_rows[printed.index(text_at(label))] == (1, x, 65)
+        assert x + call("GetStringWidth", 1, sym[label], 0) <= end
+    pages = [(1, 3), (2, 6), (3, 2), (4, 6), (6, 5)]
+    if has_debug:
+        pages.append((5, 3))
+    check_navigation(0, len(pages))
+    for parent_row, (page, last) in enumerate(pages):
+        w(cursor, parent_row, 2)
+        check_arrow(1, page, 0)
+        check_navigation(page, last)
+        check_arrow(2, 0, parent_row)
+    w(cursor, 0, 4)
+    check_arrow(256, 0, 4)
+    check_arrow(16, 0, 4, right_x)
+    check_arrow(16, 0, 4, right_x)
+    check_arrow(1, 7, 0)
+    check_navigation(7, 3)
+    check_arrow(2, 0, 4, right_x)
+    check_arrow(64, 0, 3)
+    check_arrow(128, 0, 4)
+    assert bytes(U.mem_read(sb2, 64)) == before
+    passed("Options arrow follows every page, both columns, wrap, shoulder jump and return")
+
+    # Open each column. Every input preserves the other page's settings
+    # and an unknown flag from a future build.
     flags = sb2 + 3272
     w(flags, 1 << 31, 4)
-    for _ in range(4):
-        press(128)
-    printed.clear()
-    preview_rows.clear()
-    press(1)
-    labels = ("sText_IllusionBoost", "sText_SpeedBall", "sText_AllGimmicks",
-              "sText_GimmickScope", "sText_UnlimitedTeraOrb", "sText_FlexibleZCrystals",
-              "gText_OptionMenuCancel")
-    # Leave an eight-pixel gap after the longest label on Graphics.
     value_x = 132
     assert 8 + call("GetStringWidth", 1, sym["gText_BattleSceneKey"], 0) + 8 <= value_x
     assert value_x + call("GetStringWidth", 0, sym["sText_GimmickKey"], 0) <= 208
-    for row, label in enumerate(labels):
-        font, x, y = preview_rows[printed.index(text_at(label))]
-        assert (font, x, y) == (0, 8, 12 * row)
-        assert x + call("GetStringWidth", font, sym[label], 0) + 8 <= value_x
     on_text = text_at("gText_BattleSceneOn")
     off_text = text_at("gText_BattleSceneOff")
     normal_text = text_at("sText_GimmickNormal")
-    values = [on_text, on_text, off_text, normal_text, off_text, off_text]
-    assert [(pos, text) for pos, text in zip(preview_rows, printed) if text in values] == [
-        ((0, value_x, row * 12), value) for row, value in enumerate(values)
-    ]
-    for bit in (1, 2):
-        press(16)
-        assert r(flags, 4) == (1 << 31) | bit
-        assert printed[-1] == text_at("gText_BattleSceneOff")
-        press(32)
-        assert r(flags, 4) == 1 << 31
-        if bit == 1:
-            press(128)
-    # Kleen | The third row is opt-in. Check the actual hint geometry and
-    # that the setting survives backing out and opening Tweaks again.
+
+    def check_layout(labels, values):
+        for row, label in enumerate((*labels, "gText_OptionMenuCancel")):
+            font, x, y = preview_rows[printed.index(text_at(label))]
+            assert (font, x, y) == (0, 8, 12 * row)
+            assert x + call("GetStringWidth", font, sym[label], 0) + 8 <= value_x, label
+        assert [(pos, text) for pos, text in zip(preview_rows, printed) if text in values] == [
+            ((0, value_x, row * 12), value) for row, value in enumerate(values)
+        ]
+
     def check_hint(name, index=-1):
         assert printed[index] == text_at(name), name
         font, x, y = preview_rows[index]
-        assert x + call("GetStringWidth", font, sym[name], 0) <= 208
-        assert font == 0 and y >= len(labels) * 12 and y + 24 <= 112
+        assert x + call("GetStringWidth", font, sym[name], 0) <= 208, name
+        assert font == 0 and y >= 6 * 12 and y + 24 <= 112
+
+    check_arrow(16, 0, 4, right_x)
+    check_arrow(1, 7, 0)
+    minor_labels = ("sText_IllusionBoost", "sText_SpeedBall", "sText_IceCharge")
+    check_layout(minor_labels, [on_text] * 3)
+    for row, bit in enumerate((1, 2, 256)):
+        check_hint(minor_labels[row] + "Help", -1 if row else -2)
+        press(16)
+        assert r(flags, 4) == (1 << 31) | bit
+        assert printed[-1] == off_text
+        if bit != 256:
+            press(32)
+            assert r(flags, 4) == 1 << 31
+            press(128)
+    check_arrow(2, 0, 4, right_x)
+    check_arrow(32, 0, 4)
+    check_arrow(1, 6, 0)
+    gameplay_labels = ("sText_PlayWithInnate", "sText_AllGimmicks", "sText_GimmickScope",
+                       "sText_UnlimitedTeraOrb", "sText_FlexibleZCrystals")
+    check_layout(gameplay_labels, [on_text, off_text, normal_text, off_text, off_text])
+    check_hint("sText_PlayWithInnateHelp", -2)
+    assert get(79, p + 72) == saved and not get(79) and not get(79, e)
+    press(16)
+    assert r(flags, 4) == (1 << 31) | 256 | no_innates and printed[-1] == off_text
+    assert not get(79, p + 72) and get(83, p + 72)
+    check_arrow(2, 0, 4)
+    check_arrow(16, 0, 4, right_x)
+    check_arrow(1, 7, 0)
+    check_layout(minor_labels, [on_text, on_text, off_text])
+    press(128)
+    press(128)
+    press(32)
+    assert r(flags, 4) == (1 << 31) | 128 and printed[-1] == on_text
+    check_arrow(2, 0, 4, right_x)
+    check_arrow(32, 0, 4)
+    check_arrow(1, 6, 0)
+    check_layout(gameplay_labels, [off_text, off_text, normal_text, off_text, off_text])
+    press(32)
+    assert r(flags, 4) == 1 << 31 and printed[-1] == on_text
+    assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
+    assert get(79, p + 72) == saved and get(83, p + 72)
 
     hint = "sText_AllGimmicksHelp"
     assert text_at(hint) not in printed
@@ -1239,12 +1355,11 @@ def test_innate_patch():  # PERMANENT_INNATE
     press(2)
     printed.clear()
     press(1)
-    assert printed.count(text_at("gText_BattleSceneOn")) == 5
+    assert printed.count(text_at("gText_BattleSceneOn")) == 4
     assert text_at("sText_GimmickAll") in printed
     assert text_at(hint) not in printed
     assert text_at(orb_hint) not in printed
     assert text_at(crystal_hint) not in printed
-    press(128)
     press(128)
     press(32)
     assert r(flags, 4) == (1 << 31) | (3 << 3) | (1 << 5) | (1 << 6)
@@ -1266,9 +1381,9 @@ def test_innate_patch():  # PERMANENT_INNATE
     press(2)
     assert r("gTasks", 2, 4 * 40 + 8) == 4
     assert bytes(U.mem_read(sb2, 64)) == before
-    passed("Tweaks menu, both opt-outs, All Gimmicks, battle scopes, Unlimited Tera Orb, Flexible Z-Crystals and layout")
+    passed("Gameplay and Minor Tweaks settings, defaults, help, persistence and layout")
 
-    # Kleen | Drive the real Tweaks task and Fight eligibility against the
+    # Kleen | Drive the real Gameplay task and Fight eligibility against the
     # same save. No simulated unlocks, hand-written flags or forced choices.
     # This fixture is a wild battle with an uncharged Orb and Dragon Ascent.
     battle_mon = bytes(U.mem_read(sym["gBattleMons"], 96))
@@ -1290,7 +1405,6 @@ def test_innate_patch():  # PERMANENT_INNATE
 
     press(1)
     fight(z_move)
-    press(128)
     press(128)
     press(16)   # All Gimmicks On
     press(128)
@@ -1331,34 +1445,41 @@ def test_innate_patch():  # PERMANENT_INNATE
     U.mem_write(p, party)
     U.mem_write(sym["gBattleMons"], battle_mon)
     call("ClearQueuedZMove", 0)
-    passed("Real Tweaks inputs restrict and restore the four Fight icons on a Flyinium Z holder")
+    passed("Real Gameplay inputs restrict and restore the four Fight icons on a Flyinium Z holder")
 
-    # Kleen | Re-enter the actual menu mid-run. Exercise both directions
-    # on every row and keep the high, unrelated save bit intact.
+    # Kleen | Release locks both pages during runs. Debug can change every
+    # row. Cancel must return to the same column with no changes to the save.
     running = 1
-    printed.clear()
-    preview_rows.clear()
-    press(1)
-    title = "sText_Tweaks" if has_debug else "sText_TweaksLocked"
-    assert text_at(title) in printed
-    assert call("GetStringWidth", 1, sym[title], 0) <= 200
-    hints = ("sText_IllusionBoostHelp", "sText_SpeedBallHelp", hint,
-             "sText_GimmickNormalHelp", orb_hint, crystal_hint)
-    for row, (name, bit) in enumerate(zip(hints, (1, 2, 4, 8, 32, 64))):
-        check_hint(name, -1 if row else -2)
-        press(16)
-        assert r(flags, 4) == (1 << 31) | (bit if has_debug else 0)
-        press(32)
-        assert r(flags, 4) == 1 << 31
-        press(128)
-    check_hint("sText_OptionCancelHelp")
-    press(1)
-    assert r(cursor, 2) == 4 and r(cursor + 2, 2) == 0
-    passed("Tweaks help and mid-run editing rules for all six options")
+    for page, title, labels, bits in (
+        (6, "sText_Gameplay", gameplay_labels, (128, 4, 8, 32, 64)),
+        (7, "sText_MinorTweaks", minor_labels, (1, 2, 256)),
+    ):
+        if page == 7:
+            check_arrow(16, 0, 4, right_x)
+        check_arrow(1, page, 0)
+        if not has_debug:
+            title += "Locked"
+        assert text_at(title) in printed
+        assert call("GetStringWidth", 1, sym[title], 0) <= 200
+        for row, (label, bit) in enumerate(zip(labels, bits)):
+            name = "sText_GimmickNormalHelp" if bit == 8 else label + "Help"
+            check_hint(name, -1 if row else -2)
+            count = len(printed)
+            press(16)
+            assert r(flags, 4) == (1 << 31) | (bit if has_debug else 0)
+            press(32)
+            assert r(flags, 4) == 1 << 31
+            if not has_debug:
+                assert len(printed) == count
+            press(128)
+        check_hint("sText_OptionCancelHelp")
+        check_arrow(1, 0, 4, right_x if page == 7 else 0)
+    check_arrow(32, 0, 4)
+    passed("Gameplay and Minor Tweaks lock and help for all eight options during runs")
 
     if has_debug:
         def select_toggle():
-            # Cheats follows Tweaks. Back returns to the previous selection.
+            # Cheats follows the shared Gameplay row. Back returns to the previous selection.
             for _ in range(5 - r("gTasks", 2, 4 * 40 + 8)):
                 press(128)
             printed.clear()
@@ -1404,6 +1525,25 @@ def test_innate_patch():  # PERMANENT_INNATE
         assert state()[1:] == (312, 312, 0)
         assert state(e)[1:] == (A("TECHNICIAN"), A("TECHNICIAN"), 0)
         assert get(79, p + 72) == saved and get(83, p + 72)
+        prior = r(flags, 4)
+        # Kleen | Turn the Gameplay switch off with the cheat already On.
+        # Its saved choice must survive and the help must explain how to resume it.
+        check_arrow(64, 0, 4)
+        check_arrow(1, 6, 0)
+        press(16)
+        assert r(flags, 4) == prior | no_innates and printed[-1] == off_text
+        check_arrow(2, 0, 4)
+        check_arrow(128, 0, 5)
+        check_arrow(1, 5, 0)
+        check_hint("sText_AllInnatesPaused", -2)
+        assert not any(get(79, a) for a in (p, p + 72, e)) and get(83, p + 72)
+        check_arrow(2, 0, 5)
+        check_arrow(64, 0, 4)
+        check_arrow(1, 6, 0)
+        press(32)
+        assert r(flags, 4) == prior and printed[-1] == on_text
+        check_arrow(2, 0, 4)
+        assert get(79) == 312 and get(79, e) == A("TECHNICIAN") and get(79, p + 72) == saved
         assert not call("GetInnateToUnlock", p) and not unlock()
         assert usepatch(0) == sym["Task_ClosePartyMenuAfterText"]
         assert call("GetItemCountInBag", 37) == 1
@@ -1488,6 +1628,22 @@ def test_innate_patch():  # PERMANENT_INNATE
         w("gCurrentTurnActionNumber", 2)
         assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
         w("gCurrentTurnActionNumber", 0)
+    # Gas suppresses the attacker's main bypass. A live innate still
+    # works under Gas, and switching innates off suppresses both sides.
+    w("gBattlersCount", 4)
+    mon(2, "WEEZING", "NEUTRALIZING_GAS")
+    w("gBattleMons", A("MOLD_BREAKER"), 2, 32)
+    w("gBattleMons", 0, 2, 70)
+    assert not call("GetBattlerAbility", 0)
+    assert call("GetBattlerInnate", 1) == A("VOLT_ABSORB")
+    w("gBattleMons", A("BLAZE"), 2, 32)
+    w("gBattleMons", A("MOLD_BREAKER"), 2, 70)
+    assert not call("GetBattlerInnate", 1)
+    w(settings, no_innates, 4)
+    assert not call("GetBattlerInnate", 0) and not call("GetBattlerInnate", 1)
+    w(settings, 0, 4)
+    w("gBattleMons", 0, 2, 70)
+    w("gBattlersCount", 2)
     w("gBattleMons", A("NEUTRALIZING_GAS"), 2, 32)
     assert call("IsNeutralizingGasOnField")
     assert not call("GetBattlerAbility", 1)
@@ -1499,6 +1655,31 @@ def test_innate_patch():  # PERMANENT_INNATE
     passed(
         "Mold Breaker, Teravolt, Turboblaze, Neutralizing Gas and Gastro Acid checks"
     )
+
+    # Kleen | Compare AI candidates without borrowing either side's chosen move.
+    init()
+    w("sBattler_AI", 1)
+    resources = r("gBattleResources", 4)
+    ai = r(resources + 5 * 4, 4)
+    thinking = r(resources + 4 * 4, 4)
+    w(thinking + 2, M("SCARY_FACE"), 2)
+    w(ai + 42, 100, 2)
+    w(ai + 44, 200, 2)
+    own, foe = call("GetMovesArray", 1), call("GetMovesArray", 0)
+    w(own, M("SCARY_FACE"), 2)
+    w(foe, M("TACKLE"), 2)
+    for classic in (False, True):
+        w(settings, 2 if classic else 0, 4)
+        for move in ("ELECTRO_BALL", "THUNDERBOLT"):
+            w(own + 2, M(move), 2)
+            assert call("ShouldLowerStat", 0, A("BLAZE"), 3) == (classic and move == "ELECTRO_BALL")
+    w(ai, A("MYCELIUM_MIGHT"), 2)
+    w(ai + 2, A("MYCELIUM_MIGHT"), 2)
+    for move in ("TACKLE", "SCREECH"):
+        w(foe, M(move), 2)
+        assert call("AI_WhoStrikesFirst", 1, 0, M("SCARY_FACE")) == (move == "TACKLE")
+        assert call("AI_WhoStrikesFirst", 1, 0, M("TACKLE")) == 0
+    passed("AI speed checks distinguish classic Electro Ball and Mycelium Might status moves")
 
 
 if __name__ == "__main__":

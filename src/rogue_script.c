@@ -8,6 +8,7 @@
 
 #include "battle_main.h"
 #include "battle_message.h"
+#include "battle_tweaks.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "field_player_avatar.h"
@@ -625,8 +626,11 @@ void Rogue_UnlockMasteryQuests()
 
 void Rogue_DetermineItemPickupCount()
 {
-    u16 itemId = gSpecialVar_0x8001;
-    gSpecialVar_0x8002 = Rogue_ModifyItemPickupAmount(itemId, 1);
+    // Kleen | The current room may have rolled its drops before a Debug
+    // toggle. Replace only this pending reward, without touching the bag or RNG.
+    if (gSpecialVar_0x8001 == ITEM_INNATE_PATCH && !InnatesEnabled() && Rogue_IsRunActive())
+        gSpecialVar_0x8001 = ITEM_ABILITY_PATCH;
+    gSpecialVar_0x8002 = Rogue_ModifyItemPickupAmount(gSpecialVar_0x8001, 1);
 }
 
 enum BerryTreatBuff
@@ -2076,7 +2080,8 @@ void Rogue_BattleSim_WagerItem()
 #ifdef ROGUE_EXPANSION
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_ABILITY_CAPSULE);
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_ABILITY_PATCH);
-    RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_INNATE_PATCH);  /* PERMANENT_INNATE */
+    if (InnatesEnabled())
+        RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_INNATE_PATCH);  /* PERMANENT_INNATE */
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_QUICK_BALL);
     RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_DUSK_BALL);
 #else

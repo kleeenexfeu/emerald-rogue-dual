@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_tweaks.h"
 #include "battle.h"
 #include "constants/battle_ai.h"
 #include "battle_ai_main.h"
@@ -40,7 +41,7 @@ static bool32 PartyHasTrait(struct Pokemon *mon, u32 ability)  /* AI_SWITCH_PRED
 
 static bool32 CandidateHasTrait(const struct BattlePokemon *mon, u32 ability)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
 {
-    return mon->ability == ability || mon->innate == ability;
+    return mon->ability == ability || (InnatesEnabled() && mon->innate == ability);
 }
 
 static void InitializeSwitchinCandidate(struct Pokemon *mon)

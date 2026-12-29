@@ -195,14 +195,14 @@ def get(m, k):
     return call("GetMonData", m, md["MON_DATA_" + k], 0)
 
 
-def check(m, active=0):
+def check(m, active=0, masked=False):
     for k, v in [
         ("OT_ID", id),
         ("CUSTOM_ABILITY", 311),
         ("ABILITY", 311),
         ("INNATE_ID", 270),
         ("INNATE_ACTIVE", active),
-        ("ABILITY_2", 270 if active else 0),
+        ("ABILITY_2", 270 if active and not masked else 0),
         ("CUSTOM_HP", 3),
         ("CUSTOM_SPEED", 3),
         ("CUSTOM_ATK", 0),
@@ -469,6 +469,8 @@ gimmicks_opt = options.index("MENUITEM_ALL_GIMMICKS")
 scope_opt = options.index("MENUITEM_GIMMICK_SCOPE")
 unlimited_orb_opt = options.index("MENUITEM_UNLIMITED_TERA_ORB")
 flexible_z_opt = options.index("MENUITEM_FLEXIBLE_Z_CRYSTALS")
+play_with_innate_opt = options.index("MENUITEM_PLAY_WITH_INNATE")
+ice_charge_opt = options.index("MENUITEM_ICE_CHARGE")
 # Old profiles have a zeroed reserve. Keep the two cheat choices independent.
 assert call(option_helpers["GetMenuItemValue"], illusion_opt) == 1
 assert call(option_helpers["GetMenuItemValue"], speed_opt) == 1
@@ -476,6 +478,18 @@ assert call(option_helpers["GetMenuItemValue"], gimmicks_opt) == 0
 assert call(option_helpers["GetMenuItemValue"], scope_opt) == 0
 assert call(option_helpers["GetMenuItemValue"], unlimited_orb_opt) == 0
 assert call(option_helpers["GetMenuItemValue"], flexible_z_opt) == 0
+assert call(option_helpers["GetMenuItemValue"], play_with_innate_opt) == 1
+assert call(option_helpers["GetMenuItemValue"], ice_charge_opt) == 1
+# Kleen | Read the former "without" option directly from an old profile.
+# The displayed value changes polarity, the unlocked mon and its save bit do not.
+tweaks = profile + 3272
+previous_flags = r(tweaks)
+for disabled in (True, False):
+    w(tweaks, previous_flags | (int(disabled) << 7))
+    assert call(option_helpers["GetMenuItemValue"], play_with_innate_opt) == (not disabled)
+    check(mon, 1, masked=disabled)
+assert r(tweaks) == previous_flags
+passed("Play with innate defaults to On and reads both legacy settings without changing unlocks")
 call(option_helpers["SetMenuItemValue"], catch_opt, 0)
 has_cheats = "sText_Cheats" in syms
 if not has_cheats:
@@ -495,6 +509,8 @@ for counter in (1, 2):
     call(option_helpers["SetMenuItemValue"], scope_opt, 1 if counter == 1 else 3)
     call(option_helpers["SetMenuItemValue"], unlimited_orb_opt, counter == 1)
     call(option_helpers["SetMenuItemValue"], flexible_z_opt, counter != 1)
+    call(option_helpers["SetMenuItemValue"], play_with_innate_opt, counter != 1)
+    call(option_helpers["SetMenuItemValue"], ice_charge_opt, counter != 1)
     w("gRngRogueValue", counter * 100)
     assert call("TrySavingData", 0) == 1
     assert r("gSaveCounter") == counter
@@ -526,11 +542,13 @@ def load(status, counter):
         assert call(option_helpers["GetMenuItemValue"], scope_opt) == (1 if counter == 1 else 3)
         assert call(option_helpers["GetMenuItemValue"], unlimited_orb_opt) == (counter == 1)
         assert call(option_helpers["GetMenuItemValue"], flexible_z_opt) == (counter != 1)
+        assert call(option_helpers["GetMenuItemValue"], play_with_innate_opt) == (counter != 1)
+        assert call(option_helpers["GetMenuItemValue"], ice_charge_opt) == (counter != 1)
         assert call(option_helpers["GetMenuItemValue"], keep_opt) == has_cheats
         assert r(profile + 25, 1) & 8
         for i, tail in enumerate(tails):
             assert r(tail) == 0x12345000 + i
-        check(mon, 1)
+        check(mon, 1, masked=counter == 1)
         assert call("GetMonData", mon, name_field, name_out) == 7
         assert mem(name_out, 8) == bytes(range(187, 194)) + b"\xff"
         assert call("IsPokemonStorageFull")
@@ -813,6 +831,104 @@ assert not call("Rogue_CanScatterPokeblock", shiny)
 scatter(fire)
 assert call("Rogue_TryAddHoneyTreePokeblock", fire) == 2
 passed("Rogue route reroll, shiny scatter, Honey Tree and bag consumption")
+
+
+# Kleen | Inspect the actual pools at selection time. A few random
+# rewards cannot prove a particular item was excluded.
+def check_run_patches():
+    saved_flags, saved_room = r(tweaks), r(room_type, 1)
+    saved_level, seed = call("Rogue_GetCurrentDifficulty"), r("gRngRogueValue")
+    assert call("Rogue_IsRunActive")
+    call("Rogue_SetCurrentDifficulty", 13)
+    pools = []
+
+    def pool(uc, pc, size, data):
+        bits = addr("gRogueQueryBits")
+        pools.append(tuple(bool(r(bits + item // 8, 1) & (1 << (item % 8))) for item in (37, 91)))
+
+    hooks = []
+    for name in ("RogueWeightQuery_CalculateWeights", "RogueMiscQuery_SelectRandomElement"):
+        hooks.append(U.hook_add(UC_HOOK_CODE, pool, begin=addr(name), end=addr(name)))
+    U.ctl_flush_tb()
+    for disabled in (False, True):
+        w(tweaks, (saved_flags & ~128) | (128 if disabled else 0))
+        call("Rogue_OpenMartQuery", 4, ctx)  # Battle Enhancers
+        call("RogueListQuery_Begin")
+        shop = call("RogueListQuery_CollapseItems", 0, 0)
+        stock = []
+        while r(shop + len(stock) * 2, 2):
+            assert len(stock) < 128
+            stock.append(r(shop + len(stock) * 2, 2))
+        assert (37 in stock) == (not disabled) and 91 in stock, stock
+        call("RogueListQuery_End")
+        call("Rogue_CloseMartQuery")
+        pools.clear()
+        for room in (1, 5):  # Route and team hideout
+            w(room_type, room, 1)
+            call("RandomiseItemContent", 13)
+            w("gSpecialVar_0x8001", 37, 2)  # A pickup rolled before the toggle
+            call("Rogue_DetermineItemPickupCount")
+            assert r("gSpecialVar_0x8001", 2) == (91 if disabled else 37)
+            assert r("gSpecialVar_0x8002", 2) == 1
+        call("Rogue_BattleSim_WagerItem")
+        assert pools == [(not disabled, True)] * 3, pools
+    for handle in hooks:
+        U.hook_del(handle)
+    U.ctl_flush_tb()
+    w(tweaks, saved_flags)
+    w(room_type, saved_room, 1)
+    w("gRngRogueValue", seed)
+    call("Rogue_SetCurrentDifficulty", saved_level)
+
+
+check_run_patches()
+passed("Gameplay controls Innate Patches in shops, routes, hideouts, pending pickups and Battle Sim")
+
+
+# Kleen | Munchlax always rolls Leftovers and Mew always rolls a Lum Berry.
+# Check the actual party slots, including the slot past the encounter.
+def check_wild_items():
+    wild = addr("gEnemyParty")
+    saved = mem(wild, 6 * 72)
+    flags, room, seed = r("gBattleTypeFlags"), r(room_type, 1), r("gRngValue")
+    assert call("Rogue_IsRunActive")
+    call("SeedRng", 123)
+    rng_after = [r("gRngValue")]
+    for _ in range(2):
+        call("Random")
+        rng_after.append(r("gRngValue"))
+
+    def roll(battle, species, expected, draws, preset=0, area=1):
+        U.mem_write(wild, bytes(6 * 72))
+        for i, sp in enumerate(species):
+            w(ctx, sp, 2)
+            call("SetMonData", wild + 72 * i, md["MON_DATA_SPECIES"], ctx)
+        if preset:
+            w(ctx, preset, 2)
+            call("SetMonData", wild, md["MON_DATA_HELD_ITEM"], ctx)
+        w("gBattleTypeFlags", battle)
+        w(room_type, area, 1)
+        call("SeedRng", 123)
+        call("SetWildMonHeldItem")
+        items = tuple(get(wild + 72 * i, "HELD_ITEM") for i in range(6))
+        assert items == expected + (0,) * (6 - len(expected)), (battle, species, items)
+        assert r("gRngValue") == rng_after[draws], (battle, species, draws)
+
+    pair = (446, 151)
+    roll(0, pair, (483, 0), 1)  # Single, next slot already contains a mon.
+    roll(1, pair, (483, 533), 2)
+    roll(1, (446,), (483, 0), 1)  # No second opponent.
+    roll(1, pair, (91, 533), 1, preset=91)  # Leave a scripted Ability Patch alone.
+    roll(1, pair, (0, 0), 2, area=6)  # Wild Den filters both items.
+    roll(9, pair, (0, 0), 0)  # Trainer doubles never roll wild items.
+    U.mem_write(wild, saved)
+    w("gBattleTypeFlags", flags)
+    w(room_type, room, 1)
+    w("gRngValue", seed)
+
+
+check_wild_items()
+passed("Wild held items stay in their own slots, respect room rules and skip empty or preset slots")
 
 
 # Execute the actual capture script commands and the shared run-exit routine.
@@ -1136,3 +1252,106 @@ call("SaveBlockRogue_ClearData")
 call("FlagClear", 0x20)
 check_fresh_trainers()
 passed("55 fresh schedules across five modes, plus spectators, routes and hideouts")  # TRAINER_ID_STABILITY
+
+
+# Kleen | Drive the cauldron's real input and bag code. Stub only its window
+# and drawing calls, using the existing sound and tilemap hooks above.
+def check_cauldron():
+    for fn in ("AddWindow", "RemoveWindow", "SetStandardWindowBorderStyle", "DrawPotionBatch"):
+        U.hook_add(UC_HOOK_CODE, stub_ui, begin=addr(fn), end=addr(fn))
+    U.ctl_flush_tb()
+    call("InitHeap", addr("gHeap"), 0x1C000)
+    oran, potion = 531, 39
+    up, down, left, right, ok, back = 64, 128, 32, 16, 1, 2
+    recipe, quantity, window, available = ("gSpecialVar_0x800" + str(i) for i in range(4, 8))
+
+    def bag():
+        return mem(r("gSaveBlockWorldPtr"), syms["gSaveBlockWorld"][1]), mem("gBagPockets", syms["gBagPockets"][1])
+
+    def stock(berries, *, full=False, partial=False):
+        call("ClearBag")
+        while berries:
+            stack = min(999, berries)
+            assert call("AddBagItem", oran, stack)
+            berries -= stack
+        if partial:
+            for _ in range(2):
+                assert call("AddBagItem", potion, 999)
+            pocket = addr("gBagPockets") + 8 * (call("ItemId_GetPocket", potion) - 1)
+            for i in range(2):
+                call("SetBagItemQuantity", r(pocket) + 4 * i + 2, 997)
+        if full:
+            for _ in range(call("GetBagUnreservedFreeSlots")):
+                assert call("AddBagItem", 1, 999)  # Poké Balls in another pocket
+            assert not call("GetBagUnreservedFreeSlots")
+
+    def press(key, expected):
+        w(addr("gMain") + 0x2E, key, 2)
+        w(addr("gMain") + 0x30, key, 2)
+        assert call("ScriptMenu_ChoosePotionBatch") == (key in (ok, back))
+        assert r(quantity, 2) == expected and r("gSpecialVar_Result", 2) == (key == ok)
+        assert r(window, 2) == (255 if key in (ok, back) else 0)
+
+    def prepare(item, enough=True):
+        w(recipe, item, 2)
+        call("ScriptMenu_PreparePotionBatch")
+        assert r(available, 2) == call("GetItemCountInBag", oran)
+        assert r("gSpecialVar_Result", 2) == enough and not r(quantity, 2)
+        if enough:
+            press(0, 1)
+
+    def brew(success, remaining, produced):
+        before = bag()
+        call("ScriptMenu_BrewPotionBatch")
+        assert r("gSpecialVar_Result", 2) == success and not r(quantity, 2)
+        assert call("GetItemCountInBag", oran) == remaining
+        assert call("GetItemCountInBag", r(recipe, 2)) == produced
+        if not success:
+            assert bag() == before  # Check every stack, order and restored pocket pointers.
+
+    stock(0)
+    prepare(potion, False)
+    for item, cost in enumerate((2, 5, 20, 40), potion):
+        stock(cost - 1)
+        prepare(item, False)
+        stock(14 * cost + 1)
+        before = bag()
+        prepare(item)
+        for key, amount in ((left, 1), (right, 11), (right, 14), (up, 1),
+                            (down, 14), (left, 4), (down, 3), (up, 4), (back, 0)):
+            press(key, amount)
+        assert bag() == before
+        prepare(item)
+        press(down, 14)
+        press(ok, 14)
+        assert bag() == before
+        brew(True, 1, 14)
+    passed("Cauldron recipes, insufficient berries, D-pad limits, cancel and confirm")
+
+    for berries, limit in ((999, 499), (2001, 999)):
+        stock(berries)
+        prepare(potion)
+        press(down, limit)
+        press(ok, limit)
+        brew(True, berries - 2 * limit, limit)
+    stock(6)
+    prepare(potion)
+    press(down, 3)
+    press(ok, 3)
+    assert call("RemoveBagItem", oran, 1)
+    brew(False, 5, 0)
+    passed("Cauldron handles 999 Orans, several stacks, the batch cap and stale confirmation")
+
+    for berries, partial, amount, success in ((5, False, 2, False), (4, False, 2, True),
+                                               (11, True, 5, False), (9, True, 4, True)):
+        stock(berries, full=True, partial=partial)
+        prepare(potion)
+        press(down, amount)
+        press(ok, amount)
+        added = amount if success else 0
+        brew(success, berries - 2 * added, (1994 if partial else 0) + added)
+        assert not call("GetBagUnreservedFreeSlots")
+    passed("Cauldron rolls back full bags, reuses the last berry slot and fills partial stacks")
+
+
+check_cauldron()

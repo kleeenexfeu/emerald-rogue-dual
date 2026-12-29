@@ -9,10 +9,12 @@
 #define TWEAK_ALL_GIMMICKS   (1u << 2)
 #define TWEAK_UNLIMITED_TERA_ORB (1u << 5) // Bits 3 and 4 are Gimmick Battles.
 #define TWEAK_FLEXIBLE_Z_CRYSTALS (1u << 6)
+#define TWEAK_NO_INNATES (1u << 7)
+#define TWEAK_ICE_CHARGE (1u << 8)
 
 // Kleen | Each stored bit flips a default. Existing v9 saves keep their
 // current scope, and the optional gimmick switches default to Off.
-#define TWEAK_DEFAULT_OFF    (TWEAK_ALL_GIMMICKS | TWEAK_UNLIMITED_TERA_ORB | TWEAK_FLEXIBLE_Z_CRYSTALS)
+#define TWEAK_DEFAULT_OFF    (TWEAK_ALL_GIMMICKS | TWEAK_UNLIMITED_TERA_ORB | TWEAK_FLEXIBLE_Z_CRYSTALS | TWEAK_NO_INNATES)
 
 // Kleen | Bits 3 and 4 hold a separate player preference. Normal is zero
 // so loading an earlier save keeps the usual battle restrictions.
@@ -46,6 +48,13 @@ static inline bool32 BattleTweakEnabled(u32 mask)
 {
     u32 flags = gSaveBlockPlayerPtr == NULL ? 0 : gSaveBlockPlayerPtr->disabledTweaks;  /* FOUR_SAVE_BLOCKS */
     return !((flags ^ TWEAK_DEFAULT_OFF) & mask);
+}
+
+// Kleen | This switch takes precedence over All Innates. It masks the
+// second slot without changing any Pokemon or the saved cheat preference.
+static inline bool32 InnatesEnabled(void)
+{
+    return !BattleTweakEnabled(TWEAK_NO_INNATES);
 }
 
 static inline bool32 AllowAllGimmicks(void)

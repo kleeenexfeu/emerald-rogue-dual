@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_scripts.h"
 #include "util.h"
 #include "constants/abilities.h"
 #include "constants/items.h"
@@ -405,6 +406,83 @@ TEST("Kleen spread stack C calls fill 20 levels atomically and ordinary returns 
     CheckRoles(2, 0);
     KleenRestoreBattlers();
     CheckRoles(1, 0);
+    gBattlescriptCurrInstr = saved;
+    FreeBattleResources();
+}
+
+// Kleen | A blocked stat change must resume at its encoded failure branch.
+// The outer C script still owns its popup, item and move after that return.
+TEST("Kleen spread stack statbuffchange preserves its caller even if either stack is full")
+{
+    enum { ROOM, FULL_SCRIPT, FULL_ROLES };
+    static const u8 returns[] = {0x3c, 0x3c};
+    static const struct __attribute__((packed))
+    {
+        u8 opcode;
+        u16 flags;
+        const u8 *failure;
+    } cmd = {0x89, STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_NOT_PROTECT_AFFECTED, &returns[1]};
+    const u8 *saved = gBattlescriptCurrInstr;
+    u16 move = gCurrentMove;
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    gBattlersCount = 4;
+    AllocateBattleResources();
+    for (u32 i = 0; i < gBattlersCount; ++i)
+    {
+        gBattlerPositions[i] = i;
+        gBattlerPartyIndexes[i] = i / 2;
+        gBattleMons[i] = (struct BattlePokemon){.hp = 100, .maxHP = 100};
+        gStatuses3[i] = 0;
+    }
+    gSideTimers[B_SIDE_PLAYER].mistTimer = 0;
+    for (u32 mirror = 0; mirror <= 1; ++mirror)
+    for (u32 mode = ROOM; mode <= FULL_ROLES; ++mode)
+    {
+        SetRoles(2);
+        gCurrentMove = MOVE_TACKLE;
+        gBattlescriptCurrInstr = &returns[0];
+        EXPECT(KleenCallWithBattlers(&cmd.opcode));
+        for (u32 i = 1; i < BATTLE_SCRIPT_STACK_DEPTH; ++i)
+        {
+            if (mode == FULL_SCRIPT) EXPECT(BattleScriptPush(&returns[1]));
+            if (mode == FULL_ROLES) KleenSaveBattlers();
+        }
+        SetRoles(1); // Attacker 1, target 2, previous popup owner 0, item owner 1.
+        gCurrentMove = MOVE_SCREECH;
+        gBattleMons[2].ability = mirror ? ABILITY_MIRROR_ARMOR : ABILITY_CLEAR_BODY;
+        gBattleMons[2].statStages[STAT_DEF] = DEFAULT_STAT_STAGE;
+        gSpecialStatuses[2].statLowered = FALSE;
+        SET_STATCHANGER(STAT_DEF, 2, TRUE);
+        gBattleScriptingCommandsTable[*gBattlescriptCurrInstr]();
+        EXPECT_EQ(gBattleMons[2].statStages[STAT_DEF], DEFAULT_STAT_STAGE);
+        if (mode == ROOM)
+        {
+            EXPECT_EQ(gBattlescriptCurrInstr, mirror ? BattleScript_MirrorArmorReflect : BattleScript_AbilityNoStatLoss);
+            EXPECT_EQ(gBattlerAbility, 2);
+            EXPECT_EQ(gLastUsedAbility, gBattleMons[2].ability);
+            SetRoles(3);
+            gCurrentMove = MOVE_NONE;
+            gBattleScriptingCommandsTable[0x3c]();
+        }
+        EXPECT_EQ(gBattlescriptCurrInstr, cmd.failure);
+        EXPECT_EQ(gCurrentMove, MOVE_SCREECH);
+        CheckRoles(1, 0);
+        EXPECT_EQ(gBattleResources->battleScriptsStack->size, mode == FULL_SCRIPT ? BATTLE_SCRIPT_STACK_DEPTH : 1);
+        EXPECT_EQ(gBattleResources->roles.all.size, mode == FULL_ROLES ? BATTLE_SCRIPT_STACK_DEPTH : 1);
+        EXPECT_EQ(gBattleResources->roles.all.skipped, 0);
+        for (u32 i = 1; i < BATTLE_SCRIPT_STACK_DEPTH; ++i)
+        {
+            if (mode == FULL_SCRIPT) BattleScriptPop();
+            if (mode == FULL_ROLES) KleenRestoreBattlers();
+        }
+        gBattleScriptingCommandsTable[*gBattlescriptCurrInstr]();
+        EXPECT_EQ(gBattlescriptCurrInstr, &returns[0]);
+        EXPECT_EQ(gCurrentMove, MOVE_TACKLE);
+        CheckRoles(2, 0);
+        EXPECT_EQ(gBattleResources->roles.all.size, 0);
+        EXPECT_EQ(gBattleResources->battleScriptsStack->size, 0);
+    }
+    gCurrentMove = move;
     gBattlescriptCurrInstr = saved;
     FreeBattleResources();
 }

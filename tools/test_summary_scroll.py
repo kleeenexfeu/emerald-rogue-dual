@@ -189,6 +189,19 @@ for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
                 assert call("GetStringWidth", 1, extra, 0) <= 148, index
     passed(f"{kind} descriptions verified, including {revised} summary overrides.")
 
+# Kleen | Both menus must stop promising boosts and shortcuts when disabled.
+flags = r("gSaveBlockPlayerPtr", 4) + 3272
+for move, label in ((M("ICE_BURN"), "sStandardIceBurn"),
+                    (M("FREEZE_SHOCK"), "sStandardFreezeShock")):
+    compact = r("gMoveDescriptionPointers", 4, (move - 1) * 4)
+    full = r("sSummaryMoveDescriptions", 4, move * 4)
+    for mask in (0, 256, 0):
+        w(flags, mask, 4)
+        assert call("GetDisplayedMoveDescription", move) == (sym[label] if mask else compact)
+        assert call("GetSummaryMoveDescription", move) == (sym[label] if mask else full)
+    assert call("GetStringWidth", 1, sym[label], 0) <= 148
+passed("Ice Burn and Freeze Shock follow the charge setting in both text formats.")
+
 # Kleen | Max IDs are beyond both regular move-description tables. Verify
 # each real entry and measure the two lines against the Summary text area.
 for move in range(M("MAX_GUARD"), M("G_MAX_RAPID_FLOW") + 1):
@@ -198,6 +211,90 @@ for move in range(M("MAX_GUARD"), M("G_MAX_RAPID_FLOW") + 1):
     assert content and content.count(b"\xfe") <= 1
     assert call("GetStringWidth", 1, ptr, 0) <= 148, move
 passed("All 52 Max and G-Max descriptions fit the Summary text area.")
+
+
+def check_info_page():
+    # Keep the actual window allocator, text renderer and scrolling code.
+    # Supply zeroed RAM for the BIOS fills and track sprite visibility.
+    screen = 0x2020000
+    maps, lines = [], []
+
+    def icons():
+        # Release builds inline the position and visibility helpers.
+        sprites = [sym["gSprites"] + i * 68 for i in range(3)]
+        return [(r(s + 32, 2), r(s + 34, 2)) for s in sprites if not r(s + 62) & 4]
+
+    def render(uc, pc, size, data):
+        a, b, x, y = [uc.reg_read(UC_ARM_REG_R0 + i) for i in range(4)]
+        if pc == sym["AddTextPrinterParameterized4"]:
+            if a == 22:
+                lines.append(y)
+            return
+        if pc == sym["LZDecompressWram"]:
+            maps.append(a)
+        uc.reg_write(UC_ARM_REG_R0, int(pc == sym["IsTerastallizeEnabled"]))
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    targets = ("CpuSet", "LZDecompressWram", "IsTerastallizeEnabled", "AddTextPrinterParameterized4")
+    hooks = [U.hook_add(UC_HOOK_CODE, render, begin=sym[n], end=sym[n]) for n in targets]
+    U.ctl_flush_tb()
+    for single in (False, True):
+        init()
+        call("InitHeap", 0x2025000, 0xC000)
+        call("SetDefaultFontsPointer")
+        w("sMonSummaryScreen", screen, 4)
+        call("CreateMon", screen + 12, S("KYUREM_COMPLETE"), 84, 31, 1, 123, 1, 0)
+        assert call("UnlockMonInnate", screen + 12, A("THERMAL_MASTERY"))
+        before = bytes(U.mem_read(screen + 12, 72))
+        w(flags, 128 if single else 0, 4)
+        w(screen + 0x40F4, 1, 2)
+        call("DecompressGraphics")
+        assert maps.pop() == sym["sSingleAbilityInfoTilemap" if single else "gSummaryPage_Info_Tilemap"]
+        call("ResetWindows")
+        U.mem_write(screen + 0x40DA, bytes([0, 1, 2]))  # Type, second type and Tera sprites
+        call("SetMonTypeIcons")
+        y = 56 if single else 40
+        assert icons() == [(136, y), (176, y), (216, y)], icons()
+        w(screen + 0x58, 1)  # Browse directly to an egg.
+        call("SetMonTypeIcons")
+        assert icons() == [(136, 56)]  # Egg background always uses the original row.
+        w(screen + 0x58, 0)
+
+        lines.clear()
+        w(screen + 0x40F4, 0, 2)
+        for _ in range(5):
+            call("ExtractMonDataToSummaryStruct", screen + 12)
+        for part in ("PrintMonOTName", "PrintMonOTID", "PrintMonAbilityName",
+                     "PrintMonAbilityDescription", "BufferMonTrainerMemo", "PrintMonTrainerMemo"):
+            call(part)
+        assert sorted(lines) == ([1, 17] if single else [1, 16, 32, 48]), lines
+        assert r("gWindows", 1, 9 * 12 + 2) * 8 + 8 == y
+        windows = sym["gWindows"] + 20 * 12
+        pos = [(r(windows + i * 12 + 2), r(windows + i * 12 + 4)) for i in range(4)]
+        assert pos == ([(4, 2), (4, 2), (9, 4), (14, 6)] if single else
+                       [(2, 2), (2, 2), (6, 8), (14, 6)])
+        if single:
+            addr = r(windows + 2 * 12 + 8, 4)
+            first = U.mem_read(addr, 2 * block)
+            guard = U.mem_read(addr + 2 * block, 2 * block)
+            changed = False
+            for _ in range(1500):
+                call("UpdateDescriptionScrolling")
+                data = U.mem_read(addr, 2 * block)
+                assert data[:block] == first[:block]
+                assert U.mem_read(addr + 2 * block, 2 * block) == guard
+                if data != first:
+                    changed = True
+                elif changed:
+                    break
+            assert changed and data == first
+        assert before == U.mem_read(screen + 12, 72)
+    for hook in hooks:
+        U.hook_del(hook)
+    passed("Single and dual Info pages align types, clear egg badges and keep scrolling in bounds.")
+
+
+check_info_page()
 
 
 def check_max_summary():
