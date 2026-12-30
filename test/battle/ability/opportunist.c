@@ -276,3 +276,37 @@ SINGLE_BATTLE_TEST("Opportunist does not repeat a capped end turn Speed Boost") 
         EXPECT_EQ(player->statStages[STAT_SPEED], MAX_STAT_STAGE);
     }
 }
+
+// Kleen | The Herb copies both Dragon Dance gains. Only the foe's own
+// Iron Defense later in the same turn should activate Opportunist.
+SINGLE_BATTLE_TEST("Kleen Opportunist ignores Mirror Herb and still copies a later move")  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
+{
+    bool32 innate = FALSE;
+    PARAMETRIZE { innate = FALSE; }
+    PARAMETRIZE { innate = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) {
+            Speed(80);
+            Ability(innate ? ABILITY_FRISK : ABILITY_OPPORTUNIST);
+            if (innate) Innate(ABILITY_OPPORTUNIST);
+        }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(20); Item(ITEM_MIRROR_HERB); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_DRAGON_DANCE); MOVE(opponent, MOVE_IRON_DEFENSE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_DRAGON_DANCE, player);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, opponent);
+        NOT ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_IRON_DEFENSE, opponent);
+        ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+        NOT ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+    } THEN {
+        EXPECT_EQ(opponent->item, ITEM_NONE);
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponent->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 2);
+    }
+}

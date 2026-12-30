@@ -244,6 +244,7 @@
 #define VARIOUS_APPLY_TERASTALLIZATION                151
 
 #define VARIOUS_MIRROR_HERB_BOOST                    152
+#define VARIOUS_OPPORTUNIST_BOOST                    153
 
 // Cmd_manipulatedamage
 #define DMG_CHANGE_SIGN            0

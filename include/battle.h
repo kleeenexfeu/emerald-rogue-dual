@@ -502,8 +502,10 @@ struct BattleResources
     struct KleenSpreadState spread;
     struct KleenBattlerStacks roles;
     struct SpreadStats drops;
-    // Kleen | A holder can copy the same event via its trait and its item.
+    // Kleen | A trait and item can each copy the original boost. Keep
+    // both out of gQueuedStatBoosts, which applies original totem gains.
     struct QueuedStatBoost mirrorHerb[MAX_BATTLERS_COUNT];
+    struct QueuedStatBoost opportunist[MAX_BATTLERS_COUNT];
 };
 
 #define AI_THINKING_STRUCT ((struct AI_ThinkingStruct *)(gBattleResources->ai))

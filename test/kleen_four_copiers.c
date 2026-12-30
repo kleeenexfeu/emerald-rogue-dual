@@ -288,3 +288,58 @@ DOUBLE_BATTLE_TEST("Kleen four copiers each return to copy an ally after their H
         }
     }
 }
+
+// Kleen | Split each team's copies between two battlers. The first
+// move must leave the allied Herb available for a real opposing boost
+// later in the same turn, even after both opponents have copied Attack.
+DOUBLE_BATTLE_TEST("Kleen four copiers Opportunist and Mirror Herb ignore each other's gains across both teams")
+{
+    bool32 innate = FALSE, followUp = FALSE;
+    for (u32 a = 0; a < 2; a++)
+        for (u32 b = 0; b < 2; b++)
+            PARAMETRIZE { innate = a; followUp = b; }
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) {
+            Speed(200);
+            Ability(innate ? ABILITY_FRISK : ABILITY_OPPORTUNIST);
+            if (innate) Innate(ABILITY_OPPORTUNIST);
+        }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(180); Item(ITEM_MIRROR_HERB); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(120); Item(ITEM_MIRROR_HERB); }
+        OPPONENT(SPECIES_ESPATHRA) {
+            Speed(100);
+            Ability(innate ? ABILITY_OPPORTUNIST : ABILITY_FRISK);
+            if (!innate) Innate(ABILITY_OPPORTUNIST);
+        }
+    } WHEN {
+        TURN {
+            MOVE(playerLeft, MOVE_SWORDS_DANCE);
+            if (followUp) MOVE(opponentLeft, MOVE_CALM_MIND);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SWORDS_DANCE, playerLeft);
+        ABILITY_POPUP(opponentRight, ABILITY_OPPORTUNIST);
+        NONE_OF {
+            ABILITY_POPUP(playerLeft, ABILITY_OPPORTUNIST);
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, playerRight);
+        }
+        if (followUp) {
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_CALM_MIND, opponentLeft);
+            ABILITY_POPUP(playerLeft, ABILITY_OPPORTUNIST);
+            NOT ABILITY_POPUP(opponentRight, ABILITY_OPPORTUNIST);
+        }
+    } THEN {
+        EXPECT_EQ(playerLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(opponentLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(opponentRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(opponentLeft->item, ITEM_NONE);
+        EXPECT_EQ(playerRight->item, followUp ? ITEM_NONE : ITEM_MIRROR_HERB);
+        for (u32 stat = STAT_SPATK; stat <= STAT_SPDEF; stat++) {
+            EXPECT_EQ(playerLeft->statStages[stat], DEFAULT_STAT_STAGE + followUp);
+            EXPECT_EQ(playerRight->statStages[stat], DEFAULT_STAT_STAGE + followUp);
+            EXPECT_EQ(opponentLeft->statStages[stat], DEFAULT_STAT_STAGE + followUp);
+            EXPECT_EQ(opponentRight->statStages[stat], DEFAULT_STAT_STAGE);
+        }
+    }
+}

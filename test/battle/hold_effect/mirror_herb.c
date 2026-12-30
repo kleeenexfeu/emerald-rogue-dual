@@ -47,3 +47,66 @@ SINGLE_BATTLE_TEST("Mirror Herb copies all of Stuff Cheeks' stat boosts")
         EXPECT_EQ(player->statStages[STAT_DEF], opponent->statStages[STAT_DEF]);
     }
 }
+
+// Kleen | The holder keeps its Herb after the foe copies Calm Mind.
+// If the foe then uses Agility, the Herb should copy only the Speed gain.
+SINGLE_BATTLE_TEST("Kleen Mirror Herb ignores Opportunist and waits for an original boost")  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
+{
+    bool32 innate = FALSE, agility = FALSE;
+    PARAMETRIZE { innate = FALSE; agility = FALSE; }
+    PARAMETRIZE { innate = TRUE;  agility = FALSE; }
+    PARAMETRIZE { innate = FALSE; agility = TRUE; }
+    PARAMETRIZE { innate = TRUE;  agility = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_ESPATHRA) {
+            Speed(20);
+            Ability(innate ? ABILITY_FRISK : ABILITY_OPPORTUNIST);
+            if (innate) Innate(ABILITY_OPPORTUNIST);
+        }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(80); Item(ITEM_MIRROR_HERB); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_CALM_MIND); MOVE(player, agility ? MOVE_AGILITY : MOVE_CELEBRATE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_CALM_MIND, opponent);
+        ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, opponent);
+        if (agility) {
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_AGILITY, player);
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, opponent);
+            NOT ABILITY_POPUP(player, ABILITY_OPPORTUNIST);
+        }
+    } THEN {
+        EXPECT_EQ(opponent->item, agility ? ITEM_NONE : ITEM_MIRROR_HERB);
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + (agility ? 2 : 0));
+        EXPECT_EQ(opponent->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponent->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponent->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + (agility ? 2 : 0));
+    }
+}
+
+// Kleen | Both battlers start with an independent totem boost. The
+// opposing Opportunist copies Attack before Mirror Herb resolves.
+// Only the original Defense boost should reach the Herb.
+SINGLE_BATTLE_TEST("Mirror Herb ignores an Opportunist copy queued alongside a genuine totem boost")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_MIRROR_HERB); }
+        OPPONENT(SPECIES_ESPATHRA) { Ability(ABILITY_OPPORTUNIST); }
+        gQueuedStatBoosts[B_POSITION_PLAYER_LEFT] = (struct QueuedStatBoost) {
+            .stats = 0x80 | (1 << (STAT_ATK - 1)), .statChanges = {[STAT_ATK - 1] = 1},
+        };
+        gQueuedStatBoosts[B_POSITION_OPPONENT_LEFT] = (struct QueuedStatBoost) {
+            .stats = 0x80 | (1 << (STAT_DEF - 1)), .statChanges = {[STAT_DEF - 1] = 1},
+        };
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->item, ITEM_NONE);
+    }
+}

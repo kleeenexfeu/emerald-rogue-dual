@@ -10676,13 +10676,20 @@ static void Cmd_various(void)
         break;
     }
     case VARIOUS_MIRROR_HERB_BOOST:
+    case VARIOUS_OPPORTUNIST_BOOST:
     case VARIOUS_TOTEM_BOOST:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
         struct QueuedStatBoost *queue;
         battler = gBattlerAttacker;
-        queue = cmd->id == VARIOUS_MIRROR_HERB_BOOST
-              ? &gBattleResources->mirrorHerb[battler] : &gQueuedStatBoosts[battler];
+        // Kleen | Never run a copied boost through the ordinary totem
+        // script. That would make the other copying effect see a new gain.
+        if (cmd->id == VARIOUS_MIRROR_HERB_BOOST)
+            queue = &gBattleResources->mirrorHerb[battler];
+        else if (cmd->id == VARIOUS_OPPORTUNIST_BOOST)
+            queue = &gBattleResources->opportunist[battler];
+        else
+            queue = &gQueuedStatBoosts[battler];
         if (queue->stats == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
         {
             gBattlescriptCurrInstr = cmd->nextInstr;    // stats done, exit
@@ -10703,7 +10710,7 @@ static void Cmd_various(void)
                     queue->statChanges[i] = 0;
                     gBattleScripting.battler = battler;
                     gBattlerTarget = battler;
-                    if (queue->stats & 0x80)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+                    if (cmd->id == VARIOUS_TOTEM_BOOST && (queue->stats & 0x80))
                     {
                         queue->stats &= ~0x80; // set 'aura flared to life' flag
                         gBattlescriptCurrInstr = BattleScript_TotemFlaredToLife;
@@ -12468,9 +12475,10 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             gBattleCommunication[MULTISTRING_CHOOSER] = (gBattlerTarget == battler);
             gProtectStructs[battler].statRaised = TRUE;
 
-            // Kleen | Each effect sees the original gain independently. Ignore
-            // only the copy itself, so later real boosts still qualify this turn.
-            if (!copied)
+            // Kleen | Opportunist and Mirror Herb can both see a genuine
+            // gain, never each other's copies. Only this change is excluded,
+            // so a later original boost in the same turn still qualifies.
+            if (!copied && statValue > 0)
             {
                 for (index = 0; index < gBattlersCount; index++)
                 {
@@ -12482,7 +12490,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                     if (BattlerHasTrait(index, ABILITY_OPPORTUNIST))  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
                     {
                         gProtectStructs[index].activateOpportunist = 2;
-                        QueueCopiedBoost(&gQueuedStatBoosts[index], statId, statValue);
+                        QueueCopiedBoost(&gBattleResources->opportunist[index], statId, statValue);
                     }
                     if (GetBattlerHoldEffect(index, TRUE) == HOLD_EFFECT_MIRROR_HERB)
                     {

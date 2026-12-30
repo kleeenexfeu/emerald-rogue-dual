@@ -525,6 +525,44 @@ call("ChangeStatBuffs", 8, 1, 1, 0)
 assert event(18) == 1
 passed("Opportunist no rebound")  # OPPORTUNIST_COPY
 
+# Kleen | Execute the real queue reader and stat change from each linked
+# script. Manually forcing STAT_CHANGE_COPIED would hide a missing flag.
+mirror_herb = int(re.search(r"^#define ITEM_MIRROR_HERB\s+(\d+)",
+                            Path("include/constants/items.h").read_text(), re.M)[1])
+for herb_first in (True, False):
+    init()
+    herb, ability = (0, 1) if herb_first else (1, 0)
+    w("gBattleMons", mirror_herb, 2, 96 * herb + 48)
+    w("gBattleMons", A("OPPORTUNIST"), 2, 96 * ability + 32)
+    w("gBattleMons", 0, 2, 96 + 70)
+    # Leave an unprocessed +1 Defense entry grant on the observer. An
+    # attack copy must neither merge with it nor pick up the totem flag.
+    totem = bytes([0x82, 0, 1, 0, 0, 0, 0, 0])
+    U.mem_write(sym["gQueuedStatBoosts"], totem)
+    call("ChangeStatBuffs", 8, 1, 1, 0)  # Battler 1 gains one Attack stage.
+    assert U.mem_read(sym["gQueuedStatBoosts"], len(totem)) == totem
+    assert event(18) == 1 and r("gBattlerAttacker") == 0
+    if herb_first:
+        w("gBattleMons", 0, 2, 48)  # The Herb script consumes it before applying boosts.
+    pc = sym["BattleScript_HerbBoosts" if herb_first else "BattleScript_OpportunistBoosts"]
+    w("gBattlescriptCurrInstr", pc, 4)
+    for opcode in (0x76, 0x89):  # various, statbuffchange
+        pc = r("gBattlescriptCurrInstr", 4)
+        assert r(pc) == opcode, (hex(pc), opcode)
+        sym["op"] = r("gBattleScriptingCommandsTable", 4, 4 * opcode)
+        call("op")
+    assert r("gBattleMons", 1, 25) == stat(1) == 7
+    assert event(18) == 0, "A copy must never activate the opposing copier"
+    assert U.mem_read(sym["gQueuedStatBoosts"], len(totem)) == totem
+    # A new, genuine Speed gain by battler 0 must still reach battler 1.
+    call("ChangeStatBuffs", 8, 3, 1, 0)
+    assert event(18) == 1 and r("gBattlerAttacker") == 1
+    assert r("gBattlescriptCurrInstr", 4) == sym[
+        "BattleScript_OpportunistCopyStatChange" if herb_first else "BattleScript_MirrorHerbCopyStatChangeEnd3"
+    ]
+passed("Mirror Herb and Opportunist ignore one another but copy later real boosts")  # OPPORTUNIST_COPY
+
+
 init()
 call("InitHeap", 0x2019000, 0x10000)
 complete = S("KYUREM_COMPLETE")
