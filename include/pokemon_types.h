@@ -30,7 +30,11 @@ struct UniqueTraits  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
     u32 stats:6;
     u32 customInnate:1; // Distinguish an override from a saved species innate.  [DUAL_ABILITY_LOGIC UNIQUE_IDENTITY]
     u32 rarity:2;
-    u32 reserved:3;
+    // Kleen | Reuse two reserved bits. Zero keeps both original overrides
+    // selected on existing saves, including PC, Safari and hub copies.
+    u32 customAbilityDisabled:1;
+    u32 customInnateDisabled:1;
+    u32 reserved:1;
 };
 STATIC_ASSERT(sizeof(struct UniqueTraits) == 4, UniqueTraitsSize);  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 

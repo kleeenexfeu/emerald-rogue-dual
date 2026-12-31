@@ -193,6 +193,10 @@ void Rogue_PreBattleSetup(void);
 bool8 Rogue_OverrideTrainerItems(u16* items);
 
 void Rogue_ApplyMonCompetitiveSet(struct Pokemon* mon, u8 level, struct RoguePokemonCompetitiveSet const* preset, struct RoguePokemonCompetitiveSetRules const* rules);
+#ifdef ROGUE_EXPANSION
+bool32 Rogue_CanUseTrainerZSet(struct Pokemon *mon, const struct RoguePokemonCompetitiveSet *set);
+void Rogue_EnsureTrainerZMove(struct Pokemon *mon, u16 item);
+#endif
 
 void Rogue_ModifyWildMonHeldItem(u16* itemId);
 void Rogue_CreateWildMon(u8 area, u16* species, u8* level, bool8* forceShiny);

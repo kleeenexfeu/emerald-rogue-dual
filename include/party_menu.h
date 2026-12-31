@@ -35,6 +35,8 @@ void AnimatePartySlot(u8 slot, u8 animNum);
 bool8 IsMultiBattle(void);
 u8 GetCursorSelectionMonId(void);
 u8 GetPartyMenuType(void);
+bool32 CanTogglePartyCustomTrait(struct Pokemon *mon, bool32 innate);
+bool32 TogglePartyCustomTrait(struct Pokemon *mon, bool32 innate);
 void Task_HandleChooseMonInput(u8 taskId);
 u8 *GetMonNickname(struct Pokemon *mon, u8 *dest);
 u8 DisplayPartyMenuMessage(const u8 *str, bool8 keepOpen);

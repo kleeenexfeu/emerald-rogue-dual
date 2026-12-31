@@ -20,6 +20,7 @@
 #include "battle.h"
 #include "battle_util.h"
 #include "battle_tweaks.h"
+#include "battle_z_move.h"
 #include "battle_setup.h"
 #include "berry.h"
 #include "event_data.h"
@@ -212,6 +213,8 @@ static void SwapMonItems(u8 aIdx, u8 bIdx, struct Pokemon *party);
 
 static void RandomiseSafariWildEncounters(void);
 static void RandomiseWildEncounters(void);
+static bool8 RepairEmptyHoneyTreeGrass(void);
+static u8 NotifyTrackedEncounters(u16 visitor);
 static void RandomiseFishingEncounters(void);
 static void ResetTrainerBattles(void);
 static void RandomiseEnabledTrainers(void);
@@ -3655,6 +3658,13 @@ void Rogue_OnLoadMap(void)
         RogueHub_UpdateWarpStates();
         RogueHub_ApplyMapMetatiles();
     }
+    else if (gMapHeader.mapLayoutId == LAYOUT_ROGUE_ENCOUNTER_HONEY_TREE
+          && RepairEmptyHoneyTreeGrass())
+    {
+        // Kleen | A quick save made on the old build can already have an
+        // empty table. Only announce newly restored grass on this path.
+        NotifyTrackedEncounters(SPECIES_NONE);
+    }
 }
 
 bool8 Rogue_ShouldSkipReloadMapTileView()
@@ -5345,6 +5355,35 @@ static void TryOptionalRandomanSpawn()
     }
 }
 
+// Kleen | The visitor is separate from the grass. Report the families the
+// player can actually meet, once per active PC entry even if two evolutions
+// rolled together. A detection is a chance to meet the Unique, not a catch.
+static u8 NotifyTrackedEncounters(u16 visitor)
+{
+    struct UniqueMon *seen[DYNAMIC_UNIQUE_MON_COUNT];
+    u8 i, j, found = 0;
+    u8 count = GetCurrentWildEncounterCount();
+
+    for (i = 0; i <= count; ++i)
+    {
+        u16 species = i == 0 ? visitor : GetWildGrassEncounter(i - 1);
+        struct UniqueMon *entry;
+        if (species == SPECIES_NONE)
+            continue;
+        entry = RogueGift_FindUnique(species);
+        if (!entry)
+            continue;
+        for (j = 0; j < found && seen[j] != entry; ++j)
+            ;
+        if (j == found)
+        {
+            seen[found++] = entry;
+            Rogue_PushPopup_UniquePokemonDetected(species);
+        }
+    }
+    return found;
+}
+
 void Rogue_OnSetWarpData(struct WarpData *warp)
 {
     if(warp->mapGroup == MAP_GROUP(ROGUE_HUB) && warp->mapNum == MAP_NUM(ROGUE_HUB))
@@ -5452,24 +5491,7 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
                         VarSet(VAR_ROGUE_DESIRED_WEATHER, weatherType);
                     }
 
-                    // Push notification for unique mon
-                    {
-                        u8 i;
-                        u32 customMonId;
-                        u16 species;
-                        u16 count = GetCurrentWildEncounterCount();
-
-                        for(i = 0; i < count; ++i)
-                        {
-                            species = GetWildGrassEncounter(i);
-                            customMonId = RogueGift_TryFindEnabledDynamicCustomMonForSpecies(species);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-
-                            if(customMonId)
-                            {
-                                Rogue_PushPopup_UniquePokemonDetected(species);
-                            }
-                        }
-                    }
+                    NotifyTrackedEncounters(SPECIES_NONE);
                     break;
                 }
 
@@ -5563,6 +5585,8 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
                         gRogueAdvPath.currentRoomParams.perType.honeyTree.species, 
                         gRogueAdvPath.currentRoomParams.perType.honeyTree.shinyState
                     );
+
+                    NotifyTrackedEncounters(gRogueAdvPath.currentRoomParams.perType.honeyTree.species);
 
                     // Only clear the last scattered Pokeblock once we've actually entered the encounter
                     ClearHoneyTreePokeblock();
@@ -7309,6 +7333,121 @@ static bool8 CanLearnMoveByLvl(u16 species, u16 move, s32 level)
     }
 }
 
+#ifdef ROGUE_EXPANSION
+static bool32 MatchesTrainerCrystal(u16 species, u16 item, u16 move)
+{
+    if (item <= ITEM_FAIRIUM_Z)
+        return gBattleMoves[move].type == gItems[item].secondaryId;
+    // Kleen | Necrozma needs Photon Geyser in its set before Ultra Burst.
+    if (item == ITEM_ULTRANECROZIUM_Z && (species == SPECIES_NECROZMA_DUSK_MANE || species == SPECIES_NECROZMA_DAWN_WINGS))
+        species = SPECIES_NECROZMA_ULTRA;
+    return GetSignatureZMove(move, species, item) != MOVE_NONE;
+}
+
+static u16 FindTrainerZMove(struct Pokemon *mon, u16 item)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    const struct RoguePokemonProfile *profile = &gRoguePokemonProfiles[species];
+    u32 bestScore = 0;
+    u16 bestMove = MOVE_NONE;
+    // A move in both pools must still pass the same level check as the
+    // original set. Weigh physical and special attacks by the user's stats.
+    u32 attack = GetMonData(mon, MON_DATA_ATK, NULL);
+    u32 spAttack = GetMonData(mon, MON_DATA_SPATK, NULL);
+    for (u32 tutor = 0; tutor <= 1; ++tutor)
+    {
+        for (u32 i = 0; ; ++i)
+        {
+            u16 move = tutor ? profile->tutorMoves[i] : profile->levelUpMoves[i].move;
+            if (move == MOVE_NONE)
+                break;
+            if (!MatchesTrainerCrystal(species, item, move)
+                || !CanLearnMoveByLvl(species, move, mon->level))
+                continue;
+            // Kleen | Xurkitree has no Psychic attack, but Z-Hypnosis
+            // can still give it Speed. Prefer damage when available.
+            if (gBattleMoves[move].split == SPLIT_STATUS)
+            {
+                if (bestMove == MOVE_NONE && gBattleMoves[move].zMoveEffect >= Z_EFFECT_ATK_UP_1)
+                    bestMove = move;
+                continue;
+            }
+            if (item <= ITEM_FAIRIUM_Z && (gBattleMoves[move].power <= 1 || move == MOVE_SELF_DESTRUCT
+                || move == MOVE_EXPLOSION || move == MOVE_LAST_RESORT || move == MOVE_SNORE || move == MOVE_DREAM_EATER
+                || move == MOVE_FLING || move == MOVE_NATURAL_GIFT || move == MOVE_BELCH))
+                continue;
+            u32 stat = gBattleMoves[move].split == SPLIT_PHYSICAL ? attack : spAttack;
+            u32 score = stat * (GetZMovePower(move, MOVE_NONE) + gBattleMoves[move].power);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestMove = move;
+            }
+        }
+    }
+    return bestMove;
+}
+
+// Kleen | Reject an impossible preset before it claims the only crystal.
+// Serperior's Waterium Z set, for example, has no Water move in either pool.
+bool32 Rogue_CanUseTrainerZSet(struct Pokemon *mon, const struct RoguePokemonCompetitiveSet *set)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    for (u32 i = 0; i < MAX_MON_MOVES; ++i)
+    {
+        u16 move = set->moves[i];
+        if (move != MOVE_NONE && MatchesTrainerCrystal(species, set->heldItem, move)
+            && CanLearnMoveByLvl(species, move, mon->level))
+            return TRUE;
+    }
+    return FindTrainerZMove(mon, set->heldItem) != MOVE_NONE;
+}
+
+// Kleen | The level cap and easier trainer settings can remove the preset's
+// only compatible move. Check the actual moves and keep useful Z-status sets.
+void Rogue_EnsureTrainerZMove(struct Pokemon *mon, u16 item)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    u32 leastValue = 0xFFFFFFFF;
+    u8 replace = 0;
+    bool32 hasStatus = FALSE;
+
+    for (u32 i = 0; i < MAX_MON_MOVES; ++i)
+    {
+        u16 move = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+        u32 value = 0;
+        if (move != MOVE_NONE && GetMonData(mon, MON_DATA_PP1 + i, NULL))
+        {
+            if (MatchesTrainerCrystal(species, item, move))
+                return;
+            // Fill a gap first, then sacrifice extra support or a weaker
+            // attack. Preserve the first setup move and favor STAB coverage.
+            if (gBattleMoves[move].split == SPLIT_STATUS)
+            {
+                value = hasStatus ? 1 : 0xFFFF;
+                hasStatus = TRUE;
+            }
+            else
+            {
+                u8 type = gBattleMoves[move].type;
+                value = 2 + gBattleMoves[move].power;
+                if (type == RoguePokedex_GetSpeciesType(species, 0) || type == RoguePokedex_GetSpeciesType(species, 1))
+                    value += value / 2;
+            }
+        }
+        if (value < leastValue)
+        {
+            leastValue = value;
+            replace = i;
+        }
+    }
+
+    u16 bestMove = FindTrainerZMove(mon, item);
+    if (bestMove != MOVE_NONE)
+        SetMonMoveSlot(mon, bestMove, replace);
+}
+#endif
+
 void Rogue_ApplyMonCompetitiveSet(struct Pokemon* mon, u8 level, struct RoguePokemonCompetitiveSet const* preset, struct RoguePokemonCompetitiveSetRules const* rules)
 {
 #ifdef ROGUE_EXPANSION
@@ -8027,6 +8166,7 @@ static void TryApplyCustomMon(u16 species, struct Pokemon* mon)  /* LEGEND_TRACK
         {
         case ADVPATH_ROOM_ROUTE:
         case ADVPATH_ROOM_WILD_DEN:
+        case ADVPATH_ROOM_HONEY_TREE: // Kleen | Both the baited visitor and ordinary grass use this roll.
         case ADVPATH_ROOM_LEGENDARY:
             // Allow these
             break;
@@ -9163,7 +9303,7 @@ static u8 RandomiseWildEncounters_CalculateInitialWeight(u16 index, u16 species,
         return 0;
 }
 
-static void BeginWildEncounterQuery()
+static void BeginWildEncounterQuery(bool8 anyType)
 {
     u8 maxlevel = CalculateWildLevel(0);
     u32 typeFlags = 0;
@@ -9174,6 +9314,12 @@ static void BeginWildEncounterQuery()
             &gRogueRouteTable.routes[gRogueRun.currentRouteIndex].wildTypeTable[0], 
             ARRAY_COUNT(gRogueRouteTable.routes[gRogueRun.currentRouteIndex].wildTypeTable)
         );
+    }
+    else if (anyType)
+    {
+        // Kleen | A zero mask disables both type filters in the query.
+        // Leave the active dex, evolution, level and curse filters intact.
+        AGB_ASSERT(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_HONEY_TREE);
     }
     else if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_HONEY_TREE)
     {
@@ -9223,20 +9369,24 @@ static void EndWildEncounterQuery()
     RogueMonQuery_End();
 }
 
-static void RandomiseWildEncounters(void)
+static void RollWildEncounters(bool8 anyType)
 {
-    BeginWildEncounterQuery();
+    BeginWildEncounterQuery(anyType);
     {
         u8 i;
-        u8 typeHint = Rogue_GetTypeForHintForRoom(&gRogueAdvPath.rooms[gRogueRun.adventureRoomId]);
         RogueWeightQuery_Begin();
 
-        // Initial query will only allow mons of type hint
-        RogueWeightQuery_CalculateWeights(RandomiseWildEncounters_CalculateInitialWeight, &typeHint);
+        if (anyType)
+            RogueWeightQuery_CalculateWeights(RandomiseWildEncounters_CalculateWeight, NULL);
+        else
+        {
+            u8 typeHint = Rogue_GetTypeForHintForRoom(&gRogueAdvPath.rooms[gRogueRun.adventureRoomId]);
+            RogueWeightQuery_CalculateWeights(RandomiseWildEncounters_CalculateInitialWeight, &typeHint);
+        }
 
         for(i = 0; i < WILD_ENCOUNTER_GRASS_CAPACITY; ++i)
         {
-            if(i == 0)
+            if(i == 0 && !anyType)
             {
                 if(RogueWeightQuery_HasAnyWeights())
                 {
@@ -9269,6 +9419,43 @@ static void RandomiseWildEncounters(void)
     EndWildEncounterQuery();
 }
 
+// Kleen | Honey Tree grass normally picks one type. Some dexes have no
+// legal candidates for that type (Dark in Kanto RBY). Retry once without
+// the type constraint, using the room seed so a quick load gives the same
+// result. The next room's RNG, tree visitor and Pokeblock bait are separate.
+static bool8 RepairEmptyHoneyTreeGrass(void)
+{
+    RAND_TYPE saved;
+    if (gRogueAdvPath.currentRoomType != ADVPATH_ROOM_HONEY_TREE
+     || gRogueRun.wildEncounters.species[0] != SPECIES_NONE
+     || gRogueRun.adventureRoomId >= ARRAY_COUNT(gRogueAdvPath.rooms))
+        return FALSE;
+
+    saved = gRngRogueValue;
+    SeedRogueRng(gRogueAdvPath.rooms[gRogueRun.adventureRoomId].rngSeed);
+    RollWildEncounters(TRUE);
+    gRngRogueValue = saved;
+    return gRogueRun.wildEncounters.species[0] != SPECIES_NONE;
+}
+
+static void RandomiseWildEncounters(void)
+{
+    RollWildEncounters(FALSE);
+    RepairEmptyHoneyTreeGrass();
+}
+
+#if TESTING
+void Rogue_TestRollHoneyTreeGrass(void)
+{
+    RandomiseWildEncounters();
+}
+
+u8 Rogue_TestNotifyTrackedEncounters(u16 visitor)
+{
+    return NotifyTrackedEncounters(visitor);
+}
+#endif
+
 bool8 Rogue_CanScatterPokeblock(u16 itemId)
 {
     if(Rogue_IsRunActive())
@@ -9289,7 +9476,7 @@ bool8 Rogue_RerollSingleWildSpecies(u8 type)
 {
     bool8 success = FALSE;
 
-    BeginWildEncounterQuery();
+    BeginWildEncounterQuery(FALSE);
     RogueMonQuery_IsOfType(QUERY_FUNC_INCLUDE, MON_TYPE_VAL_TO_FLAGS(type));
 
     {

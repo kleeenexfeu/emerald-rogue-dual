@@ -1953,7 +1953,8 @@ static u16 DefaultInnate(struct BoxPokemon *mon)  /* INNATE_ASSIGNMENTS MON_DATA
     u16 custom;
     if (!mon->species || mon->species >= NUM_SPECIES)
         return ABILITY_NONE;
-    custom = mon->traits.customInnate ? ResolveInnateId(mon->traits.innate) : ABILITY_NONE;  /* INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    custom = mon->traits.customInnate && !mon->traits.customInnateDisabled
+        ? ResolveInnateId(mon->traits.innate) : ABILITY_NONE;
     return custom ? custom : GetSpeciesInnate(mon->species);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
 }
 
@@ -1967,6 +1968,10 @@ static u16 ActiveInnate(struct BoxPokemon *mon)  /* MON_DATA_ACCESS PERMANENT_IN
     // Keep saved IDs authoritative. Only borrow the default for locked mons.
     if (!mon->innateActive)  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
         return AllInnatesEnabled() ? DefaultInnate(mon) : ABILITY_NONE;  /* GLOBAL_INNATES INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+    // Kleen | A disabled override follows the current form, including
+    // temporary battle forms. Keep its saved ID available for reactivation.
+    if (mon->traits.customInnate && mon->traits.customInnateDisabled)
+        return GetSpeciesInnate(mon->species);
     id = mon->traits.innate;
     // v9 stored even ordinary species unlocks by ID. Let the Charmander line
     // follow its new default without rewriting saves or replacing custom rolls.
@@ -1982,7 +1987,10 @@ static u16 ActiveInnate(struct BoxPokemon *mon)  /* MON_DATA_ACCESS PERMANENT_IN
 // A locked custom choice and a permanent unlock share the same ID field.
 static void StoreInnate(struct BoxPokemon *mon, u16 id)  /* MON_DATA_ACCESS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 {
-    mon->traits.innate = id;
+    // Kleen | Patches and evolution share this path. When the species
+    // innate is selected the saved ID still belongs to the custom roll.
+    if (!mon->traits.customInnate)
+        mon->traits.innate = id;
     mon->innateActive = TRUE;  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
 }
 
@@ -2502,6 +2510,7 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         break;
     case MON_DATA_CUSTOM_ABILITY:  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
         SET16(boxMon->traits.ability);
+        boxMon->traits.customAbilityDisabled = FALSE;
         break;
     case MON_DATA_CUSTOM_ATK:  /* UNIQUE_TYPES_AND_STATS */
         SET8(boxMon->customAtk);  /* UNIQUE_TYPES_AND_STATS */
@@ -2689,9 +2698,19 @@ u16 GetMonAbility(struct Pokemon *mon)
 
 static u16 GetStoredAbility(struct BoxPokemon *box)  /* MON_DATA_ACCESS */
 {
+    return GetBoxMonAbilityBySlot(box, box->abilityNum);
+}
+
+// Kleen | Dynamic overrides live on the individual. Fixed gifts use the
+// trainer ID to select a custom table. Bypass both when the player chooses
+// the species ability, without changing the actual trainer ID or slot.
+u16 GetBoxMonAbilityBySlot(const struct BoxPokemon *box, u8 slot)
+{
+    if (box->traits.customAbilityDisabled)
+        return GetAbilityBySpecies(box->species, slot, 0);
     if (box->traits.ability)
         return box->traits.ability;
-    return GetAbilityBySpecies(box->species, box->abilityNum, box->otId);
+    return GetAbilityBySpecies(box->species, slot, box->otId);
 }
 
 void CopyMon(void *dest, void *src, size_t size)

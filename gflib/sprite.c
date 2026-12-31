@@ -19,11 +19,6 @@
     (sSpriteTileRanges + 1)[index * 2] = count;    \
 }
 
-#define ALLOC_SPRITE_TILE(n)                             \
-{                                                        \
-    sSpriteTileAllocBitmap[(n) / 8] |= (1 << ((n) % 8)); \
-}
-
 #define FREE_SPRITE_TILE(n)                               \
 {                                                         \
     sSpriteTileAllocBitmap[(n) / 8] &= ~(1 << ((n) % 8)); \
@@ -303,15 +298,39 @@ static EWRAM_DATA struct FrameTiles sFrameTiles[2][OBJECT_EVENTS_COUNT + 1] = {0
 static EWRAM_DATA u8 sFrameTileCount[2] = {0};
 static EWRAM_DATA u8 sFrameBank = 0;
 
+// Kleen | Puddle and grass masks reserve and retire whole 64-tile
+// images every draw. Change full bytes at once. Only the two edge
+// bytes can also contain tiles belonging to an unrelated sprite.
+static void SetTileRange(u32 first, u32 count, bool32 occupied)
+{
+    u32 end = first + count;
+    u32 index = first >> 3;
+    u32 last = (end - 1) >> 3;
+    u8 mask = 0xffu << (first & 7);
+    if (index != last)
+    {
+        if (occupied)
+            sSpriteTileAllocBitmap[index] |= mask;
+        else
+            sSpriteTileAllocBitmap[index] &= ~mask;
+        while (++index < last)
+            sSpriteTileAllocBitmap[index] = occupied ? 0xff : 0;
+        mask = 0xff;
+    }
+    mask &= 0xffu >> ((0u - end) & 7);
+    if (occupied)
+        sSpriteTileAllocBitmap[last] |= mask;
+    else
+        sSpriteTileAllocBitmap[last] &= ~mask;
+}
+
 static void RetireFrameTiles(void)
 {
-    u32 i;
     sFrameBank ^= 1;
     while (sFrameTileCount[sFrameBank])
     {
         struct FrameTiles *range = &sFrameTiles[sFrameBank][--sFrameTileCount[sFrameBank]];
-        for (i = range->start; i < range->start + range->count; ++i)
-            FREE_SPRITE_TILE(i);
+        SetTileRange(range->start, range->count, FALSE);
     }
 }
 
@@ -788,8 +807,7 @@ s16 AllocSpriteTiles(u16 tileCount)
         }
         if (i - start >= tileCount)
         {
-            for (i = start; i < start + tileCount; ++i)
-                ALLOC_SPRITE_TILE(i);
+            SetTileRange(start, tileCount, TRUE);
             return start;
         }
     }

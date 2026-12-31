@@ -8721,11 +8721,34 @@ static u8 ObjectEventGetNearbyReflectionType(struct ObjectEvent *objEvent)
         }
     }
 
-    // Kleen | A new object has identical current and previous footprints.
-    // Read each tile once in that case. While moving, preserve the order
-    // of ice and water checks across both footprints at the shoreline.
+    // Kleen | The two footprints overlap during a single step. Keep
+    // the first visit to every tile (ice and water have different effects).
+    // For a sideways step both centres come first, followed by the two
+    // outward edges. All inward tiles have already been checked.
+    if (y == oldY && (x == oldX + 1 || x == oldX - 1))
+    {
+        s32 step = x - oldX;
+        for (i = 0; i < height; ++i)
+        {
+            for (j = 0; j <= radius; ++j)
+            {
+                RETURN_REFLECTION_TYPE_AT(x + step * j, y + i)
+                RETURN_REFLECTION_TYPE_AT(oldX - step * j, y + i)
+            }
+        }
+        return REFL_TYPE_NONE;
+    }
+
+    // When stepping vertically, the first pair covers both centres.
+    // Only the leading row is new thereafter. Jumps and diagonal moves
+    // keep the full two-footprint scan.
     for (i = 0; i < height; i++)
     {
+        if (i == 1 && x == oldX && (y == oldY + 1 || y == oldY - 1))
+        {
+            y = max(y, oldY);
+            moved = FALSE;
+        }
         RETURN_REFLECTION_TYPE_AT(x, y + i)
         if (moved)
         {

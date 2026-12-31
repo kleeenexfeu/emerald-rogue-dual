@@ -290,6 +290,27 @@ TEST("Kleen overworld split water reflects a large follower only within its actu
     EXPECT(!TestHasNearbyReflection(mon));
     mon->previousCoords.x++;
     EXPECT(TestHasNearbyReflection(mon));
+    // Kleen | A one-step scan includes the union of both footprints,
+    // even when moving away from the only reflective column or row.
+    blocks[6 * 12 + 8] = 0;
+    for (i = 0; i < 4; ++i)
+    {
+        s32 dx = i == 0 ? 1 : i == 1 ? -1 : 0;
+        s32 dy = i == 2 ? 1 : i == 3 ? -1 : 0;
+        mon->previousCoords.x = 5 + dx;
+        mon->previousCoords.y = 5 + dy;
+        for (s32 row = 5; row <= 10; ++row)
+        {
+            for (s32 col = 2; col <= 8; ++col)
+            {
+                bool32 now = col >= 3 && col <= 7 && row >= 6 && row <= 9;
+                bool32 was = col - dx >= 3 && col - dx <= 7 && row - dy >= 6 && row - dy <= 9;
+                blocks[row * 12 + col] = pond;
+                EXPECT_EQ(TestHasNearbyReflection(mon), now || was);
+                blocks[row * 12 + col] = 0;
+            }
+        }
+    }
     RemoveObjectEvent(mon);
     Free(gOverworldTilemapBuffer_Bg1);
     Free(gOverworldTilemapBuffer_Bg2);
@@ -3052,6 +3073,117 @@ TEST("Kleen flight shadow stays down and another walker can splash while the rid
     EXPECT(FieldEffectActiveListContains(FLDEFF_SPLASH));
     EXPECT(FieldEffectActiveListContains(FLDEFF_RIPPLE));
     FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+// Kleen | Rebuild the actual puddles around (33, 7) on Sinnoh 212.
+// A mount and two smaller sprites sample different shores. Time only
+// clipping and temporary tile allocation, not the rest of the game loop.
+TEST("Kleen puddles on Sinnoh 212 keep rippling reflections over water and off grass")
+{
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_SINNOH_212);
+    u16 blocks[20 * 20] = {0};
+    struct Sprite actors[3] = {0};
+    u32 *tiles = (u32 *)OBJ_VRAM0;
+    u32 i, j, x, y, clipped = 0, water = 0, grass = 0;
+    s32 total = 0, worst = 0;
+
+    InitField();
+    ResetFieldCamera();
+    for (y = 0; y < 16; ++y)
+        for (x = 0; x < 16; ++x)
+            blocks[y * 20 + x] = route->map[(3 + y) * route->width + 26 + x];
+    gBackupMapLayout = (struct BackupMapLayout){20, 20, blocks};
+    gMapHeader.mapLayout = route;
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (y = 0; y < 14; ++y)
+        for (x = 0; x < 14; ++x)
+            CurrentMapDrawMetatileAt(x, y);
+    gReservedSpriteTileCount = 128;
+    CpuFastFill(0x77777777, tiles, 4096);
+    for (i = 0; i < 32; ++i)
+    {
+        struct Benchmark draw = {0};
+        s32 scale = (i & 1) ? -253 : 259;
+        gOamMatrices[0].a = scale;
+        gOamMatrices[0].d = -256;
+        for (j = 0; j < ARRAY_COUNT(actors); ++j)
+        {
+            struct Sprite *s = &actors[j];
+            s->centerToCornerVecX = s->centerToCornerVecY = j ? -16 : -32;
+            s->oam.affineMode = ST_OAM_AFFINE_NORMAL;
+            s->oam.tileNum = j ? 48 + j * 16 : 0;
+            s->invisible = FALSE;
+            s->x = (j == 1 ? 152 : 120) + (s32)(i & 15) - 8;
+            s->y = (j == 1 ? 68 : j == 2 ? 111 : 104) + (s32)(i >> 1) - 8;
+        }
+        BENCHMARK(&draw)
+        {
+            for (j = 0; j < ARRAY_COUNT(actors); ++j)
+                ClipFieldReflection(&actors[j], 256, 0);
+        }
+        total += draw.ticks;
+        worst = max(worst, draw.ticks);
+        for (j = 0; j < ARRAY_COUNT(actors); ++j)
+        {
+            const struct Sprite *s = &actors[j];
+            const u32 *image = tiles + s->oam.tileNum * 8;
+            s32 half = -s->centerToCornerVecX;
+            if (s->invisible)
+                continue;
+            clipped += s->oam.tileNum >= 128;
+            // Sample the rippled image in screen space, on both sides
+            // of tile boundaries. Transparent pixels cannot leak onto grass.
+            for (y = 1; y < half * 2; y += 5)
+            {
+                for (x = 0; x < half * 2; x += 3)
+                {
+                    s32 u = half + ((((s32)x - half) * scale) >> 8);
+                    u32 v = 2 * half - y;
+                    u32 cell = blocks[((s->y + y - half) >> 4) * 20 + ((s->x + x - half) >> 4)] & 1023;
+                    u32 word, pixel;
+                    if (u < 0 || u >= 2 * half)
+                        continue;
+                    word = image[(v / 8) * (2 * half) + (u & ~7) + (v & 7)];
+                    pixel = (word >> (4 * (u & 7))) & 15;
+                    if (cell == METATILE_General_TallGrass)
+                    {
+                        EXPECT_EQ(pixel, 0);
+                        ++grass;
+                    }
+                    else if ((cell >= 0xC8 && cell <= 0xCA) || (cell >= 0xD8 && cell <= 0xDA))
+                    {
+                        // Adjacent screen pixels may sample one source
+                        // texel. At such boundaries the dry edge wins.
+                        if (((s->x + x - half) & 15) > 0 && ((s->x + x - half) & 15) < 15)
+                        {
+                            EXPECT_EQ(pixel, 7);
+                            ++water;
+                        }
+                    }
+                }
+            }
+        }
+        EXPECT_EQ(tiles[0], 0x77777777);
+        BuildOamBuffer();
+    }
+    MgbaPrintf_("Sinnoh 212 clipping, total %d ticks, worst %d ticks", total, worst);
+    EXPECT_GT(water, 0);
+    EXPECT_GT(grass, 0);
+    EXPECT_GT(clipped, 0);
+    EXPECT_GT(worst, 0);
+    EXPECT_LT(worst, 280896 / 64 / 2);
+    BuildOamBuffer();
+    CheckTiles(128, 128, FALSE);
+    ResetSpriteData();
+    ResetFieldCamera();
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg2);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg3);
     gMapHeader.mapLayout = NULL;
     gBackupMapLayout = (struct BackupMapLayout){0};
 }

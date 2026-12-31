@@ -17,6 +17,7 @@ bool8 IsZMove(u16 move);
 void ClearQueuedZMove(u32 battler);  /* POWERED_MOVE_RULES */
 void QueueZMove(u8 battler, u16 baseMove);
 u16 ResolveZMove(u8 battler, u16 move);
+u16 GetSignatureZMove(u16 move, u16 species, u16 item);
 bool32 IsViableZMove(u8 battler, u16 move);
 bool32 TryChangeZIndicator(u8 battler, u8 moveIndex);
 void CreateZMoveTriggerSprite(u8, bool8);

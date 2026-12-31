@@ -463,6 +463,7 @@ u8 CalculateEnemyPartyCount(void);
 u8 GetMonsStateToDoubles(void);
 u8 GetMonsStateToDoubles_2(void);
 u16 GetAbilityBySpecies(u16 species, u8 abilityNum, u32 otId);
+u16 GetBoxMonAbilityBySlot(const struct BoxPokemon *box, u8 slot);
 u16 GetMonAbility(struct Pokemon *mon);
 u16 GetSpeciesInnate(u16 species);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
 u16 GetInnateToUnlock(struct Pokemon *mon);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */

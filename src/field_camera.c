@@ -575,8 +575,25 @@ static void ClearReflectionRect(u32 *tiles, s32 width, s32 x0, s32 y0, s32 x1, s
     {
         u32 mask = (0xFFFFFFFFu << (max(0, x0 - x) * 4))
                  & (0xFFFFFFFFu >> (max(0, x + 8 - x1) * 4));
-        for (y = y0; y < y1; ++y)
-            tiles[(y >> 3) * width + x + (y & 7)] &= ~mask;
+        // Kleen | Whole rows can be cleared without reading OBJ VRAM.
+        // Partial columns still share a word with the visible ripple.
+        y = y0;
+        while (y < y1)
+        {
+            u32 *line = tiles + (y >> 3) * width + x + (y & 7);
+            s32 count = min(8 - (y & 7), y1 - y);
+            y += count;
+            if (mask == 0xFFFFFFFFu)
+            {
+                while (count--)
+                    *line++ = 0;
+            }
+            else
+            {
+                while (count--)
+                    *line++ &= ~mask;
+            }
+        }
     }
 }
 
@@ -627,6 +644,11 @@ void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy)
             if (!(dry & (1 << (x & 15))))
                 continue;
             x0 = max(0, x * 16 - left);
+            // Kleen | Clip each continuous run of exposed ground once.
+            // Test adjacency in screen space, including across ring column
+            // 15. The same transform then handles either ripple direction.
+            while (x < (right - 1) >> 4 && (dry & (1 << ((x + 1) & 15))))
+                ++x;
             x1 = min(width, (x + 1) * 16 - left);
             y0 = max(0, y * 16 - top);
             y1 = min(height, (y + 1) * 16 - top);

@@ -2,6 +2,7 @@
 #include "malloc.h"
 #include "battle.h"
 #include "battle_tweaks.h"
+#include "innate_options.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_gfx_sfx_util.h"
@@ -66,6 +67,7 @@
 #include "union_room.h"
 #include "window.h"
 #include "follow_me.h"
+#include "constants/abilities.h"
 #include "constants/battle.h"
 #include "constants/battle_frontier.h"
 #include "constants/field_effects.h"
@@ -80,6 +82,7 @@
 #include "move_relearner.h"
 #include "rogue_controller.h"
 #include "rogue_charms.h"
+#include "rogue_gifts.h"
 #include "rogue_pokedex.h"
 #include "rogue_quest.h"
 #include "rogue_save.h"
@@ -121,6 +124,8 @@ enum {
     MENU_CYCLE_SUBMENU,
     MENU_POKEDEX,
     MENU_NEW_CATCH,  /* CATCH_COMPARISON */
+    MENU_CUSTOM_ABILITY,
+    MENU_CUSTOM_INNATE,
     MENU_FIELD_MOVES,
 };
 
@@ -482,6 +487,7 @@ static bool8 CanCompareCatch(void);  /* CATCH_COMPARISON */
 static void CursorCb_Switch(u8);
 static void CursorCb_Cancel1(u8);
 static void CursorCb_Item(u8);
+static void CursorCb_CustomTrait(u8);
 static void CursorCb_Give(u8);
 static void CursorCb_TakeItem(u8);
 static void CursorCb_Cancel2(u8);
@@ -2786,6 +2792,13 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
         }
 
         AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, MENU_ITEM);
+
+        // Kleen | Page one has room for both choices even with Switch,
+        // Relearn and Evolve visible (nine rows including More and Cancel).
+        if (CanTogglePartyCustomTrait(&mons[slotId], FALSE))
+            AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, MENU_CUSTOM_ABILITY);
+        if (CanTogglePartyCustomTrait(&mons[slotId], TRUE))
+            AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, MENU_CUSTOM_INNATE);
     }
     else
     {
@@ -3370,6 +3383,101 @@ static void CursorCb_Cancel1(u8 taskId)
     else
         DisplayPartyMenuStdMessage(PARTY_MSG_CHOOSE_MON);
     gTasks[taskId].func = Task_HandleChooseMonInput;
+}
+
+// Kleen | Only the ordinary field party can change these choices. Debug
+// lifts the run restriction alone. Recheck the same rules on confirmation.
+bool32 CanTogglePartyCustomTrait(struct Pokemon *mon, bool32 innate)
+{
+    if (gMain.inBattle || gPartyMenu.menuType != PARTY_MENU_TYPE_FIELD
+        || gPartyMenu.layout != PARTY_LAYOUT_SINGLE || gPartyMenu.action != PARTY_ACTION_CHOOSE_MON
+        || (!ROGUE_DEBUG_ACTIVE && Rogue_IsRunActive()) || Rogue_IsCatchingContestActive()
+        || InMultiPartnerRoom() || MenuHelpers_IsLinkActive()
+        || mon == NULL || mon->box.isEgg || !mon->box.species || mon->box.species >= NUM_SPECIES)
+        return FALSE;
+
+    if (innate)
+        return InnatesEnabled() && mon->box.traits.customInnate
+            && mon->box.traits.innate && mon->box.traits.innate < ABILITIES_COUNT;
+    if (mon->box.traits.ability)
+        return mon->box.traits.ability < ABILITIES_COUNT;
+    return RogueGift_GetCustomMonAbilityCount(RogueGift_GetCustomMonId(mon)) != 0;
+}
+
+static void FlipCustomTrait(struct BoxPokemon *box, bool32 innate)
+{
+    if (innate)
+        box->traits.customInnateDisabled ^= 1;
+    else
+        box->traits.customAbilityDisabled ^= 1;
+}
+
+bool32 TogglePartyCustomTrait(struct Pokemon *mon, bool32 innate)
+{
+    if (!CanTogglePartyCustomTrait(mon, innate))
+        return FALSE;
+    FlipCustomTrait(&mon->box, innate);
+    return TRUE;
+}
+
+static void Task_ConfirmCustomTrait(u8 taskId)
+{
+    switch (Menu_ProcessInputNoWrapClearOnChoose())
+    {
+    case 0:
+        if (!TogglePartyCustomTrait(&gPlayerParty[gPartyMenu.slotId], gTasks[taskId].data[0]))
+            PlaySE(SE_FAILURE);
+        break;
+    case MENU_B_PRESSED:
+        PlaySE(SE_SELECT);
+        break;
+    case 1:
+        break;
+    default:
+        return;
+    }
+    gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+}
+
+static void Task_AskCustomTrait(u8 taskId)
+{
+    if (!IsPartyMenuTextPrinterActive())
+    {
+        PartyMenuDisplayYesNoMenu();
+        gTasks[taskId].func = Task_ConfirmCustomTrait;
+    }
+}
+
+static void CursorCb_CustomTrait(u8 taskId)
+{
+    static const u8 askAbility[] = _("Turn custom ability {STR_VAR_1}?\nUse {STR_VAR_2}.");
+    static const u8 askInnate[] = _("Turn custom innate {STR_VAR_1}?\nUse {STR_VAR_2}.");
+    static const u8 askLocked[] = _("Turn custom innate {STR_VAR_1}?\n{STR_VAR_2} (locked)");
+    static const u8 askDuplicate[] = _("Turn custom innate {STR_VAR_1}?\n{STR_VAR_2} (duplicate)");
+    bool32 innate = sPartyMenuInternal->actions[Menu_GetCursorPos()] == MENU_CUSTOM_INNATE;
+    struct BoxPokemon preview = gPlayerParty[gPartyMenu.slotId].box;
+    const u8 *prompt = innate ? askInnate : askAbility;
+    u16 id;
+
+    // Kleen | Resolve the proposed choice on a copy, including form and
+    // innate substitutions. No or B leaves the whole individual intact.
+    FlipCustomTrait(&preview, innate);
+    id = GetBoxMonData(&preview, innate ? MON_DATA_INNATE_ID : MON_DATA_ABILITY, NULL);
+    if (innate && !preview.innateActive && !AllInnatesEnabled())
+        prompt = askLocked;
+    else if (innate && id && id == GetBoxMonData(&preview, MON_DATA_ABILITY, NULL))
+        prompt = askDuplicate;
+    StringCopy(gStringVar1, (innate ? preview.traits.customInnateDisabled : preview.traits.customAbilityDisabled)
+        ? gText_Off : gText_On);
+    StringCopy(gStringVar2, id ? gAbilityNames[id] : gText_None);
+    StringExpandPlaceholders(gStringVar4, prompt);
+
+    PlaySE(SE_SELECT);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+    DisplayPartyMenuMessage(gStringVar4, TRUE);
+    gTasks[taskId].data[0] = innate;
+    gTasks[taskId].func = Task_AskCustomTrait;
 }
 
 static void CursorCb_Item(u8 taskId)
@@ -5042,16 +5150,16 @@ void Task_AbilityCapsule(u8 taskId)
     static const u8 askText[] = _("Would you like to change {STR_VAR_1}'s\nability to {STR_VAR_2}?");
     static const u8 doneText[] = _("{STR_VAR_1}'s ability became\n{STR_VAR_2}!{PAUSE_UNTIL_PRESS}");
     s16 *data = gTasks[taskId].data;
-    u32 otId = GetMonData(&gPlayerParty[tMonId], MON_DATA_OT_ID, NULL);
+    const struct BoxPokemon *box = &gPlayerParty[tMonId].box;
 
     switch (tState)
     {
     case 0:
-        // Can't use.
-        if (gPlayerParty[tMonId].box.traits.ability || GetAbilityBySpecies(tSpecies, 0, otId) == GetAbilityBySpecies(tSpecies, 1, otId)
-            || GetAbilityBySpecies(tSpecies, 1, otId) == 0
-            || tAbilityNum > 1
-            || !tSpecies)
+        // Kleen | Resolve the active table for both items. A single custom
+        // override masks both slots until the player selects species abilities.
+        if (!tSpecies || tAbilityNum > 1
+            || GetBoxMonAbilityBySlot(box, 0) == GetBoxMonAbilityBySlot(box, 1)
+            || !GetBoxMonAbilityBySlot(box, 1))
         {
             gPartyMenuUseExitCallback = FALSE;
             PlaySE(SE_SELECT);
@@ -5062,7 +5170,7 @@ void Task_AbilityCapsule(u8 taskId)
         }
         gPartyMenuUseExitCallback = TRUE;
         GetMonNickname(&gPlayerParty[tMonId], gStringVar1);
-        StringCopy(gStringVar2, gAbilityNames[GetAbilityBySpecies(tSpecies, tAbilityNum, otId)]);
+        StringCopy(gStringVar2, gAbilityNames[GetBoxMonAbilityBySlot(box, tAbilityNum)]);
         StringExpandPlaceholders(gStringVar4, askText);
         PlaySE(SE_SELECT);
         DisplayPartyMenuMessage(gStringVar4, 1);
@@ -5142,7 +5250,6 @@ void Task_AbilityPatch(u8 taskId)
     s16 *data = gTasks[taskId].data;
     bool32 innate = data[6];  /* DUAL_ABILITY_LOGIC */
     struct Pokemon *mon = &gPlayerParty[tMonId];
-    u32 otId = GetMonData(&gPlayerParty[tMonId], MON_DATA_OT_ID, NULL);
 
     switch (tState)
     {
@@ -5150,7 +5257,11 @@ void Task_AbilityPatch(u8 taskId)
         // Can't use.
         if (!tSpecies || (innate
             ? (!tAbilityNum || !CheckBagHasItem(ITEM_INNATE_PATCH, 1))  /* PERMANENT_INNATE */
-            : (mon->box.traits.ability || !GetAbilityBySpecies(tSpecies, tAbilityNum, otId))))
+            : ((mon->box.traits.ability && !mon->box.traits.customAbilityDisabled)
+                // Kleen | An empty slot resolves to the first ability.
+                // Do not spend a Patch to show the same ability again.
+                || GetBoxMonAbilityBySlot(&mon->box, tAbilityNum) == GetMonAbility(mon)
+                || !GetBoxMonAbilityBySlot(&mon->box, tAbilityNum))))
         {
         noEffect:
             // Kleen | Keep Patches brought from the hub. Only the Gameplay
@@ -5164,7 +5275,7 @@ void Task_AbilityPatch(u8 taskId)
         }
         gPartyMenuUseExitCallback = TRUE;
         GetMonNickname(&gPlayerParty[tMonId], gStringVar1);
-        StringCopy(gStringVar2, gAbilityNames[innate ? tAbilityNum : GetAbilityBySpecies(tSpecies, tAbilityNum, otId)]);  /* DUAL_ABILITY_LOGIC */
+        StringCopy(gStringVar2, gAbilityNames[innate ? tAbilityNum : GetBoxMonAbilityBySlot(&mon->box, tAbilityNum)]);
         StringExpandPlaceholders(gStringVar4, innate ? askInnate : askText);
         PlaySE(SE_SELECT);
         DisplayPartyMenuMessage(gStringVar4, 1);

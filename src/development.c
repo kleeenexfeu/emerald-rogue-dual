@@ -773,10 +773,15 @@ static void SetValue(u8 f, u16 v)  /* PARTY_EDITING */
         case D_NATURE: b->nature = v; break;
         case D_FRIEND: b->friendship = v; break;
         case D_SLOT: b->abilityNum = v; break;
-        case D_ABILITY: b->traits.ability = v; break;
+        // Kleen | Explicitly replacing a custom trait selects the new ID.
+        // Editing unrelated fields leaves both party choices untouched.
+        case D_ABILITY:
+            SetMonData(m, MON_DATA_CUSTOM_ABILITY, &v);
+            break;
         // A custom choice and activation are independent. Resetting to Default
         // restores the species ID on an unlocked mon and clears it on a locked one.
         case D_INNATE:
+            b->traits.customInnateDisabled = FALSE;
             b->traits.customInnate = v != 0;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
             b->traits.innate = v ? v : b->innateActive ? GetSpeciesInnate(b->species) : 0;  /* INNATE_ASSIGNMENTS PERMANENT_INNATE DUAL_ABILITY_LOGIC */
             break;

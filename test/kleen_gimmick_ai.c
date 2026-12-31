@@ -3,12 +3,16 @@
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
 #include "battle_controllers.h"
+#include "battle_tweaks.h"
+#include "event_data.h"
+#include "rogue_controller.h"
 #include "constants/battle_ai.h"
 #include "constants/battle_move_effects.h"
 
 // Kleen | Scripted battles bypass the trainer's automatic choice. Exercise
 // the same slot planner used by the regular trainer generator.
 extern void TestChooseGimmickPair(u8 count, bool32 bestSlot, u8 *dynamax, u8 *tera);
+extern void TestAssignTrainerZCrystal(bool32 keyTrainer, struct Pokemon *party, u8 count, bool32 bestSlot);
 
 TEST("Kleen all gimmicks AI separates the best pair from the last eligible pair")
 {
@@ -58,6 +62,186 @@ TEST("Kleen all gimmicks AI leaves missing transformations unassigned")
     TestChooseGimmickPair(2, TRUE, &dynamax, &tera);
     EXPECT_EQ(dynamax, 1);
     EXPECT_EQ(tera, PARTY_SIZE);
+}
+
+static void SetTrainerGimmickFlags(bool32 enabled)
+{
+    SetBattleTweak(TWEAK_ALL_GIMMICKS, enabled);
+    if (enabled)
+    {
+        FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+        FlagSet(FLAG_ROGUE_DYNAMAX_BATTLE);
+        FlagSet(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+    }
+    else
+    {
+        FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+        FlagClear(FLAG_ROGUE_DYNAMAX_BATTLE);
+        FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+    }
+}
+
+TEST("Kleen all gimmicks AI repairs a mismatched crystal on the final moveset")
+{
+    u8 dynamax, tera;
+    SetTrainerGimmickFlags(TRUE);
+    // Kleen | This Gyarados preset has Flyinium Z but no Flying move.
+    gEnemyParty[0] = (struct Pokemon){.level = 60, .box.species = SPECIES_GYARADOS, .box.heldItem = ITEM_FLYINIUM_Z,
+        .box.move1 = MOVE_WATERFALL, .box.move2 = MOVE_DRAGON_DANCE, .box.move3 = MOVE_EARTHQUAKE,
+        .box.move4 = MOVE_TAUNT, .box.ppmove1 = 10, .box.ppmove2 = 10, .box.ppmove3 = 10, .box.ppmove4 = 10};
+    gEnemyParty[1] = (struct Pokemon){.box.species = SPECIES_CHARIZARD};
+    gEnemyParty[2] = (struct Pokemon){.box.species = SPECIES_OGERPON};
+    TestAssignTrainerZCrystal(TRUE, gEnemyParty, 3, TRUE);
+    TestChooseGimmickPair(3, TRUE, &dynamax, &tera);
+    EXPECT_EQ(dynamax, 1);
+    EXPECT_EQ(tera, 2);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_FLYINIUM_Z);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move1, MOVE_WATERFALL);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move2, MOVE_DRAGON_DANCE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move3, MOVE_EARTHQUAKE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move4, MOVE_BOUNCE);
+    EXPECT_EQ(gEnemyParty[0].box.ppmove4, gBattleMoves[MOVE_BOUNCE].pp);
+    SetTrainerGimmickFlags(FALSE);
+}
+
+TEST("Kleen all gimmicks AI keeps signature requirements and trainer level limits in normal mode")
+{
+    const struct RoguePokemonCompetitiveSet set = {.heldItem = ITEM_MIMIKIUM_Z, .moves = {MOVE_PLAY_ROUGH}};
+    SetTrainerGimmickFlags(FALSE);
+    gEnemyParty[0] = (struct Pokemon){.level = 53, .box.species = SPECIES_MIMIKYU_DISGUISED,
+        .box.heldItem = ITEM_MIMIKIUM_Z, .box.move1 = MOVE_SHADOW_CLAW, .box.ppmove1 = 10};
+    EXPECT(!Rogue_CanUseTrainerZSet(&gEnemyParty[0], &set));
+    TestAssignTrainerZCrystal(FALSE, gEnemyParty, 1, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move2, MOVE_NONE);
+    gEnemyParty[0].level = 54;
+    EXPECT(Rogue_CanUseTrainerZSet(&gEnemyParty[0], &set));
+    TestAssignTrainerZCrystal(FALSE, gEnemyParty, 1, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move2, MOVE_PLAY_ROUGH);
+    EXPECT_EQ(gEnemyParty[0].box.ppmove2, gBattleMoves[MOVE_PLAY_ROUGH].pp);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_MIMIKIUM_Z);
+    gEnemyParty[0] = (struct Pokemon){.level = 80, .box.species = SPECIES_NECROZMA_DUSK_MANE,
+        .box.heldItem = ITEM_ULTRANECROZIUM_Z, .box.move1 = MOVE_SUNSTEEL_STRIKE, .box.ppmove1 = 5};
+    TestAssignTrainerZCrystal(FALSE, gEnemyParty, 1, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move2, MOVE_PHOTON_GEYSER);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_ULTRANECROZIUM_Z);
+}
+
+TEST("Kleen all gimmicks AI rejects impossible Z sets and can use a legal status bonus")
+{
+    const struct RoguePokemonCompetitiveSet grass = {.heldItem = ITEM_WATERIUM_Z,
+        .moves = {MOVE_LEAF_STORM, MOVE_PROTECT, MOVE_DRAGON_PULSE, MOVE_HIDDEN_POWER}};
+    const struct RoguePokemonCompetitiveSet electric = {.heldItem = ITEM_PSYCHIUM_Z,
+        .moves = {MOVE_THUNDERBOLT, MOVE_ENERGY_BALL, MOVE_HIDDEN_POWER, MOVE_TAIL_GLOW}};
+    gEnemyParty[0] = (struct Pokemon){.level = 100, .box.species = SPECIES_SERPERIOR};
+    EXPECT(!Rogue_CanUseTrainerZSet(&gEnemyParty[0], &grass));
+    gEnemyParty[0] = (struct Pokemon){.level = 100, .box.species = SPECIES_XURKITREE,
+        .box.heldItem = ITEM_PSYCHIUM_Z, .box.move1 = MOVE_THUNDERBOLT, .box.ppmove1 = 10};
+    EXPECT(Rogue_CanUseTrainerZSet(&gEnemyParty[0], &electric));
+    TestAssignTrainerZCrystal(FALSE, gEnemyParty, 1, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.move2, MOVE_HYPNOSIS);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_PSYCHIUM_Z);
+}
+
+TEST("Kleen all gimmicks AI keeps normal runs, reserved slots and existing Z sets intact")
+{
+    u8 dynamax, tera;
+    gEnemyParty[0] = (struct Pokemon){.box.species = SPECIES_GRENINJA, .box.heldItem = ITEM_LIFE_ORB,
+        .box.move1 = MOVE_HYDRO_PUMP, .box.ppmove1 = 5};
+    gEnemyParty[1] = (struct Pokemon){.box.species = SPECIES_PIKACHU, .box.heldItem = ITEM_LIGHT_BALL,
+        .box.move1 = MOVE_VOLT_TACKLE, .box.ppmove1 = 10};
+    gEnemyParty[2] = (struct Pokemon){.box.species = SPECIES_ABRA, .box.heldItem = ITEM_LEFTOVERS,
+        .box.move1 = MOVE_TRICK, .box.move2 = MOVE_PSYCHIC, .box.ppmove1 = 10, .box.ppmove2 = 10};
+    gEnemyParty[3] = (struct Pokemon){.box.species = SPECIES_CHARIZARD, .box.heldItem = ITEM_LEFTOVERS,
+        .box.move1 = MOVE_BLAST_BURN, .box.ppmove1 = 5};
+    gEnemyParty[4] = (struct Pokemon){.box.species = SPECIES_BLASTOISE, .box.heldItem = ITEM_SHELL_BELL,
+        .box.move1 = MOVE_HYDRO_CANNON, .box.ppmove1 = 5};
+    SetTrainerGimmickFlags(TRUE);
+    TestAssignTrainerZCrystal(FALSE, gEnemyParty, 5, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_LIFE_ORB);
+    SetBattleTweak(TWEAK_ALL_GIMMICKS, FALSE);
+    TestAssignTrainerZCrystal(TRUE, gEnemyParty, 5, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_LIFE_ORB);
+    SetBattleTweak(TWEAK_ALL_GIMMICKS, TRUE);
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    TestAssignTrainerZCrystal(TRUE, gEnemyParty, 5, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_LIFE_ORB);
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    gEnemyParty[5] = (struct Pokemon){.box.species = SPECIES_EEVEE, .box.heldItem = ITEM_EEVIUM_Z,
+        .box.move1 = MOVE_LAST_RESORT, .box.ppmove1 = 5};
+    TestAssignTrainerZCrystal(TRUE, gEnemyParty, 6, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[5].box.heldItem, ITEM_EEVIUM_Z);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_LIFE_ORB);
+    gEnemyParty[5].box.heldItem = ITEM_NORMALIUM_Z;
+    gEnemyParty[5].box.move1 = MOVE_CELEBRATE;
+    TestAssignTrainerZCrystal(TRUE, gEnemyParty, 6, FALSE);
+    EXPECT_EQ((u32)gEnemyParty[5].box.heldItem, ITEM_NORMALIUM_Z);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_LIFE_ORB);
+    TestAssignTrainerZCrystal(TRUE, gEnemyParty, 5, FALSE);
+    TestChooseGimmickPair(5, FALSE, &dynamax, &tera);
+    EXPECT_EQ(dynamax, 4);
+    EXPECT_EQ(tera, 3);
+    EXPECT_EQ((u32)gEnemyParty[0].box.heldItem, ITEM_WATERIUM_Z);
+    EXPECT_EQ((u32)gEnemyParty[1].box.heldItem, ITEM_LIGHT_BALL);
+    EXPECT_EQ((u32)gEnemyParty[2].box.heldItem, ITEM_LEFTOVERS);
+    EXPECT_EQ((u32)gEnemyParty[3].box.heldItem, ITEM_LEFTOVERS);
+    EXPECT_EQ((u32)gEnemyParty[4].box.heldItem, ITEM_SHELL_BELL);
+    SetTrainerGimmickFlags(FALSE);
+}
+
+// Kleen | Run the opponent controller with the planned party. EXPECT_MOVE
+// checks its base slot. The animation shows whether the AI powered it up.
+AI_SINGLE_BATTLE_TEST("Kleen all gimmicks AI automatically spends a generated Z crystal once")
+{
+    GIVEN {
+        SetTrainerGimmickFlags(TRUE);
+        AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT);
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(999); HP(999); Defense(400); }
+        OPPONENT(SPECIES_CINDERACE) { Item(ITEM_LIFE_ORB); Moves(MOVE_PYRO_BALL); }
+        OPPONENT(SPECIES_CHARIZARD);
+        OPPONENT(SPECIES_OGERPON);
+        OPPONENT(SPECIES_GENGAR) { Item(ITEM_GENGARITE); }
+        TestAssignTrainerZCrystal(TRUE, OPPONENT_PARTY, 4, FALSE);
+    } WHEN {
+        TURN { EXPECT_MOVE(opponent, MOVE_PYRO_BALL); }
+        TURN { EXPECT_MOVE(opponent, MOVE_PYRO_BALL); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_INFERNO_OVERDRIVE, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_PYRO_BALL, opponent);
+    } THEN {
+        EXPECT_EQ((u32)gEnemyParty[3].box.heldItem, ITEM_GENGARITE);
+        EXPECT_EQ(opponent->item, ITEM_FIRIUM_Z);
+        EXPECT(gBattleStruct->zmove.used[1]);
+        EXPECT(!gBattleStruct->zmove.used[0]);
+        EXPECT_EQ(opponent->pp[0], gBattleMoves[MOVE_PYRO_BALL].pp - 2);
+        SetTrainerGimmickFlags(FALSE);
+    }
+}
+
+AI_DOUBLE_BATTLE_TEST("Kleen all gimmicks AI uses a generated Z crystal alongside a partner Mega")
+{
+    GIVEN {
+        SetTrainerGimmickFlags(TRUE);
+        SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, TRUE);
+        AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT);
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(999); HP(999); }
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(999); HP(999); }
+        OPPONENT(SPECIES_GENGAR) { Item(ITEM_GENGARITE); Moves(MOVE_TACKLE); }
+        OPPONENT(SPECIES_EXPLOUD) { Item(ITEM_LEFTOVERS); Moves(MOVE_HYPER_VOICE); }
+        OPPONENT(SPECIES_CHARIZARD);
+        OPPONENT(SPECIES_OGERPON);
+        TestAssignTrainerZCrystal(TRUE, OPPONENT_PARTY, 4, FALSE);
+    } WHEN {
+        TURN { EXPECT_MOVE(opponentRight, MOVE_HYPER_VOICE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, opponentLeft);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BREAKNECK_BLITZ, opponentRight);
+    } THEN {
+        EXPECT_EQ(opponentRight->item, ITEM_NORMALIUM_Z);
+        EXPECT(gBattleStruct->zmove.used[1] && gBattleStruct->zmove.used[3]);
+        EXPECT(!gBattleStruct->zmove.used[0] && !gBattleStruct->zmove.used[2]);
+        SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, FALSE);
+        SetTrainerGimmickFlags(FALSE);
+    }
 }
 
 // Kleen | Score the same slots at full HP, so Protect's normal -1 applies

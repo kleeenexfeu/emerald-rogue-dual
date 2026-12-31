@@ -9,6 +9,10 @@
 #include "palette.h"
 #include "text.h"
 #include "string_util.h"
+#include "battle_tweaks.h"
+#include "event_data.h"
+#include "innate_options.h"
+#include "constants/abilities.h"
 
 extern void TestInitPartyItemPreview(u8 *markers);  /* HELD_ITEM_CURSOR PARTY_SHORTCUTS */
 extern u8 TestUpdatePartyItemPreview(void);
@@ -264,5 +268,68 @@ TEST("Kleen party shoulder repeat stays put and B has priority over confirmation
     EXPECT_EQ(HeldAt(0), ITEM_FLAME_ORB);
     EXPECT_EQ(HeldAt(1), ITEM_NONE);
     gSaveBlockPlayerPtr->optionsButtonMode = oldMode;
+    TestClosePartyItemPreview();
+}
+
+// Kleen | Relearn and Evolve can add rows above the choices. Count up
+// from Cancel and More, then let the real message task open Yes/No.
+static void ChooseCustomTrait(bool32 innate, const u8 *prompt, u16 answer)
+{
+    struct Pokemon before = gPlayerParty[0];
+    PartyKey(A_BUTTON);
+    for (u32 i = 0; i < (innate ? 3 : 4); ++i)
+        PartyKey(DPAD_UP);
+    PartyKey(A_BUTTON);
+    EXPECT(IsPartyMenuTextPrinterActive());
+    EXPECT_EQ(StringCompare(gStringVar4, prompt), 0);
+    EXPECT(GetStringWidth(FONT_NORMAL, gStringVar4, 0) <= 28 * 8);
+    for (u32 i = 0; i < 300 && IsPartyMenuTextPrinterActive(); ++i)
+    {
+        RunTasks();
+        while (CheckForSpaceForDma3Request(-1) != 0)
+            ProcessDma3Requests();
+    }
+    EXPECT(!IsPartyMenuTextPrinterActive());
+    PartyKey(0);
+    EXPECT_EQ(Menu_GetCursorPos(), 0);
+    EXPECT_EQ(memcmp(&before, gPlayerParty, sizeof(before)), 0);
+    if (answer == DPAD_DOWN)
+        PartyKey(DPAD_DOWN);
+    PartyKey(answer == B_BUTTON ? B_BUTTON : A_BUTTON);
+    PartyKey(0);
+    EXPECT(gTasks[0].func == Task_HandleChooseMonInput);
+    EXPECT_EQ(gPartyMenu.slotId, 0);
+    if (answer != A_BUTTON)
+        EXPECT_EQ(memcmp(&before, gPlayerParty, sizeof(before)), 0);
+}
+
+TEST("Kleen custom traits show the proposed choice, cancel on B or No and reopen after applying")
+{
+    static const u8 abilityOff[] = _("Turn custom ability Off?\nUse Blaze.");
+    static const u8 innateOff[] = _("Turn custom innate Off?\nTurboblaze (locked)");
+    static const u8 abilityOn[] = _("Turn custom ability On?\nUse Punk Rock.");
+    static const u8 innateOn[] = _("Turn custom innate On?\nPixilate (locked)");
+    struct Pokemon *mon = gPlayerParty;
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    SetBattleTweak(TWEAK_NO_INNATES, FALSE);
+    SetAllInnatesEnabled(FALSE);
+    SetupPartyMoves(SPECIES_CHARMANDER, SPECIES_KYUREM, ITEM_LEFTOVERS, ITEM_NONE);
+    mon->box.abilityNum = 0;
+    mon->box.traits.ability = ABILITY_PUNK_ROCK;
+    mon->box.traits.customInnate = TRUE;
+    mon->box.traits.innate = ABILITY_PIXILATE;
+    struct Pokemon original = *mon;
+    ChooseCustomTrait(FALSE, abilityOff, B_BUTTON);
+    ChooseCustomTrait(TRUE, innateOff, DPAD_DOWN);
+    ChooseCustomTrait(FALSE, abilityOff, A_BUTTON);
+    EXPECT_EQ(GetMonAbility(mon), ABILITY_BLAZE);
+    EXPECT_EQ(GetInnateToUnlock(mon), ABILITY_PIXILATE);
+    ChooseCustomTrait(TRUE, innateOff, A_BUTTON);
+    EXPECT_EQ(GetInnateToUnlock(mon), ABILITY_TURBOBLAZE);
+    EXPECT(!mon->box.innateActive);
+    ChooseCustomTrait(FALSE, abilityOn, A_BUTTON);
+    ChooseCustomTrait(TRUE, innateOn, A_BUTTON);
+    EXPECT_EQ(memcmp(&original, mon, sizeof(original)), 0);
+    CheckIcon(ITEM_LEFTOVERS);
     TestClosePartyItemPreview();
 }

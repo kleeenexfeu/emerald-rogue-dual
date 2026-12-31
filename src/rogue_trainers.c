@@ -11,6 +11,7 @@
 #include "battle_tweaks.h"
 #include "event_data.h"
 #include "event_object_movement.h"
+#include "item.h"
 #include "malloc.h"
 #include "party_menu.h"
 #include "pokemon_storage_system.h"
@@ -85,6 +86,9 @@ static void ModifyTrainerMonPreset(u16 trainerNum, struct Pokemon* mon, struct R
 static void ReorderPartyMons(u16 trainerNum, struct Pokemon *party, u8 monCount);
 static void AssignAnySpecialMons(u16 trainerNum, struct Pokemon *party, u8 monCount);
 static bool32 PlanBothGimmicks(void);
+#ifdef ROGUE_EXPANSION
+static void TryAssignTrainerZCrystal(bool32 keyTrainer, struct Pokemon *party, u8 count, struct TrainerTemp plan);
+#endif
 static bool8 IsChoiceItem(u16 itemId);
 
 u16 Rogue_GetDynamicTrainer(u16 i)
@@ -2120,6 +2124,11 @@ u8 Rogue_CreateTrainerParty(u16 trainerNum, struct Pokemon* party, u8 monCapacit
 
     ReorderPartyMons(trainerNum, party, monCount);
     AssignAnySpecialMons(trainerNum, party, monCount);
+#ifdef ROGUE_EXPANSION
+    // Kleen | Equip only this trainer's generated roster. Replanning across
+    // both halves or after a team swap must never change anyone's items.
+    TryAssignTrainerZCrystal(Rogue_IsKeyTrainer(trainerNum), party, monCount, sTrainerTemp);
+#endif
     TryUnlockTrainerAce(trainerNum, party, monCount);  /* TRAINER_ACE_INNATES EVEN_DOUBLE_TEAMS PERMANENT_INNATE */
 
     // Kleen | The second trainer's local indices start at zero. Once both
@@ -3428,7 +3437,16 @@ static bool8 SelectNextPreset(struct TrainerPartyScratch* scratch, u16 species, 
                     if(IsZMovesEnabled())
                     {
                         if(!scratch->heldItems.hasZCrystal)
+                        {
+                            if (!Rogue_IsBattleSimTrainer(scratch->trainerNum) && !Rogue_IsFinalQuestFinalBoss()
+                                && !Rogue_CanUseTrainerZSet(&scratch->party[monIdx], currPreset))
+                            {
+                                // Kleen | Preserve the tie-break roll for subsequent sets.
+                                (void)RogueRandom();
+                                continue;
+                            }
                             currentScore *= 8;
+                        }
                         else
                             currentScore /= 4;
                     }
@@ -4210,12 +4228,94 @@ static struct TrainerTemp ChooseGimmickPair(struct Pokemon *party, u8 count, boo
     return plan;
 }
 
+// Kleen | Many competitive pools have no crystal set. Only trade a generic
+// competitive item, leaving early itemless teams and item-based strategies intact.
+static bool32 CanTradeForZCrystal(struct Pokemon *mon, u16 species, u16 item)
+{
+    if (item != ITEM_LEFTOVERS && item != ITEM_SHELL_BELL && item != ITEM_LIFE_ORB
+        && item != ITEM_MUSCLE_BAND && item != ITEM_WISE_GLASSES && item != ITEM_QUICK_CLAW)
+        return FALSE;
+    if (GET_BASE_SPECIES_ID(species) == SPECIES_ARCEUS
+        || (IsMegaEvolutionEnabled() && ((GET_BASE_SPECIES_ID(species) == SPECIES_RAYQUAZA && MonKnowsMove(mon, MOVE_DRAGON_ASCENT))
+            || (species == SPECIES_MAREEP && MonKnowsMove(mon, MOVE_HURRICANE)))))
+        return FALSE;
+    return !MonKnowsMove(mon, MOVE_TRICK) && !MonKnowsMove(mon, MOVE_SWITCHEROO)
+        && !MonKnowsMove(mon, MOVE_FLING) && !MonKnowsMove(mon, MOVE_ACROBATICS);
+}
+
+static void TryAssignTrainerZCrystal(bool32 keyTrainer, struct Pokemon *party, u8 count, struct TrainerTemp plan)
+{
+    u32 bestScore = 0, bestSlot = PARTY_SIZE;
+    u8 bestType = TYPE_NONE;
+    if (!IsZMovesEnabled() || Rogue_IsFinalQuestFinalBoss())
+        return;
+    bool32 allowNewCrystal = keyTrainer && PlanBothGimmicks() && Rogue_IsRunActive();
+
+    for (u32 i = 0; i < count; ++i)
+    {
+        struct Pokemon *mon = &party[i];
+        u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+        u16 item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
+        if (species == SPECIES_NONE || species == SPECIES_EGG)
+            continue;
+
+        // Kleen | A preset gets its one crystal even in normal mode. Repair
+        // its moveset after leveling and never equip a second holder.
+        if (item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z)
+        {
+            Rogue_EnsureTrainerZMove(mon, item);
+            return;
+        }
+        if (!allowNewCrystal || i == plan.dynamaxSlot || i == plan.teraSlot || !CanTradeForZCrystal(mon, species, item))
+            continue;
+
+        for (u32 j = 0; j < MAX_MON_MOVES; ++j)
+        {
+            u16 move = GetMonData(mon, MON_DATA_MOVE1 + j, NULL);
+            if (move == MOVE_NONE || !GetMonData(mon, MON_DATA_PP1 + j, NULL))
+                continue;
+            u8 type = gBattleMoves[move].type;
+            u32 score = gBattleMoves[move].power;
+            if (!score || gBattleMoves[move].split == SPLIT_STATUS || !IS_STANDARD_TYPE(type))
+                continue;
+            if (type == RoguePokedex_GetSpeciesType(species, 0) || type == RoguePokedex_GetSpeciesType(species, 1))
+                score += score / 2;
+            if (score > bestScore)
+            {
+                bestSlot = i;
+                bestType = type;
+                bestScore = score;
+            }
+        }
+    }
+
+    // Kleen | The item IDs are in a different order from the move types.
+    // Use the same type field as ResolveZMove without drawing another seed.
+    if (bestScore)
+    {
+        for (u16 item = ITEM_NORMALIUM_Z; item <= ITEM_FAIRIUM_Z; ++item)
+        {
+            if (gItems[item].secondaryId == bestType)
+            {
+                SetMonData(&party[bestSlot], MON_DATA_HELD_ITEM, &item);
+                break;
+            }
+        }
+    }
+}
+
 #if TESTING
 void TestChooseGimmickPair(u8 count, bool32 bestSlot, u8 *dynamax, u8 *tera)
 {
     struct TrainerTemp plan = ChooseGimmickPair(gEnemyParty, count, bestSlot);
     *dynamax = plan.dynamaxSlot;
     *tera = plan.teraSlot;
+}
+
+// Kleen | TESTING maps all trainer lookups to TRAINER_NONE.
+void TestAssignTrainerZCrystal(bool32 keyTrainer, struct Pokemon *party, u8 count, bool32 bestSlot)
+{
+    TryAssignTrainerZCrystal(keyTrainer, party, count, ChooseGimmickPair(party, count, bestSlot));
 }
 #endif
 #endif

@@ -242,7 +242,7 @@ const struct ObjectEventGraphicsInfo *GetFollowMonObjectEventInfo(u16 graphicsId
     if(graphicsId >= OBJ_EVENT_GFX_FOLLOW_MON_0 && graphicsId <= OBJ_EVENT_GFX_FOLLOW_MON_LAST)
     {
         u16 varNo = graphicsId - OBJ_EVENT_GFX_FOLLOW_MON_0;
-        species = VarGet(VAR_FOLLOW_MON_0 + varNo);
+        species = FollowMon_GetGraphics(varNo);
     }
     else // OBJ_EVENT_GFX_FOLLOW_MON_PARTNER
     {
@@ -364,7 +364,14 @@ u8 GetWildChainCount()
 
 void FollowMon_SetGraphics(u16 id, u16 species, bool8 isShiny)
 {
-    u16 gfxSpecies = MonSpeciesToFollowSpecies(species, isShiny);  /* FUSED_KYUREM */
+    // Kleen | Honey Tree scripts read this variable back for the battle.
+    // Keep the rolled form (e.g. Antique Sinistea) for the Unique PC match.
+    // Only the renderer needs the common sprite shared by multiple forms.
+    u16 gfxSpecies;
+    if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_HONEY_TREE && species != SPECIES_NONE)
+        gfxSpecies = species + (isShiny ? FOLLOWMON_SHINY_OFFSET : 0);
+    else
+        gfxSpecies = MonSpeciesToFollowSpecies(species, isShiny);  /* FUSED_KYUREM */
     VarSet(VAR_FOLLOW_MON_0 + id, gfxSpecies);
 }
 
@@ -394,7 +401,13 @@ void FollowMon_SetGraphicsFromParty()
 
 u16 FollowMon_GetGraphics(u16 id)
 {
-    return VarGet(VAR_FOLLOW_MON_0 + id);
+    u16 value = VarGet(VAR_FOLLOW_MON_0 + id);
+    if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_HONEY_TREE)
+    {
+        bool8 shiny = value >= FOLLOWMON_SHINY_OFFSET;
+        return MonSpeciesToFollowSpecies(shiny ? value - FOLLOWMON_SHINY_OFFSET : value, shiny);
+    }
+    return value;
 }
 
 u16 const* FollowMon_GetGraphicsForPalSlot(u16 palSlot)
@@ -817,7 +830,7 @@ static u16 ActiveSpawnSlotCount()
     return count;
 }
 
-static u16 NextSpawnMonSlot()
+static u16 NextSpawnMonSlot(bool8 water)
 {
     u16 slot;
     u16 species;
@@ -871,7 +884,7 @@ static u16 NextSpawnMonSlot()
     }
     else
     {
-        if(IsSpawningWaterMons())
+        if(water)
             Rogue_CreateWildMon(1, &species, &level, &isShiny); // WILD_AREA_WATER
         else
             Rogue_CreateWildMon(0, &species, &level, &isShiny);
@@ -904,23 +917,20 @@ static bool8 CheckForObjectEventAtLocation(s16 x, s16 y)
     return FALSE;
 }
 
-static bool8 TrySelectTile(s16* outX, s16* outY)
+static bool8 TrySelectTile(s16* outX, s16* outY, bool8 water)
 {
     u8 tryCount;
     u8 elevation;
     u16 tileBehavior;
     s16 playerX, playerY;
     s16 x, y;
-    u8 closeDistance;
-
+    // Kleen | Facing, destination and surfing state remain constant
+    // while trying three cells. Keep all random draws in their old order.
+    u8 closeDistance = water ? 3 : 1;
+    u8 facing = GetPlayerFacingDirection();
+    PlayerGetDestCoords(&playerX, &playerY);
     for(tryCount = 0; tryCount < 3; ++tryCount)
     {
-        // Spawn further away when surfing
-        if(IsSpawningWaterMons())
-            closeDistance = 3;
-        else
-            closeDistance = 1;
-
         // Select a random tile in [-7, -4] [7, 4] range
         // Make sure is not directly next to player
         do
@@ -932,7 +942,7 @@ static bool8 TrySelectTile(s16* outX, s16* outY)
 
         // We won't spawn mons in in the immediate facing direction
         // (stops mons spawning in as I'm running in a straight line)
-        switch (GetPlayerFacingDirection())
+        switch (facing)
         {
         case DIR_NORTH:
             if(x == 0 && y < 0)
@@ -953,8 +963,6 @@ static bool8 TrySelectTile(s16* outX, s16* outY)
             break;
         }
 
-        
-        PlayerGetDestCoords(&playerX, &playerY);
         x += playerX;
         y += playerY;
 
@@ -966,7 +974,7 @@ static bool8 TrySelectTile(s16* outX, s16* outY)
             return FALSE;
 
         tileBehavior = MapGridGetMetatileBehaviorAt(x, y);
-        if(IsSpawningWaterMons())
+        if(water)
         {
             if(MetatileBehavior_IsWaterWildEncounter(tileBehavior) && !MapGridIsImpassableAt(x, y))
             {
@@ -1034,7 +1042,8 @@ static bool8 InShinyAnimationRange(u8 objectEventId)
 
 void FollowMon_OverworldCB()
 {
-    if(Rogue_AreWildMonEnabled())
+    bool8 wildEnabled = Rogue_AreWildMonEnabled();
+    if(wildEnabled)
     {
         if(RogueDebug_GetConfigToggle(DEBUG_TOGGLE_STOP_WILD_SPAWNING))
             return;
@@ -1051,13 +1060,17 @@ void FollowMon_OverworldCB()
                 sFollowMonData.spawnCountdown = 60;
         }
 
-        if(sFollowMonData.spawnCountdown == 0)
+        if(sFollowMonData.spawnCountdown != 0)
+        {
+            --sFollowMonData.spawnCountdown;
+        }
+        else if (IsSafeToSpawnObjectEvents())
         {
             s16 x, y;
-
-            if(IsSafeToSpawnObjectEvents() && TrySelectTile(&x, &y))
+            bool8 water = IsSpawningWaterMons();
+            if (TrySelectTile(&x, &y, water))
             {
-                u16 spawnSlot = NextSpawnMonSlot();
+                u16 spawnSlot = NextSpawnMonSlot(water);
 
                 if(spawnSlot != INVALID_SPAWN_SLOT)
                 {
@@ -1081,7 +1094,7 @@ void FollowMon_OverworldCB()
                     {
                         gObjectEvents[objectEventId].rangeX = 8;
                         gObjectEvents[objectEventId].rangeY = 8;
-                        if (IsSpawningWaterMons())
+                        if (water)
                             gObjectEvents[objectEventId].hideReflection = TRUE;  /* MOUNT_REFLECTIONS FIELD_SPAWN_LIMITS */
                     }
 
@@ -1096,10 +1109,6 @@ void FollowMon_OverworldCB()
                 }
             }
         }
-        else
-        {
-            --sFollowMonData.spawnCountdown;
-        }
     }
 
     // Play spawn animation when player is close enough
@@ -1111,7 +1120,9 @@ void FollowMon_OverworldCB()
         bool8 isShiny;
         u8 objectEventId;
 
-        for(gfxId = OBJ_EVENT_GFX_FOLLOW_MON_0; gfxId < OBJ_EVENT_GFX_FOLLOW_MON_LAST; ++gfxId)
+        // Kleen | The last slot is usable on foot. Do not leave an
+        // unreachable pending bit that makes us recheck it every frame.
+        for(gfxId = OBJ_EVENT_GFX_FOLLOW_MON_0; gfxId <= OBJ_EVENT_GFX_FOLLOW_MON_LAST; ++gfxId)
         {
             spawnSlot = gfxId - OBJ_EVENT_GFX_FOLLOW_MON_0;
             bitFlag = (1 << spawnSlot);
@@ -1138,7 +1149,7 @@ void FollowMon_OverworldCB()
                     else 
                     {
                         // Only play anim if they are wild spawning mons
-                        if(Rogue_AreWildMonEnabled())
+                        if(wildEnabled)
                         {
                             // Instantly play a small animation to ground the spawning a bit
                             if(IsSpawningWaterMons())
@@ -1173,6 +1184,9 @@ bool8 IsSafeToSpawnObjectEvents()
 
 void FollowMon_OnWarp()
 {
+    // Kleen | A pending sparkle belongs to the old object, not its slot
+    // on the next map. Retire despawned entries on this map as well.
+    sFollowMonData.pendingSpawnAnim = 0;
     sFollowMonData.spawnCountdown = 0;
     sFollowMonData.activeCount = 0;
 }
@@ -1208,7 +1222,8 @@ void FollowMon_OnObjectEventSpawned(struct ObjectEvent *objectEvent)
         if(sFollowMonData.activeCount != 255)
             ++sFollowMonData.activeCount;
 
-        sFollowMonData.pendingSpawnAnim |= (1 << spawnSlot);
+        if (spawnSlot < FOLLOWMON_MAX_SPAWN_SLOTS)
+            sFollowMonData.pendingSpawnAnim |= (1 << spawnSlot);
     }
 }
 
@@ -1217,6 +1232,9 @@ void FollowMon_OnObjectEventRemoved(struct ObjectEvent *objectEvent)
     if(PlaySpawnAnims())
     {
         u16 spawnSlot = objectEvent->graphicsId - OBJ_EVENT_GFX_FOLLOW_MON_0;
+
+        if (spawnSlot < FOLLOWMON_MAX_SPAWN_SLOTS)
+            sFollowMonData.pendingSpawnAnim &= ~(1 << spawnSlot);
 
         if(Rogue_InWildSafari())
             RogueSafari_RemoveMonFromSlot(spawnSlot);

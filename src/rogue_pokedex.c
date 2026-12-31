@@ -1443,9 +1443,9 @@ static void DisplayMonStatsText(void)
         for(i = 0; i < NUM_ABILITY_SLOTS; ++i)
         {
             struct Pokemon *mon = GetDexIndividual();  /* DEX_PAGE_LAYOUT UNIQUE_TYPES_AND_STATS */
-            u16 ability = GetAbilityBySpecies(sPokedexMenu->viewBaseSpecies, i, sPokedexMenu->viewOtId);
-            if (mon && mon->box.traits.ability)
-                ability = i == 0 ? mon->box.traits.ability : ABILITY_NONE;
+            // Kleen | Use the same selected ability table as the party.
+            u16 ability = mon ? GetBoxMonAbilityBySlot(&mon->box, i)
+                : GetAbilityBySpecies(sPokedexMenu->viewBaseSpecies, i, sPokedexMenu->viewOtId);
 
             j = PrintDexAbility(ability != ABILITY_NONE && ability != prevAbility ? gAbilityNames[ability] : gText_Dash, j, statColor);
             prevAbility = ability;

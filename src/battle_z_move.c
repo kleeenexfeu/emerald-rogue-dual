@@ -45,7 +45,6 @@
 
 // Function Declarations
 static void SpriteCB_ZMoveTrigger(struct Sprite *sprite);
-static u16 GetSignatureZMove(u16 move, u16 species, u16 item);
 static u16 GetTypeBasedZMove(u16 move);
 static void ZMoveSelectionDisplayPpNumber(u32 battler);
 static void ZMoveSelectionDisplayPower(u16 move, u16 zMove);
@@ -375,7 +374,8 @@ void DestroyZMoveTriggerSprite(void)
     gBattleStruct->zmove.triggerSpriteId = 0xFF;
 }
 
-static u16 GetSignatureZMove(u16 move, u16 species, u16 item)
+// Kleen | Team generation and the battle controller share the same requirements.
+u16 GetSignatureZMove(u16 move, u16 species, u16 item)
 {
     u32 i;
 

@@ -742,6 +742,8 @@ static const u16 sUnusedData[] =
 };
 
 static const u8 sText_NewCatch[] = _("New Catch");  /* CATCH_COMPARISON */
+static const u8 sText_CustomAbility[] = _("Ability");
+static const u8 sText_CustomInnate[] = _("Innate");
 static const u8 sText_CompareCatch[] = _("{SELECT_BUTTON} in Summary to compare");
 
 struct
@@ -755,6 +757,8 @@ struct
     [MENU_SWITCH] = {gText_Switch2, CursorCb_Switch},
     [MENU_CANCEL1] = {gText_Cancel2, CursorCb_Cancel1},
     [MENU_ITEM] = {gText_Item, CursorCb_Item},
+    [MENU_CUSTOM_ABILITY] = {sText_CustomAbility, CursorCb_CustomTrait},
+    [MENU_CUSTOM_INNATE] = {sText_CustomInnate, CursorCb_CustomTrait},
     [MENU_GIVE] = {gMenuText_Give, CursorCb_Give},
     [MENU_TAKE_ITEM] = {gText_Take, CursorCb_TakeItem},
     [MENU_CANCEL2] = {gText_Cancel2, CursorCb_Cancel2},
