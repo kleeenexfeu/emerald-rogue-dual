@@ -24,6 +24,7 @@
 #include "strings.h"
 #include "task.h"
 #include "text.h"
+#include "text_window.h"
 #include "constants/field_specials.h"
 #include "constants/items.h"
 #include "constants/rgb.h"
@@ -652,8 +653,11 @@ static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)  /* UNIQ
     // palettes (including the tinted portrait) untouched.
     SetWindowAttribute(windowId, WINDOW_PALETTE_NUM, 13);
     PutWindowTilemap(windowId);
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(15));
+    // Keep 15 white for the type lettering. Two badges use at most
+    // eight additional colours, leaving 14 free for the portrait mat.
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(14));
     DrawSummaryTypeIconsInWindow(windowId, types[0], types[1], 77);
+    LoadPalette(&gKleenWindowPalette[1], BG_PLTT_ID(13) + 14, PLTT_SIZEOF(1));
 }
 
 // Keep the details usable on crowded maps. The picture needs one sprite,
@@ -1090,7 +1094,7 @@ void ScriptMenu_DisplayTextInWindow(const u8* str, u8 x, u8 y, u8 width, u8 heig
 static u8 const sText_UniqueMonTitle[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR BLUE}({STR_VAR_2})");
 static u8 const sText_UniqueMonTitleRare[] = _("{STR_VAR_1} {FONT_SMALL_NARROW}{COLOR RED}({STR_VAR_2})");
 static u8 const sText_UniqueMonAbility[] = _("Ability  {COLOR GREEN}{STR_VAR_1}");  /* UNIQUE_PC_MENU */
-static u8 const sText_UniqueMonInnate[] = _("Innate  {COLOR LIGHT_GRAY}{STR_VAR_1}");  /* DUAL_ABILITY_LOGIC UNIQUE_PC_MENU */
+static u8 const sText_UniqueMonInnate[] = _("Innate  {COLOR DYNAMIC_COLOR6}{STR_VAR_1}");  /* DUAL_ABILITY_LOGIC UNIQUE_PC_MENU */
 static u8 const sText_UniqueMonInnateGlobal[] = _("Innate  {COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_UniqueMonMove[] = _(" - {STR_VAR_1}");
 

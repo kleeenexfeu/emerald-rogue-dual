@@ -33,6 +33,21 @@ DOUBLE_BATTLE_TEST("Kleen spread animation selectors cover both foes from either
         EXPECT_EQ(GetAnimBattlerId(targets[2]), B_POSITION_PLAYER_LEFT);
         gBattleAnimAttacker = B_POSITION_PLAYER_RIGHT;
         gBattleAnimTarget = B_POSITION_OPPONENT_LEFT;
+        // Kleen | The particle script now dispatches each charge, shake and
+        // burst through this selector, including on the opponent side.
+        gAnimMoveIndex = MOVE_EXPANDING_FORCE;
+        EXPECT_EQ(TestBattleAnimMoveTargets(targets), 1);
+        gFieldStatuses |= STATUS_FIELD_PSYCHIC_TERRAIN;
+        EXPECT_EQ(TestBattleAnimMoveTargets(targets), 2);
+        EXPECT_EQ(GetAnimBattlerId(targets[0]), B_POSITION_OPPONENT_LEFT);
+        EXPECT_EQ(GetAnimBattlerId(targets[1]), B_POSITION_OPPONENT_RIGHT);
+        gStatuses3[gBattleAnimAttacker] |= STATUS3_MAGNET_RISE;
+        EXPECT_EQ(TestBattleAnimMoveTargets(targets), 1);
+        gStatuses3[gBattleAnimAttacker] &= ~STATUS3_MAGNET_RISE;
+        opponentRight->hp = 0;
+        EXPECT_EQ(TestBattleAnimMoveTargets(targets), 1);
+        opponentRight->hp = 1;
+        gFieldStatuses &= ~STATUS_FIELD_PSYCHIC_TERRAIN;
         gAnimMoveIndex = MOVE_ORIGIN_PULSE;
         opponentLeft->hp = 0;
         EXPECT_EQ(TestBattleAnimMoveTargets(targets), 1);

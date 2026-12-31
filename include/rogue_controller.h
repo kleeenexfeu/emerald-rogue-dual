@@ -121,6 +121,7 @@ bool8 Rogue_OnProcessPlayerFieldInput(void);
 bool8 Rogue_IsPartnerMonInTeam(void);
 u16 Rogue_PostRunRewardLvls(void);  /* DAYCARE_REWARDS */
 #if TESTING
+void Rogue_TestPrepareRunItems(void);
 void Rogue_TestPrepareDaycareForRun(void);  /* DAYCARE_EXCHANGE */
 #endif
 u16 Rogue_PostRunRewardMoney();

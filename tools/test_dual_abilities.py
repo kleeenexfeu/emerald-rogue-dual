@@ -381,16 +381,18 @@ if __name__ == "__main__":
     init()
     w("sStartGlass", 1)
     w("sGpuRegBuffer", 0x3F41, 2, 0x50)  # BG0 blended against the field
-    w("sGpuRegBuffer", 0x0010, 2, 0x52)  # weather faded to opaque
+    w("sGpuRegBuffer", 0x0C08, 2, 0x52)  # weather blend distinct from editable alpha
     call("StartMenuResumeGlass")
-    assert r("sGpuRegBuffer", 2, 0x52) == 0x030F
+    # The user can set the panel opacity in Studio.
+    a,b = map(int, re.search(r"#define\s+START_ALPHA\s+BLDALPHA_BLEND\(\s*(\d+)\s*,\s*(\d+)\s*\)", Path("src/start_menu.c").read_text()).groups())
+    assert r("sGpuRegBuffer", 2, 0x52) == a + (b << 8)
     call("StartMenuResumeGlass")
-    assert r("sFieldAlpha", 2) == 0x0010
+    assert r("sFieldAlpha", 2) == 0x0C08
     w("sGpuRegBuffer", 0x009E, 2, 0x50)  # lightning owns the blend unit
     w("sGpuRegBuffer", 0x0C08, 2, 0x52)
     call("StartMenuResumeGlass")
     assert r("sGpuRegBuffer", 2, 0x52) == 0x0C08
-    assert r("sFieldAlpha", 2) == 0x0010
+    assert r("sFieldAlpha", 2) == 0x0C08
     passed("Start menu restores transparency after a party fade and respects lightning")
 
     init()
@@ -1390,9 +1392,11 @@ def test_innate_patch():  # PERMANENT_INNATE
             bytes(U.mem_read(sym["gAbilityNames"] + 17 * A("TECHNICIAN"), 10))
             in printed[1]
         )
-        # The default dark gray blends into the label. Locked names use
-        # light gray, while the custom ability stays green.
-        assert bytes((0xFC, 0x01, 3 if ot == new else 6)) in printed[1]
+        # Field grey 3 is now the text shadow. The locked innate uses
+        # the muted silver at 15. The custom ability keeps its mint.
+        assert bytes((0xFC, 0x01, 15 if ot == new else 6)) in printed[1]
+        pal = sym["gKleenWindowPalette"]
+        assert r(pal + 30, 2) != r(pal + 2, 2) and r(pal + 30, 2) != r(pal + 6, 2)
         original_lines = printed[:]
         w(settings, no_innates, 4)
         printed.clear()

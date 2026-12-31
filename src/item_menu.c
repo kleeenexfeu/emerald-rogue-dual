@@ -3216,10 +3216,12 @@ static void LoadBagMenuTextWindows(void)
 
     InitWindows(sDefaultBagWindows);
     DeactivateAllTextPrinters();
-    LoadUserWindowBorderGfx(0, 1, BG_PLTT_ID(14));
-    LoadMessageBoxGfx(0, 10, BG_PLTT_ID(13));
+    // Only the context menus and prompts use bank 15. The item list,
+    // type icons and pocket headers retain the bag's own palettes.
+    LoadKleenWindowFrame(0, gSaveBlockPlayerPtr->optionsWindowFrameType, 1, BG_PLTT_ID(14));
+    LoadKleenMessageBoxGfx(0, 10, BG_PLTT_ID(13));
     ListMenuLoadStdPalAt(BG_PLTT_ID(12), 1);
-    LoadPalette(&gStandardMenuPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+    LoadPalette(gKleenWindowPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     for (i = 0; i <= WIN_POCKET_NAME; i++)
     {
         FillWindowPixelBuffer(i, PIXEL_FILL(0));

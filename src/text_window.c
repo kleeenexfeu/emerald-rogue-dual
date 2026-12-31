@@ -5,6 +5,7 @@
 #include "palette.h"
 #include "bg.h"
 #include "graphics.h"
+#include "constants/rgb.h"
 
 const u8 gTextWindowFrame1_Gfx[] = INCBIN_U8("graphics/text_window/1.4bpp");
 static const u8 sTextWindowFrame2_Gfx[] = INCBIN_U8("graphics/text_window/2.4bpp");
@@ -90,8 +91,91 @@ const struct TilesPal *GetWindowFrameTilesPal(u8 id)
         return &sWindowFrames[id];
 }
 
+// Kleen | The field shares one palette between the dialogue frame and
+// the printer. Preserve the printer's colour pairs (1..9). Indices
+// A..F hold the keyline, slate, inlay, mint, silver and muted text.
+const u16 gKleenWindowPalette[16] =
+{
+    RGB(0,0,0),    RGB(4,5,7),    RGB(30,31,31), RGB(1,2,4),
+    RGB(31,15,14), RGB(12,4,6),   RGB(11,30,25), RGB(2,10,9),
+    RGB(14,25,31), RGB(2,7,13),   RGB(1,2,4),    RGB(7,9,12),
+    RGB(8,10,13),  RGB(9,29,25),  RGB(18,21,24), RGB(18,20,23),
+};
+
+// 4bpp, low nibble first. Standard windows use a 3x3 grid. The
+// dialogue renderer mirrors the top row and repeats tile 9 as padding.
+static const u32 sKleenFrame[][8] =
+{
+    { 0x00000000, 0xAA000000, 0xBBAA0000, 0xEEBBA000, 0xCCEEBA00, 0x11CEBA00, 0x111CEBA0, 0x111CEBA0 },
+    { 0x00000000, 0xAAAAAAAA, 0xBBBBBBBB, 0xEEEEEEEE, 0xCCCCCCCC, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x00000000, 0x000000AA, 0x0000AABB, 0x000ABBEE, 0x00ABEECC, 0x00ABEC11, 0x0ABEC111, 0x0ABEC111 },
+    { 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111 },
+    { 0x111CEBA0, 0x111CEBA0, 0x11CEBA00, 0xCCEEBA00, 0xEEBBA000, 0xBBAA0000, 0xAA000000, 0x00000000 },
+    { 0x11111111, 0x11111111, 0x11111111, 0xCCCCCCCC, 0xEEEEEEEE, 0xBBBBBBBB, 0xAAAAAAAA, 0x00000000 },
+    { 0x0ABEC111, 0x0ABEC111, 0x00ABEC11, 0x00ABEECC, 0x000ABBEE, 0x0000AABB, 0x000000AA, 0x00000000 },
+};
+
+static const u32 sKleenDialogue[][8] =
+{
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x00000000, 0xAA000000, 0xBBAA0000, 0xEEBBA000, 0xCCEEBA00, 0x11CEBA00, 0x111CEBA0, 0x111CEBA0 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x00000000, 0xAAAAAAAA, 0xBBBBBBBB, 0xEEDDDDDD, 0xCCCCCCCC, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x00000000, 0xAAAAAAAA, 0xBBBBBBBB, 0xEEEEEEEE, 0xCCCCCCCC, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x00000000, 0xAAAAAAAA, 0xBBBBBBBB, 0xDDDDDDEE, 0xCCCCCCCC, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x00000000, 0x000000AA, 0x0000AABB, 0x000ABBEE, 0x00ABEECC, 0x00ABEC11, 0x0ABEC111, 0x0ABEC111 },
+    { 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0, 0x111CEBA0 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111, 0x0ABEC111 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+    { 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },
+};
+
+void LoadKleenMessageBoxGfx(u8 bg, u16 offset, u8 palOffset)
+{
+    LoadBgTiles(bg, sKleenDialogue, sizeof(sKleenDialogue), offset);
+    LoadPalette(gKleenWindowPalette, palOffset, PLTT_SIZE_4BPP);
+}
+
+void LoadKleenWindowFrame(u8 bg, u8 frameId, u16 offset, u8 palOffset)
+{
+    if (frameId == 0 || frameId >= WINDOW_FRAMES_COUNT)
+    {
+        LoadBgTiles(bg, sKleenFrame, sizeof(sKleenFrame), offset);
+        LoadPalette(gKleenWindowPalette, palOffset, PLTT_SIZE_4BPP);
+    }
+    else
+    {
+        // Keep the other selectable frame designs and their original
+        // details. Match their inside edge to the new paper colour.
+        u16 colors[16];
+        CpuCopy16(sWindowFrames[frameId].pal, colors, sizeof(colors));
+        colors[1] = gKleenWindowPalette[1];
+        LoadBgTiles(bg, sWindowFrames[frameId].tiles, sizeof(sKleenFrame), offset);
+        LoadPalette(colors, palOffset, sizeof(colors));
+    }
+}
+
+// Battle and minigame windows also use these loaders. Restrict the
+// automatic theme to the standard field text buffer in menu.c.
+static bool32 IsFieldTextBox(u8 windowId)
+{
+    return windowId == 0 && GetWindowAttribute(0, WINDOW_BG) == 0
+        && GetWindowAttribute(0, WINDOW_BASE_BLOCK) == 0x194
+        && GetWindowAttribute(0, WINDOW_WIDTH) == 27;
+}
+
 void LoadMessageBoxGfx(u8 windowId, u16 destOffset, u8 palOffset)
 {
+    if (destOffset == 0x200 && IsFieldTextBox(windowId))
+    {
+        LoadKleenMessageBoxGfx(0, destOffset, palOffset);
+        return;
+    }
     LoadBgTiles(GetWindowAttribute(windowId, WINDOW_BG), gMessageBox_Gfx, 0x1C0, destOffset);
     LoadPalette(GetOverworldTextboxPalettePtr(), palOffset, PLTT_SIZE_4BPP);
 }
@@ -109,6 +193,11 @@ void LoadWindowGfx(u8 windowId, u8 frameId, u16 destOffset, u8 palOffset)
 
 void LoadUserWindowBorderGfx(u8 windowId, u16 destOffset, u8 palOffset)
 {
+    if (destOffset == 0x214 && IsFieldTextBox(windowId))
+    {
+        LoadKleenWindowFrame(0, gSaveBlockPlayerPtr->optionsWindowFrameType, destOffset, palOffset);
+        return;
+    }
     LoadWindowGfx(windowId, gSaveBlockPlayerPtr->optionsWindowFrameType, destOffset, palOffset);  /* FOUR_SAVE_BLOCKS */
 }
 

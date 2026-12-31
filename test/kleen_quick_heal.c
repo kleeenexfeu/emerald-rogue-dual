@@ -145,7 +145,7 @@ TEST("Kleen Quick Heal shows the dose and stock and honors B and No on the More 
     CloseHealParty();
 }
 
-TEST("Kleen Quick Heal caps a batch at the available Oran Berries then offers Potions")
+TEST("Kleen Quick Heal combines Oran Berries and Potions and keeps status treatment separate")
 {
     OpenHealParty(TRUE, 41, STATUS1_BURN);
     EXPECT(AddBagItem(ITEM_BURN_HEAL, 1));
@@ -158,11 +158,7 @@ TEST("Kleen Quick Heal caps a batch at the available Oran Berries then offers Po
     EXPECT_EQ(GetItemCountInBag(ITEM_ORAN_BERRY), 2);
     HealFrames(A_BUTTON, 1);
     ConfirmHeal();
-    CheckHealTarget(61, STATUS1_BURN);
     EXPECT_EQ(GetItemCountInBag(ITEM_ORAN_BERRY), 0);
-    EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 4);
-    HealFrames(A_BUTTON, 1);
-    ConfirmHeal();
     CheckHealTarget(101, STATUS1_BURN);
     EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 2);
     EXPECT_EQ(GetItemCountInBag(ITEM_BURN_HEAL), 1);
@@ -287,5 +283,48 @@ TEST("Kleen Quick Heal skips Eggs and never consumes their medicine")
     EXPECT(!IsPartyMenuTextPrinterActive());
     CheckHealTarget(20, 0);
     EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 4);
+    CloseHealParty();
+}
+
+TEST("Kleen Quick Heal ranks the actual dose for each Pokemon and favors berries on ties")
+{
+    u16 maxHP;
+    u16 hp;
+    u16 first;
+    PARAMETRIZE { maxHP = 100; hp = 5; first = ITEM_SITRUS_BERRY; }
+    PARAMETRIZE { maxHP = 240; hp = 180; first = ITEM_SITRUS_BERRY; }
+    PARAMETRIZE { maxHP = 400; hp = 280; first = ITEM_SUPER_POTION; }
+    PARAMETRIZE { maxHP = 400; hp = 394; first = ITEM_SITRUS_BERRY; }
+    OpenHealParty(TRUE, 5, 0);
+    SetMonData(&gPlayerParty[1], MON_DATA_MAX_HP, &maxHP);
+    SetMonData(&gPlayerParty[1], MON_DATA_HP, &hp);
+    EXPECT(AddBagItem(ITEM_SITRUS_BERRY, 4));
+    EXPECT(AddBagItem(ITEM_SUPER_POTION, 2));
+    HealFrames(A_BUTTON, 1);
+    ConfirmHeal();
+    CheckHealTarget(maxHP, 0);
+    // When 60 HP remain in the 400 HP case, both restore exactly
+    // that much. A berry wins the last dose after one Super Potion.
+    EXPECT_EQ(GetItemCountInBag(ITEM_SUPER_POTION), first == ITEM_SUPER_POTION ? 1 : 2);
+    EXPECT_EQ(GetItemCountInBag(ITEM_SITRUS_BERRY), maxHP == 100 ? 0 : 3);
+    CloseHealParty();
+}
+
+TEST("Kleen Quick Heal checks every item before spending a mixed berry batch")
+{
+    static const u8 prompt[] = _("Use Oran Berry ×3\n+ Sitrus Berry ×2?");
+    OpenHealParty(TRUE, 21, 0);
+    EXPECT(AddBagItem(ITEM_ORAN_BERRY, 3));
+    EXPECT(AddBagItem(ITEM_SITRUS_BERRY, 2));
+    EXPECT(AddBagItem(ITEM_SUPER_POTION, 1));
+    HealFrames(A_BUTTON, 1);
+    EXPECT_EQ(StringCompare(gStringVar4, prompt), 0);
+    WaitForHealPrompt();
+    EXPECT(RemoveBagItem(ITEM_SITRUS_BERRY, 1));
+    HealFrames(A_BUTTON, 4);
+    CheckHealTarget(21, 0);
+    EXPECT_EQ(GetItemCountInBag(ITEM_ORAN_BERRY), 3);
+    EXPECT_EQ(GetItemCountInBag(ITEM_SITRUS_BERRY), 1);
+    EXPECT_EQ(GetItemCountInBag(ITEM_SUPER_POTION), 1);
     CloseHealParty();
 }

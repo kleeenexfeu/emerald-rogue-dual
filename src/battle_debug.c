@@ -2,6 +2,12 @@
 #include "rogue_save.h"
 #include "battle.h"
 #include "debug.h"
+#include "debug_scroll.h"
+#include "battle_debug.h"
+#include "battle_util.h"
+#include "battle_dynamax.h"
+#include "battle_terastal.h"
+#include "innate.h"
 #include "battle_anim.h"
 #include "battle_message.h"
 #include "main.h"
@@ -41,52 +47,27 @@
 
 #define MAX_MODIFY_DIGITS 4  /* BATTLE_INSPECTOR */
 
+
+// Kleen | Inspect one field at a time. A draft belongs to this battler
+// and row, never to the saved Pokémon until the player confirms it.
 struct BattleDebugModifyArrows
 {
-    u8 arrowSpriteId[2];
-    u16 minValue;
-    u16 maxValue;
-    int currValue;
-    u8 currentDigit:4;
-    u8 maxDigits:4;
-    u8 charDigits[MAX_MODIFY_DIGITS];
+    u16 minValue, maxValue;
+    int currValue, originalValue;
+    u8 currentDigit, maxDigits;
     void *modifiedValPtr;
     u8 typeOfVal;
 };
 
 struct BattleDebugMenu
 {
-    u8 battlerId:2;
-    u8 aiBattlerId:2;
-
-    u8 battlerWindowId;
-
-    u8 mainListWindowId;
-    u8 mainListTaskId;
-    u8 currentMainListItemId;
-
-    u8 secondaryListWindowId;
-    u8 secondaryListTaskId;
-    u8 currentSecondaryListItemId;
-    u8 secondaryListItemCount;
-
-    u8 modifyWindowId;
-
-    u8 activeWindow;
-
+    u8 battlerId, order[MAX_BATTLERS_COUNT], count;
+    u8 header, body, footer;
+    u8 currentMainListItemId, currentSecondaryListItemId;
+    u8 activeWindow, groupTop, rowTop;
+    s16 repeat;
     struct BattleDebugModifyArrows modifyArrows;
     const struct BitfieldInfo *bitfield;
-
-    u8 aiViewState;
-
-    u8 aiMonSpriteId;
-    u8 aiMovesWindowId;
-
-    union
-    {
-        u8 aiIconSpriteIds[MAX_BATTLERS_COUNT];
-        u8 aiPartyIcons[PARTY_SIZE];
-    } spriteIds;
 };
 
 struct __attribute__((__packed__)) BitfieldInfo
@@ -114,6 +95,7 @@ enum
     LIST_ITEM_AI_INFO,
     LIST_ITEM_AI_PARTY,
     LIST_ITEM_VARIOUS,
+    LIST_ITEM_GIMMICKS,
     LIST_ITEM_COUNT
 };
 
@@ -172,13 +154,13 @@ static const u8 sText_HoldEffect[] = _("Hold Effect");
 static const u8 sText_Ability[] = _("Ability");
 static const u8 sText_Moves[] = _("Moves");
 static const u8 sText_Stats[] = _("Stats");
-static const u8 sText_StatStages[] = _("Stat Stages");
-static const u8 sText_Status1[] = _("Status1");
-static const u8 sText_Status2[] = _("Status2");
-static const u8 sText_Status3[] = _("Status3");
-static const u8 sText_Status4[] = _("Status4");
-static const u8 sText_HeldItem[] = _("Held Item");
-static const u8 sText_SideStatus[] = _("Side Status");
+static const u8 sText_StatStages[] = _("Stages");
+static const u8 sText_Status1[] = _("Ailments");
+static const u8 sText_Status2[] = _("Volatile");
+static const u8 sText_Status3[] = _("Effects");
+static const u8 sText_Status4[] = _("Charge");
+static const u8 sText_HeldItem[] = _("Held item");
+static const u8 sText_SideStatus[] = _("Team");
 static const u8 sText_MaxHp[] = _("HP Max");
 static const u8 sText_CurrHp[] = _("HP Current");
 static const u8 sText_Freeze[] = _("Freeze");
@@ -238,16 +220,16 @@ static const u8 sText_TryFaint[] = _("Try Faint");
 static const u8 sText_SetUpFirstTurn[] = _("Setup 1 turn");
 static const u8 sText_Risky[] = _("Risky");
 static const u8 sText_StrongestMove[] = _("Most dmg move");
-static const u8 sText_Various[] = _("Various");
+static const u8 sText_Various[] = _("Other");
 static const u8 sText_ShowHP[] = _("Show HP");
 static const u8 sText_PreferBatonPass[] = _("Baton Pass");
 static const u8 sText_InDoubles[] = _("In Doubles");
 static const u8 sText_HpAware[] = _("HP aware");
 static const u8 sText_Unknown[] = _("Unknown");
 static const u8 sText_InLove[] = _("In Love");
-static const u8 sText_AIMovePts[] = _("AI Pts/Dmg");
-static const u8 sText_AiKnowledge[] = _("AI Info");
-static const u8 sText_AiParty[] = _("AI Party");
+static const u8 sText_AIMovePts[] = _("AI scores");
+static const u8 sText_AiKnowledge[] = _("AI intel");
+static const u8 sText_AiParty[] = _("AI party");
 
 static const u8 sText_EmptyString[] = _("");
 
@@ -338,26 +320,32 @@ static const struct BitfieldInfo sAIBitfield[] =
 };
 
 
-static const struct ListMenuItem sMainListItems[] =
+
+static const u8 sTextAbilities[] = _("Abilities");
+static const u8 sTextGimmicks[] = _("Gimmicks");
+static const u8 sTextAiFlags[] = _("AI flags");
+static const u8 *const sGroups[] =
 {
-    {sText_Moves, LIST_ITEM_MOVES},
-    {sText_Ability, LIST_ITEM_ABILITY},
-    {sText_HeldItem, LIST_ITEM_HELD_ITEM},
-    {sText_PP, LIST_ITEM_PP},
-    {sText_Types, LIST_ITEM_TYPES},
-    {sText_Stats, LIST_ITEM_STATS},
-    {sText_StatStages, LIST_ITEM_STAT_STAGES},
-    {sText_Status1, LIST_ITEM_STATUS1},
-    {sText_Status2, LIST_ITEM_STATUS2},
-    {sText_Status3, LIST_ITEM_STATUS3},
-    {sText_Status4, LIST_ITEM_STATUS4},
-    {sText_SideStatus, LIST_ITEM_SIDE_STATUS},
-    {sText_AI, LIST_ITEM_AI},
-    {sText_AIMovePts, LIST_ITEM_AI_MOVES_PTS},
-    {sText_AiKnowledge, LIST_ITEM_AI_INFO},
-    {sText_AiParty, LIST_ITEM_AI_PARTY},
-    {sText_Various, LIST_ITEM_VARIOUS},
+    [LIST_ITEM_MOVES] = sText_Moves,
+    [LIST_ITEM_ABILITY] = sTextAbilities,
+    [LIST_ITEM_HELD_ITEM] = sText_HeldItem,
+    [LIST_ITEM_PP] = sText_PP,
+    [LIST_ITEM_TYPES] = sText_Types,
+    [LIST_ITEM_STATS] = sText_Stats,
+    [LIST_ITEM_STAT_STAGES] = sText_StatStages,
+    [LIST_ITEM_STATUS1] = sText_Status1,
+    [LIST_ITEM_STATUS2] = sText_Status2,
+    [LIST_ITEM_STATUS3] = sText_Status3,
+    [LIST_ITEM_STATUS4] = sText_Status4,
+    [LIST_ITEM_SIDE_STATUS] = sText_SideStatus,
+    [LIST_ITEM_AI] = sTextAiFlags,
+    [LIST_ITEM_AI_MOVES_PTS] = sText_AIMovePts,
+    [LIST_ITEM_AI_INFO] = sText_AiKnowledge,
+    [LIST_ITEM_AI_PARTY] = sText_AiParty,
+    [LIST_ITEM_VARIOUS] = sText_Various,
+    [LIST_ITEM_GIMMICKS] = sTextGimmicks,
 };
+STATIC_ASSERT(ARRAY_COUNT(sGroups) == LIST_ITEM_COUNT, InspectorGroups);
 
 static const struct ListMenuItem sVariousListItems[] =
 {
@@ -467,1057 +455,11 @@ static const struct ListMenuItem sSideStatusListItems[] =
     {sText_Steelsurge, LIST_SIDE_STEELSURGE},
 };
 
-static const struct ListMenuItem sSecondaryListItems[] =
-{
-    {sText_EmptyString, 0},
-    {sText_EmptyString, 1},
-    {sText_EmptyString, 2},
-    {sText_EmptyString, 3},
-    {sText_EmptyString, 4},
-    {sText_EmptyString, 5},
-    {sText_EmptyString, 6},
-    {sText_EmptyString, 7},
-    {sText_EmptyString, 8},
-};
 
-
-static const struct ListMenuTemplate sMainListTemplate =
-{
-    .items = sMainListItems,
-    .moveCursorFunc = NULL,
-    .itemPrintFunc = NULL,
-    .totalItems = ARRAY_COUNT(sMainListItems),
-    .maxShowed = 6,
-    .windowId = 0,
-    .header_X = 0,
-    .item_X = 8,
-    .cursor_X = 0,
-    .upText_Y = 1,
-    .cursorPal = 2,
-    .fillValue = 1,
-    .cursorShadowPal = 3,
-    .lettersSpacing = 1,
-    .itemVerticalPadding = 0,
-    .scrollMultiple = LIST_NO_MULTIPLE_SCROLL,
-    .fontId = 1,
-    .cursorKind = 0
-};
-
-static const struct ListMenuTemplate sSecondaryListTemplate =
-{
-    .items = sSecondaryListItems,
-    .moveCursorFunc = NULL,
-    .itemPrintFunc = NULL,
-    .totalItems = 0,
-    .maxShowed = 0,
-    .windowId = 0,
-    .header_X = 0,
-    .item_X = 8,
-    .cursor_X = 0,
-    .upText_Y = 1,
-    .cursorPal = 2,
-    .fillValue = 1,
-    .cursorShadowPal = 3,
-    .lettersSpacing = 1,
-    .itemVerticalPadding = 0,
-    .scrollMultiple = LIST_NO_MULTIPLE_SCROLL,
-    .fontId = 1,
-    .cursorKind = 0
-};
-
-
-static const struct WindowTemplate sMainListWindowTemplate =
-{
-    .bg = 0,
-    .tilemapLeft = 1,
-    .tilemapTop = 3,
-    .width = 9,
-    .height = 12,
-    .paletteNum = 0xF,
-    .baseBlock = 0x2
-};
-
-static const struct WindowTemplate sSecondaryListWindowTemplate =
-{
-    .bg = 0,
-    .tilemapLeft = 12,
-    .tilemapTop = 3,
-    .width = 10,
-    .height = 2,
-    .paletteNum = 0xF,
-    .baseBlock = 0xA0
-};
-
-static const struct WindowTemplate sModifyWindowTemplate =
-{
-    .bg = 0,
-    .tilemapLeft = 25,
-    .tilemapTop = 2,
-    .width = 4,
-    .height = 2,
-    .paletteNum = 0xF,
-    .baseBlock = 0x200
-};
-
-static const struct WindowTemplate sBattlerWindowTemplate =
-{
-    .bg = 0,
-    .tilemapLeft = 10,
-    .tilemapTop = 0,
-    .width = 14,
-    .height = 2,
-    .paletteNum = 0xF,
-    .baseBlock = 0x300
-};
-
-static const struct BgTemplate sBgTemplates[] =
-{
-   {
-       .bg = 0,
-       .charBaseIndex = 0,
-       .mapBaseIndex = 31,
-       .screenSize = 0,
-       .paletteMode = 0,
-       .priority = 1,
-       .baseTile = 0
-   },
-   {
-       .bg = 1,
-       .charBaseIndex = 2,
-       .mapBaseIndex = 20,
-       .screenSize = 0,
-       .paletteMode = 0,
-       .priority = 0,
-       .baseTile = 0
-   }
-};
-
-static const u8 sBitsToMaxDigit[] =
-{
-    [0] = 0,
-    [1] = 1, // max 1
-    [2] = 1, // max 3
-    [3] = 1, // max 7
-    [4] = 2, // max 15
-    [5] = 2, // max 31
-    [6] = 2, // max 63
-    [7] = 3, // max 127
-    [8] = 3, // max 255
-};
-
-static const bool8 sHasChangeableEntries[LIST_ITEM_COUNT] =
-{
-    [LIST_ITEM_MOVES] = TRUE,
-    [LIST_ITEM_AI_MOVES_PTS] = TRUE,
-    [LIST_ITEM_PP] = TRUE,
-    [LIST_ITEM_ABILITY] = TRUE,
-    [LIST_ITEM_TYPES] = TRUE,
-    [LIST_ITEM_HELD_ITEM] = TRUE,
-    [LIST_ITEM_STAT_STAGES] = TRUE,
-};
-
-static const u16 sBgColor[] = {RGB_WHITE};
-
-// this file's functions
-static void Task_DebugMenuFadeOut(u8 taskId);
-static void Task_DebugMenuProcessInput(u8 taskId);
-static void Task_DebugMenuFadeIn(u8 taskId);
-static void PrintOnBattlerWindow(u8 windowId, u8 battlerId);
-static void UpdateWindowsOnChangedBattler(struct BattleDebugMenu *data);
-static void CreateSecondaryListMenu(struct BattleDebugMenu *data);
-static void PrintSecondaryEntries(struct BattleDebugMenu *data);
-static void DestroyModifyArrows(struct BattleDebugMenu *data);
-static void PrintDigitChars(struct BattleDebugMenu *data);
-static void SetUpModifyArrows(struct BattleDebugMenu *data);
-static void UpdateBattlerValue(struct BattleDebugMenu *data);
-static void SyncInspectorEdit(struct BattleDebugMenu *data);  /* BATTLE_INSPECTOR */
+static void SyncInspectorEdit(struct BattleDebugMenu *data);
 static u8 *GetSideStatusValue(struct BattleDebugMenu *data, bool32 changeStatus, bool32 statusTrue);
-static bool32 TryMoveDigit(struct BattleDebugModifyArrows *modArrows, bool32 moveUp);
-static void SwitchToDebugView(u8 taskId);
-static void SwitchToDebugViewFromAiParty(u8 taskId);
 
-// code
-static struct BattleDebugMenu *GetStructPtr(u8 taskId)
-{
-    u8 *taskDataPtr = (u8 *)(&gTasks[taskId].data[0]);
-
-    return (struct BattleDebugMenu*)(T1_READ_PTR(taskDataPtr));
-}
-
-static void SetStructPtr(u8 taskId, void *ptr)
-{
-    u32 structPtr = (u32)(ptr);
-    u8 *taskDataPtr = (u8 *)(&gTasks[taskId].data[0]);
-
-    taskDataPtr[0] = structPtr >> 0;
-    taskDataPtr[1] = structPtr >> 8;
-    taskDataPtr[2] = structPtr >> 16;
-    taskDataPtr[3] = structPtr >> 24;
-}
-
-static void MainCB2(void)
-{
-    RunTasks();
-    AnimateSprites();
-    BuildOamBuffer();
-    UpdatePaletteFade();
-}
-
-static void VBlankCB(void)
-{
-    LoadOam();
-    ProcessSpriteCopyRequests();
-    TransferPlttBuffer();
-}
-
-void CB2_BattleDebugMenu(void)
-{
-    u8 taskId;
-    struct BattleDebugMenu *data;
-
-    switch (gMain.state)
-    {
-    default:
-    case 0:
-        SetVBlankCallback(NULL);
-        gMain.state++;
-        break;
-    case 1:
-        ResetVramOamAndBgCntRegs();
-        SetGpuReg(REG_OFFSET_DISPCNT, 0);
-        ResetBgsAndClearDma3BusyFlags(0);
-        InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
-        ResetAllBgsCoordinates();
-        FreeAllWindowBuffers();
-        DeactivateAllTextPrinters();
-        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
-        ShowBg(0);
-        ShowBg(1);
-        gMain.state++;
-        break;
-    case 2:
-        ResetPaletteFade();
-        ScanlineEffect_Stop();
-        ResetTasks();
-        ResetSpriteData();
-        gMain.state++;
-        break;
-    case 3:
-        LoadPalette(sBgColor, 0, 2);
-        LoadPalette(GetOverworldTextboxPalettePtr(), 0xf0, 16);
-        gMain.state++;
-        break;
-    case 4:
-        taskId = CreateTask(Task_DebugMenuFadeIn, 0);
-        data = AllocZeroed(sizeof(struct BattleDebugMenu));
-        SetStructPtr(taskId, data);
-
-        data->battlerId = gBattleStruct->debugBattler;
-        data->battlerWindowId = AddWindow(&sBattlerWindowTemplate);
-        PutWindowTilemap(data->battlerWindowId);
-        PrintOnBattlerWindow(data->battlerWindowId, data->battlerId);
-
-        data->mainListWindowId = AddWindow(&sMainListWindowTemplate);
-
-        gMultiuseListMenuTemplate = sMainListTemplate;
-        gMultiuseListMenuTemplate.windowId = data->mainListWindowId;
-        data->mainListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, 0, 0);
-
-        data->currentMainListItemId = 0;
-        data->activeWindow = ACTIVE_WIN_MAIN;
-        data->secondaryListTaskId = 0xFF;
-        CopyWindowToVram(data->mainListWindowId, COPYWIN_FULL);
-        gMain.state++;
-        break;
-    case 5:
-        BeginNormalPaletteFade(-1, 0, 0x10, 0, 0);
-        SetVBlankCallback(VBlankCB);
-        SetMainCallback2(MainCB2);
-        return;
-    }
-}
-
-static void PutMovesPointsText(struct BattleDebugMenu *data)
-{
-    u32 i, j, count, battlerDef;
-    u8 *text = Alloc(0x50);
-
-    FillWindowPixelBuffer(data->aiMovesWindowId, 0x11);
-    for (i = 0; i < MAX_MON_MOVES; i++)
-    {
-        text[0] = CHAR_SPACE;
-        StringCopy(text + 1, gMoveNames[gBattleMons[data->aiBattlerId].moves[i]]);
-        AddTextPrinterParameterized(data->aiMovesWindowId, FONT_NORMAL, text, 0, i * 15, 0, NULL);
-        for (count = 0, j = 0; j < MAX_BATTLERS_COUNT; j++)
-        {
-            if (data->spriteIds.aiIconSpriteIds[j] == 0xFF)
-                continue;
-            battlerDef = gSprites[data->spriteIds.aiIconSpriteIds[j]].data[0];
-            ConvertIntToDecimalStringN(text,
-                                       gBattleStruct->aiFinalScore[data->aiBattlerId][battlerDef][i],
-                                       STR_CONV_MODE_RIGHT_ALIGN, 3);
-            AddTextPrinterParameterized(data->aiMovesWindowId, FONT_NORMAL, text, 83 + count * 54, i * 15, 0, NULL);
-
-            ConvertIntToDecimalStringN(text,
-                                       AI_DATA->simulatedDmg[data->aiBattlerId][battlerDef][i],
-                                       STR_CONV_MODE_RIGHT_ALIGN, 3);
-            AddTextPrinterParameterized(data->aiMovesWindowId, FONT_NORMAL, text, 110 + count * 54, i * 15, 0, NULL);
-
-            count++;
-        }
-    }
-
-    CopyWindowToVram(data->aiMovesWindowId, COPYWIN_FULL);
-    Free(text);
-}
-
-static void Task_ShowAiPoints(u8 taskId)
-{
-    u32 i, count;
-    struct WindowTemplate winTemplate;
-    struct BattleDebugMenu *data = GetStructPtr(taskId);
-
-    switch (data->aiViewState)
-    {
-    case 0:
-        HideBg(0);
-        ShowBg(1);
-
-        // Swap battler if it's player mon
-        data->aiBattlerId = data->battlerId;
-        while (!BattlerHasAi(data->aiBattlerId))
-        {
-            if (++data->aiBattlerId >= gBattlersCount)
-                data->aiBattlerId = 0;
-        }
-
-        LoadMonIconPalettes();
-        for (count = 0, i = 0; i < MAX_BATTLERS_COUNT; i++)
-        {
-            if (i != data->aiBattlerId && IsBattlerAlive(i))
-            {
-                data->spriteIds.aiIconSpriteIds[i] = CreateMonIcon(gBattleMons[i].species,
-                                                         SpriteCallbackDummy,
-                                                         95 + (count * 60), 17, 0, 0,
-                                                         GetGenderForSpecies(gBattleMons[i].species, gBattleMons[i].genderFlag));
-                gSprites[data->spriteIds.aiIconSpriteIds[i]].data[0] = i; // battler id
-                count++;
-            }
-            else
-            {
-                data->spriteIds.aiIconSpriteIds[i] = 0xFF;
-            }
-        }
-        data->aiMonSpriteId = CreateMonPicSprite(gBattleMons[data->aiBattlerId].species,
-                                                 gBattleMons[data->aiBattlerId].otId,
-                                                 gBattleMons[data->aiBattlerId].personality,
-                                                 GetGenderForSpecies(gBattleMons[data->aiBattlerId].species, gBattleMons[data->aiBattlerId].genderFlag),
-                                                 TRUE,
-                                                 39, 130, 15, TAG_NONE);
-        data->aiViewState++;
-        break;
-    // Put text
-    case 1:
-        winTemplate = CreateWindowTemplate(1, 0, 4, 30, 14, 15, 0x200);
-        data->aiMovesWindowId = AddWindow(&winTemplate);
-        PutWindowTilemap(data->aiMovesWindowId);
-        PutMovesPointsText(data);
-
-        data->aiViewState++;
-        break;
-    // Input
-    case 2:
-        if (JOY_NEW(SELECT_BUTTON | B_BUTTON))
-        {
-            SwitchToDebugView(taskId);
-            HideBg(1);
-            ShowBg(0);
-            return;
-        }
-        break;
-    }
-}
-
-static void SwitchToAiPointsView(u8 taskId)
-{
-    gTasks[taskId].func = Task_ShowAiPoints;
-    GetStructPtr(taskId)->aiViewState = 0;
-}
-
-static const u8 *const sAiInfoItemNames[] =
-{
-    sText_Ability,
-    sText_HeldItem,
-    sText_HoldEffect,
-};
-
-static void PutAiInfoText(struct BattleDebugMenu *data)
-{
-    u32 i;
-    u8 *text = Alloc(0x50);
-
-    FillWindowPixelBuffer(data->aiMovesWindowId, 0x11);
-
-    // item names
-    for (i = 0; i < ARRAY_COUNT(sAiInfoItemNames); i++)
-    {
-        AddTextPrinterParameterized(data->aiMovesWindowId, FONT_NORMAL, sAiInfoItemNames[i], 3, i * 15, 0, NULL);
-    }
-
-    // items info
-    for (i = 0; i < gBattlersCount; i++)
-    {
-        if (GetBattlerSide(i) == B_SIDE_PLAYER && IsBattlerAlive(i))
-        {
-            u16 ability = AI_DATA->abilities[i];
-            u16 holdEffect = AI_DATA->holdEffects[i];
-            u16 item = AI_DATA->items[i];
-            u8 x = (i == B_POSITION_PLAYER_LEFT) ? 83 + (i) * 75 : 83 + (i-1) * 75;
-            AddTextPrinterParameterized(data->aiMovesWindowId, FONT_SMALL, gAbilityNames[ability], x, 0, 0, NULL);
-            AddTextPrinterParameterized(data->aiMovesWindowId, FONT_SMALL, ItemId_GetName(item), x, 15, 0, NULL);
-            AddTextPrinterParameterized(data->aiMovesWindowId, FONT_SMALL, GetHoldEffectName(holdEffect), x, 30, 0, NULL);
-        }
-    }
-
-    CopyWindowToVram(data->aiMovesWindowId, COPYWIN_FULL);
-    Free(text);
-}
-
-static void PutAiPartyText(struct BattleDebugMenu *data)
-{
-    u32 i, j, count;
-    u8 *text = Alloc(0x50), *txtPtr;
-    struct AiPartyMon *aiMons = AI_PARTY->mons[GetBattlerSide(data->aiBattlerId)];
-
-    FillWindowPixelBuffer(data->aiMovesWindowId, 0x11);
-    count = AI_PARTY->count[GetBattlerSide(data->aiBattlerId)];
-    for (i = 0; i < count; i++)
-    {
-        if (aiMons[i].wasSentInBattle)
-        {
-            text[0] = CHAR_LV;
-            txtPtr = ConvertIntToDecimalStringN(text + 1, aiMons[i].level, STR_CONV_MODE_LEFT_ALIGN, 3);
-            *txtPtr++ = CHAR_SPACE;
-            if (aiMons[i].gender == MON_MALE)
-                *txtPtr++ = CHAR_MALE;
-            else if (aiMons[i].gender == MON_FEMALE)
-                *txtPtr++ = CHAR_FEMALE;
-            *txtPtr = EOS;
-            AddTextPrinterParameterized5(data->aiMovesWindowId, FONT_SMALL_NARROW, text, i * 41, 0, 0, NULL, 0, 0);
-        }
-
-        txtPtr = StringCopyN(text, gAbilityNames[aiMons[i].ability], 7); // The screen is too small to fit the whole string, so we need to drop the last letters.
-        *txtPtr = EOS;
-        AddTextPrinterParameterized5(data->aiMovesWindowId, FONT_SMALL_NARROW, text, i * 41, 15, 0, NULL, 0, 0);
-
-        for (j = 0; j < MAX_MON_MOVES; j++)
-        {
-            txtPtr = StringCopyN(text, gMoveNames[aiMons[i].moves[j]], 8);
-            *txtPtr = EOS;
-            AddTextPrinterParameterized5(data->aiMovesWindowId, FONT_SMALL_NARROW, text, i * 41, 35 + j * 15, 0, NULL, 0, 0);
-        }
-
-        txtPtr = StringCopyN(text, GetHoldEffectName(aiMons[i].heldEffect), 7);
-        *txtPtr = EOS;
-        AddTextPrinterParameterized5(data->aiMovesWindowId, FONT_SMALL_NARROW, text, i * 41, 35 + j * 15, 0, NULL, 0, 0);
-
-        txtPtr = ConvertIntToDecimalStringN(text, aiMons[i].switchInCount, STR_CONV_MODE_LEFT_ALIGN, 2);
-        *txtPtr = EOS;
-        AddTextPrinterParameterized5(data->aiMovesWindowId, FONT_SMALL_NARROW, text, i * 41, 35 + (j + 1) * 15, 0, NULL, 0, 0);
-    }
-
-    CopyWindowToVram(data->aiMovesWindowId, COPYWIN_FULL);
-    Free(text);
-}
-
-static void Task_ShowAiKnowledge(u8 taskId)
-{
-    u32 i, count;
-    struct WindowTemplate winTemplate;
-    struct BattleDebugMenu *data = GetStructPtr(taskId);
-
-    switch (data->aiViewState)
-    {
-    case 0:
-        HideBg(0);
-        ShowBg(1);
-
-        // Swap battler if it's player mon
-        data->aiBattlerId = data->battlerId;
-        while (!BattlerHasAi(data->aiBattlerId))
-        {
-            if (++data->aiBattlerId >= gBattlersCount)
-                data->aiBattlerId = 0;
-        }
-
-        LoadMonIconPalettes();
-        for (count = 0, i = 0; i < MAX_BATTLERS_COUNT; i++)
-        {
-            if (GetBattlerSide(i) == B_SIDE_PLAYER && IsBattlerAlive(i))
-            {
-                data->spriteIds.aiIconSpriteIds[i] = CreateMonIcon(gBattleMons[i].species,
-                                                         SpriteCallbackDummy,
-                                                         95 + (count * 80), 17, 0, 0,
-                                                         GetGenderForSpecies(gBattleMons[i].species, gBattleMons[i].genderFlag));
-                gSprites[data->spriteIds.aiIconSpriteIds[i]].data[0] = i; // battler id
-                count++;
-            }
-            else
-            {
-                data->spriteIds.aiIconSpriteIds[i] = 0xFF;
-            }
-        }
-        data->aiMonSpriteId = CreateMonPicSprite(gBattleMons[data->aiBattlerId].species,
-                                                 gBattleMons[data->aiBattlerId].otId,
-                                                 gBattleMons[data->aiBattlerId].personality,
-                                                 GetGenderForSpecies(gBattleMons[data->aiBattlerId].species, gBattleMons[data->aiBattlerId].genderFlag),
-                                                 TRUE,
-                                                 39, 130, 15, TAG_NONE);
-        data->aiViewState++;
-        break;
-    // Put text
-    case 1:
-        winTemplate = CreateWindowTemplate(1, 0, 4, 27, 14, 15, 0x200);
-        data->aiMovesWindowId = AddWindow(&winTemplate);
-        PutWindowTilemap(data->aiMovesWindowId);
-        PutAiInfoText(data);
-        data->aiViewState++;
-        break;
-    // Input
-    case 2:
-        if (JOY_NEW(SELECT_BUTTON | B_BUTTON))
-        {
-            SwitchToDebugView(taskId);
-            HideBg(1);
-            ShowBg(0);
-            return;
-        }
-        break;
-    }
-}
-
-#define sConditionSpriteId data[1]
-
-static void Task_ShowAiParty(u8 taskId)
-{
-    u32 i, ailment;
-    struct WindowTemplate winTemplate;
-    struct AiPartyMon *aiMons;
-    struct BattleDebugMenu *data = GetStructPtr(taskId);
-
-    switch (data->aiViewState)
-    {
-    case 0:
-        HideBg(0);
-        ShowBg(1);
-
-        LoadMonIconPalettes();
-        LoadPartyMenuAilmentGfx();
-        data->aiBattlerId = data->battlerId;
-        aiMons = AI_PARTY->mons[GetBattlerSide(data->aiBattlerId)];
-        for (i = 0; i < AI_PARTY->count[GetBattlerSide(data->aiBattlerId)]; i++)
-        {
-            u16 species = SPECIES_NONE; // Question mark
-            if (aiMons[i].wasSentInBattle && aiMons[i].species)
-                species = aiMons[i].species;
-            data->spriteIds.aiPartyIcons[i] = CreateMonIcon(species, SpriteCallbackDummy, (i * 41) + 15, 7, 1, 0, aiMons[i].gender);
-            gSprites[data->spriteIds.aiPartyIcons[i]].oam.priority = 0;
-
-            gSprites[data->spriteIds.aiPartyIcons[i]].sConditionSpriteId = CreateSprite(&gSpriteTemplate_StatusIcons, (i * 41) + 15, 7, 0);
-            gSprites[gSprites[data->spriteIds.aiPartyIcons[i]].sConditionSpriteId].oam.priority = 0;
-            if (aiMons[i].isFainted)
-                ailment = AILMENT_FNT;
-            else
-                ailment = GetAilmentFromStatus(aiMons[i].status);
-
-            if (ailment != AILMENT_NONE)
-                StartSpriteAnim(&gSprites[gSprites[data->spriteIds.aiPartyIcons[i]].sConditionSpriteId], ailment - 1);
-            else
-                gSprites[gSprites[data->spriteIds.aiPartyIcons[i]].sConditionSpriteId].invisible = TRUE;
-        }
-        for (; i < PARTY_SIZE; i++)
-            data->spriteIds.aiPartyIcons[i] = 0xFF;
-        data->aiViewState++;
-        break;
-    // Put text
-    case 1:
-        winTemplate = CreateWindowTemplate(1, 0, 3, 29, 16, 15, 0x150);
-        data->aiMovesWindowId = AddWindow(&winTemplate);
-        PutWindowTilemap(data->aiMovesWindowId);
-        PutAiPartyText(data);
-        data->aiViewState++;
-        break;
-    // Input
-    case 2:
-        if (JOY_NEW(SELECT_BUTTON | B_BUTTON))
-        {
-            SwitchToDebugViewFromAiParty(taskId);
-            HideBg(1);
-            ShowBg(0);
-            return;
-        }
-        break;
-    }
-}
-
-static void SwitchToAiInfoView(u8 taskId)
-{
-    gTasks[taskId].func = Task_ShowAiKnowledge;
-    GetStructPtr(taskId)->aiViewState = 0;
-}
-
-static void SwitchToAiPartyView(u8 taskId)
-{
-    gTasks[taskId].func = Task_ShowAiParty;
-    GetStructPtr(taskId)->aiViewState = 0;
-}
-
-static void SwitchToDebugViewFromAiParty(u8 taskId)
-{
-    u32 i;
-    struct BattleDebugMenu *data = GetStructPtr(taskId);
-
-    FreeMonIconPalettes();
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        if (data->spriteIds.aiPartyIcons[i] != 0xFF)
-        {
-            DestroySpriteAndFreeResources(&gSprites[gSprites[data->spriteIds.aiPartyIcons[i]].sConditionSpriteId]);
-            FreeAndDestroyMonIconSprite(&gSprites[data->spriteIds.aiPartyIcons[i]]);
-        }
-    }
-    ClearWindowTilemap(data->aiMovesWindowId);
-    RemoveWindow(data->aiMovesWindowId);
-
-    gTasks[taskId].func = Task_DebugMenuProcessInput;
-}
-
-#undef sConditionSpriteId
-
-static void SwitchToDebugView(u8 taskId)
-{
-    u32 i;
-    struct BattleDebugMenu *data = GetStructPtr(taskId);
-
-    FreeMonIconPalettes();
-    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
-    {
-        if (data->spriteIds.aiIconSpriteIds[i] != 0xFF)
-            FreeAndDestroyMonIconSprite(&gSprites[data->spriteIds.aiIconSpriteIds[i]]);
-    }
-    FreeAndDestroyMonPicSprite(data->aiMonSpriteId);
-    ClearWindowTilemap(data->aiMovesWindowId);
-    RemoveWindow(data->aiMovesWindowId);
-
-    gTasks[taskId].func = Task_DebugMenuProcessInput;
-}
-
-static void Task_DebugMenuFadeIn(u8 taskId)
-{
-    if (!gPaletteFade.active)
-        gTasks[taskId].func = Task_DebugMenuProcessInput;
-}
-
-static void Task_DebugMenuProcessInput(u8 taskId)
-{
-    s32 listItemId = 0;
-    struct BattleDebugMenu *data = GetStructPtr(taskId);
-
-    // Exit the menu.
-    if (JOY_NEW(SELECT_BUTTON) || ((JOY_NEW(B_BUTTON)) && data->activeWindow == ACTIVE_WIN_MAIN))
-    {
-        BeginNormalPaletteFade(-1, 0, 0, 0x10, 0);
-        gTasks[taskId].func = Task_DebugMenuFadeOut;
-        return;
-    }
-
-    // Try changing active battler.
-    if (JOY_NEW(R_BUTTON))
-    {
-        if (data->battlerId++ == gBattlersCount - 1)
-            data->battlerId = 0;
-        UpdateWindowsOnChangedBattler(data);
-    }
-    else if (JOY_NEW(L_BUTTON))
-    {
-        if (data->battlerId-- == 0)
-            data->battlerId = gBattlersCount - 1;
-        UpdateWindowsOnChangedBattler(data);
-    }
-
-    // A main list item is active, handle input.
-    if (data->activeWindow == ACTIVE_WIN_MAIN)
-    {
-        listItemId = ListMenu_ProcessInput(data->mainListTaskId);
-        if (listItemId != LIST_CANCEL && listItemId != LIST_NOTHING_CHOSEN && listItemId < LIST_ITEM_COUNT)
-        {
-            if (listItemId == LIST_ITEM_AI_MOVES_PTS && JOY_NEW(A_BUTTON))
-            {
-                SwitchToAiPointsView(taskId);
-                return;
-            }
-            else if (listItemId == LIST_ITEM_AI_INFO && JOY_NEW(A_BUTTON))
-            {
-                SwitchToAiInfoView(taskId);
-                return;
-            }
-            else if (listItemId == LIST_ITEM_AI_PARTY && JOY_NEW(A_BUTTON))
-            {
-                SwitchToAiPartyView(taskId);
-                return;
-            }
-            data->currentMainListItemId = listItemId;
-
-            // Create the secondary menu list.
-            CreateSecondaryListMenu(data);
-            PrintSecondaryEntries(data);
-            data->activeWindow = ACTIVE_WIN_SECONDARY;
-        }
-    }
-    // Secondary list is active, handle input.
-    else if (data->activeWindow == ACTIVE_WIN_SECONDARY)
-    {
-        listItemId = ListMenu_ProcessInput(data->secondaryListTaskId);
-        if (listItemId == LIST_CANCEL)
-        {
-            DestroyListMenuTask(data->secondaryListTaskId, NULL, NULL);
-            ClearStdWindowAndFrameToTransparent(data->secondaryListWindowId, TRUE);
-            RemoveWindow(data->secondaryListWindowId);
-            data->activeWindow = ACTIVE_WIN_MAIN;
-            data->secondaryListTaskId = 0xFF;
-        }
-        else if (listItemId != LIST_NOTHING_CHOSEN)
-        {
-            data->currentSecondaryListItemId = listItemId;
-            data->modifyWindowId = AddWindow(&sModifyWindowTemplate);
-            PutWindowTilemap(data->modifyWindowId);
-            CopyWindowToVram(data->modifyWindowId, COPYWIN_FULL);
-            SetUpModifyArrows(data);
-            PrintDigitChars(data);
-            data->activeWindow = ACTIVE_WIN_MODIFY;
-        }
-    }
-    // Handle value modifying.
-    else if (data->activeWindow == ACTIVE_WIN_MODIFY)
-    {
-        if (JOY_NEW(B_BUTTON | A_BUTTON))
-        {
-            ClearStdWindowAndFrameToTransparent(data->modifyWindowId, TRUE);
-            RemoveWindow(data->modifyWindowId);
-            DestroyModifyArrows(data);
-            data->activeWindow = ACTIVE_WIN_SECONDARY;
-        }
-        else if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (data->modifyArrows.currentDigit != (data->modifyArrows.maxDigits - 1))
-            {
-                data->modifyArrows.currentDigit++;
-                gSprites[data->modifyArrows.arrowSpriteId[0]].x2 += 6;
-                gSprites[data->modifyArrows.arrowSpriteId[1]].x2 += 6;
-            }
-        }
-        else if (JOY_NEW(DPAD_LEFT))
-        {
-            if (data->modifyArrows.currentDigit != 0)
-            {
-                data->modifyArrows.currentDigit--;
-                gSprites[data->modifyArrows.arrowSpriteId[0]].x2 -= 6;
-                gSprites[data->modifyArrows.arrowSpriteId[1]].x2 -= 6;
-            }
-        }
-        else if (JOY_NEW(DPAD_UP))
-        {
-            if (TryMoveDigit(&data->modifyArrows, TRUE))
-            {
-                PrintDigitChars(data);
-                UpdateBattlerValue(data);
-                PrintSecondaryEntries(data);
-            }
-        }
-        else if (JOY_NEW(DPAD_DOWN))
-        {
-            if (TryMoveDigit(&data->modifyArrows, FALSE))
-            {
-                PrintDigitChars(data);
-                UpdateBattlerValue(data);
-                PrintSecondaryEntries(data);
-            }
-        }
-    }
-}
-
-static void Task_DebugMenuFadeOut(u8 taskId)
-{
-    if (!gPaletteFade.active)
-    {
-        struct BattleDebugMenu *data = GetStructPtr(taskId);
-        // The next scene recreates the battle windows. Stop the debug  [BATTLE_INSPECTOR]
-        // display callback before freeing the current buffers.
-        SetVBlankCallback(NULL);
-        SetHBlankCallback(NULL);
-        DestroyListMenuTask(data->mainListTaskId, 0, 0);
-        if (data->secondaryListTaskId != 0xFF)
-            DestroyListMenuTask(data->secondaryListTaskId, 0, 0);
-
-        FreeAllWindowBuffers();
-        gBattleStruct->debugBattler = data->battlerId;
-        Free(data);
-        DestroyTask(taskId);
-        SetMainCallback2(ReshowBattleScreenAfterMenu);
-    }
-}
-
-static void PrintOnBattlerWindow(u8 windowId, u8 battlerId)
-{
-    u8 text[POKEMON_NAME_LENGTH + 10];
-
-    text[0] = CHAR_0 + battlerId;
-    text[1] = CHAR_SPACE;
-    text[2] = CHAR_HYPHEN;
-    text[3] = CHAR_SPACE;
-    StringCopy(&text[4], gBattleMons[battlerId].nickname);
-
-    FillWindowPixelBuffer(windowId, 0x11);
-    AddTextPrinterParameterized(windowId, FONT_NORMAL, text, 0, 0, 0, NULL);
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-}
-
-static void UpdateWindowsOnChangedBattler(struct BattleDebugMenu *data)
-{
-    PrintOnBattlerWindow(data->battlerWindowId, data->battlerId);
-    if (data->secondaryListTaskId != 0xFF)
-    {
-        DestroyListMenuTask(data->secondaryListTaskId, 0, 0);
-        RemoveWindow(data->secondaryListWindowId);
-        CreateSecondaryListMenu(data);
-        data->currentSecondaryListItemId = 0;
-        PrintSecondaryEntries(data);
-    }
-    if (data->activeWindow == ACTIVE_WIN_MODIFY)
-    {
-        DestroyModifyArrows(data);
-        SetUpModifyArrows(data);
-        PrintDigitChars(data);
-    }
-}
-
-
-static void CreateSecondaryListMenu(struct BattleDebugMenu *data)
-{
-    struct WindowTemplate winTemplate;
-    struct ListMenuTemplate listTemplate;
-    u8 itemsCount = 1;
-
-    winTemplate = sSecondaryListWindowTemplate;
-    listTemplate = sSecondaryListTemplate;
-
-    switch (data->currentMainListItemId)
-    {
-    case LIST_ITEM_ABILITY:
-        itemsCount = 1;
-        break;
-    case LIST_ITEM_HELD_ITEM:
-        itemsCount = 1;
-        break;
-    case LIST_ITEM_TYPES:
-        itemsCount = 3;
-        break;
-    case LIST_ITEM_MOVES:
-        itemsCount = 5;
-        break;
-    case LIST_ITEM_PP:
-        itemsCount = 4;
-        break;
-    case LIST_ITEM_STATS:
-        listTemplate.items = sStatsListItems;
-        itemsCount = ARRAY_COUNT(sStatsListItems);
-        break;
-    case LIST_ITEM_STAT_STAGES:
-        itemsCount = 8;
-        break;
-    case LIST_ITEM_STATUS1:
-        listTemplate.items = sStatus1ListItems;
-        itemsCount = ARRAY_COUNT(sStatus1ListItems);
-        data->bitfield = sStatus1Bitfield;
-        break;
-    case LIST_ITEM_STATUS2:
-        listTemplate.items = sStatus2ListItems;
-        itemsCount = ARRAY_COUNT(sStatus2ListItems);
-        data->bitfield = sStatus2Bitfield;
-        winTemplate.height = 1;
-        break;
-    case LIST_ITEM_STATUS3:
-        listTemplate.items = sStatus3ListItems;
-        itemsCount = ARRAY_COUNT(sStatus3ListItems);
-        data->bitfield = sStatus3Bitfield;
-        break;
-    case LIST_ITEM_STATUS4:
-        listTemplate.items = sStatus4ListItems;
-        itemsCount = ARRAY_COUNT(sStatus4ListItems);
-        data->bitfield = sStatus4Bitfield;
-        break;
-    case LIST_ITEM_AI:
-        listTemplate.items = sAIListItems;
-        itemsCount = ARRAY_COUNT(sAIListItems);
-        data->bitfield = sAIBitfield;
-        break;
-    case LIST_ITEM_VARIOUS:
-        listTemplate.items = sVariousListItems;
-        itemsCount = ARRAY_COUNT(sVariousListItems);
-        break;
-    case LIST_ITEM_SIDE_STATUS:
-        listTemplate.items = sSideStatusListItems;
-        itemsCount = ARRAY_COUNT(sSideStatusListItems);
-        break;
-    case LIST_ITEM_AI_MOVES_PTS:
-    case LIST_ITEM_AI_INFO:
-        return;
-    }
-
-    data->secondaryListItemCount = itemsCount;
-    winTemplate.height *= itemsCount;
-    data->secondaryListWindowId = AddWindow(&winTemplate);
-
-    listTemplate.totalItems = itemsCount;
-    listTemplate.maxShowed = itemsCount;
-    if (listTemplate.maxShowed > 7 && !sHasChangeableEntries[data->currentMainListItemId])
-        listTemplate.maxShowed = 7;
-    listTemplate.windowId = data->secondaryListWindowId;
-
-    data->secondaryListTaskId = ListMenuInit(&listTemplate, 0, 0);
-    CopyWindowToVram(data->secondaryListWindowId, COPYWIN_FULL);
-}
-
-static void PadString(const u8 *src, u8 *dst)
-{
-    u32 i;
-
-    for (i = 0; i < 17 && src[i] != EOS; i++)
-        dst[i] = src[i];
-
-    for (; i < 17; i++)
-        dst[i] = CHAR_SPACE;
-
-    dst[i] = EOS;
-}
-
-static const u8 sTextAll[] = _("All");
-
-static void PrintSecondaryEntries(struct BattleDebugMenu *data)
-{
-    u8 text[20];
-    s32 i;
-    struct TextPrinterTemplate printer;
-    u8 yMultiplier;
-
-    // Do not print entries if they are not changing.
-    if (!sHasChangeableEntries[data->currentMainListItemId])
-        return;
-
-    yMultiplier = (GetFontAttribute(sSecondaryListTemplate.fontId, 1) + sSecondaryListTemplate.itemVerticalPadding);
-
-    printer.windowId = data->secondaryListWindowId;
-    printer.fontId = 1;
-    printer.unk = 0;
-    printer.letterSpacing = 0;
-    printer.lineSpacing = 1;
-    printer.fgColor = 2;
-    printer.bgColor = 1;
-    printer.shadowColor = 3;
-    printer.x = sSecondaryListTemplate.item_X;
-    printer.currentX = sSecondaryListTemplate.item_X;
-    printer.currentChar = text;
-
-    switch (data->currentMainListItemId)
-    {
-    case LIST_ITEM_MOVES:
-    case LIST_ITEM_PP:
-        for (i = 0; i < 4; i++)
-        {
-            PadString(gMoveNames[gBattleMons[data->battlerId].moves[i]], text);
-            printer.currentY = printer.y = (i * yMultiplier) + sSecondaryListTemplate.upText_Y;
-            AddTextPrinter(&printer, 0, NULL);
-        }
-        // Allow changing all moves at once. Useful for testing in wild doubles.
-        if (data->currentMainListItemId == LIST_ITEM_MOVES)
-        {
-            PadString(sTextAll, text);
-            printer.currentY = printer.y = (i * yMultiplier) + sSecondaryListTemplate.upText_Y;
-            AddTextPrinter(&printer, 0, NULL);
-        }
-        break;
-    case LIST_ITEM_ABILITY:
-        PadString(gAbilityNames[gBattleMons[data->battlerId].ability], text);
-        printer.currentY = printer.y = sSecondaryListTemplate.upText_Y;
-        AddTextPrinter(&printer, 0, NULL);
-        break;
-    case LIST_ITEM_HELD_ITEM:
-        PadString(ItemId_GetName(gBattleMons[data->battlerId].item), text);
-        printer.currentY = printer.y = sSecondaryListTemplate.upText_Y;
-        AddTextPrinter(&printer, 0, NULL);
-        break;
-    case LIST_ITEM_TYPES:
-        for (i = 0; i < 3; i++)
-        {
-            u8 *types = &gBattleMons[data->battlerId].type1;
-
-            PadString(gTypeNames[types[i]], text);
-            printer.currentY = printer.y = (i * yMultiplier) + sSecondaryListTemplate.upText_Y;
-            AddTextPrinter(&printer, 0, NULL);
-        }
-        break;
-    case LIST_ITEM_STAT_STAGES:
-        for (i = 0; i < NUM_BATTLE_STATS - 1; i++)
-        {
-            u8 *txtPtr = StringCopy(text, gStatNamesTable[STAT_ATK + i]);
-            txtPtr[0] = CHAR_SPACE;
-            if (gBattleMons[data->battlerId].statStages[STAT_ATK + i] >= DEFAULT_STAT_STAGE)
-            {
-                txtPtr[1] = CHAR_PLUS;
-                txtPtr[2] = CHAR_0 + (gBattleMons[data->battlerId].statStages[STAT_ATK + i] - DEFAULT_STAT_STAGE);
-            }
-            else
-            {
-                txtPtr[1] = CHAR_HYPHEN;
-                txtPtr[2] = CHAR_6 - (gBattleMons[data->battlerId].statStages[STAT_ATK + i]);
-            }
-            txtPtr[3] = EOS;
-
-            PadString(text, text);
-            printer.currentY = printer.y = (i * yMultiplier) + sSecondaryListTemplate.upText_Y;
-            AddTextPrinter(&printer, 0, NULL);
-        }
-        // Allow changing all stat stages at once.
-        PadString(sTextAll, text);
-        printer.currentY = printer.y = (i * yMultiplier) + sSecondaryListTemplate.upText_Y;
-        AddTextPrinter(&printer, 0, NULL);
-        break;
-    }
-}
-
-static void DestroyModifyArrows(struct BattleDebugMenu *data)
-{
-    FreeSpritePaletteByTag(gSpritePalette_Arrow.tag);
-    if (data->modifyArrows.arrowSpriteId[0] != 0xFF)
-        DestroySprite(&gSprites[data->modifyArrows.arrowSpriteId[0]]);
-    if (data->modifyArrows.arrowSpriteId[1] != 0xFF)
-        DestroySprite(&gSprites[data->modifyArrows.arrowSpriteId[1]]);
-}
-
-static void PrintDigitChars(struct BattleDebugMenu *data)
-{
-    s32 i;
-    u8 text[MAX_MODIFY_DIGITS + 1];
-
-    for (i = 0; i < data->modifyArrows.maxDigits; i++)
-        text[i] = data->modifyArrows.charDigits[i];
-
-    text[i] = EOS;
-
-    AddTextPrinterParameterized(data->modifyWindowId, FONT_NORMAL, text, 3, 0, 0, NULL);
-}
-
-static const u32 GetBitfieldToAndValue(u32 currBit, u32 bitsCount)
+static u32 GetBitfieldToAndValue(u32 currBit, u32 bitsCount)
 {
     u32 i;
     u32 toAnd = 0;
@@ -1528,7 +470,7 @@ static const u32 GetBitfieldToAndValue(u32 currBit, u32 bitsCount)
     return toAnd;
 }
 
-static const u32 GetBitfieldValue(u32 value, u32 currBit, u32 bitsCount)
+static u32 GetBitfieldValue(u32 value, u32 currBit, u32 bitsCount)
 {
     return (value & (GetBitfieldToAndValue(currBit, bitsCount))) >> currBit;
 }
@@ -1561,6 +503,30 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
         *(u32 *)(data->modifyArrows.modifiedValPtr) = data->modifyArrows.currValue;
         break;
     case VAL_BITFIELD_32:
+        // A new major condition replaces its predecessor. The toxic counter
+        // belongs only to toxic poison. Preserve unrelated packed bits.
+        if (data->currentMainListItemId == LIST_ITEM_STATUS1)
+        {
+            u32 *status = data->modifyArrows.modifiedValPtr;
+            if (data->currentSecondaryListItemId == 6)
+            {
+                if (data->modifyArrows.currValue)
+                    *status = (*status & ~STATUS1_ANY) | STATUS1_TOXIC_POISON;
+            }
+            else if (data->modifyArrows.currValue)
+                *status &= ~(STATUS1_ANY | STATUS1_TOXIC_COUNTER);
+            else if (data->currentSecondaryListItemId == 5)
+                *status &= ~STATUS1_TOXIC_COUNTER;
+        }
+        if (data->currentMainListItemId == LIST_ITEM_STATUS2 && data->currentSecondaryListItemId == 9)
+        {
+            // The on/off row and numeric HP row must agree on both the
+            // damage absorber and the substitute sprite after returning.
+            u32 id = data->battlerId;
+            gDisableStructs[id].substituteHP = data->modifyArrows.currValue
+                ? min(255, max(1, gBattleMons[id].maxHP / 4)) : 0;
+            gBattleSpritesDataPtr->battlerData[id].behindSubstitute = data->modifyArrows.currValue;
+        }
         *(u32 *)(data->modifyArrows.modifiedValPtr) &= ~(GetBitfieldToAndValue(data->bitfield[data->currentSecondaryListItemId].currBit, data->bitfield[data->currentSecondaryListItemId].bitsCount));
         *(u32 *)(data->modifyArrows.modifiedValPtr) |= ((u32)data->modifyArrows.currValue << data->bitfield[data->currentSecondaryListItemId].currBit);
         break;
@@ -1600,47 +566,6 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
     // Commit exactly this field while the selected row is still known.  [BATTLE_INSPECTOR]
     // Leaving the inspector must never copy the entire battle snapshot.
     SyncInspectorEdit(data);
-}
-
-static u32 CharDigitsToValue(u8 *charDigits, u8 maxDigits)
-{
-    s32 i;
-    u8 id = 0;
-    u32 newValue = 0;
-    u8 valueDigits[MAX_MODIFY_DIGITS] = {0};
-
-    for (i = 0; i < MAX_MODIFY_DIGITS; i++)
-        valueDigits[i] = charDigits[i] - CHAR_0;
-
-    if (maxDigits >= MAX_MODIFY_DIGITS)
-        newValue += valueDigits[id++] * 1000;
-    if (maxDigits >= MAX_MODIFY_DIGITS - 1)
-        newValue += valueDigits[id++] * 100;
-    if (maxDigits >= MAX_MODIFY_DIGITS - 2)
-        newValue += valueDigits[id++] * 10;
-    if (maxDigits >= MAX_MODIFY_DIGITS - 3)
-        newValue += valueDigits[id++];
-
-    return newValue;
-}
-
-static void ValueToCharDigits(u8 *charDigits, u32 newValue, u8 maxDigits)
-{
-    s32 i;
-    u8 valueDigits[MAX_MODIFY_DIGITS] = {0};
-    u8 id = 0;
-
-    if (maxDigits >= MAX_MODIFY_DIGITS)
-        valueDigits[id++] = newValue / 1000;
-    if (maxDigits >= MAX_MODIFY_DIGITS - 1)
-        valueDigits[id++] = (newValue % 1000) / 100;
-    if (maxDigits >= MAX_MODIFY_DIGITS - 2)
-        valueDigits[id++] = (newValue % 100) / 10;
-    if (maxDigits >= MAX_MODIFY_DIGITS - 3)
-        valueDigits[id++] = newValue % 10;
-
-    for (i = 0; i < MAX_MODIFY_DIGITS; i++)
-        charDigits[i] = valueDigits[i] + CHAR_0;
 }
 
 static u8 *GetSideStatusValue(struct BattleDebugMenu *data, bool32 changeStatus, bool32 statusTrue)
@@ -1769,26 +694,25 @@ static u8 *GetSideStatusValue(struct BattleDebugMenu *data, bool32 changeStatus,
     }
 }
 
-static void SetUpModifyArrows(struct BattleDebugMenu *data)
+// Kleen | Row descriptors are also used to preview values while browsing.
+// This function must never write through a pointer or consume any RNG.
+static void DescribeRow(struct BattleDebugMenu *data)
 {
-    LoadSpritePalette(&gSpritePalette_Arrow);
-    data->modifyArrows.arrowSpriteId[0] = CreateSprite(&gSpriteTemplate_Arrow, 207, 12, 0);
-    data->modifyArrows.arrowSpriteId[1] = CreateSprite(&gSpriteTemplate_Arrow, 207, 36, 0);
-    gSprites[data->modifyArrows.arrowSpriteId[1]].animNum = 1;
     switch (data->currentMainListItemId)
     {
     case LIST_ITEM_ABILITY:
         data->modifyArrows.minValue = 0;
         data->modifyArrows.maxValue = ABILITIES_COUNT - 1;
         data->modifyArrows.maxDigits = 3;
-        data->modifyArrows.modifiedValPtr = &gBattleMons[data->battlerId].ability;
+        data->modifyArrows.modifiedValPtr = data->currentSecondaryListItemId == 0
+            ? &gBattleMons[data->battlerId].ability : &gBattleMons[data->battlerId].innate;
         data->modifyArrows.typeOfVal = VAL_U16;
-        data->modifyArrows.currValue = gBattleMons[data->battlerId].ability;
+        data->modifyArrows.currValue = *(u16 *)data->modifyArrows.modifiedValPtr;
         break;
     case LIST_ITEM_MOVES:
         data->modifyArrows.minValue = 0;
         data->modifyArrows.maxValue = MOVES_COUNT - 1;
-        data->modifyArrows.maxDigits = 3;
+        data->modifyArrows.maxDigits = MOVES_COUNT > 1000 ? 4 : 3;
         if (data->currentSecondaryListItemId == 4)
         {
             data->modifyArrows.modifiedValPtr = &gBattleMons[data->battlerId].moves[0];
@@ -1925,7 +849,7 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
     CASE_ITEM_STATUS:
         data->modifyArrows.minValue = 0;
         data->modifyArrows.maxValue = (1 << data->bitfield[data->currentSecondaryListItemId].bitsCount) - 1;
-        data->modifyArrows.maxDigits = sBitsToMaxDigit[data->bitfield[data->currentSecondaryListItemId].bitsCount];
+        data->modifyArrows.maxDigits = data->modifyArrows.maxValue >= 10 ? 2 : 1;
         break;
     case LIST_ITEM_SIDE_STATUS:
         data->modifyArrows.minValue = 0;
@@ -1941,81 +865,15 @@ static void SetUpModifyArrows(struct BattleDebugMenu *data)
         else
             data->modifyArrows.maxValue = 9;
 
-        data->modifyArrows.maxDigits = 2;
+        data->modifyArrows.maxDigits = 1;
         data->modifyArrows.modifiedValPtr = &gSideStatuses[GetBattlerSide(data->battlerId)];
         data->modifyArrows.typeOfVal = VAR_SIDE_STATUS;
         data->modifyArrows.currValue = *GetSideStatusValue(data, FALSE, FALSE);
         break;
     }
 
-    data->modifyArrows.currentDigit = 0;
-    ValueToCharDigits(data->modifyArrows.charDigits, data->modifyArrows.currValue, data->modifyArrows.maxDigits);
-}
-
-static bool32 TryMoveDigit(struct BattleDebugModifyArrows *modArrows, bool32 moveUp)
-{
-    s32 i;
-    u8 charDigits[MAX_MODIFY_DIGITS];
-    u32 newValue;
-
-    for (i = 0; i < MAX_MODIFY_DIGITS; i++)
-        charDigits[i] = modArrows->charDigits[i];
-
-    if (moveUp)
-    {
-        if (charDigits[modArrows->currentDigit] == CHAR_9)
-        {
-            charDigits[modArrows->currentDigit] = CHAR_0;
-            for (i = modArrows->currentDigit - 1; i >= 0; i--)
-            {
-                if (charDigits[i] == CHAR_9)
-                {
-                    charDigits[i] = CHAR_0;
-                }
-                else
-                {
-                    charDigits[i]++;
-                    break;
-                }
-            }
-        }
-        else
-            charDigits[modArrows->currentDigit]++;
-    }
-    else
-    {
-        if (charDigits[modArrows->currentDigit] == CHAR_0)
-        {
-            charDigits[modArrows->currentDigit] = CHAR_9;
-            for (i = modArrows->currentDigit - 1; i >= 0; i--)
-            {
-                if (charDigits[i] == CHAR_0)
-                {
-                    charDigits[i] = CHAR_9;
-                }
-                else
-                {
-                    charDigits[i]--;
-                    break;
-                }
-            }
-        }
-        else
-            charDigits[modArrows->currentDigit]--;
-    }
-
-    newValue = CharDigitsToValue(charDigits, modArrows->maxDigits);
-    if (newValue > modArrows->maxValue || newValue < modArrows->minValue)
-    {
-        return FALSE;
-    }
-    else
-    {
-        modArrows->currValue = newValue;
-        for (i = 0; i < MAX_MODIFY_DIGITS; i++)
-             modArrows->charDigits[i] = charDigits[i];
-        return TRUE;
-    }
+    data->modifyArrows.currentDigit = data->modifyArrows.maxDigits - 1;
+    data->modifyArrows.originalValue = data->modifyArrows.currValue;
 }
 
 // Live battle data includes temporary moves, items and transformations.  [BATTLE_INSPECTOR]
@@ -2097,7 +955,683 @@ u32 Debug_TestStatusMask(bool8 third, u8 row)
 }
 #endif
 
-static const u8 sText_HoldEffectNone[] = _("????????");
+// Kleen | Like Battle Overview, visit both allies first, then both foes.
+// Battle positions need not be the same as battler IDs. Dead or empty
+// slots must never be treated as editable party records.
+static bool32 InspectorOrder(struct BattleDebugMenu *data, u8 current)
+{
+    static const u8 positions[] = {B_POSITION_PLAYER_LEFT, B_POSITION_PLAYER_RIGHT,
+                                   B_POSITION_OPPONENT_LEFT, B_POSITION_OPPONENT_RIGHT};
+    u32 i;
+    data->count = 0;
+    for (i = 0; i < ARRAY_COUNT(positions); ++i)
+    {
+        u32 b = GetBattlerAtPosition(positions[i]);
+        if (!IsBattlerAlive(b) || gBattlerPartyIndexes[b] >= PARTY_SIZE)
+            continue;
+        if (!data->count || b == current)
+            data->battlerId = b;
+        data->order[data->count++] = b;
+    }
+    return data->count != 0;
+}
+
+static u8 Cycle(u8 index, bool32 forward, u8 limit)
+{
+    return (index + (forward ? 1 : limit - 1)) % limit;
+}
+
+static void ChangeBattler(struct BattleDebugMenu *data, bool32 forward)
+{
+    u32 i;
+    for (i = 0; i < data->count; ++i)
+        if (data->order[i] == data->battlerId)
+            break;
+
+    data->battlerId = data->order[Cycle(i, forward, data->count)];
+    data->repeat = 0;
+}
+
+// A read-only move score page can still open on a player-controlled slot.
+// The original unbounded AI lookup could loop forever with no AI present.
+static u32 InspectorAI(const struct BattleDebugMenu *data)
+{
+    u32 i;
+    if (BattlerHasAi(data->battlerId))
+        return data->battlerId;
+    for (i = 0; i < data->count; ++i)
+        if (BattlerHasAi(data->order[i]))
+            return data->order[i];
+    return MAX_BATTLERS_COUNT;
+}
+
+static const struct ListMenuItem *const sInspectorLabels[] =
+{
+    [LIST_ITEM_STATS] = sStatsListItems,
+    [LIST_ITEM_STATUS1] = sStatus1ListItems,
+    [LIST_ITEM_STATUS2] = sStatus2ListItems,
+    [LIST_ITEM_STATUS3] = sStatus3ListItems,
+    [LIST_ITEM_STATUS4] = sStatus4ListItems,
+    [LIST_ITEM_SIDE_STATUS] = sSideStatusListItems,
+    [LIST_ITEM_AI] = sAIListItems,
+    [LIST_ITEM_VARIOUS] = sVariousListItems,
+};
+
+static u32 RowCount(struct BattleDebugMenu *data)
+{
+    switch (data->currentMainListItemId)
+    {
+    case LIST_ITEM_MOVES: return MAX_MON_MOVES + 1;
+    case LIST_ITEM_PP: return MAX_MON_MOVES;
+    case LIST_ITEM_ABILITY: return 2;
+    case LIST_ITEM_TYPES: return 3;
+    case LIST_ITEM_STATS: return ARRAY_COUNT(sStatsListItems);
+    case LIST_ITEM_STAT_STAGES: return NUM_BATTLE_STATS;
+    case LIST_ITEM_STATUS1:
+        data->bitfield = sStatus1Bitfield;
+        return ARRAY_COUNT(sStatus1ListItems);
+    case LIST_ITEM_STATUS2:
+        data->bitfield = sStatus2Bitfield;
+        return ARRAY_COUNT(sStatus2ListItems);
+    case LIST_ITEM_STATUS3:
+        data->bitfield = sStatus3Bitfield;
+        return ARRAY_COUNT(sStatus3ListItems);
+    case LIST_ITEM_STATUS4:
+        data->bitfield = sStatus4Bitfield;
+        return ARRAY_COUNT(sStatus4ListItems);
+    case LIST_ITEM_AI:
+        data->bitfield = sAIBitfield;
+        return ARRAY_COUNT(sAIListItems);
+    case LIST_ITEM_SIDE_STATUS: return ARRAY_COUNT(sSideStatusListItems);
+    case LIST_ITEM_VARIOUS: return ARRAY_COUNT(sVariousListItems);
+    case LIST_ITEM_AI_PARTY:
+        return max(1, min(PARTY_SIZE, AI_PARTY->count[GetBattlerSide(data->battlerId)]));
+    case LIST_ITEM_AI_MOVES_PTS: return max(1, data->count - 1);
+    default: return 1;
+    }
+}
+
+static bool32 IsReport(u32 group)
+{
+    return group == LIST_ITEM_AI_MOVES_PTS || group == LIST_ITEM_AI_INFO
+        || group == LIST_ITEM_AI_PARTY || group == LIST_ITEM_GIMMICKS;
+}
+
+// Keep the selected decimal place when repeating. Only the draft changes.
+// Holding Up must never write a chain of intermediate moves to a hub copy.
+static bool32 StepDraft(struct BattleDebugMenu *data, u16 keys, u16 held)
+{
+    static const u16 steps[] = {1, 10, 100, 1000};
+    struct BattleDebugModifyArrows *edit = &data->modifyArrows;
+    u32 unit = steps[edit->maxDigits - 1 - edit->currentDigit];
+    s32 delta = DebugScrollStep(&data->repeat, keys, held, edit->maxValue - edit->minValue, unit);
+    s32 next;
+    if (!delta)
+        return FALSE;
+    next = edit->currValue + delta;
+    if (next < edit->minValue || next > edit->maxValue)
+    {
+        // Keep smaller places intact at a boundary. Drop the accelerated
+        // multiplier first, then stop if a single unit would still overflow.
+        next = edit->currValue + (delta < 0 ? -(s32)unit : (s32)unit);
+        if (next < edit->minValue || next > edit->maxValue)
+            return FALSE;
+    }
+    edit->currValue = next;
+    return TRUE;
+}
+
+// Every page uses the same fixed-size white layout. A lightweight text
+// header avoids extra object tiles, picture decompression and AI icon tasks.
+enum { WHITE = 1, INK, SOFT, BLUE, WASH, GREEN_INK, RED_INK, MUTED, LINE };
+static const u16 sInspectorColors[] =
+{
+    RGB(31,31,31), RGB(31,31,31), RGB(4,6,9), RGB(28,29,30),
+    RGB(3,10,22), RGB(24,28,31), RGB(2,14,9), RGB(23,5,7),
+    RGB(12,14,17), RGB(20,23,26),
+};
+
+static void Label(u8 window, u32 x, u32 y, u8 ink, const u8 *text)
+{
+    const u8 colors[] = {TEXT_COLOR_TRANSPARENT, ink, TEXT_COLOR_TRANSPARENT};
+    AddTextPrinterParameterized3(window, FONT_SMALL, x, y, colors, TEXT_SKIP_DRAW, text);
+}
+
+static u8 *Number(u8 *text, s32 value)
+{
+    u8 *start = text;
+    if (value < 0)
+    {
+        *text++ = CHAR_HYPHEN;
+        value = -max(-99999, value);
+    }
+    ConvertIntToDecimalStringN(text, min(value, 99999), STR_CONV_MODE_LEFT_ALIGN, 5);
+    return start;
+}
+
+static void Pair(u8 window, u32 row, const u8 *key, const u8 *value, u8 ink)
+{
+    u32 width = GetStringWidth(FONT_SMALL, value, 0);
+    Label(window, 86, row * 16 + 1, INK, key);
+    Label(window, 236 - min(148, width), row * 16 + 1, ink, value);
+}
+
+static const u8 sNone[] = _("None");
+static const u8 sYes[] = _("Yes");
+static const u8 sNo[] = _("No");
+static const u8 sInnate[] = _("Innate");
+static const u8 sInspectorAll[] = _("All");
+static const u8 sInspectorReplaceall[] = _("Replace all");
+static const u8 sInspectorItem[] = _("Item");
+static const u8 sInspectorSetall[] = _("Set all");
+static const u8 sInspectorDisabled[] = _("Disabled");
+static const u8 sInspectorInactive[] = _("Inactive");
+static const u8 sInspectorDuplicate[] = _("Duplicate");
+static const u8 sInspectorActive[] = _("Active");
+static const u8 sInspectorSuppressed[] = _("Suppressed");
+
+static const u8 *AbilityLabel(u32 id)
+{
+    return id && id < ABILITIES_COUNT ? gAbilityNames[id] : sNone;
+}
+
+static const u8 *MoveLabel(u32 id)
+{
+    return id && id < MOVES_COUNT_DYNAMAX ? gMoveNames[id] : sNone;
+}
+
+static const u8 *TypeLabel(u32 id)
+{
+    return id < NUMBER_OF_MON_TYPES ? gTypeNames[id] : sNone;
+}
+
+// Distinguish the raw choices from what the battle engine actually
+// resolves. A suppressed slot, duplicate or disabled innate is not active.
+static void Traits(struct BattleDebugMenu *data)
+{
+    u32 b = data->battlerId, id = gBattleMons[b].innate;
+    u32 live = GetBattlerInnate(b), ability = GetBattlerAbility(b);
+    u8 win = data->body;
+    const u8 *state;
+    struct Pokemon *mon = &GetBattlerParty(b)[gBattlerPartyIndexes[b]];
+    if (!InnatesEnabled())
+        state = sInspectorDisabled;
+    else if (!id)
+        state = sInspectorInactive;
+    else if (ResolveInnateId(id) == gBattleMons[b].ability)
+        state = sInspectorDuplicate;
+    else
+        state = live ? sInspectorActive : sInspectorSuppressed;
+    Pair(win, 3, COMPOUND_STRING("In effect"), AbilityLabel(ability), BLUE);
+    Pair(win, 4, COMPOUND_STRING("Innate"), AbilityLabel(live), BLUE);
+    Pair(win, 5, COMPOUND_STRING("State"), state, live ? GREEN_INK : MUTED);
+    Pair(win, 6, COMPOUND_STRING("Party"), GetMonData(mon, MON_DATA_INNATE_ACTIVE, NULL)
+         ? COMPOUND_STRING("Unlocked") : COMPOUND_STRING("Locked"), MUTED);
+    Label(win, 86, 113, MUTED, COMPOUND_STRING("Edits last until switch-out"));
+}
+
+static void Report(struct BattleDebugMenu *data)
+{
+    u32 b = data->battlerId, row = data->currentSecondaryListItemId, i;
+    u8 win = data->body;
+    u8 text[48];
+    switch (data->currentMainListItemId)
+    {
+    case LIST_ITEM_GIMMICKS:
+        Pair(win, 0, COMPOUND_STRING("Mega"), IsBattlerMegaEvolved(b) ? sYes : sNo, BLUE);
+        Pair(win, 1, COMPOUND_STRING("Ultra Burst"), IsBattlerUltraBursted(b) ? sYes : sNo, BLUE);
+        Pair(win, 2, COMPOUND_STRING("Z used"), gBattleStruct->zmove.used[b] ? sYes : sNo, BLUE);
+        Pair(win, 3, COMPOUND_STRING("Tera type"), TypeLabel(GetBattlerTeraType(b)), BLUE);
+        Pair(win, 4, COMPOUND_STRING("Tera active"), IsTerastallized(b) ? sYes : sNo, BLUE);
+        Pair(win, 5, COMPOUND_STRING("Max turns"), Number(text, gBattleStruct->dynamax.dynamaxTurns[b]), BLUE);
+        Pair(win, 6, COMPOUND_STRING("Gigantamax"), IsGigantamaxed(b) ? sYes : sNo, BLUE);
+        Pair(win, 7, COMPOUND_STRING("Commander"), IsCommanderActive(b) ? sYes : sNo, BLUE);
+        break;
+    case LIST_ITEM_AI_INFO:
+        Pair(win, 0, sText_Ability, AbilityLabel(AI_DATA->abilities[b]), BLUE);
+        Pair(win, 1, sText_HeldItem, AI_DATA->items[b] ? ItemId_GetName(AI_DATA->items[b]) : sNone, BLUE);
+        Pair(win, 2, sText_HoldEffect, GetHoldEffectName(AI_DATA->holdEffects[b]), BLUE);
+        Pair(win, 3, gText_Speed, Number(text, AI_DATA->speedStats[b]), BLUE);
+        Pair(win, 4, COMPOUND_STRING("Prediction"), MoveLabel(AI_DATA->predictedMoves[b]), BLUE);
+        Pair(win, 5, COMPOUND_STRING("Plan Tera"), AI_DATA->shouldTerastal[b] ? sYes : sNo, BLUE);
+        Pair(win, 6, COMPOUND_STRING("Plan Max"), AI_DATA->shouldDynamax[b] ? sYes : sNo, BLUE);
+        break;
+    case LIST_ITEM_AI_MOVES_PTS:
+    {
+        u32 ai = InspectorAI(data), target = MAX_BATTLERS_COUNT;
+        for (i = 0; i < data->count; ++i)
+        {
+            if (data->order[i] == ai)
+                continue;
+            if (!row)
+            {
+                target = data->order[i];
+                break;
+            }
+            --row;
+        }
+        if (ai == MAX_BATTLERS_COUNT || target == MAX_BATTLERS_COUNT)
+        {
+            Label(win, 86, 1, MUTED, COMPOUND_STRING("No AI matchup"));
+            break;
+        }
+        Pair(win, 0, COMPOUND_STRING("AI"), gBattleMons[ai].nickname, BLUE);
+        Pair(win, 1, COMPOUND_STRING("Target"), gBattleMons[target].nickname, BLUE);
+        Label(win, 86, 33, MUTED, COMPOUND_STRING("Move             Score    Dmg"));
+        for (i = 0; i < MAX_MON_MOVES; ++i)
+        {
+            Label(win, 86, 49 + i * 16, INK, MoveLabel(gBattleMons[ai].moves[i]));
+            Label(win, 171, 49 + i * 16, BLUE, Number(text, gBattleStruct->aiFinalScore[ai][target][i]));
+            Label(win, 205, 49 + i * 16, GREEN_INK, Number(text, AI_DATA->simulatedDmg[ai][target][i]));
+        }
+        break;
+    }
+    case LIST_ITEM_AI_PARTY:
+    {
+        u32 side = GetBattlerSide(b);
+        const struct AiPartyMon *mon = &AI_PARTY->mons[side][row];
+        u8 *p = StringCopy(text, COMPOUND_STRING("Slot "));
+        *p++ = CHAR_1 + row;
+        *p = EOS;
+        if (!mon->wasSentInBattle)
+        {
+            Pair(win, 0, text, sText_Unknown, MUTED);
+            break;
+        }
+        Pair(win, 0, text, GetSpeciesName(mon->species), BLUE);
+        p = StringCopy(text, COMPOUND_STRING("Lv "));
+        p = ConvertIntToDecimalStringN(p, mon->level, STR_CONV_MODE_LEFT_ALIGN, 3);
+        if (mon->gender == MON_MALE || mon->gender == MON_FEMALE)
+            *p++ = mon->gender == MON_MALE ? CHAR_MALE : CHAR_FEMALE;
+        *p = EOS;
+        Pair(win, 1, text, AbilityLabel(mon->ability), BLUE);
+        Pair(win, 2, sText_HoldEffect, GetHoldEffectName(mon->heldEffect), BLUE);
+        for (i = 0; i < MAX_MON_MOVES; ++i)
+            Pair(win, 3 + i, Number(text, i + 1), MoveLabel(mon->moves[i]), INK);
+        Pair(win, 7, mon->isFainted ? COMPOUND_STRING("Fainted") :
+             mon->status ? COMPOUND_STRING("Status") : COMPOUND_STRING("Switches"),
+             Number(text, mon->switchInCount), MUTED);
+        break;
+    }
+    }
+}
+
+static void DrawField(struct BattleDebugMenu *data, u32 row, u32 line, bool32 active)
+{
+    u32 group = data->currentMainListItemId;
+    struct BattlePokemon *mon = &gBattleMons[data->battlerId];
+    struct BattleDebugMenu preview;
+    u8 text[24];
+    u32 value;
+    u8 ink = BLUE;
+    const u8 *name, *label;
+    if (active && data->activeWindow == ACTIVE_WIN_MODIFY)
+        value = data->modifyArrows.currValue;
+    else
+    {
+        preview = *data;
+        preview.currentSecondaryListItemId = row;
+        DescribeRow(&preview);
+        value = preview.modifyArrows.currValue;
+    }
+    if (active)
+    {
+        FillWindowPixelRect(data->body, PIXEL_FILL(WASH), 79, line * 16, 161, 16);
+        FillWindowPixelRect(data->body, PIXEL_FILL(BLUE), 79, line * 16 + 1, 3, 14);
+    }
+    switch (group)
+    {
+    case LIST_ITEM_MOVES:
+        name = row == MAX_MON_MOVES ? sInspectorAll : Number(text, row + 1);
+        label = row == MAX_MON_MOVES && !(active && data->activeWindow == ACTIVE_WIN_MODIFY)
+            ? sInspectorReplaceall : MoveLabel(value);
+        break;
+    case LIST_ITEM_PP:
+        name = MoveLabel(mon->moves[row]);
+        label = Number(text, value);
+        break;
+    case LIST_ITEM_TYPES:
+        name = Number(text, row + 1);
+        label = TypeLabel(value);
+        break;
+    case LIST_ITEM_ABILITY:
+        name = row ? sInnate : sText_Ability;
+        label = AbilityLabel(row ? ResolveInnateId(value) : value);
+        break;
+    case LIST_ITEM_HELD_ITEM:
+        name = sInspectorItem;
+        label = value ? ItemId_GetName(value) : sNone;
+        break;
+    case LIST_ITEM_STAT_STAGES:
+        name = row == NUM_BATTLE_STATS - 1 ? sInspectorAll : gStatNamesTable[STAT_ATK + row];
+        if (row == NUM_BATTLE_STATS - 1 && !(active && data->activeWindow == ACTIVE_WIN_MODIFY))
+            label = sInspectorSetall;
+        else
+        {
+            text[0] = value >= DEFAULT_STAT_STAGE ? CHAR_PLUS : CHAR_HYPHEN;
+            text[1] = CHAR_0 + abs((s32)value - DEFAULT_STAT_STAGE);
+            text[2] = EOS;
+            label = text;
+            ink = value == DEFAULT_STAT_STAGE ? MUTED : value > DEFAULT_STAT_STAGE ? GREEN_INK : RED_INK;
+        }
+        break;
+    default:
+        name = sInspectorLabels[group][row].name;
+        label = Number(text, value);
+        if (!value)
+            ink = MUTED;
+        break;
+    }
+    Pair(data->body, line, name, label, ink);
+}
+
+#define INSPECTOR_LINES 8
+static u8 ScrollTop(u8 top, u8 cursor)
+{
+    if (cursor < top)
+        return cursor;
+    if (cursor >= top + INSPECTOR_LINES)
+        return cursor + 1 - INSPECTOR_LINES;
+    return top;
+}
+
+static void DrawFooter(struct BattleDebugMenu *data)
+{
+    u8 win = data->footer;
+    FillWindowPixelBuffer(win, PIXEL_FILL(SOFT));
+    if (data->activeWindow == ACTIVE_WIN_MODIFY)
+    {
+        const struct BattleDebugModifyArrows *edit = &data->modifyArrows;
+        u8 digits[8];
+        ConvertIntToDecimalStringN(digits, edit->currValue, STR_CONV_MODE_LEADING_ZEROS, edit->maxDigits);
+        for (u32 i = 0; i < edit->maxDigits; ++i)
+        {
+            u8 digit[] = {digits[i], EOS};
+            bool32 selected = i == edit->currentDigit;
+            if (selected)
+                FillWindowPixelRect(win, PIXEL_FILL(BLUE), 4 + i * 10, 0, 10, 16);
+            Label(win, 6 + i * 10, 1, selected ? WHITE : INK, digit);
+        }
+        Label(win, 54, 1, INK, COMPOUND_STRING("Left/Right digit    A Apply    B Cancel"));
+    }
+    else if (data->activeWindow == ACTIVE_WIN_MAIN)
+        Label(win, 5, 1, INK, COMPOUND_STRING("L/R Battler    A Open    Start Page    B Exit"));
+    else if (IsReport(data->currentMainListItemId))
+        Label(win, 5, 1, INK, COMPOUND_STRING("L/R Battler    Up/Down Browse    B Back"));
+    else
+        Label(win, 5, 1, INK, COMPOUND_STRING("L/R Battler    A Edit    Start Page    B Back"));
+    CopyWindowToVram(win, COPYWIN_GFX);
+}
+
+static void DrawInspector(struct BattleDebugMenu *data)
+{
+    struct BattlePokemon *mon = &gBattleMons[data->battlerId];
+    u8 text[36], *p;
+    u32 i, total = RowCount(data);
+    bool32 left = data->activeWindow == ACTIVE_WIN_MAIN;
+    data->currentSecondaryListItemId = min(data->currentSecondaryListItemId, total - 1);
+    data->groupTop = ScrollTop(data->groupTop, data->currentMainListItemId);
+    data->rowTop = ScrollTop(data->rowTop, data->currentSecondaryListItemId);
+    FillWindowPixelBuffer(data->header, PIXEL_FILL(BLUE));
+    p = StringCopy(text, GetBattlerSide(data->battlerId) == B_SIDE_PLAYER
+        ? COMPOUND_STRING("ALLY ") : COMPOUND_STRING("FOE "));
+    *p++ = CHAR_1 + (GetBattlerPosition(data->battlerId) >> 1);
+    *p = EOS;
+    Label(data->header, 5, 1, WHITE, text);
+    Label(data->header, 52, 1, WHITE, mon->nickname);
+    p = StringCopy(text, COMPOUND_STRING("HP "));
+    p = ConvertIntToDecimalStringN(p, mon->hp, STR_CONV_MODE_LEFT_ALIGN, 5);
+    *p++ = CHAR_SLASH;
+    ConvertIntToDecimalStringN(p, mon->maxHP, STR_CONV_MODE_LEFT_ALIGN, 5);
+    Label(data->header, 145, 1, WHITE, text);
+
+    FillWindowPixelBuffer(data->body, PIXEL_FILL(WHITE));
+    FillWindowPixelRect(data->body, PIXEL_FILL(LINE), 77, 0, 1, 128);
+    for (i = 0; i < INSPECTOR_LINES && i + data->groupTop < LIST_ITEM_COUNT; ++i)
+    {
+        u32 idx = i + data->groupTop;
+        bool32 active = data->currentMainListItemId == idx;
+        if (active)
+        {
+            FillWindowPixelRect(data->body, PIXEL_FILL(WASH), 0, i * 16, 77, 16);
+            if (left)
+                FillWindowPixelRect(data->body, PIXEL_FILL(BLUE), 0, i * 16 + 1, 3, 14);
+        }
+        Label(data->body, 6, i * 16 + 1, active ? BLUE : INK, sGroups[idx]);
+    }
+    FillWindowPixelRect(data->body, PIXEL_FILL(BLUE), 74,
+                        111 * data->currentMainListItemId / (LIST_ITEM_COUNT - 1), 2, 16);
+    if (IsReport(data->currentMainListItemId))
+        Report(data);
+    else
+    {
+        for (i = 0; i < INSPECTOR_LINES && i + data->rowTop < total; ++i)
+            DrawField(data, i + data->rowTop, i, !left && i + data->rowTop == data->currentSecondaryListItemId);
+        if (data->currentMainListItemId == LIST_ITEM_ABILITY)
+            Traits(data);
+        if (total > INSPECTOR_LINES)
+            FillWindowPixelRect(data->body, PIXEL_FILL(BLUE), 238,
+                                111 * data->currentSecondaryListItemId / (total - 1), 2, 16);
+    }
+    CopyWindowToVram(data->header, COPYWIN_GFX);
+    CopyWindowToVram(data->body, COPYWIN_GFX);
+    DrawFooter(data);
+}
+
+static struct BattleDebugMenu *InspectorData(u8 taskId)
+{
+    return (struct BattleDebugMenu *)T1_READ_PTR((u8 *)gTasks[taskId].data);
+}
+
+static void Task_InspectorClose(u8 taskId)
+{
+    struct BattleDebugMenu *data;
+    if (gPaletteFade.active || IsDma3ManagerBusyWithBgCopy())
+        return;
+    data = InspectorData(taskId);
+    SetVBlankCallback(NULL);
+    SetHBlankCallback(NULL);
+    gBattleStruct->debugBattler = data->battlerId;
+    // The body borrows the decompression workspace, never free it.
+    gWindows[data->body].tileData = NULL;
+    FreeAllWindowBuffers();
+    Free(data);
+    DestroyTask(taskId);
+    SetMainCallback2(ReshowBattleScreenAfterMenu);
+}
+
+static void FinishEdit(struct BattleDebugMenu *data, bool32 confirm)
+{
+    struct BattleDebugModifyArrows *edit = &data->modifyArrows;
+    u32 group = data->currentMainListItemId;
+    u32 row = data->currentSecondaryListItemId;
+    // Confirming an unchanged move must not refill its PP. An explicit
+    // "All" action still applies the lead value to the other entries.
+    if (confirm && (edit->currValue != edit->originalValue
+        || edit->typeOfVal == VAR_U16_4_ENTRIES || edit->typeOfVal == VAL_ALL_STAT_STAGES))
+    {
+        if (group == LIST_ITEM_ABILITY && row == 1)
+            edit->currValue = ResolveInnateId(edit->currValue);
+        UpdateBattlerValue(data);
+    }
+    data->activeWindow = ACTIVE_WIN_SECONDARY;
+    data->repeat = 0;
+}
+
+#if TESTING && DEBUG_BATTLE_MENU
+u32 Debug_TestInspectorNext(u32 battler, bool32 forward)
+{
+    struct BattleDebugMenu data = {0};
+    if (!InspectorOrder(&data, battler))
+        return MAX_BATTLERS_COUNT;
+    ChangeBattler(&data, forward);
+    return data.battlerId;
+}
+
+u32 Debug_TestInspectorInnate(u32 place, u32 frames, bool32 confirm)
+{
+    struct BattleDebugMenu data = {.currentMainListItemId = LIST_ITEM_ABILITY, .currentSecondaryListItemId = 1};
+    DescribeRow(&data);
+    data.modifyArrows.currentDigit -= place;
+    for (u32 i = 0; i < frames; ++i)
+        StepDraft(&data, i == 0 ? DPAD_UP : 0, DPAD_UP);
+    FinishEdit(&data, confirm);
+    return data.modifyArrows.currValue;
+}
+#endif
+
+static void Task_InspectorInput(u8 taskId)
+{
+    struct BattleDebugMenu *data = InspectorData(taskId);
+    u32 keys = gMain.newKeys;
+    u32 group = data->currentMainListItemId;
+    if (gPaletteFade.active || IsDma3ManagerBusyWithBgCopy())
+        return;
+    if ((keys & SELECT_BUTTON) || ((keys & B_BUTTON) && data->activeWindow == ACTIVE_WIN_MAIN))
+    {
+        BeginNormalPaletteFade(-1, 0, 0, 0x10, 0);
+        gTasks[taskId].func = Task_InspectorClose;
+        return;
+    }
+    if (data->activeWindow == ACTIVE_WIN_MODIFY)
+    {
+        struct BattleDebugModifyArrows *edit = &data->modifyArrows;
+        if (keys & (B_BUTTON | A_BUTTON))
+        {
+            FinishEdit(data, !(keys & B_BUTTON));
+        }
+        else
+        {
+            if (JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT))
+            {
+                edit->currentDigit = Cycle(edit->currentDigit, JOY_REPEAT(DPAD_RIGHT), edit->maxDigits);
+                data->repeat = 0;
+            }
+            else if (!StepDraft(data, keys, gMain.heldKeys))
+                return;
+            // Keep the address of the edited row fixed until Apply or
+            // Cancel. Neither shoulder can redirect an outstanding edit.
+            u32 line = data->currentSecondaryListItemId - data->rowTop;
+            DrawField(data, data->currentSecondaryListItemId, line, TRUE);
+            CopyWindowRectToVram(data->body, COPYWIN_GFX, 0, 2 * line, 30, 2);
+            DrawFooter(data);
+            return;
+        }
+    }
+    else if (keys & B_BUTTON)
+        data->activeWindow = ACTIVE_WIN_MAIN;
+    else if (keys & A_BUTTON)
+    {
+        if (data->activeWindow == ACTIVE_WIN_MAIN)
+            data->activeWindow = ACTIVE_WIN_SECONDARY;
+        else if (!IsReport(group))
+        {
+            DescribeRow(data);
+            data->repeat = 0;
+            data->activeWindow = ACTIVE_WIN_MODIFY;
+        }
+        else
+            return;
+    }
+    else if (JOY_REPEAT(L_BUTTON | R_BUTTON | DPAD_LEFT | DPAD_RIGHT))
+        ChangeBattler(data, JOY_REPEAT(R_BUTTON | DPAD_RIGHT));
+    else if (JOY_REPEAT(DPAD_UP | DPAD_DOWN) || (keys & START_BUTTON))
+    {
+        bool32 left = data->activeWindow == ACTIVE_WIN_MAIN;
+        u8 *cursor = left ? &data->currentMainListItemId : &data->currentSecondaryListItemId;
+        u32 count = left ? LIST_ITEM_COUNT : RowCount(data);
+        if (keys & START_BUTTON)
+            *cursor = *cursor + INSPECTOR_LINES < count ? *cursor + INSPECTOR_LINES : 0;
+        else
+            *cursor = Cycle(*cursor, JOY_REPEAT(DPAD_DOWN), count);
+        if (left)
+            data->currentSecondaryListItemId = data->rowTop = 0;
+    }
+    else
+        return;
+    DrawInspector(data);
+}
+
+static void MainCB2(void)
+{
+    RunTasks();
+    UpdatePaletteFade();
+}
+
+static void VBlankCB(void)
+{
+    TransferPlttBuffer();
+}
+
+// The battle is paused during the inspector. Use its idle 16 KiB
+// decompression area for the 15 KiB scrolling body. The two 16-pixel
+// strips and map are the only graphics allocations on the battle heap.
+#define INSPECTOR_BODY_TILES (30 * 16)
+STATIC_ASSERT(INSPECTOR_BODY_TILES * TILE_SIZE_4BPP <= sizeof(gDecompressionBuffer), InspectorBodySize);
+static const struct BgTemplate sInspectorBg[] = {{.bg = 0, .mapBaseIndex = 31}};
+static const struct WindowTemplate sStrips[] =
+{
+    {0, 0, 0, 30, 2, 15, 1},
+    {0, 0, 18, 30, 2, 15, 61},
+    DUMMY_WIN_TEMPLATE
+};
+static const struct WindowTemplate sBody = {0, 0, 2, 30, 16, 15, 121};
+
+void CB2_BattleDebugMenu(void)
+{
+    struct BattleDebugMenu *data;
+    u8 taskId;
+    if (!gMain.state)
+    {
+        SetVBlankCallback(NULL);
+        SetHBlankCallback(NULL);
+        ResetVramOamAndBgCntRegs();
+        // ReshowBattleScreenAfterMenu restores BGs but retains the OBJ bits.
+        // Keep 1D sprite mapping even on an early return to battle.
+        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+        ResetBgsAndClearDma3BusyFlags(0);
+        InitBgsFromTemplates(0, sInspectorBg, ARRAY_COUNT(sInspectorBg));
+        ResetAllBgsCoordinates();
+        FreeAllWindowBuffers();
+        DeactivateAllTextPrinters();
+        ResetPaletteFade();
+        ScanlineEffect_Stop();
+        ResetTasks();
+        ResetSpriteData();
+        gMain.state++;
+        return;
+    }
+    taskId = CreateTask(Task_InspectorInput, 0);
+    data = AllocZeroed(sizeof(*data));
+    if (taskId == TASK_NONE || !data || !InspectorOrder(data, gBattleStruct->debugBattler)
+        || !InitWindows(sStrips) || (data->body = AddWindowWithoutTileMap(&sBody)) == WINDOW_NONE)
+    {
+        if (data)
+            Free(data);
+        if (taskId != TASK_NONE)
+            DestroyTask(taskId);
+        FreeAllWindowBuffers();
+        SetMainCallback2(ReshowBattleScreenAfterMenu);
+        return;
+    }
+
+    gTasks[taskId].data[0] = (u16)(uintptr_t)data;
+    gTasks[taskId].data[1] = (u16)((uintptr_t)data >> 16);
+    data->header = 0;
+    data->footer = 1;
+    gWindows[data->body].tileData = gDecompressionBuffer;
+    PutWindowTilemap(data->body);
+    PutWindowTilemap(data->header);
+    PutWindowTilemap(data->footer);
+    LoadPalette(sInspectorColors, 0xF0, sizeof(sInspectorColors));
+    DrawInspector(data);
+    CopyWindowToVram(data->header, COPYWIN_MAP);
+    ShowBg(0);
+    BeginNormalPaletteFade(-1, 0, 0x10, 0, 0);
+    SetVBlankCallback(VBlankCB);
+    SetMainCallback2(MainCB2);
+}
+
 static const u8 sText_HoldEffectRestoreHp[] = _("Restore Hp");
 static const u8 sText_HoldEffectCurePar[] = _("Cure Par");
 static const u8 sText_HoldEffectCureSlp[] = _("Cure Slp");
@@ -2239,7 +1773,7 @@ static const u8 sText_HoldEffectHeavyDutyBoots[] = _("Heavy Duty Boots");
 static const u8 sText_HoldEffectThroatSpray[] = _("Throat Spray");
 static const u8 *const sHoldEffectNames[] =
 {
-    [HOLD_EFFECT_NONE] = sText_HoldEffectNone,
+    [HOLD_EFFECT_NONE] = sNone,
     [HOLD_EFFECT_RESTORE_HP] = sText_HoldEffectRestoreHp,
     [HOLD_EFFECT_CURE_PAR] = sText_HoldEffectCurePar,
     [HOLD_EFFECT_CURE_SLP] = sText_HoldEffectCureSlp,
@@ -2382,7 +1916,7 @@ static const u8 *const sHoldEffectNames[] =
 };
 static const u8 *GetHoldEffectName(u16 holdEffect)
 {
-    if (holdEffect > ARRAY_COUNT(sHoldEffectNames))
-        return sHoldEffectNames[0];
+    if (holdEffect >= ARRAY_COUNT(sHoldEffectNames) || !sHoldEffectNames[holdEffect])
+        return sText_Unknown;
     return sHoldEffectNames[holdEffect];
 }

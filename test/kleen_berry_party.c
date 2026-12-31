@@ -1,6 +1,8 @@
 #include "global.h"
 #include "test/test.h"
 #include "battle.h"
+#include "data.h"
+#include "window.h"
 #include "dma3.h"
 #include "fieldmap.h"
 #include "item.h"
@@ -227,4 +229,50 @@ TEST("Kleen berry split stacks stay ordered, encrypted and atomic")
     EXPECT_EQ(slots[2].itemId, ITEM_NONE);
     gBagPosition.cursorPosition[BERRIES_POCKET] = 0;
     ClearBag();
+}
+
+// Compare the last five tiles with separately printed reference text.
+// This covers the actual picker, including its cursor and right margin.
+static void CheckMovePPRow(u8 id, u8 row, const u8 *expected)
+{
+    u32 width = GetWindowAttribute(id, WINDOW_WIDTH);
+    u8 *top = gWindows[id].tileData + (row * 2 * width + width - 5) * 32;
+    u8 *bottom = top + width * 32;
+    u8 pixels[2][5 * 32];
+    memcpy(pixels[0], top, sizeof(pixels[0]));
+    memcpy(pixels[1], bottom, sizeof(pixels[1]));
+    FillWindowPixelRect(id, PIXEL_FILL(TEXT_COLOR_WHITE), width * 8 - 40, row * 16, 40, 16);
+    AddTextPrinterParameterized(id, FONT_NORMAL, expected,
+        width * 8 - 3 - GetStringWidth(FONT_NORMAL, expected, 0), row * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    EXPECT_EQ(memcmp(top, pixels[0], sizeof(pixels[0])), 0);
+    EXPECT_EQ(memcmp(bottom, pixels[1], sizeof(pixels[1])), 0);
+}
+
+TEST("Kleen berry party Leppa prints current and boosted max PP in each move row")
+{
+    static const u8 half[] = _("5/10");
+    static const u8 empty[] = _("0/64");
+    static const u8 boosted[] = _("5/14");
+    u8 pp = 5, bonuses = (3 << 2) | (2 << 4);
+    u32 id;
+    OpenBerry(ITEM_LEPPA_BERRY, 1);
+    SetMonMoveSlot(&gPlayerParty[0], MOVE_ICE_BEAM, 0);
+    SetMonMoveSlot(&gPlayerParty[0], MOVE_ICE_BEAM, 2);
+    SetMonData(&gPlayerParty[0], MON_DATA_PP1, &pp);
+    SetMonData(&gPlayerParty[0], MON_DATA_PP3, &pp);
+    SetMonData(&gPlayerParty[0], MON_DATA_PP_BONUSES, &bonuses);
+    BerryFrames(A_BUTTON, 3);
+    for (id = 0; id < WINDOWS_MAX; ++id)
+        if (gWindows[id].tileData && GetWindowAttribute(id, WINDOW_BASE_BLOCK) == 0x2E9)
+            break;
+    EXPECT_LT(id, WINDOWS_MAX);
+    CheckMovePPRow(id, 0, half);
+    CheckMovePPRow(id, 1, empty);
+    CheckMovePPRow(id, 2, boosted);
+    for (u32 move = 1; move < MOVES_COUNT; move++)
+        EXPECT_LE(12 + GetStringWidth(FONT_NARROW, gMoveNames[move], 0)
+            + GetStringWidth(FONT_NORMAL, empty, 0) + 10, GetWindowAttribute(id, WINDOW_WIDTH) * 8);
+    BerryFrames(B_BUTTON, 3);
+    CheckPartyChoice(ITEM_LEPPA_BERRY, 0, 1);
+    LeaveBerryParty(ITEM_LEPPA_BERRY, 1);
 }

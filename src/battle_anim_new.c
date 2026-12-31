@@ -85,7 +85,7 @@ static void SpriteCB_HorizontalSliceStep(struct Sprite *sprite);
 static void SpriteCB_HorizontalSlice(struct Sprite *sprite);
 static void SpriteCB_LashOutStrike(struct Sprite* sprite);
 static void AnimTask_TwinkleTackleLaunchStep(u8 taskId);
-static void SpriteCB_AnimSpriteOnTargetSideCentre(struct Sprite *sprite);
+static void SpriteCB_ExpandingForceBurst(struct Sprite *sprite);
 static void SpriteCB_SpriteOnMonUntilAffineAnimEnds(struct Sprite* sprite);
 static void SpriteCB_MoveSpriteUpwardsForDurationStep(struct Sprite* sprite);
 static void SpriteCB_MoveSpriteUpwardsForDuration(struct Sprite* sprite);
@@ -4371,7 +4371,7 @@ const struct SpriteTemplate gSpriteTemplate_ExpandingForceExplode = {
     .anims = gExplosionAnimTable,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_AnimSpriteOnTargetSideCentre
+    .callback = SpriteCB_ExpandingForceBurst
 };
 
 // spirit break
@@ -8917,33 +8917,14 @@ static void SpriteCB_ShellSmashShell_DestroyDuringFadeOut(struct Sprite* sprite)
 }
 */
 
-static void SpriteCB_AnimSpriteOnTargetSideCentre(struct Sprite *sprite)
+// Kleen | createspriteontargets_onpos already supplied this foe's center.
+// Recomputing a side average would collapse both bursts into the same spot.
+static void SpriteCB_ExpandingForceBurst(struct Sprite *sprite)
 {
-	u8 target = LoadBattleAnimTarget(2);
-
-	if (!sprite->data[0])
-	{
-		if (IsAlly(gBattleAnimAttacker, target))
-		{
-			if (IsDoubleBattle())
-				InitSpritePosToAnimAttackersCentre(sprite, FALSE);
-			else
-				InitSpritePosToAnimAttacker(sprite, FALSE);
-		}
-		else
-		{
-			if (IsDoubleBattle())
-				InitSpritePosToAnimTargetsCentre(sprite, FALSE);
-			else
-				InitSpritePosToAnimTarget(sprite, FALSE);
-		}
-
-		sprite->data[0]++;
-	}
-	else if (sprite->animEnded || sprite->affineAnimEnded)
-	{
-		DestroySpriteAndMatrix(sprite);
-	}
+    SetAnimSpriteInitialXOffset(sprite, gBattleAnimArgs[0]);
+    sprite->y += gBattleAnimArgs[1];
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
+    sprite->callback = RunStoredCallbackWhenAnimEnds;
 }
 
 static void SpriteCB_SpriteOnMonUntilAffineAnimEnds(struct Sprite* sprite)

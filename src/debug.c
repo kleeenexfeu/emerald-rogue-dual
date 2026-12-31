@@ -21,6 +21,7 @@
 #include "data.h"
 #include "daycare.h"
 #include "debug.h"
+#include "debug_scroll.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "event_scripts.h"
@@ -300,16 +301,8 @@ struct DebugMonData
     bool8 isShiny:1;
     u8 nature:5;
     u8 abilityNum:2;
-    u8  mon_iv_hp;
-    u8  mon_iv_atk;
-    u8  mon_iv_def;
-    u8  mon_iv_speed;
-    u8  mon_iv_satk;
-    u8  mon_iv_sdef;
-    u16 mon_move_0;
-    u16 mon_move_1;
-    u16 mon_move_2;
-    u16 mon_move_3;
+    u8 ivs[NUM_STATS];
+    u16 moves[MAX_MON_MOVES];
 };
 
 struct DebugMenuListData
@@ -368,9 +361,7 @@ static void DebugTask_HandleMenuInput_Main(u8 taskId);
 static void DebugTask_HandleMenuInput_Utilities(u8 taskId);
 static void DebugTask_HandleMenuInput_PartyBoxes(u8 taskId);
 static void DebugTask_HandleMenuInput_Scripts(u8 taskId);
-static void DebugTask_HandleMenuInput_FlagsVars(u8 taskId);
 static void DebugTask_HandleMenuInput_Battle(u8 taskId);
-static void DebugTask_HandleMenuInput_Give(u8 taskId);
 static void DebugTask_HandleMenuInput_Fill(u8 taskId);
 static void DebugTask_HandleMenuInput_Sound(u8 taskId);
 
@@ -404,10 +395,7 @@ static void DebugAction_PartyBoxes_PoisonMons(u8 taskId);
 static void DebugAction_PartyBoxes_ClearBoxes(u8 taskId);
 
 static void DebugAction_FlagsVars_Flags(u8 taskId);
-static void DebugAction_FlagsVars_FlagsSelect(u8 taskId);
 static void DebugAction_FlagsVars_Vars(u8 taskId);
-static void DebugAction_FlagsVars_Select(u8 taskId);
-static void DebugAction_FlagsVars_SetValue(u8 taskId);
 static void DebugAction_FlagsVars_PokedexFlags_All(u8 taskId);
 static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId);
 static void DebugAction_FlagsVars_SwitchDex(u8 taskId);
@@ -426,19 +414,10 @@ static void DebugAction_FlagsVars_RunningShoes(u8 taskId);
 static void Debug_InitializeBattle(u8 taskId);
 
 static void DebugAction_Give_Item(u8 taskId);
-static void DebugAction_Give_Item_SelectId(u8 taskId);
-static void DebugAction_Give_Item_SelectQuantity(u8 taskId);
 static void DebugAction_Give_AllTMs(u8 taskId);
 static void DebugAction_Give_PokemonSimple(u8 taskId);
 static void DebugAction_Give_PokemonComplex(u8 taskId);
-static void DebugAction_Give_Pokemon_SelectId(u8 taskId);
-static void DebugAction_Give_Pokemon_SelectLevel(u8 taskId);
-static void DebugAction_Give_Pokemon_SelectShiny(u8 taskId);
-static void DebugAction_Give_Pokemon_SelectNature(u8 taskId);
-static void DebugAction_Give_Pokemon_SelectAbility(u8 taskId);
-static void DebugAction_Give_Pokemon_SelectIVs(u8 taskId);
 static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId);
-static void DebugAction_Give_Pokemon_Move(u8 taskId);
 static void DebugAction_Give_MaxMoney(u8 taskId);
 static void DebugAction_Give_MaxCoins(u8 taskId);
 static void DebugAction_Give_MaxBattlePoints(u8 taskId);
@@ -489,10 +468,6 @@ extern const u8 Rogue_Debug_RandomTradeTeam[];
 
 // Text
 // General
-static const u8 sDebugText_True[] =          _("TRUE");
-static const u8 sDebugText_False[] =         _("FALSE");
-static const u8 sDebugText_Colored_True[] =  _("{COLOR GREEN}TRUE");
-static const u8 sDebugText_Colored_False[] = _("{COLOR RED}FALSE");
 static const u8 sDebugText_Dashes[] =        _("---");
 static const u8 sDebugText_Empty[] =         _("");
 static const u8 sDebugText_Continue[] =      _("Continue…{CLEAR_TO 110}{RIGHT_ARROW}");
@@ -536,9 +511,9 @@ static const u8 sDebugText_Util_Player_Id[] =                _("New Trainer Id")
 static const u8 sDebugText_Util_CheatStart[] =               _("CHEAT Start");
 static const u8 sDebugText_Util_ExpansionVersion[] =         _("Expansion Version");
 // Rogue Util Menu
-static const u8 sDebugText_RogueUtil_ConfigLab[] =           _("Config Lab…{CLEAR_TO 110}{RIGHT_ARROW}");
+static const u8 sDebugText_RogueUtil_ConfigLab[] =           _("Config Lab");
 static const u8 sDebugText_RogueUtil_NextDifficulty[] =      _("Next Difficulty");
-static const u8 sDebugText_RogueUtil_GiveCommonItems[] =     _("Give Common Items");
+static const u8 sDebugText_RogueUtil_GiveCommonItems[] =     _("Common items");
 static const u8 sDebugText_RogueUtil_SetWeather[] =          _("Set Weather");
 static const u8 sDebugText_RogueUtil_ChangeOutfit[] =        _("Change Outfit");
 static const u8 sDebugText_RogueUtil_TradeTeam[] =           _("Trade Team");
@@ -549,27 +524,22 @@ static const u8 sDebugText_PartyBoxes_HealParty[] =          _("Heal Party");
 static const u8 sDebugText_PartyBoxes_PoisonParty[] =        _("Poison party");
 static const u8 sDebugText_PartyBoxes_ClearBoxes[] =         _("Clear Storage Boxes");
 // Flags/Vars Menu
-static const u8 sDebugText_FlagsVars_Flags[] =                  _("Set Flag XYZ…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_FlagsVars_Flag[] =                   _("Flag: {STR_VAR_1}{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}\n{STR_VAR_3}");
-static const u8 sDebugText_FlagsVars_FlagHex[] =                _("{STR_VAR_1}{CLEAR_TO 90}\n0x{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_FlagsVars_Vars[] =                   _("Set Var XYZ…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_FlagsVars_VariableHex[] =            _("{STR_VAR_1}{CLEAR_TO 90}\n0x{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_FlagsVars_Variable[] =               _("Var: {STR_VAR_1}{CLEAR_TO 90}\nVal: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_2}");
-static const u8 sDebugText_FlagsVars_VariableValueSet[] =       _("Var: {STR_VAR_1}{CLEAR_TO 90}\nVal: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_2}");
-static const u8 sDebugText_FlagsVars_PokedexFlags_All[] =       _("Pokédex Flags All");
-static const u8 sDebugText_FlagsVars_PokedexFlags_Reset[] =     _("Pokédex Flags Reset");
-static const u8 sDebugText_FlagsVars_SwitchDex[] =              _("Toggle {STR_VAR_1}Pokédex");
-static const u8 sDebugText_FlagsVars_SwitchNationalDex[] =      _("Toggle {STR_VAR_1}NatDex");
-static const u8 sDebugText_FlagsVars_SwitchMatchCall[] =        _("Toggle {STR_VAR_1}Match Call");
-static const u8 sDebugText_FlagsVars_RunningShoes[] =           _("Toggle {STR_VAR_1}Running Shoes");
-static const u8 sDebugText_FlagsVars_ToggleFlyFlags[] =         _("Toggle {STR_VAR_1}Fly Flags");
-static const u8 sDebugText_FlagsVars_ToggleAllBadges[] =        _("Toggle {STR_VAR_1}All badges");
-static const u8 sDebugText_FlagsVars_ToggleFrontierPass[] =     _("Toggle {STR_VAR_1}Frontier Pass");
-static const u8 sDebugText_FlagsVars_SwitchCollision[] =        _("Toggle {STR_VAR_1}Collision OFF");
-static const u8 sDebugText_FlagsVars_SwitchEncounter[] =        _("Toggle {STR_VAR_1}Encounter OFF");
-static const u8 sDebugText_FlagsVars_SwitchTrainerSee[] =       _("Toggle {STR_VAR_1}TrainerSee OFF");
-static const u8 sDebugText_FlagsVars_SwitchBagUse[] =           _("Toggle {STR_VAR_1}BagUse OFF");
-static const u8 sDebugText_FlagsVars_SwitchCatching[] =         _("Toggle {STR_VAR_1}Catching OFF");
+static const u8 sDebugText_FlagsVars_Flags[] =                  _("Flag editor");
+static const u8 sDebugText_FlagsVars_Vars[] =                   _("Variable editor");
+static const u8 sDebugText_FlagsVars_PokedexFlags_All[] =       _("Complete Dex");
+static const u8 sDebugText_FlagsVars_PokedexFlags_Reset[] =     _("Clear Dex");
+static const u8 sDebugText_FlagsVars_SwitchDex[] =              _("Pokédex");
+static const u8 sDebugText_FlagsVars_SwitchNationalDex[] =      _("National Dex");
+static const u8 sDebugText_FlagsVars_SwitchMatchCall[] =        _("Match Call");
+static const u8 sDebugText_FlagsVars_RunningShoes[] =           _("Running shoes");
+static const u8 sDebugText_FlagsVars_ToggleFlyFlags[] =         _("Fly points");
+static const u8 sDebugText_FlagsVars_ToggleAllBadges[] =        _("All badges");
+static const u8 sDebugText_FlagsVars_ToggleFrontierPass[] =     _("Frontier Pass");
+static const u8 sDebugText_FlagsVars_SwitchCollision[] =        _("No collision");
+static const u8 sDebugText_FlagsVars_SwitchEncounter[] =        _("No encounters");
+static const u8 sDebugText_FlagsVars_SwitchTrainerSee[] =       _("No trainer sight");
+static const u8 sDebugText_FlagsVars_SwitchBagUse[] =           _("No Bag");
+static const u8 sDebugText_FlagsVars_SwitchCatching[] =         _("No catching");
 // Battle
 static const u8 sDebugText_Battle_0_Wild[] =        _("Wild…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_Battle_0_WildDouble[] =  _("Wild Double…{CLEAR_TO 110}{RIGHT_ARROW}");
@@ -605,28 +575,10 @@ static const u8 sDebugText_Battle_2_Terrain_7[] =   _("Cave…{CLEAR_TO 110}{RIG
 static const u8 sDebugText_Battle_2_Terrain_8[] =   _("Building…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_Battle_2_Terrain_9[] =   _("Plain…{CLEAR_TO 110}{RIGHT_ARROW}");
 // Give Menu
-static const u8 sDebugText_Give_GiveItem[] =            _("Give item XYZ…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_ItemQuantity[] =             _("Quantity:{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n\n{STR_VAR_2}");
-static const u8 sDebugText_ItemID[] =                   _("Item Id: {STR_VAR_3}\n{STR_VAR_1}{CLEAR_TO 90}\n\n{STR_VAR_2}");
+static const u8 sDebugText_Give_GiveItem[] =            _("Give item");
 static const u8 sDebugText_Give_AllTMs[] =              _("Give all TMs");
-static const u8 sDebugText_Give_GivePokemonSimple[] =   _("Pkm (lvl)…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_Give_GivePokemonComplex[] =  _("Pkm (l,s,n,a,IV,mov)…{CLEAR_TO 110}{RIGHT_ARROW}");
-static const u8 sDebugText_PokemonID[] =                _("Species: {STR_VAR_3}\n{STR_VAR_1}{CLEAR_TO 90}\n\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonLevel[] =             _("Level:{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonShiny[] =             _("Shiny:{CLEAR_TO 90}\n   {STR_VAR_2}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonNature[] =            _("NatureId: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonAbility[] =           _("AbilityNum: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonIVs[] =               _("All IVs:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_IV_HP[] =                    _("IV HP:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_IV_Attack[] =                _("IV Attack:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_IV_Defense[] =               _("IV Defense:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_IV_Speed[] =                 _("IV Speed:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_IV_SpAttack[] =              _("IV Sp. Attack:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_IV_SpDefense[] =             _("IV Sp. Defense:{CLEAR_TO 90}\n    {STR_VAR_3}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonMove_0[] =            _("Move 0: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonMove_1[] =            _("Move 1: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonMove_2[] =            _("Move 2: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
-static const u8 sDebugText_PokemonMove_3[] =            _("Move 3: {STR_VAR_3}{CLEAR_TO 90}\n{STR_VAR_1}{CLEAR_TO 90}\n{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}");
+static const u8 sDebugText_Give_GivePokemonSimple[] =   _("Pokémon");
+static const u8 sDebugText_Give_GivePokemonComplex[] =  _("Custom Pokémon");
 static const u8 sDebugText_Give_MaxMoney[] =            _("Max Money");
 static const u8 sDebugText_Give_MaxCoins[] =            _("Max Coins");
 static const u8 sDebugText_Give_BattlePoints[] =        _("Max Battle Points");
@@ -1724,24 +1676,6 @@ static void DebugTask_HandleMenuInput_Utilities(u8 taskId)
     }
 }
 
-static void DebugTask_HandleMenuInput_RogueUtilities(u8 taskId)
-{
-    void (*func)(u8);
-    u32 input = ListMenu_ProcessInput(gTasks[taskId].tMenuTaskId);
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        if (input < ARRAY_COUNT(sDebugMenu_Actions_RogueUtilities) && (func = sDebugMenu_Actions_RogueUtilities[input]) != NULL)
-            func(taskId);
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        Debug_DestroyMenu(taskId);
-        Debug_ReShowMainMenu();
-    }
-}
 
 static void DebugTask_HandleMenuInput_PartyBoxes(u8 taskId)
 {
@@ -1781,31 +1715,6 @@ static void DebugTask_HandleMenuInput_Scripts(u8 taskId)
     }
 }
 
-static void DebugTask_HandleMenuInput_FlagsVars(u8 taskId)
-{
-    void (*func)(u8);
-    u32 input = ListMenu_ProcessInput(gTasks[taskId].tMenuTaskId);
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        if (input < ARRAY_COUNT(sDebugMenu_Actions_Flags) && (func = sDebugMenu_Actions_Flags[input]) != NULL)
-        {
-            // The dex actions and unconfigured flags can destroy this task
-            // and release the list. Only redraw a surviving toggle menu.
-            func(taskId);
-            if (sDebugMenuListData != NULL && gTasks[taskId].isActive
-                && gTasks[taskId].func == DebugTask_HandleMenuInput_FlagsVars)
-                Debug_RedrawListMenu(taskId);
-        }
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        Debug_DestroyMenu(taskId);
-        Debug_ReShowMainMenu();
-    }
-}
 
 static void DebugTask_HandleBattleMenuReDraw(u8 taskId)
 {
@@ -1964,24 +1873,6 @@ static void Debug_InitializeBattle(u8 taskId)
     Debug_DestroyMenu_Full(taskId);
 }
 
-static void DebugTask_HandleMenuInput_Give(u8 taskId)
-{
-    void (*func)(u8);
-    u32 input = ListMenu_ProcessInput(gTasks[taskId].tMenuTaskId);
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        if (input < sDebugMenu_ListTemplate_Give.totalItems && (func = sDebugMenu_Actions_Give[input]) != NULL)
-            func(taskId);
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        Debug_DestroyMenu(taskId);
-        Debug_ReShowMainMenu();
-    }
-}
 
 static void DebugTask_HandleMenuInput_Fill(u8 taskId)
 {
@@ -2023,6 +1914,181 @@ static void DebugTask_HandleMenuInput_Sound(u8 taskId)
 
 // *******************************
 // Open sub-menus
+// Kleen | Reuse the grid window, list allocations and task. The spare words
+// survive transitions between tabs, but disappear when leaving debug.
+// Words 14 and 15 remain reserved for SetTaskFuncWithFollowupFunc.
+#define tField        data[5]
+#define tIcon         data[6]
+#define tParentValue  data[7]
+#define tRepeat       data[8]
+#define tTab          data[9]
+#define tRow(tab)     data[10 + (tab)]
+#define tIconPal      data[13]
+
+enum { TOOL_GIVE, TOOL_ROGUE, TOOL_FLAGS, TOOL_COUNT };
+
+static const struct
+{
+    const u8 *title;
+    u8 grid;
+    const struct ListMenuTemplate *list;
+    void (*const *actions)(u8);
+} sFieldTools[] =
+{
+    [TOOL_GIVE] = {sDebugText_Give, DEBUG_MENU_ITEM_GIVE, &sDebugMenu_ListTemplate_Give, sDebugMenu_Actions_Give},
+    [TOOL_ROGUE] = {sDebugText_RogueUtilities, DEBUG_MENU_ITEM_ROGUE_UTILITIES, &sDebugMenu_ListTemplate_RogueUtilities, sDebugMenu_Actions_RogueUtilities},
+    [TOOL_FLAGS] = {sDebugText_FlagsVars, DEBUG_MENU_ITEM_FLAGVAR, &sDebugMenu_ListTemplate_FlagsVars, sDebugMenu_Actions_Flags},
+};
+
+static const u8 *const sGiveHints[] = {
+    COMPOUND_STRING("Item ID and quantity"), COMPOUND_STRING("Missing TMs and HMs"),
+    COMPOUND_STRING("Species and level"), COMPOUND_STRING("Stats, ability and moves"),
+    COMPOUND_STRING("Wallet"), COMPOUND_STRING("Coin Case"), COMPOUND_STRING("Frontier")
+};
+static const u8 *const sRogueHints[] = {
+    COMPOUND_STRING("Run settings"), COMPOUND_STRING("Advance one stage"),
+    COMPOUND_STRING("Stock the Bag"), COMPOUND_STRING("Field weather"),
+    COMPOUND_STRING("Player appearance"), COMPOUND_STRING("Randomize party")
+};
+STATIC_ASSERT(ARRAY_COUNT(sGiveHints) == DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG, GiveHintsMatch);
+STATIC_ASSERT(ARRAY_COUNT(sRogueHints) == ARRAY_COUNT(sDebugMenu_Items_RogueUtilities), RogueHintsMatch);
+STATIC_ASSERT(ARRAY_COUNT(sDebugMenu_Items_FlagsVars) == 16, FlagGridSize);
+
+static const u8 sToolsFooter[] = _("{L_BUTTON}{R_BUTTON} Tabs    {A_BUTTON} Choose    {B_BUTTON} Back");
+static const u8 sFieldOn[] = _("On");
+static const u8 sFieldOff[] = _("Off");
+static const u8 sFieldDisabled[] = _("N/A");
+static const u8 sFieldOpen[] = _("{RIGHT_ARROW}");
+static const u8 sFieldNormal[] = {1, 2, 3};
+static const u8 sFieldSelected[] = {2, 1, 2};
+static const u8 sFieldHint[] = {1, 8, 9};
+static const u8 sFieldEnabled[] = {1, 6, 7};
+static const u8 sFieldBlocked[] = {1, 4, 5};
+
+static void Debug_DrawToolRow(u8 taskId, u8 row, bool8 clear)
+{
+    struct Task *task = &gTasks[taskId];
+    u8 win = task->tWindowId;
+    u8 tab = task->tTab;
+    bool8 selected = task->tRow(tab) == row;
+    const u8 *label = sFieldTools[tab].list->items[row].name;
+    const u8 *detail, *color = sFieldHint;
+    u8 x = row >= 8 ? 113 : 0;
+    u8 y = 16 + (row & 7) * 14;
+    u8 width = tab == TOOL_FLAGS ? 111 : 224;
+    if (tab == TOOL_FLAGS)
+    {
+        u8 state = Debug_CheckToggleFlags(row);
+        if (state == 0xFF)
+            detail = row < DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_POKEDEX ? sFieldOpen : sFieldDisabled;
+        else
+        {
+            detail = state ? sFieldOn : sFieldOff;
+            color = state ? sFieldEnabled : sFieldBlocked;
+        }
+    }
+    else if (tab == TOOL_ROGUE)
+    {
+        detail = sRogueHints[row];
+        if (row == DEBUG_ROGUE_UTIL_MENU_NEXT_DIFFICULTY
+            && (!Rogue_IsRunActive() || Rogue_GetCurrentDifficulty() >= ROGUE_MAX_BOSS_COUNT - 1))
+            detail = sFieldDisabled;
+    }
+    else
+        detail = sGiveHints[row];
+
+    if (clear || selected)
+        FillWindowPixelRect(win, PIXEL_FILL(selected ? 2 : 1), x, y, width, 14);
+    AddTextPrinterParameterized3(win, FONT_SHORT, x + 3, y, selected ? sFieldSelected : sFieldNormal,
+                                 TEXT_SKIP_DRAW, label);
+    AddTextPrinterParameterized3(win, FONT_SMALL, x + width - 3 - GetStringWidth(FONT_SMALL, detail, 0), y + 1,
+                                 selected ? sFieldSelected : color, TEXT_SKIP_DRAW, detail);
+}
+
+static void Debug_ToolInput(u8 taskId);
+
+static void Debug_OpenTool(u8 taskId, u8 tab)
+{
+    struct Task *task = &gTasks[taskId];
+    u8 win = task->tWindowId;
+    task->tTab = tab;
+    task->tRepeat = 0;
+    sGridCursor = sFieldTools[tab].grid;
+    task->func = Debug_ToolInput;
+    FillWindowPixelBuffer(win, PIXEL_FILL(1));
+    for (u8 i = 0; i < TOOL_COUNT; i++)
+    {
+        u8 x = i * 75;
+        const u8 *title = sFieldTools[i].title;
+        if (i == tab)
+            FillWindowPixelRect(win, PIXEL_FILL(2), x, 0, 74, 15);
+        AddTextPrinterParameterized3(win, FONT_SHORT, x + (74 - GetStringWidth(FONT_SHORT, title, 0)) / 2, 0,
+                                     i == tab ? sFieldSelected : sFieldNormal, TEXT_SKIP_DRAW, title);
+    }
+    FillWindowPixelRect(win, PIXEL_FILL(3), 0, 15, 224, 1);
+    if (tab == TOOL_FLAGS)
+        FillWindowPixelRect(win, PIXEL_FILL(3), 111, 16, 1, 112);
+    for (u8 i = 0; i < sFieldTools[tab].list->totalItems; i++)
+        Debug_DrawToolRow(taskId, i, FALSE);
+    FillWindowPixelRect(win, PIXEL_FILL(3), 0, 128, 224, 1);
+    AddTextPrinterParameterized3(win, FONT_SMALL, 4, 130, sFieldNormal, TEXT_SKIP_DRAW, sToolsFooter);
+    CopyWindowToVram(win, COPYWIN_GFX);
+}
+
+static u8 Debug_MoveTool(u8 tab, u8 row, s32 delta, bool8 sideways)
+{
+    u8 size = tab == TOOL_FLAGS ? 8 : sFieldTools[tab].list->totalItems;
+    if (sideways && tab == TOOL_FLAGS)
+        return row ^ 8;
+    return (row & 8) + ((row & 7) + size - delta) % size;
+}
+
+static void Debug_ToolInput(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    u8 tab = task->tTab;
+    u8 row = task->tRow(tab);
+    s32 delta = DebugScrollStep(&task->tRepeat, gMain.newKeys, gMain.heldKeys, 8, 1);
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        task->func = DebugTask_HandleMenuInput_Main;
+        Debug_DrawGrid(task->tWindowId);
+        return;
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        sFieldTools[tab].actions[row](taskId);
+        // Scripts, menus and fades can destroy or repurpose the task.
+        if (task->isActive && task->func == Debug_ToolInput && tab == TOOL_FLAGS)
+        {
+            Debug_DrawToolRow(taskId, row, TRUE);
+            CopyWindowToVram(task->tWindowId, COPYWIN_GFX);
+        }
+        return;
+    }
+    if (JOY_NEW(L_BUTTON | R_BUTTON) || (tab != TOOL_FLAGS && JOY_NEW(DPAD_LEFT | DPAD_RIGHT)))
+    {
+        PlaySE(SE_SELECT);
+        Debug_OpenTool(taskId, (tab + (JOY_NEW(L_BUTTON | DPAD_LEFT) ? TOOL_COUNT - 1 : 1)) % TOOL_COUNT);
+        return;
+    }
+    if (delta || JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+    {
+        u8 next = Debug_MoveTool(tab, row, delta, JOY_NEW(DPAD_LEFT | DPAD_RIGHT) != 0);
+        PlaySE(SE_SELECT);
+        task->tRow(tab) = next;
+        Debug_DrawToolRow(taskId, row, TRUE);
+        Debug_DrawToolRow(taskId, next, TRUE);
+        for (u8 i = 0; i < 2; i++)
+        {
+            u8 y = 16 + ((i ? next : row) & 7) * 14;
+            CopyWindowRectToVram(task->tWindowId, COPYWIN_GFX, 0, y / 8, 28, (y + 21) / 8 - y / 8);
+        }
+    }
+}
+
 static void DebugAction_OpenUtilitiesMenu(u8 taskId)
 {
     Debug_DestroyMenu(taskId);
@@ -2031,8 +2097,7 @@ static void DebugAction_OpenUtilitiesMenu(u8 taskId)
 
 static void DebugAction_OpenRogueUtilitiesMenu(u8 taskId)
 {
-    Debug_DestroyMenu(taskId);
-    Debug_ShowMenu(DebugTask_HandleMenuInput_RogueUtilities, sDebugMenu_ListTemplate_RogueUtilities);
+    Debug_OpenTool(taskId, TOOL_ROGUE);
 }
 
 static void DebugAction_OpenPartyBoxesMenu(u8 taskId)
@@ -2049,18 +2114,13 @@ static void DebugAction_OpenScriptsMenu(u8 taskId)
 
 static void DebugAction_OpenFlagsVarsMenu(u8 taskId)
 {
-    // Build the flag labels while the current window still exists.
-    sDebugMenuListData->listId = 0;
-    Debug_RefreshListMenu(taskId);
-    Debug_DestroyMenu(taskId);
-    Debug_ShowMenu(DebugTask_HandleMenuInput_FlagsVars, gMultiuseListMenuTemplate);
+    Debug_OpenTool(taskId, TOOL_FLAGS);
 }
 
 
 static void DebugAction_OpenGiveMenu(u8 taskId)
 {
-    Debug_DestroyMenu(taskId);
-    Debug_ShowMenu(DebugTask_HandleMenuInput_Give, sDebugMenu_ListTemplate_Give);
+    Debug_OpenTool(taskId, TOOL_GIVE);
 }
 
 static void DebugAction_OpenFillMenu(u8 taskId)
@@ -2532,6 +2592,8 @@ static void DebugAction_RogueUtil_NextDifficulty(u8 taskId)
         EnableRivalEncounterIfRequired();
         RogueAdv_Debug_ForceRegenerateAdventurePaths();
     }
+    else
+        PlaySE(SE_FAILURE);
 }
 
 static void DebugAction_RogueUtil_GiveCommonItems(u8 taskId)
@@ -2633,259 +2695,472 @@ static void DebugAction_Util_Script_8(u8 taskId)
 
 // *******************************
 // Actions Flags and Vars
-static void DebugAction_FlagsVars_Flags(u8 taskId)
+// Inspect raw slots. The ordinary battle lookup substitutes slot zero
+// for an empty slot, which would let the picker commit a different slot.
+static u8 Debug_GiftAbilitySlot(u16 species, u8 slot, bool8 forward)
 {
-    u8 windowId;
-
-    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
-    if (windowId == WINDOW_NONE)
-        return;
-
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-
-    // Display initial flag
-    ConvertIntToDecimalStringN(gStringVar1, 1, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_FLAGS);
-    ConvertIntToHexStringN(gStringVar2, 1, STR_CONV_MODE_LEFT_ALIGN, 3);
-    StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_FlagHex);
-    if (FlagGet(FLAG_TEMP_1))
-        StringCopyPadded(gStringVar2, sDebugText_True, CHAR_SPACE, 15);
-    else
-        StringCopyPadded(gStringVar2, sDebugText_False, CHAR_SPACE, 15);
-    StringCopy(gStringVar3, gText_DigitIndicator[0]);
-    StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_Flag);
-    AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-    gTasks[taskId].func = DebugAction_FlagsVars_FlagsSelect;
-    gTasks[taskId].tInput = FLAG_TEMP_1;
-    gTasks[taskId].tDigit = 0;
+    for (u8 count = 0; count < NUM_ABILITY_SLOTS; count++)
+    {
+        slot = (slot + (forward ? 1 : NUM_ABILITY_SLOTS - 1)) % NUM_ABILITY_SLOTS;
+        if (gSpeciesInfo[species].abilities[slot] != ABILITY_NONE)
+            return slot;
+    }
+    return 0;
 }
 
-static void DebugAction_FlagsVars_FlagsSelect(u8 taskId)
+// Kleen | Use a single editor for every decimal field. tInput is a signed
+// task word, so convert it to u16 before arithmetic and clamp in 32 bits.
+enum DebugNumberField
 {
-    if (JOY_NEW(A_BUTTON))
-    {
-        FlagToggle(gTasks[taskId].tInput);
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
-        return;
-    }
+    EDIT_FLAG, EDIT_VAR, EDIT_VALUE, EDIT_ITEM, EDIT_COUNT,
+    EDIT_SPECIES, EDIT_LEVEL, EDIT_SHINY, EDIT_NATURE, EDIT_ABILITY,
+    EDIT_HP, EDIT_ATTACK, EDIT_DEFENSE, EDIT_SPEED, EDIT_SP_ATK, EDIT_SP_DEF,
+    EDIT_MOVE1, EDIT_MOVE2, EDIT_MOVE3, EDIT_MOVE4
+};
 
-    if (JOY_NEW(DPAD_UP))
-    {
-        PlaySE(SE_SELECT);
-        gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].tInput >= FLAGS_COUNT)
-            gTasks[taskId].tInput = FLAGS_COUNT - 1;
-    }
-    if (JOY_NEW(DPAD_DOWN))
-    {
-        PlaySE(SE_SELECT);
-        gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].tInput < 1)
-            gTasks[taskId].tInput = 1;
-    }
-    if (JOY_NEW(DPAD_LEFT))
-    {
-        PlaySE(SE_SELECT);
-        gTasks[taskId].tDigit -= 1;
-        if (gTasks[taskId].tDigit < 0)
-            gTasks[taskId].tDigit = 0;
-    }
-    if (JOY_NEW(DPAD_RIGHT))
-    {
-        PlaySE(SE_SELECT);
-        gTasks[taskId].tDigit += 1;
-        if (gTasks[taskId].tDigit > DEBUG_NUMBER_DIGITS_FLAGS - 1)
-            gTasks[taskId].tDigit = DEBUG_NUMBER_DIGITS_FLAGS - 1;
-    }
+static const struct
+{
+    const u8 *name;
+    u16 low, high;
+    u8 digits;
+} sNumberFields[] = {
+    [EDIT_FLAG] = {COMPOUND_STRING("Flag"), FLAG_TEMP_1, FLAGS_COUNT - 1, 4},
+    [EDIT_VAR] = {COMPOUND_STRING("Variable ID"), VARS_START, VARS_END, 5},
+    [EDIT_VALUE] = {COMPOUND_STRING("Variable value"), 0, 65535, 5},
+    [EDIT_ITEM] = {COMPOUND_STRING("Item"), 1, ITEMS_COUNT - 1, 4},
+    [EDIT_COUNT] = {COMPOUND_STRING("Quantity"), 1, MAX_BAG_ITEM_CAPACITY, 3},
+    [EDIT_SPECIES] = {COMPOUND_STRING("Species"), 1, NUM_SPECIES - 1, 4},
+    [EDIT_LEVEL] = {COMPOUND_STRING("Level"), 1, 100, 3},
+    [EDIT_SHINY] = {COMPOUND_STRING("Shiny"), 0, 1, 1},
+    [EDIT_NATURE] = {COMPOUND_STRING("Nature"), 0, NUM_NATURES - 1, 2},
+    [EDIT_ABILITY] = {COMPOUND_STRING("Ability slot"), 0, NUM_ABILITY_SLOTS - 1, 1},
+    [EDIT_HP] = {COMPOUND_STRING("HP IV"), 0, 31, 2},
+    [EDIT_ATTACK] = {COMPOUND_STRING("Attack IV"), 0, 31, 2},
+    [EDIT_DEFENSE] = {COMPOUND_STRING("Defense IV"), 0, 31, 2},
+    [EDIT_SPEED] = {COMPOUND_STRING("Speed IV"), 0, 31, 2},
+    [EDIT_SP_ATK] = {COMPOUND_STRING("Sp. Atk IV"), 0, 31, 2},
+    [EDIT_SP_DEF] = {COMPOUND_STRING("Sp. Def IV"), 0, 31, 2},
+    [EDIT_MOVE1] = {COMPOUND_STRING("Move 1"), 0, MOVES_COUNT - 1, 4},
+    [EDIT_MOVE2] = {COMPOUND_STRING("Move 2"), 0, MOVES_COUNT - 1, 4},
+    [EDIT_MOVE3] = {COMPOUND_STRING("Move 3"), 0, MOVES_COUNT - 1, 4},
+    [EDIT_MOVE4] = {COMPOUND_STRING("Move 4"), 0, MOVES_COUNT - 1, 4},
+};
+STATIC_ASSERT(EDIT_MOVE1 - EDIT_HP == NUM_STATS, DebugStatCount);
+STATIC_ASSERT(EDIT_MOVE4 - EDIT_MOVE1 + 1 == MAX_MON_MOVES, DebugMoveCount);
 
-    if (JOY_NEW(DPAD_ANY) || JOY_NEW(A_BUTTON))
-    {
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_FLAGS);
-        ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 3);
-        StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_FlagHex);
-        if (FlagGet(gTasks[taskId].tInput) == TRUE)
-            StringCopyPadded(gStringVar2, sDebugText_True, CHAR_SPACE, 15);
-        else
-            StringCopyPadded(gStringVar2, sDebugText_False, CHAR_SPACE, 15);
-        StringCopy(gStringVar3, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_Flag);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
+static const u8 sEditKeys[] = _("Hold {DPAD_UPDOWN} Change    {DPAD_LEFTRIGHT} Place    {B_BUTTON} Back");
+static const u8 sChoiceKeys[] = _("{DPAD_UPDOWN} Change    {A_BUTTON} Choose    {B_BUTTON} Back");
+static const u8 sEditPrompt[] = _("{A_BUTTON} Next");
+static const u8 sApplyPrompt[] = _("{A_BUTTON} Apply");
+static const u8 sTogglePrompt[] = _("{A_BUTTON} Toggle");
+static const u8 sGivePrompt[] = _("{A_BUTTON} Give");
+static const u8 sFinishMoves[] = _("Keep remaining moves");
+static const u8 sBadSpecies[] = _("Incomplete species");
+static const u8 sVarNumber[] = _("0x{STR_VAR_1}    Value {STR_VAR_2}");
+static const u8 sVarDraft[] = _("0x{STR_VAR_1}    Saved {STR_VAR_2}");
+static const u8 sFlagNumber[] = _("0x{STR_VAR_1}    {STR_VAR_2}");
+static const u8 sNoRoom[] = _("No room in the Bag.");
+
+#define ITEM_TAG 0xFDF3
+
+static bool8 Debug_ValidSpecies(u16 species)
+{
+    return species > 0 && species < NUM_SPECIES && gSpeciesInfo[species].baseHP
+        && gSpeciesInfo[species].abilities[0] && gRoguePokemonProfiles[species].levelUpMoves
+        && gRoguePokemonProfiles[species].tutorMoves;
 }
 
-#define tVarValue  data[5]
-
-static void DebugAction_FlagsVars_Vars(u8 taskId)
+// A digit change doesn't replace the icon. During fast ID changes, release
+// only the preview we created, never every icon palette on the field.
+static void Debug_RemovePreview(struct Task *task)
 {
-    u8 windowId;
-
-    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
-    if (windowId == WINDOW_NONE)
-        return;
-
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-
-    // Show the saved value even before the cursor first moves.
-    gTasks[taskId].tVarValue = VarGet(VARS_START);
-    ConvertIntToDecimalStringN(gStringVar1, VARS_START, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-    ConvertIntToHexStringN(gStringVar2, VARS_START, STR_CONV_MODE_LEFT_ALIGN, 4);
-    StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-    ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-    StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-    StringCopy(gStringVar2, gText_DigitIndicator[0]);
-    StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_Variable);
-    AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-    gTasks[taskId].func = DebugAction_FlagsVars_Select;
-    gTasks[taskId].tInput = VARS_START;
-    gTasks[taskId].tDigit = 0;
+    if (task->tField == EDIT_ITEM)
+    {
+        if (task->tIcon < MAX_SPRITES)
+            DestroySprite(&gSprites[task->tIcon]);
+        FreeSpriteTilesByTag(ITEM_TAG);
+        FreeSpritePaletteByTag(ITEM_TAG);
+    }
+    else if (task->tField == EDIT_SPECIES)
+    {
+        if (task->tIcon < MAX_SPRITES)
+            FreeAndDestroyMonIconSprite(&gSprites[task->tIcon]);
+        if (task->tIconPal)
+            FreeSpritePaletteByTag((u16)task->tIconPal);
+    }
+    task->tIcon = MAX_SPRITES;
+    task->tIconPal = 0;
 }
 
-static void DebugAction_FlagsVars_Select(u8 taskId)
+static void Debug_CreatePreview(struct Task *task)
 {
-    if (JOY_NEW(DPAD_UP))
+    u16 id = task->tInput;
+    if (task->tField == EDIT_ITEM)
     {
-        gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].tInput > VARS_END)
-            gTasks[taskId].tInput = VARS_END;
+        task->tIcon = AddItemIconSprite(ITEM_TAG, ITEM_TAG, id);
+        if (task->tIcon < MAX_SPRITES)
+        {
+            gSprites[task->tIcon].x = 206;
+            gSprites[task->tIcon].y = 63;
+        }
     }
-    if (JOY_NEW(DPAD_DOWN))
+    else if (task->tField == EDIT_SPECIES && Debug_ValidSpecies(id))
     {
-        gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].tInput < VARS_START)
-            gTasks[taskId].tInput = VARS_START;
+        u16 tag = gMonIconPaletteTable[GetMonIconPaletteIndexFromSpecies(id)].tag;
+        if (IndexOfSpritePaletteTag(tag) == 0xFF)
+        {
+            LoadMonIconPalette(id);
+            if (IndexOfSpritePaletteTag(tag) == 0xFF)
+                return;
+            task->tIconPal = tag;
+        }
+        task->tIcon = CreateMonIcon(id, SpriteCB_MonIcon, 206, 63, 4, 0, MON_MALE);
     }
-    if (JOY_NEW(DPAD_LEFT))
-    {
-        gTasks[taskId].tDigit -= 1;
-        if (gTasks[taskId].tDigit < 0)
-            gTasks[taskId].tDigit = 0;
-    }
-    if (JOY_NEW(DPAD_RIGHT))
-    {
-        gTasks[taskId].tDigit += 1;
-        if (gTasks[taskId].tDigit > DEBUG_NUMBER_DIGITS_VARIABLES - 1)
-            gTasks[taskId].tDigit = DEBUG_NUMBER_DIGITS_VARIABLES - 1;
-    }
-
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-        ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 4);
-        StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-        gTasks[taskId].tVarValue = VarGet(gTasks[taskId].tInput);
-        ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-
-        //Combine str's to full window string
-        StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_Variable);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        gTasks[taskId].tDigit = 0;
-
-        PlaySE(SE_SELECT);
-
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-        ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 4);
-        StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-        gTasks[taskId].tVarValue = VarGet(gTasks[taskId].tInput);
-        ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].tVarValue, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_VariableValueSet);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].data[6] = gTasks[taskId].data[5]; //New value selector
-        gTasks[taskId].func = DebugAction_FlagsVars_SetValue;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
-        return;
-    }
+    if (task->tIcon < MAX_SPRITES)
+        gSprites[task->tIcon].oam.priority = 0;
 }
 
-// Vars are unsigned halfwords. Widen before stepping so 32768 and
-// 65535 survive a round trip through the signed task scratch fields.
 static u16 Debug_StepVariable(u16 current, s32 delta)
 {
     s32 value = current + delta;
     return min(65535, max(0, value));
 }
 
-static void DebugAction_FlagsVars_SetValue(u8 taskId)
+static bool8 Debug_DetailedGift(struct Task *task)
 {
-    if (JOY_NEW(DPAD_UP | DPAD_DOWN))
-    {
-        s32 delta = sPowersOfTen[gTasks[taskId].tDigit];
-        gTasks[taskId].data[6] = Debug_StepVariable((u16)gTasks[taskId].data[6],
-                                                   JOY_NEW(DPAD_UP) ? delta : -delta);
-    }
-    if (JOY_NEW(DPAD_LEFT))
-    {
-        gTasks[taskId].tDigit -= 1;
-        if (gTasks[taskId].tDigit < 0)
-            gTasks[taskId].tDigit = 0;
-    }
-    if (JOY_NEW(DPAD_RIGHT))
-    {
-        gTasks[taskId].tDigit += 1;
-        if (gTasks[taskId].tDigit > 4)
-            gTasks[taskId].tDigit = 4;
-    }
+    return task->tRow(TOOL_GIVE) == DEBUG_GIVE_MENU_ITEM_POKEMON_COMPLEX;
+}
 
-    if (JOY_NEW(A_BUTTON))
+static void Debug_DrawNumber(struct Task *task, bool8 first)
+{
+    u8 win = task->tWindowId;
+    u8 field = task->tField;
+    u8 digits = sNumberFields[field].digits;
+    u16 value = task->tInput;
+    u16 id = field == EDIT_VALUE ? task->tParentValue : value;
+    const u8 *detail = NULL, *prompt = sEditPrompt;
+    bool8 choice = field == EDIT_SHINY || field == EDIT_ABILITY;
+    u8 number[6];
+    switch (field)
     {
-        PlaySE(SE_SELECT);
-        VarSet(gTasks[taskId].tInput, gTasks[taskId].data[6]);
+    case EDIT_FLAG:
+        ConvertIntToHexStringN(gStringVar1, id, STR_CONV_MODE_LEADING_ZEROS, 4);
+        StringCopy(gStringVar2, FlagGet(id) ? sFieldOn : sFieldOff);
+        StringExpandPlaceholders(gStringVar4, sFlagNumber);
+        detail = gStringVar4;
+        prompt = sTogglePrompt;
+        break;
+    case EDIT_VAR:
+    case EDIT_VALUE:
+        ConvertIntToHexStringN(gStringVar1, id, STR_CONV_MODE_LEADING_ZEROS, 4);
+        ConvertIntToDecimalStringN(gStringVar2, VarGet(id), STR_CONV_MODE_LEFT_ALIGN, 5);
+        StringExpandPlaceholders(gStringVar4, field == EDIT_VAR ? sVarNumber : sVarDraft);
+        detail = gStringVar4;
+        if (field == EDIT_VALUE)
+            prompt = sApplyPrompt;
+        break;
+    case EDIT_ITEM:
+    case EDIT_COUNT:
+        CopyItemName(field == EDIT_ITEM ? value : task->tParentValue, gStringVar1);
+        detail = gStringVar1;
+        if (field == EDIT_COUNT)
+            prompt = sGivePrompt;
+        break;
+    case EDIT_SPECIES:
+        detail = Debug_ValidSpecies(value) ? RoguePokedex_GetSpeciesName(value) : sBadSpecies;
+        break;
+    case EDIT_SHINY:
+        detail = value ? sFieldOn : sFieldOff;
+        break;
+    case EDIT_NATURE:
+        detail = gNatureNamePointers[value];
+        break;
+    case EDIT_ABILITY:
+        detail = gAbilityNames[gSpeciesInfo[sDebugMonData->species].abilities[value]];
+        break;
+    default:
+        if (field >= EDIT_MOVE1)
+        {
+            detail = value ? gMoveNames[value] : sFinishMoves;
+            if (!value || field == EDIT_MOVE4)
+                prompt = sGivePrompt;
+        }
+        else
+        {
+            detail = RoguePokedex_GetSpeciesName(sDebugMonData->species);
+            if (field == EDIT_LEVEL && !Debug_DetailedGift(task))
+                prompt = sGivePrompt;
+        }
+        break;
     }
-    else if (JOY_NEW(B_BUTTON))
+    // Only the detail, digits and prompt can change during a hold.
+    // These ten full tile rows are contiguous in the grid window. A BIOS
+    // fill avoids walking over 20,000 individual pixels per repeat.
+    if (!first)
+        CpuFastFill8(PIXEL_FILL(1), gWindows[win].tileData + 5 * 28 * 32, 10 * 28 * 32);
+    AddTextPrinterParameterized3(win, FONT_NORMAL, 8, 46, sFieldHint, TEXT_SKIP_DRAW, detail);
+    ConvertIntToDecimalStringN(number, value, STR_CONV_MODE_LEADING_ZEROS, digits);
+    for (u8 i = 0; i < digits; ++i)
     {
-        PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
+        bool8 on = !choice && digits - 1 - i == task->tDigit;
+        u8 digit[] = {number[i], EOS};
+        u8 x = 8 + 14 * i;
+        if (on)
+            FillWindowPixelRect(win, PIXEL_FILL(2), x, 72, 12, 16);
+        AddTextPrinterParameterized3(win, FONT_NORMAL, x + 3, 72, on ? sFieldSelected : sFieldNormal, TEXT_SKIP_DRAW, digit);
+    }
+    if (!choice)
+        AddTextPrinterParameterized3(win, FONT_NORMAL, 92, 72, sFieldNormal, TEXT_SKIP_DRAW, gText_DigitIndicator[task->tDigit]);
+    AddTextPrinterParameterized3(win, FONT_NORMAL, 8, 100, sFieldNormal, TEXT_SKIP_DRAW, prompt);
+    if (first)
+        CopyWindowToVram(win, COPYWIN_GFX);
+    else
+        CopyWindowRectToVram(win, COPYWIN_GFX, 0, 5, 28, 10);
+}
+
+static void Debug_NumberInput(u8 taskId);
+
+static void Debug_NumberStart(struct Task *task, u8 field, u16 value)
+{
+    u8 win = task->tWindowId;
+    bool8 choice = field == EDIT_ABILITY || field == EDIT_SHINY;
+    task->func = Debug_NumberInput;
+    task->tField = field;
+    task->tInput = value;
+    task->tDigit = 0;
+    task->tRepeat = 0;
+    task->tIcon = MAX_SPRITES;
+    task->tIconPal = 0;
+    FillWindowPixelBuffer(win, PIXEL_FILL(1));
+    CpuFastFill8(PIXEL_FILL(2), gWindows[win].tileData, 2 * 28 * 32);
+    AddTextPrinterParameterized3(win, FONT_NORMAL, 5, 0, sFieldSelected, TEXT_SKIP_DRAW,
+        sFieldTools[task->tTab].list->items[task->tRow(task->tTab)].name);
+    FillWindowPixelRect(win, PIXEL_FILL(3), 0, 128, 224, 1);
+    AddTextPrinterParameterized3(win, FONT_SMALL, 5, 130, sFieldNormal, TEXT_SKIP_DRAW,
+                                 choice ? sChoiceKeys : sEditKeys);
+    AddTextPrinterParameterized3(win, FONT_NORMAL, 8, 24, sFieldNormal, TEXT_SKIP_DRAW, sNumberFields[field].name);
+    Debug_CreatePreview(task);
+    Debug_DrawNumber(task, TRUE);
+}
+
+static void DebugAction_FlagsVars_Flags(u8 taskId)
+{
+    Debug_NumberStart(&gTasks[taskId], EDIT_FLAG, FLAG_TEMP_1);
+}
+
+static void DebugAction_FlagsVars_Vars(u8 taskId)
+{
+    Debug_NumberStart(&gTasks[taskId], EDIT_VAR, VARS_START);
+}
+
+static void DebugAction_Give_Item(u8 taskId)
+{
+    Debug_NumberStart(&gTasks[taskId], EDIT_ITEM, 1);
+}
+
+static void DebugAction_Give_PokemonSimple(u8 taskId)
+{
+    sDebugMonData = AllocZeroed(sizeof(*sDebugMonData));
+    if (!sDebugMonData)
+    {
+        PlaySE(SE_FAILURE);
         return;
     }
+    sDebugMonData->species = 1;
+    sDebugMonData->level = 1;
+    Debug_NumberStart(&gTasks[taskId], EDIT_SPECIES, 1);
+}
 
-    if (JOY_NEW(DPAD_ANY) || JOY_NEW(A_BUTTON))
+static void DebugAction_Give_PokemonComplex(u8 taskId)
+{
+    DebugAction_Give_PokemonSimple(taskId);
+}
+
+// Only the draft changes when stepping through a custom Pokémon. B can
+// revisit every choice, including the last IV and each previous move.
+static u16 Debug_GiftValue(u8 field, u16 value, bool8 write)
+{
+    struct DebugMonData *gift = sDebugMonData;
+    switch (field)
     {
-        PlaySE(SE_SELECT);
-
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-        ConvertIntToHexStringN(gStringVar2, gTasks[taskId].tInput, STR_CONV_MODE_LEFT_ALIGN, 4);
-        StringExpandPlaceholders(gStringVar1, sDebugText_FlagsVars_VariableHex);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        ConvertIntToDecimalStringN(gStringVar3, (u16)gTasks[taskId].data[6], STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_VARIABLES);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_FlagsVars_VariableValueSet);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
+    case EDIT_SPECIES:
+        if (write && gift->species != value)
+        {
+            gift->species = value;
+            gift->abilityNum = 0;
+        }
+        return gift->species;
+    case EDIT_LEVEL:
+        if (write)
+            gift->level = value;
+        return gift->level;
+    case EDIT_SHINY:
+        if (write)
+            gift->isShiny = value;
+        return gift->isShiny;
+    case EDIT_NATURE:
+        if (write)
+            gift->nature = value;
+        return gift->nature;
+    case EDIT_ABILITY:
+        if (write)
+            gift->abilityNum = value;
+        return gift->abilityNum;
+    default:
+        if (field < EDIT_MOVE1)
+        {
+            if (write)
+                gift->ivs[field - EDIT_HP] = value;
+            return gift->ivs[field - EDIT_HP];
+        }
+        if (write)
+            gift->moves[field - EDIT_MOVE1] = value;
+        return gift->moves[field - EDIT_MOVE1];
     }
 }
 
-#undef tVarValue
+static void Debug_AcceptNumber(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    u8 field = task->tField;
+    u16 value = task->tInput;
+    u16 id = task->tParentValue;
+    switch (field)
+    {
+    case EDIT_FLAG:
+        FlagToggle(value);
+        Debug_DrawNumber(task, FALSE);
+        return;
+    case EDIT_VAR:
+        task->tParentValue = value;
+        Debug_NumberStart(task, EDIT_VALUE, VarGet(value));
+        return;
+    case EDIT_VALUE:
+        VarSet(id, value);
+        Debug_NumberStart(task, EDIT_VAR, id);
+        return;
+    case EDIT_ITEM:
+        if (ItemId_GetPocket(value) == POCKET_NONE || ItemId_GetPocket(value) > POCKETS_COUNT)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+        Debug_RemovePreview(task);
+        task->tParentValue = value;
+        Debug_NumberStart(task, EDIT_COUNT, 1);
+        return;
+    case EDIT_COUNT:
+        if (!CheckBagHasSpace(id, value) || !AddBagItem(id, value))
+        {
+            PlaySE(SE_FAILURE);
+            AddTextPrinterParameterized(task->tWindowId, FONT_NORMAL, sNoRoom, 8, 100, 0, NULL);
+            return;
+        }
+        PlayFanfare(MUS_OBTAIN_ITEM);
+        Debug_NumberStart(task, EDIT_ITEM, id);
+        return;
+    case EDIT_SPECIES:
+        if (!Debug_ValidSpecies(value))
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+        Debug_RemovePreview(task);
+        break;
+    case EDIT_LEVEL:
+        if (!Debug_DetailedGift(task))
+        {
+            if (ScriptGiveMon(sDebugMonData->species, value, ITEM_NONE, 0, 0, 0) == MON_CANT_GIVE)
+            {
+                PlaySE(SE_FAILURE);
+                return;
+            }
+            FlagSet(FLAG_SYS_POKEMON_GET);
+            PlayFanfare(MUS_LEVEL_UP);
+            TRY_FREE_AND_SET_NULL(sDebugMonData);
+            Debug_OpenTool(taskId, TOOL_GIVE);
+            return;
+        }
+        break;
+    }
+    Debug_GiftValue(field, value, TRUE);
+    if (field == EDIT_MOVE4 || (field >= EDIT_MOVE1 && value == MOVE_NONE))
+        DebugAction_Give_Pokemon_ComplexCreateMon(taskId);
+    else
+        Debug_NumberStart(task, field + 1, Debug_GiftValue(field + 1, 0, FALSE));
+}
+
+static void Debug_NumberInput(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    u8 field = task->tField;
+    u16 value = task->tInput;
+    u8 digit = task->tDigit;
+    u16 low = sNumberFields[field].low, high = sNumberFields[field].high;
+    s32 delta;
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        Debug_RemovePreview(task);
+        if (field == EDIT_COUNT || field == EDIT_VALUE)
+            Debug_NumberStart(task, field - 1, task->tParentValue);
+        else if (field > EDIT_SPECIES)
+            Debug_NumberStart(task, field - 1, Debug_GiftValue(field - 1, 0, FALSE));
+        else
+        {
+            TRY_FREE_AND_SET_NULL(sDebugMonData);
+            Debug_OpenTool(taskId, task->tTab);
+        }
+        return;
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        task->tRepeat = 0;
+        PlaySE(SE_SELECT);
+        Debug_AcceptNumber(taskId);
+        return;
+    }
+    if (field == EDIT_COUNT && ItemId_GetPocket(task->tParentValue) == POCKET_BERRIES)
+        high = MAX_BERRY_CAPACITY;
+    delta = DebugScrollStep(&task->tRepeat, gMain.newKeys, gMain.heldKeys,
+                            high - low, sPowersOfTen[digit]);
+    if (JOY_NEW(DPAD_LEFT) && digit > 0)
+        task->tDigit--;
+    else if (JOY_NEW(DPAD_RIGHT) && digit + 1 < sNumberFields[field].digits)
+        task->tDigit++;
+    if (delta)
+    {
+        u16 next = Debug_StepVariable(value, delta);
+        if (field == EDIT_ABILITY)
+            next = Debug_GiftAbilitySlot(sDebugMonData->species, value, delta > 0);
+        next = min(high, max(low, next));
+        if (next != value)
+        {
+            Debug_RemovePreview(task);
+            task->tInput = next;
+            Debug_CreatePreview(task);
+        }
+    }
+    if (digit != task->tDigit || (u16)task->tInput != value)
+    {
+        if (JOY_NEW(DPAD_ANY))
+            PlaySE(SE_SELECT);
+        Debug_DrawNumber(task, FALSE);
+    }
+}
+
+#undef ITEM_TAG
 
 static void DebugAction_FlagsVars_PokedexFlags_All(u8 taskId)
 {
     Debug_UpdateDexFlags(TRUE);
-    Debug_DestroyMenu_Full(taskId);
-    ScriptContext_Enable();
+    PlaySE(SE_PC_LOGIN);
 }
 
 static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
 {
     Debug_UpdateDexFlags(FALSE);
-    Debug_DestroyMenu_Full(taskId);
-    ScriptContext_Enable();
+    PlaySE(SE_PC_OFF);
 }
 
 static void DebugAction_FlagsVars_SwitchDex(u8 taskId)
@@ -2913,7 +3188,7 @@ static void DebugAction_FlagsVars_SwitchNatDex(u8 taskId)
 
 static void DebugAction_FlagsVars_SwitchMatchCall(u8 taskId)
 {
-    if (FlagGet(FLAG_ADDED_MATCH_CALL_TO_POKENAV))
+    if (Debug_CheckToggleFlags(DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_MATCH_CALL))
     {
         PlaySE(SE_PC_OFF);
         FlagClear(FLAG_ADDED_MATCH_CALL_TO_POKENAV);
@@ -2938,7 +3213,7 @@ static void DebugAction_FlagsVars_RunningShoes(u8 taskId)
 
 static void DebugAction_FlagsVars_ToggleFlyFlags(u8 taskId)
 {
-    if (FlagGet(FLAG_LANDMARK_BATTLE_FRONTIER))
+    if (Debug_CheckToggleFlags(DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_LOCATIONS))
     {
         PlaySE(SE_PC_OFF);
         FlagClear(FLAG_VISITED_LITTLEROOT_TOWN);
@@ -2986,7 +3261,7 @@ static void DebugAction_FlagsVars_ToggleFlyFlags(u8 taskId)
 
 static void DebugAction_FlagsVars_ToggleBadgeFlags(u8 taskId)
 {
-    if (FlagGet(FLAG_BADGE08_GET))
+    if (Debug_CheckToggleFlags(DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_BADGES_ALL))
     {
         PlaySE(SE_PC_OFF);
         FlagClear(FLAG_BADGE01_GET);
@@ -3089,192 +3364,6 @@ static void DebugAction_FlagsVars_CatchingOnOff(u8 taskId)
 
 // *******************************
 // Actions Give
-#define ITEM_TAG 0xFDF3
-#define tItemId    data[5]
-#define tSpriteId  data[6]
-
-static void DebugAction_Give_Item(u8 taskId)
-{
-    u8 windowId;
-
-    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
-    if (windowId == WINDOW_NONE)
-        return;
-
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-
-    // Display initial item
-    StringCopy(gStringVar2, gText_DigitIndicator[0]);
-    ConvertIntToDecimalStringN(gStringVar3, 1, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEMS);
-    CopyItemName(1, gStringVar1);
-    StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-    StringExpandPlaceholders(gStringVar4, sDebugText_ItemID);
-    AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-    gTasks[taskId].func = DebugAction_Give_Item_SelectId;
-    gTasks[taskId].tInput = 1;
-    gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tSpriteId = AddItemIconSprite(ITEM_TAG, ITEM_TAG, gTasks[taskId].tInput);
-    if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-    {
-        gSprites[gTasks[taskId].tSpriteId].x2 = DEBUG_NUMBER_ICON_X+10;
-        gSprites[gTasks[taskId].tSpriteId].y2 = DEBUG_NUMBER_ICON_Y+10;
-        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
-    }
-}
-
-static void DebugAction_Give_Item_SelectId(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput >= ITEMS_COUNT)
-                gTasks[taskId].tInput = ITEMS_COUNT - 1;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 1)
-                gTasks[taskId].tInput = 1;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < DEBUG_NUMBER_DIGITS_ITEMS - 1)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        CopyItemName(gTasks[taskId].tInput, gStringVar1);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEMS);
-        StringExpandPlaceholders(gStringVar4, sDebugText_ItemID);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
-        FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        {
-            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
-            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
-        }
-        gTasks[taskId].tSpriteId = AddItemIconSprite(ITEM_TAG, ITEM_TAG, gTasks[taskId].tInput);
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        {
-            gSprites[gTasks[taskId].tSpriteId].x2 = DEBUG_NUMBER_ICON_X+10;
-            gSprites[gTasks[taskId].tSpriteId].y2 = DEBUG_NUMBER_ICON_Y+10;
-            gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
-        }
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        gTasks[taskId].tItemId = gTasks[taskId].tInput;
-        gTasks[taskId].tInput = 1;
-        gTasks[taskId].tDigit = 0;
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEM_QUANTITY);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        StringExpandPlaceholders(gStringVar4, sDebugText_ItemQuantity);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].func = DebugAction_Give_Item_SelectQuantity;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
-        FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        {
-            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
-            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
-        }
-
-        PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-static void DebugAction_Give_Item_SelectQuantity(u8 taskId)
-{
-    u32 itemId = gTasks[taskId].tItemId;
-
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            u32 maxCapacity = (ItemId_GetPocket(itemId) - 1 == BERRIES_POCKET) ? MAX_BERRY_CAPACITY : MAX_BAG_ITEM_CAPACITY;
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > maxCapacity)
-                gTasks[taskId].tInput = maxCapacity;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 1)
-                gTasks[taskId].tInput = 1;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 2)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEM_QUANTITY);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        StringExpandPlaceholders(gStringVar4, sDebugText_ItemQuantity);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
-        FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        {
-            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
-            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
-        }
-
-        PlaySE(MUS_OBTAIN_ITEM);
-        AddBagItem(itemId, gTasks[taskId].tInput);
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        FreeSpriteTilesByTag(ITEM_TAG);                             //Destroy item icon
-        FreeSpritePaletteByTag(ITEM_TAG);                           //Destroy item icon
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        {
-            FreeSpriteOamMatrix(&gSprites[gTasks[taskId].tSpriteId]);
-            DestroySprite(&gSprites[gTasks[taskId].tSpriteId]);
-        }
-
-        PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-#undef tItemId
-#undef tSpriteId
-
 //TMs
 static void DebugAction_Give_AllTMs(u8 taskId)
 {
@@ -3285,682 +3374,6 @@ static void DebugAction_Give_AllTMs(u8 taskId)
         if (ItemIdToBattleMoveId(i) != MOVE_NONE && !CheckBagHasItem(i, 1))
             AddBagItem(i, 1);
     }
-
-    Debug_DestroyMenu_Full(taskId);
-    ScriptContext_Enable();
-}
-
-//Pokemon
-static void ResetMonDataStruct(struct DebugMonData *sDebugMonData)
-{
-    sDebugMonData->species          = 1;
-    sDebugMonData->level            = MIN_LEVEL;
-    sDebugMonData->isShiny          = 0;
-    sDebugMonData->nature           = 0;
-    sDebugMonData->abilityNum       = 0;
-    sDebugMonData->mon_iv_hp        = 0;
-    sDebugMonData->mon_iv_atk       = 0;
-    sDebugMonData->mon_iv_def       = 0;
-    sDebugMonData->mon_iv_speed     = 0;
-    sDebugMonData->mon_iv_satk      = 0;
-    sDebugMonData->mon_iv_sdef      = 0;
-}
-
-#define tIsComplex  data[5]
-#define tSpriteId   data[6]
-#define tIterator   data[7]
-
-static void DebugAction_Give_PokemonSimple(u8 taskId)
-{
-    u8 windowId;
-
-    //Mon data struct
-    sDebugMonData = AllocZeroed(sizeof(struct DebugMonData));
-    if (sDebugMonData == NULL)  /* SPRITE_VIEWER_CONTROLS */
-    {
-        PlaySE(SE_FAILURE);
-        return;
-    }
-    ResetMonDataStruct(sDebugMonData);
-
-    //Window initialization
-    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
-    if (windowId == WINDOW_NONE)
-        return;
-
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-
-    // Display initial Pokémon
-    StringCopy(gStringVar2, gText_DigitIndicator[0]);
-    ConvertIntToDecimalStringN(gStringVar3, sDebugMonData->species, STR_CONV_MODE_LEADING_ZEROS, 3);
-    StringCopy(gStringVar1, RoguePokedex_GetSpeciesName(sDebugMonData->species));
-    StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-    StringExpandPlaceholders(gStringVar4, sDebugText_PokemonID);
-    AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-    //Set task data
-    gTasks[taskId].func = DebugAction_Give_Pokemon_SelectId;
-    gTasks[taskId].tInput = sDebugMonData->species;
-    gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tIsComplex = FALSE;
-
-    FreeMonIconPalettes();
-    LoadMonIconPalette(gTasks[taskId].tInput);
-    gTasks[taskId].tSpriteId = CreateMonIcon(gTasks[taskId].tInput, SpriteCB_MonIcon, DEBUG_NUMBER_ICON_X, DEBUG_NUMBER_ICON_Y, 4, 0, MON_MALE);
-    if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
-}
-
-static void DebugAction_Give_PokemonComplex(u8 taskId)
-{
-    u8 windowId;
-
-    //Mon data struct
-    sDebugMonData = AllocZeroed(sizeof(struct DebugMonData));
-    if (sDebugMonData == NULL)  /* SPRITE_VIEWER_CONTROLS */
-    {
-        PlaySE(SE_FAILURE);
-        return;
-    }
-    ResetMonDataStruct(sDebugMonData);
-
-    //Window initialization
-    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
-    if (windowId == WINDOW_NONE)
-        return;
-
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-
-    // Display initial Pokémon
-    StringCopy(gStringVar2, gText_DigitIndicator[0]);
-    ConvertIntToDecimalStringN(gStringVar3, sDebugMonData->species, STR_CONV_MODE_LEADING_ZEROS, 4);
-    StringCopy(gStringVar1, RoguePokedex_GetSpeciesName(sDebugMonData->species));
-    StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-    StringExpandPlaceholders(gStringVar4, sDebugText_PokemonID);
-    AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-    gTasks[taskId].func = DebugAction_Give_Pokemon_SelectId;
-    gTasks[taskId].tInput = 1;
-    gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tIsComplex = TRUE;
-
-    FreeMonIconPalettes();
-    LoadMonIconPalette(gTasks[taskId].tInput);
-    gTasks[taskId].tSpriteId = CreateMonIcon(gTasks[taskId].tInput, SpriteCB_MonIcon, DEBUG_NUMBER_ICON_X, DEBUG_NUMBER_ICON_Y, 4, 0, MON_MALE);
-    if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-        gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
-    gTasks[taskId].tIterator = 0;
-}
-
-static void DebugAction_Give_Pokemon_SelectId(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput >= NUM_SPECIES)
-                gTasks[taskId].tInput = NUM_SPECIES - 1;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 1)
-                gTasks[taskId].tInput = 1;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < DEBUG_NUMBER_DIGITS_ITEMS - 1)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringCopy(gStringVar1, RoguePokedex_GetSpeciesName(gTasks[taskId].tInput)); //CopyItemName(gTasks[taskId].tInput, gStringVar1);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 4);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonID);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
-        FreeMonIconPalettes();
-        LoadMonIconPalette(gTasks[taskId].tInput);
-        gTasks[taskId].tSpriteId = CreateMonIcon(gTasks[taskId].tInput, SpriteCB_MonIcon, DEBUG_NUMBER_ICON_X, DEBUG_NUMBER_ICON_Y, 4, 0, MON_MALE);
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-            gSprites[gTasks[taskId].tSpriteId].oam.priority = 0;
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        u16 species = gTasks[taskId].tInput;
-        // Don't hand incomplete species profiles to CreateMon.
-        if (!gSpeciesInfo[species].baseHP || !gSpeciesInfo[species].abilities[0]
-            || !gRoguePokemonProfiles[species].levelUpMoves || !gRoguePokemonProfiles[species].tutorMoves)
-        {
-            PlaySE(SE_FAILURE);
-            return;
-        }
-        sDebugMonData->species = species;  /* SPRITE_VIEWER_CONTROLS */
-        gTasks[taskId].tInput = 1;
-        gTasks[taskId].tDigit = 0;
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonLevel);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].func = DebugAction_Give_Pokemon_SelectLevel;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        FreeMonIconPalettes();
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-static void DebugAction_Give_Pokemon_SelectLevel(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > 100)
-                gTasks[taskId].tInput = 100;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 1)
-                gTasks[taskId].tInput = 1;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 2)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonLevel);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        FreeMonIconPalettes();
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
-        if (gTasks[taskId].tIsComplex == FALSE)
-        {
-            PlaySE(MUS_LEVEL_UP);
-            ScriptGiveMon(sDebugMonData->species, gTasks[taskId].tInput, ITEM_NONE, 0, 0, 0);
-            // Set flag for user convenience
-            FlagSet(FLAG_SYS_POKEMON_GET);
-            TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-            DebugAction_DestroyExtraWindow(taskId);
-        }
-        else
-        {
-            sDebugMonData->level = gTasks[taskId].tInput;
-            gTasks[taskId].tInput = 0;
-            gTasks[taskId].tDigit = 0;
-
-            ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 0);
-            StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-            StringCopyPadded(gStringVar2, sDebugText_False, CHAR_SPACE, 15);
-            StringExpandPlaceholders(gStringVar4, sDebugText_PokemonShiny);
-            AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-            gTasks[taskId].func = DebugAction_Give_Pokemon_SelectShiny;
-        }
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        FreeMonIconPalettes();
-        if (gTasks[taskId].tSpriteId < MAX_SPRITES)
-            FreeAndDestroyMonIconSprite(&gSprites[gTasks[taskId].tSpriteId]);
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-static void DebugAction_Give_Pokemon_SelectShiny(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > 1)
-                gTasks[taskId].tInput = 1;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-
-        if (gTasks[taskId].tInput == 1)
-            StringCopyPadded(gStringVar2, sDebugText_True, CHAR_SPACE, 15);
-        else
-            StringCopyPadded(gStringVar2, sDebugText_False, CHAR_SPACE, 15);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 0);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonShiny);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        sDebugMonData->isShiny = gTasks[taskId].tInput;
-        gTasks[taskId].tInput = 0;
-        gTasks[taskId].tDigit = 0;
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringCopy(gStringVar1, gNatureNamePointers[0]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonNature);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].func = DebugAction_Give_Pokemon_SelectNature;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-static void DebugAction_Give_Pokemon_SelectNature(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > NUM_NATURES-1)
-                gTasks[taskId].tInput = NUM_NATURES-1;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringCopy(gStringVar1, gNatureNamePointers[gTasks[taskId].tInput]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonNature);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        u16 abilityId;
-        sDebugMonData->nature = gTasks[taskId].tInput;
-        gTasks[taskId].tInput = 0;
-        gTasks[taskId].tDigit = 0;
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        abilityId = gSpeciesInfo[sDebugMonData->species].abilities[0];  /* SPRITE_VIEWER_CONTROLS */
-        StringCopy(gStringVar1, gAbilityNames[abilityId]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonAbility);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].func = DebugAction_Give_Pokemon_SelectAbility;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-// Inspect raw slots. The ordinary battle lookup substitutes slot zero
-// for an empty slot, which would let the picker commit a different slot.
-static u8 Debug_GiftAbilitySlot(u16 species, u8 slot, bool8 forward)
-{
-    for (u8 count = 0; count < NUM_ABILITY_SLOTS; count++)
-    {
-        slot = (slot + (forward ? 1 : NUM_ABILITY_SLOTS - 1)) % NUM_ABILITY_SLOTS;
-        if (gSpeciesInfo[species].abilities[slot] != ABILITY_NONE)
-            return slot;
-    }
-    return 0;
-}
-
-static void DebugAction_Give_Pokemon_SelectAbility(u8 taskId)
-{
-    if (JOY_NEW(DPAD_UP | DPAD_DOWN))
-    {
-        u16 abilityId;
-        PlaySE(SE_SELECT);
-        gTasks[taskId].tInput = Debug_GiftAbilitySlot(sDebugMonData->species,  /* SPRITE_VIEWER_CONTROLS */
-            gTasks[taskId].tInput, JOY_NEW(DPAD_UP) != 0);
-        abilityId = gSpeciesInfo[sDebugMonData->species].abilities[gTasks[taskId].tInput];
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringCopy(gStringVar1, gAbilityNames[abilityId]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_PokemonAbility);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        sDebugMonData->abilityNum = gTasks[taskId].tInput;  /* SPRITE_VIEWER_CONTROLS */
-        gTasks[taskId].tInput = 0;
-        gTasks[taskId].tDigit = 0;
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        StringExpandPlaceholders(gStringVar4, sDebugText_IV_HP);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].func = DebugAction_Give_Pokemon_SelectIVs;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-static void DebugAction_Give_Pokemon_SelectIVs(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > 31)
-                gTasks[taskId].tInput = 31;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 2)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-        StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-        switch (gTasks[taskId].tIterator)
-        {
-        case STAT_HP:
-            StringExpandPlaceholders(gStringVar4, sDebugText_IV_HP);
-            break;
-        case STAT_ATK:
-            StringExpandPlaceholders(gStringVar4, sDebugText_IV_Attack);
-            break;
-        case STAT_DEF:
-            StringExpandPlaceholders(gStringVar4, sDebugText_IV_Defense);
-            break;
-        case STAT_SPEED:
-            StringExpandPlaceholders(gStringVar4, sDebugText_IV_Speed);
-            break;
-        case STAT_SPATK:
-            StringExpandPlaceholders(gStringVar4, sDebugText_IV_SpAttack);
-            break;
-        case STAT_SPDEF:
-            StringExpandPlaceholders(gStringVar4, sDebugText_IV_SpDefense);
-            break;
-        }
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    //If A or B button
-    if (JOY_NEW(A_BUTTON))
-    {
-        switch (gTasks[taskId].tIterator)
-        {
-        case STAT_HP:
-            sDebugMonData->mon_iv_hp = gTasks[taskId].tInput;
-            break;
-        case STAT_ATK:
-            sDebugMonData->mon_iv_atk = gTasks[taskId].tInput;
-            break;
-        case STAT_DEF:
-            sDebugMonData->mon_iv_def = gTasks[taskId].tInput;
-            break;
-        case STAT_SPEED:
-            sDebugMonData->mon_iv_speed = gTasks[taskId].tInput;
-            break;
-        case STAT_SPATK:
-            sDebugMonData->mon_iv_satk = gTasks[taskId].tInput;
-            break;
-        case STAT_SPDEF:
-            sDebugMonData->mon_iv_sdef = gTasks[taskId].tInput;
-            break;
-        }
-
-        //Check if all IVs set
-        if (gTasks[taskId].tIterator != NUM_STATS - 1)
-        {
-            gTasks[taskId].tIterator++;
-            gTasks[taskId].tInput = 0;
-            gTasks[taskId].tDigit = 0;
-
-            StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-            ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-            StringCopyPadded(gStringVar3, gStringVar3, CHAR_SPACE, 15);
-            switch (gTasks[taskId].tIterator)
-            {
-            case STAT_HP:
-                StringExpandPlaceholders(gStringVar4, sDebugText_IV_HP);
-                break;
-            case STAT_ATK:
-                StringExpandPlaceholders(gStringVar4, sDebugText_IV_Attack);
-                break;
-            case STAT_DEF:
-                StringExpandPlaceholders(gStringVar4, sDebugText_IV_Defense);
-                break;
-            case STAT_SPEED:
-                StringExpandPlaceholders(gStringVar4, sDebugText_IV_Speed);
-                break;
-            case STAT_SPATK:
-                StringExpandPlaceholders(gStringVar4, sDebugText_IV_SpAttack);
-                break;
-            case STAT_SPDEF:
-                StringExpandPlaceholders(gStringVar4, sDebugText_IV_SpDefense);
-                break;
-            }
-            AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-            gTasks[taskId].func = DebugAction_Give_Pokemon_SelectIVs;
-        }
-        else
-        {
-            gTasks[taskId].tInput = 0;
-            gTasks[taskId].tDigit = 0;
-            gTasks[taskId].tIterator = 0;
-
-            StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-            StringCopy(gStringVar1, gMoveNames[gTasks[taskId].tInput]);
-            StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-            ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-            StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_0);
-            AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-            gTasks[taskId].func = DebugAction_Give_Pokemon_Move;
-        }
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        DebugAction_DestroyExtraWindow(taskId);
-    }
-}
-
-static void DebugAction_Give_Pokemon_Move(u8 taskId)
-{
-    if (JOY_NEW(DPAD_ANY))
-    {
-        PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput >= MOVES_COUNT)
-                gTasks[taskId].tInput = MOVES_COUNT - 1;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 3)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringCopy(gStringVar1, gMoveNames[gTasks[taskId].tInput]);
-        StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-        switch (gTasks[taskId].tIterator)
-        {
-        case 0:
-            StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_0);
-            break;
-        case 1:
-            StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_1);
-            break;
-        case 2:
-            StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_2);
-            break;
-        case 3:
-            StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_3);
-            break;
-        }
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        // If MOVE_NONE selected, stop asking for additional moves
-        if (gTasks[taskId].tInput == MOVE_NONE)
-            gTasks[taskId].tIterator = 4;
-
-        //Set current value
-        switch (gTasks[taskId].tIterator)
-        {
-        case 0:
-            sDebugMonData->mon_move_0 = gTasks[taskId].tInput;
-            break;
-        case 1:
-            sDebugMonData->mon_move_1 = gTasks[taskId].tInput;
-            break;
-        case 2:
-            sDebugMonData->mon_move_2 = gTasks[taskId].tInput;
-            break;
-        case 3:
-            sDebugMonData->mon_move_3 = gTasks[taskId].tInput;
-            break;
-        }
-
-        //If NOT last move or selected MOVE_NONE ask for next move, else make mon
-        if (gTasks[taskId].tIterator < MAX_MON_MOVES - 1)
-        {
-            gTasks[taskId].tIterator++;
-            gTasks[taskId].tInput = 0;
-            gTasks[taskId].tDigit = 0;
-
-            StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-            StringCopy(gStringVar1, gMoveNames[gTasks[taskId].tInput]);
-            StringCopyPadded(gStringVar1, gStringVar1, CHAR_SPACE, 15);
-            ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-            switch (gTasks[taskId].tIterator)
-            {
-            case 0:
-                StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_0);
-                break;
-            case 1:
-                StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_1);
-                break;
-            case 2:
-                StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_2);
-                break;
-            case 3:
-                StringExpandPlaceholders(gStringVar4, sDebugText_PokemonMove_3);
-                break;
-            }
-            AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-            gTasks[taskId].func = DebugAction_Give_Pokemon_Move;
-        }
-        else
-        {
-            gTasks[taskId].tInput = 0;
-            gTasks[taskId].tDigit = 0;
-
-            PlaySE(MUS_LEVEL_UP);
-            gTasks[taskId].func = DebugAction_Give_Pokemon_ComplexCreateMon;
-        }
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-        DebugAction_DestroyExtraWindow(taskId);
-    }
 }
 
 // Rogue stores both nature and shininess independently of personality.
@@ -3968,21 +3381,17 @@ static void DebugAction_Give_Pokemon_Move(u8 taskId)
 static void Debug_CreateGift(struct Pokemon *mon, const struct DebugMonData *gift)  /* SPRITE_VIEWER_CONTROLS */
 {
     u8 nature = gift->nature, shiny = gift->isShiny, slot = gift->abilityNum;
-    const u16 moves[] = {gift->mon_move_0, gift->mon_move_1, gift->mon_move_2, gift->mon_move_3};
-    const u8 ivs[] = {gift->mon_iv_hp, gift->mon_iv_atk, gift->mon_iv_def,
-                      gift->mon_iv_speed, gift->mon_iv_satk, gift->mon_iv_sdef};
-
     CreateMon(mon, gift->species, gift->level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
     SetMonData(mon, MON_DATA_NATURE, &nature);  /* MON_DATA_ACCESS */
     SetMonData(mon, MON_DATA_IS_SHINY, &shiny);
     SetMonData(mon, MON_DATA_ABILITY_NUM, &slot);
     SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlockPlayerPtr->playerGender);  /* MON_DATA_ACCESS FOUR_SAVE_BLOCKS */
     for (u8 i = 0; i < NUM_STATS; i++)
-        SetMonData(mon, MON_DATA_HP_IV + i, &ivs[i]);
+        SetMonData(mon, MON_DATA_HP_IV + i, &gift->ivs[i]);
 
     // MOVE_NONE ends the picker. ID 255 is the valid move Spit Up.
-    for (u8 i = 0; i < MAX_MON_MOVES && moves[i] != MOVE_NONE; i++)
-        SetMonMoveSlot(mon, moves[i], i);
+    for (u8 i = 0; i < MAX_MON_MOVES && gift->moves[i] != MOVE_NONE; i++)
+        SetMonMoveSlot(mon, gift->moves[i], i);
     CalculateMonStats(mon);
     mon->hp = mon->maxHP;
 }
@@ -3993,14 +3402,18 @@ void Debug_TestGift(struct Pokemon *mon, bool8 shiny)
     struct DebugMonData gift = {  /* SPRITE_VIEWER_CONTROLS */
         .species = SPECIES_BULBASAUR, .level = 25, .isShiny = shiny, .nature = 3,
         .abilityNum = Debug_GiftAbilitySlot(SPECIES_BULBASAUR, 0, TRUE),
-        .mon_iv_hp = 31, .mon_iv_sdef = 21, .mon_move_0 = MOVE_SPIT_UP,
-        .mon_move_1 = MOVE_SURF, .mon_move_2 = MOVE_PROTECT, .mon_move_3 = MOVE_ICE_BEAM,
+        .ivs = {[STAT_HP] = 31, [STAT_SPDEF] = 21},
+        .moves = {MOVE_SPIT_UP, MOVE_SURF, MOVE_PROTECT, MOVE_ICE_BEAM},
     };
     Debug_CreateGift(mon, &gift);
 }
 
 bool8 Debug_TestNativeLimits(void)
 {
+    if (Debug_MoveTool(TOOL_FLAGS, 1, 0, TRUE) != 9 || Debug_MoveTool(TOOL_FLAGS, 8, 1, FALSE) != 15
+        || Debug_MoveTool(TOOL_FLAGS, 15, -1, FALSE) != 8 || Debug_MoveTool(TOOL_GIVE, 0, 1, FALSE) != 6
+        || Debug_MoveTool(TOOL_ROGUE, 5, -1, FALSE) != 0)
+        return FALSE;
     return Debug_StepVariable(32000, 10000) == 42000 && Debug_StepVariable(64000, 10000) == 65535
         && Debug_StepVariable(65535, -1) == 65534 && Debug_StepVariable(0, -1) == 0
         && sDebugMenu_ListTemplate_Give.totalItems == DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG  /* DAYCARE_EXCHANGE */
@@ -4039,19 +3452,16 @@ static void DebugAction_Give_Pokemon_ComplexCreateMon(u8 taskId)
         GetSetPokedexSpeciesFlag(species, FLAG_SET_SEEN);
         GetSetPokedexSpeciesFlag(species, FLAG_SET_CAUGHT);
         FlagSet(FLAG_SYS_POKEMON_GET);
+        PlayFanfare(MUS_LEVEL_UP);
         break;
     case MON_CANT_GIVE:
         PlaySE(SE_FAILURE);
-        break;
+        return;
     }
 
     TRY_FREE_AND_SET_NULL(sDebugMonData);  /* SPRITE_VIEWER_CONTROLS */
-    DebugAction_DestroyExtraWindow(taskId); //return sentToPc;
+    Debug_OpenTool(taskId, TOOL_GIVE);
 }
-
-#undef tIsComplex
-#undef tSpriteId
-#undef tIterator
 
 static void DebugAction_Give_MaxMoney(u8 taskId)
 {

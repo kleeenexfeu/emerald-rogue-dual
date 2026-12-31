@@ -548,6 +548,14 @@ EWRAM_DATA static bool8 sStartGlass = FALSE;
 
 #define START_WINDOWS (WININ_WIN0_CLR | WININ_WIN1_CLR)
 #define START_BLEND (BLDCNT_TGT1_BG0 | BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND)
+// Kleen Studio edits these values in place. The number of choices can
+// change between maps, so the layout still caps the requested spacing.
+#define START_ROW_HEIGHT 18
+#define START_CORNER 5
+#define START_RIM 5
+#define START_INLAY 1
+#define START_DIVIDERS 1
+#define START_SHADOW 1
 #define START_ALPHA BLDALPHA_BLEND(15, 3)
 
 static void StartMenuGlassOn(void)
@@ -582,7 +590,7 @@ static void StartMenuResumeGlass(void)
     }
 }
 
-static void StartMenuGlassOff(void)
+static void StartMenuGlassOff(bool32 stayOnField)
 {
     if (!sStartGlass)
         return;
@@ -593,7 +601,9 @@ static void StartMenuGlassOff(void)
         SetGpuReg(REG_OFFSET_BLDCNT, sFieldBlend);
     if (GetGpuReg(REG_OFFSET_BLDALPHA) == START_ALPHA)
         SetGpuReg(REG_OFFSET_BLDALPHA, sFieldAlpha);
-    if (!gPaletteFade.active)
+    // A screen change has already faded to black. Reloading a live
+    // palette here flashes the old tilemap for one frame before teardown.
+    if (stayOnField && !gPaletteFade.active)
         LoadUserWindowBorderGfx(0, 0x214, BG_PLTT_ID(14));
 }
 
@@ -639,6 +649,7 @@ static void StartBox(u8 id, u8 x, u8 y, u8 w, u8 h, u8 bevel, u8 color)
 {
     static const u8 cuts[] = { 5, 3, 2, 1, 1 };
     u32 i;
+    bevel = min(bevel, START_CORNER);
     for (i = 0; i < bevel; ++i)
     {
         u32 cut = cuts[5 - bevel + i];
@@ -650,9 +661,7 @@ static void StartBox(u8 id, u8 x, u8 y, u8 w, u8 h, u8 bevel, u8 color)
 
 static u8 StartMenuSpacing(void)
 {
-    if (sNumStartMenuActions <= 8)
-        return 18;
-    return 152 / sNumStartMenuActions;
+    return min(START_ROW_HEIGHT, 152 / sNumStartMenuActions);
 }
 
 static u8 StartMenuTop(void)
@@ -664,13 +673,15 @@ static void StartFrame(u8 id, u32 x, u32 y, u32 h)
 {
     // Dark outside keyline, cool metal rim and a recessed inner keyline.
     StartBox(id, x, y, 92, h, 5, 1);
-    StartBox(id, x + 1, y + 1, 90, h - 2, 4, 5);
+    StartBox(id, x + 1, y + 1, 90, h - 2, 4, START_RIM);
     StartBox(id, x + 2, y + 2, 88, h - 4, 3, 1);
     StartBox(id, x + 3, y + 3, 86, h - 6, 2, 2);
     StartFill(id, 6, x + 5, y + 1, 82, 1);
     StartFill(id, 4, x + 5, y + h - 2, 82, 1);
     StartFill(id, 3, x + 5, y + 3, 82, 1);
     // Short enamel inlay centered on the upper edge.
+    if (!START_INLAY)
+        return;
     StartFill(id, 9, x + 37, y + 1, 18, 1);
     StartFill(id, 10, x + 39, y + 1, 14, 1);
     StartFill(id, 11, x + 44, y + 1, 4, 1);
@@ -734,7 +745,7 @@ static void StartLabel(u8 id, const u8 *text, u32 top, u32 spacing)
                 --j;
                 if (mask & 1)
                 {
-                    if (i < 11)
+                    if (START_SHADOW && i < 11)
                         StartDot(data, x + j, top + i + 1, 1);
                     StartDot(data, x + j, top + i, 7);
                 }
@@ -770,7 +781,7 @@ static void StartMenuDrawRow(u8 row)
     else
     {
         StartFill(id, 3, 5, y, 16, h);
-        if (row)
+        if (START_DIVIDERS && row)
             StartFill(id, 3, 25, y, 58, 1);
     }
 
@@ -908,7 +919,7 @@ static void CloseStartPanel(bool8 copy)
     if (id == WINDOW_NONE)
         return;
     RemoveExtraStartMenuWindows();
-    StartMenuGlassOff();
+    StartMenuGlassOff(TRUE);
     ClearWindowTilemap(id);
     if (copy)
         CopyWindowToVram(id, COPYWIN_MAP);
@@ -1150,7 +1161,7 @@ static bool8 StartMenuPokedexCallback(void)
         IncrementGameStat(GAME_STAT_CHECKED_POKEDEX);
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
 
         Rogue_ShowPokedexFromMenu();
@@ -1175,7 +1186,7 @@ static bool8 StartMenuPokemonCallback(void)
         {
             PlayRainStoppingSoundEffect();
             RemoveExtraStartMenuWindows();
-            StartMenuGlassOff();
+            StartMenuGlassOff(FALSE);
             CleanupOverworldWindowsAndTilemaps();
             // Both paths share the fade and return to the same Start row.
             SetMainCallback2(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_QUICK_HEAL
@@ -1193,7 +1204,7 @@ static bool8 StartMenuQuestsCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
         //SetMainCallback2(CB2_PartyMenuFromStartMenu); // Display party menu
 
@@ -1234,7 +1245,7 @@ static bool8 StartMenuBagCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_BagMenuFromStartMenu); // Display bag menu
 
@@ -1250,7 +1261,7 @@ static bool8 StartMenuPokeNavCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_InitPokeNav);  // Display PokeNav
 
@@ -1266,7 +1277,7 @@ static bool8 StartMenuPlayerNameCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
 
         if (IsOverworldLinkActive() || InUnionRoom())
@@ -1299,7 +1310,7 @@ static bool8 StartMenuOptionCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_InitOptionMenu); // Display option menu
         gMain.savedCallback = CB2_ReturnToFieldWithOpenMenu;
@@ -1374,7 +1385,7 @@ static bool8 StartMenuLinkModePlayerNameCallback(void)
     if (!gPaletteFade.active)
     {
         PlayRainStoppingSoundEffect();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
         ShowTrainerCardInLink(gLocalLinkPlayerId, CB2_ReturnToFieldWithOpenMenu);
 
@@ -1406,7 +1417,7 @@ static bool8 StartMenuBattlePyramidBagCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        StartMenuGlassOff();
+        StartMenuGlassOff(FALSE);
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_PyramidBagMenuFromStartMenu);
 

@@ -509,9 +509,9 @@ static const struct WindowTemplate sItemGiveTakeWindowTemplate =
 static const struct WindowTemplate sMoveSelectWindowTemplate =
 {
     .bg = 2,
-    .tilemapLeft = 19,
-    .tilemapTop = 11,
-    .width = 10,
+    .tilemapLeft = 12,
+    .tilemapTop = 7,
+    .width = 17,
     .height = 8,
     .paletteNum = 14,
     .baseBlock = 0x2E9,

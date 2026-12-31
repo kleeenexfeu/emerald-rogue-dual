@@ -583,7 +583,7 @@ static const struct BgTemplate sOptionMenuBgTemplates[] =
    }
 };
 
-static const u16 sOptionMenuBg_Pal[] = {RGB(17, 18, 31)};
+static const u16 sOptionMenuBg_Pal[] = {RGB(2, 3, 5)};
 
 // code
 static void MainCB2(void)
@@ -645,26 +645,24 @@ void CB2_InitOptionMenu(void)
         gMain.state++;
         break;
     case 3:
-        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, 0x1A2);  /* FOUR_SAVE_BLOCKS */
+        LoadKleenWindowFrame(1, gSaveBlockPlayerPtr->optionsWindowFrameType, 0x1A2, 0x70);  /* FOUR_SAVE_BLOCKS */
         gMain.state++;
         break;
     case 4:
         LoadPalette(sOptionMenuBg_Pal, 0, sizeof(sOptionMenuBg_Pal));
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, 0x70, 0x20);
         gMain.state++;
         break;
     case 5:
     {
-        // Kleen | Start's white window, text and cursor also work for the
-        // help lines. Options strings use the light red and light blue
-        // slots for Off and On, so map them to readable red and green.
+        // Help text uses green for ordinary text. The On/Off labels
+        // print with the light colour as foreground, unlike field text.
         u16 colors[16];
-        memcpy(colors, gStandardMenuPalette, sizeof(colors));
-        colors[TEXT_COLOR_LIGHT_RED] = gStandardMenuPalette[TEXT_COLOR_RED];
-        colors[TEXT_COLOR_GREEN] = gStandardMenuPalette[TEXT_COLOR_DARK_GRAY];
-        colors[TEXT_COLOR_LIGHT_GREEN] = gStandardMenuPalette[TEXT_COLOR_LIGHT_GRAY];
-        colors[TEXT_COLOR_BLUE] = gStandardMenuPalette[TEXT_COLOR_LIGHT_GREEN];
-        colors[TEXT_COLOR_LIGHT_BLUE] = gStandardMenuPalette[TEXT_COLOR_GREEN];
+        memcpy(colors, gKleenWindowPalette, sizeof(colors));
+        colors[TEXT_COLOR_LIGHT_RED] = gKleenWindowPalette[TEXT_COLOR_RED];
+        colors[TEXT_COLOR_GREEN] = gKleenWindowPalette[TEXT_COLOR_DARK_GRAY];
+        colors[TEXT_COLOR_LIGHT_GREEN] = gKleenWindowPalette[TEXT_COLOR_LIGHT_GRAY];
+        colors[TEXT_COLOR_BLUE] = gKleenWindowPalette[TEXT_COLOR_LIGHT_GREEN];
+        colors[TEXT_COLOR_LIGHT_BLUE] = gKleenWindowPalette[TEXT_COLOR_GREEN];
         LoadPalette(colors, BG_PLTT_ID(1), sizeof(colors));
         gMain.state++;
         break;
@@ -1317,8 +1315,7 @@ static u8 FrameType_ProcessInput(u8 menuOffset, u8 selection)
         else
             selection = 0;
 
-        LoadBgTiles(1, GetWindowFrameTilesPal(selection)->tiles, 0x120, 0x1A2);
-        LoadPalette(GetWindowFrameTilesPal(selection)->pal, 0x70, 0x20);
+        LoadKleenWindowFrame(1, selection, 0x1A2, 0x70);
         sArrowPressed = TRUE;
     }
     if (JOY_NEW(DPAD_LEFT))
@@ -1328,8 +1325,7 @@ static u8 FrameType_ProcessInput(u8 menuOffset, u8 selection)
         else
             selection = WINDOW_FRAMES_COUNT - 1;
 
-        LoadBgTiles(1, GetWindowFrameTilesPal(selection)->tiles, 0x120, 0x1A2);
-        LoadPalette(GetWindowFrameTilesPal(selection)->pal, 0x70, 0x20);
+        LoadKleenWindowFrame(1, selection, 0x1A2, 0x70);
         sArrowPressed = TRUE;
     }
     return selection;
@@ -1681,20 +1677,20 @@ static void DrawBgWindowFrames(void)
     //                     bg, tile,              x, y, width, height, palNum
     // Draw title window frame
     FillBgTilemapBufferRect(1, TILE_TOP_CORNER_L,  1,  0,  1,  1,  7);
-    FillBgTilemapBufferRect(1, TILE_TOP_EDGE,      2,  0, 27,  1,  7);
+    FillBgTilemapBufferRect(1, TILE_TOP_EDGE,      2,  0, 26,  1,  7);
     FillBgTilemapBufferRect(1, TILE_TOP_CORNER_R, 28,  0,  1,  1,  7);
     FillBgTilemapBufferRect(1, TILE_LEFT_EDGE,     1,  1,  1,  2,  7);
     FillBgTilemapBufferRect(1, TILE_RIGHT_EDGE,   28,  1,  1,  2,  7);
     FillBgTilemapBufferRect(1, TILE_BOT_CORNER_L,  1,  3,  1,  1,  7);
-    FillBgTilemapBufferRect(1, TILE_BOT_EDGE,      2,  3, 27,  1,  7);
+    FillBgTilemapBufferRect(1, TILE_BOT_EDGE,      2,  3, 26,  1,  7);
     FillBgTilemapBufferRect(1, TILE_BOT_CORNER_R, 28,  3,  1,  1,  7);
 
     // Draw options list window frame
     FillBgTilemapBufferRect(1, TILE_TOP_CORNER_L,  1,  4,  1,  1,  7);
     FillBgTilemapBufferRect(1, TILE_TOP_EDGE,      2,  4, 26,  1,  7);
     FillBgTilemapBufferRect(1, TILE_TOP_CORNER_R, 28,  4,  1,  1,  7);
-    FillBgTilemapBufferRect(1, TILE_LEFT_EDGE,     1,  5,  1, 18,  7);
-    FillBgTilemapBufferRect(1, TILE_RIGHT_EDGE,   28,  5,  1, 18,  7);
+    FillBgTilemapBufferRect(1, TILE_LEFT_EDGE,     1,  5,  1, 14,  7);
+    FillBgTilemapBufferRect(1, TILE_RIGHT_EDGE,   28,  5,  1, 14,  7);
     FillBgTilemapBufferRect(1, TILE_BOT_CORNER_L,  1, 19,  1,  1,  7);
     FillBgTilemapBufferRect(1, TILE_BOT_EDGE,      2, 19, 26,  1,  7);
     FillBgTilemapBufferRect(1, TILE_BOT_CORNER_R, 28, 19,  1,  1,  7);

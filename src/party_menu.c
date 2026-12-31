@@ -221,6 +221,44 @@ struct PartyMenuBoxInfoRects
     u8 descTextHeight;
 };
 
+// Kleen | Compare real field healing, including Sitrus rounding and the
+// missing-HP cap. Berries lead equal gains. Among equal medicines, spend
+// the common, low-capacity one first and keep a Full Restore for last.
+static const u16 sQuickMedicines[] =
+{
+    ITEM_ORAN_BERRY, ITEM_SITRUS_BERRY, ITEM_POTION, ITEM_BERRY_JUICE, ITEM_SWEET_HEART,
+    ITEM_FRESH_WATER, ITEM_SODA_POP, ITEM_SUPER_POTION, ITEM_LEMONADE,
+    ITEM_MOOMOO_MILK, ITEM_HYPER_POTION, ITEM_MAX_POTION, ITEM_FULL_RESTORE,
+};
+
+static const u16 sQuickRevives[] =
+{
+    ITEM_REVIVE, ITEM_REVIVAL_HERB, ITEM_MAX_REVIVE,
+};
+
+static const u16 sQuickCures[] =
+{
+    ITEM_CHESTO_BERRY, ITEM_AWAKENING, ITEM_PECHA_BERRY, ITEM_ANTIDOTE,
+    ITEM_RAWST_BERRY, ITEM_BURN_HEAL, ITEM_ASPEAR_BERRY, ITEM_ICE_HEAL,
+    ITEM_CHERI_BERRY, ITEM_PARALYZE_HEAL,
+    ITEM_PEWTER_CRUNCHIES, ITEM_RAGE_CANDY_BAR, ITEM_LAVA_COOKIE,
+    ITEM_OLD_GATEAU, ITEM_CASTELIACONE, ITEM_LUMIOSE_GALETTE,
+    ITEM_SHALOUR_SABLE, ITEM_BIG_MALASADA, ITEM_FULL_HEAL, ITEM_LUM_BERRY,
+};
+
+struct QuickDose
+{
+    u16 item, count;
+};
+
+struct QuickPlan
+{
+    struct QuickDose doses[ARRAY_COUNT(sQuickMedicines)];
+    u16 hp, maxHp;
+    u32 status;
+    u8 slot, size;
+};
+
 struct PartyMenuInternal
 {
     TaskFunc task;
@@ -247,6 +285,7 @@ struct PartyMenuInternal
     // slide or reorder Pokémon when moving their items.
     bool8 movingItem;
     bool8 quickHeal;
+    struct QuickPlan healPlan;
 };
 
 struct PartyMenuBox
@@ -2209,9 +2248,9 @@ static void LoadPartyMenuWindows(void)
     DeactivateAllTextPrinters();
     for (i = 0; i < PARTY_SIZE; i++)
         FillWindowPixelBuffer(i, PIXEL_FILL(0));
-    LoadUserWindowBorderGfx(0, 0x4F, BG_PLTT_ID(13));
-    LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(14), PLTT_SIZE_4BPP);
-    LoadPalette(gStandardMenuPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+    LoadKleenWindowFrame(GetWindowAttribute(0, WINDOW_BG), gSaveBlockPlayerPtr->optionsWindowFrameType, 0x4F, BG_PLTT_ID(13));
+    LoadPalette(gKleenWindowPalette, BG_PLTT_ID(14), PLTT_SIZE_4BPP);
+    LoadPalette(gKleenWindowPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 }
 
 static void CreateCancelConfirmWindows(bool8 chooseHalf)
@@ -5010,91 +5049,118 @@ static bool8 ExecuteTableBasedItemEffectInternal(struct Pokemon *mon, u16 item, 
     return result;
 }
 
-// Kleen | Each confirmation spends just one kind of item. Keep the field
-// priorities separate from the held-item effects and battle item AI.
-static const u16 sQuickRevives[] =
+// Plan on a copy, once per available type. The HP-only items restore a
+// fixed amount for this Pokémon, so the remaining work is cheap arithmetic.
+// Never preview herbs that lower friendship as ordinary HP medicine.
+static bool32 PlanQuickHeal(struct QuickPlan *plan, u32 slot)
 {
-    ITEM_REVIVE, ITEM_REVIVAL_HERB, ITEM_MAX_REVIVE,
-};
+    struct Pokemon *mon = &gPlayerParty[slot];
+    struct Pokemon preview;
+    u16 stock[ARRAY_COUNT(sQuickMedicines)], gain[ARRAY_COUNT(sQuickMedicines)];
+    u32 i, remaining;
+    plan->slot = slot;
+    plan->size = 0;
+    plan->hp = GetMonData(mon, MON_DATA_HP, NULL);
+    plan->maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
+    plan->status = GetMonData(mon, MON_DATA_STATUS, NULL);
 
-static const u16 sQuickMedicines[] =
-{
-    ITEM_ORAN_BERRY, ITEM_POTION, ITEM_FRESH_WATER, ITEM_SODA_POP,
-    ITEM_SUPER_POTION, ITEM_LEMONADE, ITEM_MOOMOO_MILK, ITEM_HYPER_POTION,
-    ITEM_SITRUS_BERRY, ITEM_MAX_POTION, ITEM_FULL_RESTORE,
-};
-
-static const u16 sQuickCures[] =
-{
-    ITEM_AWAKENING, ITEM_CHESTO_BERRY, ITEM_ANTIDOTE, ITEM_PECHA_BERRY,
-    ITEM_BURN_HEAL, ITEM_RAWST_BERRY, ITEM_ICE_HEAL, ITEM_ASPEAR_BERRY,
-    ITEM_PARALYZE_HEAL, ITEM_CHERI_BERRY,
-    ITEM_PEWTER_CRUNCHIES, ITEM_RAGE_CANDY_BAR, ITEM_LAVA_COOKIE,
-    ITEM_OLD_GATEAU, ITEM_CASTELIACONE, ITEM_LUMIOSE_GALETTE,
-    ITEM_SHALOUR_SABLE, ITEM_BIG_MALASADA, ITEM_FULL_HEAL, ITEM_LUM_BERRY,
-};
-
-static u16 FindQuickHealItem(struct Pokemon *mon, u16 *count, u16 *stock)
-{
-    const u16 *items;
-    u32 size, i;
-    u32 hp = GetMonData(mon, MON_DATA_HP, NULL);
-    u32 maxHp = GetMonData(mon, MON_DATA_MAX_HP, NULL);
-    u32 status = GetMonData(mon, MON_DATA_STATUS, NULL);
-
-    if (hp == 0)
+    // Keep revival and status treatment separate choices. An HP batch may
+    // also cure a status if a Full Restore really is the next available dose.
+    if (!plan->hp || plan->hp >= plan->maxHp)
     {
-        items = sQuickRevives;
-        size = ARRAY_COUNT(sQuickRevives);
-    }
-    else if (hp < maxHp)
-    {
-        items = sQuickMedicines;
-        size = ARRAY_COUNT(sQuickMedicines);
-    }
-    else if (status & STATUS1_ANY)
-    {
-        items = sQuickCures;
-        size = ARRAY_COUNT(sQuickCures);
-    }
-    else
-    {
-        return ITEM_NONE;
-    }
-
-    for (i = 0; i < size; ++i)
-    {
-        u16 item = items[i];
-        struct Pokemon preview;
-        if (!GetItemEffect(item) || (items == sQuickCures && !(status & GetItemStatus1Mask(item))))
-            continue;
-        *stock = GetItemCountInBag(item);
-        if (!*stock || !Rogue_AllowItemUse(item))
-            continue;
-
-        // A trial dose on a copy accounts for the configured field effects,
-        // including Sitrus rounding and full heals. No quest hooks on preview.
-        preview = *mon;
-        if (ExecuteTableBasedItemEffect(&preview, item, gPartyMenu.slotId, 0))
-            continue;
-        *count = 1;
-        if (items == sQuickMedicines)
+        const u16 *items = plan->hp ? sQuickCures : sQuickRevives;
+        u32 n = plan->hp ? ARRAY_COUNT(sQuickCures) : ARRAY_COUNT(sQuickRevives);
+        if (plan->hp && !(plan->status & STATUS1_ANY))
+            return FALSE;
+        for (i = 0; i < n; ++i)
         {
-            u32 healed = GetMonData(&preview, MON_DATA_HP, NULL) - hp;
-            if (!healed)
+            u16 item = items[i];
+            if (plan->hp && !(plan->status & GetItemStatus1Mask(item)))
                 continue;
-            *count = min(*stock, (maxHp - hp + healed - 1) / healed);
+            if (!GetItemEffect(item) || !GetItemCountInBag(item) || !Rogue_AllowItemUse(item))
+                continue;
+            preview = *mon;
+            if (ExecuteTableBasedItemEffect(&preview, item, slot, 0))
+                continue;
+            plan->doses[0] = (struct QuickDose){item, 1};
+            plan->size = 1;
+            return TRUE;
         }
-        return item;
+        return FALSE;
     }
-    return ITEM_NONE;
+
+    remaining = plan->maxHp - plan->hp;
+    for (i = 0; i < ARRAY_COUNT(sQuickMedicines); ++i)
+    {
+        u16 item = sQuickMedicines[i];
+        gain[i] = 0;
+        stock[i] = GetItemCountInBag(item);
+        if (!stock[i] || !GetItemEffect(item) || !Rogue_AllowItemUse(item))
+            continue;
+        preview = *mon;
+        if (!ExecuteTableBasedItemEffect(&preview, item, slot, 0))
+            gain[i] = GetMonData(&preview, MON_DATA_HP, NULL) - plan->hp;
+    }
+    while (remaining)
+    {
+        u32 best = ARRAY_COUNT(sQuickMedicines), amount = remaining + 1;
+        u32 used;
+        for (i = 0; i < ARRAY_COUNT(sQuickMedicines); ++i)
+        {
+            u32 actual = min(remaining, gain[i]);
+            if (stock[i] && actual && actual < amount)
+            {
+                best = i;
+                amount = actual;
+            }
+        }
+        if (best == ARRAY_COUNT(sQuickMedicines))
+            break;
+        // Leave the final dose to a fresh comparison. At low remaining
+        // HP a previously stronger berry may now tie the weakest potion.
+        used = min(stock[best], max(1u, (remaining - 1) / amount));
+        remaining -= used * amount;
+        stock[best] -= used;
+        if (plan->size && plan->doses[plan->size - 1].item == sQuickMedicines[best])
+            plan->doses[plan->size - 1].count += used;
+        else
+            plan->doses[plan->size++] = (struct QuickDose){sQuickMedicines[best], used};
+    }
+    return plan->size != 0;
 }
 
-// Keep the confirmed values local to this task. The Bag and event scripts
-// have their own item, count and return state, including on cancellation.
-#define tQuickItem  data[1]
-#define tQuickCount data[2]
-#define tQuickSlot  data[3]
+static void PrintQuickPlan(const struct QuickPlan *plan)
+{
+    static const u8 question[] = _("?");
+    static const u8 times[] = _(" ×");
+    static const u8 page[] = _("\p+ ");
+    static const u8 plus[] = _("\n+ ");
+    static const u8 use[] = _("Use ");
+    const struct QuickDose *dose = plan->doses;
+    u32 i;
+    if (plan->size == 1)
+    {
+        CopyItemName(dose->item, gStringVar1);
+        ConvertUIntToDecimalStringN(gStringVar2, dose->count, STR_CONV_MODE_LEFT_ALIGN, 5);
+        ConvertUIntToDecimalStringN(gStringVar3, GetItemCountInBag(dose->item), STR_CONV_MODE_LEFT_ALIGN, 5);
+        StringExpandPlaceholders(gStringVar4, sQuickHealPrompt);
+        return;
+    }
+    // Two entries per page. Never hide a stronger item behind a total.
+    // The party text printer handles page breaks before Yes/No appears.
+    StringCopy(gStringVar4, use);
+    for (i = 0; i < plan->size; ++i, ++dose)
+    {
+        if (i)
+            StringAppend(gStringVar4, (i & 1) ? plus : page);
+        CopyItemName(dose->item, gStringVar1);
+        ConvertUIntToDecimalStringN(gStringVar2, dose->count, STR_CONV_MODE_LEFT_ALIGN, 5);
+        StringAppend(gStringVar4, gStringVar1);
+        StringAppend(gStringVar4, times);
+        StringAppend(gStringVar4, gStringVar2);
+    }
+    StringAppend(gStringVar4, question);
+}
 
 static void Task_QuickHealYesNo(u8 taskId);
 static void Task_QuickHealInput(u8 taskId);
@@ -5102,7 +5168,6 @@ static void Task_QuickHealInput(u8 taskId);
 static void CursorCb_QuickHeal(u8 taskId)
 {
     u8 slot = gPartyMenu.slotId;
-    u16 item, count, stock;
     if (slot >= gPlayerPartyCount || slot >= PARTY_SIZE || gMain.inBattle
      || Rogue_IsCatchingContestActive() || InMultiPartnerRoom() || MenuHelpers_IsLinkActive()
      || GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES, NULL) == SPECIES_NONE
@@ -5112,20 +5177,13 @@ static void CursorCb_QuickHeal(u8 taskId)
         return;
     }
 
-    item = FindQuickHealItem(&gPlayerParty[slot], &count, &stock);
-    if (item == ITEM_NONE)
+    if (!PlanQuickHeal(&sPartyMenuInternal->healPlan, slot))
     {
         PlaySE(SE_FAILURE);
         return;
     }
 
-    gTasks[taskId].tQuickItem = item;
-    gTasks[taskId].tQuickCount = count;
-    gTasks[taskId].tQuickSlot = slot;
-    CopyItemName(item, gStringVar1);
-    ConvertUIntToDecimalStringN(gStringVar2, count, STR_CONV_MODE_LEFT_ALIGN, 5);
-    ConvertUIntToDecimalStringN(gStringVar3, stock, STR_CONV_MODE_LEFT_ALIGN, 5);
-    StringExpandPlaceholders(gStringVar4, sQuickHealPrompt);
+    PrintQuickPlan(&sPartyMenuInternal->healPlan);
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
@@ -5172,32 +5230,54 @@ static void Task_QuickHealBar(u8 taskId)
 
 static bool32 ApplyQuickHeal(u8 taskId)
 {
-    u8 slot = gTasks[taskId].tQuickSlot;
-    u16 item = gTasks[taskId].tQuickItem;
-    u16 count = gTasks[taskId].tQuickCount;
+    const struct QuickPlan *plan = &sPartyMenuInternal->healPlan;
+    u8 slot = plan->slot;
+    u16 item = plan->doses[0].item;
     u16 savedItem = gSpecialVar_ItemId;
-    struct Pokemon *mon = &gPlayerParty[slot];
+    struct Pokemon *mon;
     struct Pokemon healed;
-    struct PartyMenuBox *box = &sPartyMenuBoxes[slot];
-    u32 i, hp, status;
+    struct PartyMenuBox *box;
+    u32 i, j, hp = plan->hp, status = plan->status;
 
-    // Kleen | Validate the entire batch before removing anything. Remove
-    // once across all stacks, then commit the copy and count each real use.
-    if (slot != gPartyMenu.slotId || slot >= gPlayerPartyCount
-     || GetMonData(mon, MON_DATA_IS_EGG, NULL) || !Rogue_AllowItemUse(item))
+    // Recheck the exact plan shown, never substitute new items on Yes.
+    // There are no yields or item hooks between stock checks and removal.
+    if (!plan->size || slot != gPartyMenu.slotId || slot >= gPlayerPartyCount || slot >= PARTY_SIZE)
+        return FALSE;
+    mon = &gPlayerParty[slot];
+    box = &sPartyMenuBoxes[slot];
+    if (GetMonData(mon, MON_DATA_IS_EGG, NULL) || GetMonData(mon, MON_DATA_HP, NULL) != hp
+     || GetMonData(mon, MON_DATA_MAX_HP, NULL) != plan->maxHp
+     || GetMonData(mon, MON_DATA_STATUS, NULL) != status)
         return FALSE;
     healed = *mon;
-    hp = GetMonData(mon, MON_DATA_HP, NULL);
-    status = GetMonData(mon, MON_DATA_STATUS, NULL);
-    for (i = 0; i < count; ++i)
-        if (ExecuteTableBasedItemEffect(&healed, item, slot, 0))
+    for (i = 0; i < plan->size; ++i)
+    {
+        const struct QuickDose *dose = &plan->doses[i];
+        if (!Rogue_AllowItemUse(dose->item) || GetItemCountInBag(dose->item) < dose->count)
             return FALSE;
-    if (!RemoveBagItem(item, count))
-        return FALSE;
+        for (j = 0; j < dose->count; ++j)
+            if (ExecuteTableBasedItemEffect(&healed, dose->item, slot, 0))
+                return FALSE;
+    }
+    for (i = 0; i < plan->size; ++i)
+    {
+        if (!RemoveBagItem(plan->doses[i].item, plan->doses[i].count))
+        {
+            while (i)
+            {
+                --i;
+                AddBagItem(plan->doses[i].item, plan->doses[i].count);
+            }
+            return FALSE;
+        }
+    }
     *mon = healed;
-    gSpecialVar_ItemId = item;
-    for (i = 0; i < count; ++i)
-        Rogue_OnItemUse(item);
+    for (i = 0; i < plan->size; ++i)
+    {
+        gSpecialVar_ItemId = plan->doses[i].item;
+        for (j = 0; j < plan->doses[i].count; ++j)
+            Rogue_OnItemUse(plan->doses[i].item);
+    }
     gSpecialVar_ItemId = savedItem;
 
     PlaySE(SE_USE_ITEM);
@@ -5244,10 +5324,6 @@ static void Task_QuickHealInput(u8 taskId)
     }
     Task_ReturnToChooseMonAfterText(taskId);
 }
-
-#undef tQuickItem
-#undef tQuickCount
-#undef tQuickSlot
 
 // Ether and Leppa Berry restore the chosen move. An Elixir is useful
 // if any equipped move is short of PP, even if the first move is full.
@@ -6196,18 +6272,28 @@ static void ItemEffectToStatString(u8 effectType, u8 *dest)
 
 static void ShowMoveSelectWindow(u8 slot)
 {
-    u8 i;
-    u8 moveCount = 0;
-    u8 fontId = FONT_NORMAL;
+    u8 i, moveCount = 0;
     u8 windowId = DisplaySelectionWindow(SELECTWINDOW_MOVES);
-    u16 move;
-
+    struct Pokemon *mon = &gPlayerParty[slot];
+    u8 bonuses = GetMonData(mon, MON_DATA_PP_BONUSES, NULL);
+    // Kleen | Keep the cursor gutter clear, align the fractions to the
+    // right, and use the actual slot's PP Ups even for a duplicate move.
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        move = GetMonData(&gPlayerParty[slot], MON_DATA_MOVE1 + i, NULL);  /* MON_DATA_ACCESS */
-        AddTextPrinterParameterized(windowId, fontId, gMoveNames[move], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
-        if (move != MOVE_NONE)
-            moveCount++;
+        u16 move = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+        u8 y = i * 16 + 1;
+        u8 text[10], *end;
+        u32 right, font;
+        if (move == MOVE_NONE)
+            continue;
+        ++moveCount;
+        end = ConvertUIntToDecimalStringN(text, GetMonData(mon, MON_DATA_PP1 + i, NULL), STR_CONV_MODE_LEFT_ALIGN, 3);
+        *end++ = CHAR_SLASH;
+        ConvertUIntToDecimalStringN(end, CalculatePPWithBonus(move, bonuses, i), STR_CONV_MODE_LEFT_ALIGN, 3);
+        right = sMoveSelectWindowTemplate.width * 8 - 3 - GetStringWidth(FONT_NORMAL, text, 0);
+        font = GetStringWidth(FONT_NORMAL, gMoveNames[move], 0) + 12 <= right ? FONT_NORMAL : FONT_NARROW;
+        AddTextPrinterParameterized(windowId, font, gMoveNames[move], 8, y, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(windowId, FONT_NORMAL, text, right, y, TEXT_SKIP_DRAW, NULL);
     }
     InitMenuInUpperLeftCornerNormal(windowId, moveCount, 0);
     ScheduleBgCopyTilemapToVram(2);

@@ -8,6 +8,8 @@
 #include "event_data.h"
 #include "item.h"
 #include "random.h"
+#include "rogue_baked.h"
+#include "rogue_charms.h"
 #include "rogue_controller.h"
 #include "rogue_pokedex.h"
 #include "rogue_query.h"
@@ -170,5 +172,63 @@ TEST("Kleen run shops leave hub visits and full-stock gauntlets unmarked")
     VisitShop(&full, ROGUE_SHOP_BALLS, 0);
     EXPECT(WasStocked(&full, ITEM_ULTRA_BALL));
     EXPECT_EQ(VisitShop(&full, ROGUE_SHOP_BALLS, ROGUE_FINAL_CHAMP_DIFFICULTY), 0);
+    EndShopRun();
+}
+
+static u32 CountEvolutionStock(const struct ShopVisit *visit)
+{
+    u32 count = 0;
+    for (u32 item = 1; item < ITEMS_COUNT; ++item)
+        if (WasStocked(visit, item) && Rogue_IsEvolutionItem(item))
+            ++count;
+    return count;
+}
+
+TEST("Kleen run shops add evolution items after each badge with or without Snag Curse")
+{
+    u8 dex;
+    PARAMETRIZE { dex = POKEDEX_VARIANT_EXTRAS_COLOSSEUM; }
+    PARAMETRIZE { dex = POKEDEX_VARIANT_NATIONAL_GEN9; }
+    struct ShopVisit first = {0}, stock = {0}, full = {0};
+    u32 total, last = 0;
+    StartShopRun();
+    RoguePokedex_SetDexVariant(dex);
+    Rogue_SetConfigRange(CONFIG_RANGE_BATTLE_FORMAT, BATTLE_FORMAT_DOUBLES);
+    Rogue_SetConfigToggle(CONFIG_TOGGLE_EV_GAIN, FALSE);
+    RecalcCharmCurseValues();
+    EXPECT(!IsCurseActive(EFFECT_SNAG_TRAINER_MON));
+    // Exercise the same active-item bits as run entry. An all-zero mock
+    // dex would check only the ability items and miss the stone shortage.
+    Rogue_TestPrepareRunItems();
+    VisitShop(&first, ROGUE_SHOP_BATTLE_ENHANCERS, 0);
+    full = first;
+    VisitShop(&full, ROGUE_SHOP_BATTLE_ENHANCERS, ROGUE_FINAL_CHAMP_DIFFICULTY);
+    total = CountEvolutionStock(&full);
+    EXPECT_GT(total, CountEvolutionStock(&first));
+    EXPECT(WasStocked(&full, ITEM_MOON_STONE));
+    EXPECT(WasStocked(&full, ITEM_SUN_STONE));
+
+    Rogue_ResetMartVisits();
+    Rogue_SetCurrentDifficulty(0);
+    EXPECT(AddBagItem(ITEM_SNAG_CURSE, 1));
+    RecalcCharmCurseValues();
+    EXPECT(IsCurseActive(EFFECT_SNAG_TRAINER_MON));
+    Rogue_TestPrepareRunItems();
+    for (u32 tier = 0; tier <= 5; ++tier)
+    {
+        VisitShop(&stock, ROGUE_SHOP_BATTLE_ENHANCERS, tier);
+        u32 count = CountEvolutionStock(&stock);
+        MgbaPrintf_("Dex %d badges %d evolution stock %d/%d", dex, tier, count, total);
+        if (!tier)
+            EXPECT_EQ(memcmp(stock.items, first.items, sizeof(stock.items)), 0);
+        if (last < total)
+            EXPECT_GT(count, last);
+        last = count;
+    }
+    EXPECT_EQ(memcmp(stock.items, full.items, sizeof(stock.items)), 0);
+    EXPECT_EQ(VisitShop(&stock, ROGUE_SHOP_BATTLE_ENHANCERS, 5), 0);
+    EXPECT_EQ(VisitShop(&stock, ROGUE_SHOP_BATTLE_ENHANCERS, 8), 0);
+    ClearBag();
+    RecalcCharmCurseValues();
     EndShopRun();
 }

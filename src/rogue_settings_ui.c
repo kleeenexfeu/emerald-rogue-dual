@@ -2,6 +2,7 @@
 #include "development.h"
 #include "overworld.h"
 #include "debug.h"
+#include "debug_scroll.h"
 #include "option_menu.h"
 #include "main.h"
 #include "malloc.h"
@@ -435,8 +436,9 @@ static u8 const sMenuName_DebugToggleDebugMonQuery[] = _("Dump Mon Query");
 static u8 const sMenuName_DebugToggleDebugItemQuery[] = _("Dump Item Query");
 static u8 const sMenuName_DebugToggleHideFollower[] = _("Hide Follower");
 static u8 const sMenuName_DebugToggleStopWildSpawning[] = _("Stop Wild Spawn");
-static u8 const sMenuName_DebugToggleDisableAssistantTimeout[] = _("Disable Assist Timeout");
+static u8 const sMenuName_DebugToggleDisableAssistantTimeout[] = _("No Assist Timeout");
 
+static u8 const sMenuDesc_DebugRange[] = _("Hold {DPAD_LEFTRIGHT} to scroll faster.\nSet to 0 for normal behavior.");
 static u8 const sMenuName_DebugRangeStartDifficulty[] = _("START DIFFICULTY");
 static u8 const sMenuName_DebugRangeForcedRoute[] = _("FORCED ROUTE");
 static u8 const sMenuName_DebugRangeForcedEvilTeam[] = _("FORCED TEAM");
@@ -541,6 +543,9 @@ enum
 
 struct RogueSettingsMenu
 {
+#ifdef ROGUE_DEBUG
+    s16 debugRepeat;
+#endif
     u8 activeSubmenu;
     u8 dynamicMenuOptions[MAX_MENUITEM_COUNT];
 };
@@ -953,18 +958,21 @@ static const struct MenuEntry sOptionMenuItems[] =
     [MENUITEM_MENU_DEBUG_RANGE_START_DIFFICULTY] = 
     {
         .itemName = sMenuName_DebugRangeStartDifficulty,
+        .SINGLE_DESC(sMenuDesc_DebugRange),
         .processInput = DebugRange_DifficultySkipProcessInput,
         .drawChoices = DebugRange_DrawChoices
     },
     [MENUITEM_MENU_DEBUG_RANGE_FORCED_ROUTE] = 
     {
         .itemName = sMenuName_DebugRangeForcedRoute,
+        .SINGLE_DESC(sMenuDesc_DebugRange),
         .processInput = DebugRange_ForcedRouteProcessInput,
         .drawChoices = DebugRange_ForcedRouteDrawChoices
     },
     [MENUITEM_MENU_DEBUG_RANGE_FORCED_EVIL_TEAM] = 
     {
         .itemName = sMenuName_DebugRangeForcedEvilTeam,
+        .SINGLE_DESC(sMenuDesc_DebugRange),
         .processInput = DebugRange_ForcedTeamProcessInput,
         .drawChoices = DebugRange_ForcedTeamDrawChoices
     },
@@ -1401,6 +1409,14 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     u8 submenuSelection = gTasks[taskId].data[TD_SUBMENU];
     u8 menuItem = GetMenuItemFor(submenuSelection, menuSelection);
 
+#ifdef ROGUE_DEBUG
+    // A held arrow shouldn't start moving a newly selected option.
+    if (JOY_HELD(DPAD_UP | DPAD_DOWN | L_BUTTON | R_BUTTON | B_BUTTON)
+        || menuItem < MENUITEM_MENU_DEBUG_RANGE_START_DIFFICULTY
+        || menuItem > MENUITEM_MENU_DEBUG_RANGE_FORCED_EVIL_TEAM)
+        sRogueSettingsMenu->debugRepeat = 0;
+#endif
+
     if ((CanExitWithB(submenuSelection) && JOY_NEW(B_BUTTON)) || (JOY_NEW(A_BUTTON) && (menuItem == MENUITEM_CANCEL || menuItem == MENUITEM_SAVE_AND_EXIT)))
     {
         if(submenuSelection != SUBMENUITEM_NONE)
@@ -1532,8 +1548,13 @@ static void Task_OptionMenuProcessInput(u8 taskId)
                 SetMenuItemValue(menuItem, currOption);
             }
 
-            // Update the description
-            DrawDescriptionOptionMenuText(submenuSelection, menuSelection);
+            // Debug ranges share a fixed hint. Keep it in VRAM while
+            // scrolling instead of redrawing the entire lower window.
+#ifdef ROGUE_DEBUG
+            if (menuItem < MENUITEM_MENU_DEBUG_RANGE_START_DIFFICULTY
+                || menuItem > MENUITEM_MENU_DEBUG_RANGE_FORCED_EVIL_TEAM)
+#endif
+                DrawDescriptionOptionMenuText(submenuSelection, menuSelection);
         }
 
         if (sArrowPressed)
@@ -1891,52 +1912,38 @@ static void DebugRange_DrawChoices(u8 menuOffset, u8 selection)
     DrawOptionMenuChoice(text, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
 }
 
+// Kleen | Reuse the decimal picker ramp for the horizontal Config Lab
+// controls. Preserve A as the second forward key and inclusive wrap at zero.
+static u16 DebugRange_Keys(u16 keys)
+{
+    u16 result = 0;
+    if (keys & (DPAD_RIGHT | A_BUTTON))
+        result |= DPAD_UP;
+    if (keys & DPAD_LEFT)
+        result |= DPAD_DOWN;
+    return result;
+}
+
+static u8 DebugRange_Scroll(u8 selection, u16 maximum)
+{
+    s32 delta = DebugScrollStep(&sRogueSettingsMenu->debugRepeat,
+        DebugRange_Keys(gMain.newKeys), DebugRange_Keys(gMain.heldKeys), maximum, 1);
+    if (delta)
+    {
+        sArrowPressed = TRUE;
+        return (selection + maximum + 1 + delta) % (maximum + 1);
+    }
+    return selection;
+}
+
 static u8 DebugRange_DifficultySkipProcessInput(u8 menuOffset, u8 selection)
 {
-    if (JOY_REPEAT(DPAD_RIGHT | A_BUTTON))
-    {
-        if(selection == ROGUE_MAX_BOSS_COUNT - 1)
-            selection = 0;
-        else
-            selection++;
-
-        sArrowPressed = TRUE;
-    }
-    if (JOY_REPEAT(DPAD_LEFT))
-    {
-        if (selection == 0)
-            selection = ROGUE_MAX_BOSS_COUNT - 1;
-        else
-            selection--;
-
-        sArrowPressed = TRUE;
-    }
-    
-    return selection;
+    return DebugRange_Scroll(selection, ROGUE_MAX_BOSS_COUNT - 1);
 }
 
 static u8 DebugRange_ForcedRouteProcessInput(u8 menuOffset, u8 selection)
 {
-    if (JOY_REPEAT(DPAD_RIGHT | A_BUTTON))
-    {
-        if(selection == gRogueRouteTable.routeCount)
-            selection = 0;
-        else
-            selection++;
-
-        sArrowPressed = TRUE;
-    }
-    if (JOY_REPEAT(DPAD_LEFT))
-    {
-        if (selection == 0)
-            selection = gRogueRouteTable.routeCount;
-        else
-            selection--;
-
-        sArrowPressed = TRUE;
-    }
-    
-    return selection;
+    return DebugRange_Scroll(selection, gRogueRouteTable.routeCount);
 }
 
 static void DebugRange_ForcedRouteDrawChoices(u8 menuOffset, u8 selection)
@@ -1980,26 +1987,7 @@ static void DebugRange_ForcedTeamDrawChoices(u8 menuOffset, u8 selection)
 
 static u8 DebugRange_ForcedTeamProcessInput(u8 menuOffset, u8 selection)
 {
-    if (JOY_REPEAT(DPAD_RIGHT | A_BUTTON))
-    {
-        if(selection == TEAM_NUM_COUNT)
-            selection = 0;
-        else
-            selection++;
-
-        sArrowPressed = TRUE;
-    }
-    if (JOY_REPEAT(DPAD_LEFT))
-    {
-        if (selection == 0)
-            selection = TEAM_NUM_COUNT;
-        else
-            selection--;
-
-        sArrowPressed = TRUE;
-    }
-    
-    return selection;
+    return DebugRange_Scroll(selection, TEAM_NUM_COUNT);
 }
 
 #endif

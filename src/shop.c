@@ -1077,15 +1077,24 @@ static void BuyMenuDecompressBgGraphics(void)
 {
     DecompressAndCopyTileDataToVram(1, gShopMenu_Gfx, 0x3A0, 0x3E3, 0);
     LZDecompressWram(gShopMenu_Tilemap, sShopData->tilemapBuffers[0]);
-    LoadCompressedPalette(gShopMenu_Pal, BG_PLTT_ID(12), PLTT_SIZE_4BPP);
+    // The list and description print over separate BG tiles. Match the
+    // tiles to the field palette so transparent text leaves no white bands.
+    static const u16 shopPalette[16] =
+    {
+        RGB(0,0,0),    RGB(4,5,7),    RGB(8,10,13),  RGB(7,9,12),
+        RGB(18,21,24), RGB(1,2,4),    RGB(1,2,4),    RGB(0,0,0),
+        RGB(9,29,25),  RGB(4,5,7),    RGB(8,10,13),  RGB(18,21,24),
+    };
+    LoadPalette(shopPalette, BG_PLTT_ID(12), sizeof(shopPalette));
 }
 
 static void BuyMenuInitWindows(void)
 {
     InitWindows(sShopBuyMenuWindowTemplates);
     DeactivateAllTextPrinters();
-    LoadUserWindowBorderGfx(WIN_MONEY, 1, BG_PLTT_ID(13));
-    LoadMessageBoxGfx(WIN_MONEY, 0xA, BG_PLTT_ID(14));
+    LoadKleenWindowFrame(0, gSaveBlockPlayerPtr->optionsWindowFrameType, 1, BG_PLTT_ID(13));
+    LoadKleenMessageBoxGfx(0, 0xA, BG_PLTT_ID(14));
+    LoadPalette(gKleenWindowPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     PutWindowTilemap(WIN_MONEY);
     PutWindowTilemap(WIN_ITEM_LIST);
     PutWindowTilemap(WIN_ITEM_DESCRIPTION);

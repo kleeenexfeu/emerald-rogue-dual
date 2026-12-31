@@ -9,6 +9,9 @@ struct TilesPal
     const u16 *pal;
 };
 
+extern const u16 gKleenWindowPalette[16];
+void LoadKleenMessageBoxGfx(u8 bg, u16 offset, u8 palOffset);
+void LoadKleenWindowFrame(u8 bg, u8 frameId, u16 offset, u8 palOffset);
 extern const u8 gTextWindowFrame1_Gfx[];
 extern const u16 gTextWindowFrame1_Pal[];
 

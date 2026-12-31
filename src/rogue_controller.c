@@ -4186,6 +4186,13 @@ static void BeginRogueRun_ConsiderItems(void)
 #endif
 }
 
+#if TESTING
+void Rogue_TestPrepareRunItems(void)
+{
+    BeginRogueRun_ConsiderItems();
+}
+#endif
+
 static bool8 CanEnterWithItem(u16 itemId, bool8 isBasicBagEnabled)
 {
     u8 pocket;
@@ -8982,20 +8989,40 @@ static u16 MartPriceLimit(u16 category, u16 difficulty)
     return 300 + difficulty * 400;
 }
 
+// Keep the initial 50% roll, then open a fifth of the reserve per
+// badge. Previously max(50, 10 + 5 * badges) froze stock through badge 7.
+#define ENHANCER_FULL_BADGES 5
+
 static u16 MartStockChance(u16 category, u16 difficulty)
 {
     u16 chance = 100;
+    if (category == ROGUE_SHOP_BATTLE_ENHANCERS)
+        return 50 + 50 * min(difficulty, ENHANCER_FULL_BADGES) / ENHANCER_FULL_BADGES;
     if (difficulty < ROGUE_ELITE_START_DIFFICULTY)
         chance = 10 + 5 * difficulty;
     else if (difficulty < ROGUE_CHAMP_START_DIFFICULTY)
         chance = 60 + 10 * (difficulty - ROGUE_ELITE_START_DIFFICULTY);
-    return category == ROGUE_SHOP_BATTLE_ENHANCERS ? max(50, chance) : chance;
+    return chance;
+}
+
+// Count only eligible evolution items. A small regional dex can otherwise
+// roll no new stones for several badges even as the percentage rises.
+static u32 EvolutionReserveUnlocked(u32 count, u32 badges, bool32 hasStarter)
+{
+    u32 start = !hasStarter && count ? 1 : 0;
+    u32 left = count - start;
+    if (left <= ENHANCER_FULL_BADGES)
+        return start + min(left, badges);
+    return start + (left * min(badges, ENHANCER_FULL_BADGES) + ENHANCER_FULL_BADGES - 1) / ENHANCER_FULL_BADGES;
 }
 
 static void FilterRunMart(u16 category, u16 difficulty, u16 previous, u8 *newItems)
 {
     u32 item, bestItem = ITEM_NONE, bestRoll = 0x10000;
     u32 seed = gRogueRun.baseSeed * 23151u + 29867u + category * 7919u;
+    u32 reserve[sizeof(gRogueRun.activeEvoItemFlags) * 8];
+    u32 count = 0;
+    bool32 hasStarter = FALSE;
     u16 chance = MartStockChance(category, difficulty);
     u16 oldChance = newItems ? MartStockChance(category, previous) : chance;
     if (oldChance == 100)
@@ -9013,10 +9040,44 @@ static void FilterRunMart(u16 category, u16 difficulty, u16 previous, u8 *newIte
             bestRoll = roll;
             bestItem = item;
         }
+        if (category == ROGUE_SHOP_BATTLE_ENHANCERS && Rogue_IsEvolutionItem(item))
+        {
+            if (roll < 0x8000)
+                hasStarter = TRUE;
+            else if (count < ARRAY_COUNT(reserve))
+            {
+                // Use the same roll as before. Sorting just the unstocked
+                // stones by roll then ID needs no extra save bits or RNG.
+                u32 key = (roll << 16) | item;
+                u32 pos = count++;
+                while (pos && reserve[pos - 1] > key)
+                {
+                    reserve[pos] = reserve[pos - 1];
+                    --pos;
+                }
+                reserve[pos] = key;
+                RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, item);
+                continue;
+            }
+        }
         if (roll * 100 >= (u32)chance << 16)
             RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, item);
         else if (newItems && roll * 100 >= (u32)oldChance << 16)
             newItems[item / 8] |= 1u << (item % 8);
+    }
+
+    if (count)
+    {
+        u32 limit = EvolutionReserveUnlocked(count, difficulty, hasStarter);
+        u32 before = newItems ? EvolutionReserveUnlocked(count, previous, hasStarter) : limit;
+        u32 i;
+        for (i = 0; i < limit; ++i)
+        {
+            item = (u16)reserve[i];
+            RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, item);
+            if (i >= before)
+                newItems[item / 8] |= 1u << (item % 8);
+        }
     }
 
     // The lowest roll always survives, even when no item met the first
