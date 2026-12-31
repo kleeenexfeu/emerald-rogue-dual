@@ -46,6 +46,7 @@
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
+#include "quick_heal.h"
 #include "player_pc.h"
 #include "pokemon.h"
 #include "pokemon_icon.h"
@@ -269,7 +270,13 @@ struct PartyMenuInternal
     u32 spriteIdCancelPokeball:7;
     u32 messageId:14;
     u8 windowId[3];
-    u8 actions[10];
+    // The action list and PP picker share a window and are never active
+    // together. Keep the actual move slot for each visible picker row.
+    union
+    {
+        u8 actions[10];
+        u8 moveSlots[MAX_MON_MOVES];
+    };
     u8 numActions;
     // In vanilla Emerald, only the first 0xB0 hwords (0x160 bytes) are actually used.
     // However, a full 0x100 hwords (0x200 bytes) are allocated.
@@ -284,7 +291,8 @@ struct PartyMenuInternal
     // Kleen: share the two-slot cursor and highlight with Switch, but never
     // slide or reorder Pokémon when moving their items.
     bool8 movingItem;
-    bool8 quickHeal;
+    u8 quickHeal; // Zero for a standard party screen, otherwise a QuickHealMode.
+    struct QuickBatch *quickBatch;
     struct QuickPlan healPlan;
 };
 
@@ -459,7 +467,6 @@ static void Task_DisplayHPRestoredMessage(u8);
 static u16 ItemEffectToMonEv(struct Pokemon *, u8);
 static void ItemEffectToStatString(u8, u8 *);
 static void ReturnToUseOnWhichMon(u8);
-static void SetSelectedMoveForItem(u8);
 static void TryUseItemOnMove(u8);
 static void Task_LearnedMove(u8);
 static void Task_ReplaceMoveYesNo(u8);
@@ -548,6 +555,7 @@ static void CursorCb_Evolve(u8);
 static void CursorCb_CycleSubMenu(u8);
 static void CursorCb_Pokedex(u8);
 static void CursorCb_QuickHeal(u8);
+static void Task_OpenQuickBatch(u8 taskId);
 static void CursorCb_FieldMove(u8);
 static void CursorCb_CatalogBulb(u8);
 static void CursorCb_CatalogOven(u8);
@@ -567,7 +575,7 @@ static bool8 SetUpFieldMove_Waterfall(void);
 static bool8 SetUpFieldMove_Dive(void);
 static bool8 TryItemHoldFormChange(u8 slot);  /* PARTY_SHORTCUTS */
 static void MovePartyItem(u8 taskId);  /* HELD_ITEM_CURSOR PARTY_SHORTCUTS */
-static void ShowMoveSelectWindow(u8 slot);
+static void ShowMoveSelectWindow(u8 taskId, u8 prompt);
 static void Task_HandleWhichMoveInput(u8 taskId);
 static bool32 CannotUsePartyBattleItem(u16 itemId, struct Pokemon* mon);
 
@@ -595,6 +603,7 @@ static void InitPartyMenu(u8 menuType, u8 layout, u8 partyAction, bool8 keepCurs
         sPartyMenuInternal->previewItem = ITEM_NONE;
         sPartyMenuInternal->movingItem = FALSE;
         sPartyMenuInternal->quickHeal = FALSE;
+        sPartyMenuInternal->quickBatch = NULL;
         gPartyMenu.menuType = menuType;
         gPartyMenu.exitCallback = callback;
         gPartyMenu.action = partyAction;
@@ -886,7 +895,10 @@ static void FreePartyPointers(void)
     if (sPartyMenuInternal && sPartyMenuInternal->previewSprite < MAX_SPRITES)
         FreePartyItemPreview();  /* HELD_ITEM_CURSOR */
     if (sPartyMenuInternal)
+    {
+        TRY_FREE_AND_SET_NULL(sPartyMenuInternal->quickBatch);
         Free(sPartyMenuInternal);
+    }
     if (sPartyBgTilemapBuffer)
         Free(sPartyBgTilemapBuffer);
     if (sPartyBgGfxTilemap)
@@ -1480,6 +1492,11 @@ static void HandleChooseMonSelection(u8 taskId, s8 *slotPtr)
     if (*slotPtr == PARTY_SIZE)
     {
         gPartyMenu.task(taskId);
+    }
+    else if (sPartyMenuInternal->quickHeal == QUICK_HEAL_MON_PP)
+    {
+        if (IsSelectedMonNotEgg((u8 *)slotPtr))
+            Task_OpenQuickBatch(taskId);
     }
     else if (sPartyMenuInternal->quickHeal)
     {
@@ -2709,7 +2726,8 @@ void DisplayPartyMenuStdMessage(u32 stringId)
         }
         DrawStdFrameWithCustomTileAndPalette(*windowPtr, FALSE, 0x4F, 13);
         if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && sPartyMenuInternal->quickHeal)
-            StringCopy(gStringVar4, sQuickHealControls);
+            StringCopy(gStringVar4, sPartyMenuInternal->quickHeal == QUICK_HEAL_MON_PP
+                ? COMPOUND_STRING("{A_BUTTON} Restore PP  {B_BUTTON} Back") : sQuickHealControls);
         else if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && IsUsingBagBerry())
             StringCopy(gStringVar4, CheckBagHasItem(gSpecialVar_ItemId, 1) ? gText_UseOnWhichPokemon : sLastBerryUsed);
         else if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && CanCompareCatch())  /* CATCH_COMPARISON */
@@ -5129,6 +5147,211 @@ static bool32 PlanQuickHeal(struct QuickPlan *plan, u32 slot)
     return plan->size != 0;
 }
 
+#include "quick_heal.inc.c"
+
+#if TESTING
+bool32 QuickHealTestBatch(u8 mode, u8 slot, bool8 commit, bool8 *partial)
+{
+    struct QuickBatch *batch = Alloc(sizeof(*batch));
+    if (!batch)
+        return FALSE;
+    bool32 result = PlanQuickBatch(batch, mode, slot);
+    *partial = batch->partial;
+    if (result && commit)
+        result = ApplyQuickBatch(batch);
+    Free(batch);
+    return result;
+}
+#endif
+
+// The bulk picker lives only in this party screen. No save flag or global
+// selection can leak from a team heal into a later Bag or More action.
+static const u8 sHealTeamAll[] = _("Team + PP");
+static const u8 sHealTeamHP[] = _("Team, no PP");
+static const u8 sHealTeamPP[] = _("Team PP");
+static const u8 sHealOnePP[] = _("Restore PP");
+static const u8 sHealPartial[] = _("Partial");
+static const u8 sHealShort[] = _("Not enough items for a full heal.");
+static const u8 sHealComplete[] = _("The team was healed!");
+static const u8 sHealPPDone[] = _("PP was restored!");
+static const u8 sHealFull[] = _("No healing needed.");
+static const u8 sHealNoItems[] = _("No suitable items in the Bag.");
+static const u8 sHealChanged[] = _("The party or Bag changed.\nNo items were used.");
+static const u8 sHealMemory[] = _("Could not open Quick Heal.");
+static const u8 sHealCount[] = _("{STR_VAR_1}  {STR_VAR_2} items?");
+static const u8 sHealOne[] = _("{STR_VAR_1}  1 item?");
+static const u8 sHealDetail[] = _("{LEFT_ARROW} {STR_VAR_1}/{STR_VAR_2} {RIGHT_ARROW}   ");
+static const u8 sHealDose[] = _("{STR_VAR_1} ×{STR_VAR_2}");
+
+// Show the total and one itemized line. Left/Right changes only the
+// detail line. Even a nearly empty party can be healed with one Yes,
+// without queuing a text prompt for every move and every dose.
+static void DrawQuickBatch(u8 taskId)
+{
+    struct QuickBatch *batch = sPartyMenuInternal->quickBatch;
+    const u8 colors[] = {TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
+    u8 mode = sPartyMenuInternal->quickHeal;
+    u8 index = gTasks[taskId].data[0];
+    struct QuickDose *dose = &batch->doses[index];
+    u32 count = 0;
+    for (u32 i = 0; i < batch->size; ++i)
+        count += batch->doses[i].count;
+    StringCopy(gStringVar1, batch->partial ? sHealPartial
+        : mode == QUICK_HEAL_TEAM_ALL ? sHealTeamAll : mode == QUICK_HEAL_TEAM_HP ? sHealTeamHP
+        : mode == QUICK_HEAL_TEAM_PP ? sHealTeamPP : sHealOnePP);
+    ConvertUIntToDecimalStringN(gStringVar2, count, STR_CONV_MODE_LEFT_ALIGN, 5);
+    StringExpandPlaceholders(gStringVar4, count == 1 ? sHealOne : sHealCount);
+    FillWindowPixelBuffer(WIN_MSG, PIXEL_FILL(TEXT_COLOR_WHITE));
+    AddTextPrinterParameterized3(WIN_MSG, FONT_NORMAL, 0, 0, colors, TEXT_SKIP_DRAW, gStringVar4);
+
+    u8 *end = gStringVar4;
+    if (batch->size > 1)
+    {
+        ConvertUIntToDecimalStringN(gStringVar1, index + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertUIntToDecimalStringN(gStringVar2, batch->size, STR_CONV_MODE_LEFT_ALIGN, 2);
+        end = StringExpandPlaceholders(end, sHealDetail);
+    }
+    CopyItemName(dose->item, gStringVar1);
+    ConvertUIntToDecimalStringN(gStringVar2, dose->count, STR_CONV_MODE_LEFT_ALIGN, 5);
+    StringExpandPlaceholders(end, sHealDose);
+    AddTextPrinterParameterized3(WIN_MSG, FONT_NORMAL, 0, 16, colors, TEXT_SKIP_DRAW, gStringVar4);
+    PutWindowTilemap(WIN_MSG);
+    CopyWindowToVram(WIN_MSG, COPYWIN_GFX);
+    ScheduleBgCopyTilemapToVram(2);
+}
+
+static void FinishQuickBatch(u8 taskId)
+{
+    TRY_FREE_AND_SET_NULL(sPartyMenuInternal->quickBatch);
+    // Single-target PP stays in the picker. Team actions return directly
+    // to the highlighted Start row, including when No or B was pressed.
+    if (sPartyMenuInternal->quickHeal == QUICK_HEAL_MON_PP)
+        Task_ReturnToChooseMonAfterText(taskId);
+    else
+        Task_ClosePartyMenu(taskId);
+}
+
+static void Task_QuickBatchResult(u8 taskId)
+{
+    if (!IsPartyMenuTextPrinterActive() && JOY_NEW(A_BUTTON | B_BUTTON))
+        FinishQuickBatch(taskId);
+}
+
+static void ReportQuickBatch(u8 taskId, const u8 *message)
+{
+    DisplayPartyMenuMessage(message, TRUE);
+    // Kleen | A team with nothing to spend bypasses both the Yes/No
+    // window and the HP animation. Neither can queue the BG2 tilemap in
+    // that case. Upload it here so the result is visible before waiting
+    // for a button, even when the party screen had no prompt at entry.
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = Task_QuickBatchResult;
+}
+
+// Every affected HP bar uses the same sixteen frames. The party and
+// inventory have already been committed together at this point.
+static void Task_QuickBatchBars(u8 taskId)
+{
+    struct QuickBatch *batch = sPartyMenuInternal->quickBatch;
+    u32 frame = ++gTasks[taskId].data[1];
+    bool32 changed = FALSE;
+    for (u32 i = 0; i < batch->partyCount; ++i)
+    {
+        if (!(batch->affected & (1u << i)))
+            continue;
+        struct PartyMenuBox *box = &sPartyMenuBoxes[i];
+        struct Pokemon *mon = &gPlayerParty[i];
+        u32 hp = batch->before[i].hp;
+        if (frame == 1 && (batch->before[i].status != mon->status || (!hp && mon->hp)))
+        {
+            SetPartyMonAilmentGfx(mon, box);
+            if (gSprites[box->statusSpriteId].invisible)
+                DisplayPartyPokemonLevelCheck(mon, box, 1);
+            if (!hp)
+                AnimatePartySlot(i, 1);
+        }
+        if (hp < mon->hp)
+        {
+            changed = TRUE;
+            u32 shown = hp + (mon->hp - hp) * frame / 16;
+            DisplayPartyPokemonHPCheck(mon, box, 2);
+            DisplayPartyPokemonHP(shown, mon->maxHP, box);
+            DisplayPartyPokemonHPBar(shown, mon->maxHP, box);
+        }
+    }
+    ScheduleBgCopyTilemapToVram(2);
+    if (!changed || frame >= 16)
+        ReportQuickBatch(taskId, batch->partial ? sHealShort
+            : sPartyMenuInternal->quickHeal >= QUICK_HEAL_TEAM_PP ? sHealPPDone : sHealComplete);
+}
+
+static void Task_QuickBatchConfirm(u8 taskId)
+{
+    struct QuickBatch *batch = sPartyMenuInternal->quickBatch;
+    s16 *data = gTasks[taskId].data;
+    if (batch->size > 1 && JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT) && !JOY_NEW(A_BUTTON | B_BUTTON))
+    {
+        data[0] = (data[0] + (JOY_REPEAT(DPAD_LEFT) ? batch->size - 1 : 1)) % batch->size;
+        PlaySE(SE_SELECT);
+        DrawQuickBatch(taskId);
+        return;
+    }
+    switch (Menu_ProcessInputNoWrapClearOnChoose())
+    {
+    case 0:
+        if (!ApplyQuickBatch(batch))
+        {
+            PlaySE(SE_FAILURE);
+            ReportQuickBatch(taskId, sHealChanged);
+            break;
+        }
+        PlaySE(SE_USE_ITEM);
+        ClearStdWindowAndFrameToTransparent(WIN_MSG, FALSE);
+        ClearWindowTilemap(WIN_MSG);
+        data[1] = 0;
+        gTasks[taskId].func = Task_QuickBatchBars;
+        break;
+    case MENU_B_PRESSED:
+    case 1:
+        FinishQuickBatch(taskId);
+        break;
+    }
+}
+
+static void Task_OpenQuickBatch(u8 taskId)
+{
+    if (gPaletteFade.active)
+        return;
+    if (JOY_NEW(B_BUTTON))
+    {
+        FinishQuickBatch(taskId);
+        return;
+    }
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+    if (gMain.inBattle || Rogue_IsCatchingContestActive() || InMultiPartnerRoom() || MenuHelpers_IsLinkActive())
+    {
+        FinishQuickBatch(taskId);
+        return;
+    }
+    // Allocate on demand after the party has finished loading its icons.
+    // Free on every close, including the no-stock and stale-plan paths.
+    struct QuickBatch *batch = Alloc(sizeof(*batch));
+    sPartyMenuInternal->quickBatch = batch;
+    if (!batch)
+        ReportQuickBatch(taskId, sHealMemory);
+    else if (!PlanQuickBatch(batch, sPartyMenuInternal->quickHeal, gPartyMenu.slotId))
+        ReportQuickBatch(taskId, batch->partial ? sHealNoItems : sHealFull);
+    else
+    {
+        gTasks[taskId].data[0] = 0;
+        DrawStdFrameWithCustomTileAndPalette(WIN_MSG, FALSE, 0x4F, 13);
+        DrawQuickBatch(taskId);
+        PartyMenuDisplayYesNoMenu();
+        gTasks[taskId].func = Task_QuickBatchConfirm;
+    }
+}
+
 static void PrintQuickPlan(const struct QuickPlan *plan)
 {
     static const u8 question[] = _("?");
@@ -5411,10 +5634,7 @@ void ItemUseCB_BattleScript(u8 taskId, TaskFunc task)
 
 void ItemUseCB_BattleChooseMove(u8 taskId, TaskFunc task)
 {
-    PlaySE(SE_SELECT);
-    DisplayPartyMenuStdMessage(PARTY_MSG_RESTORE_WHICH_MOVE);
-    ShowMoveSelectWindow(gPartyMenu.slotId);
-    gTasks[taskId].func = Task_HandleWhichMoveInput;
+    ShowMoveSelectWindow(taskId, PARTY_MSG_RESTORE_WHICH_MOVE);
 }
 
 void ItemUseCB_Medicine(u8 taskId, TaskFunc task)
@@ -6270,23 +6490,44 @@ static void ItemEffectToStatString(u8 effectType, u8 *dest)
     }
 }
 
-static void ShowMoveSelectWindow(u8 slot)
+static void ShowMoveSelectWindow(u8 taskId, u8 prompt)
 {
-    u8 i, moveCount = 0;
-    u8 windowId = DisplaySelectionWindow(SELECTWINDOW_MOVES);
-    struct Pokemon *mon = &gPlayerParty[slot];
+    u8 i, row, windowId, moveCount = 0;
+    u16 moves[MAX_MON_MOVES];
+    struct Pokemon *mon = &gPlayerParty[gPartyMenu.slotId];
     u8 bonuses = GetMonData(mon, MON_DATA_PP_BONUSES, NULL);
-    // Kleen | Keep the cursor gutter clear, align the fractions to the
-    // right, and use the actual slot's PP Ups even for a duplicate move.
+
+    // A battle edit can clear any slot. Compact the rows, preserving
+    // both PP and PP Ups on their original slots even for duplicate moves.
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         u16 move = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
-        u8 y = i * 16 + 1;
-        u8 text[10], *end;
-        u32 right, font;
         if (move == MOVE_NONE)
             continue;
-        ++moveCount;
+        sPartyMenuInternal->moveSlots[moveCount] = i;
+        moves[moveCount++] = move;
+    }
+
+    PlaySE(SE_SELECT);
+    if (!moveCount)
+    {
+        // Never create a cursor with no selectable rows or spend an item.
+        gPartyMenuUseExitCallback = FALSE;
+        DisplayPartyMenuMessage(gText_WontHaveEffect, TRUE);
+        ScheduleBgCopyTilemapToVram(2);
+        gTasks[taskId].func = Task_ClosePartyMenuAfterText;
+        return;
+    }
+
+    DisplayPartyMenuStdMessage(prompt);
+    windowId = DisplaySelectionWindow(SELECTWINDOW_MOVES);
+    for (row = 0; row < moveCount; ++row)
+    {
+        u16 move = moves[row];
+        u8 y = row * 16 + 1;
+        u8 text[10], *end;
+        u32 right, font;
+        i = sPartyMenuInternal->moveSlots[row];
         end = ConvertUIntToDecimalStringN(text, GetMonData(mon, MON_DATA_PP1 + i, NULL), STR_CONV_MODE_LEFT_ALIGN, 3);
         *end++ = CHAR_SLASH;
         ConvertUIntToDecimalStringN(end, CalculatePPWithBonus(move, bonuses, i), STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -6297,6 +6538,7 @@ static void ShowMoveSelectWindow(u8 slot)
     }
     InitMenuInUpperLeftCornerNormal(windowId, moveCount, 0);
     ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = Task_HandleWhichMoveInput;
 }
 
 static void Task_HandleWhichMoveInput(u8 taskId)
@@ -6312,8 +6554,10 @@ static void Task_HandleWhichMoveInput(u8 taskId)
         }
         else
         {
+            gPartyMenu.data1 = sPartyMenuInternal->moveSlots[input];
             PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-            SetSelectedMoveForItem(taskId);
+            PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+            TryUseItemOnMove(taskId);
         }
     }
 }
@@ -6329,18 +6573,8 @@ void ItemUseCB_PPRecovery(u8 taskId, TaskFunc task)
     }
     else
     {
-        PlaySE(SE_SELECT);
-        DisplayPartyMenuStdMessage(PARTY_MSG_RESTORE_WHICH_MOVE);
-        ShowMoveSelectWindow(gPartyMenu.slotId);
-        gTasks[taskId].func = Task_HandleWhichMoveInput;
+        ShowMoveSelectWindow(taskId, PARTY_MSG_RESTORE_WHICH_MOVE);
     }
-}
-
-static void SetSelectedMoveForItem(u8 taskId)
-{
-    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
-    gPartyMenu.data1 = Menu_GetCursorPos();
-    TryUseItemOnMove(taskId);
 }
 
 static void ReturnToUseOnWhichMon(u8 taskId)
@@ -6413,10 +6647,7 @@ static void TryUseItemOnMove(u8 taskId)
 
 void ItemUseCB_PPUp(u8 taskId, TaskFunc task)
 {
-    PlaySE(SE_SELECT);
-    DisplayPartyMenuStdMessage(PARTY_MSG_BOOST_PP_WHICH_MOVE);
-    ShowMoveSelectWindow(gPartyMenu.slotId);
-    gTasks[taskId].func = Task_HandleWhichMoveInput;
+    ShowMoveSelectWindow(taskId, PARTY_MSG_BOOST_PP_WHICH_MOVE);
 }
 
 u16 ItemIdToBattleMoveId(u16 item)
@@ -7619,13 +7850,22 @@ void CB2_PartyMenuFromStartMenu(void)
     InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_CHOOSE_MON, FALSE, PARTY_MSG_CHOOSE_MON, Task_HandleChooseMonInput, CB2_ReturnToFieldWithOpenMenu);
 }
 
+void OpenQuickHealParty(u8 mode)
+{
+    // Team actions show the plan as soon as the party fades in. The two
+    // single-target modes wait for an explicit Pokémon selection instead.
+    bool32 team = mode >= QUICK_HEAL_TEAM_ALL && mode <= QUICK_HEAL_TEAM_PP;
+    InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_CHOOSE_MON,
+                  FALSE, team ? PARTY_MSG_NONE : PARTY_MSG_CHOOSE_MON,
+                  team ? Task_OpenQuickBatch : Task_HandleChooseMonInput,
+                  CB2_ReturnToFieldWithOpenMenu);
+    if (sPartyMenuInternal)
+        sPartyMenuInternal->quickHeal = mode;
+}
+
 void CB2_OpenQuickHealPartyMenu(void)
 {
-    // Kleen | Scope the Start shortcut to this party screen. It survives
-    // confirmations and disappears when the menu is freed or reinitialized.
-    CB2_PartyMenuFromStartMenu();
-    if (sPartyMenuInternal != NULL)
-        sPartyMenuInternal->quickHeal = TRUE;
+    OpenQuickHealParty(QUICK_HEAL_NORMAL);
 }
 
 // Giving an item by selecting Give from the bag menu

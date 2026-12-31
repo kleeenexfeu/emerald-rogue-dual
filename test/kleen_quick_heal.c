@@ -1,6 +1,7 @@
 #include "global.h"
 #include "test/test.h"
 #include "battle.h"
+#include "bg.h"
 #include "dma3.h"
 #include "item.h"
 #include "item_menu.h"
@@ -9,10 +10,14 @@
 #include "palette.h"
 #include "party_menu.h"
 #include "pokemon.h"
+#include "quick_heal.h"
 #include "rogue_save.h"
+#include "script_pokemon_util.h"
 #include "string_util.h"
 #include "text.h"
+#include "window.h"
 #include "constants/battle.h"
+#include "constants/moves.h"
 #include "constants/party_menu.h"
 
 // Kleen | A single press, then release while the actual field menu
@@ -326,5 +331,157 @@ TEST("Kleen Quick Heal checks every item before spending a mixed berry batch")
     EXPECT_EQ(GetItemCountInBag(ITEM_ORAN_BERRY), 3);
     EXPECT_EQ(GetItemCountInBag(ITEM_SITRUS_BERRY), 1);
     EXPECT_EQ(GetItemCountInBag(ITEM_SUPER_POTION), 1);
+    CloseHealParty();
+}
+
+// Kleen | Both patients and the Egg start with the same needs. The two
+// empty slots between identical moves catch PP Ups applied to the wrong row.
+static void SetUpHealBatch(void)
+{
+    u16 hp = 80, maxHp = 100;
+    u32 poison = STATUS1_POISON;
+    u8 egg = TRUE, bonuses = 2 << 6, pp = 4;
+    SaveBlockRogue_ClearData();
+    UpdateBagItemsPointers();
+    ClearBag();
+    ZeroPlayerPartyMons();
+    gMain.inBattle = FALSE;
+    gBattleTypeFlags = 0;
+    for (u32 i = 0; i < 3; ++i)
+    {
+        struct Pokemon *mon = &gPlayerParty[i];
+        CreateMon(mon, SPECIES_EEVEE, 30, 31, TRUE, 123 + i, OT_ID_PLAYER_ID, 0);
+        SetMonData(mon, MON_DATA_MAX_HP, &maxHp);
+        SetMonData(mon, MON_DATA_HP, &hp);
+        SetMonData(mon, MON_DATA_STATUS, &poison);
+        SetMonMoveSlot(mon, MOVE_ICE_BEAM, 0);
+        SetMonMoveSlot(mon, MOVE_NONE, 1);
+        SetMonMoveSlot(mon, MOVE_NONE, 2);
+        SetMonMoveSlot(mon, MOVE_ICE_BEAM, 3);
+        SetMonData(mon, MON_DATA_PP_BONUSES, &bonuses);
+        SetMonData(mon, MON_DATA_PP4, &pp);
+    }
+    SetMonData(&gPlayerParty[2], MON_DATA_IS_EGG, &egg);
+    CalculatePlayerPartyCount();
+}
+
+static void CheckBatchMon(u32 slot, u16 hp, u32 status, u8 pp1, u8 pp4)
+{
+    struct Pokemon *mon = &gPlayerParty[slot];
+    EXPECT_EQ(GetMonData(mon, MON_DATA_HP, NULL), hp);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_STATUS, NULL), status);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_PP1, NULL), pp1);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_PP4, NULL), pp4);
+}
+
+TEST("Kleen Quick Heal team revives, tops up and cures, using Elixirs only in All mode")
+{
+    bool8 partial, all = FALSE;
+    u32 zero = 0;
+    PARAMETRIZE { all = FALSE; }
+    PARAMETRIZE { all = TRUE; }
+    u8 mode = all ? QUICK_HEAL_TEAM_ALL : QUICK_HEAL_TEAM_HP;
+    SetUpHealBatch();
+    SetMonData(&gPlayerParty[0], MON_DATA_HP, &zero);
+    SetMonData(&gPlayerParty[0], MON_DATA_STATUS, &zero);
+    for (u32 i = 0; i < 2; ++i)
+        SetMonData(&gPlayerParty[i], MON_DATA_PP1, &zero);
+    EXPECT(AddBagItem(ITEM_REVIVE, 1));
+    EXPECT(AddBagItem(ITEM_POTION, 5));
+    EXPECT(AddBagItem(ITEM_PECHA_BERRY, 2));
+    EXPECT(AddBagItem(ITEM_ELIXIR, 3));
+    EXPECT(QuickHealTestBatch(mode, 0, FALSE, &partial) && !partial);
+    CheckBatchMon(0, 0, 0, 0, 4);
+    CheckBatchMon(1, 80, STATUS1_POISON, 0, 4);
+    EXPECT(QuickHealTestBatch(mode, 0, TRUE, &partial) && !partial);
+    for (u32 i = 0; i < 2; ++i)
+        CheckBatchMon(i, 100, 0, all ? 10 : 0, all ? 14 : 4);
+    // Nothing else to heal in this mode despite spare stock and a sick Egg.
+    EXPECT(!QuickHealTestBatch(mode, 0, TRUE, &partial));
+    CheckBatchMon(2, 80, STATUS1_POISON, 10, 4);
+    EXPECT_EQ(GetItemCountInBag(ITEM_REVIVE), 0);
+    EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 1);
+    EXPECT_EQ(GetItemCountInBag(ITEM_PECHA_BERRY), 1);
+    EXPECT_EQ(GetItemCountInBag(ITEM_ELIXIR), all ? 1 : 3);
+    ClearBag();
+    ZeroPlayerPartyMons();
+}
+
+TEST("Kleen Quick Heal team PP shares limited stock and leaves HP and status alone")
+{
+    bool8 partial;
+    SetUpHealBatch();
+    EXPECT(AddBagItem(ITEM_LEPPA_BERRY, 1));
+    EXPECT(AddBagItem(ITEM_POTION, 1));
+    EXPECT(AddBagItem(ITEM_PECHA_BERRY, 1));
+    EXPECT(QuickHealTestBatch(QUICK_HEAL_TEAM_PP, 0, FALSE, &partial) && partial);
+    EXPECT_EQ(GetItemCountInBag(ITEM_LEPPA_BERRY), 1);
+    EXPECT(QuickHealTestBatch(QUICK_HEAL_TEAM_PP, 0, TRUE, &partial) && partial);
+    EXPECT_EQ(GetItemCountInBag(ITEM_LEPPA_BERRY), 0);
+    EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 1);
+    EXPECT_EQ(GetItemCountInBag(ITEM_PECHA_BERRY), 1);
+    CheckBatchMon(0, 80, STATUS1_POISON, 10, 14);
+    CheckBatchMon(1, 80, STATUS1_POISON, 10, 4);
+    CheckBatchMon(2, 80, STATUS1_POISON, 10, 4);
+    ClearBag();
+    ZeroPlayerPartyMons();
+}
+
+TEST("Kleen Quick Heal single PP follows strict item priority on the selected slot")
+{
+    static const u16 items[] = { ITEM_ETHER, ITEM_MAX_ETHER, ITEM_LEPPA_BERRY, ITEM_ELIXIR, ITEM_MAX_ELIXIR };
+    bool8 partial;
+    u8 pp = 4;
+    SetUpHealBatch();
+    for (u32 i = 0; i < ARRAY_COUNT(items); ++i)
+        EXPECT(AddBagItem(items[i], 1));
+    // Restore the same ten missing PP five times. Each pass must spend
+    // exactly the next item and keep all lower-priority choices in the bag.
+    for (u32 i = 0; i < ARRAY_COUNT(items); ++i)
+    {
+        SetMonData(&gPlayerParty[1], MON_DATA_PP4, &pp);
+        EXPECT(QuickHealTestBatch(QUICK_HEAL_MON_PP, 1, TRUE, &partial) && !partial);
+        CheckBatchMon(1, 80, STATUS1_POISON, 10, 14);
+        CheckBatchMon(0, 80, STATUS1_POISON, 10, 4);
+        for (u32 j = 0; j < ARRAY_COUNT(items); ++j)
+            EXPECT_EQ(GetItemCountInBag(items[j]), j > i);
+    }
+    ClearBag();
+    ZeroPlayerPartyMons();
+}
+
+TEST("Kleen Quick Heal dropdown wraps both ways and all choices fit the panel")
+{
+    SetDefaultFontsPointer();
+    EXPECT(QuickHealTestMenu());
+}
+
+TEST("Kleen Quick Heal shows its result in VRAM even when no item can be used")
+{
+    bool8 full = FALSE;
+    PARAMETRIZE { full = FALSE; }
+    PARAMETRIZE { full = TRUE; }
+    ResetTasks();
+    ClearDma3Requests();
+    SetDefaultFontsPointer();
+    SetUpHealBatch();
+    ResetBagScrollPositions();
+    if (full)
+        HealPlayerParty();
+    OpenQuickHealParty(QUICK_HEAL_TEAM_ALL);
+    gPartyMenu.exitCallback = CB2_TestRunner;
+    HealFrames(0, 55);
+    // The test save can use slow text. Wait for the longer empty-Bag
+    // message to finish before sending B to acknowledge it.
+    for (u32 i = 0; i < 240 && IsPartyMenuTextPrinterActive(); ++i)
+        HealFrames(0, 1);
+    // The party message window follows the six party slots. Checking
+    // the text buffer alone misses a fully printed yet invisible result.
+    u32 bg = GetWindowAttribute(PARTY_SIZE, WINDOW_BG);
+    u32 x = GetWindowAttribute(PARTY_SIZE, WINDOW_TILEMAP_LEFT);
+    u32 y = GetWindowAttribute(PARTY_SIZE, WINDOW_TILEMAP_TOP);
+    const volatile u16 *map = (const volatile u16 *)BG_SCREEN_ADDR(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+    EXPECT_EQ(map[y * 32 + x] & 0x3FF, GetWindowAttribute(PARTY_SIZE, WINDOW_BASE_BLOCK));
+    EXPECT(!IsPartyMenuTextPrinterActive());
     CloseHealParty();
 }

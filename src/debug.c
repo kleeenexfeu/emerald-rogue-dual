@@ -22,6 +22,8 @@
 #include "daycare.h"
 #include "debug.h"
 #include "debug_scroll.h"
+#include "config/za_megas.h"
+#include "constants/moves.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "event_scripts.h"
@@ -84,6 +86,48 @@
 #ifndef ROGUE_EXPANSION
 #define MON_DATA_SPECIES_OR_EGG MON_DATA_SPECIES2
 #endif
+
+// The battle screen is linked in both builds. Its entry point remains
+// debug-only, but the field and battle helpers must link in Release too.
+// Decimal editing has to pass through unused numbers. Keep the digits
+// editable there, without handing an empty record to the text printer,
+// the icon decompressor or the actual bag/battler update.
+bool8 DebugCanSelectItem(u16 itemId)
+{
+    const u8 *name;
+    if (itemId == ITEM_NONE)
+        return TRUE;
+    if (itemId >= ITEMS_COUNT || IS_RETIRED_ITEM(itemId) || IsDeferredMegaStone(itemId))
+        return FALSE;
+
+    // TRs share a template. Their individual name fields may be empty
+    // even when a run has assigned a real move. Validate the move before
+    // the icon loader uses it to look up the type and palette.
+    if ((itemId >= ITEM_TR01 && itemId <= ITEM_TR50) || (itemId >= ITEM_TM01 && itemId <= ITEM_HM08))
+    {
+        u16 move = ItemIdToBattleMoveId(itemId);
+        return move != MOVE_NONE && move < MOVES_COUNT;
+    }
+
+    // Zero is a space in this encoding. A zero-filled record has no EOS,
+    // so measuring that name would read through adjacent item records.
+    name = ItemId_GetName(itemId);
+    if (!name || name[0] == CHAR_SPACE || name[0] == CHAR_QUESTION_MARK || name[0] == EOS)
+        return FALSE;
+    for (u8 i = 1; i < ITEM_NAME_LENGTH; ++i)
+        if (name[i] == EOS)
+            return TRUE;
+    return FALSE;
+}
+
+const u8 *DebugItemLabel(u16 itemId, u8 *buffer)
+{
+    // CopyItemName uses fixed-length copies. A long TM/TR move can use
+    // every byte, so terminate it after the three-character prefix too.
+    CopyItemName(itemId, buffer);
+    buffer[ITEM_NAME_LENGTH + 3] = EOS;
+    return buffer;
+}
 
 #if DEBUG_OVERWORLD_MENU == TRUE
 // *******************************
@@ -270,13 +314,13 @@ enum SoundMenu
 #define DEBUG_MENU_WIDTH_MAIN 16
 #define DEBUG_MENU_HEIGHT_MAIN 9
 
-#define DEBUG_MENU_WIDTH_EXTRA 10
+#define DEBUG_MENU_WIDTH_EXTRA 17
 #define DEBUG_MENU_HEIGHT_EXTRA 4
 
-#define DEBUG_MENU_WIDTH_WEATHER 15
+#define DEBUG_MENU_WIDTH_WEATHER 20
 #define DEBUG_MENU_HEIGHT_WEATHER 3
 
-#define DEBUG_MENU_WIDTH_SOUND 20
+#define DEBUG_MENU_WIDTH_SOUND 26
 #define DEBUG_MENU_HEIGHT_SOUND 6
 
 #define DEBUG_MENU_WIDTH_FLAGVAR 4
@@ -334,7 +378,6 @@ static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMte
 static void Debug_DestroyMenu(u8 taskId);
 static void Debug_DestroyMenu_Full(u8 taskId);
 static void DebugAction_Cancel(u8 taskId);
-static void DebugAction_DestroyExtraWindow(u8 taskId);
 static void Debug_InitDebugBattleData(void);
 static void Debug_RefreshListMenu(u8 taskId);
 static void Debug_RedrawListMenu(u8 taskId);
@@ -1166,7 +1209,7 @@ static void Debug_DrawGrid(u8 win)
 // neither the A that opened a sub-list nor the B that just closed it.
 static void Debug_WaitForRelease(u8 taskId)
 {
-    if (!JOY_HELD(A_BUTTON | B_BUTTON))
+    if (!JOY_HELD(A_BUTTON | B_BUTTON | DPAD_ANY | L_BUTTON | R_BUTTON))
         SwitchTaskToFollowupFunc(taskId);
 }
 
@@ -1202,7 +1245,7 @@ static void Debug_ReShowMainMenu(void)
     Debug_DrawGrid(win);
 }
 
-static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMtemplate)
+static void Debug_ShowMenuAt(TaskFunc HandleInput, struct ListMenuTemplate LMtemplate, u16 scroll, u16 row)
 {
     struct ListMenuTemplate menuTemplate;
     u8 windowId;
@@ -1212,7 +1255,19 @@ static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMte
     // create window
     HideMapNamePopUpWindow();
     LoadMessageBoxAndBorderGfx();
+    // A scroll list needs one input task and one list task. The grid
+    // needs just one, so return there if the field is too crowded.
+    if (GetTaskCount() > NUM_TASKS - 2)
+    {
+        Debug_ReShowMainMenu();
+        return;
+    }
     windowId = AddWindow(&sDebugMenuWindowTemplateMain);
+    if (windowId == WINDOW_NONE)
+    {
+        Debug_ReShowMainMenu();
+        return;
+    }
     DrawStdWindowFrame(windowId, FALSE);
 
     // create list menu
@@ -1231,7 +1286,7 @@ static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMte
     menuTemplate.scrollMultiple = LIST_NO_MULTIPLE_SCROLL;
     menuTemplate.fontId = DEBUG_MENU_FONT;
     menuTemplate.cursorKind = 0;
-    menuTaskId = ListMenuInit(&menuTemplate, 0, 0);
+    menuTaskId = ListMenuInit(&menuTemplate, scroll, row);
 
     // create input handler task
     inputTaskId = CreateTask(HandleInput, 3);
@@ -1244,6 +1299,11 @@ static void Debug_ShowMenu(void (*HandleInput)(u8), struct ListMenuTemplate LMte
 
     // draw everything
     CopyWindowToVram(windowId, COPYWIN_FULL);
+}
+
+static void Debug_ShowMenu(TaskFunc handleInput, struct ListMenuTemplate template)
+{
+    Debug_ShowMenuAt(handleInput, template, 0, 0);
 }
 
 // A picker often reuses the list's window ID. Retire both the task and
@@ -1346,24 +1406,30 @@ static void DebugAction_Cancel(u8 taskId)
     }
 }
 
-static void DebugAction_DestroyExtraWindow(u8 taskId)
+// Sound and Utilities temporarily replace their list with a picker.
+// Remember its position in the picker task, not in global save data.
+#define tListScroll data[10]
+#define tListRow    data[11]
+static void Debug_ClosePicker(u8 taskId)
 {
-    // B cancels an item, sound, warp or value picker without enabling a
-    // nonexistent map script. Confirmed actions keep their normal exit.
-    if (JOY_NEW(B_BUTTON))
-    {
-        Debug_DestroyMenu_Full(taskId);
-        FreezeObjectEvents();
-        Debug_OpenGrid();
-        return;
-    }
-    Debug_DestroyMenu_Full(taskId);
-    ScriptContext_Enable();
+    struct Task *task = &gTasks[taskId];
+    u16 scroll = task->tListScroll, row = task->tListRow;
+    ClearStdWindowAndFrame(task->tSubWindowId, TRUE);
+    RemoveWindow(task->tSubWindowId);
+    Debug_DestroyMenu(taskId);
+    if (sGridCursor == DEBUG_MENU_ITEM_SOUND)
+        Debug_ShowMenuAt(DebugTask_HandleMenuInput_Sound, sDebugMenu_ListTemplate_Sound, scroll, row);
+    else
+        Debug_ShowMenuAt(DebugTask_HandleMenuInput_Utilities, sDebugMenu_ListTemplate_Utilities, scroll, row);
 }
 
 static u8 Debug_OpenPicker(u8 taskId, const struct WindowTemplate *template)
 {
     u8 windowId;
+    u16 scroll, row;
+    ListMenuGetScrollAndRow(gTasks[taskId].tMenuTaskId, &scroll, &row);
+    gTasks[taskId].tListScroll = scroll;
+    gTasks[taskId].tListRow = row;
     Debug_ReleaseList(taskId);
     HideMapNamePopUpWindow();
     LoadMessageBoxAndBorderGfx();
@@ -1380,6 +1446,9 @@ static u8 Debug_OpenPicker(u8 taskId, const struct WindowTemplate *template)
     DrawStdWindowFrame(windowId, FALSE);
     return windowId;
 }
+
+#undef tListRow
+#undef tListScroll
 
 static u8 Debug_CheckToggleFlags(u8 id)
 {
@@ -2052,8 +2121,19 @@ static void Debug_ToolInput(u8 taskId)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        task->func = DebugTask_HandleMenuInput_Main;
+        SetTaskFuncWithFollowupFunc(taskId, Debug_WaitForRelease, DebugTask_HandleMenuInput_Main);
         Debug_DrawGrid(task->tWindowId);
+        return;
+    }
+    // L=A also sets A in gMain.newKeys. A shoulder press here must
+    // never execute the highlighted action (e.g. Clear Dex).
+    if (JOY_NEW(L_BUTTON | R_BUTTON))
+    {
+        if (JOY_NEW(L_BUTTON | R_BUTTON) != (L_BUTTON | R_BUTTON))
+        {
+            PlaySE(SE_SELECT);
+            Debug_OpenTool(taskId, (tab + (JOY_NEW(L_BUTTON) ? TOOL_COUNT - 1 : 1)) % TOOL_COUNT);
+        }
         return;
     }
     if (JOY_NEW(A_BUTTON))
@@ -2068,10 +2148,12 @@ static void Debug_ToolInput(u8 taskId)
         }
         return;
     }
-    if (JOY_NEW(L_BUTTON | R_BUTTON) || (tab != TOOL_FLAGS && JOY_NEW(DPAD_LEFT | DPAD_RIGHT)))
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT) == (DPAD_LEFT | DPAD_RIGHT))
+        return;
+    if (tab != TOOL_FLAGS && JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
     {
         PlaySE(SE_SELECT);
-        Debug_OpenTool(taskId, (tab + (JOY_NEW(L_BUTTON | DPAD_LEFT) ? TOOL_COUNT - 1 : 1)) % TOOL_COUNT);
+        Debug_OpenTool(taskId, (tab + (JOY_NEW(DPAD_LEFT) ? TOOL_COUNT - 1 : 1)) % TOOL_COUNT);
         return;
     }
     if (delta || JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
@@ -2144,197 +2226,174 @@ static void DebugAction_Util_Fly(u8 taskId)
     SetMainCallback2(CB2_OpenFlyMap);
 }
 
+// The same place selection and repeat curve as Give, Flags and Vars.
+// Only expose decimal places that exist in the current picker's range.
+static u8 Debug_PickerDigits(u16 maxValue)
+{
+    u8 digits = 1;
+    while (maxValue >= 10)
+    {
+        maxValue /= 10;
+        ++digits;
+    }
+    return digits;
+}
+
+static bool8 Debug_AdjustPicker(struct Task *task, s32 low, s32 high)
+{
+    u8 digit = task->tDigit;
+    s32 old = task->tInput;
+    s32 delta = DebugScrollStep(&task->tRepeat, gMain.newKeys, gMain.heldKeys,
+                                high - low, sPowersOfTen[digit]);
+    // A horizontal press selects a place once. Only vertical input
+    // repeats, and switching places clears the old acceleration.
+    task->tDigit = DebugMoveDigit(digit, Debug_PickerDigits(high), gMain.newKeys);
+    task->tInput = min(high, max(low, old + delta));
+    return digit != task->tDigit || old != task->tInput;
+}
+
+static void Debug_ResetPicker(struct Task *task, u16 value)
+{
+    task->tInput = value;
+    task->tDigit = 0;
+    task->tRepeat = 0;
+}
+
 #define tMapGroup  data[5]
 #define tMapNum    data[6]
-#define tWarp      data[7]
-
 #define LAST_MAP_GROUP (MAP_GROUPS_COUNT - 1)
+
+// Warp numbers are zero-based. After the last real entry offer the
+// existing map-centre fallback explicitly, including on maps with no warps.
+static u8 Debug_WarpLimit(struct Task *task)
+{
+    const struct MapHeader *map = Overworld_GetMapHeaderByGroupAndId(task->tMapGroup, task->tMapNum);
+    return map->events ? min(127, map->events->warpCount) : 0;
+}
+
+static void Debug_DrawWarpPicker(struct Task *task)
+{
+    const u8 *label;
+    u16 limit;
+    u8 digits;
+    bool8 group = task->func == DebugAction_Util_Warp_SelectMapGroup;
+    StringCopy(gStringVar3, gText_DigitIndicator[task->tDigit]);
+    if (task->func == DebugAction_Util_Warp_SelectWarp)
+    {
+        limit = Debug_WarpLimit(task);
+        if (task->tInput == limit)
+            StringCopy(gStringVar1, COMPOUND_STRING("Map center"));
+        else
+            ConvertIntToDecimalStringN(gStringVar1, task->tInput, STR_CONV_MODE_LEADING_ZEROS, Debug_PickerDigits(limit));
+        label = sDebugText_Util_WarpToMap_SelectWarp;
+    }
+    else
+    {
+        limit = group ? LAST_MAP_GROUP : MAP_GROUP_COUNT[task->tMapGroup] - 1;
+        digits = Debug_PickerDigits(limit);
+        ConvertIntToDecimalStringN(gStringVar1, task->tInput, STR_CONV_MODE_LEADING_ZEROS, digits);
+        ConvertIntToDecimalStringN(gStringVar2, limit, STR_CONV_MODE_LEADING_ZEROS, digits);
+        StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelMax);
+        StringCopy(gStringVar1, gStringVar4);
+        if (!group)
+            GetMapName(gStringVar2, Overworld_GetMapHeaderByGroupAndId(task->tMapGroup, task->tInput)->regionMapSectionId, 0);
+        label = group ? sDebugText_Util_WarpToMap_SelectMapGroup : sDebugText_Util_WarpToMap_SelectMap;
+    }
+    FillWindowPixelBuffer(task->tSubWindowId, PIXEL_FILL(1));
+    StringExpandPlaceholders(gStringVar4, label);
+    AddTextPrinterParameterized(task->tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
+}
+
+static void Debug_WarpStep(struct Task *task, TaskFunc next, u16 value)
+{
+    task->func = next;
+    Debug_ResetPicker(task, value);
+    Debug_DrawWarpPicker(task);
+}
 
 static void DebugAction_Util_Warp_Warp(u8 taskId)
 {
-    u8 windowId;
-
-    windowId = Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra);
-    if (windowId == WINDOW_NONE)
+    struct Task *task = &gTasks[taskId];
+    if (Debug_OpenPicker(taskId, &sDebugMenuWindowTemplateExtra) == WINDOW_NONE)
         return;
 
-    CopyWindowToVram(windowId, COPYWIN_FULL);
-
-    ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-    ConvertIntToDecimalStringN(gStringVar2, LAST_MAP_GROUP, STR_CONV_MODE_LEADING_ZEROS, 3);
-    StringExpandPlaceholders(gStringVar1, sDebugText_Util_WarpToMap_SelMax);
-    StringCopy(gStringVar3, gText_DigitIndicator[0]);
-    StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelectMapGroup);
-    AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-    gTasks[taskId].func = DebugAction_Util_Warp_SelectMapGroup;
-    gTasks[taskId].tInput = 0;
-    gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tMapGroup = 0;
-    gTasks[taskId].tMapNum = 0;
-    gTasks[taskId].tWarp = 0;
+    task->tMapGroup = 0;
+    task->tMapNum = 0;
+    Debug_WarpStep(task, DebugAction_Util_Warp_SelectMapGroup, 0);
+    CopyWindowToVram(task->tSubWindowId, COPYWIN_FULL);
 }
 
 static void DebugAction_Util_Warp_SelectMapGroup(u8 taskId)
 {
-    if (JOY_NEW(DPAD_ANY))
+    struct Task *task = &gTasks[taskId];
+    if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > LAST_MAP_GROUP)
-                gTasks[taskId].tInput = LAST_MAP_GROUP;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 2)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-        ConvertIntToDecimalStringN(gStringVar2, LAST_MAP_GROUP, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringExpandPlaceholders(gStringVar1, sDebugText_Util_WarpToMap_SelMax);
-        StringCopy(gStringVar3, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelectMapGroup);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
+        Debug_ClosePicker(taskId);
     }
-
-    if (JOY_NEW(A_BUTTON))
+    else if (JOY_NEW(A_BUTTON))
     {
-        gTasks[taskId].tMapGroup = gTasks[taskId].tInput;
-        gTasks[taskId].tInput = 0;
-        gTasks[taskId].tDigit = 0;
-
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, (MAP_GROUP_COUNT[gTasks[taskId].tMapGroup] - 1 >= 100) ? 3 : 2);
-        ConvertIntToDecimalStringN(gStringVar2, MAP_GROUP_COUNT[gTasks[taskId].tMapGroup] - 1, STR_CONV_MODE_LEADING_ZEROS, (MAP_GROUP_COUNT[gTasks[taskId].tMapGroup] - 1 >= 100) ? 3 : 2);
-        StringExpandPlaceholders(gStringVar1, sDebugText_Util_WarpToMap_SelMax);
-        GetMapName(gStringVar2, Overworld_GetMapHeaderByGroupAndId(gTasks[taskId].tMapGroup, gTasks[taskId].tInput)->regionMapSectionId, 0);
-        StringCopy(gStringVar3, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelectMap);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-
-        gTasks[taskId].func = DebugAction_Util_Warp_SelectMap;
+        if (!MAP_GROUP_COUNT[task->tInput])
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+        task->tMapGroup = task->tInput;
+        Debug_WarpStep(task, DebugAction_Util_Warp_SelectMap, 0);
     }
-    else if (JOY_NEW(B_BUTTON))
+    else if (Debug_AdjustPicker(task, 0, LAST_MAP_GROUP))
     {
         PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
+        Debug_DrawWarpPicker(task);
     }
 }
 
 static void DebugAction_Util_Warp_SelectMap(u8 taskId)
 {
-    u8 max_value = MAP_GROUP_COUNT[gTasks[taskId].tMapGroup]; //maps in the selected map group
-
-    if (JOY_NEW(DPAD_ANY))
+    struct Task *task = &gTasks[taskId];
+    if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > max_value - 1)
-                gTasks[taskId].tInput = max_value - 1;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 2)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, (max_value >= 100) ? 3 : 2);
-        ConvertIntToDecimalStringN(gStringVar2, MAP_GROUP_COUNT[gTasks[taskId].tMapGroup] - 1, STR_CONV_MODE_LEADING_ZEROS, (max_value >= 100) ? 3 : 2);
-        StringExpandPlaceholders(gStringVar1, sDebugText_Util_WarpToMap_SelMax);
-        GetMapName(gStringVar2, Overworld_GetMapHeaderByGroupAndId(gTasks[taskId].tMapGroup, gTasks[taskId].tInput)->regionMapSectionId, 0);
-        StringCopy(gStringVar3, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelectMap);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
+        Debug_WarpStep(task, DebugAction_Util_Warp_SelectMapGroup, task->tMapGroup);
     }
-
-    if (JOY_NEW(A_BUTTON))
+    else if (JOY_NEW(A_BUTTON))
     {
-        gTasks[taskId].tMapNum = gTasks[taskId].tInput;
-        gTasks[taskId].tInput = 0;
-        gTasks[taskId].tDigit = 0;
-
-        StringCopy(gStringVar3, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelectWarp);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-        gTasks[taskId].func = DebugAction_Util_Warp_SelectWarp;
+        task->tMapNum = task->tInput;
+        Debug_WarpStep(task, DebugAction_Util_Warp_SelectWarp, 0);
     }
-    else if (JOY_NEW(B_BUTTON))
+    else if (Debug_AdjustPicker(task, 0, MAP_GROUP_COUNT[task->tMapGroup] - 1))
     {
         PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
+        Debug_DrawWarpPicker(task);
     }
 }
 
 static void DebugAction_Util_Warp_SelectWarp(u8 taskId)
 {
-    if (JOY_NEW(DPAD_ANY))
+    struct Task *task = &gTasks[taskId];
+    u8 limit = Debug_WarpLimit(task);
+    if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > 10)
-                gTasks[taskId].tInput = 10;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 0)
-                gTasks[taskId].tInput = 0;
-        }
-
-        StringCopy(gStringVar3, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar1, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringExpandPlaceholders(gStringVar4, sDebugText_Util_WarpToMap_SelectWarp);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
+        Debug_WarpStep(task, DebugAction_Util_Warp_SelectMap, task->tMapNum);
     }
-
-    if (JOY_NEW(A_BUTTON))
+    else if (JOY_NEW(A_BUTTON))
     {
-        gTasks[taskId].tWarp = gTasks[taskId].tInput;
-        //If there's no warp with the number available, warp to the center of the map.
-        SetWarpDestinationToMapWarp(gTasks[taskId].tMapGroup, gTasks[taskId].tMapNum, gTasks[taskId].tWarp);
+        SetWarpDestinationToMapWarp(task->tMapGroup, task->tMapNum, task->tInput == limit ? -1 : task->tInput);
         DoWarp();
         ResetInitialPlayerAvatarState();
-        DebugAction_DestroyExtraWindow(taskId);
+        Debug_DestroyMenu_Full(taskId);
+        ScriptContext_Enable();
     }
-    else if (JOY_NEW(B_BUTTON))
+    else if (Debug_AdjustPicker(task, 0, limit))
     {
         PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
+        Debug_DrawWarpPicker(task);
     }
 }
 
 #undef tMapGroup
 #undef tMapNum
-#undef tWarp
 
 static void ShowSaveSize(u32 used, u32 capacity)
 {
@@ -2440,11 +2499,21 @@ static const u8 sWeatherNames[22][24] = {
     [WEATHER_DOWNPOUR]           = _("DOWNPOUR"),
     [WEATHER_UNDERWATER_BUBBLES] = _("UNDERWATER BUBBLES"),
     [WEATHER_LEAVES]             = _("LEAVES"),
-    [WEATHER_ABNORMAL]           = _("ABNORMAL(NOT WORKING)"),
     [WEATHER_ROUTE119_CYCLE]     = _("ROUTE119 CYCLE"),
     [WEATHER_ROUTE123_CYCLE]     = _("ROUTE123 CYCLE"),
 };
-static const u8 sDebugText_WeatherNotDefined[] = _("NOT DEFINED!!!");
+
+// The scripted abnormal weather and the unassigned IDs cannot be set
+// here. Keep the real IDs visible and step over those gaps in both directions.
+static u8 Debug_WeatherChoice(u8 previous, u8 next)
+{
+    if (next == WEATHER_ABNORMAL)
+        return next > previous ? WEATHER_LEAVES : WEATHER_UNDERWATER_BUBBLES;
+    if (next > WEATHER_LEAVES && next < WEATHER_ROUTE119_CYCLE)
+        return next > previous ? WEATHER_ROUTE119_CYCLE : WEATHER_LEAVES;
+    return next;
+}
+
 static void DebugAction_Util_Weather(u8 taskId)
 {
     u8 windowId;
@@ -2463,63 +2532,31 @@ static void DebugAction_Util_Weather(u8 taskId)
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
     gTasks[taskId].func = DebugAction_Util_Weather_SelectId;
-    gTasks[taskId].tInput = 0;
-    gTasks[taskId].tDigit = 0;
+    Debug_ResetPicker(&gTasks[taskId], WEATHER_NONE);
 }
 
 static void DebugAction_Util_Weather_SelectId(u8 taskId)
 {
-    if (JOY_NEW(DPAD_ANY))
+    struct Task *task = &gTasks[taskId];
+    u8 previous = task->tInput;
+    if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > WEATHER_ROUTE123_CYCLE)
-                gTasks[taskId].tInput = WEATHER_ROUTE123_CYCLE;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < WEATHER_NONE)
-                gTasks[taskId].tInput = WEATHER_NONE;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < 2)
-                gTasks[taskId].tDigit += 1;
-        }
-
-        StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
-        ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
-
-        if (gTasks[taskId].tInput <= WEATHER_LEAVES || gTasks[taskId].tInput >= 20)
-            StringCopyPadded(gStringVar1, sWeatherNames[gTasks[taskId].tInput], CHAR_SPACE, 30);
-        else
-            StringCopyPadded(gStringVar1, sDebugText_WeatherNotDefined, CHAR_SPACE, 30);
-
+        Debug_ClosePicker(taskId);
+    }
+    else if (JOY_NEW(A_BUTTON))
+    {
+        SetWeather(task->tInput);
+    }
+    else if (Debug_AdjustPicker(task, WEATHER_NONE, WEATHER_ROUTE123_CYCLE))
+    {
+        task->tInput = Debug_WeatherChoice(previous, task->tInput);
+        PlaySE(SE_SELECT);
+        StringCopy(gStringVar2, gText_DigitIndicator[task->tDigit]);
+        ConvertIntToDecimalStringN(gStringVar3, task->tInput, STR_CONV_MODE_LEADING_ZEROS, 2);
+        StringCopyPadded(gStringVar1, sWeatherNames[task->tInput], CHAR_SPACE, 30);
         StringExpandPlaceholders(gStringVar4, sDebugText_Util_Weather_ID);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        if (gTasks[taskId].tInput < WEATHER_ABNORMAL || gTasks[taskId].tInput == WEATHER_LEAVES || gTasks[taskId].tInput >= 20)
-        {
-            gTasks[taskId].data[5] = gTasks[taskId].tInput;
-            SetWeather(gTasks[taskId].data[5]);
-        }
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        DebugAction_DestroyExtraWindow(taskId);
+        AddTextPrinterParameterized(task->tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
     }
 }
 
@@ -2756,6 +2793,8 @@ static const u8 sTogglePrompt[] = _("{A_BUTTON} Toggle");
 static const u8 sGivePrompt[] = _("{A_BUTTON} Give");
 static const u8 sFinishMoves[] = _("Keep remaining moves");
 static const u8 sBadSpecies[] = _("Incomplete species");
+static const u8 sBadItem[] = _("Unavailable");
+static const u8 sPickAnother[] = _("Choose another ID");
 static const u8 sVarNumber[] = _("0x{STR_VAR_1}    Value {STR_VAR_2}");
 static const u8 sVarDraft[] = _("0x{STR_VAR_1}    Saved {STR_VAR_2}");
 static const u8 sFlagNumber[] = _("0x{STR_VAR_1}    {STR_VAR_2}");
@@ -2797,6 +2836,10 @@ static void Debug_CreatePreview(struct Task *task)
     u16 id = task->tInput;
     if (task->tField == EDIT_ITEM)
     {
+        // A missing icon should hide the preview, not break the picker.
+        // The text and confirm action still work for a valid item.
+        if (!DebugCanSelectItem(id) || !GetItemIconPicOrPalette(id, 0) || !GetItemIconPicOrPalette(id, 1))
+            return;
         task->tIcon = AddItemIconSprite(ITEM_TAG, ITEM_TAG, id);
         if (task->tIcon < MAX_SPRITES)
         {
@@ -2861,8 +2904,14 @@ static void Debug_DrawNumber(struct Task *task, bool8 first)
         break;
     case EDIT_ITEM:
     case EDIT_COUNT:
-        CopyItemName(field == EDIT_ITEM ? value : task->tParentValue, gStringVar1);
-        detail = gStringVar1;
+        id = field == EDIT_ITEM ? value : task->tParentValue;
+        if (!DebugCanSelectItem(id))
+        {
+            detail = sBadItem;
+            prompt = sPickAnother;
+            break;
+        }
+        detail = DebugItemLabel(id, gStringVar1);
         if (field == EDIT_COUNT)
             prompt = sGivePrompt;
         break;
@@ -3040,7 +3089,7 @@ static void Debug_AcceptNumber(u8 taskId)
         Debug_NumberStart(task, EDIT_VAR, id);
         return;
     case EDIT_ITEM:
-        if (ItemId_GetPocket(value) == POCKET_NONE || ItemId_GetPocket(value) > POCKETS_COUNT)
+        if (!DebugCanSelectItem(value) || ItemId_GetPocket(value) == POCKET_NONE || ItemId_GetPocket(value) > POCKETS_COUNT)
         {
             PlaySE(SE_FAILURE);
             return;
@@ -3098,6 +3147,8 @@ static void Debug_NumberInput(u8 taskId)
     u8 digit = task->tDigit;
     u16 low = sNumberFields[field].low, high = sNumberFields[field].high;
     s32 delta;
+    // Back restores the parent value without applying a draft, handing
+    // out an item, or leaving a preview sprite on top of the parent.
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
@@ -3124,10 +3175,9 @@ static void Debug_NumberInput(u8 taskId)
         high = MAX_BERRY_CAPACITY;
     delta = DebugScrollStep(&task->tRepeat, gMain.newKeys, gMain.heldKeys,
                             high - low, sPowersOfTen[digit]);
-    if (JOY_NEW(DPAD_LEFT) && digit > 0)
-        task->tDigit--;
-    else if (JOY_NEW(DPAD_RIGHT) && digit + 1 < sNumberFields[field].digits)
-        task->tDigit++;
+    // Store the place (0 = ones). Debug_DrawNumber reverses the column
+    // when painting, so input must never reverse this index a second time.
+    task->tDigit = DebugMoveDigit(digit, sNumberFields[field].digits, gMain.newKeys);
     if (delta)
     {
         u16 next = Debug_StepVariable(value, delta);
@@ -3410,6 +3460,11 @@ void Debug_TestGift(struct Pokemon *mon, bool8 shiny)
 
 bool8 Debug_TestNativeLimits(void)
 {
+    if (Debug_PickerDigits(0) != 1 || Debug_PickerDigits(9) != 1 || Debug_PickerDigits(10) != 2
+        || Debug_PickerDigits(100) != 3 || Debug_PickerDigits(65535) != 5
+        || Debug_WeatherChoice(14, 15) != 16 || Debug_WeatherChoice(16, 15) != 14
+        || Debug_WeatherChoice(16, 17) != 20 || Debug_WeatherChoice(20, 19) != 16)
+        return FALSE;
     if (Debug_MoveTool(TOOL_FLAGS, 1, 0, TRUE) != 9 || Debug_MoveTool(TOOL_FLAGS, 8, 1, FALSE) != 15
         || Debug_MoveTool(TOOL_FLAGS, 15, -1, FALSE) != 8 || Debug_MoveTool(TOOL_GIVE, 0, 1, FALSE) != 6
         || Debug_MoveTool(TOOL_ROGUE, 5, -1, FALSE) != 0)
@@ -3634,6 +3689,30 @@ static const u8 *const sBGMNames[];
 static const u8 *const sSENames[];
 
 #define tCurrentSong  data[5]
+#define tMapSong      data[6]
+
+// Browsing or cancelling a preview should leave the field as it was.
+// Keep the existing option to leave a deliberately selected BGM running.
+static void Debug_BeginPreview(u8 taskId)
+{
+    gTasks[taskId].tMapSong = GetCurrentMapMusic();
+    gTasks[taskId].tCurrentSong = 0;
+    StopMapMusic();
+}
+
+static void Debug_StopPreview(u8 taskId)
+{
+    if (gTasks[taskId].tCurrentSong)
+        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+    gTasks[taskId].tCurrentSong = 0;
+}
+
+static void Debug_ClosePreview(u8 taskId)
+{
+    if (!gTasks[taskId].tCurrentSong && gTasks[taskId].tMapSong)
+        PlayNewMapMusic(gTasks[taskId].tMapSong);
+    Debug_ClosePicker(taskId);
+}
 
 static void DebugAction_Sound_SE(u8 taskId)
 {
@@ -3652,41 +3731,16 @@ static void DebugAction_Sound_SE(u8 taskId)
     StringExpandPlaceholders(gStringVar4, sDebugText_Sound_SFX_ID);
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
-    StopMapMusic(); //Stop map music to better hear sounds
+    Debug_BeginPreview(taskId);
 
     gTasks[taskId].func = DebugAction_Sound_SE_SelectId;
-    gTasks[taskId].tInput = 1;
-    gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
+    Debug_ResetPicker(&gTasks[taskId], 1);
 }
 
 static void DebugAction_Sound_SE_SelectId(u8 taskId)
 {
-    if (JOY_NEW(DPAD_ANY))
+    if (Debug_AdjustPicker(&gTasks[taskId], 1, END_SE))
     {
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > END_SE)
-                gTasks[taskId].tInput = END_SE;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < 1)
-                gTasks[taskId].tInput = 1;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < DEBUG_NUMBER_DIGITS_ITEMS - 1)
-                gTasks[taskId].tDigit += 1;
-        }
-
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         StringCopyPadded(gStringVar1, sSENames[gTasks[taskId].tInput-1], CHAR_SPACE, 35);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEMS);
@@ -3696,19 +3750,22 @@ static void DebugAction_Sound_SE_SelectId(u8 taskId)
 
     if (JOY_NEW(A_BUTTON))
     {
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+        u16 id = gTasks[taskId].tInput;
+        if (id == 261 || id == 262) // Unused slot in the audio table.
+            return;
+        Debug_StopPreview(taskId);
         gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
         m4aSongNumStart(gTasks[taskId].tInput);
     }
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
-        DebugAction_DestroyExtraWindow(taskId);
+        Debug_StopPreview(taskId);
+        Debug_ClosePreview(taskId);
     }
     else if (JOY_NEW(START_BUTTON))
     {
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+        Debug_StopPreview(taskId);
     }
 }
 
@@ -3729,41 +3786,16 @@ static void DebugAction_Sound_MUS(u8 taskId)
     StringExpandPlaceholders(gStringVar4, sDebugText_Sound_Music_ID);
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 1, 1, 0, NULL);
 
-    StopMapMusic(); //Stop map music to better hear new music
+    Debug_BeginPreview(taskId);
 
     gTasks[taskId].func = DebugAction_Sound_MUS_SelectId;
-    gTasks[taskId].tInput = START_MUS;
-    gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
+    Debug_ResetPicker(&gTasks[taskId], START_MUS);
 }
 
 static void DebugAction_Sound_MUS_SelectId(u8 taskId)
 {
-    if (JOY_NEW(DPAD_ANY))
+    if (Debug_AdjustPicker(&gTasks[taskId], START_MUS, END_MUS))
     {
-        if (JOY_NEW(DPAD_UP))
-        {
-            gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput > END_MUS)
-                gTasks[taskId].tInput = END_MUS;
-        }
-        if (JOY_NEW(DPAD_DOWN))
-        {
-            gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-            if (gTasks[taskId].tInput < START_MUS)
-                gTasks[taskId].tInput = START_MUS;
-        }
-        if (JOY_NEW(DPAD_LEFT))
-        {
-            if (gTasks[taskId].tDigit > 0)
-                gTasks[taskId].tDigit -= 1;
-        }
-        if (JOY_NEW(DPAD_RIGHT))
-        {
-            if (gTasks[taskId].tDigit < DEBUG_NUMBER_DIGITS_ITEMS - 1)
-                gTasks[taskId].tDigit += 1;
-        }
-
         StringCopy(gStringVar2, gText_DigitIndicator[gTasks[taskId].tDigit]);
         StringCopyPadded(gStringVar1, sBGMNames[gTasks[taskId].tInput-START_MUS], CHAR_SPACE, 35);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEMS);
@@ -3773,23 +3805,26 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
 
     if (JOY_NEW(A_BUTTON))
     {
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+        u16 id = gTasks[taskId].tInput;
+        if (id == 538) // Unused slot in the audio table.
+            return;
+        Debug_StopPreview(taskId);
         gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
         m4aSongNumStart(gTasks[taskId].tInput);
     }
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        // m4aSongNumStop(gTasks[taskId].tCurrentSong);   //Uncomment if music should stop after leaving menu
-        DebugAction_DestroyExtraWindow(taskId);
+        Debug_ClosePreview(taskId);
     }
     else if (JOY_NEW(START_BUTTON))
     {
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+        Debug_StopPreview(taskId);
     }
 }
 
 #undef tCurrentSong
+#undef tMapSong
 
 #undef tMenuTaskId
 #undef tWindowId
@@ -3891,7 +3926,7 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
     X(MUS_CONTEST) \
     X(MUS_ENCOUNTER_MAGMA) \
     X(MUS_INTRO_BATTLE) \
-    X(MUS_WEATHER_KYOGRE) \
+    X(MUS_ABNORMAL_WEATHER) \
     X(MUS_WEATHER_GROUDON) \
     X(MUS_SOOTOPOLIS) \
     X(MUS_CONTEST_RESULTS) \
@@ -3986,6 +4021,7 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
     X(MUS_RG_NEW_GAME_INSTRUCT) \
     X(MUS_RG_NEW_GAME_INTRO) \
     X(MUS_RG_NEW_GAME_EXIT) \
+    X(MUS_UNUSED_538) \
     X(MUS_RG_UNION_ROOM) \
     X(MUS_RG_NET_CENTER) \
     X(MUS_RG_MYSTERY_GIFT) \
@@ -4463,8 +4499,10 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
     X(SE_RG_HELP_CLOSE) \
     X(SE_RG_HELP_ERROR) \
     X(SE_RG_DEOXYS_MOVE) \
-    X(SE_PHONE_CALL) \
-    X(SE_PHONE_CLICK) \
+    X(SE_UNUSED_261) \
+    X(SE_UNUSED_262) \
+    X(SE_POKENAV_CALL) \
+    X(SE_POKENAV_HANG_UP) \
     X(SE_ARENA_TIMEUP1) \
     X(SE_ARENA_TIMEUP2) \
     X(SE_PIKE_CURTAIN_CLOSE) \
@@ -4495,6 +4533,11 @@ static const u8 *const sSENames[] =
 SOUND_LIST_SE
 };
 #undef X
+
+// Keep the names indexed exactly like sound/song_table.inc, including
+// the unused entries. Scrolling to the last ID used to read past both lists.
+STATIC_ASSERT(ARRAY_COUNT(sSENames) == END_SE, DebugSoundEffectIds);
+STATIC_ASSERT(ARRAY_COUNT(sBGMNames) == END_MUS - START_MUS + 1, DebugMusicIds);
 
 // *******************************
 // Actions Party/Boxes

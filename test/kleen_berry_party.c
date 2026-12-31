@@ -248,6 +248,50 @@ static void CheckMovePPRow(u8 id, u8 row, const u8 *expected)
     EXPECT_EQ(memcmp(bottom, pixels[1], sizeof(pixels[1])), 0);
 }
 
+TEST("Kleen berry party Leppa skips empty move slots and applies PP to the displayed move")
+{
+    static const u8 plain[] = _("5/10");
+    static const u8 boosted[] = _("5/14");
+    struct Pokemon *mon = &gPlayerParty[0];
+    u8 pp = 5, bonuses = 2 << 6;
+    u32 id;
+
+    OpenBerry(ITEM_LEPPA_BERRY, 3);
+    for (u32 slot = 0; slot < MAX_MON_MOVES; ++slot)
+        SetMonMoveSlot(mon, MOVE_NONE, slot);
+    BerryFrames(A_BUTTON, 1);
+    FinishBerryMessage();
+    CheckPartyChoice(ITEM_LEPPA_BERRY, 0, 3);
+
+    // Two identical moves in slots 2 and 4, with PP Ups only on slot 4.
+    SetMonMoveSlot(mon, MOVE_ICE_BEAM, 1);
+    SetMonMoveSlot(mon, MOVE_ICE_BEAM, 3);
+    SetMonData(mon, MON_DATA_PP2, &pp);
+    SetMonData(mon, MON_DATA_PP4, &pp);
+    SetMonData(mon, MON_DATA_PP_BONUSES, &bonuses);
+    BerryFrames(A_BUTTON, 3);
+    for (id = 0; id < WINDOWS_MAX; ++id)
+        if (gWindows[id].tileData && GetWindowAttribute(id, WINDOW_BASE_BLOCK) == 0x2E9)
+            break;
+    EXPECT_LT(id, WINDOWS_MAX);
+    CheckMovePPRow(id, 0, plain);
+    CheckMovePPRow(id, 1, boosted);
+    BerryFrames(DPAD_UP, 2);
+    EXPECT_EQ(Menu_GetCursorPos(), 1);
+    BerryFrames(A_BUTTON, 1);
+    FinishBerryMessage();
+    CheckPartyChoice(ITEM_LEPPA_BERRY, 0, 2);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_PP2, NULL), 5);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_PP4, NULL), 14);
+    BerryFrames(A_BUTTON, 3);
+    BerryFrames(A_BUTTON, 1);
+    FinishBerryMessage();
+    CheckPartyChoice(ITEM_LEPPA_BERRY, 0, 1);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_PP2, NULL), 10);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_PP4, NULL), 14);
+    LeaveBerryParty(ITEM_LEPPA_BERRY, 1);
+}
+
 TEST("Kleen berry party Leppa prints current and boosted max PP in each move row")
 {
     static const u8 half[] = _("5/10");

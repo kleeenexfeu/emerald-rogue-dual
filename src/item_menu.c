@@ -2368,9 +2368,14 @@ static u32 DpadInputToRegisteredItemIndex(bool32 check) {
         i = 3;
     else if (JOY_NEW(DPAD_LEFT))
         i = 4;
-    // If `check`, verify that slot actually has an item registered
-    if (i && check && gSaveBlockWorldPtr->registeredItems[i-1] == ITEM_NONE && CheckBagHasItem(gSaveBlockWorldPtr->registeredItems[i-1], 1))  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
-        i = 0;
+    // Kleen | The bag can register an empty direction. SELECT can only
+    // activate a registered item we still own and can use on the field.
+    if (i && check)
+    {
+        u16 item = gSaveBlockWorldPtr->registeredItems[i - 1];  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
+        if (item == ITEM_NONE || !CheckBagHasItem(item, 1) || ItemId_GetFieldFunc(item) == NULL)
+            return 0;
+    }
     return i;
 }
 
@@ -2669,6 +2674,8 @@ static void HBlankCB_KeyItemWheel(void) {
 #define tBoxWinSprite (data + 1 + MAX_REGISTERED_ITEMS)
 // MAX_REGISTERED_ITEMS icon windows
 #define tIconWindow (data + 1 + 2*MAX_REGISTERED_ITEMS)
+#define tSelectedItem data[14]
+#define tSelectedSprite data[15]
 
 // Free key item wheel gfx using sprites & windows from task data
 static void FreeKeyItemWheelGfx(s16 *data) {
@@ -2767,23 +2774,26 @@ static void Task_KeyItemWheel(u8 taskId) {
             break;
         }
         i = DpadInputToRegisteredItemIndex(TRUE);
-        if (i == 0 || data[i] == MAX_SPRITES)
+        if (i == 0 || tBoxSprite[i - 1] == MAX_SPRITES || tIconWindow[i - 1] == WINDOW_NONE)
             break;
-        // use item as if it was registered
-        gSpecialVar_ItemId = gSaveBlockWorldPtr->registeredItems[i - 1];  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
+        // Keep the selected whistle local until its animation finishes.
+        tSelectedItem = gSaveBlockWorldPtr->registeredItems[i - 1];  /* FOUR_SAVE_BLOCKS REGISTERED_WHISTLE */
+        tSelectedSprite = tBoxSprite[i - 1];
         PlaySE(SE_SELECT);
-        StartSpriteAffineAnim(&gSprites[data[i]], i + 4 - 1);
-        data[15] = data[i];
+        StartSpriteAffineAnim(&gSprites[tSelectedSprite], i + 4 - 1);
         tState = 2; // wait for anim
         break;
     }
     case 2:
-        if (!gSprites[data[15]].affineAnimEnded)
+        if (!gSprites[tSelectedSprite].affineAnimEnded)
             break;
         FreeKeyItemWheelGfx(data);
-        i = CreateTask(ItemId_GetFieldFunc(gSpecialVar_ItemId), 8);
-        gTasks[i].tUsingRegisteredKeyItem = TRUE;
-        DestroyTask(taskId);
+        // Kleen | The wheel already owns a priority-8 task. Reuse it so
+        // selecting an item with a full task list cannot clobber task 0.
+        gSpecialVar_ItemId = tSelectedItem;
+        memset(data, 0, sizeof(gTasks[taskId].data));
+        gTasks[taskId].tUsingRegisteredKeyItem = TRUE;
+        gTasks[taskId].func = ItemId_GetFieldFunc(gSpecialVar_ItemId);
         DisableInterrupts(INTR_FLAG_HBLANK);
         break;
     case 3:
@@ -2808,6 +2818,8 @@ static void Task_KeyItemWheel(u8 taskId) {
 #undef tState
 #undef tBoxSprite
 #undef tIconWindow
+#undef tSelectedItem
+#undef tSelectedSprite
 #undef tUsingRegisteredKeyItem
 
 static void Task_ItemContext_Sell(u8 taskId)

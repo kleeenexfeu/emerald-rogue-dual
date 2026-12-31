@@ -402,12 +402,12 @@ static const struct WindowTemplate sNewGameBirchSpeechTextWindows[] =
     DUMMY_WIN_TEMPLATE
 };
 
-static const u16 sMainMenuBgPal[] = INCBIN_U16("graphics/interface/main_menu_bg.gbapal");
-static const u16 sMainMenuTextPal[] = INCBIN_U16("graphics/interface/main_menu_text.gbapal");
-
-static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
-static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
-static const u8 sTextColor_Version[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
+static const u16 sMainMenuBackdrop = RGB(2, 3, 5);
+static const u8 sTextColor_Headers[] = {TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
+static const u8 sTextColor_MainCursor[] = {TEXT_COLOR_WHITE, TEXT_COLOR_GREEN, TEXT_COLOR_LIGHT_GREEN};
+static const u8 sTextColor_MenuInfo[] = {TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_4, TEXT_COLOR_LIGHT_GRAY};
+static const u8 sTextColor_Version[] = {TEXT_COLOR_TRANSPARENT, TEXT_DYNAMIC_COLOR_5, TEXT_COLOR_LIGHT_GRAY};
+static const u8 sMenuInfoAccents[] = {TEXT_COLOR_RED, TEXT_COLOR_GREEN, TEXT_COLOR_BLUE};
 
 extern const u8 gText_RogueVersion[];
 extern const u8 gText_RogueVersionPrefix[];
@@ -596,8 +596,8 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
 
     ResetPaletteFade();
-    LoadPalette(sMainMenuBgPal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
-    LoadPalette(sMainMenuTextPal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+    LoadPalette(&sMainMenuBackdrop, BG_PLTT_ID(0), PLTT_SIZEOF(1));
+    LoadPalette(gKleenWindowPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     ScanlineEffect_Stop();
     ResetTasks();
     ResetSpriteData();
@@ -614,7 +614,7 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     ChangeBgY(1, 0, BG_COORD_SET);
     InitWindows(sWindowTemplates_MainMenu);
     DeactivateAllTextPrinters();
-    LoadMainMenuWindowFrameTiles(0, MAIN_MENU_BORDER_TILE);
+    LoadKleenWindowFrame(0, gSaveBlockPlayerPtr->optionsWindowFrameType, MAIN_MENU_BORDER_TILE, BG_PLTT_ID(2));
 
     SetGpuReg(REG_OFFSET_WIN0H, 0);
     SetGpuReg(REG_OFFSET_WIN0V, 0);
@@ -756,51 +756,21 @@ static void UNUSED Task_WaitForBatteryDryErrorWindow(u8 taskId)
 
 static void Task_DisplayMainMenu(u8 taskId)
 {
-    u16 palette;
-
     if (!gPaletteFade.active)
     {
+        u8 accent = sMenuInfoAccents[RoguePlayer_GetTextVariantId() % ARRAY_COUNT(sMenuInfoAccents)];
+
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
         SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_OBJ);
         SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_BG0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
-        SetGpuReg(REG_OFFSET_BLDY, 7);
+        // A gentler dim keeps inactive choices readable on charcoal.
+        SetGpuReg(REG_OFFSET_BLDY, 3);
 
-        palette = RGB_BLACK;
-        LoadPalette(&palette, BG_PLTT_ID(15) + 14, PLTT_SIZEOF(1));
-
-        palette = RGB_WHITE;
-        LoadPalette(&palette, BG_PLTT_ID(15) + 10, PLTT_SIZEOF(1));
-
-        palette = RGB(12, 12, 12);
-        LoadPalette(&palette, BG_PLTT_ID(15) + 11, PLTT_SIZEOF(1));
-
-        palette = RGB(26, 26, 25);
-        LoadPalette(&palette, BG_PLTT_ID(15) + 12, PLTT_SIZEOF(1));
-
-        // Note: If there is no save file, the save block is zeroed out,
-        // so the default gender is MALE.
-        switch (RoguePlayer_GetTextVariantId() % 3)
-        {
-        case 0:
-            // TEXT_COLOR_RED;
-            palette = RGB(28, 1, 1);
-            break;
-
-        case 1:
-            // TEXT_COLOR_GREEN;
-            palette = RGB(4, 19, 1);
-            break;
-
-        case 2:
-            // TEXT_COLOR_BLUE;
-            palette = RGB(6, 10, 25);
-            break;
-        }
-
-        LoadPalette(&palette, 241, 2);
+        // Only recolour the save values. The shared frame and cursor keep their own palette.
+        LoadPalette(&gKleenWindowPalette[accent], BG_PLTT_ID(15) + TEXT_DYNAMIC_COLOR_4, PLTT_SIZEOF(1));
 
         // Setup version text
         StringCopy(gStringVar1, gText_RogueVersionPrefix);
@@ -809,41 +779,40 @@ static void Task_DisplayMainMenu(u8 taskId)
         StringAppend(gStringVar1, gText_RogueVersionSpacer);
         StringAppend(gStringVar1, gText_RogueVersionSuffix);
 
+        FillWindowPixelBuffer(5, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
+        AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Version, TEXT_SKIP_DRAW, gStringVar1);
+        PutWindowTilemap(5);
+        CopyWindowToVram(5, COPYWIN_GFX);
+
         switch (gTasks[taskId].tMenuType)
         {
             case HAS_NO_SAVED_GAME:
             default:
-                FillWindowPixelBuffer(0, PIXEL_FILL(0xA));
-                FillWindowPixelBuffer(1, PIXEL_FILL(0xA));
-                AddTextPrinterParameterized3(0, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-                AddTextPrinterParameterized3(1, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
-                AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Version, TEXT_SKIP_DRAW, gStringVar1);
+                FillWindowPixelBuffer(0, PIXEL_FILL(TEXT_COLOR_WHITE));
+                FillWindowPixelBuffer(1, PIXEL_FILL(TEXT_COLOR_WHITE));
+                AddTextPrinterParameterized3(0, FONT_NORMAL, 10, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+                AddTextPrinterParameterized3(1, FONT_NORMAL, 10, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
                 PutWindowTilemap(0);
                 PutWindowTilemap(1);
-                PutWindowTilemap(5);
                 CopyWindowToVram(0, COPYWIN_GFX);
                 CopyWindowToVram(1, COPYWIN_GFX);
-                CopyWindowToVram(5, COPYWIN_GFX);
                 DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[0], MAIN_MENU_BORDER_TILE);
                 DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[1], MAIN_MENU_BORDER_TILE);
                 break;
             case HAS_SAVED_GAME:
-                FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
-                FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
-                FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
-                AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, Rogue_IsRunActive() ? gText_MainMenuContinueRun : gText_MainMenuContinue);
-                AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-                AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
-                AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Version, TEXT_SKIP_DRAW, gStringVar1);
+                FillWindowPixelBuffer(2, PIXEL_FILL(TEXT_COLOR_WHITE));
+                FillWindowPixelBuffer(3, PIXEL_FILL(TEXT_COLOR_WHITE));
+                FillWindowPixelBuffer(4, PIXEL_FILL(TEXT_COLOR_WHITE));
+                AddTextPrinterParameterized3(2, FONT_NORMAL, 10, 1, sTextColor_Headers, TEXT_SKIP_DRAW, Rogue_IsRunActive() ? gText_MainMenuContinueRun : gText_MainMenuContinue);
+                AddTextPrinterParameterized3(3, FONT_NORMAL, 10, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+                AddTextPrinterParameterized3(4, FONT_NORMAL, 10, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
                 MainMenu_FormatSavegameText();
                 PutWindowTilemap(2);
                 PutWindowTilemap(3);
                 PutWindowTilemap(4);
-                PutWindowTilemap(5);
                 CopyWindowToVram(2, COPYWIN_GFX);
                 CopyWindowToVram(3, COPYWIN_GFX);
                 CopyWindowToVram(4, COPYWIN_GFX);
-                CopyWindowToVram(5, COPYWIN_GFX);
                 DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
                 DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
                 DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
@@ -994,38 +963,29 @@ static void Task_HandleMainMenuBPressed(u8 taskId)
 
 static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem)
 {
-    SetGpuReg(REG_OFFSET_WIN0H, MENU_WIN_HCOORDS);
-
-    switch (menuType)
+    static const u16 ranges[] =
     {
-        case HAS_NO_SAVED_GAME:
-        default:
-            switch (selectedMenuItem)
-            {
-                case 0:
-                default:
-                    SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(0));
-                    break;
-                case 1:
-                    SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(1));
-                    break;
-            }
-            break;
-        case HAS_SAVED_GAME:
-            switch (selectedMenuItem)
-            {
-                case 0:
-                default:
-                    SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
-                    break;
-                case 1:
-                    SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
-                    break;
-                case 2:
-                    SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
-                    break;
-            }
-            break;
+        MENU_WIN_VCOORDS(0), MENU_WIN_VCOORDS(1),
+        MENU_WIN_VCOORDS(2), MENU_WIN_VCOORDS(3), MENU_WIN_VCOORDS(4),
+    };
+    u8 first = menuType == HAS_SAVED_GAME ? 2 : 0;
+    u8 count = menuType == HAS_SAVED_GAME ? 3 : 2;
+    u8 i;
+
+    if (selectedMenuItem >= count)
+        selectedMenuItem = 0;
+    SetGpuReg(REG_OFFSET_WIN0H, MENU_WIN_HCOORDS);
+    SetGpuReg(REG_OFFSET_WIN0V, ranges[first + selectedMenuItem]);
+
+    // Give selection a shape as well as a brightness change. Only the
+    // left edge of each heading needs updating, never the save details.
+    for (i = 0; i < count; ++i)
+    {
+        u8 window = first + i;
+        FillWindowPixelRect(window, PIXEL_FILL(TEXT_COLOR_WHITE), 0, 0, 10, 16);
+        if (i == selectedMenuItem)
+            AddTextPrinterParameterized3(window, FONT_NORMAL, 0, 1, sTextColor_MainCursor, TEXT_SKIP_DRAW, gText_SelectorArrow3);
+        CopyWindowRectToVram(window, COPYWIN_GFX, 0, 0, 2, 2);
     }
 }
 
@@ -2147,7 +2107,7 @@ static void MainMenu_FormatSavegameText(void)
 static void MainMenu_FormatSavegamePlayer(void)
 {
     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPlayer);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+    AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 17, sTextColor_Headers, TEXT_SKIP_DRAW, gStringVar4);
     AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlockPlayerPtr->playerName, 100), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gSaveBlockPlayerPtr->playerName);  /* OUTFIT_COLORS FOUR_SAVE_BLOCKS */
 }
 
@@ -2157,7 +2117,7 @@ static void MainMenu_FormatSavegameTime(void)
     u8 *ptr;
 
     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuTime);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+    AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 17, sTextColor_Headers, TEXT_SKIP_DRAW, gStringVar4);
     ptr = ConvertIntToDecimalStringN(str, gSaveBlockPlayerPtr->playTimeHours, STR_CONV_MODE_LEFT_ALIGN, 4);
     *ptr = 0xF0;
     ConvertIntToDecimalStringN(ptr + 1, gSaveBlockPlayerPtr->playTimeMinutes, STR_CONV_MODE_LEADING_ZEROS, 2);
@@ -2175,7 +2135,7 @@ static void MainMenu_FormatSavegamePokedex(void)
         dexCount = Rogue_GetCurrentDifficulty();
 
         StringExpandPlaceholders(gStringVar4, gText_ContinueMenuBadges);
-        AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+        AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_Headers, TEXT_SKIP_DRAW, gStringVar4);
         ConvertIntToDecimalStringN(str, dexCount, STR_CONV_MODE_LEFT_ALIGN, 3);
         AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 100), 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
     }
@@ -2188,7 +2148,7 @@ static void MainMenu_FormatSavegamePokedex(void)
             else
                 dexCount = GetHoennPokedexCount(FLAG_GET_CAUGHT);
             StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPokedex);
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_Headers, TEXT_SKIP_DRAW, gStringVar4);
             ConvertIntToDecimalStringN(str, dexCount, STR_CONV_MODE_LEFT_ALIGN, 4);
             AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 100), 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
         }
@@ -2202,7 +2162,7 @@ static void MainMenu_FormatSavegameBadges(void)
     u16 questPercentage = RogueQuest_GetDisplayCompletePerc();
 
     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuQuests);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+    AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 33, sTextColor_Headers, TEXT_SKIP_DRAW, gStringVar4);
 
     ConvertUIntToDecimalStringN(gStringVar1, questPercentage, STR_CONV_MODE_LEFT_ALIGN, 6);
     StringExpandPlaceholders(str, gText_Var1Percent);

@@ -48,4 +48,38 @@ TEST("Kleen debug inspector edits only the live innate, preserves digits and can
     EXPECT_EQ(gBattleMons[0].ability, ABILITY_OVERGROW);
     EXPECT_EQ(memcmp(&before, &gPlayerParty[0], sizeof(before)), 0);
 }
+
+TEST("Kleen debug inspector selects place values left and right without wrapping or carrying a held direction")
+{
+    const u16 ascending[] = {DPAD_UP, DPAD_LEFT, DPAD_UP, DPAD_LEFT, DPAD_UP, DPAD_LEFT, DPAD_UP};
+    const u16 descending[] = {DPAD_LEFT, DPAD_LEFT, DPAD_LEFT, DPAD_RIGHT, DPAD_UP, DPAD_RIGHT, DPAD_UP};
+    const u16 leftEdge[] = {DPAD_LEFT, DPAD_LEFT, DPAD_LEFT, DPAD_LEFT, DPAD_UP};
+    const u16 rightEdge[] = {DPAD_RIGHT, DPAD_UP};
+    const u16 both[] = {DPAD_LEFT, DPAD_LEFT | DPAD_RIGHT, DPAD_UP};
+    const u16 heldOnEntry[] = {A_BUTTON | DPAD_LEFT, DPAD_LEFT, DPAD_UP};
+    const u16 released[] = {A_BUTTON | DPAD_LEFT, DPAD_LEFT, 0, DPAD_LEFT, DPAD_UP};
+    const u16 shoulders[] = {DPAD_LEFT, L_BUTTON, START_BUTTON, R_BUTTON, DPAD_UP};
+    EXPECT_EQ(Debug_TestInspectorDigits(ascending, ARRAY_COUNT(ascending)), 1111);
+    EXPECT_EQ(Debug_TestInspectorDigits(descending, ARRAY_COUNT(descending)), 110);
+    EXPECT_EQ(Debug_TestInspectorDigits(leftEdge, ARRAY_COUNT(leftEdge)), 1000);
+    EXPECT_EQ(Debug_TestInspectorDigits(rightEdge, ARRAY_COUNT(rightEdge)), 1);
+    EXPECT_EQ(Debug_TestInspectorDigits(both, ARRAY_COUNT(both)), 10);
+    EXPECT_EQ(Debug_TestInspectorDigits(heldOnEntry, ARRAY_COUNT(heldOnEntry)), 1);
+    EXPECT_EQ(Debug_TestInspectorDigits(released, ARRAY_COUNT(released)), 10);
+    EXPECT_EQ(Debug_TestInspectorDigits(shoulders, ARRAY_COUNT(shoulders)), 10);
+}
+
+TEST("Kleen debug inspector refuses reserved held items and can clear an existing item")
+{
+    // Isolate live edits from party synchronization for this input test.
+    gBattlersCount = 0;
+    gBattleMons[0].item = ITEM_LEFTOVERS;
+    EXPECT(!Debug_TestInspectorItem(ITEM_RESERVED_1));
+    EXPECT(!Debug_TestInspectorItem(ITEM_RESERVED_2));
+    EXPECT_EQ(gBattleMons[0].item, ITEM_LEFTOVERS);
+    EXPECT(Debug_TestInspectorItem(ITEM_NONE));
+    EXPECT_EQ(gBattleMons[0].item, ITEM_NONE);
+    EXPECT(Debug_TestInspectorItem(ITEM_LEFTOVERS));
+    EXPECT_EQ(gBattleMons[0].item, ITEM_LEFTOVERS);
+}
 #endif

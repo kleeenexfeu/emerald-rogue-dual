@@ -3,6 +3,25 @@
 
 #include "global.h"
 
+// Shared by the field and battle pickers. ITEM_NONE clears a held
+// item. Give Item starts at ID 1, so it never offers that action.
+bool8 DebugCanSelectItem(u16 itemId);
+// For a valid item, provide ITEM_NAME_LENGTH + 8 bytes for the machine
+// prefix, the fixed-width move name and a final EOS.
+const u8 *DebugItemLabel(u16 itemId, u8 *buffer);
+
+// Decimal places are indexed from the right. Moving the cursor left
+// selects a larger place even though its on-screen column decreases.
+static inline u8 DebugMoveDigit(u8 digit, u8 digits, u16 keys)
+{
+    keys &= DPAD_LEFT | DPAD_RIGHT;
+    if (keys == DPAD_LEFT && digit + 1 < digits)
+        ++digit;
+    else if (keys == DPAD_RIGHT && digit)
+        --digit;
+    return digit;
+}
+
 // Kleen | One signed counter per picker. A fresh key starts at one unit,
 // and a held direction from an earlier screen never moves the next field.
 // As in the party editor, repeat starts at frame 14. Speed then ramps

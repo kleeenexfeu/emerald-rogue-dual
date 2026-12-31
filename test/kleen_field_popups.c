@@ -2,12 +2,14 @@
 #include "test/test.h"
 #include "bg.h"
 #include "dma3.h"
+#include "event_object_lock.h"
 #include "event_object_movement.h"
 #include "field_player_avatar.h"
 #include "fieldmap.h"
 #include "gpu_regs.h"
 #include "item.h"
 #include "item_menu.h"
+#include "item_use.h"
 #include "m4a.h"
 #include "main.h"
 #include "menu.h"
@@ -99,6 +101,35 @@ TEST("Kleen field popup interruption before the berry window exists never reques
     FreeAllOverworldWindowBuffers();
 }
 
+static void CheckWheelTaskHandoff(void)
+{
+    u32 i;
+    // Kleen | Reopen with only one task slot free. RIGHT must still
+    // hand off the basic whistle without changing another task's data.
+    for (i = 0; i < NUM_TASKS - 1; i++)
+        EXPECT_EQ(CreateTask(TaskDummy, 1), i);
+    gTasks[0].data[3] = 123;
+    EXPECT(UseRegisteredKeyItemOnField());
+    RunTasks();
+    FlushFieldPopup();
+    gMain.newKeys = DPAD_RIGHT;
+    RunTasks();
+    gMain.newKeys = 0;
+    for (i = 0; i < 32 && !FuncIsActiveTask(ItemUseOutOfBattle_RideMon); i++)
+    {
+        AnimateSprites();
+        RunTasks();
+    }
+    EXPECT(FuncIsActiveTask(ItemUseOutOfBattle_RideMon));
+    EXPECT_EQ(gSpecialVar_ItemId, ITEM_BASIC_RIDING_WHISTLE);
+    EXPECT_EQ(gTasks[0].data[3], 123);
+    EXPECT_EQ(gTasks[NUM_TASKS - 1].data[3], TRUE);
+    ResetTasks();
+    ScriptUnfreezeObjectEvents();
+    UnlockPlayerFieldControls();
+    CheckFieldRestored();
+}
+
 TEST("Kleen field popup SELECT wheel interrupts a berry before drawing and while visible")
 {
     struct MapHeader oldMap = gMapHeader;
@@ -113,6 +144,8 @@ TEST("Kleen field popup SELECT wheel interrupts a berry before drawing and while
     EXPECT(AddBagItem(ITEM_BASIC_RIDING_WHISTLE, 1));
     gSaveBlockWorldPtr->registeredItems[0] = ITEM_GOLD_RIDING_WHISTLE;
     gSaveBlockWorldPtr->registeredItems[1] = ITEM_BASIC_RIDING_WHISTLE;
+    gSaveBlockWorldPtr->registeredItems[2] = ITEM_MACH_BIKE;
+    gSaveBlockWorldPtr->registeredItems[3] = ITEM_NONE;
     gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(ROGUE_AREA_LABS), MAP_NUM(ROGUE_AREA_LABS));
     gBackupMapLayout = (struct BackupMapLayout){20, 20, blocks};
     blocks[8 * 20 + 8] = 0x3001;
@@ -141,6 +174,10 @@ TEST("Kleen field popup SELECT wheel interrupts a berry before drawing and while
         EXPECT_EQ(map[10] & 0x3FF, 0);
         EXPECT_NE(map[4 * 32 + 13] & 0x3FF, 0);
         EXPECT_NE(map[8 * 32 + 17] & 0x3FF, 0);
+        // LEFT is unassigned, DOWN is registered but missing from the
+        // bag. Both must leave the wheel open and ready for B.
+        gMain.newKeys = pass ? DPAD_LEFT : DPAD_DOWN;
+        RunTasks();
         gMain.newKeys = B_BUTTON;
         RunTasks();
         gMain.newKeys = 0;
@@ -148,6 +185,7 @@ TEST("Kleen field popup SELECT wheel interrupts a berry before drawing and while
         EXPECT(!ArePlayerFieldControlsLocked());
         CheckFieldRestored();
     }
+    CheckWheelTaskHandoff();
     gMapHeader = oldMap;
     gBackupMapLayout = oldLayout;
     ResetObjectEvents();

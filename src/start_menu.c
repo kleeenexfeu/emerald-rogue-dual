@@ -30,6 +30,7 @@
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
+#include "quick_heal.h"
 #include "pokedex.h"
 #include "pokenav.h"
 #include "safari_zone.h"
@@ -913,11 +914,187 @@ static void RemoveExtraStartMenuWindows(void)
     }
 }
 
+// The arrow needs at most six 4bpp tiles. The strip after the main
+// panel ends at 0x106, before the map name. It costs no OBJ slots,
+// so riders, weather and the mini-map can keep their field sprites.
+EWRAM_DATA static u8 sHealWindow = WINDOW_NONE;
+EWRAM_DATA static u8 sHealChoice = 0;
+EWRAM_DATA static u8 sHealPhase = 0;
+
+static const u8 *const sHealChoices[] =
+{
+    COMPOUND_STRING("Team + PP"),
+    COMPOUND_STRING("Team, no PP"),
+    COMPOUND_STRING("Team PP only"),
+    COMPOUND_STRING("One mon's PP"),
+};
+STATIC_ASSERT(ARRAY_COUNT(sHealChoices) == QUICK_HEAL_MON_PP - QUICK_HEAL_TEAM_ALL + 1, HealOptionCount);
+
+static void RemoveHealWindow(void)
+{
+    if (sHealWindow != WINDOW_NONE)
+    {
+        ClearWindowTilemap(sHealWindow);
+        RemoveWindow(sHealWindow);
+        sHealWindow = WINDOW_NONE;
+        CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+    }
+}
+
+static u32 HealRowCenter(void)
+{
+    return StartMenuTop() + sStartMenuCursorPos * StartMenuSpacing() + StartMenuSpacing() / 2;
+}
+
+static void AnimateHealArrow(void)
+{
+    static const u8 offsets[] = {0, 1, 2, 3, 4, 4, 3, 2, 1, 0};
+    u32 center = HealRowCenter(), y = (center & 7) + 8;
+    u8 frame = (gMain.vblankCounter1 / 4) % ARRAY_COUNT(offsets);
+    u32 x = 6 - offsets[frame];
+    if (sHealWindow == WINDOW_NONE)
+    {
+        sHealWindow = AddWindowParameterized(0, 16, center / 8 - 1, 2, 3, 14, 0xF8);
+        if (sHealWindow == WINDOW_NONE)
+            return;
+        PutWindowTilemap(sHealWindow);
+        sHealPhase = 0xFF;
+    }
+    else if (sHealPhase == offsets[frame])
+        return;
+    // Keep an ink outline on pale sand and a bright mint edge on dark
+    // routes. Refresh the tiny arrow alone when it moves one pixel.
+    FillWindowPixelBuffer(sHealWindow, PIXEL_FILL(0));
+    for (u32 i = 0; i < 11; ++i)
+    {
+        u32 dx = i < 5 ? 5 - i : i - 5;
+        FillWindowPixelRect(sHealWindow, PIXEL_FILL(1), x + dx, y + i - 5, 5, 1);
+        if (i && i < 10)
+            FillWindowPixelRect(sHealWindow, PIXEL_FILL(11), x + dx + 1, y + i - 5, 3, 1);
+    }
+    CopyWindowToVram(sHealWindow, sHealPhase == 0xFF ? COPYWIN_FULL : COPYWIN_GFX);
+    sHealPhase = offsets[frame];
+}
+
+static void DrawHealChoices(void)
+{
+    // Match the Start panel's palette and user-configured corner style.
+    // The mini card is hidden while we borrow its BG tiles. The game
+    // keeps the original row selected behind this narrower panel.
+    u8 id = sHealWindow;
+    memset(gWindows[id].tileData, 0, 384 * 10);
+    StartFrame(id, 2, 0, 80);
+    for (u32 i = 0; i < ARRAY_COUNT(sHealChoices); ++i)
+    {
+        u32 y = 6 + 17 * i;
+        bool32 active = sHealChoice == i + QUICK_HEAL_TEAM_ALL;
+        if (active)
+        {
+            StartBox(id, 6, y, 84, 17, 3, 10);
+            StartBox(id, 7, y + 1, 82, 15, 2, 8);
+            for (u32 j = 0; j < 5; ++j)
+                StartFill(id, 11, 10, y + 6 + j, 1 + min(j, 4 - j), 1);
+        }
+        AddTextPrinterParameterized3(id, FONT_SHORT, 16, y + 1, sStartInfoColors,
+                                     TEXT_SKIP_DRAW, sHealChoices[i]);
+    }
+    PutWindowTilemap(id);
+    CopyWindowToVram(id, COPYWIN_FULL);
+}
+
+static u8 NextHealChoice(u8 mode, bool32 down)
+{
+    if (down)
+        return mode == QUICK_HEAL_MON_PP ? QUICK_HEAL_TEAM_ALL : mode + 1;
+    return mode == QUICK_HEAL_TEAM_ALL ? QUICK_HEAL_MON_PP : mode - 1;
+}
+
+#if TESTING
+bool32 QuickHealTestMenu(void)
+{
+    for (u8 i = 0; i < ARRAY_COUNT(sHealChoices); ++i)
+        if (GetStringWidth(FONT_SHORT, sHealChoices[i], 0) > 72)
+            return FALSE;
+    return NextHealChoice(QUICK_HEAL_TEAM_ALL, FALSE) == QUICK_HEAL_MON_PP
+        && NextHealChoice(QUICK_HEAL_MON_PP, TRUE) == QUICK_HEAL_TEAM_ALL
+        && NextHealChoice(QUICK_HEAL_TEAM_HP, TRUE) == QUICK_HEAL_TEAM_PP
+        && NextHealChoice(QUICK_HEAL_TEAM_HP, FALSE) == QUICK_HEAL_TEAM_ALL;
+}
+#endif
+
+// Return TRUE only when the submenu consumed the key. A must travel
+// through the usual fanfare wait and party fade exactly once. Right or
+// B dismisses only this panel and restores the run information card.
+static bool32 HandleHealChoices(void)
+{
+    if (sBufferedAButton)
+        return FALSE;
+    if (sHealChoice)
+    {
+        if (JOY_NEW(B_BUTTON | DPAD_RIGHT | START_BUTTON))
+        {
+            PlaySE(SE_SELECT);
+            RemoveHealWindow();
+            sHealChoice = 0;
+            ShowExtraStartMenuWindows();
+            CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+        }
+        // Kleen: with L=A a shoulder press also generates A. Do not
+        // dispatch that to the parent menu and jump four rows behind
+        // the panel. Keep the same choice until an actual confirmation.
+        else if (JOY_NEW(A_BUTTON))
+            return JOY_NEW(L_BUTTON | R_BUTTON) != 0;
+        else if (JOY_REPEAT(DPAD_UP | DPAD_DOWN))
+        {
+            PlaySE(SE_SELECT);
+            sHealChoice = NextHealChoice(sHealChoice, JOY_REPEAT(DPAD_DOWN));
+            DrawHealChoices();
+        }
+        return TRUE;
+    }
+    if (sCurrentStartMenuActions[sStartMenuCursorPos] != MENU_ACTION_QUICK_HEAL)
+        return FALSE;
+    if (JOY_NEW(DPAD_LEFT) && !JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON))
+    {
+        u32 top = min(10, (HealRowCenter() - 8) / 8);
+        RemoveHealWindow();
+        RemoveExtraStartMenuWindows();
+        sHealWindow = AddWindowParameterized(0, 6, top, 12, 10, 14, 0x240);
+        if (sHealWindow == WINDOW_NONE)
+        {
+            // An exhausted window pool must never disable normal healing.
+            ShowExtraStartMenuWindows();
+            CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+            PlaySE(SE_FAILURE);
+            return TRUE;
+        }
+        sHealChoice = QUICK_HEAL_TEAM_ALL;
+        PlaySE(SE_SELECT);
+        DrawHealChoices();
+        return TRUE;
+    }
+    if (JOY_NEW(DPAD_UP | DPAD_DOWN | L_BUTTON | R_BUTTON | A_BUTTON | B_BUTTON | START_BUTTON))
+        RemoveHealWindow();
+    else
+        AnimateHealArrow();
+    return FALSE;
+}
+
+static void CB2_OpenSelectedHeal(void)
+{
+    // Read the selection once before a new party screen takes ownership.
+    // Reopening Start never repeats the previous whole-team action.
+    u8 mode = sHealChoice;
+    sHealChoice = 0;
+    OpenQuickHealParty(mode);
+}
+
 static void CloseStartPanel(bool8 copy)
 {
     u8 id = GetStartMenuWindowId();
     if (id == WINDOW_NONE)
         return;
+    RemoveHealWindow();
     RemoveExtraStartMenuWindows();
     StartMenuGlassOff(TRUE);
     ClearWindowTilemap(id);
@@ -954,6 +1131,8 @@ static bool32 InitStartMenuStep(void)
         // The large panel gets first claim on the heap. No write can use
         // WINDOW_NONE, even when a scripted field effect occupies the last slot.
         sRogueRunWindowId = WINDOW_NONE;
+        sHealWindow = WINDOW_NONE;
+        sHealChoice = 0;
         if (AddStartMenuWindow(sNumStartMenuActions) == WINDOW_NONE)
             return TRUE;
         sStartMenuCursorPos = min(sStartMenuCursorPos, sNumStartMenuActions - 1);
@@ -1070,6 +1249,9 @@ static bool8 HandleStartMenuInput(void)
         UnlockPlayerFieldControls();
         return TRUE;
     }
+    if (HandleHealChoices())
+        return FALSE;
+
     if (JOY_NEW(DPAD_UP) && !sBufferedAButton)
     {
         PlaySE(SE_SELECT);
@@ -1094,7 +1276,9 @@ static bool8 HandleStartMenuInput(void)
         StartMenuMove(4);
     }
 
-    if (JOY_NEW(A_BUTTON) || sBufferedAButton)
+    // When L means A, a four-row shortcut also generates a synthetic A.
+    // Leave the cursor on the new row rather than opening it immediately.
+    if ((JOY_NEW(A_BUTTON) && !JOY_NEW(L_BUTTON | R_BUTTON)) || sBufferedAButton)
     {
         // RogueNote: Audio music bug, wait for fanfare music to stop
         // If we don't do this music can cutout and cause soft-locks on warps
@@ -1188,9 +1372,11 @@ static bool8 StartMenuPokemonCallback(void)
             RemoveExtraStartMenuWindows();
             StartMenuGlassOff(FALSE);
             CleanupOverworldWindowsAndTilemaps();
+            // The field windows have already been released by Cleanup.
+            sHealWindow = WINDOW_NONE;
             // Both paths share the fade and return to the same Start row.
             SetMainCallback2(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_QUICK_HEAL
-                ? CB2_OpenQuickHealPartyMenu : CB2_PartyMenuFromStartMenu);
+                ? (sHealChoice ? CB2_OpenSelectedHeal : CB2_OpenQuickHealPartyMenu) : CB2_PartyMenuFromStartMenu);
             return TRUE;
         }
     }

@@ -6,6 +6,7 @@
 #include "battle_debug.h"
 #include "battle_util.h"
 #include "battle_dynamax.h"
+#include "battle_z_move.h"
 #include "battle_terastal.h"
 #include "innate.h"
 #include "battle_anim.h"
@@ -54,7 +55,7 @@ struct BattleDebugModifyArrows
 {
     u16 minValue, maxValue;
     int currValue, originalValue;
-    u8 currentDigit, maxDigits;
+    u8 currentDigit, maxDigits; // 0 is ones, 1 is tens, and so on.
     void *modifiedValPtr;
     u8 typeOfVal;
 };
@@ -66,6 +67,7 @@ struct BattleDebugMenu
     u8 currentMainListItemId, currentSecondaryListItemId;
     u8 activeWindow, groupTop, rowTop;
     s16 repeat;
+    u16 blockedDirections;
     struct BattleDebugModifyArrows modifyArrows;
     const struct BitfieldInfo *bitfield;
 };
@@ -872,7 +874,7 @@ static void DescribeRow(struct BattleDebugMenu *data)
         break;
     }
 
-    data->modifyArrows.currentDigit = data->modifyArrows.maxDigits - 1;
+    data->modifyArrows.currentDigit = 0;
     data->modifyArrows.originalValue = data->modifyArrows.currValue;
 }
 
@@ -1059,11 +1061,18 @@ static bool32 IsReport(u32 group)
 
 // Keep the selected decimal place when repeating. Only the draft changes.
 // Holding Up must never write a chain of intermediate moves to a hub copy.
-static bool32 StepDraft(struct BattleDebugMenu *data, u16 keys, u16 held)
+static bool32 StepDraft(struct BattleDebugMenu *data, u16 keys, u16 held, u16 repeated)
 {
     static const u16 steps[] = {1, 10, 100, 1000};
     struct BattleDebugModifyArrows *edit = &data->modifyArrows;
-    u32 unit = steps[edit->maxDigits - 1 - edit->currentDigit];
+    if (repeated & (DPAD_LEFT | DPAD_RIGHT))
+    {
+        u8 before = edit->currentDigit;
+        edit->currentDigit = DebugMoveDigit(before, edit->maxDigits, held);
+        data->repeat = 0;
+        return before != edit->currentDigit;
+    }
+    u32 unit = steps[edit->currentDigit];
     s32 delta = DebugScrollStep(&data->repeat, keys, held, edit->maxValue - edit->minValue, unit);
     s32 next;
     if (!delta)
@@ -1123,6 +1132,7 @@ static const u8 sInnate[] = _("Innate");
 static const u8 sInspectorAll[] = _("All");
 static const u8 sInspectorReplaceall[] = _("Replace all");
 static const u8 sInspectorItem[] = _("Item");
+static const u8 sInspectorUnavailable[] = _("Unavailable");
 static const u8 sInspectorSetall[] = _("Set all");
 static const u8 sInspectorDisabled[] = _("Disabled");
 static const u8 sInspectorInactive[] = _("Inactive");
@@ -1137,7 +1147,22 @@ static const u8 *AbilityLabel(u32 id)
 
 static const u8 *MoveLabel(u32 id)
 {
-    return id && id < MOVES_COUNT_DYNAMAX ? gMoveNames[id] : sNone;
+    // The corresponding slots in gMoveNames are empty, including the
+    // terminator. Predictions can contain these generated move IDs.
+    if (id >= FIRST_Z_MOVE && id <= LAST_Z_MOVE)
+        return GetZMoveName(id);
+    if (id >= FIRST_MAX_MOVE && id <= LAST_MAX_MOVE)
+        return GetMaxMoveName(id);
+    return id && id < MOVES_COUNT ? gMoveNames[id] : sNone;
+}
+
+static const u8 *InspectorItemName(u16 id, u8 *buffer)
+{
+    // A reserved item record may have no EOS byte. Never pass it to the
+    // width calculator or text renderer even for a transient preview.
+    if (!DebugCanSelectItem(id))
+        return sInspectorUnavailable;
+    return id ? DebugItemLabel(id, buffer) : sNone;
 }
 
 static const u8 *TypeLabel(u32 id)
@@ -1189,7 +1214,7 @@ static void Report(struct BattleDebugMenu *data)
         break;
     case LIST_ITEM_AI_INFO:
         Pair(win, 0, sText_Ability, AbilityLabel(AI_DATA->abilities[b]), BLUE);
-        Pair(win, 1, sText_HeldItem, AI_DATA->items[b] ? ItemId_GetName(AI_DATA->items[b]) : sNone, BLUE);
+        Pair(win, 1, sText_HeldItem, InspectorItemName(AI_DATA->items[b], text), BLUE);
         Pair(win, 2, sText_HoldEffect, GetHoldEffectName(AI_DATA->holdEffects[b]), BLUE);
         Pair(win, 3, gText_Speed, Number(text, AI_DATA->speedStats[b]), BLUE);
         Pair(win, 4, COMPOUND_STRING("Prediction"), MoveLabel(AI_DATA->predictedMoves[b]), BLUE);
@@ -1261,7 +1286,7 @@ static void DrawField(struct BattleDebugMenu *data, u32 row, u32 line, bool32 ac
     u32 group = data->currentMainListItemId;
     struct BattlePokemon *mon = &gBattleMons[data->battlerId];
     struct BattleDebugMenu preview;
-    u8 text[24];
+    u8 text[ITEM_NAME_LENGTH + 8];
     u32 value;
     u8 ink = BLUE;
     const u8 *name, *label;
@@ -1300,7 +1325,9 @@ static void DrawField(struct BattleDebugMenu *data, u32 row, u32 line, bool32 ac
         break;
     case LIST_ITEM_HELD_ITEM:
         name = sInspectorItem;
-        label = value ? ItemId_GetName(value) : sNone;
+        label = InspectorItemName(value, text);
+        if (label == sInspectorUnavailable)
+            ink = RED_INK;
         break;
     case LIST_ITEM_STAT_STAGES:
         name = row == NUM_BATTLE_STATS - 1 ? sInspectorAll : gStatNamesTable[STAT_ATK + row];
@@ -1347,12 +1374,16 @@ static void DrawFooter(struct BattleDebugMenu *data)
         for (u32 i = 0; i < edit->maxDigits; ++i)
         {
             u8 digit[] = {digits[i], EOS};
-            bool32 selected = i == edit->currentDigit;
+            // Text is drawn from the left, while place values start on the right.
+            bool32 selected = (edit->maxDigits - 1 - i) == edit->currentDigit;
             if (selected)
                 FillWindowPixelRect(win, PIXEL_FILL(BLUE), 4 + i * 10, 0, 10, 16);
             Label(win, 6 + i * 10, 1, selected ? WHITE : INK, digit);
         }
-        Label(win, 54, 1, INK, COMPOUND_STRING("Left/Right digit    A Apply    B Cancel"));
+        if (data->currentMainListItemId == LIST_ITEM_HELD_ITEM && !DebugCanSelectItem(edit->currValue))
+            Label(win, 54, 1, INK, COMPOUND_STRING("Left/Right digit    B Cancel"));
+        else
+            Label(win, 54, 1, INK, COMPOUND_STRING("Left/Right digit    A Apply    B Cancel"));
     }
     else if (data->activeWindow == ACTIVE_WIN_MAIN)
         Label(win, 5, 1, INK, COMPOUND_STRING("L/R Battler    A Open    Start Page    B Exit"));
@@ -1445,6 +1476,12 @@ static void FinishEdit(struct BattleDebugMenu *data, bool32 confirm)
     struct BattleDebugModifyArrows *edit = &data->modifyArrows;
     u32 group = data->currentMainListItemId;
     u32 row = data->currentSecondaryListItemId;
+    // Keep the draft and its place value editable across gaps in the item table.
+    if (confirm && group == LIST_ITEM_HELD_ITEM && !DebugCanSelectItem(edit->currValue))
+    {
+        data->repeat = 0;
+        return;
+    }
     // Confirming an unchanged move must not refill its PP. An explicit
     // "All" action still applies the lead value to the other entries.
     if (confirm && (edit->currValue != edit->originalValue
@@ -1456,6 +1493,16 @@ static void FinishEdit(struct BattleDebugMenu *data, bool32 confirm)
     }
     data->activeWindow = ACTIVE_WIN_SECONDARY;
     data->repeat = 0;
+}
+
+// Holding a digit direction when confirming must not start changing battlers
+// on the next repeat. Allow other directions immediately, even before release.
+static u16 InspectorDirections(struct BattleDebugMenu *data, u16 keys, u16 held, u16 repeated)
+{
+    data->blockedDirections &= held & ~keys;
+    if (keys & (A_BUTTON | B_BUTTON))
+        data->blockedDirections = held & (DPAD_ANY | L_BUTTON | R_BUTTON);
+    return repeated & ~data->blockedDirections;
 }
 
 #if TESTING && DEBUG_BATTLE_MENU
@@ -1472,18 +1519,48 @@ u32 Debug_TestInspectorInnate(u32 place, u32 frames, bool32 confirm)
 {
     struct BattleDebugMenu data = {.currentMainListItemId = LIST_ITEM_ABILITY, .currentSecondaryListItemId = 1};
     DescribeRow(&data);
-    data.modifyArrows.currentDigit -= place;
+    for (u32 i = 0; i < place; ++i)
+        StepDraft(&data, DPAD_LEFT, DPAD_LEFT, DPAD_LEFT);
     for (u32 i = 0; i < frames; ++i)
-        StepDraft(&data, i == 0 ? DPAD_UP : 0, DPAD_UP);
+        StepDraft(&data, i == 0 ? DPAD_UP : 0, DPAD_UP, 0);
     FinishEdit(&data, confirm);
     return data.modifyArrows.currValue;
+}
+
+u32 Debug_TestInspectorDigits(const u16 *buttons, u32 count)
+{
+    struct BattleDebugMenu data = {.modifyArrows = {.maxDigits = 4, .maxValue = 9999}};
+    u16 previous = 0;
+    for (u32 i = 0; i < count; ++i)
+    {
+        u16 held = buttons[i];
+        u16 keys = held & ~previous;
+        u16 repeated = InspectorDirections(&data, keys, held, held);
+        StepDraft(&data, keys, held, repeated);
+        previous = held;
+    }
+    return data.modifyArrows.currValue;
+}
+
+bool32 Debug_TestInspectorItem(u16 item)
+{
+    u8 text[ITEM_NAME_LENGTH + 8];
+    struct BattleDebugMenu data = {.activeWindow = ACTIVE_WIN_MODIFY, .currentMainListItemId = LIST_ITEM_HELD_ITEM};
+    DescribeRow(&data);
+    data.modifyArrows.currValue = item;
+    FinishEdit(&data, TRUE);
+    const u8 *name = InspectorItemName(item, text);
+    return data.activeWindow == ACTIVE_WIN_SECONDARY && name != sInspectorUnavailable;
 }
 #endif
 
 static void Task_InspectorInput(u8 taskId)
 {
     struct BattleDebugMenu *data = InspectorData(taskId);
-    u32 keys = gMain.newKeys;
+    // Both shoulders are navigation keys. A remapped L=A must never apply a draft.
+    u16 keys = gMain.newKeysRaw;
+    u16 held = gMain.heldKeysRaw;
+    u16 directions = InspectorDirections(data, keys, held, gMain.newAndRepeatedKeys);
     u32 group = data->currentMainListItemId;
     if (gPaletteFade.active || IsDma3ManagerBusyWithBgCopy())
         return;
@@ -1495,19 +1572,13 @@ static void Task_InspectorInput(u8 taskId)
     }
     if (data->activeWindow == ACTIVE_WIN_MODIFY)
     {
-        struct BattleDebugModifyArrows *edit = &data->modifyArrows;
         if (keys & (B_BUTTON | A_BUTTON))
         {
             FinishEdit(data, !(keys & B_BUTTON));
         }
         else
         {
-            if (JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT))
-            {
-                edit->currentDigit = Cycle(edit->currentDigit, JOY_REPEAT(DPAD_RIGHT), edit->maxDigits);
-                data->repeat = 0;
-            }
-            else if (!StepDraft(data, keys, gMain.heldKeys))
+            if (!StepDraft(data, keys, held, directions))
                 return;
             // Keep the address of the edited row fixed until Apply or
             // Cancel. Neither shoulder can redirect an outstanding edit.
@@ -1533,9 +1604,9 @@ static void Task_InspectorInput(u8 taskId)
         else
             return;
     }
-    else if (JOY_REPEAT(L_BUTTON | R_BUTTON | DPAD_LEFT | DPAD_RIGHT))
-        ChangeBattler(data, JOY_REPEAT(R_BUTTON | DPAD_RIGHT));
-    else if (JOY_REPEAT(DPAD_UP | DPAD_DOWN) || (keys & START_BUTTON))
+    else if (directions & (L_BUTTON | R_BUTTON | DPAD_LEFT | DPAD_RIGHT))
+        ChangeBattler(data, directions & (R_BUTTON | DPAD_RIGHT));
+    else if ((directions & (DPAD_UP | DPAD_DOWN)) || (keys & START_BUTTON))
     {
         bool32 left = data->activeWindow == ACTIVE_WIN_MAIN;
         u8 *cursor = left ? &data->currentMainListItemId : &data->currentSecondaryListItemId;
@@ -1543,7 +1614,7 @@ static void Task_InspectorInput(u8 taskId)
         if (keys & START_BUTTON)
             *cursor = *cursor + INSPECTOR_LINES < count ? *cursor + INSPECTOR_LINES : 0;
         else
-            *cursor = Cycle(*cursor, JOY_REPEAT(DPAD_DOWN), count);
+            *cursor = Cycle(*cursor, directions & DPAD_DOWN, count);
         if (left)
             data->currentSecondaryListItemId = data->rowTop = 0;
     }
@@ -1617,6 +1688,8 @@ void CB2_BattleDebugMenu(void)
 
     gTasks[taskId].data[0] = (u16)(uintptr_t)data;
     gTasks[taskId].data[1] = (u16)((uintptr_t)data >> 16);
+    // R+Select opens this screen in L=A mode. Ignore the opening chord.
+    data->blockedDirections = gMain.heldKeysRaw & (DPAD_ANY | L_BUTTON | R_BUTTON);
     data->header = 0;
     data->footer = 1;
     gWindows[data->body].tileData = gDecompressionBuffer;

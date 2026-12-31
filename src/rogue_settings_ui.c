@@ -34,7 +34,6 @@
 #define QUICK_JUMP_AMOUNT 4  /* BOSS_ROTATION DEBUG_MENU_ACCESS */
 
 extern const u8 gText_16Spaces[];
-extern const u8 gText_32Spaces[];
 extern const u8 gText_DifficultySettings[];
 extern const u8 gText_DifficultyArrowLeft[];
 extern const u8 gText_DifficultyArrowRight[];
@@ -81,6 +80,7 @@ enum
     TD_SUBMENU,
     TD_PREVIOUS_MENUSELECTION,
     TD_PREVIOUS_MENUSELECTION_TOP,
+    TD_PAGE_DELAY,
 };
 
 static u8 const sMenuName_Back[] = _("Back");
@@ -537,8 +537,9 @@ enum
 
 #define MAX_MENUITEM_COUNT 24
 #define MAX_MENUITEM_TO_DISPLAY 5
-#define XPOS_TITLES       8
-#define XPOS_CHOICES      111
+#define XPOS_TITLES       12
+#define XPOS_CHOICES      124
+#define SELECTED_ROW_PAL  2
 #define YPOS_SPACING      16
 
 struct RogueSettingsMenu
@@ -557,9 +558,8 @@ static void Task_OptionMenuFadeIn(u8 taskId);
 static void Task_OptionMenuProcessInput(u8 taskId);
 static void Task_OptionMenuSave(u8 taskId);
 static void Task_OptionMenuFadeOut(u8 taskId);
-static void HighlightOptionMenuItem(u8 selection, u8 topIndex);
 static void DrawDescriptionOptionMenuText(u8 submenu, u8 selection);
-static void DrawOptionMenuTexts(u8 submenu, u8 topIndex);
+static void DrawOptionMenuTexts(u8 submenu, u8 topIndex, u8 selection);
 static void DrawBgWindowFrames(void);
 static u8 GetMenuItemValue(u8 menuItem);
 static void SetMenuItemValue(u8 menuItem, u8 value);
@@ -592,7 +592,6 @@ static u8 DebugRange_ForcedTeamProcessInput(u8 menuOffset, u8 selection);
 
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
 
-static const u16 sOptionMenuText_Pal[] = INCBIN_U16("graphics/interface/option_menu_text2.gbapal"); // <- inserts extra greens
 // note: this is only used in the Japanese release
 static const u8 sEqualSignGfx[] = INCBIN_U8("graphics/interface/option_menu_equals_sign.4bpp");
 
@@ -1161,7 +1160,26 @@ static const struct BgTemplate sOptionMenuBgTemplates[] =
    }
 };
 
-static const u16 sOptionMenuBg_Pal[] = {RGB(17, 18, 31)};
+static const u16 sOptionMenuBg_Pal[] = {RGB(2, 3, 5)};
+static const u8 sAccentColors[] = {TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_BLUE, TEXT_COLOR_BLUE};
+
+// Kleen | C-Gear's existing strings use light blue for Enabled, light
+// red for Disabled, and green for descriptions. Remap their ink and
+// shadows locally so these text codes stay usable on the charcoal frame.
+static void LoadConfigTextPalettes(void)
+{
+    u16 colors[16];
+    memcpy(colors, gKleenWindowPalette, sizeof(colors));
+    colors[TEXT_COLOR_RED] = gKleenWindowPalette[TEXT_COLOR_LIGHT_RED];
+    colors[TEXT_COLOR_LIGHT_RED] = gKleenWindowPalette[TEXT_COLOR_RED];
+    colors[TEXT_COLOR_GREEN] = gKleenWindowPalette[TEXT_COLOR_DARK_GRAY];
+    colors[TEXT_COLOR_LIGHT_GREEN] = gKleenWindowPalette[TEXT_COLOR_LIGHT_GRAY];
+    colors[TEXT_COLOR_BLUE] = gKleenWindowPalette[TEXT_COLOR_LIGHT_GREEN];
+    colors[TEXT_COLOR_LIGHT_BLUE] = gKleenWindowPalette[TEXT_COLOR_GREEN];
+    LoadPalette(colors, BG_PLTT_ID(1), sizeof(colors));
+    colors[TEXT_COLOR_WHITE] = gKleenWindowPalette[TEXT_DYNAMIC_COLOR_2];
+    LoadPalette(colors, BG_PLTT_ID(SELECTED_ROW_PAL), sizeof(colors));
+}
 
 // code
 static void MainCB2(void)
@@ -1224,14 +1242,12 @@ void CB2_InitDifficultyConfigMenu(void)
         ChangeBgY(3, 0, BG_COORD_SET);
         InitWindows(sOptionMenuWinTemplates);
         DeactivateAllTextPrinters();
-        SetGpuReg(REG_OFFSET_WIN0H, 0);
-        SetGpuReg(REG_OFFSET_WIN0V, 0);
-        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0);
-        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1 | WINOUT_WIN01_CLR);
-        SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_DARKEN);
+        // A palette swap highlights only the selected row. The rest of
+        // the list, the help panel and the borders retain full contrast.
+        SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
-        SetGpuReg(REG_OFFSET_BLDY, 4);
-        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+        SetGpuReg(REG_OFFSET_BLDY, 0);
+        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
         ShowBg(0);
         ShowBg(1);
         gMain.state++;
@@ -1244,16 +1260,15 @@ void CB2_InitDifficultyConfigMenu(void)
         gMain.state++;
         break;
     case 3:
-        LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->tiles, 0x120, FREE_BLOCK_START);  /* FOUR_SAVE_BLOCKS */
+        LoadKleenWindowFrame(1, gSaveBlockPlayerPtr->optionsWindowFrameType, FREE_BLOCK_START, BG_PLTT_ID(7));  /* FOUR_SAVE_BLOCKS */
         gMain.state++;
         break;
     case 4:
         LoadPalette(sOptionMenuBg_Pal, 0, sizeof(sOptionMenuBg_Pal));
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlockPlayerPtr->optionsWindowFrameType)->pal, 0x70, 0x20);
         gMain.state++;
         break;
     case 5:
-        LoadPalette(sOptionMenuText_Pal, 16, sizeof(sOptionMenuText_Pal));
+        LoadConfigTextPalettes();
         gMain.state++;
         break;
     case 6:
@@ -1289,11 +1304,8 @@ void CB2_InitDifficultyConfigMenu(void)
         }
 #endif
 
-        DrawOptionMenuTexts(gTasks[taskId].data[TD_SUBMENU], 0);
+        DrawOptionMenuTexts(gTasks[taskId].data[TD_SUBMENU], 0, 0);
         DrawDescriptionOptionMenuText(gTasks[taskId].data[TD_SUBMENU], gTasks[taskId].data[TD_MENUSELECTION]);
-        HighlightOptionMenuItem(gTasks[taskId].data[TD_MENUSELECTION], gTasks[taskId].data[TD_MENUSELECTION_TOP]);
-
-        CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
         gMain.state++;
         break;
     }
@@ -1401,6 +1413,52 @@ static bool8 TryCloseSubmenu(u8 submenuSelection)
     return TRUE;
 }
 
+// Kleen | L=A adds A to the physical L press. It also breaks the global
+// repeat timer for L because the held keys no longer match the raw keys.
+// Keep both page buttons local and give them priority over confirmation.
+static u16 ConfigNavigationKeys(s16 *delay, u16 pressed, u16 held, u16 repeated)
+{
+    u16 page = held & (L_BUTTON | R_BUTTON);
+    if (held & B_BUTTON || page == (L_BUTTON | R_BUTTON))
+    {
+        *delay = 0;
+        return 0;
+    }
+    if (!page)
+    {
+        *delay = 0;
+        return (pressed & A_BUTTON) | (repeated & (DPAD_UP | DPAD_DOWN));
+    }
+    if (pressed & page)
+    {
+        *delay = gKeyRepeatStartDelay;
+        return page;
+    }
+    if (*delay > 0 && --*delay == 0)
+    {
+        *delay = gKeyRepeatContinueDelay;
+        return page;
+    }
+    return 0;
+}
+
+#if TESTING
+bool8 Debug_TestConfigNavigation(void)
+{
+    s16 delay = 0;
+    u16 mapped = L_BUTTON | A_BUTTON;
+    if (ConfigNavigationKeys(&delay, mapped, mapped, L_BUTTON) != L_BUTTON)
+        return FALSE;
+    delay = 1;
+    return ConfigNavigationKeys(&delay, 0, mapped, 0) == L_BUTTON
+        && ConfigNavigationKeys(&delay, R_BUTTON, R_BUTTON, R_BUTTON) == R_BUTTON
+        && ConfigNavigationKeys(&delay, B_BUTTON, B_BUTTON | R_BUTTON, 0) == 0
+        && ConfigNavigationKeys(&delay, 0, R_BUTTON, 0) == 0
+        && ConfigNavigationKeys(&delay, A_BUTTON, A_BUTTON, A_BUTTON) == A_BUTTON
+        && ConfigNavigationKeys(&delay, 0, DPAD_DOWN, DPAD_DOWN) == DPAD_DOWN;
+}
+#endif
+
 static void Task_OptionMenuProcessInput(u8 taskId)
 {
     bool8 submenuChanged = FALSE;
@@ -1408,6 +1466,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     u8 menuSelectionTop = gTasks[taskId].data[TD_MENUSELECTION_TOP];
     u8 submenuSelection = gTasks[taskId].data[TD_SUBMENU];
     u8 menuItem = GetMenuItemFor(submenuSelection, menuSelection);
+    u16 nav = ConfigNavigationKeys(&gTasks[taskId].data[TD_PAGE_DELAY],
+                                  gMain.newKeys, gMain.heldKeys, gMain.newAndRepeatedKeys);
 
 #ifdef ROGUE_DEBUG
     // A held arrow shouldn't start moving a newly selected option.
@@ -1417,7 +1477,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         sRogueSettingsMenu->debugRepeat = 0;
 #endif
 
-    if ((CanExitWithB(submenuSelection) && JOY_NEW(B_BUTTON)) || (JOY_NEW(A_BUTTON) && (menuItem == MENUITEM_CANCEL || menuItem == MENUITEM_SAVE_AND_EXIT)))
+    if ((CanExitWithB(submenuSelection) && JOY_NEW(B_BUTTON))
+        || ((nav & A_BUTTON) && (menuItem == MENUITEM_CANCEL || menuItem == MENUITEM_SAVE_AND_EXIT)))
     {
         if(submenuSelection != SUBMENUITEM_NONE)
         {
@@ -1438,7 +1499,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         else
             gTasks[taskId].func = Task_OptionMenuSave;
     }
-    else if(JOY_NEW(A_BUTTON) && submenuSelection == SUBMENUITEM_NONE)
+    else if ((nav & A_BUTTON) && submenuSelection == SUBMENUITEM_NONE)
     {
         switch (menuItem)
         {
@@ -1470,10 +1531,10 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 #endif
         }
     }
-    else if (JOY_REPEAT(DPAD_UP | L_BUTTON))
+    else if (nav & (DPAD_UP | L_BUTTON))
     {
         u8 i;
-        u8 repeatAmount = JOY_REPEAT(L_BUTTON) ? QUICK_JUMP_AMOUNT : 1;
+        u8 repeatAmount = (nav & L_BUTTON) ? QUICK_JUMP_AMOUNT : 1;
 
         for(i = 0; i < repeatAmount; ++i)
         {
@@ -1491,16 +1552,15 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         }
 
         DrawDescriptionOptionMenuText(submenuSelection, menuSelection);
-        DrawOptionMenuTexts(submenuSelection, menuSelectionTop);
+        DrawOptionMenuTexts(submenuSelection, menuSelectionTop, menuSelection);
 
-        HighlightOptionMenuItem(menuSelection, menuSelectionTop);
         gTasks[taskId].data[TD_MENUSELECTION] = menuSelection;
         gTasks[taskId].data[TD_MENUSELECTION_TOP] = menuSelectionTop;
     }
-    else if (JOY_REPEAT(DPAD_DOWN | R_BUTTON))
+    else if (nav & (DPAD_DOWN | R_BUTTON))
     {
         u8 i;
-        u8 repeatAmount = JOY_REPEAT(R_BUTTON) ? QUICK_JUMP_AMOUNT : 1;
+        u8 repeatAmount = (nav & R_BUTTON) ? QUICK_JUMP_AMOUNT : 1;
         
         for(i = 0; i < repeatAmount; ++i)
         {
@@ -1519,13 +1579,13 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         }
 
         DrawDescriptionOptionMenuText(submenuSelection, menuSelection);
-        DrawOptionMenuTexts(submenuSelection, menuSelectionTop);
+        DrawOptionMenuTexts(submenuSelection, menuSelectionTop, menuSelection);
 
-        HighlightOptionMenuItem(menuSelection, menuSelectionTop);
         gTasks[taskId].data[TD_MENUSELECTION] = menuSelection;
         gTasks[taskId].data[TD_MENUSELECTION_TOP] = menuSelectionTop;
     }
-    else if(menuItem != MENUITEM_CANCEL && menuItem != MENUITEM_SAVE_AND_EXIT)
+    else if (!JOY_HELD(L_BUTTON | R_BUTTON | B_BUTTON)
+        && menuItem != MENUITEM_CANCEL && menuItem != MENUITEM_SAVE_AND_EXIT)
     {
         u8 currOption;
         u8 prevOption;
@@ -1540,7 +1600,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             if(submenuSelection == SUBMENUITEM_GAME_MODES)
             {
                 SetMenuItemValue(menuItem, currOption);
-                DrawOptionMenuTexts(submenuSelection, menuSelectionTop);
+                DrawOptionMenuTexts(submenuSelection, menuSelectionTop, menuSelection);
             }
             else
             {
@@ -1560,8 +1620,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         if (sArrowPressed)
         {
             sArrowPressed = FALSE;
-            CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
-            //CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+            if (submenuSelection != SUBMENUITEM_GAME_MODES)
+                CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
         }
     }
 
@@ -1584,9 +1644,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         gTasks[taskId].data[TD_MENUSELECTION_TOP] = menuSelectionTop;
         gTasks[taskId].data[TD_SUBMENU] = submenuSelection;
 
-        DrawOptionMenuTexts(submenuSelection, menuSelectionTop);
+        DrawOptionMenuTexts(submenuSelection, menuSelectionTop, menuSelection);
         DrawDescriptionOptionMenuText(submenuSelection, menuSelection);
-        HighlightOptionMenuItem(menuSelection, menuSelectionTop);
     }
 }
 
@@ -1611,43 +1670,33 @@ static void Task_OptionMenuFadeOut(u8 taskId)
     }
 }
 
-static void HighlightOptionMenuItem(u8 index, u8 topIndex)
+// Kleen | Only tighten text that would clip a value, a help line or
+// a route name. Keep the full-size font for normal rows.
+static u8 ConfigFont(const u8 *text, s32 width)
 {
-    u16 left = max(1, sOptionMenuWinTemplates[WIN_OPTIONS].tilemapLeft) - 1;
-    u16 top = max(1, sOptionMenuWinTemplates[WIN_OPTIONS].tilemapTop) - 1;
-
-    index -= topIndex;
-
-    SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(16 * left, DISPLAY_WIDTH - 16 * left));
-    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE((index + top) * 16 + 8, (index + top + 1) * 16 + 8));
+    if (GetStringWidth(FONT_NORMAL, text, 0) <= width)
+        return FONT_NORMAL;
+    return GetStringWidth(FONT_NARROW, text, 0) <= width ? FONT_NARROW : FONT_SMALL_NARROW;
 }
 
-static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
+static void DrawOptionMenuChoice(const u8 *text, u8 row)
 {
-    u8 dst[32];
-    u16 i;
-
-    for (i = 0; *text != EOS && i <= (ARRAY_COUNT(dst) - 2); i++)
-        dst[i] = *(text++);
-
-    if (style != 0)
-    {
-        dst[2] = 4;
-        dst[5] = 5;
-    }
-
-    dst[i] = EOS;
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
+    const u32 width = sOptionMenuWinTemplates[WIN_OPTIONS].width * 8 - XPOS_CHOICES;
+    // Clear just this value column when switching to a shorter word.
+    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), XPOS_CHOICES, row * YPOS_SPACING, width, YPOS_SPACING);
+    if (text)
+        AddTextPrinterParameterized(WIN_OPTIONS, ConfigFont(text, width - 4), text,
+                                    XPOS_CHOICES, row * YPOS_SPACING + 1, TEXT_SKIP_DRAW, NULL);
 }
 
 static void ArrowRight_DrawChoices(u8 menuOffset, u8 selection)
 {
-    DrawOptionMenuChoice(gText_DifficultyArrowRight, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(gText_DifficultyArrowRight, menuOffset);
 }
 
 static void UNUSED ArrowLeft_DrawChoices(u8 menuOffset, u8 selection)
 {
-    DrawOptionMenuChoice(gText_DifficultyArrowLeft, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(gText_DifficultyArrowLeft, menuOffset);
 }
 
 static bool8 ShouldSkipInput()
@@ -1690,10 +1739,6 @@ static u8 Slider_ProcessInput(u8 menuOffset, u8 selection)
 static void Slider_DrawChoices(u8 menuOffset, u8 selection)
 {
     const u8* text;
-    u8 style = 0;
-
-    // Hack to wipe tiles????
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
 
     switch (selection)
     {
@@ -1718,7 +1763,7 @@ static void Slider_DrawChoices(u8 menuOffset, u8 selection)
         break;
     }
 
-    DrawOptionMenuChoice(text, XPOS_CHOICES, menuOffset * YPOS_SPACING, style);
+    DrawOptionMenuChoice(text, menuOffset);
 }
 
 static u8 Preset_ProcessInput(u8 menuOffset, u8 selection)
@@ -1776,13 +1821,10 @@ static u8 Toggle_ProcessInput(u8 menuOffset, u8 selection)
 
 static void Toggle_DrawChoices(u8 menuOffset, u8 selection)
 {
-    // Hack to wipe tiles????
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
-
     if(selection == 0)
-        DrawOptionMenuChoice(gText_DifficultyDisabled, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+        DrawOptionMenuChoice(gText_DifficultyDisabled, menuOffset);
     else
-        DrawOptionMenuChoice(gText_DifficultyEnabled, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+        DrawOptionMenuChoice(gText_DifficultyEnabled, menuOffset);
 }
 
 static u8 ProcessInputRange(u8 menuOffset, u8 selection, u8 range)
@@ -1819,10 +1861,6 @@ static u8 BattleFormat_ProcessInput(u8 menuOffset, u8 selection)
 static void BattleFormat_DrawChoices(u8 menuOffset, u8 selection)
 {
     const u8* text = NULL;
-    u8 style = 0;
-
-    // Hack to wipe tiles????
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
 
     switch (selection)
     {
@@ -1839,7 +1877,7 @@ static void BattleFormat_DrawChoices(u8 menuOffset, u8 selection)
         break;
     }
 
-    DrawOptionMenuChoice(text, XPOS_CHOICES, menuOffset * YPOS_SPACING, style);
+    DrawOptionMenuChoice(text, menuOffset);
 }
 
 static u8 GameMode_ProcessInput(u8 menuOffset, u8 selection)
@@ -1858,13 +1896,7 @@ static u8 GameMode_ProcessInput(u8 menuOffset, u8 selection)
 
 static void GameMode_DrawChoices(u8 menuOffset, u8 selection)
 {
-    // Hack to wipe tiles????
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
-
-    // Only draw enabled
-
-    if(selection != 0)
-        DrawOptionMenuChoice(gText_DifficultyModeActive, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(selection ? gText_DifficultyModeActive : NULL, menuOffset);
 }
 
 #ifdef ROGUE_DEBUG
@@ -1906,10 +1938,8 @@ static void DebugRange_DrawChoices(u8 menuOffset, u8 selection)
 {
     u8 text[16];
 
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
-
     ConvertUIntToDecimalStringN(&text[0], selection, STR_CONV_MODE_LEFT_ALIGN, 3);
-    DrawOptionMenuChoice(text, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(text, menuOffset);
 }
 
 // Kleen | Reuse the decimal picker ramp for the horizontal Config Lab
@@ -1950,18 +1980,15 @@ static void DebugRange_ForcedRouteDrawChoices(u8 menuOffset, u8 selection)
 {
     u8 text[16];
 
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES + 55, menuOffset * YPOS_SPACING, 0);
-
     if(selection != 0 && selection <= gRogueRouteTable.routeCount)
     {
         // Offset to remove "Rogue_Route_"
-        DrawOptionMenuChoice(&gRogueRouteTable.routes[selection - 1].map.debugName[12], XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+        DrawOptionMenuChoice(&gRogueRouteTable.routes[selection - 1].map.debugName[12], menuOffset);
     }
     else
     {
         ConvertUIntToDecimalStringN(&text[0], selection, STR_CONV_MODE_LEFT_ALIGN, 3);
-        DrawOptionMenuChoice(text, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+        DrawOptionMenuChoice(text, menuOffset);
     }
     
 
@@ -1981,8 +2008,7 @@ static void DebugRange_ForcedTeamDrawChoices(u8 menuOffset, u8 selection)
         [TEAM_NUM_PLASMA + 1] = _("Plasma"),
         [TEAM_NUM_FLARE + 1] = _("Flare"),
     };
-    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
-    DrawOptionMenuChoice(names[selection <= TEAM_NUM_COUNT ? selection : 0], XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(names[selection <= TEAM_NUM_COUNT ? selection : 0], menuOffset);
 }
 
 static u8 DebugRange_ForcedTeamProcessInput(u8 menuOffset, u8 selection)
@@ -2004,87 +2030,46 @@ static void Empty_DrawChoices(u8 menuOffset, u8 selection)
 
 static void DrawDescriptionOptionMenuText(u8 submenu, u8 selection)
 {
-    u8 text[64];
-    u8* str;
-
-    u8 menuItem = GetMenuItemFor(submenu, selection);
+    const u8 menuItem = GetMenuItemFor(submenu, selection);
+    const struct MenuEntry *entry = &sOptionMenuItems[menuItem];
+    const u8 *description = entry->singleDesc;
+    const u32 right = sOptionMenuWinTemplates[WIN_TEXT_OPTION].width * 8 - 8;
+    u8 y = 1;
 
     FillWindowPixelBuffer(WIN_TEXT_OPTION, PIXEL_FILL(1));
-
-    if(submenu == SUBMENUITEM_GAME_MODES)
+    // Game Modes reserve all three lines for their longer descriptions.
+    if (submenu != SUBMENUITEM_GAME_MODES)
     {
-        // Use entire box for the mode description
-
-        // Element description
-        if(sOptionMenuItems[menuItem].descCount != 0)
+        static const u8 *const levels[] =
         {
-            if(sOptionMenuItems[menuItem].descCount > 1)
-            {
-                u8 value = min(GetMenuItemValue(menuItem), sOptionMenuItems[menuItem].descCount - 1);
-                AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, sOptionMenuItems[menuItem].multiDesc[value], 8, 1, TEXT_SKIP_DRAW, NULL);
-            }
-            else
-            {
-                AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, sOptionMenuItems[menuItem].singleDesc, 8, 1, TEXT_SKIP_DRAW, NULL);
-            }
-        }
+            [DIFFICULTY_LEVEL_EASY] = gText_DifficultyPresetEasy,
+            [DIFFICULTY_LEVEL_AVERAGE] = gText_DifficultyPresetMedium,
+            [DIFFICULTY_LEVEL_HARD] = gText_DifficultyPresetHard,
+            [DIFFICULTY_LEVEL_BRUTAL] = gText_DifficultyPresetBrutal,
+        };
+        u8 text[64];
+        u8 level = Rogue_GetDifficultyRewardLevel();
+        u8 *end = StringCopy(text, gText_DifficultyRewardLevel);
+        u8 x;
+        StringCopy(end, level < ARRAY_COUNT(levels) ? levels[level] : gText_DifficultyPresetCustom);
+        x = right - GetStringWidth(FONT_SMALL, text, 0);
+        AddTextPrinterParameterized3(WIN_TEXT_OPTION, ConfigFont(entry->itemName, x - 12),
+                                     8, 1, sAccentColors, TEXT_SKIP_DRAW, entry->itemName);
+        AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_SMALL, text, x, 2, TEXT_SKIP_DRAW, NULL);
+        y += YPOS_SPACING;
     }
-    else
+    if (entry->descCount > 1)
     {
-        // Element name
-        str = StringCopy(text, sOptionMenuItems[menuItem].itemName);
-        //str = StringAppend(str, gText_DifficultyDoesntAffectReward); // TODO - hookup hint?
-
-        AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, text, 8, 1, TEXT_SKIP_DRAW, NULL);
-
-        // Place current reward level
-        str = StringCopy(text, gText_DifficultyRewardLevel);
-        
-        switch (Rogue_GetDifficultyRewardLevel())
-        {
-        case DIFFICULTY_LEVEL_EASY:
-            str = StringAppend(str, gText_DifficultyPresetEasy);
-            break;
-
-        case DIFFICULTY_LEVEL_AVERAGE:
-            str = StringAppend(str, gText_DifficultyPresetMedium);
-            break;
-
-        case DIFFICULTY_LEVEL_HARD:
-            str = StringAppend(str, gText_DifficultyPresetHard);
-            break;
-
-        case DIFFICULTY_LEVEL_BRUTAL:
-            str = StringAppend(str, gText_DifficultyPresetBrutal);
-            break;
-        
-        default:
-            // This should never be reached
-            str = StringAppend(str, gText_DifficultyPresetCustom);
-            break;
-        }
-
-        AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, text, 120, 0, TEXT_SKIP_DRAW, NULL);
-
-        // Element description
-        if(sOptionMenuItems[menuItem].descCount != 0)
-        {
-            if(sOptionMenuItems[menuItem].descCount > 1)
-            {
-                u8 value = min(GetMenuItemValue(menuItem), sOptionMenuItems[menuItem].descCount - 1);
-                AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, sOptionMenuItems[menuItem].multiDesc[value], 8, 17, TEXT_SKIP_DRAW, NULL);
-            }
-            else
-            {
-                AddTextPrinterParameterized(WIN_TEXT_OPTION, FONT_NORMAL, sOptionMenuItems[menuItem].singleDesc, 8, 17, TEXT_SKIP_DRAW, NULL);
-            }
-        }
+        u8 value = min(GetMenuItemValue(menuItem), entry->descCount - 1);
+        description = entry->multiDesc[value];
     }
-
-    CopyWindowToVram(WIN_TEXT_OPTION, COPYWIN_FULL);
+    if (description)
+        AddTextPrinterParameterized(WIN_TEXT_OPTION, ConfigFont(description, right - 8), description,
+                                    8, y, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(WIN_TEXT_OPTION, COPYWIN_GFX);
 }
 
-static void DrawOptionMenuTexts(u8 submenu, u8 topIndex)
+static void DrawOptionMenuTexts(u8 submenu, u8 topIndex, u8 selection)
 {
     u8 i;
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
@@ -2092,23 +2077,21 @@ static void DrawOptionMenuTexts(u8 submenu, u8 topIndex)
     for (i = 0; i < MAX_MENUITEM_TO_DISPLAY; i++)
     {
         u8 menuItem = GetMenuItemFor(submenu, i + topIndex);
-
-        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItems[menuItem].itemName, XPOS_TITLES, (i * YPOS_SPACING) + 1, TEXT_SKIP_DRAW, NULL);
-
-        if(menuItem == MENUITEM_CANCEL || menuItem == MENUITEM_SAVE_AND_EXIT)
+        const u8 *name = sOptionMenuItems[menuItem].itemName;
+        u8 font = ConfigFont(name, XPOS_CHOICES - XPOS_TITLES - 4);
+        AddTextPrinterParameterized(WIN_OPTIONS, font, name, XPOS_TITLES, i * YPOS_SPACING + 1, TEXT_SKIP_DRAW, NULL);
+        if (menuItem == MENUITEM_CANCEL || menuItem == MENUITEM_SAVE_AND_EXIT)
             break;
-    }
-
-    for (i = 0; i < MAX_MENUITEM_TO_DISPLAY; i++)
-    {
-        u8 menuItem = GetMenuItemFor(submenu, i + topIndex);
-    
         sOptionMenuItems[menuItem].drawChoices(i, GetMenuItemValue(menuItem));
-
-        if(menuItem == MENUITEM_CANCEL || menuItem == MENUITEM_SAVE_AND_EXIT)
-            break;
     }
 
+    // Restore the previous row's palette before highlighting the one
+    // under the arrow, including scroll jumps and Game Mode redraws.
+    PutWindowTilemap(WIN_OPTIONS);
+    PutWindowRectTilemapOverridePalette(WIN_OPTIONS, 0, (selection - topIndex) * 2,
+                                       sOptionMenuWinTemplates[WIN_OPTIONS].width, 2, SELECTED_ROW_PAL);
+    AddTextPrinterParameterized3(WIN_OPTIONS, FONT_NORMAL, 2, (selection - topIndex) * YPOS_SPACING + 1,
+                                 sAccentColors, TEXT_SKIP_DRAW, gText_SelectorArrow3);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }
 
