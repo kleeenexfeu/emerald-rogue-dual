@@ -50,7 +50,7 @@ text gItemDesc_TR
 
 text gItemDesc_MaxMushroom
 {
-    format("When used on a {PKMN} they gain access their Gmax form.")
+    format("Gives a compatible {PKMN} the G-Max Factor.")
 }
 
 text gItemDesc_SmallCoinCase

@@ -108,6 +108,7 @@ struct MartInfo
     void const* listItemData;
     u16 listItemTerminator;
     u16 itemCount;
+    u16 newItemCount;
     u16 minPrice;
     u16 dynamicMartCategory;
     u8 windowId;
@@ -135,7 +136,9 @@ struct ShopData
 static EWRAM_DATA struct MartInfo sMartInfo = {0};
 static EWRAM_DATA struct ShopData *sShopData = NULL;
 static EWRAM_DATA struct ListMenuItem *sListMenuItems = NULL;
-static EWRAM_DATA u8 (*sItemNames)[ITEM_NAME_LENGTH + 4] = {0};
+// Kleen | One sparkle, a three-character machine prefix and a terminated name.
+STATIC_ASSERT(MOVE_NAME_LENGTH <= ITEM_NAME_LENGTH, ShopMoveNameFits);
+static EWRAM_DATA u8 (*sItemNames)[ITEM_NAME_LENGTH + 5] = {0};
 static EWRAM_DATA ShopCallback sFreeCallback = NULL;
 
 static void Task_ShopMenu(u8 taskId);
@@ -152,7 +155,7 @@ static void BuyMenuBuildListMenuTemplate(void);
 static void BuyMenuInitBgs(void);
 static void BuyMenuInitWindows(void);
 static void BuyMenuDecompressBgGraphics(void);
-static void BuyMenuSetListEntry(struct ListMenuItem *, u16, u8 *);
+static void BuyMenuSetListEntry(struct ListMenuItem *, u16, u8 *, bool8);
 static void BuyMenuAddItemIcon(u16, u8);
 static void BuyMenuRemoveItemIcon(u16, u8);
 static void BuyMenuPrint(u8 windowId, const u8 *text, u8 x, u8 y, s8 speed, u8 colorSet);
@@ -447,6 +450,7 @@ static void ResetMartInfo()
 {
     sMartInfo.dynamicMartCategory = 0;
     sMartInfo.minPrice = 0;
+    sMartInfo.newItemCount = 0;
     sMartInfo.anythingBought = FALSE;
     sMartInfo.listItemCallback = NULL;
     sMartInfo.listItemData = NULL;
@@ -751,7 +755,7 @@ static void BuyMenuBuildListMenuTemplate(void)
         itemId = sMartInfo.listItemCallback(i);
         AGB_ASSERT(itemId != sMartInfo.listItemTerminator);
 
-        BuyMenuSetListEntry(&sListMenuItems[i], itemId, sItemNames[i]);
+        BuyMenuSetListEntry(&sListMenuItems[i], itemId, sItemNames[i], i < sMartInfo.newItemCount);
     }
 
     // Append quit option
@@ -770,11 +774,23 @@ static void BuyMenuBuildListMenuTemplate(void)
     sShopData->itemsShowed = gMultiuseListMenuTemplate.maxShowed;
 }
 
-static void BuyMenuSetListEntry(struct ListMenuItem *menuItem, u16 item, u8 *name)
+static void BuyMenuSetListEntry(struct ListMenuItem *menuItem, u16 item, u8 *name, bool8 isNew)
 {
-    CopyShopItemName(item, name);
+    static const u8 sparkle[] = _("{SPARKLE_ICON}");
+
+    // Only the list label gets a sparkle. Purchases, prices and the party
+    // preview keep the real item ID and the ordinary confirmation text.
     menuItem->name = name;
     menuItem->id = item;
+    if (isNew)
+        *name++ = sparkle[0];
+    CopyShopItemName(item, name);
+
+    // In the 120px list leave room for the cursor and a five-digit price.
+    // On the longest machines keep the move name intact and omit just "TM ".
+    if (isNew && sMartInfo.dynamicMartCategory == ROGUE_SHOP_TMS
+        && GetStringWidth(FONT_NARROW, menuItem->name, 0) > 120 - 8 - 31)
+        StringCopy(name, name + 3);
 }
 
 // Cover the map between the money box and the description while browsing machines.  [TM_SHOP_PREVIEW]
@@ -1953,32 +1969,23 @@ static u16 QueryShopItemListCallback(u16 index)
     // Run the query once and cache it for later
     if(sMartInfo.listItemData == NULL)
     {
-        Rogue_OpenMartQuery(sMartInfo.dynamicMartCategory, &sMartInfo.minPrice);
+        u8 sortMode = ITEM_SORT_MODE_TYPE;
+
+        switch (sMartInfo.dynamicMartCategory)
         {
-            u8 sortMode = ITEM_SORT_MODE_TYPE;
-            bool8 flipSort = FALSE;
-
-            switch (sMartInfo.dynamicMartCategory)
-            {
-            case ROGUE_SHOP_BERRIES:
-            case ROGUE_SHOP_HELD_ITEMS:
-            case ROGUE_SHOP_BATTLE_ENHANCERS:
-            case ROGUE_SHOP_CHARMS:
-            case ROGUE_SHOP_CURSES:
-            case ROGUE_SHOP_TMS:
-            case ROGUE_SHOP_COURIER:
-                sortMode = ITEM_SORT_MODE_NAME;
-                break;
-
-            //case ROGUE_SHOP_BALLS:
-            //    sortMode = ITEM_SORT_MODE_VALUE;
-            //    flipSort = TRUE;
-            //    break;
-            }
-
-            RogueListQuery_Begin();
-            sMartInfo.listItemData = RogueListQuery_CollapseItems(sortMode, flipSort);
+        case ROGUE_SHOP_BERRIES:
+        case ROGUE_SHOP_HELD_ITEMS:
+        case ROGUE_SHOP_BATTLE_ENHANCERS:
+        case ROGUE_SHOP_CHARMS:
+        case ROGUE_SHOP_CURSES:
+        case ROGUE_SHOP_TMS:
+        case ROGUE_SHOP_COURIER:
+            sortMode = ITEM_SORT_MODE_NAME;
+            break;
         }
+
+        sMartInfo.listItemData = Rogue_OpenMartList(sMartInfo.dynamicMartCategory, &sMartInfo.minPrice,
+                                                    sortMode, &sMartInfo.newItemCount);
 
         // End inner and outer query when we leave shop, as we might need some dynamic allocs
         sFreeCallback = FreeQueryShopItemList;
@@ -2024,7 +2031,9 @@ static void CopyShopItemName(u16 item, u8* name)
 {
     if (sMartInfo.martType == MART_TYPE_NORMAL || sMartInfo.martType == MART_TYPE_PURCHASE_ONLY || sMartInfo.martType == MART_TYPE_SINGLE_PURCHASE)
     {
-        CopyItemNameN(item, name, ITEM_NAME_LENGTH + 4);
+        // CopyItemNameN appends its length *after* the TM/TR prefix.
+        // Leave those three bytes outside the move-name budget.
+        CopyItemNameN(item, name, ITEM_NAME_LENGTH + 1);
         return;
     }
     else if (sMartInfo.martType == MART_TYPE_HUB_AREAS)

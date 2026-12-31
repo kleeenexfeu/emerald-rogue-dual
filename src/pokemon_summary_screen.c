@@ -3793,7 +3793,9 @@ static void PrintMonAbilityName(void)
         if (!unlocked)
             PrintTextOnWindow(window, active ? sText_InnateGlobal : sText_InnateLocked, 104, 32, 0, active ? SUMMARY_TEXT_COLOR_BLUE : 13);
     }
-    if(IsDynamaxEnabled() && (sMonSummaryScreen->summary.gigatamaxFactor || RogueQuest_GetMonMasteryFlag(sMonSummaryScreen->summary.species)))
+    // Kleen | A mastered pre-evolution can carry an unlock for later.
+    enum RogueGmaxStatus gmax = Rogue_GetGmaxStatus(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.gigatamaxFactor);
+    if (gmax == ROGUE_GMAX_FACTOR || gmax == ROGUE_GMAX_MASTERY)
     {
         PrintTextOnWindow(window, sText_GmaxFactor, 118, 1, 0, SUMMARY_TEXT_COLOR_RED);
     }

@@ -127,8 +127,9 @@ bool32 CanDynamax(u16 battlerId)
         || species == SPECIES_PIKIN_MEGA)
         return FALSE;
 
-    // Kleen | A flexible crystal offers a choice. Stones still reserve Mega.
-    if (holdEffect == HOLD_EFFECT_MEGA_STONE || (holdEffect == HOLD_EFFECT_Z_CRYSTAL && !FlexibleZCrystals()))
+    // Kleen | Choosing Max keeps the stone or crystal equipped. The normal
+    // species, mastery and G-Max Factor checks still determine the form.
+    if (IsGimmickItemEffect(holdEffect) && !FlexibleGimmickItems())
         return FALSE;
 
     // Cannot Dynamax if your side has already or will Dynamax.

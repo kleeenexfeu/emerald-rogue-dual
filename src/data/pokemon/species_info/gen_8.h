@@ -2861,7 +2861,8 @@ const struct SpeciesInfo gSpeciesInfoGen8[] =
                                 {EVO_LEVEL_NATURE_LOW_KEY, 30, SPECIES_TOXTRICITY_LOW_KEY}),
     },
 
-#define TOXTRICITY_MISC_INFO                                            \
+// Kleen | Each G-Max form retains the original form and its ability slots.
+#define TOXTRICITY_MISC_INFO(form)                                      \
         .baseHP        = 75,                                            \
         .baseAttack    = 98,                                            \
         .baseDefense   = 70,                                            \
@@ -2882,11 +2883,11 @@ const struct SpeciesInfo gSpeciesInfoGen8[] =
         .natDexNum = NATIONAL_DEX_TOXTRICITY,                           \
         .categoryName = _("Punk"),                                      \
         .formSpeciesIdTable = sToxtricityFormSpeciesIdTable,            \
-        .formChangeTable = sToxtricityAmpedFormChangeTable
+        .formChangeTable = sToxtricity##form##FormChangeTable
 
     [SPECIES_TOXTRICITY_AMPED] =
     {
-        TOXTRICITY_MISC_INFO,
+        TOXTRICITY_MISC_INFO(Amped),
         .abilities = { ABILITY_PUNK_ROCK, ABILITY_PLUS, ABILITY_TECHNICIAN },
         .cryId = CRY_TOXTRICITY_AMPED,
         .height = 16,
@@ -2929,7 +2930,7 @@ const struct SpeciesInfo gSpeciesInfoGen8[] =
 #if P_GIGANTAMAX_FORMS
     [SPECIES_TOXTRICITY_AMPED_GIGANTAMAX] =
     {
-        TOXTRICITY_MISC_INFO,
+        TOXTRICITY_MISC_INFO(Amped),
         .abilities = { ABILITY_PUNK_ROCK, ABILITY_PLUS, ABILITY_TECHNICIAN },
         .cryId = CRY_TOXTRICITY_AMPED,
         .height = 240,
@@ -2956,7 +2957,7 @@ const struct SpeciesInfo gSpeciesInfoGen8[] =
 
     [SPECIES_TOXTRICITY_LOW_KEY] =
     {
-        TOXTRICITY_MISC_INFO,
+        TOXTRICITY_MISC_INFO(LowKey),
         .abilities = { ABILITY_PUNK_ROCK, ABILITY_MINUS, ABILITY_TECHNICIAN },
         .cryId = CRY_TOXTRICITY_LOW_KEY,
         .height = 16,
@@ -2985,7 +2986,7 @@ const struct SpeciesInfo gSpeciesInfoGen8[] =
 #if P_GIGANTAMAX_FORMS
     [SPECIES_TOXTRICITY_LOW_KEY_GIGANTAMAX] =
     {
-        TOXTRICITY_MISC_INFO,
+        TOXTRICITY_MISC_INFO(LowKey),
         .abilities = { ABILITY_PUNK_ROCK, ABILITY_MINUS, ABILITY_TECHNICIAN },
         .cryId = CRY_TOXTRICITY_LOW_KEY,
         .height = 240,

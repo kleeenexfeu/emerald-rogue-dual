@@ -4260,6 +4260,7 @@ static void BeginRogueRun(void)
     FlagClear(FLAG_ROGUE_IS_VICTORY_LAP);
     FlagClear(FLAG_ROGUE_MYSTERIOUS_SIGN_KNOWN);
 
+    Rogue_ResetMartVisits();
     VarSet(VAR_ROGUE_COURIER_ITEM, ITEM_NONE);
     VarSet(VAR_ROGUE_COURIER_COUNT, 0);
     FlagClear(FLAG_ROGUE_COURIER_READY);
@@ -6217,6 +6218,37 @@ static void UNUSED TempRestoreEnemyTeam()
 
     CalculateEnemyPartyCount();
     gRogueLocal.hasUseEnemyTeamTempSave = FALSE;
+}
+
+// Kleen | Mastery is shared by an evolution family. Only the current form
+// determines whether that unlock is usable. A live G-Max form is its own
+// target and would fail the normal change-to-a-different-species check.
+enum RogueGmaxStatus Rogue_GetGmaxStatus(u16 species, bool32 hasFactor)
+{
+    if (species == SPECIES_NONE || species >= SPECIES_EGG || !IsDynamaxEnabled()
+        || gSpeciesInfo[species].isMegaEvolution)
+        return ROGUE_GMAX_UNAVAILABLE;
+    if (gSpeciesInfo[species].isGigantamax)
+        return ROGUE_GMAX_FACTOR;
+    if (!DoesSpeciesHaveFormChangeMethod(species, FORM_CHANGE_BATTLE_GIGANTAMAX))
+        return ROGUE_GMAX_UNAVAILABLE;
+    if (hasFactor)
+        return ROGUE_GMAX_FACTOR;
+    return RogueQuest_GetMonMasteryFlag(species) ? ROGUE_GMAX_MASTERY : ROGUE_GMAX_CAN_UNLOCK;
+}
+
+// Kleen | Check again after the Yes/No prompt. A duplicate unlock or a
+// missing item must leave both the Pokémon and the bag untouched.
+bool32 Rogue_TryGiveMaxMushroom(struct Pokemon *mon)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+    u8 factor = TRUE;
+    if (Rogue_GetGmaxStatus(species, GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, NULL)) != ROGUE_GMAX_CAN_UNLOCK
+        || !RemoveBagItem(ITEM_MAX_MUSHROOMS, 1))
+        return FALSE;
+    SetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, &factor);
+    SaveBlockRogue_RecordRunGmaxUnlock(mon);
+    return TRUE;
 }
 
 // Kleen | Check and spend the same trainer's items in partner battles.
@@ -8790,14 +8822,115 @@ void Rogue_GetCatchingContestResults(u16* caughtSpecies, bool8* didWin, u16* win
     }
 }
 
-void Rogue_OpenMartQuery(u16 itemCategory, u16* minSalePrice)
+// Kleen | Run shops use a stable roll per item, independent of room RNG and
+// the number of eligible items. A later visit only raises the price or roll
+// ceiling. The two unused save variables hold eight 4-bit (tier + 1) values.
+// Zero means unseen, including when opening an old save for the first time.
+STATIC_ASSERT(ROGUE_MAX_BOSS_COUNT < 15, MartVisitTierFits);
+
+void Rogue_ResetMartVisits(void)
+{
+    VarSet(VAR_ROGUE_MART_VISITS_A, 0);
+    VarSet(VAR_ROGUE_MART_VISITS_B, 0);
+}
+
+static u16 RecordMartVisit(u16 category, u16 difficulty)
+{
+    u16 slot, var, shift, visits, previous;
+    if (!Rogue_IsRunActive() || Rogue_GetModeRules()->forceFullShopInventory
+        || RogueDebug_GetConfigToggle(DEBUG_TOGGLE_DEBUG_SHOPS))
+        return 0;
+
+    switch (category)
+    {
+    case ROGUE_SHOP_GENERAL:          slot = 0; break;
+    case ROGUE_SHOP_BALLS:            slot = 1; break;
+    case ROGUE_SHOP_TMS:              slot = 2; break;
+    case ROGUE_SHOP_BATTLE_ENHANCERS: slot = 3; break;
+    case ROGUE_SHOP_HELD_ITEMS:       slot = 4; break;
+    case ROGUE_SHOP_RARE_HELD_ITEMS:  slot = 5; break;
+    case ROGUE_SHOP_BERRIES:          slot = 6; break;
+    case ROGUE_SHOP_TREATS:           slot = 7; break;
+    default: return 0; // Courier and special shops have their own rules.
+    }
+
+    var = slot < 4 ? VAR_ROGUE_MART_VISITS_A : VAR_ROGUE_MART_VISITS_B;
+    shift = (slot % 4) * 4;
+    visits = VarGet(var);
+    previous = (visits >> shift) & 15;
+    if (previous < difficulty + 1)
+        VarSet(var, (visits & ~(15u << shift)) | ((difficulty + 1) << shift));
+    return previous;
+}
+
+static u16 MartPriceLimit(u16 category, u16 difficulty)
+{
+    if (category == ROGUE_SHOP_BALLS)
+    {
+        if (difficulty == 0) return 200;
+        if (difficulty == 1) return 600;
+        if (difficulty == 2) return 1000;
+        if (difficulty < 11) return 2000;
+    }
+    return 300 + difficulty * 400;
+}
+
+static u16 MartStockChance(u16 category, u16 difficulty)
+{
+    u16 chance = 100;
+    if (difficulty < ROGUE_ELITE_START_DIFFICULTY)
+        chance = 10 + 5 * difficulty;
+    else if (difficulty < ROGUE_CHAMP_START_DIFFICULTY)
+        chance = 60 + 10 * (difficulty - ROGUE_ELITE_START_DIFFICULTY);
+    return category == ROGUE_SHOP_BATTLE_ENHANCERS ? max(50, chance) : chance;
+}
+
+static void FilterRunMart(u16 category, u16 difficulty, u16 previous, u8 *newItems)
+{
+    u32 item, bestItem = ITEM_NONE, bestRoll = 0x10000;
+    u32 seed = gRogueRun.baseSeed * 23151u + 29867u + category * 7919u;
+    u16 chance = MartStockChance(category, difficulty);
+    u16 oldChance = newItems ? MartStockChance(category, previous) : chance;
+    if (oldChance == 100)
+        return;
+
+    for (item = ITEM_NONE + 1; item < ITEMS_COUNT; ++item)
+    {
+        // Advance even for disabled IDs, so filtering an unavailable stone or
+        // toggling an item cannot reshuffle the rest of the catalogue.
+        u32 roll = RandomCustom(&seed);
+        if (!RogueMiscQuery_CheckState(item))
+            continue;
+        if (roll < bestRoll)
+        {
+            bestRoll = roll;
+            bestItem = item;
+        }
+        if (roll * 100 >= (u32)chance << 16)
+            RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, item);
+        else if (newItems && roll * 100 >= (u32)oldChance << 16)
+            newItems[item / 8] |= 1u << (item % 8);
+    }
+
+    // The lowest roll always survives, even when no item met the first
+    // threshold. The guaranteed item can never disappear or look new later.
+    if (bestItem != ITEM_NONE)
+    {
+        RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, bestItem);
+        if (newItems)
+            newItems[bestItem / 8] &= ~(1u << (bestItem % 8));
+    }
+}
+
+static void OpenMartQuery(u16 itemCategory, u16 *minSalePrice, u16 difficulty, u16 previous, u8 *newItems)
 {
     bool8 applyRandomChance = FALSE;
     bool8 applyPriceRange = TRUE;
-    u16 randomChanceMinimum = 0;
     u16 maxPriceRange = 65000;
-    u16 difficulty = Rogue_GetModeRules()->forceFullShopInventory ? ROGUE_FINAL_CHAMP_DIFFICULTY : Rogue_GetCurrentDifficulty();
     u16 originalItemCategory = itemCategory;
+
+    if (Rogue_GetModeRules()->forceFullShopInventory)
+        difficulty = ROGUE_FINAL_CHAMP_DIFFICULTY;
 
     gRogueLocal.rngSeedToRestore = gRngRogueValue;
 
@@ -8861,7 +8994,7 @@ void Rogue_OpenMartQuery(u16 itemCategory, u16* minSalePrice)
         
         if(Rogue_IsRunActive())
         {
-            maxPriceRange =  300 + difficulty * 400;
+            maxPriceRange = MartPriceLimit(itemCategory, difficulty);
         }
         else
         {
@@ -8879,16 +9012,7 @@ void Rogue_OpenMartQuery(u16 itemCategory, u16* minSalePrice)
         
         if(Rogue_IsRunActive())
         {
-            maxPriceRange =  300 + difficulty * 400;
-
-            if(difficulty <= 0)
-                maxPriceRange = 200;
-            else if(difficulty <= 1)
-                maxPriceRange = 600;
-            else if(difficulty <= 2)
-                maxPriceRange = 1000;
-            else if(difficulty < 11)
-                maxPriceRange = 2000;
+            maxPriceRange = MartPriceLimit(itemCategory, difficulty);
         }
         else
         {
@@ -8943,7 +9067,6 @@ void Rogue_OpenMartQuery(u16 itemCategory, u16* minSalePrice)
             }
         }
         applyRandomChance = TRUE;
-        randomChanceMinimum = 50;
         break;
 
     case ROGUE_SHOP_HELD_ITEMS:
@@ -9126,26 +9249,39 @@ void Rogue_OpenMartQuery(u16 itemCategory, u16* minSalePrice)
             if(itemCategory == ROGUE_SHOP_GENERAL && !Rogue_ShouldReleaseFaintedMons())
                 RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_REVIVE);
 
-            if(applyRandomChance)
+            if (applyRandomChance)
+                FilterRunMart(itemCategory, difficulty, previous, newItems);
+            else if (newItems && (itemCategory == ROGUE_SHOP_GENERAL || itemCategory == ROGUE_SHOP_BALLS))
             {
-                u8 chance = 100;
-
-                if(difficulty < ROGUE_ELITE_START_DIFFICULTY)
+                u16 limit = MartPriceLimit(itemCategory, previous);
+                u32 item;
+                for (item = ITEM_NONE + 1; item < ITEMS_COUNT; ++item)
                 {
-                    chance = 10 + 5 * difficulty;
+                    if (RogueMiscQuery_CheckState(item) && item != ITEM_REVIVE && ItemId_GetPrice(item) > limit)
+                        newItems[item / 8] |= 1u << (item % 8);
                 }
-                else if(difficulty < ROGUE_CHAMP_START_DIFFICULTY)
-                {
-                    chance = 60 + 10 * (difficulty - ROGUE_ELITE_START_DIFFICULTY);
-                }
-
-                chance = max(randomChanceMinimum, chance);
-
-                if(chance < 100)
-                    RogueMiscQuery_FilterByChance(RogueRandom(), QUERY_FUNC_INCLUDE, chance, 1);
             }
         }
     }
+}
+
+// Read-only inventory checks must not mark the shop as visited.
+void Rogue_OpenMartQuery(u16 itemCategory, u16 *minSalePrice)
+{
+    OpenMartQuery(itemCategory, minSalePrice, Rogue_GetCurrentDifficulty(), 0, NULL);
+}
+
+const u16 *Rogue_OpenMartList(u16 itemCategory, u16 *minSalePrice, u8 sortMode, u16 *newItemCount)
+{
+    u8 newItems[(ITEMS_COUNT + 7) / 8] = {0};
+    u16 difficulty = Rogue_GetCurrentDifficulty();
+    u16 visit = RecordMartVisit(itemCategory, difficulty);
+    u16 previous = visit ? visit - 1 : difficulty;
+    u8 *markers = previous < difficulty ? newItems : NULL;
+
+    OpenMartQuery(itemCategory, minSalePrice, max(previous, difficulty), previous, markers);
+    RogueListQuery_Begin();
+    return RogueListQuery_CollapseMartItems(sortMode, markers, newItemCount);
 }
 
 void Rogue_CloseMartQuery()

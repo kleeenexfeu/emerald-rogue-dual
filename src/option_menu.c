@@ -203,8 +203,8 @@ static const u8 sText_GimmickTrainersHelp[] = _("Against any Trainer, including\
 static const u8 sText_GimmickAllHelp[] = _("Trainer and wild battles.\nYou still need the right items.");
 static const u8 sText_UnlimitedTeraOrb[] = _("Unlimited Tera Orb");
 static const u8 sText_UnlimitedTeraOrbHelp[] = _("Use the Orb without recharging.\nStill once per battle.");
-static const u8 sText_FlexibleZCrystals[] = _("Flexible Z-Crystals");
-static const u8 sText_FlexibleZCrystalsHelp[] = _("The holder can choose another\ngimmick instead of a Z-Move.");
+static const u8 sText_FlexibleZCrystals[] = _("Flexible Gimmick Items");
+static const u8 sText_FlexibleZCrystalsHelp[] = _("Mega Stone and Z-Crystal holders\ncan choose other gimmicks.");
 #if CHEATS_AVAILABLE
 static const u8 sText_AllInnatesHelp[] = _("Activate every Pokémon's innate\non both sides without unlocking it.");
 static const u8 sText_AllInnatesPaused[] = _("Turn on Play with innate\nin Gameplay to use this cheat.");
@@ -1482,7 +1482,7 @@ static u8 GetMenuItemValue(u8 menuItem)
     case MENUITEM_UNLIMITED_TERA_ORB:
         return UnlimitedTeraOrb();
     case MENUITEM_FLEXIBLE_Z_CRYSTALS:
-        return FlexibleZCrystals();
+        return FlexibleGimmickItems();
     case MENUITEM_KEEP_FAINTED:  /* KEEP_FAINTED_RULES */
         return KeepFaintedEnabled();  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
     case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */

@@ -6546,7 +6546,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             if (!IsBattlerAlive(battler) || !BattlerHasTrait(battler, ABILITY_OPPORTUNIST))
             {
                 gProtectStructs[battler].activateOpportunist = 0;
-                gBattleResources->opportunist[battler] = (struct QueuedStatBoost){0};
+                gQueuedStatBoosts[battler] = (struct QueuedStatBoost){0};
                 continue;
             }
             if (!TraitScriptSpace())
@@ -11392,7 +11392,7 @@ bool32 DoesSpeciesUseHoldItemToChangeForm(u16 species, u16 heldItemId)
 bool32 CanChooseBattleGimmick(u32 battler)
 {
     return AllowAllGimmicks()
-        || (FlexibleZCrystals() && ItemId_GetHoldEffect(gBattleMons[battler].item) == HOLD_EFFECT_Z_CRYSTAL);
+        || (FlexibleGimmickItems() && IsGimmickItemEffect(ItemId_GetHoldEffect(gBattleMons[battler].item)));
 }
 
 // Kleen | The two positions share one Mega only when they belong to the
@@ -11624,7 +11624,10 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, u16 method)
                 case FORM_CHANGE_BATTLE_GIGANTAMAX:
                     {
 #if !TESTING
-                        if (GetBattlerSide(battler) == B_SIDE_PLAYER)
+                        // Kleen | An in-game partner belongs to its own trainer,
+                        // even though it occupies the right slot on our side.
+                        if (GetBattlerSide(battler) == B_SIDE_PLAYER
+                            && !((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) && !Rogue_IsPlayerGimmickUser(battler)))
                         {
                             u8 monId = gBattlerPartyIndexes[battler];
                             struct Pokemon *party = GetBattlerParty(battler);

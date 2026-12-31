@@ -138,8 +138,8 @@
 #define VAR_ROGUE_ITEM_START VAR_ROGUE_ITEM0
 #define VAR_ROGUE_ITEM_END VAR_ROGUE_ITEM18
 
-#define VAR_UNUSED_0x4074                    0x4074
-#define VAR_UNUSED_0x4075                    0x4075 
+#define VAR_ROGUE_MART_VISITS_A              0x4074 // General, balls, TMs, battle enhancers
+#define VAR_ROGUE_MART_VISITS_B              0x4075 // Held, rare held, berries, treats
 #define VAR_UNUSED_0x4076                    0x4076 
 #define VAR_UNUSED_0x4077                    0x4077 
 #define VAR_UNUSED_0x4078                    0x4078 

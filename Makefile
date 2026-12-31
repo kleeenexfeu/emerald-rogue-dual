@@ -449,6 +449,10 @@ $(C_BUILDDIR)/rogue_ridemon.o: src/data/rogue_ridemon_infos.h
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
 # Kleen | Reassemble the Potion Cauldron script on incremental NODEP builds.
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Area_FarmingField/scripts.inc
+# Kleen | Rebuild the narrow font when installing shop sparkles on NODEP builds.
+$(C_BUILDDIR)/fonts.o: graphics/fonts/narrow.latfont
+# Kleen | Include the Max Mushroom description in incremental builds.
+$(DATA_ASM_BUILDDIR)/event_scripts.o: $(ROGUEPORYSCRIPTSDIR)/Strings/Rogue_Strings_Items.inc
 # Kleen | Reassemble Cut and Rock Smash on incremental NODEP builds.
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/scripts/field_move_scripts.inc
 # A change to the preview coordinates or cancellation API must also

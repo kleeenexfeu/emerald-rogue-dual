@@ -330,6 +330,23 @@ static void PreserveRunMonInnate(struct BoxPokemon *original, const struct BoxPo
         RestoreBoxMonInnate(original);  /* PERMANENT_INNATE HUB_PARTNER_RETURN DUAL_ABILITY_LOGIC */
 }
 
+// Kleen | A Mushroom can be used after swapping with the daycare. Save
+// only the individual factor now, before a later trade can remove the mon.
+void SaveBlockRogue_RecordRunGmaxUnlock(const struct Pokemon *current)
+{
+    if (!Rogue_IsRunActive() || !current->box.gigantamaxFactor)
+        return;
+    for (u8 i = 0; i < TRAINING_SLOT_COUNT; ++i)
+    {
+        struct BoxPokemon *original = TrainingBox(i, TRUE);
+        if (SamePartner(original, &current->box))
+        {
+            original->gigantamaxFactor = TRUE;
+            return;
+        }
+    }
+}
+
 void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *current)  /* PERMANENT_INNATE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 {
     // Commit at Patch use because the withdrawn mon might subsequently
@@ -359,6 +376,10 @@ static void KeepPartnerData(u8 index, struct BoxPokemon *current)  /* MON_DATA_A
         if (iv > GetBoxMonData(original, MON_DATA_HP_IV + k, NULL))
             SetBoxMonData(original, MON_DATA_HP_IV + k, &iv);
     }
+    // Kleen | Also recover upgrades from runs saved before the immediate
+    // write was added. Mastery alone never sets this individual bit.
+    if (current->gigantamaxFactor)
+        original->gigantamaxFactor = TRUE;
     original->nature = current->nature;
     original->customHp = current->customHp;  /* HUB_PARTNER_RETURN UNIQUE_TYPES_AND_STATS */
     original->customAtk = current->customAtk;  /* UNIQUE_TYPES_AND_STATS */

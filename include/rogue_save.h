@@ -41,6 +41,7 @@ void SaveBlockRogue_SaveHubStates();  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 void SaveBlockRogue_LoadHubStates();  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 void SaveBlockRogue_RecordRunDeparture(struct Pokemon *mon);  /* HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 void SaveBlockRogue_RecordRunEdit(const struct Pokemon *before, const struct Pokemon *after);  /* PARTY_EDITING HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
+void SaveBlockRogue_RecordRunGmaxUnlock(const struct Pokemon *mon);
 void SaveBlockRogue_RecordRunInnateUnlock(struct Pokemon *mon);  /* PERMANENT_INNATE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS */
 
 u16 SaveBlockRogue_GetHubBagItemIdAt(u16 index);  /* FOUR_SAVE_BLOCKS */

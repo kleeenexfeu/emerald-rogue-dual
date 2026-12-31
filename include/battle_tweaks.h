@@ -2,6 +2,7 @@
 #define GUARD_BATTLE_TWEAKS_H
 
 #include "global.h"
+#include "constants/hold_effects.h"
 
 // These bit positions are part of the v9 save format. Add new bits at the end.
 #define TWEAK_ILLUSION_BOOST (1u << 0)
@@ -69,9 +70,21 @@ static inline bool32 UnlimitedTeraOrb(void)
     return BattleTweakEnabled(TWEAK_UNLIMITED_TERA_ORB);
 }
 
-static inline bool32 FlexibleZCrystals(void)
+// Kleen | Reuse the saved Flexible Z-Crystals preference. Both kinds of
+// held item now allow the same choice between eligible battle gimmicks.
+static inline bool32 FlexibleGimmickItems(void)
 {
     return BattleTweakEnabled(TWEAK_FLEXIBLE_Z_CRYSTALS);
+}
+
+static inline bool32 FlexibleZCrystals(void)
+{
+    return FlexibleGimmickItems();
+}
+
+static inline bool32 IsGimmickItemEffect(u32 effect)
+{
+    return effect == HOLD_EFFECT_MEGA_STONE || effect == HOLD_EFFECT_Z_CRYSTAL;
 }
 
 static inline void SetBattleTweak(u32 mask, bool32 enabled)

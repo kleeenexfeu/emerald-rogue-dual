@@ -433,10 +433,124 @@ TEST("Kleen all gimmicks flexible crystals work independently and respect partne
     EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_NONE);
     EnableAllGimmicks();
     SetMenuMon(2, SPECIES_CHARIZARD, ITEM_CHARIZARDITE_X);
-    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MEGA);
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MEGA | MOVE_GIMMICK_MAX | MOVE_GIMMICK_TERA);
     SetMenuMon(2, SPECIES_ZACIAN, ITEM_NORMALIUM_Z);
     EXPECT_EQ(GetMoveGimmickOptions(2, 1), MOVE_GIMMICK_Z | MOVE_GIMMICK_TERA);
     EndGimmickMenu();
+}
+
+// Kleen | A stone still decides which Mega form is available. The Fight
+// menu must also offer the other legal transformations before any is spent.
+TEST("Kleen Mega choice Charizardite can preview G-Max Wildfire and cancel without spending a use")
+{
+    u8 cursor = MOVE_GIMMICK_NONE;
+    u32 choices = MOVE_GIMMICK_MEGA | MOVE_GIMMICK_MAX | MOVE_GIMMICK_TERA;
+    BeginGimmickMenu();
+    SetMenuMon(0, SPECIES_CHARIZARD, ITEM_CHARIZARDITE_X);
+    gBattleMons[0].moves[0] = MOVE_EMBER;
+    SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, FALSE);
+    EXPECT_EQ(GetMoveGimmickOptions(0, 0), MOVE_GIMMICK_MEGA);
+    SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, TRUE);
+    EXPECT_EQ(GetMoveGimmickOptions(0, 0), choices);
+    ExpectGimmickInput(&cursor, choices, START_BUTTON, GIMMICK_INPUT_FOCUS, MOVE_GIMMICK_MEGA, 0);
+    ExpectGimmickInput(&cursor, choices, DPAD_RIGHT, GIMMICK_INPUT_FOCUS, MOVE_GIMMICK_MAX, 0);
+    ExpectGimmickInput(&cursor, choices, A_BUTTON, GIMMICK_INPUT_APPLY, 0, MOVE_GIMMICK_MAX);
+    EXPECT_EQ(GetMaxMoveForSelection(0, MOVE_EMBER), MOVE_G_MAX_WILDFIRE);
+    ExpectGimmickInput(&cursor, choices, B_BUTTON, GIMMICK_INPUT_APPLY, 0, 0);
+    EXPECT(!HasUsedBattleTransformation(0));
+    EXPECT_EQ(GetMoveGimmickOptions(0, 0), choices);
+    EXPECT(RemoveBagItem(ITEM_MEGA_RING, 1));
+    EXPECT_EQ(GetMoveGimmickOptions(0, 0), MOVE_GIMMICK_MAX | MOVE_GIMMICK_TERA);
+    EXPECT(RemoveBagItem(ITEM_DYNAMAX_BAND, 1));
+    EXPECT_EQ(GetMoveGimmickOptions(0, 0), MOVE_GIMMICK_TERA);
+    FlagClear(FLAG_ROGUE_TERA_ORB_CHARGED);
+    EXPECT_EQ(GetMoveGimmickOptions(0, 0), MOVE_GIMMICK_NONE);
+    EndGimmickMenu();
+}
+
+TEST("Kleen Mega choice without All Gimmicks respects the encounter, partner and species rules")
+{
+    BeginGimmickMenu();
+    SetBattleTweak(TWEAK_ALL_GIMMICKS, FALSE);
+    SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, TRUE);
+    SetMenuMon(2, SPECIES_CHARIZARD, ITEM_CHARIZARDITE_Y);
+    FlagClear(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MEGA | MOVE_GIMMICK_MAX);
+    gBattleStruct->dynamax.toDynamax = gBitTable[0];
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MEGA);
+    gBattleStruct->dynamax.toDynamax = 0;
+    gBattleStruct->mega.toEvolve = gBitTable[0];
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MAX);
+    gBattleStruct->mega.toEvolve = 0;
+    SetMenuMon(2, SPECIES_ZACIAN, ITEM_CHARIZARDITE_Y);
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_NONE);
+    SetMenuMon(2, SPECIES_CHARIZARD, ITEM_CHARIZARDITE_Y);
+    FlagClear(FLAG_ROGUE_DYNAMAX_BATTLE);
+    FlagSet(FLAG_ROGUE_TERASTALLIZE_BATTLE);
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MEGA | MOVE_GIMMICK_TERA);
+    SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, FALSE);
+    EXPECT_EQ(GetMoveGimmickOptions(2, 0), MOVE_GIMMICK_MEGA);
+    EndGimmickMenu();
+}
+
+DOUBLE_BATTLE_TEST("Kleen Mega choice G-Max Wildfire keeps the stone and leaves Mega available to the partner")
+{
+    GIVEN {
+        EnableAllGimmicks();
+        SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, TRUE);
+        PLAYER(SPECIES_CHARIZARD) { Item(ITEM_CHARIZARDITE_X); }
+        PLAYER(SPECIES_GARDEVOIR) { Item(ITEM_GARDEVOIRITE); }
+        OPPONENT(SPECIES_WOBBUFFET) { MaxHP(999); HP(999); SpDefense(400); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_EMBER, dynamax: TRUE, target: opponentLeft); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_G_MAX_WILDFIRE, playerLeft);
+    } THEN {
+        EXPECT(IsGigantamaxed(0));
+        EXPECT_EQ(playerLeft->item, ITEM_CHARIZARDITE_X);
+        EXPECT(!HasTrainerMegaEvolved(0));
+        EXPECT(!CanMegaEvolve(0));
+        EXPECT(CanMegaEvolve(2));
+        EXPECT(!CanDynamax(2));
+        EXPECT(FlagGet(FLAG_ROGUE_TERA_ORB_CHARGED));
+        DisableAllGimmicks();
+    }
+}
+
+DOUBLE_BATTLE_TEST("Kleen Mega choice only one transformation per stone holder even after a switch or Max expiry")
+{
+    u32 choice;
+    PARAMETRIZE { choice = MOVE_GIMMICK_MEGA; }
+    PARAMETRIZE { choice = MOVE_GIMMICK_MAX; }
+    PARAMETRIZE { choice = MOVE_GIMMICK_TERA; }
+    GIVEN {
+        EnableAllGimmicks();
+        SetBattleTweak(TWEAK_FLEXIBLE_Z_CRYSTALS, TRUE);
+        PLAYER(SPECIES_CHARIZARD) { Item(ITEM_CHARIZARDITE_Y); TeraType(TYPE_WATER); }
+        PLAYER(SPECIES_GARDEVOIR) { Item(ITEM_GARDEVOIRITE); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_CELEBRATE, megaEvolve: choice == MOVE_GIMMICK_MEGA,
+                    dynamax: choice == MOVE_GIMMICK_MAX, tera: choice == MOVE_GIMMICK_TERA); }
+        TURN {}
+        TURN {}
+        TURN { SWITCH(playerLeft, 2); }
+        TURN { SWITCH(playerLeft, 0); }
+    } THEN {
+        EXPECT_EQ(playerLeft->species, choice == MOVE_GIMMICK_MEGA ? SPECIES_CHARIZARD_MEGA_Y : SPECIES_CHARIZARD);
+        EXPECT_EQ(playerLeft->item, ITEM_CHARIZARDITE_Y);
+        EXPECT(HasUsedBattleTransformation(0));
+        EXPECT(!IsDynamaxed(0));
+        EXPECT_EQ(!!IsTerastallized(0), choice == MOVE_GIMMICK_TERA);
+        EXPECT_EQ(GetMoveGimmickOptions(0, 0), MOVE_GIMMICK_NONE);
+        EXPECT_EQ(!!CanMegaEvolve(2), choice != MOVE_GIMMICK_MEGA);
+        EXPECT_EQ(!!CanDynamax(2), choice != MOVE_GIMMICK_MAX);
+        EXPECT_EQ(!!CanTerastallize(2), choice != MOVE_GIMMICK_TERA);
+        DisableAllGimmicks();
+    }
 }
 
 DOUBLE_BATTLE_TEST("Kleen all gimmicks using Z first locks the holder after switching but leaves its partner free")
@@ -922,4 +1036,25 @@ TEST("Kleen all gimmicks the pointer follows a sliding icon and repeated toggles
     ResetSpriteData();
     FreeAllSpritePalettes();
     EndGimmickMenu();
+}
+
+// Kleen | The two G-Max sprites look alike, but slot two is different.
+SINGLE_BATTLE_TEST("Kleen G-Max Toxtricity retains the correct form and ability")
+{
+    u16 species, target, ability;
+    PARAMETRIZE { species = SPECIES_TOXTRICITY_AMPED; target = SPECIES_TOXTRICITY_AMPED_GIGANTAMAX; ability = ABILITY_PLUS; }
+    PARAMETRIZE { species = SPECIES_TOXTRICITY_LOW_KEY; target = SPECIES_TOXTRICITY_LOW_KEY_GIGANTAMAX; ability = ABILITY_MINUS; }
+    GIVEN {
+        EnableAllGimmicks();
+        PLAYER(species) { Ability(ability); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_THUNDER_SHOCK, dynamax: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_G_MAX_STUN_SHOCK, player);
+    } THEN {
+        EXPECT_EQ(player->species, target);
+        EXPECT_EQ(player->ability, ability);
+        DisableAllGimmicks();
+    }
 }

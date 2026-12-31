@@ -106,6 +106,7 @@ u16 RogueWeightQuery_SelectRandomFromWeightsWithUpdate(u16 randValue, u8 updated
 // List selection
 void RogueListQuery_Begin();
 void RogueListQuery_End();
+const u16 *RogueListQuery_CollapseMartItems(u8 sortMode, const u8 *newItems, u16 *newItemCount);
 u16 const* RogueListQuery_CollapseItems(u8 sortMode, bool8 flipSort);
 
 // Debug

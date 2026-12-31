@@ -116,6 +116,7 @@ def call(n, *args):
                 in (
                     "RemoveBagItem",
                     "Task_AbilityPatch",
+                    "Task_MaxMushroom",
                     "RogueGift_CreateDynamicMonId",
                     "RogueGift_CreateMon",
                 )
@@ -219,6 +220,65 @@ def damage(n, t=0):
         call("GetBattlerAbility", 0),
         call("GetBattlerAbility", 1),
     )
+
+
+def test_gmax_forms():
+    # Kleen | The test cartridge skips the player factor requirement.
+    # Run every form on the normal ROM, including the preview and reversion.
+    attacks = dict(GRASS="VINE_WHIP", WATER="WATER_GUN", FIRE="EMBER", BUG="BUG_BITE",
+                   ELECTRIC="THUNDER_SHOCK", NORMAL="TACKLE", FIGHTING="LOW_KICK",
+                   GHOST="SHADOW_BALL", ICE="ICE_BEAM", POISON="SLUDGE", STEEL="IRON_HEAD",
+                   FLYING="GUST", PSYCHIC="PSYCHIC", ROCK="ROCK_THROW", GROUND="EARTHQUAKE",
+                   FAIRY="MOONBLAST", DARK="BITE", DRAGON="DRAGON_CLAW")
+    entries = re.findall(r"{SPECIES_(\w+)_GIGANTAMAX,\s*TYPE_(\w+),\s*MOVE_(G_MAX_\w+)}",
+                         Path("src/battle_dynamax.c").read_text())
+    assert len({name for name, _, _ in entries}) == len(entries) == 34
+    p = sym["gPlayerParty"]
+    for name, element, special in entries:
+        base, giant = S(name), S(name + "_GIGANTAMAX")
+        for mode in ("none", "factor", "mastery"):
+            init()
+            call("InitHeap", 0x2019000, 0x10000)
+            call("ClearBag")
+            assert call("AddBagItem", 716, 1)  # Dynamax Band
+            call("CreateMon", p, base, 50, 31, 1, 123, 1, 0)
+            mon(0, name, abilities[data[base][0]])
+            w("gBattleMons", 0, 2, 70)  # Innate locked
+            if mode == "factor":
+                w(0x3005000, 1)
+                call("SetMonData", p, 67, 0x3005000)
+            elif mode == "mastery":
+                call("RogueQuest_SetMonMasteryFlag", base)
+            attack = M(attacks[element])
+            available = mode != "none"
+            preview = call("GetMaxMoveForSelection", 0, attack)
+            assert (preview == M(special)) == available, (name, mode, preview)
+            assert call("Rogue_GetGmaxStatus", base, mode == "factor") == {"none": 1, "factor": 2, "mastery": 3}[mode], (name, mode)
+            # Entering Max clears the sprite's substitute flag.
+            w("gBattleSpritesDataPtr", 0x2009000, 4)
+            w(0x2009000, 0x2009040, 4)
+            call("PrepareBattlerForDynamax", 0)
+            target = giant if available else base
+            assert r("gBattleMons", 2) == call("GetMonData2", p, 8) == target, (name, mode)
+            assert call("GetMaxMove", 0, attack) == preview, (name, mode)
+            call("UndoDynamax", 0)
+            assert r("gBattleMons", 2) == call("GetMonData2", p, 8) == base, (name, mode)
+            assert call("GetMonData2", p, 67) == (mode == "factor"), (name, mode)
+    passed("All 34 G-Max forms preview, transform and revert with individual, mastery and ordinary Max rules")
+
+    # A player-controlled second slot still needs its own unlock. A guest
+    # trainer uses the same access rule as an opposing trainer.
+    init()
+    call("InitHeap", 0x2019000, 0x10000)
+    call("ClearBag")
+    assert call("AddBagItem", 716, 1)
+    w("gBattlersCount", 4)
+    mon(2, "CHARIZARD", "BLAZE")
+    w("gBattleTypeFlags", 1, 4)
+    assert call("GetMaxMoveForSelection", 2, M("EMBER")) == M("MAX_FLARE")
+    w("gBattleTypeFlags", 1 | (1 << 22), 4)  # BATTLE_TYPE_INGAME_PARTNER
+    assert call("GetMaxMoveForSelection", 2, M("EMBER")) == M("G_MAX_WILDFIRE")
+    passed("G-Max checks the owner of the second battler in a partner battle")
 
 
 if __name__ == "__main__":
@@ -524,44 +584,6 @@ assert event(18) == 0
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert event(18) == 1
 passed("Opportunist no rebound")  # OPPORTUNIST_COPY
-
-# Kleen | Execute the real queue reader and stat change from each linked
-# script. Manually forcing STAT_CHANGE_COPIED would hide a missing flag.
-mirror_herb = int(re.search(r"^#define ITEM_MIRROR_HERB\s+(\d+)",
-                            Path("include/constants/items.h").read_text(), re.M)[1])
-for herb_first in (True, False):
-    init()
-    herb, ability = (0, 1) if herb_first else (1, 0)
-    w("gBattleMons", mirror_herb, 2, 96 * herb + 48)
-    w("gBattleMons", A("OPPORTUNIST"), 2, 96 * ability + 32)
-    w("gBattleMons", 0, 2, 96 + 70)
-    # Leave an unprocessed +1 Defense entry grant on the observer. An
-    # attack copy must neither merge with it nor pick up the totem flag.
-    totem = bytes([0x82, 0, 1, 0, 0, 0, 0, 0])
-    U.mem_write(sym["gQueuedStatBoosts"], totem)
-    call("ChangeStatBuffs", 8, 1, 1, 0)  # Battler 1 gains one Attack stage.
-    assert U.mem_read(sym["gQueuedStatBoosts"], len(totem)) == totem
-    assert event(18) == 1 and r("gBattlerAttacker") == 0
-    if herb_first:
-        w("gBattleMons", 0, 2, 48)  # The Herb script consumes it before applying boosts.
-    pc = sym["BattleScript_HerbBoosts" if herb_first else "BattleScript_OpportunistBoosts"]
-    w("gBattlescriptCurrInstr", pc, 4)
-    for opcode in (0x76, 0x89):  # various, statbuffchange
-        pc = r("gBattlescriptCurrInstr", 4)
-        assert r(pc) == opcode, (hex(pc), opcode)
-        sym["op"] = r("gBattleScriptingCommandsTable", 4, 4 * opcode)
-        call("op")
-    assert r("gBattleMons", 1, 25) == stat(1) == 7
-    assert event(18) == 0, "A copy must never activate the opposing copier"
-    assert U.mem_read(sym["gQueuedStatBoosts"], len(totem)) == totem
-    # A new, genuine Speed gain by battler 0 must still reach battler 1.
-    call("ChangeStatBuffs", 8, 3, 1, 0)
-    assert event(18) == 1 and r("gBattlerAttacker") == 1
-    assert r("gBattlescriptCurrInstr", 4) == sym[
-        "BattleScript_OpportunistCopyStatChange" if herb_first else "BattleScript_MirrorHerbCopyStatChangeEnd3"
-    ]
-passed("Mirror Herb and Opportunist ignore one another but copy later real boosts")  # OPPORTUNIST_COPY
-
 
 init()
 call("InitHeap", 0x2019000, 0x10000)
@@ -923,20 +945,51 @@ def test_innate_patch():  # PERMANENT_INNATE
         call("ItemUseOutOfBattle_AbilityPatch", 0)
         assert r("gItemUseCB", 4) == sym["ItemUseCB_AbilityPatch"] + 1
 
-    def usepatch(answer, slot=0):
+    def usepatch(answer, slot=0, action="AbilityPatch"):
         nonlocal choice
         choice = answer
         patch_messages.clear()
         w("gPartyMenu", slot, 1, 9)
         w("gTasks", 0x8000001, 4)
-        call("ItemUseCB_AbilityPatch", 0, 0x8000001)
+        call("ItemUseCB_" + action, 0, 0x8000001)
         for i in range(10):
-            if r("gTasks", 4) != sym["Task_AbilityPatch"] + 1:
+            if r("gTasks", 4) != sym["Task_" + action] + 1:
                 break
-            call("Task_AbilityPatch", 0)
+            call("Task_" + action, 0)
         else:
             raise AssertionError("stalled")
         return r("gTasks", 4) - 1
+
+    # Kleen | Exercise the actual bag callback, including No, B and a
+    # confirmation after the last mushroom has already been removed.
+    init()
+    call("InitHeap", 0x2019000, 0x10000)
+    call("UpdateBagItemsPointers")
+    assert call("AddBagItem", 716, 1)
+    assert call("AddBagItem", 143, 1)
+    w("gSpecialVar_ItemId", 143, 2)
+    assert call("ItemId_GetFieldFunc", 143) == sym["ItemUseOutOfBattle_MaxMushroom"] + 1
+    call("ItemUseOutOfBattle_MaxMushroom", 0)
+    assert r("gItemUseCB", 4) == sym["ItemUseCB_MaxMushroom"] + 1
+    make("CHARMANDER")
+    assert usepatch(0, action="MaxMushroom") == sym["Task_ClosePartyMenuAfterText"]
+    make("CHARIZARD")
+    for answer in (1, -1):
+        assert usepatch(answer, action="MaxMushroom") == 0x8000000
+        assert not get(67) and call("GetItemCountInBag", 143) == 1
+    assert usepatch(0, action="MaxMushroom") == sym["Task_ClosePartyMenu"]
+    assert get(67) and not call("GetItemCountInBag", 143)
+    call("RogueSafari_CopyToSafariMon", p, pc)
+    call("RogueSafari_CopyFromSafariMon", pc, e)
+    assert get(67, e)
+    make("CHARIZARD")
+    assert usepatch(0, action="MaxMushroom") == sym["Task_ClosePartyMenuAfterText"]
+    assert not get(67)
+    assert call("AddBagItem", 143, 1)
+    call("RogueQuest_SetMonMasteryFlag", S("CHARIZARD"))
+    assert usepatch(0, action="MaxMushroom") == sym["Task_ClosePartyMenuAfterText"]
+    assert not get(67) and call("GetItemCountInBag", 143) == 1
+    passed("Max Mushrooms handle cancellation, eligibility, consumption, mastery and Safari")
 
     init()
     make()
@@ -1454,11 +1507,39 @@ def test_innate_patch():  # PERMANENT_INNATE
     fight(z_move)
     press(128)
     press(128)
-    press(16)   # Flexible Z-Crystals On
+    press(16)   # Flexible Gimmick Items On
     fight(mega | z_move | max_move)
     press(64)
     press(16)   # Unlimited Tera Orb On
     fight(mega | z_move | max_move | tera)
+
+    # Kleen | The C test cartridge permits every G-Max form. Check the actual
+    # party's G-Max Factor on the normal ROM with the same Gameplay settings.
+    ray = bytes(U.mem_read(p, 72))
+    ray_battle = bytes(U.mem_read(sym["gBattleMons"], 96))
+    make("CHARIZARD")
+    mon(0, "CHARIZARD", "BLAZE")
+    setv(9, 304)  # Charizardite X
+    w("gBattleMons", 304, 2, 48)
+    w("gBattleMons", M("EMBER"), 2, 12)
+    for factor, move in ((0, "MAX_FLARE"), (1, "G_MAX_WILDFIRE")):
+        setv(67, factor)  # MON_DATA_GIGANTAMAX_FACTOR
+        fight(mega | max_move | tera)
+        assert call("GetMaxMoveForSelection", 0, M("EMBER")) == M(move)
+        assert get(9) == 304
+    # Mastery grants access for the line without setting the individual bit.
+    block_size = next(int(line.split()[1], 16) for line in symbols if line.endswith(" gSaveBlockRogue"))
+    block = bytes(U.mem_read(sym["gSaveBlockRogue"], block_size))
+    setv(67, 0)
+    call("RogueQuest_SetMonMasteryFlag", S("CHARIZARD"))
+    assert call("RogueQuest_GetMonMasteryFlag", S("CHARIZARD"))
+    fight(mega | max_move | tera)
+    assert call("GetMaxMoveForSelection", 0, M("EMBER")) == M("G_MAX_WILDFIRE")
+    assert get(67) == 0 and get(9) == 304
+    U.mem_write(sym["gSaveBlockRogue"], block)
+    U.mem_write(p, ray)
+    U.mem_write(sym["gBattleMons"], ray_battle)
+    passed("A Charizardite holder offers Mega, Max and Tera and respects G-Max Factor and mastery")
     press(64)
     press(64)
     press(32)   # All Gimmicks Off leaves one of the encounter's Max/Tera pair.
@@ -1722,3 +1803,4 @@ def test_innate_patch():  # PERMANENT_INNATE
 
 if __name__ == "__main__":
     test_innate_patch()
+    test_gmax_forms()

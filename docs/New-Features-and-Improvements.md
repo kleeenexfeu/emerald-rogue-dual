@@ -15,6 +15,12 @@
 
 The TM shop grays out Pokémon that can’t learn the highlighted move.
 
+## Shops during a run
+
+Each shop keeps its stock for the run. When you return after making progress, new items appear first with a sparkle. Open the same shop again and the sparkles clear. Each shop type remembers your last visit separately, even after saving and reloading.
+
+This applies to general supplies, Poké Balls, TMs, battle enhancers, held items, rare held items, berries and treats. The hub and the courier keep their usual rules.
+
 ## Unique PC and storage
 
 Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, types, abilities, innates and stat bonuses. Both Start and Bill’s PC move active entries up in order, keep their timers and add new Pokémon at the end. Visit the PC in Bill’s Lab to reset the list.
@@ -30,6 +36,14 @@ Tracked legendaries are more likely to appear. Eligible Pokémon you release or 
 - **Wyrmfire** scorches the opposing side for four turns. Dragon types and Pokémon with Magic Guard avoid the lingering damage. Repeated hits don’t extend it.
 
 Turn on **All Gimmicks** in [Gameplay](DOUBLE_ABILITIES.md#gameplay-and-minor-tweaks) to use each eligible gimmick once per battle. In **Fight**, press **Start** to browse the icons, **A** to select or deselect one, or **B** to go back.
+
+**Flexible Gimmick Items** lets a Pokémon holding a Mega Stone or Z-Crystal choose another eligible gimmick. This uses your existing **Flexible Z-Crystals** setting. For example, a Charizard holding Charizardite X can Gigantamax if it has the G-Max Factor or species mastery and Dynamax is available. Once it does, it keeps its stone and cannot Mega Evolve for the rest of that battle, even after switching out.
+
+### Getting the G-Max Factor
+
+With Dynamax enabled, look for **Max Mushrooms** at the **Special Items** merchant during a run. Use one from the bag on a Pokémon that has a Gigantamax form. A partner from the hub keeps the upgrade when you return, even if it evolved during the run. The GMAX label appears only on a compatible form.
+
+Hall of Fame mastery unlocks Gigantamax for compatible members of that evolutionary line. The game leaves the mushroom in your bag if mastery already covers the Pokémon.
 
 ## New forms
 

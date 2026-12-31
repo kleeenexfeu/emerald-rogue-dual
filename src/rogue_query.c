@@ -2064,59 +2064,42 @@ static void SortInsertItem(u16 itemId, u16* buffer, u16 currBufferCount, u8 sort
     }
 }
 
-u16 const* RogueListQuery_CollapseItems(u8 sortMode, bool8 flipSort)
+// Kleen | Build two sorted spans in the existing query allocation. Only the
+// count of leading new items survives while the player browses the shop.
+static u16 AppendSortedItems(u8 sortMode, bool8 flipSort, const u8 *newItems, bool8 wantNew, u16 start)
 {
     u32 itemId;
-    u32 index;
+    u16 count = 0;
     ASSERT_ITEM_QUERY;
     ASSERT_LIST_QUERY;
 
-    index = 0;
-
-    for(itemId = ITEM_NONE + 1; itemId < QUERY_NUM_ITEMS; ITERATOR_INC(itemId))
+    for (itemId = ITEM_NONE + 1; itemId < QUERY_NUM_ITEMS; ITERATOR_INC(itemId))
     {
-        if(GetQueryBitFlag(itemId))
-        {
-            SortInsertItem(itemId, sRogueQuery.listArray, index, sortMode, flipSort);
-            ++index;
-
-            if(index >= sRogueQuery.arrayCapacity - 1)
-            {
-                // Hit capacity (Probably means putting too much into 1 shop)
-                break;
-            }
-        }
+        if (start + count >= sRogueQuery.arrayCapacity - 1)
+            break;
+        if (!GetQueryBitFlag(itemId))
+            continue;
+        if (newItems != NULL && !!(newItems[itemId / 8] & (1u << (itemId % 8))) != wantNew)
+            continue;
+        SortInsertItem(itemId, sRogueQuery.listArray + start, count, sortMode, flipSort);
+        ++count;
     }
+    return start + count;
+}
 
-    // Terminate
-    sRogueQuery.listArray[index] = ITEM_NONE;
+const u16 *RogueListQuery_CollapseMartItems(u8 sortMode, const u8 *newItems, u16 *newItemCount)
+{
+    u16 end;
+    *newItemCount = newItems == NULL ? 0 : AppendSortedItems(sortMode, FALSE, newItems, TRUE, 0);
+    end = AppendSortedItems(sortMode, FALSE, newItems, FALSE, *newItemCount);
+    sRogueQuery.listArray[end] = ITEM_NONE;
+    return sRogueQuery.listArray;
+}
 
-    //if(sortMode < ITEM_SORT_MODE_COUNT)
-    //{
-    //    u16 i, j, temp;
-    //    bool8 anySorts = FALSE;
-    //
-    //    for(j = 0; j < index; ++j)
-    //    {
-    //        anySorts = FALSE;
-    //
-    //        for(i = 1; i < index; ++i)
-    //        {
-    //            if(i == j)
-    //                continue;
-    //
-    //            if(SortItemPlaceBefore(sortMode, sRogueQuery.listArray[i], sRogueQuery.listArray[i - 1], 1, 1) != flipSort)
-    //            {
-    //                SWAP(sRogueQuery.listArray[i], sRogueQuery.listArray[i - 1], temp);
-    //                anySorts = TRUE;
-    //            }
-    //        }
-    //
-    //        if(!anySorts)
-    //            break;
-    //    }
-    //}
-
+u16 const* RogueListQuery_CollapseItems(u8 sortMode, bool8 flipSort)
+{
+    u16 end = AppendSortedItems(sortMode, flipSort, NULL, FALSE, 0);
+    sRogueQuery.listArray[end] = ITEM_NONE;
     return sRogueQuery.listArray;
 }
 

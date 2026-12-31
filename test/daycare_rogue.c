@@ -8,6 +8,8 @@
 #include "rogue_controller.h"
 #include "rogue_hub.h"
 #include "rogue_save.h"
+#include "rogue_quest.h"
+#include "item.h"
 #include "rogue_settings.h"
 #include "rogue_trainers.h"
 #include "constants/abilities.h"
@@ -334,3 +336,73 @@ TEST("Daycare debug dex rebuild retains shiny residents and separates Vivillon f
     FinishDaycare();
 }
 #endif
+
+// Kleen | Use real hub records. Winning mastery applies to a whole family,
+// but does not put a G-Max form on every stage of that family.
+TEST("Kleen G-Max mastery and individual factors only show on compatible forms")
+{
+    InitDaycare(3, 40, 0, 0);
+    ClearBag();
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    EXPECT(!Rogue_TryGiveMaxMushroom(&gPlayerParty[2]));
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_CHARIZARD, FALSE), ROGUE_GMAX_CAN_UNLOCK);
+    EXPECT(AddBagItem(ITEM_MAX_MUSHROOMS, 1));
+    EXPECT(!Rogue_TryGiveMaxMushroom(&gPlayerParty[0]));
+    RogueQuest_SetMonMasteryFlag(SPECIES_CHARIZARD);
+    EXPECT(RogueQuest_GetMonMasteryFlag(SPECIES_CHARMANDER));
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_CHARMANDER, FALSE), ROGUE_GMAX_UNAVAILABLE);
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_CHARMANDER, TRUE), ROGUE_GMAX_UNAVAILABLE);
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_EGG, TRUE), ROGUE_GMAX_UNAVAILABLE);
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_CHARIZARD_MEGA_X, TRUE), ROGUE_GMAX_UNAVAILABLE);
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_CHARIZARD, FALSE), ROGUE_GMAX_MASTERY);
+    EXPECT_EQ(Rogue_GetGmaxStatus(SPECIES_CHARIZARD_GIGANTAMAX, FALSE), ROGUE_GMAX_FACTOR);
+    EXPECT(!Rogue_TryGiveMaxMushroom(&gPlayerParty[2]));
+    EXPECT(!GetMonData(&gPlayerParty[2], MON_DATA_GIGANTAMAX_FACTOR, NULL));
+    EXPECT(CheckBagHasItem(ITEM_MAX_MUSHROOMS, 1));
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    ClearBag();
+    FinishDaycare();
+}
+
+TEST("Kleen G-Max Mushroom follows a withdrawn partner through saving and a trade")
+{
+    InitDaycare(3, 40, 3, 0);
+    Park(2, 39); // Venusaur
+    ClearBag();
+    SaveBlockRogue_SaveHubStates();
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    gRogueProgressPtr->daycarePokemon[2].isSafariIllegal = TRUE;
+    gPlayerParty[2].rogueExtraData.isSafariIllegal = TRUE;
+    Rogue_SwapMonInDaycare(&gPlayerParty[2], 2);
+    EXPECT_EQ(gPlayerParty[2].box.personality, 779);
+    EXPECT(AddBagItem(ITEM_MAX_MUSHROOMS, 2));
+    EXPECT(Rogue_TryGiveMaxMushroom(&gPlayerParty[2]));
+    EXPECT(GetMonData(&gPlayerParty[2], MON_DATA_GIGANTAMAX_FACTOR, NULL));
+    EXPECT(!Rogue_TryGiveMaxMushroom(&gPlayerParty[2]));
+    EXPECT(CheckBagHasItem(ITEM_MAX_MUSHROOMS, 1));
+    EXPECT(!CheckBagHasItem(ITEM_MAX_MUSHROOMS, 2));
+    SaveBlockRogue_FormatForWriting();
+    EXPECT(SaveBlockRogue_FormatForReading());
+    CreateMon(&gPlayerParty[2], SPECIES_VENUSAUR, 40, 10, TRUE, 999, OT_ID_PLAYER_ID, 0);
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    SaveBlockRogue_LoadHubStates();
+    EXPECT_EQ(Rogue_GetDaycareBoxMon(2)->personality, 779);
+    EXPECT((bool8)Rogue_GetDaycareBoxMon(2)->gigantamaxFactor);
+    EXPECT(!GetMonData(&gPlayerParty[2], MON_DATA_GIGANTAMAX_FACTOR, NULL));
+    FinishDaycare();
+}
+
+TEST("Kleen G-Max recovers an older mid-run factor after a temporary evolution")
+{
+    InitDaycare(1, 15, 0, 0);
+    SaveBlockRogue_SaveHubStates();
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    gPlayerParty[0].box.species = SPECIES_CHARIZARD;
+    gPlayerParty[0].box.gigantamaxFactor = TRUE;
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    SaveBlockRogue_LoadHubStates();
+    EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL), SPECIES_CHARMANDER);
+    EXPECT(GetMonData(&gPlayerParty[0], MON_DATA_GIGANTAMAX_FACTOR, NULL));
+    EXPECT_EQ(gPlayerParty[0].level, 15);
+    FinishDaycare();
+}

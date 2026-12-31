@@ -48,6 +48,7 @@ LV          = 34
 SCREW_ICON  = 37
 WRENCH_ICON = 38
 STAR_ICON   = 39
+SPARKLE_ICON = 3A
 '¿'         = 51
 '¡'         = 52
 PK          = 53

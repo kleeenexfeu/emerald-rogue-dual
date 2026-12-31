@@ -5678,30 +5678,13 @@ void ItemUseCB_TeraShard(u8 taskId, TaskFunc task)
     gTasks[taskId].func = Task_TeraShard;
 }
 
-static bool32 HasAccessToGmaxForm(u16 species)
-{
-    u32 i;
-    struct FormChange formChange;
-
-    for (i = 0; TRUE; i++)
-    {
-        Rogue_ModifyFormChange(species, i, &formChange);
-
-        if(formChange.method == FORM_CHANGE_TERMINATOR)
-            break;
-
-        if(formChange.method == FORM_CHANGE_BATTLE_GIGANTAMAX)
-            return TRUE;
-    }
-
-    return FALSE;
-}
-
 void Task_MaxMushroom(u8 taskId)
 {
     static const u8 askText[] = _("Would you like to give {STR_VAR_1}\nGigantamax factor?");
     static const u8 doneText[] = _("{STR_VAR_1} gained Gigantamax factor!{PAUSE_UNTIL_PRESS}");
     static const u8 failText[] = _("{STR_VAR_1} already has Gigantamax factor.{PAUSE_UNTIL_PRESS}");
+    static const u8 masteredText[] = _("Mastery already lets {STR_VAR_1}\nGigantamax!{PAUSE_UNTIL_PRESS}");
+    enum RogueGmaxStatus status;
 
     s16 *data = gTasks[taskId].data;
     struct Pokemon *mon = &gPlayerParty[tMonId];
@@ -5710,26 +5693,19 @@ void Task_MaxMushroom(u8 taskId)
     switch (tState)
     {
     case 0:
-        if (species == SPECIES_EGG || !HasAccessToGmaxForm(species))
-        {
-            gPartyMenuUseExitCallback = FALSE;
-            PlaySE(SE_SELECT);
-            DisplayPartyMenuMessage(gText_WontHaveEffect, 1);
-            ScheduleBgCopyTilemapToVram(2);
-            gTasks[taskId].func = Task_ClosePartyMenuAfterText;
-            return;
-        }
-        if (GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, NULL) || RogueQuest_GetMonMasteryFlag(species))  /* MON_DATA_ACCESS */
+        status = Rogue_GetGmaxStatus(species, GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, NULL));
+        if (status != ROGUE_GMAX_CAN_UNLOCK)
         {
             gPartyMenuUseExitCallback = FALSE;
             GetMonNickname(mon, gStringVar1);
-            StringExpandPlaceholders(gStringVar4, failText);
+            StringExpandPlaceholders(gStringVar4, status == ROGUE_GMAX_MASTERY ? masteredText : failText);
             PlaySE(SE_SELECT);
-            DisplayPartyMenuMessage(gStringVar4, 1);
+            DisplayPartyMenuMessage(status == ROGUE_GMAX_UNAVAILABLE ? gText_WontHaveEffect : gStringVar4, 1);
             ScheduleBgCopyTilemapToVram(2);
             gTasks[taskId].func = Task_ClosePartyMenuAfterText;
             return;
         }
+        tSpecies = species;
         gPartyMenuUseExitCallback = TRUE;
         GetMonNickname(mon, gStringVar1);
         StringExpandPlaceholders(gStringVar4, askText);
@@ -5766,10 +5742,18 @@ void Task_MaxMushroom(u8 taskId)
         break;
     case 3:
     {
-        u32 temp = 1;
+        // Kleen | Only complete the upgrade that was actually confirmed.
+        if (species != tSpecies || gSpecialVar_ItemId != ITEM_MAX_MUSHROOMS || !Rogue_TryGiveMaxMushroom(mon))
+        {
+            gPartyMenuUseExitCallback = FALSE;
+            PlaySE(SE_SELECT);
+            DisplayPartyMenuMessage(gText_WontHaveEffect, 1);
+            ScheduleBgCopyTilemapToVram(2);
+            gTasks[taskId].func = Task_ClosePartyMenuAfterText;
+            return;
+        }
+        GetMonNickname(mon, gStringVar1);
         PlaySE(SE_USE_ITEM);
-        SetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, &temp);
-        RemoveBagItem(gSpecialVar_ItemId, 1);
         tState++;
         break;
     }

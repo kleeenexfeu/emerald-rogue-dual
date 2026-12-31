@@ -168,6 +168,15 @@ u16 Rogue_SelectHoneyTreeEncounterRoom(void);
 
 void Rogue_SelectMiniBossRewardMons();
 
+enum RogueGmaxStatus
+{
+    ROGUE_GMAX_UNAVAILABLE,
+    ROGUE_GMAX_CAN_UNLOCK,
+    ROGUE_GMAX_FACTOR,
+    ROGUE_GMAX_MASTERY,
+};
+enum RogueGmaxStatus Rogue_GetGmaxStatus(u16 species, bool32 hasFactor);
+bool32 Rogue_TryGiveMaxMushroom(struct Pokemon *mon);
 bool32 Rogue_IsPlayerGimmickUser(u32 battler);
 bool32 Rogue_CanUseBattleGimmick(u32 battler, u16 keyItem);
 void Rogue_Battle_StartTrainerBattle(void);
@@ -227,6 +236,8 @@ u16 Rogue_GetTRMove(u16 trNumber);
 void Rogue_CopyLabEncounterMonNickname(u16 index, u8* dst);
 bool8 Rogue_GiveLabEncounterMon(u16 index);
 
+void Rogue_ResetMartVisits(void);
+const u16 *Rogue_OpenMartList(u16 itemCategory, u16 *minSalePrice, u8 sortMode, u16 *newItemCount);
 void Rogue_OpenMartQuery(u16 itemCategory, u16* minSalePrice);
 void Rogue_CloseMartQuery();
 void Rogue_ModifyTutorMoves(struct Pokemon* mon, u8 tutorType, u8* count, u8* hiddenCount, u16* moves);

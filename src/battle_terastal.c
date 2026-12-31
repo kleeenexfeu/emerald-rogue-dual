@@ -112,11 +112,9 @@ bool32 CanTerastallize(u32 battler)
         return FALSE;
     }
 
-    // Kleen | Flexible crystals still require a usable Orb and legal species.
-    if (holdEffect == HOLD_EFFECT_MEGA_STONE || (holdEffect == HOLD_EFFECT_Z_CRYSTAL && !FlexibleZCrystals()))
-    {
+    // Kleen | Share the same item rule as Max after checking the Orb and species.
+    if (IsGimmickItemEffect(holdEffect) && !FlexibleGimmickItems())
         return FALSE;
-    }
 
     // Every check passed!
     return TRUE;
