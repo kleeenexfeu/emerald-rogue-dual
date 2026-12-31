@@ -734,25 +734,54 @@ void FollowMon_GetSpeciesFromLastInteracted(u16* species, bool8* isShiny, u8* sp
     }
 }
 
-static u8 FindObjectEventForGfx(u16 gfxId);
-
 static bool8 IsSpawningWaterMons()
 {
     return Rogue_IsRideMonSwimming() || (gPlayerAvatar.flags & (PLAYER_AVATAR_FLAG_SURFING | PLAYER_AVATAR_FLAG_UNDERWATER));
 }
 
-static u8 CountActiveObjectEvents()
+// Kleen | The occupancy check already visits every object on a successful
+// tile pick. Graphics reserve palettes across maps, but replacement uses
+// the local ID on this map only. Keep those two sets separate.
+struct SpawnTile
 {
-    u8 i;
-    u8 count = 0;
+    s16 x, y;
+    u8 elevation;
+    u8 objectCount;
+    u8 occupiedSlots;
+    u8 localSlots;
+};
 
-    for(i = 0; i < OBJECT_EVENTS_COUNT; ++i)
+static bool8 InspectSpawnTile(struct SpawnTile *tile, s16 x, s16 y, u8 elevation)
+{
+    u32 i, count = 0, occupied = 0, local = 0;
+
+    for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)
     {
-        if(gObjectEvents[i].active)
-            ++count;
+        const struct ObjectEvent *obj = &gObjectEvents[i];
+        u32 slot;
+        if (!obj->active)
+            continue;
+        if (obj->currentCoords.x == x && obj->currentCoords.y == y)
+            return FALSE;
+
+        ++count;
+        slot = obj->graphicsId - OBJ_EVENT_GFX_FOLLOW_MON_0;
+        if (slot < FOLLOWMON_MAX_SPAWN_SLOTS)
+            occupied |= 1u << slot;
+        slot = obj->localId - OBJ_EVENT_ID_FOLLOW_MON_FIRST;
+        if (slot < FOLLOWMON_MAX_SPAWN_SLOTS
+            && obj->mapNum == gSaveBlockWorldPtr->location.mapNum
+            && obj->mapGroup == gSaveBlockWorldPtr->location.mapGroup)
+            local |= 1u << slot;
     }
 
-    return count;
+    tile->x = x;
+    tile->y = y;
+    tile->elevation = elevation;
+    tile->objectCount = count;
+    tile->occupiedSlots = occupied;
+    tile->localSlots = local;
+    return TRUE;
 }
 
 static bool8 IsSpawnSlotValid(u16 slot)
@@ -830,23 +859,24 @@ static u16 ActiveSpawnSlotCount()
     return count;
 }
 
-static u16 NextSpawnMonSlot(bool8 water)
+static u16 NextSpawnMonSlot(const struct SpawnTile *tile, bool8 water, bool8 contest)
 {
     u16 slot;
     u16 species;
     u8 level; // ignore
     bool8 isShiny;
+    u32 objectCount = tile->objectCount;
 
     species = SPECIES_NONE;
     slot = FOLLOWMON_MAX_SPAWN_SLOTS;
 
     // Attempt to find a free slot first
     // (Don't do this in catching contest as we want mons to disappear fairly fast)
-    if(!Rogue_IsCatchingContestActive())
+    if (!contest)
     {
         for(slot = 0; slot < FOLLOWMON_MAX_SPAWN_SLOTS; ++slot)
         {
-            if(IsSpawnSlotValid(slot) && FindObjectEventForGfx(OBJ_EVENT_GFX_FOLLOW_MON_0 + slot) == OBJECT_EVENTS_COUNT)
+            if (!(tile->occupiedSlots & (1u << slot)) && IsSpawnSlotValid(slot))
                 break;
         }
     }
@@ -854,20 +884,25 @@ static u16 NextSpawnMonSlot(bool8 water)
     // All mon slots are in use
     if(slot == FOLLOWMON_MAX_SPAWN_SLOTS)
     {
-        // Cycle through so we remove the oldest mon first
-        sFollowMonData.spawnSlot = (sFollowMonData.spawnSlot + 1) % FOLLOWMON_MAX_SPAWN_SLOTS;
+        // Advance exactly once. A reserved slot still costs this attempt.
+        if (++sFollowMonData.spawnSlot == FOLLOWMON_MAX_SPAWN_SLOTS)
+            sFollowMonData.spawnSlot = 0;
         slot = sFollowMonData.spawnSlot;
+        if (!IsSpawnSlotValid(slot))
+            return INVALID_SPAWN_SLOT;
     }
 
-    if(!IsSpawnSlotValid(slot))
-        return INVALID_SPAWN_SLOT;
-
-    // Remove any existing id by this slot
-    RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_FOLLOW_MON_FIRST + slot, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
+    // Keep normal flag, palette and Safari cleanup. The cap applies after
+    // removal, including when that removal reduced activeCount to zero.
+    if (tile->localSlots & (1u << slot))
+    {
+        RemoveObjectEventByLocalIdAndMap(OBJ_EVENT_ID_FOLLOW_MON_FIRST + slot, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup);  /* FOUR_SAVE_BLOCKS */
+        --objectCount;
+    }
     
     // Check that we don't have too many sprites on screen before spawning
     // (lag reduction)
-    if(sFollowMonData.activeCount != 0 && CountActiveObjectEvents() >= FOLLOWMON_IDEAL_OBJECT_EVENT_COUNT)
+    if(sFollowMonData.activeCount != 0 && objectCount >= FOLLOWMON_IDEAL_OBJECT_EVENT_COUNT)
     {
         return INVALID_SPAWN_SLOT;
     }
@@ -903,21 +938,7 @@ static u16 NextSpawnMonSlot(bool8 water)
     return slot;
 }
 
-static bool8 CheckForObjectEventAtLocation(s16 x, s16 y)
-{
-    u8 i;
-    for(i = 0; i < OBJECT_EVENTS_COUNT; ++i)
-    {
-        if(gObjectEvents[i].active && gObjectEvents[i].currentCoords.x == x && gObjectEvents[i].currentCoords.y == y)
-        {
-            return TRUE;
-        }
-    }
-
-    return FALSE;
-}
-
-static bool8 TrySelectTile(s16* outX, s16* outY, bool8 water)
+static bool8 TrySelectTile(struct SpawnTile *tile, bool8 water)
 {
     u8 tryCount;
     u8 elevation;
@@ -935,8 +956,13 @@ static bool8 TrySelectTile(s16* outX, s16* outY, bool8 water)
         // Make sure is not directly next to player
         do
         {
-            x = (s16)(Random() % 15) - 7;
-            y = (s16)(Random() % 9) - 4;
+            // Kleen | Avoid two software divides per attempt. Multiplying
+            // by ceil(2^19 / d) gives the exact quotient after shifting for
+            // all 16-bit rolls (d = 15 or 9), so even retries stay in sync.
+            u32 rx = Random();
+            u32 ry = Random();
+            x = (s16)(rx - ((rx * 0x8889u) >> 19) * 15) - 7;
+            y = (s16)(ry - ((ry * 0xE38Fu) >> 19) * 9) - 4;
         }
         while (abs(x) <= closeDistance && abs(y) <= closeDistance);
 
@@ -974,28 +1000,10 @@ static bool8 TrySelectTile(s16* outX, s16* outY, bool8 water)
             return FALSE;
 
         tileBehavior = MapGridGetMetatileBehaviorAt(x, y);
-        if(water)
-        {
-            if(MetatileBehavior_IsWaterWildEncounter(tileBehavior) && !MapGridIsImpassableAt(x, y))
-            {
-                *outX = x;
-                *outY = y;
-
-                if(!CheckForObjectEventAtLocation(x, y))
-                    return TRUE;
-            }
-        }
-        else
-        {
-            if(MetatileBehavior_IsLandWildEncounter(tileBehavior) && !MapGridIsImpassableAt(x, y))
-            {
-                *outX = x;
-                *outY = y;
-
-                if(!CheckForObjectEventAtLocation(x, y))
-                    return TRUE;
-            }
-        }
+        if ((water ? MetatileBehavior_IsWaterWildEncounter(tileBehavior)
+                   : MetatileBehavior_IsLandWildEncounter(tileBehavior))
+            && !MapGridIsImpassableAt(x, y) && InspectSpawnTile(tile, x, y, elevation))
+            return TRUE;
     }
 
     return FALSE;
@@ -1066,11 +1074,12 @@ void FollowMon_OverworldCB()
         }
         else if (IsSafeToSpawnObjectEvents())
         {
-            s16 x, y;
+            struct SpawnTile tile;
             bool8 water = IsSpawningWaterMons();
-            if (TrySelectTile(&x, &y, water))
+            if (TrySelectTile(&tile, water))
             {
-                u16 spawnSlot = NextSpawnMonSlot(water);
+                bool8 contest = Rogue_IsCatchingContestActive();
+                u16 spawnSlot = NextSpawnMonSlot(&tile, water, contest);
 
                 if(spawnSlot != INVALID_SPAWN_SLOT)
                 {
@@ -1079,9 +1088,9 @@ void FollowMon_OverworldCB()
                         OBJ_EVENT_GFX_FOLLOW_MON_0 + spawnSlot,
                         MOVEMENT_TYPE_WANDER_AROUND,
                         localId,
-                        x,
-                        y,
-                        MapGridGetElevationAt(x, y)
+                        tile.x,
+                        tile.y,
+                        tile.elevation
                     );
 
                     // Kleen | A free wild spawn slot does not guarantee  [FIELD_SPAWN_LIMITS]
@@ -1102,7 +1111,7 @@ void FollowMon_OverworldCB()
                     sFollowMonData.spawnCountdown = 60 * (3 + Random() % 2);
                 }
 
-                if(Rogue_IsCatchingContestActive())
+                if (contest)
                 {
                     // Always use set spawn/despawn interval for catchign contest
                     sFollowMonData.spawnCountdown = 120;

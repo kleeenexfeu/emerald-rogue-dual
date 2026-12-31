@@ -907,6 +907,22 @@ void CopyBgTilemapBufferToVram(u8 bg)
     }
 }
 
+void CopyBgTilemapRowPairToVram(u8 bg, u8 row)
+{
+    // Kleen | Only a 32x32 text background has the field camera's
+    // layout. Check at flush time in case a menu has taken over.
+    const u32 rowBytes = 32 * sizeof(u16);
+    if (IsInvalidBg32(bg) || IsTileMapOutsideWram(bg))
+        return;
+    if (row > 30 || GetBgType(bg) != BG_TYPE_NORMAL || sGpuBgConfigs.configs[bg].screenSize != 0)
+    {
+        CopyBgTilemapBufferToVram(bg);
+        return;
+    }
+    LoadBgVram(bg, (const u8 *)sGpuBgConfigs2[bg].tilemap + row * rowBytes,
+               2 * rowBytes, row * rowBytes, DISPCNT_MODE_2);
+}
+
 void CopyToBgTilemapBufferRect(u8 bg, const void *src, u8 destX, u8 destY, u8 width, u8 height)
 {
     u16 destX16;

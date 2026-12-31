@@ -272,23 +272,41 @@ bool8 RogueToD_IsNight()
 // Will only apply override palette if the input matches
 static void TintPalette_CompareOverride(u16 *palette, u16 size, const u16* comparePalette, const u16* overridePalette)
 {
-    u16 i, j;
-    u16 colour;
+    u32 i, j;
+    u32 reds = 0, greens = 0;
+
+    // Kleen | Most colours on a newly spawned mon cannot match the season
+    // palette. Reject absent channels before scanning all 16 ROM entries.
+    // A writable, overlapping comparison table could change during the pass.
+    if ((u32)palette + size <= (u32)comparePalette || (u32)palette >= (u32)(comparePalette + 16))
+    {
+        for (j = 0; j < 16; ++j)
+        {
+            u32 colour = comparePalette[j];
+            reds |= 1u << GET_R(colour);
+            greens |= 1u << GET_G(colour);
+        }
+    }
+    else
+    {
+        reds = greens = 0xFFFFFFFF;
+    }
 
     for (i = 0; i < size / sizeof(u16); i++)
     {
-        colour = *palette;
+        u32 colour = palette[i];
+        if (!(reds & (1u << GET_R(colour))) || !(greens & (1u << GET_G(colour))))
+            continue;
 
-        for(j = 0; j < 16; ++j)
+        // Preserve the first exact match, including duplicate spring colours.
+        for (j = 0; j < 16; ++j)
         {
-            if(comparePalette[j] == colour)
+            if (comparePalette[j] == colour)
             {
-                colour = overridePalette[j];
+                palette[i] = overridePalette[j];
                 break;
             }
         }
-
-        *palette++ = colour;
     }
 }
 
@@ -305,6 +323,15 @@ static inline u32 TintChannel(u32 channel, u32 tone)
 static void TintPalette_CustomMultiply(u16 *palette, u16 size, u16 rTone, u16 gTone, u16 bTone)
 {
     u32 i;
+
+    // Kleen | Daylight leaves all three channels intact. RGB2 still
+    // clears the high bit, so retain that step for flagged colours.
+    if (rTone == 31 && gTone == 31 && bTone == 31)
+    {
+        for (i = 0; i < size / sizeof(u16); i++)
+            palette[i] &= RGB_WHITE;
+        return;
+    }
 
     for (i = 0; i < size / sizeof(u16); i++)
     {

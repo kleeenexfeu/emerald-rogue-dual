@@ -18,15 +18,9 @@ EventScript_UseCut::
 	end
 
 EventScript_CutTreeDown::
-	applymovement VAR_LAST_TALKED, Movement_CutTreeDown
-	waitmovement 0
-	removeobject VAR_LAST_TALKED
+	callnative BreakFieldObstacle
 	releaseall
 	end
-
-Movement_CutTreeDown:
-	cut_tree
-	step_end
 
 EventScript_CheckTreeCantCut::
 	msgbox Text_CantCut, MSGBOX_DEFAULT
@@ -70,9 +64,8 @@ EventScript_UseRockSmash::
 	end
 
 EventScript_SmashRock::
-	applymovement VAR_LAST_TALKED, Movement_SmashRock
-	waitmovement 0
-	removeobject VAR_LAST_TALKED
+	callnative BreakFieldObstacle
+	@ A successful encounter still owns the controls until battle ends.
 	specialvar VAR_RESULT, TryUpdateRusturfTunnelState
 	goto_if_eq VAR_RESULT, TRUE, EventScript_EndSmash
 	special RockSmashWildEncounter
@@ -84,10 +77,6 @@ EventScript_SmashRock::
 EventScript_EndSmash::
 	releaseall
 	end
-
-Movement_SmashRock:
-	rock_smash_break
-	step_end
 
 EventScript_CantSmashRock::
 	msgbox Text_CantSmash, MSGBOX_DEFAULT

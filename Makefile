@@ -449,6 +449,8 @@ $(C_BUILDDIR)/rogue_ridemon.o: src/data/rogue_ridemon_infos.h
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Interior_BillsLab/scripts.inc
 # Kleen | Reassemble the Potion Cauldron script on incremental NODEP builds.
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/maps/Rogue_Area_FarmingField/scripts.inc
+# Kleen | Reassemble Cut and Rock Smash on incremental NODEP builds.
+$(DATA_ASM_BUILDDIR)/event_scripts.o: data/scripts/field_move_scripts.inc
 # A change to the preview coordinates or cancellation API must also
 # invalidate cached viewer objects when automatic dependencies are off.
 $(C_BUILDDIR)/pokemon_debug.o: include/pokemon_debug.h
@@ -575,6 +577,18 @@ else
 endif
 endef
 $(foreach src, $(GFLIB_SRCS), $(eval $(call GFLIB_DEP,$(patsubst $(GFLIB_SUBDIR)/%.c,$(GFLIB_BUILDDIR)/%.o, $(src)),$(src),$(patsubst $(GFLIB_SUBDIR)/%.c,%, $(src)))))
+endif
+
+# Kleen | Camera steps, walkers and sprite drawing share one frame budget.
+# Use the release optimizer for these hot loops in playable Debug too. Keep
+# all debug defines, checks and symbols. Tests and Release already use -O2.
+ifeq ($(MODERN)-$(RELEASE)-$(TEST),1-0-0)
+FIELD_FRAME_OBJS := $(GFLIB_BUILDDIR)/sprite.o $(addprefix $(C_BUILDDIR)/, \
+    field_camera.o fieldmap.o event_object_movement.o overworld.o \
+    field_effect.o field_effect_helpers.o field_control_avatar.o field_player_avatar.o \
+    metatile_behavior.o rogue_followmon.o rogue_ridemon.o wild_encounter.o)
+$(FIELD_FRAME_OBJS): private override CFLAGS += -O2
+$(FIELD_FRAME_OBJS): Makefile
 endif
 
 ifeq ($(NODEP),1)

@@ -38,6 +38,8 @@ struct BackupMapLayout gBackupMapLayout;
 static const struct ConnectionFlags sDummyConnectionFlags = {0};
 
 static void InitMapLayoutData(struct MapHeader *mapHeader);
+STATIC_ASSERT(MAP_OFFSET_W == 15, MapRowGap);
+STATIC_ASSERT(MAX_MAP_DATA_SIZE % 16 == 0, MapFastFillAlignment);
 static void InitBackupMapLayoutData(const u16 *map, u16 width, u16 height);
 static void FillSouthConnection(struct MapHeader const *mapHeader, struct MapHeader const *connectedMapHeader, s32 offset);
 static void FillNorthConnection(struct MapHeader const *mapHeader, struct MapHeader const *connectedMapHeader, s32 offset);
@@ -57,7 +59,7 @@ static inline u16 GetBorderBlockAt(int x, int y)
     return gMapHeader.mapLayout->border[i] | MAPGRID_COLLISION_MASK;
 }
 
-#define AreCoordsWithinMapGridBounds(x, y) (x >= 0 && x < gBackupMapLayout.width && y >= 0 && y < gBackupMapLayout.height)
+#define AreCoordsWithinMapGridBounds(x, y) ((u32)(x) < (u32)gBackupMapLayout.width && (u32)(y) < (u32)gBackupMapLayout.height)
 
 #define GetMapGridBlockAt(x, y) (AreCoordsWithinMapGridBounds(x, y) ? gBackupMapLayout.map[x + gBackupMapLayout.width * y] : GetBorderBlockAt(x, y))
 
@@ -102,17 +104,70 @@ static void InitMapLayoutData(struct MapHeader *mapHeader)
     int width;
     int height;
     mapLayout = mapHeader->mapLayout;
-    CpuFastFill16(MAPGRID_UNDEFINED, sBackupMapData, sizeof(sBackupMapData));
     gBackupMapLayout.map = sBackupMapData;
     width = mapLayout->width + MAP_OFFSET_W;
     gBackupMapLayout.width = width;
     height = mapLayout->height + MAP_OFFSET_H;
     gBackupMapLayout.height = height;
-    if (width * height <= MAX_MAP_DATA_SIZE)
+    if (width * height > MAX_MAP_DATA_SIZE)
     {
-        InitBackupMapLayoutData(mapLayout->map, mapLayout->width, mapLayout->height);
-        InitBackupMapLayoutConnections(mapHeader);
+        CpuFastFill16(MAPGRID_UNDEFINED, sBackupMapData, sizeof(sBackupMapData));
+        return;
     }
+
+    // Kleen | Clear only the padded area of this map. On wide maps most
+    // of that area is about to be replaced, so fill just the border.
+    // CpuFastFill16 writes groups of 16 cells at word-aligned addresses.
+    if (width < 64 || mapLayout->height < 2)
+    {
+        u32 cells = (width * height + 15) & ~15u;
+        CpuFastFill16(MAPGRID_UNDEFINED, sBackupMapData, cells * sizeof(u16));
+    }
+    else
+    {
+        u32 start = width * MAP_OFFSET + MAP_OFFSET;
+        u32 end = start + (mapLayout->height - 1) * width + mapLayout->width;
+        u32 gap;
+        // The right eight cells and next row's left seven are contiguous.
+        // Overlap one cell of the interior, which is copied below.
+        CpuFastFill16(MAPGRID_UNDEFINED, sBackupMapData, ((start + 15) & ~15u) * sizeof(u16));
+        for (gap = start + mapLayout->width; gap < end; gap += width)
+            CpuFastFill16(MAPGRID_UNDEFINED, &sBackupMapData[gap & ~1u], 16 * sizeof(u16));
+        end &= ~15u;
+        CpuFastFill16(MAPGRID_UNDEFINED, &sBackupMapData[end], (((width * height + 15) & ~15u) - end) * sizeof(u16));
+    }
+    InitBackupMapLayoutData(mapLayout->map, mapLayout->width, mapLayout->height);
+    InitBackupMapLayoutConnections(mapHeader);
+}
+
+#if TESTING
+void TestInitMapLayoutData(struct MapHeader *header)
+{
+    InitMapLayoutData(header);
+}
+#endif
+
+// Kleen | On large maps the source and padded destination alternate
+// alignment. Copy matching rows in 32-byte groups. Never round a read
+// past the last tile or overwrite the adjacent connection strip.
+static inline void CopyLayoutRow(const u16 *src, u16 *dest, u32 cells)
+{
+    if (cells >= 48 && !(((u32)src ^ (u32)dest) & 2))
+    {
+        u32 bulk;
+        if ((u32)dest & 2)
+        {
+            *dest++ = *src++;
+            --cells;
+        }
+        bulk = cells & ~15u;
+        CpuFastCopy(src, dest, bulk * sizeof(u16));
+        src += bulk;
+        dest += bulk;
+        cells -= bulk;
+    }
+    if (cells)
+        CpuCopy16(src, dest, cells * sizeof(u16));
 }
 
 static void InitBackupMapLayoutData(const u16 *map, u16 width, u16 height)
@@ -123,7 +178,7 @@ static void InitBackupMapLayoutData(const u16 *map, u16 width, u16 height)
     dest += gBackupMapLayout.width * 7 + MAP_OFFSET;
     for (y = 0; y < height; y++)
     {
-        CpuCopy16(map, dest, width * 2);
+        CopyLayoutRow(map, dest, width);
         dest += width + MAP_OFFSET_W;
         map += width;
     }

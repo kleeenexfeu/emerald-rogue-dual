@@ -244,6 +244,11 @@ static void UseVsSeeker_CleanUpFieldEffect(struct Task *task);
 // Static RAM declarations
 
 static u8 sActiveList[32];
+// Kleen | A four-frame step leaves a 79-frame ripple. Two walkers
+// can exceed the entire list just with water. Count their instances
+// independently so script waits retain all 32 general-purpose slots.
+static u8 sActiveSplashes;
+static u8 sActiveRipples;
 
 // External declarations
 extern const struct CompressedSpritePalette gTrainerFrontPicPaletteTable[];
@@ -799,8 +804,17 @@ void FieldEffectScript_LoadTiles(u8 **script)
 // 0xFF lets a caller drop just its own effect when no palette is available.
 u8 LoadFadedFieldEffectPalette(const struct SpritePalette *palette)  /* FIELD_EFFECT_LIFETIME FIELD_PALETTE_LIMITS */
 {
-    bool8 freshLoad = IndexOfSpritePaletteTag(palette->tag) == 0xFF;
-    u8 palIndex = LoadSpritePalette(palette);
+    u8 palIndex = IndexOfSpritePaletteTag(palette->tag);
+    bool8 freshLoad = palIndex == 0xFF;
+
+    // Kleen | Consecutive water contacts share the already weathered
+    // palette. Always process a fresh load, a fade or changing weather.
+    if (freshLoad)
+        palIndex = LoadSpritePalette(palette);
+    else if (!gPaletteFade.active && gWeatherPtr->palProcessingState == WEATHER_PAL_STATE_IDLE
+          && ((palette->tag == FLDEFF_PAL_TAG_GENERAL_0 && sActiveSplashes > 1)
+           || (palette->tag == FLDEFF_PAL_TAG_GENERAL_1 && sActiveRipples > 1)))
+        return palIndex;
 
     if (palIndex != 0xFF)
     {
@@ -862,6 +876,26 @@ void FieldEffectFreeGraphicsResources(struct Sprite *sprite)
 
 void FieldEffectStop(struct Sprite *sprite, u8 id)
 {
+    // Kleen | When another impact is using this exact sheet and palette
+    // we can release the sprite without two separate tag and owner scans.
+    // Keep normal cleanup for the last owner and single-image fallback.
+    if (sprite->waterImpact && sprite->usingSheet
+        && ((id == FLDEFF_RIPPLE && sActiveRipples > 1)
+         || (id == FLDEFF_SPLASH && sActiveSplashes > 1)))
+    {
+        u32 i;
+        for (i = MAX_SPRITES; i-- > 0; )
+        {
+            struct Sprite *other = &gSprites[i];
+            if (other != sprite && other->inUse && other->template == sprite->template
+                && other->sheetTileStart == sprite->sheetTileStart && other->oam.paletteNum == sprite->oam.paletteNum)
+            {
+                DestroySprite(sprite);
+                FieldEffectActiveListRemove(id);
+                return;
+            }
+        }
+    }
     FieldEffectFreeGraphicsResources(sprite);
     FieldEffectActiveListRemove(id);
 }
@@ -873,7 +907,8 @@ void FieldEffectFreeTilesIfUnused(u16 tileStart)
 
     if (tag != TAG_NONE)
     {
-        for (i = 0; i < MAX_SPRITES; i++)
+        // Kleen | Field effects allocate from the end of the sprite array.
+        for (i = MAX_SPRITES; i-- > 0;)
             if (gSprites[i].inUse && gSprites[i].usingSheet && tileStart == gSprites[i].sheetTileStart)
                 return;
         FreeSpriteTilesByTag(tag);
@@ -897,7 +932,8 @@ void FieldEffectFreePaletteIfUnused(u8 paletteNum)
 
     if (tag != TAG_NONE)
     {
-        for (i = 0; i < MAX_SPRITES; i++)
+        // Kleen | Field effects allocate from the end of the sprite array.
+        for (i = MAX_SPRITES; i-- > 0;)
             if (gSprites[i].inUse && gSprites[i].oam.paletteNum == paletteNum)
                 return;
         FreeSpritePaletteByTag(tag);
@@ -911,6 +947,7 @@ void FieldEffectFreePaletteIfUnused(u8 paletteNum)
 void FieldEffectActiveListClear(void)
 {
     u8 i;
+    sActiveSplashes = sActiveRipples = 0;
     for (i = 0; i < ARRAY_COUNT(sActiveList); i++)
         sActiveList[i] = 0xFF;
 }
@@ -918,6 +955,16 @@ void FieldEffectActiveListClear(void)
 void FieldEffectActiveListAdd(u8 id)
 {
     u8 i;
+    if (id == FLDEFF_SPLASH)
+    {
+        ++sActiveSplashes;
+        return;
+    }
+    if (id == FLDEFF_RIPPLE)
+    {
+        ++sActiveRipples;
+        return;
+    }
     for (i = 0; i < ARRAY_COUNT(sActiveList); i++)
     {
         if (sActiveList[i] == 0xFF)
@@ -931,6 +978,18 @@ void FieldEffectActiveListAdd(u8 id)
 void FieldEffectActiveListRemove(u8 id)
 {
     u8 i;
+    if (id == FLDEFF_SPLASH)
+    {
+        if (sActiveSplashes)
+            --sActiveSplashes;
+        return;
+    }
+    if (id == FLDEFF_RIPPLE)
+    {
+        if (sActiveRipples)
+            --sActiveRipples;
+        return;
+    }
     for (i = 0; i < ARRAY_COUNT(sActiveList); i++)
     {
         if (sActiveList[i] == id)
@@ -944,6 +1003,10 @@ void FieldEffectActiveListRemove(u8 id)
 bool8 FieldEffectActiveListContains(u8 id)
 {
     u8 i;
+    if (id == FLDEFF_SPLASH)
+        return sActiveSplashes != 0;
+    if (id == FLDEFF_RIPPLE)
+        return sActiveRipples != 0;
     for (i = 0; i < ARRAY_COUNT(sActiveList); i++)
         if (sActiveList[i] == id)
             return TRUE;

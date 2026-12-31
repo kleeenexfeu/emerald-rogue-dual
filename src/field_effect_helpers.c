@@ -60,6 +60,7 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
 
     reflectionSprite = &gSprites[id];
     reflectionSprite->callback = UpdateObjectReflectionSprite;
+    reflectionSprite->fieldReflection = TRUE;
     reflectionSprite->oam.priority = 3;
     // Kleen | The reflection copies its source's slot, including for a
     // special NPC. This is why slot 11 can return to the dynamic pool.
@@ -68,6 +69,10 @@ static void SetUpReflectionInternal(struct ObjectEvent *objectEvent, struct Spri
     reflectionSprite->subpriority = sprite->subpriority;
     //reflectionSprite->oam.paletteNum = gReflectionEffectPaletteMap[reflectionSprite->oam.paletteNum];
     reflectionSprite->usingSheet = TRUE;
+    // Kleen | A mirror borrows individual image tiles. The dummy zero
+    // of a non-sheet owner must not keep an unrelated sheet at tile 0.
+    if (!sprite->usingSheet)
+        reflectionSprite->sheetTileStart = TAG_NONE;
     reflectionSprite->anims = gDummySpriteAnimTable;
     StartSpriteAnim(reflectionSprite, 0);
     reflectionSprite->affineAnims = gDummySpriteAffineAnimTable;
@@ -117,6 +122,14 @@ void SetUpReflection(struct ObjectEvent *objectEvent, struct Sprite *sprite, boo
 
 static s16 GetReflectionVerticalOffset(struct ObjectEvent *objectEvent)
 {
+    // Kleen | The live sprite already carries the current graphics
+    // dimensions. Even a mount reflects about the rider's foot line.
+    if (objectEvent->spriteId < MAX_SPRITES)
+    {
+        const struct Sprite *rider = &gSprites[objectEvent->spriteId];
+        if (rider->oam.affineMode == ST_OAM_AFFINE_OFF && rider->centerToCornerVecY < 0)
+            return -2 * rider->centerToCornerVecY - 2;
+    }
     return GetObjectEventGraphicsInfo(objectEvent->graphicsId)->height - 2;
 }
 
@@ -195,15 +208,17 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
         return;
     }
     mainSprite = &gSprites[id];
-    //reflectionSprite->oam.paletteNum = gReflectionEffectPaletteMap[mainSprite->oam.paletteNum];
+    // Kleen | A hidden source still owns its mirror, but it doesn't need
+    // to update the mirror geometry until it becomes visible again.
+    reflectionSprite->invisible = mainSprite->invisible || objectEvent->hideReflection;
+    if (reflectionSprite->invisible)
+        return;
     reflectionSprite->oam.shape = mainSprite->oam.shape;
     reflectionSprite->oam.size = mainSprite->oam.size;
-    reflectionSprite->oam.matrixNum = mainSprite->oam.matrixNum | ST_OAM_VFLIP;  /* MOUNT_REFLECTIONS */
     reflectionSprite->oam.tileNum = mainSprite->oam.tileNum;
     reflectionSprite->subpriority = mainSprite->subpriority;
     reflectionSprite->subspriteTables = mainSprite->subspriteTables;
     reflectionSprite->subspriteTableNum = mainSprite->subspriteTableNum;
-    reflectionSprite->invisible = mainSprite->invisible;
     reflectionSprite->x = mainSprite->x;
     reflectionSprite->y = mainSprite->y + GetReflectionVerticalOffset(objectEvent) + reflectionSprite->sReflectionVerticalOffset;
     reflectionSprite->centerToCornerVecX = mainSprite->centerToCornerVecX;
@@ -212,18 +227,11 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
     reflectionSprite->y2 = -mainSprite->y2;
     reflectionSprite->coordOffsetEnabled = mainSprite->coordOffsetEnabled;
 
-    if (objectEvent->hideReflection == TRUE)
-        reflectionSprite->invisible = TRUE;
-
-    if (reflectionSprite->sIsStillReflection == FALSE)
-    {
-        // Sets the reflection sprite's rot/scale matrix to the appropriate
-        // matrix based on whether or not the main sprite is horizontally flipped.
-        // If the sprite is facing to the east, then it is flipped, and its matrixNum is 8.
-        reflectionSprite->oam.matrixNum = 0;  /* MOUNT_REFLECTIONS */
-        if (mainSprite->oam.matrixNum & ST_OAM_HFLIP)
-            reflectionSprite->oam.matrixNum = 1;
-    }
+    // Still reflections flip vertically. Water uses distortion matrix
+    // 0 or its horizontally mirrored counterpart, matrix 1.
+    reflectionSprite->oam.matrixNum = reflectionSprite->sIsStillReflection
+        ? mainSprite->oam.matrixNum | ST_OAM_VFLIP
+        : (mainSprite->oam.matrixNum & ST_OAM_HFLIP) != 0;  /* MOUNT_REFLECTIONS */
 }
 
 #undef sReflectionObjEventId
@@ -756,28 +764,76 @@ static void FadeFootprintsTireTracks_Step1(struct Sprite *sprite)
 #undef sTimer
 #undef sFldEff
 
+// Kleen | Match the ground order used by ripples. Keep the original
+// background priority so only opaque pixels of passing actors cover water.
+#define PUDDLE_SUBPRIORITY 151
+
+extern const struct SpriteTemplate gFieldEffectObjectTemplate_SharedRipple;
+extern const struct SpriteTemplate gFieldEffectObjectTemplate_SharedSplash;
+
+static struct Sprite *CreateWaterImpact(u8 effect, u8 type, s16 x, s16 y, u8 priority, u8 order)
+{
+    const struct SpriteTemplate *template = gFieldEffectObjectTemplatePointers[type];
+    u8 palette = IndexOfSpritePaletteTag(template->paletteTag);
+    u16 start = TAG_NONE;
+    u8 id;
+    if (palette != 0xFF)
+    {
+        if (effect == FLDEFF_SPLASH || effect == FLDEFF_RIPPLE)
+        {
+            // Kleen | Every ring keeps its own position and timer. Share
+            // the poses so new steps need neither fresh OBJ tiles nor a
+            // copy at every frame change. If the sheet cannot fit, use
+            // the original one-pose allocation, even in fragmented VRAM.
+            bool32 ripple = effect == FLDEFF_RIPPLE;
+            const struct SpriteTemplate *shared = ripple ? &gFieldEffectObjectTemplate_SharedRipple
+                                                         : &gFieldEffectObjectTemplate_SharedSplash;
+            start = GetSpriteTileStartByTag(shared->tileTag);
+            if (start == TAG_NONE)
+            {
+                struct SpriteSheet sheet = {template->images[0].data, (ripple ? 5 : 2) * template->images[0].size, shared->tileTag};
+                LoadSpriteSheet(&sheet);
+                start = GetSpriteTileStartByTag(shared->tileTag);
+            }
+            if (start != TAG_NONE)
+                template = shared;
+        }
+        id = CreateSpriteAtEnd(template, x, y, order);
+        if (id < MAX_SPRITES)
+        {
+            struct Sprite *sprite = &gSprites[id];
+            sprite->coordOffsetEnabled = TRUE;
+            sprite->waterImpact = TRUE;
+            sprite->oam.priority = priority;
+            return sprite;
+        }
+        if (start != TAG_NONE)
+            FieldEffectFreeTilesIfUnused(start);
+        FieldEffectFreePaletteIfUnused(palette);
+    }
+    FieldEffectActiveListRemove(effect);
+    return NULL;
+}
+
 u32 FldEff_Splash(void)
 {
-    u8 objectEventId = GetObjectEventIdByLocalIdAndMap(gFieldEffectArguments[0], gFieldEffectArguments[1], gFieldEffectArguments[2]);
-    struct ObjectEvent *objectEvent = &gObjectEvents[objectEventId];
+    u8 id = GetObjectEventIdByLocalIdAndMap(gFieldEffectArguments[0], gFieldEffectArguments[1], gFieldEffectArguments[2]);
     // Kleen | At step start the feet are on the previous square. At step
     // end both coordinates already name the arrival square. Anchor the
     // splash there so even the fastest mount can leave it behind.
-    s16 x = objectEvent->previousCoords.x;
-    s16 y = objectEvent->previousCoords.y;
-    u8 spriteId;
-
-    SetSpritePosToOffsetMapCoords(&x, &y, 8, 12);
-    spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_SPLASH], x, y, 0);
-    if (spriteId != MAX_SPRITES)
+    if (id < OBJECT_EVENTS_COUNT && gObjectEvents[id].spriteId < MAX_SPRITES)
     {
-        struct Sprite *sprite = &gSprites[spriteId];
-        sprite->coordOffsetEnabled = TRUE;
-        sprite->oam.priority = gSprites[objectEvent->spriteId].oam.priority;
-        PlaySE(SE_PUDDLE);
+        struct ObjectEvent *obj = &gObjectEvents[id];
+        s16 x = obj->previousCoords.x, y = obj->previousCoords.y;
+        SetSpritePosToOffsetMapCoords(&x, &y, 8, 12);
+        if (CreateWaterImpact(FLDEFF_SPLASH, FLDEFFOBJ_SPLASH, x, y, gSprites[obj->spriteId].oam.priority, PUDDLE_SUBPRIORITY))
+            PlaySE(SE_PUDDLE);
     }
     else
+    {
+        FieldEffectFreePaletteIfUnused(IndexOfSpritePaletteTag(FLDEFF_PAL_TAG_GENERAL_0));
         FieldEffectActiveListRemove(FLDEFF_SPLASH);
+    }
     return 0;
 }
 
@@ -791,17 +847,16 @@ void UpdateSplashFieldEffect(struct Sprite *sprite)
 
 u32 FldEff_JumpSmallSplash(void)
 {
-    u8 spriteId;
-
-    SetSpritePosToOffsetMapCoords((s16 *)&gFieldEffectArguments[0], (s16 *)&gFieldEffectArguments[1], 8, 12);
-    spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_JUMP_SMALL_SPLASH], gFieldEffectArguments[0], gFieldEffectArguments[1], 0);
-    if (spriteId != MAX_SPRITES)
+    s16 x = gFieldEffectArguments[0], y = gFieldEffectArguments[1];
+    struct Sprite *sprite;
+    SetSpritePosToOffsetMapCoords(&x, &y, 8, 12);
+    sprite = CreateWaterImpact(FLDEFF_JUMP_SMALL_SPLASH, FLDEFFOBJ_JUMP_SMALL_SPLASH, x, y, gFieldEffectArguments[3], PUDDLE_SUBPRIORITY);
+    if (sprite)
     {
-        struct Sprite *sprite = &gSprites[spriteId];
-        sprite->coordOffsetEnabled = TRUE;
-        sprite->oam.priority = gFieldEffectArguments[3];
-        sprite->sJumpElevation = gFieldEffectArguments[2];
-        sprite->sJumpFldEff = FLDEFF_JUMP_SMALL_SPLASH;
+        // A landing stays on the water. The usual jump callback would
+        // recalculate character depth every frame and undo that order.
+        sprite->callback = WaitFieldEffectSpriteAnim;
+        sprite->sWaitFldEff = FLDEFF_JUMP_SMALL_SPLASH;
     }
     return 0;
 }
@@ -887,14 +942,10 @@ static void UpdateFeetInFlowingWaterFieldEffect(struct Sprite *sprite)
 
 u32 FldEff_Ripple(void)
 {
-    u8 spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_RIPPLE], gFieldEffectArguments[0], gFieldEffectArguments[1], gFieldEffectArguments[2]);
-    if (spriteId != MAX_SPRITES)
-    {
-        struct Sprite *sprite = &gSprites[spriteId];
-        sprite->coordOffsetEnabled = TRUE;
-        sprite->oam.priority = gFieldEffectArguments[3];
+    struct Sprite *sprite = CreateWaterImpact(FLDEFF_RIPPLE, FLDEFFOBJ_RIPPLE,
+        gFieldEffectArguments[0], gFieldEffectArguments[1], gFieldEffectArguments[3], gFieldEffectArguments[2]);
+    if (sprite)
         sprite->sWaitFldEff = FLDEFF_RIPPLE;
-    }
     return 0;
 }
 

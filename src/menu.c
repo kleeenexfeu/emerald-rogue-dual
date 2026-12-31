@@ -71,7 +71,9 @@ static EWRAM_DATA u16 sTileNum = 0;
 static EWRAM_DATA u8 sPaletteNum = 0;
 static EWRAM_DATA u8 sYesNoWindowId = 0;
 static EWRAM_DATA u8 sHofPCTopBarWindowId = 0;
-static EWRAM_DATA bool8 sScheduledBgCopiesToVram[4] = {FALSE};
+// Kleen | Reuse each layer's byte for a full copy or a pair of rows.
+enum { BG_COPY_NONE, BG_COPY_FULL, BG_COPY_ROW_BASE };
+static EWRAM_DATA u8 sScheduledBgCopiesToVram[NUM_BACKGROUNDS] = {BG_COPY_NONE};
 static EWRAM_DATA u16 sTempTileDataBufferIdx = 0;
 static EWRAM_DATA void *sTempTileDataBuffer[0x20] = {NULL};
 
@@ -1750,30 +1752,33 @@ void ClearScheduledBgCopiesToVram(void)
 
 void ScheduleBgCopyTilemapToVram(u8 bgId)
 {
-    sScheduledBgCopiesToVram[bgId] = TRUE;
+    sScheduledBgCopiesToVram[bgId] = BG_COPY_FULL;
+}
+
+void ScheduleBgTilemapRowPairToVram(u8 bgId, u8 row)
+{
+    u8 pending = sScheduledBgCopiesToVram[bgId];
+    // Kleen | A door, a full redraw or two different strips in the
+    // same frame must never lose changes outside the newest strip.
+    if (row > 30 || (pending != BG_COPY_NONE && pending != BG_COPY_ROW_BASE + row))
+        sScheduledBgCopiesToVram[bgId] = BG_COPY_FULL;
+    else
+        sScheduledBgCopiesToVram[bgId] = BG_COPY_ROW_BASE + row;
 }
 
 void DoScheduledBgTilemapCopiesToVram(void)
 {
-    if (sScheduledBgCopiesToVram[0] == TRUE)
+    u32 bg;
+    for (bg = 0; bg < NUM_BACKGROUNDS; ++bg)
     {
-        CopyBgTilemapBufferToVram(0);
-        sScheduledBgCopiesToVram[0] = FALSE;
-    }
-    if (sScheduledBgCopiesToVram[1] == TRUE)
-    {
-        CopyBgTilemapBufferToVram(1);
-        sScheduledBgCopiesToVram[1] = FALSE;
-    }
-    if (sScheduledBgCopiesToVram[2] == TRUE)
-    {
-        CopyBgTilemapBufferToVram(2);
-        sScheduledBgCopiesToVram[2] = FALSE;
-    }
-    if (sScheduledBgCopiesToVram[3] == TRUE)
-    {
-        CopyBgTilemapBufferToVram(3);
-        sScheduledBgCopiesToVram[3] = FALSE;
+        u8 pending = sScheduledBgCopiesToVram[bg];
+        if (pending == BG_COPY_NONE)
+            continue;
+        if (pending == BG_COPY_FULL)
+            CopyBgTilemapBufferToVram(bg);
+        else
+            CopyBgTilemapRowPairToVram(bg, pending - BG_COPY_ROW_BASE);
+        sScheduledBgCopiesToVram[bg] = BG_COPY_NONE;
     }
 }
 

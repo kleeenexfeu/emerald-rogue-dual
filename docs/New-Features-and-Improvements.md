@@ -8,14 +8,16 @@
 | --- | --- |
 | Battle commands | **L** opens the battle overview. Use **Select** if L is set to A. |
 | Field party | **Select** moves or swaps held items. **L** or **R** reorders Pokémon. **B** cancels. |
+| Bag → Use Berry | Choose another Pokémon to use the same Berry again. **B** backs out of Leppa’s move list. Press **B** on the party screen to return to the Bag, even after the last Berry. |
 | Full party after a catch | Choose **New Catch**, then press **Select** to compare the newcomer with a teammate. |
 | Riding | **L** cycles mounts on land. Stop and press **R** to take off or land on a flying mount. |
+| Cut and Rock Smash | Hold a direction to move as soon as the tree or rock starts breaking. A wild encounter still starts a battle. |
 
 The TM shop grays out Pokémon that can’t learn the highlighted move.
 
 ## Unique PC and storage
 
-Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, types, abilities, innates and stat bonuses. Visit the PC in Bill’s Lab to reset the list.
+Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, types, abilities, innates and stat bonuses. Both Start and Bill’s PC move active entries up in order, keep their timers and add new Pokémon at the end. Visit the PC in Bill’s Lab to reset the list.
 
 Tracked legendaries are more likely to appear. Eligible Pokémon you release or replace during a run can turn up in the Safari with their custom traits. Your regular PC has 15 boxes for 450 Pokémon.
 

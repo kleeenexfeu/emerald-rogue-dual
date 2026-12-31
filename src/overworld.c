@@ -1704,7 +1704,7 @@ static bool32 DepthTouches(const u32 *frame, s32 x, s32 y, s32 width, s32 height
 // Track which halves touch the near tree in unflipped artwork coordinates.
 static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width, u32 height, s32 groundRow, s32 footColumn, s32 *limit, u8 *blocked)  /* RIDER_OCCLUSION */
 {
-    const u32 *frame = DepthFrame(sprite, width, height);
+    const u32 *frame = NULL;
     s32 x, y, rear = 0, front = height;
     u8 mask = 0;
     s32 right = (left + (s32)width - 1) >> 3;
@@ -1712,6 +1712,17 @@ static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width
     for (y = top >> 3; y <= bottom; y++)
     {
         const u16 *row = &gOverworldTilemapBuffer_Bg1[(y & 31) * 32];
+        // Kleen | Most water and open ground have an empty BG1. Test
+        // metatile pairs together. A nonzero neighbour or a wrap falls
+        // through to the exact per-tile check, including tree and deck edges.
+        typedef u32 TilePair __attribute__((may_alias));
+        u32 first = (left >> 4) & 15;
+        if (first <= 11 && !((u32)row & 3))
+        {
+            const TilePair *p = (const TilePair *)row + first;
+            if (!(p[0] | p[1] | (width >= 32 ? p[2] : 0) | (width == 64 ? p[3] | p[4] : 0)))
+                continue;
+        }
         for (x = left >> 3; x <= right; x++)
         {
             u16 entry = row[x & 31];
@@ -1743,6 +1754,8 @@ static u32 GetDepthCut(const struct Sprite *sprite, s32 left, s32 top, u32 width
                 s32 localX = x * 8 - left;
                 if (sprite->oam.matrixNum & ST_OAM_HFLIP)
                     localX = (s32)width - 8 - localX;
+                if (!frame)
+                    frame = DepthFrame(sprite, width, height);
                 if (DepthTouches(frame, localX, y * 8 - top, width, height))
                 {
                     front = y * 8 - top;
@@ -2307,6 +2320,8 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
     struct FlightDepth flying[2 * (1 + NET_PLAYER_CAPACITY)];
     u32 flyingCount = 0;
     u32 i, count = 0, used = 0, spare;
+    u32 riders = 0;
+    bool32 hasUpperNpc = FALSE;
     s16 dx, dy;
     if (!gMapHeader.mapLayout || !gOverworldTilemapBuffer_Bg1)
     {
@@ -2330,6 +2345,10 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
         s = &gSprites[obj->spriteId];
         if (!s->inUse || s->invisible)
             continue;
+        // Kleen | Reuse this pass for the next depth pass. Most actors
+        // are walkers, so avoid two more ride lookups per visible wild mon.
+        if (obj->previousElevation == 4)
+            hasUpperNpc = TRUE;
         if (!Rogue_IsActiveRideMonObject(i))
         {
             if (IsRaisedAtGrassEdge(obj, s, dx, dy))
@@ -2355,6 +2374,7 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
             }
             continue;
         }
+        riders |= 1u << i;
         if (Rogue_GetAirborneRide(i, &mount))
         {
             // Keep each species' saddle order, including south-facing Arceus.
@@ -2400,13 +2420,29 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
         struct Sprite *s = &gSprites[i];
         // Kleen | The camera and affine animation have both advanced now.
         // Clip the copy only for OAM, preserving the shared source frame.
-        if (s->inUse && !s->invisible && IsFieldReflection(s) && maskedCount < ARRAY_COUNT(masked))
+        if (!s->inUse || s->invisible)
+            continue;
+        if (s->waterImpact)
         {
+            ++used; // Kleen | A splash or ring is always one 4bpp OBJ.
+            continue;
+        }
+        if (s->fieldReflection && maskedCount < ARRAY_COUNT(masked))
+        {
+            // Kleen | The actor may still be visible while its mirror
+            // has gone below the screen. Cull in display coordinates,
+            // not the wrapping background coordinates used for clipping.
+            s16 x = s->x + s->x2 + (s->coordOffsetEnabled ? gSpriteCoordOffsetX : 0);
+            s16 y = s->y + s->y2 + (s->coordOffsetEnabled ? gSpriteCoordOffsetY : 0);
             masked[maskedCount].id = i;
             masked[maskedCount++].tile = s->oam.tileNum;
-            ClipFieldReflection(s, dx, dy);
+            if (x + s->centerToCornerVecX >= DISPLAY_WIDTH || x <= s->centerToCornerVecX
+             || y + s->centerToCornerVecY >= DISPLAY_HEIGHT || y <= s->centerToCornerVecY)
+                s->invisible = TRUE;
+            else
+                ClipFieldReflection(s, dx, dy);
         }
-        if (s->inUse && !s->invisible)
+        if (!s->invisible)
             used += s->subspriteMode && s->subspriteTables
                 ? max(1, s->subspriteTables[s->subspriteTableNum].subspriteCount) : 1;
     }
@@ -2439,9 +2475,13 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
          || MetatileBehavior_IsBridgeOverWater(obj->currentMetatileBehavior)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
          || MetatileBehavior_IsBridgeOverWater(obj->previousMetatileBehavior)))
             continue;
-        mount = Rogue_GetGroundMountSprite(i);
-        if (mount == SPRITE_NONE && Rogue_IsActiveRideMonObject(i))
-            continue;
+        mount = SPRITE_NONE;
+        if (riders & (1u << i))
+        {
+            mount = Rogue_GetGroundMountSprite(i);
+            if (mount == SPRITE_NONE)
+                continue;
+        }
         groundRow = (s->y - s->centerToCornerVecY + dy - 8) >> 4;
         // Reserve -1 for the water path, even when the map wraps to the left.
         footColumn = obj->previousElevation == 1 ? -1 : (((s->x + dx) >> 3) & 31);
@@ -2492,7 +2532,7 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
     else
     {
         struct TransitionNpc npcs[OBJECT_EVENTS_COUNT];
-        u32 npcCount = MatchTransitionNpcs(npcs);
+        u32 npcCount = hasUpperNpc ? MatchTransitionNpcs(npcs) : 0;
         BuildOamBuffer();
         while (npcCount)
         {

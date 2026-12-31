@@ -18,6 +18,7 @@
 #include "palette.h"
 #include "random.h"
 #include "rogue.h"
+#include "script.h"
 #include "sprite.h"
 #include "task.h"
 #include "trainer_see.h"
@@ -139,7 +140,6 @@ static void CreateReflectionEffectSprites(void);
 static u8 GetObjectEventIdByLocalIdAndMapInternal(u8, u8, u8);
 static bool8 GetAvailableObjectEventId(u16, u8, u8, u8 *);
 static void SetObjectEventDynamicGraphicsId(struct ObjectEvent *);
-static void RemoveObjectEventInternal(struct ObjectEvent *);
 static u16 GetObjectEventFlagIdByObjectEventId(u8);
 static void UpdateObjectEventVisibility(struct ObjectEvent *, struct Sprite *);
 static const struct ObjectEventGraphicsInfo *CopyObjectGraphicsInfoToSpriteTemplate_WithMovementType(u16, u16, struct SpriteTemplate *, const struct SubspriteTable **);
@@ -1798,10 +1798,10 @@ static bool8 GetAvailableObjectEventId(u16 localId, u8 mapNum, u8 mapGroup, u8 *
     return FALSE;
 }
 
-void RemoveObjectEvent(struct ObjectEvent *objectEvent)
+static void DeactivateObjectEvent(struct ObjectEvent *objectEvent)
 {
     objectEvent->active = FALSE;
-    RemoveObjectEventInternal(objectEvent);
+    Rogue_OnRemoveObjectEvent(objectEvent);
 }
 
 void RemoveObjectEventByLocalIdAndMap(u8 localId, u8 mapNum, u8 mapGroup)
@@ -1814,11 +1814,11 @@ void RemoveObjectEventByLocalIdAndMap(u8 localId, u8 mapNum, u8 mapGroup)
     }
 }
 
-static void RemoveObjectEventInternal(struct ObjectEvent *objectEvent)
+void RemoveObjectEvent(struct ObjectEvent *objectEvent)
 {
     struct SpriteFrameImage image;
-    
-    Rogue_OnRemoveObjectEvent(objectEvent);
+
+    DeactivateObjectEvent(objectEvent);
 
     // A follower slot can already point at the next species (e.g. Zorua  [LARGE_FOLLOWERS]
     // transforming or a multiplayer update). Its live frame still describes
@@ -1831,6 +1831,43 @@ static void RemoveObjectEventInternal(struct ObjectEvent *objectEvent)
         gSprites[objectEvent->spriteId].images = &image;
     }
     DestroySprite(&gSprites[objectEvent->spriteId]);
+}
+
+// Kleen | The original object slot can already hold a new wild Pokemon.
+// Finish the four animation frames and the 32-frame blink using only the
+// sprite. Its normal camera offset keeps the debris on the cleared tile.
+static void SpriteCB_BrokenObstacle(struct Sprite *sprite)
+{
+    if (sprite->animEnded && ++sprite->data[0] > 32)
+    {
+        DestroySprite(sprite);
+        return;
+    }
+    UpdateObjectEventSpriteInvisibility(sprite, sprite->data[0] & 1);
+}
+
+void BreakFieldObstacle(struct ScriptContext *ctx)
+{
+    struct ObjectEvent *obj;
+    struct Sprite *sprite;
+    u8 id;
+
+    if (TryGetObjectEventIdByLocalIdAndMap(gSpecialVar_LastTalked, gSaveBlockWorldPtr->location.mapNum,
+                                           gSaveBlockWorldPtr->location.mapGroup, &id))
+        return;
+    obj = &gObjectEvents[id];
+    if (obj->graphicsId != OBJ_EVENT_GFX_CUTTABLE_TREE && obj->graphicsId != OBJ_EVENT_GFX_BREAKABLE_ROCK)
+        return;
+
+    // Both obstacles use a single 16x16 frame allocation and a shared
+    // field palette. Keep those same tiles even when all sprites are busy.
+    FlagSet(GetObjectEventFlagIdByObjectEventId(id));
+    DeactivateObjectEvent(obj);
+    sprite = &gSprites[obj->spriteId];
+    sprite->callback = SpriteCB_BrokenObstacle;
+    sprite->data[0] = 0;
+    sprite->subpriority = 151; // Behind walkers and followers at this elevation.
+    SetAndStartSpriteAnim(sprite, ANIM_REMOVE_OBSTACLE, 0);
 }
 
 void RemoveAllObjectEventsExceptPlayer(void)
@@ -2155,77 +2192,76 @@ u8 CreateVirtualObject(u16 graphicsId, u8 virtualObjId, s16 x, s16 y, u8 elevati
     return spriteId;
 }
 
-static bool8 ShouldSpawnObjectEventsLeftToRight()
-{
-    // If adventure path screen, there can sometimes be too many objects
-    // so prioritise spawning earliest objects
-    return RogueAdv_IsViewingPath();
-}
-
 void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 {
-    u8 i;
-    u8 objectCount;
+    // Kleen | The adventure map prioritises the leftmost visible objects.
+    // Bucket only the visible columns. The width of the whole route and
+    // the distance to the farthest object no longer affect the loop count.
+    enum { VIEW_COLUMNS = MAP_OFFSET_W + 5 };
+    u8 first[VIEW_COLUMNS] = {0};
+    u8 next[OBJECT_EVENT_TEMPLATES_COUNT];
+    u32 active[8] = {0}; // One bit per 8-bit local ID, only for this map.
+    u32 count, column, i, visible = 0;
+    s32 left, top;
+    bool32 byColumn;
+    u8 mapNum, mapGroup;
+    const struct ObjectEventTemplate *templates;
 
-    if (gMapHeader.events != NULL)
+    if (!gMapHeader.events)
+        return;
+
+    if (InBattlePyramid())
+        count = GetNumBattlePyramidObjectEvents();
+    else if (InTrainerHill())
+        count = HILL_TRAINERS_PER_FLOOR;
+    else
+        count = gSaveBlockWorldPtr->objectEventTemplatesCount;
+    if (!count)
+        return;
+
+    byColumn = RogueAdv_IsViewingPath();
+    left = gSaveBlockWorldPtr->pos.x - 2;
+    top = gSaveBlockWorldPtr->pos.y;
+    templates = gSaveBlockWorldPtr->objectEventTemplates;
+    // Prepending in reverse preserves template order, including ties.
+    // Ordinary maps use one list to keep their original spawn priority.
+    for (i = min(count, ARRAY_COUNT(next)); i != 0; --i)
     {
-        s16 left = gSaveBlockWorldPtr->pos.x - 2;  /* FOUR_SAVE_BLOCKS */
-        s16 right = gSaveBlockWorldPtr->pos.x + MAP_OFFSET_W + 2;
-        s16 top = gSaveBlockWorldPtr->pos.y;
-        s16 bottom = gSaveBlockWorldPtr->pos.y + MAP_OFFSET_H + 2;
+        const struct ObjectEventTemplate *entry = &templates[i - 1];
+        u32 x = entry->x + MAP_OFFSET - left;
+        u32 y = entry->y + MAP_OFFSET - top;
+        if (x >= VIEW_COLUMNS || y > MAP_OFFSET_H + 2)
+            continue;
+        column = byColumn ? x : 0;
+        next[i - 1] = first[column];
+        first[column] = i;
+        ++visible;
+    }
+    if (!visible)
+        return;
 
-        if (InBattlePyramid())
-            objectCount = GetNumBattlePyramidObjectEvents();
-        else if (InTrainerHill())
-            objectCount = HILL_TRAINERS_PER_FLOOR;
-        else
-            objectCount = gSaveBlockWorldPtr->objectEventTemplatesCount;
-
-        if(ShouldSpawnObjectEventsLeftToRight())
+    mapNum = gSaveBlockWorldPtr->location.mapNum;
+    mapGroup = gSaveBlockWorldPtr->location.mapGroup;
+    // In a crowd, filter already loaded NPCs once instead of looking for
+    // each one separately. A sparse view goes directly to the usual check.
+    if (visible >= 3)
+    {
+        for (i = 0; i < OBJECT_EVENTS_COUNT; ++i)
         {
-            s16 currX;
-            s16 minX = 0;
-            s16 maxX = 0;
-
-            for (i = 0; i < objectCount; i++)
-            {
-                const struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];
-                s16 npcX = template->x + MAP_OFFSET;
-                minX = min(minX, npcX);
-                maxX = max(maxX, npcX);
-            }
-
-            // Process coord at a time
-            for(currX = minX; currX <= maxX; ++currX)
-            {
-                for (i = 0; i < objectCount; i++)
-                {
-                    struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];  /* FOUR_SAVE_BLOCKS */
-                    s16 npcX = template->x + MAP_OFFSET;
-                    s16 npcY = template->y + MAP_OFFSET;
-
-                    if(currX == npcX)
-                    {
-                        if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
-                            && !FlagGet(template->flagId))
-                            TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
-                    }
-                }
-            }
-            
+            const struct ObjectEvent *obj = &gObjectEvents[i];
+            if (obj->active && obj->mapNum == mapNum && obj->mapGroup == mapGroup)
+                active[obj->localId >> 5] |= 1u << (obj->localId & 31);
         }
-        else
-        {
-            for (i = 0; i < objectCount; i++)
-            {
-                struct ObjectEventTemplate *template = &gSaveBlockWorldPtr->objectEventTemplates[i];
-                s16 npcX = template->x + MAP_OFFSET;
-                s16 npcY = template->y + MAP_OFFSET;
+    }
 
-                if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
-                    && !FlagGet(template->flagId))
-                    TrySpawnObjectEventTemplate(template, gSaveBlockWorldPtr->location.mapNum, gSaveBlockWorldPtr->location.mapGroup, cameraX, cameraY);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
-            }
+    for (column = 0; column < (byColumn ? VIEW_COLUMNS : 1); ++column)
+    {
+        for (i = first[column]; i; i = next[i - 1])
+        {
+            const struct ObjectEventTemplate *entry = &templates[i - 1];
+            u32 id = entry->localId;
+            if (!(active[id >> 5] & (1u << (id & 31))) && !FlagGet(entry->flagId))
+                TrySpawnObjectEventTemplate(entry, mapNum, mapGroup, cameraX, cameraY);  /* FOUR_SAVE_BLOCKS FIELD_SPAWN_LIMITS */
         }
     }
 }
@@ -8404,9 +8440,6 @@ static void UpdateObjectEventOffscreen(struct ObjectEvent *objectEvent, struct S
     u16 x, y;
     u16 x2, y2;
     s16 padding = 16;
-    const struct ObjectEventGraphicsInfo *graphicsInfo;
-
-    padding = 16;
     objectEvent->offScreen = FALSE;
 
     if(gMapHeader.mapLayoutId == LAYOUT_ROGUE_ADVENTURE_PATHS)
@@ -8415,7 +8448,6 @@ static void UpdateObjectEventOffscreen(struct ObjectEvent *objectEvent, struct S
         padding = 0;
     }
 
-    graphicsInfo = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
     if (sprite->coordOffsetEnabled)
     {
         x = sprite->x + sprite->x2 + sprite->centerToCornerVecX + gSpriteCoordOffsetX;
@@ -8426,10 +8458,21 @@ static void UpdateObjectEventOffscreen(struct ObjectEvent *objectEvent, struct S
         x = sprite->x + sprite->x2 + sprite->centerToCornerVecX;
         y = sprite->y + sprite->y2 + sprite->centerToCornerVecY;
     }
-    x2 = graphicsInfo->width;
-    x2 += x;
-    y2 = y;
-    y2 += graphicsInfo->height;
+    // Kleen | A walker already has its current dimensions, including
+    // after a graphics swap. Avoid resolving each dynamic species again
+    // every frame. Affine boxes can be larger than the underlying art.
+    if (sprite->oam.affineMode == ST_OAM_AFFINE_OFF
+        && sprite->centerToCornerVecX < 0 && sprite->centerToCornerVecY < 0)
+    {
+        x2 = x - 2 * sprite->centerToCornerVecX;
+        y2 = y - 2 * sprite->centerToCornerVecY;
+    }
+    else
+    {
+        const struct ObjectEventGraphicsInfo *info = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
+        x2 = x + info->width;
+        y2 = y + info->height;
+    }
 
     if ((s16)x >= DISPLAY_WIDTH + padding || (s16)x2 < -padding)
         objectEvent->offScreen = TRUE;
@@ -9228,10 +9271,14 @@ static void DoFlaggedGroundEffects(struct ObjectEvent *objEvent, struct Sprite *
             flags &= ~GROUND_EFFECT_FLAG_PUDDLE;
     }
 
+    // Kleen | Most dry steps have no effects. Finish as soon as the
+    // last requested bit is handled, preserving the original order.
+    if (!flags)
+        return;
     if (ObjectEventIsFarawayIslandMew(objEvent) == TRUE && !ShouldMewShakeGrass(objEvent))
         return;
 
-    for (i = 0; i < ARRAY_COUNT(sGroundEffectFuncs); i++, flags >>= 1)
+    for (i = 0; flags && i < ARRAY_COUNT(sGroundEffectFuncs); i++, flags >>= 1)
         if (flags & 1)
             sGroundEffectFuncs[i](objEvent, sprite);
 }
@@ -9950,9 +9997,13 @@ static void DoShadowFieldEffect(struct ObjectEvent *objectEvent)
 
 static void DoRippleFieldEffect(struct ObjectEvent *objectEvent, struct Sprite *sprite)
 {
-    const struct ObjectEventGraphicsInfo *graphicsInfo = GetObjectEventGraphicsInfo(objectEvent->graphicsId);
+    // Kleen | As for the reflection, use the actual walker height.
+    // Affine effects can enlarge the render box, so use their base size.
+    s16 halfHeight = -sprite->centerToCornerVecY;
+    if (halfHeight <= 0 || sprite->oam.affineMode != ST_OAM_AFFINE_OFF)
+        halfHeight = GetObjectEventGraphicsInfo(objectEvent->graphicsId)->height >> 1;
     gFieldEffectArguments[0] = sprite->x;
-    gFieldEffectArguments[1] = sprite->y + (graphicsInfo->height >> 1) - 2;
+    gFieldEffectArguments[1] = sprite->y + halfHeight - 2;
     gFieldEffectArguments[2] = 151;
     gFieldEffectArguments[3] = 3;
     FieldEffectStart(FLDEFF_RIPPLE);

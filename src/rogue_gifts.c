@@ -946,21 +946,46 @@ static u32 SelectUnusedUnlockedExoticMon()
     return 0;
 }
 
-static void FillDynamicCustomMons(bool8 fillOnly)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
+// Kleen | Move whole records in order, including their remaining time. Both
+// PCs leave locked slots untouched, even if a save has a gap in its upgrades.
+static u32 CompactUniqueMons(bool8 unlockedOnly)  /* UNIQUE_IDENTITY UNIQUE_PC_MENU */
 {
-    u8 i, write;
-    u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT] = {0};
+    struct UniqueMon *entries = gRogueProgressPtr->dynamicUniquePokemon;
+    u8 slots[DYNAMIC_UNIQUE_MON_COUNT];
+    u32 i, count = 0, write = 0;
     u32 vacancies = 0;
 
-    // Looking at a full tracker must not perform a query or draw randomness.
-    if (fillOnly)
+    for (i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
-        for (i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
-            if (IsSlotUnlocked(i) && !IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
-                vacancies |= 1u << i;
-        if (!vacancies)
-            return;
+        if (unlockedOnly && !IsSlotUnlocked(i))
+            continue;
+        slots[count++] = i;
+        if (IsDynamicUniqueMonValid(&entries[i]))
+        {
+            u8 dest = slots[write++];
+            if (dest != i)
+                entries[dest] = entries[i];
+        }
     }
+    while (write < count)
+    {
+        u8 slot = slots[write++];
+        entries[slot] = (struct UniqueMon){0};
+        vacancies |= 1u << slot;
+    }
+    return vacancies;
+}
+
+static void FillDynamicCustomMons(bool8 consulting)  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
+{
+    u8 i;
+    u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT] = {0};
+    u32 vacancies = CompactUniqueMons(consulting);
+
+    // Automatic run start/end refreshes keep their original sequence of
+    // random draws. Opening a full PC needs neither a query nor a new roll.
+    if (consulting && !vacancies)
+        return;
 
     // We use query below, so grab some new unique species now
     {
@@ -991,7 +1016,7 @@ static void FillDynamicCustomMons(bool8 fillOnly)  /* DYNAMIC_MON_POOLS UNIQUE_I
 
         for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
         {
-            if (fillOnly && !(vacancies & (1u << i)))  /* UNIQUE_IDENTITY */
+            if (consulting && !(vacancies & (1u << i)))  /* UNIQUE_IDENTITY */
                 continue;
             if (!RogueWeightQuery_HasAnyWeights())
                 break;
@@ -1003,29 +1028,6 @@ static void FillDynamicCustomMons(bool8 fillOnly)  /* DYNAMIC_MON_POOLS UNIQUE_I
         RogueMonQuery_End();
 
         RoguePokedex_SetDexVariant(dexVariantToRestore);
-    }
-
-    // Lab refreshes compact the list. An in-run consultation preserves indices.  [UNIQUE_IDENTITY]
-    if (!fillOnly)
-    {
-        write = 0;
-        for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
-        {
-            if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]))  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
-            {
-                if(write != i)
-                {
-                    memcpy(&gRogueProgressPtr->dynamicUniquePokemon[write], &gRogueProgressPtr->dynamicUniquePokemon[i], sizeof(struct UniqueMon));
-                    memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));
-                }
-
-                write++;  /* UNIQUE_IDENTITY */
-            }
-            else
-            {
-                memset(&gRogueProgressPtr->dynamicUniquePokemon[i], 0, sizeof(struct UniqueMon));  /* FOUR_SAVE_BLOCKS UNIQUE_PC_MENU */
-            }
-        }
     }
 
     // Replace invalid mons
@@ -1072,8 +1074,8 @@ void RogueGift_EnsureDynamicCustomMonsAreValid(void)  /* DYNAMIC_MON_POOLS UNIQU
     FillDynamicCustomMons(FALSE);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 }
 
-// Called by Bill's tracking script before displaying slot zero.
-void RogueGift_FillEmptyRunSlots(void)  /* UNIQUE_PC_MENU */
+// Shared by the Start shortcut and Bill's Consult option.
+void RogueGift_RefreshUniquePC(void)  /* UNIQUE_PC_MENU */
 {
     FillDynamicCustomMons(TRUE);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
 }

@@ -1419,6 +1419,15 @@ static s8 *GetCurrentPartySlotPtr(void)
         return &gPartyMenu.slotId;
 }
 
+// Kleen | Only the Bag's field Use action repeats. Giving a held Berry and
+// choosing an item in battle each have their own exit callback.
+static bool8 IsUsingBagBerry(void)
+{
+    return !gMain.inBattle && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD
+        && gPartyMenu.action == PARTY_ACTION_USE_ITEM
+        && ItemId_GetPocket(gSpecialVar_ItemId) == POCKET_BERRIES;
+}
+
 static void HandleChooseMonSelection(u8 taskId, s8 *slotPtr)
 {
     if (*slotPtr == PARTY_SIZE)
@@ -1437,6 +1446,13 @@ static void HandleChooseMonSelection(u8 taskId, s8 *slotPtr)
             }
             break;
         case PARTY_ACTION_USE_ITEM:
+            // The party stays open after the last Berry. Check stock before
+            // opening the move picker or applying any effect to the target.
+            if (IsUsingBagBerry() && !CheckBagHasItem(gSpecialVar_ItemId, 1))
+            {
+                PlaySE(SE_FAILURE);
+                break;
+            }
             if (IsSelectedMonNotEgg((u8 *)slotPtr))
             {
                 if (gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE)
@@ -2596,6 +2612,7 @@ static void PartyMenuRemoveWindow(u8 *ptr)
 static const u8 sPartyShortcuts[] = _("{A_BUTTON} Menu  {SELECT_BUTTON} Item  {L_BUTTON}{R_BUTTON} Move");  /* PARTY_SHORTCUTS */
 static const u8 sPartyMoveItem[] = _("{A_BUTTON} Move or swap item  {B_BUTTON} Cancel");
 static const u8 sPartyMoveMon[] = _("{A_BUTTON} Switch Pokémon  {B_BUTTON} Cancel");
+static const u8 sLastBerryUsed[] = _("Last Berry used.  {B_BUTTON} Bag");
 
 void DisplayPartyMenuStdMessage(u32 stringId)
 {
@@ -2640,7 +2657,9 @@ void DisplayPartyMenuStdMessage(u32 stringId)
                 stringId = PARTY_MSG_CHOOSE_MON_OR_CANCEL;
         }
         DrawStdFrameWithCustomTileAndPalette(*windowPtr, FALSE, 0x4F, 13);
-        if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && CanCompareCatch())  /* CATCH_COMPARISON */
+        if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && IsUsingBagBerry())
+            StringCopy(gStringVar4, CheckBagHasItem(gSpecialVar_ItemId, 1) ? gText_UseOnWhichPokemon : sLastBerryUsed);
+        else if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && CanCompareCatch())  /* CATCH_COMPARISON */
             StringCopy(gStringVar4, sText_CompareCatch);
         else if ((stringId == PARTY_MSG_CHOOSE_MON || stringId == PARTY_MSG_CHOOSE_MON_OR_CANCEL) && FieldPartyShortcutsEnabled())  /* PARTY_SHORTCUTS */
             StringCopy(gStringVar4, sPartyShortcuts);
@@ -5804,6 +5823,13 @@ static void Task_ClosePartyMenuAfterText(u8 taskId)
 {
     if (IsPartyMenuTextPrinterActive() != TRUE)
     {
+        // Kleen | Leppa and EV Berries finish here, as do HP and status
+        // Berries when the stack runs out. Reuse the potion selection flow.
+        if (IsUsingBagBerry())
+        {
+            Task_ReturnToChooseMonAfterText(taskId);
+            return;
+        }
         if (gPartyMenuUseExitCallback == FALSE)
             sPartyMenuInternal->exitCallback = NULL;
         Task_ClosePartyMenu(taskId);

@@ -109,17 +109,27 @@ static const struct SpriteFrameImage sPicTable_Ripple[] = {
     overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 4),
 };
 
-static const union AnimCmd sAnim_Ripple[] =
-{
-    ANIMCMD_FRAME(0, 12),
-    ANIMCMD_FRAME(1, 9),
-    ANIMCMD_FRAME(2, 9),
-    ANIMCMD_FRAME(3, 9),
-    ANIMCMD_FRAME(0, 9),
-    ANIMCMD_FRAME(1, 9),
-    ANIMCMD_FRAME(2, 11),
-    ANIMCMD_FRAME(4, 11),
-    ANIMCMD_END,
+// Kleen | Ordinary images use frame indices, a resident sheet uses
+// tile offsets. Keep a single timing sequence for both paths.
+#define RIPPLE_SEQUENCE(stride) { \
+    ANIMCMD_FRAME(0, 12), ANIMCMD_FRAME(1 * (stride), 9), \
+    ANIMCMD_FRAME(2 * (stride), 9), ANIMCMD_FRAME(3 * (stride), 9), \
+    ANIMCMD_FRAME(0, 9), ANIMCMD_FRAME(1 * (stride), 9), \
+    ANIMCMD_FRAME(2 * (stride), 11), ANIMCMD_FRAME(4 * (stride), 11), ANIMCMD_END }
+static const union AnimCmd sAnim_Ripple[] = RIPPLE_SEQUENCE(1);
+static const union AnimCmd sAnim_SharedRipple[] = RIPPLE_SEQUENCE(4);
+#undef RIPPLE_SEQUENCE
+
+static const union AnimCmd *const sAnimTable_SharedRipple[] = {sAnim_SharedRipple};
+
+const struct SpriteTemplate gFieldEffectObjectTemplate_SharedRipple = {
+    .tileTag = 0x1012,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_SharedRipple,
+    .images = sPicTable_Ripple,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
 };
 
 static const union AnimCmd *const sAnimTable_Ripple[] =
@@ -550,11 +560,21 @@ static const struct SpriteFrameImage sPicTable_Splash[] = {
     overworld_frame(gFieldEffectObjectPic_Splash, 2, 1, 1),
 };
 
-static const union AnimCmd sAnim_Splash_0[] =
-{
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(1, 4),
-    ANIMCMD_END,
+#define SPLASH_SEQUENCE(stride) { ANIMCMD_FRAME(0, 4), ANIMCMD_FRAME(stride, 4), ANIMCMD_END }
+static const union AnimCmd sAnim_Splash_0[] = SPLASH_SEQUENCE(1);
+static const union AnimCmd sAnim_SharedSplash[] = SPLASH_SEQUENCE(2);
+#undef SPLASH_SEQUENCE
+
+static const union AnimCmd *const sAnimTable_SharedSplash[] = {sAnim_SharedSplash};
+
+const struct SpriteTemplate gFieldEffectObjectTemplate_SharedSplash = {
+    .tileTag = 0x1013,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_SharedSplash,
+    .images = sPicTable_Splash,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateSplashFieldEffect,
 };
 
 static const union AnimCmd sAnim_Splash_1[] =

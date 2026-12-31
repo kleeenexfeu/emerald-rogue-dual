@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "constants/abilities.h"
 #include "test/test.h"
+#include "random.h"
 #include "rogue_gifts.h"
 #include "rogue_hub.h"
 #include "rogue_save.h"
@@ -139,43 +140,73 @@ TEST("Unique preview shortcut requires both the lab upgrade and meeting Bill")  
     FlagClear(FLAG_ROGUE_MET_BILL);
 }
 
-extern void RogueGift_FillEmptyRunSlots(void);
-
-TEST("Unique preview fills only unlocked vacant run slots and preserves existing rolls")  /* UNIQUE_IDENTITY */
+static void CheckUniquePCRefresh(bool32 inRun)  /* UNIQUE_IDENTITY UNIQUE_PC_MENU */
 {
+    struct UniqueMon *entries;
     struct UniqueMon before[DYNAMIC_UNIQUE_MON_COUNT];
+    RAND_TYPE mainRng, runRng;
     u32 i, j;
     SaveBlockRogue_ClearData();
-    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    if (inRun)
+        FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    else
+        FlagClear(FLAG_ROGUE_RUN_ACTIVE);
     RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_LAB, TRUE);
     RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS0, FALSE);
     RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS1, FALSE);
-    memset(RogueGift_GetDynamicUniqueMon(0), 0, sizeof(before));  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-    *RogueGift_GetDynamicUniqueMon(1) = (struct UniqueMon){
-        .species = SPECIES_PIDGEY, .customMonId = TRACKED_ID(MOVE_SURF, MOVE_THUNDERBOLT),
-        .traits = {.types = 1}, .countDown = 17
+
+    // The first timer expired. Both survivors move one place without
+    // inheriting another record's remaining time, moves or traits.
+    entries = RogueGift_GetDynamicUniqueMon(0);
+    entries[0] = (struct UniqueMon){
+        .species = SPECIES_EEVEE, .customMonId = TRACKED_ID(MOVE_TACKLE, MOVE_SURF), .countDown = 0
     };
-    before[1] = *RogueGift_GetDynamicUniqueMon(1);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-    *RogueGift_GetDynamicUniqueMon(2) = before[1];
-    RogueGift_GetDynamicUniqueMon(2)->countDown = 0;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-    RogueGift_FillEmptyRunSlots();
-    EXPECT_EQ(memcmp(&before[1], RogueGift_GetDynamicUniqueMon(1), sizeof(before[1])), 0);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+    entries[1] = (struct UniqueMon){
+        .species = SPECIES_PIDGEY, .customMonId = TRACKED_ID(MOVE_SURF, MOVE_THUNDERBOLT),
+        .traits = {.types = 1, .ability = ABILITY_LEVITATE}, .countDown = 17
+    };
+    entries[2] = (struct UniqueMon){
+        .species = SPECIES_LARVITAR, .customMonId = TRACKED_ID(MOVE_POLTERGEIST, MOVE_RAGE_FIST),
+        .traits = {.types = 2, .innate = ABILITY_PIXILATE, .customInnate = TRUE, .stats = 5}, .countDown = 91
+    };
+    memcpy(before, entries, sizeof(before));
+    RogueGift_RefreshUniquePC();
+    EXPECT_EQ(memcmp(&before[1], entries, 2 * sizeof(*entries)), 0);
+    EXPECT_EQ((u32)entries[2].countDown, 120);
     for (i = 0; i < 3; ++i)
     {
         EXPECT(RogueGift_IsDynamicMonSlotEnabled(i));
         for (j = 0; j < i; ++j)
-            EXPECT(RogueGift_GetDynamicUniqueMon(i)->species != RogueGift_GetDynamicUniqueMon(j)->species);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+            EXPECT(entries[i].species != entries[j].species);
     }
     for (i = 3; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
-        EXPECT_EQ(RogueGift_GetDynamicUniqueMon(i)->customMonId, 0);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-    memcpy(before, RogueGift_GetDynamicUniqueMon(0), sizeof(before));  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
-    RogueGift_FillEmptyRunSlots();
-    EXPECT_EQ(memcmp(before, RogueGift_GetDynamicUniqueMon(0), sizeof(before)), 0);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+        EXPECT_EQ(entries[i].customMonId, 0);
+
+    memcpy(before, entries, sizeof(before));
+    mainRng = gRngValue;
+    runRng = gRngRogueValue;
+    RogueGift_RefreshUniquePC();
+    EXPECT_EQ(memcmp(before, entries, sizeof(before)), 0);
+    EXPECT_EQ(memcmp(&mainRng, &gRngValue, sizeof(mainRng)), 0);
+    EXPECT_EQ(memcmp(&runRng, &gRngRogueValue, sizeof(runRng)), 0);
+
     RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS0, TRUE);
     RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS1, TRUE);
-    RogueGift_FillEmptyRunSlots();
-    EXPECT_EQ(memcmp(before, RogueGift_GetDynamicUniqueMon(0), 3 * sizeof(before[0])), 0);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
+    RogueGift_RefreshUniquePC();
+    EXPECT_EQ(memcmp(before, entries, 3 * sizeof(*entries)), 0);
     EXPECT(RogueGift_IsDynamicMonSlotEnabled(3));
     EXPECT(RogueGift_IsDynamicMonSlotEnabled(4));
+    EXPECT_EQ((u32)entries[3].countDown, 150);
+    EXPECT_EQ((u32)entries[4].countDown, 180);
     FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+}
+
+TEST("Unique preview in Bill's Lab shifts active records and appends new rolls")
+{
+    CheckUniquePCRefresh(FALSE);
+}
+
+TEST("Unique preview from Start shifts active records and appends new rolls during a run")
+{
+    CheckUniquePCRefresh(TRUE);
 }

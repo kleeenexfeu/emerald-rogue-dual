@@ -38,6 +38,7 @@ void RogueGift_CreateMon(u32 customMonId, struct Pokemon* mon, u16 species, u8 l
 u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *traits);  /* DYNAMIC_MON_POOLS DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
 
 bool8 RogueGift_CanConsultUniquePC(void);  /* UNIQUE_PC_MENU */
+void RogueGift_RefreshUniquePC(void);  /* UNIQUE_PC_MENU */
 void RogueGift_EnsureDynamicCustomMonsAreValid();  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 void RogueGift_CountDownDynamicCustomMons();  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */
 void RogueGift_RemoveDynamicCustomMon(u32 customMonId, u16 species);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY */

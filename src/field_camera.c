@@ -30,8 +30,6 @@ struct FieldCameraOffset
     bool8 copyBGToVRAM;
 };
 
-static void RedrawMapSliceNorth(struct FieldCameraOffset *, const struct MapLayout *);
-static void RedrawMapSliceSouth(struct FieldCameraOffset *, const struct MapLayout *);
 static void RedrawMapSliceEast(struct FieldCameraOffset *, const struct MapLayout *);
 static void RedrawMapSliceWest(struct FieldCameraOffset *, const struct MapLayout *);
 static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *, s32, s32);
@@ -107,8 +105,8 @@ void GetCameraOffsetWithPan(s16 *x, s16 *y)
     *y = sFieldCameraOffset.yPixelOffset + sVerticalCameraPan + 8;
 }
 
-// Kleen | These are layer-wide dirty flags. Set them once after a whole
-// strip or view, and still schedule individual edits (including doors).
+// Kleen | A whole view, a column, or an individual edit (including
+// doors) can affect rows outside a pending horizontal strip.
 static void ScheduleMapCopy(struct FieldCameraOffset *cameraOffset)
 {
     ScheduleBgCopyTilemapToVram(1);
@@ -154,45 +152,27 @@ static void RedrawMapSlicesForCameraUpdate(struct FieldCameraOffset *cameraOffse
         RedrawMapSliceWest(cameraOffset, mapLayout);
     if (x < 0)
         RedrawMapSliceEast(cameraOffset, mapLayout);
-    if (y > 0)
-        RedrawMapSliceNorth(cameraOffset, mapLayout);
-    if (y < 0)
-        RedrawMapSliceSouth(cameraOffset, mapLayout);
+    if (y != 0)
+    {
+        // Kleen | One metatile row always occupies two contiguous tile
+        // rows in the ring, even when it wraps from row 30 back to 0.
+        u32 dy = y > 0 ? 14 : 0;
+        u32 row = (cameraOffset->yTileOffset + 2 * dy) & 31;
+        u32 i;
+        for (i = 0; i < 16; ++i)
+        {
+            u32 col = (cameraOffset->xTileOffset + 2 * i) & 31;
+            DrawMetatileAt(mapLayout, row * 32 + col, gSaveBlockWorldPtr->pos.x + i, gSaveBlockWorldPtr->pos.y + dy);
+        }
+        if (x == 0)
+        {
+            for (i = 1; i <= 3; ++i)
+                ScheduleBgTilemapRowPairToVram(i, row);
+            cameraOffset->copyBGToVRAM = TRUE;
+            return;
+        }
+    }
     ScheduleMapCopy(cameraOffset);
-}
-
-static void RedrawMapSliceNorth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
-{
-    u8 i;
-    u8 temp;
-    u32 r7;
-
-    temp = cameraOffset->yTileOffset + 28;
-    if (temp >= 32)
-        temp -= 32;
-    r7 = temp * 32;
-    for (i = 0; i < 32; i += 2)
-    {
-        temp = cameraOffset->xTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlockWorldPtr->pos.x + i / 2, gSaveBlockWorldPtr->pos.y + 14);  /* FOUR_SAVE_BLOCKS */
-    }
-}
-
-static void RedrawMapSliceSouth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
-{
-    u8 i;
-    u8 temp;
-    u32 r7 = cameraOffset->yTileOffset * 32;
-
-    for (i = 0; i < 32; i += 2)
-    {
-        temp = cameraOffset->xTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlockWorldPtr->pos.x + i / 2, gSaveBlockWorldPtr->pos.y);
-    }
 }
 
 static void RedrawMapSliceEast(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
@@ -585,11 +565,27 @@ static void ClearReflectionRect(u32 *tiles, s32 width, s32 x0, s32 y0, s32 x1, s
             y += count;
             if (mask == 0xFFFFFFFFu)
             {
-                while (count--)
-                    *line++ = 0;
+                if (count == 8)
+                {
+                    line[0] = line[1] = line[2] = line[3] = 0;
+                    line[4] = line[5] = line[6] = line[7] = 0;
+                }
+                else
+                    while (count--)
+                        *line++ = 0;
             }
             else
             {
+                // A vertical edge usually spans one or two entire tiles.
+                while (count >= 4)
+                {
+                    line[0] &= ~mask;
+                    line[1] &= ~mask;
+                    line[2] &= ~mask;
+                    line[3] &= ~mask;
+                    line += 4;
+                    count -= 4;
+                }
                 while (count--)
                     *line++ &= ~mask;
             }
@@ -605,18 +601,25 @@ void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy)
     s32 top = sprite->y + sprite->y2 + dy - height / 2;
     s32 right = left + width, bottom = top + height;
     s32 x, y, tile;
-    u16 columns = 0, water = 0, exposed = 0;
+    u16 columns = 0, water = 0;
+    u32 surface = 0;
+    const struct OamMatrix *matrix = sprite->oam.affineMode == ST_OAM_AFFINE_NORMAL
+        ? &gOamMatrices[sprite->oam.matrixNum] : NULL;
 
     for (x = left >> 4; x <= (right - 1) >> 4; ++x)
         columns |= 1 << (x & 15);
     for (y = top >> 4; y <= (bottom - 1) >> 4; ++y)
     {
+        u32 row = sExposedGroundRows[y & 15] & columns;
         water |= sReflectiveRows[y & 15];
-        exposed |= sExposedGroundRows[y & 15];
+        // Kleen | A 64px image covers at most five columns by five
+        // rows. Pack the exact dry cells relative to the sprite, including
+        // column 15 wrapping to 0. No map identity or timer is needed.
+        surface = (surface << 5) | (((row | (row << 16)) >> ((left >> 4) & 15)) & 31);
     }
 
     // Most of the time the original shared frame is already correct.
-    if (!(columns & exposed))
+    if (!surface)
         return;
     if (!(columns & water) || width <= 0 || height <= 0 || width > 64 || height > 64
         || sprite->oam.bpp != ST_OAM_4BPP)
@@ -624,7 +627,29 @@ void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy)
         sprite->invisible = TRUE;
         return;
     }
-    tile = CopySpriteTilesForFrame(sprite->oam.tileNum, width * height / 64);
+    if (matrix && matrix->d == -256 && sprite->images && !(width & 7)
+     && abs(abs(matrix->a) - 256) <= 7)
+    {
+        // Kleen | A texel is at most 32px from centre. A deviation of
+        // 1..7 from unity displaces it by less than one pixel, so all
+        // scales on the same side of unity have identical integer spans.
+        // Store direction, scale class, tile width and within-cell X/Y
+        // in 16 bits. The tile count determines height. Render with the
+        // original matrix and take the uncached path for other transforms.
+        s32 delta = abs(matrix->a) - 256;
+        u32 scaleClass = delta < 0 ? 1 : delta > 0 ? 2 : 0;
+        u16 transform = ((matrix->a < 0) << 15) | (scaleClass << 12)
+                      | ((width / 8) << 8) | ((top & 15) << 4) | (left & 15);
+        bool32 reused;
+        tile = CopyReflectionTilesForFrame(sprite->oam.tileNum, width * height / 64, surface, transform, &reused);
+        if (reused)
+        {
+            sprite->oam.tileNum = tile;
+            return;
+        }
+    }
+    else
+        tile = CopySpriteTilesForFrame(sprite->oam.tileNum, width * height / 64);
     if (tile < 0)
     {
         // Under tile pressure drop just this reflection, never a real actor.
@@ -636,11 +661,33 @@ void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy)
     for (y = top >> 4; y <= (bottom - 1) >> 4; ++y)
     {
         u16 dry = sExposedGroundRows[y & 15] & columns;
+        s32 y0, y1;
         if (!dry)
             continue;
+        y0 = max(0, y * 16 - top);
+        y1 = min(height, (y + 1) * 16 - top);
+        if (matrix)
+        {
+            // The inverted affine sample at screen row 0 is outside
+            // the source. Keep that one-row offset at every dry edge.
+            if (matrix->d == -256)
+            {
+                s32 oldY = y0;
+                y0 = height - y1 + 1;
+                y1 = min(height, height - oldY + 1);
+            }
+            else
+                ReflectionSpan(&y0, &y1, height, matrix->d);
+        }
+        else if (sprite->oam.matrixNum & ST_OAM_VFLIP)
+        {
+            s32 oldY = y0;
+            y0 = height - y1;
+            y1 = height - oldY;
+        }
         for (x = left >> 4; x <= (right - 1) >> 4; ++x)
         {
-            s32 x0, x1, y0, y1;
+            s32 x0, x1;
             if (!(dry & (1 << (x & 15))))
                 continue;
             x0 = max(0, x * 16 - left);
@@ -650,28 +697,13 @@ void ClipFieldReflection(struct Sprite *sprite, s32 dx, s32 dy)
             while (x < (right - 1) >> 4 && (dry & (1 << ((x + 1) & 15))))
                 ++x;
             x1 = min(width, (x + 1) * 16 - left);
-            y0 = max(0, y * 16 - top);
-            y1 = min(height, (y + 1) * 16 - top);
-            if (sprite->oam.affineMode == ST_OAM_AFFINE_NORMAL)
-            {
-                const struct OamMatrix *matrix = &gOamMatrices[sprite->oam.matrixNum];
+            if (matrix)
                 ReflectionSpan(&x0, &x1, width, matrix->a);
-                ReflectionSpan(&y0, &y1, height, matrix->d);
-            }
-            else
+            else if (sprite->oam.matrixNum & ST_OAM_HFLIP)
             {
-                // Still reflections use ordinary OBJ flip bits.
-                s32 oldX = x0, oldY = y0;
-                if (sprite->oam.matrixNum & ST_OAM_HFLIP)
-                {
-                    x0 = width - x1;
-                    x1 = width - oldX;
-                }
-                if (sprite->oam.matrixNum & ST_OAM_VFLIP)
-                {
-                    y0 = height - y1;
-                    y1 = height - oldY;
-                }
+                s32 oldX = x0;
+                x0 = width - x1;
+                x1 = width - oldX;
             }
             ClearReflectionRect((u32 *)OBJ_VRAM0 + tile * 8, width, x0, y0, x1, y1);
         }

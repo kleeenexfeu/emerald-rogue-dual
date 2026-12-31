@@ -3187,3 +3187,467 @@ TEST("Kleen puddles on Sinnoh 212 keep rippling reflections over water and off g
     gMapHeader.mapLayout = NULL;
     gBackupMapLayout = (struct BackupMapLayout){0};
 }
+
+// Use the engine's actual left/right distortion programs. They include
+// both changing scale and held frames, even while the camera scrolls.
+static void StartPuddleDistortion(void)
+{
+    u32 i;
+    for (i = 0; i < 2; ++i)
+    {
+        u8 id = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_REFLECTION_DISTORTION], 0, 0, 31);
+        struct Sprite *s;
+        EXPECT_LT(id, MAX_SPRITES);
+        s = &gSprites[id];
+        s->oam.affineMode = ST_OAM_AFFINE_NORMAL;
+        InitSpriteAffineAnim(s);
+        EXPECT_EQ((u32)s->oam.matrixNum, i);
+        StartSpriteAffineAnim(s, i);
+        s->invisible = TRUE;
+    }
+}
+
+// Kleen | A winding wet edge forces the moving reflections to cross
+// between grass and water. The course exists only inside this test.
+// Time animation, field OAM preparation and the queued image transfers.
+static void PuddleCourse(bool32 mounted)
+{
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_SINNOH_212);
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = mounted ? SetupFlightWater(blocks, 0x3001) : AtShore(blocks);
+    struct ObjectEvent *walker;
+    u32 step, frame, i, x, y, frames = 0, peak = 0, waves = 0, copies = 0;
+    s32 total = 0, worst = 0;
+    ResetFieldCamera();
+    ResetCameraUpdateInfo();
+    FieldEffectActiveListClear();
+    memset(&gWeather, 0, sizeof(gWeather));
+    gWeather.palProcessingState = WEATHER_PAL_STATE_IDLE;
+    StartPuddleDistortion();
+    gTotalCameraPixelOffsetX = gTotalCameraPixelOffsetY = 0;
+    SetCameraPanning(0, -40);
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    gMapHeader.mapLayout = route;
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_ROUTE_SINNOH_212;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (y = 0; y < 16; ++y)
+        for (x = 0; x < 16; ++x)
+        {
+            bool32 wet = (y == 5 || y == 6 || (x % 3 && (y == 7 || y == 8)));
+            blocks[y * 20 + x] = wet ? route->map[(7 + (y & 1)) * route->width + 33] : 0x300D;
+            CurrentMapDrawMetatileAt(x, y);
+        }
+    EXPECT_EQ(MapGridGetMetatileBehaviorAt(6, 5), MB_PUDDLE);
+    walker = SpawnMon(OBJ_EVENT_GFX_MANIAC, 18);
+    MoveObjectEventToMapCoords(player, 4, 5);
+    MoveObjectEventToMapCoords(walker, 3, 6);
+    AnimateSprites();
+    TestBuildOverworldOamBuffer();
+    ProcessSpriteCopyRequests();
+    for (step = 0; step < 16; ++step)
+    {
+        u32 dir = step < 8 ? DIR_EAST : DIR_WEST;
+        u8 action = mounted ? GetWalkFasterMovementAction(dir) : GetPlayerRunMovementAction(dir);
+        EXPECT(!ObjectEventSetHeldMovement(player, action));
+        EXPECT(!ObjectEventSetHeldMovement(walker, action));
+        for (frame = 0; frame < 16 && !player->heldMovementFinished; ++frame)
+        {
+            struct Benchmark draw = {0};
+            u32 splashes = 0, ripples = 0, reflections = 0;
+            BENCHMARK(&draw)
+            {
+                AnimateSprites();
+                TestBuildOverworldOamBuffer();
+                ProcessSpriteCopyRequests();
+            }
+            total += draw.ticks;
+            worst = max(worst, draw.ticks);
+            ++frames;
+            for (i = 0; i < MAX_SPRITES; ++i)
+            {
+                const struct Sprite *s = &gSprites[i];
+                if (!s->inUse || s->invisible)
+                    continue;
+                splashes += s->callback == UpdateSplashFieldEffect;
+                ripples += s->callback == WaitFieldEffectSpriteAnim && s->data[0] == FLDEFF_RIPPLE;
+                reflections += IsFieldReflection(s);
+            }
+            peak = max(peak, splashes);
+            waves = max(waves, ripples);
+            copies = max(copies, reflections);
+        }
+        EXPECT(player->heldMovementFinished && walker->heldMovementFinished);
+        ObjectEventClearHeldMovement(player);
+        ObjectEventClearHeldMovement(walker);
+    }
+    MgbaPrintf_("Course mounted %d: %d frames, %d ticks, worst %d, peaks %d %d %d", mounted, frames, total, worst, peak, waves, copies);
+    EXPECT_EQ(frames, mounted ? 64 : 128);
+    EXPECT_EQ(peak, mounted ? 10 : 6);
+    EXPECT_EQ(waves, mounted ? 32 : 20);
+    EXPECT_GE(copies, mounted ? 3 : 2);
+    EXPECT_LT(worst, 280896 / 64 * 2 / 3);
+    for (i = 0; i < 84; ++i)
+    {
+        AnimateSprites();
+        TestBuildOverworldOamBuffer();
+        ProcessSpriteCopyRequests();
+    }
+    EXPECT(!FieldEffectActiveListContains(FLDEFF_SPLASH));
+    EXPECT(!FieldEffectActiveListContains(FLDEFF_RIPPLE));
+    ResetSpriteData();
+    ResetFieldCamera();
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg2);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg3);
+    gMapHeader.mapLayoutId = 0;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+TEST("Kleen puddles running on a crowded stretch of wet tiles")
+{
+    PuddleCourse(FALSE);
+}
+
+TEST("Kleen puddles fast riding on a crowded stretch of wet tiles")
+{
+    PuddleCourse(TRUE);
+}
+
+// Kleen | Recreate Sinnoh 212 at (87,23), with a dry control and an
+// empty control. Run the same camera scroll and Arceus steps each time.
+static void CheckSinnohCrossing(bool32 wet, u32 count, bool32 rain)
+{
+    static const struct {u16 species; u8 x, y;} mons[] = {
+        {SPECIES_SQUIRTLE, 81, 22}, {SPECIES_GRIMER, 81, 23},
+        {SPECIES_WOOPER, 84, 23}, {SPECIES_MAGIKARP, 92, 19}, {SPECIES_GLIGAR, 82, 27},
+    };
+    const struct MapLayout *route = GetMapLayout(LAYOUT_ROGUE_ROUTE_SINNOH_212);
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    u32 step, i, x, y, frames = 0, reflections = 0;
+    s32 total = 0, worst = 0;
+    ResetFieldCamera();
+    ResetCameraUpdateInfo();
+    FieldEffectActiveListClear();
+    memset(&gWeather, 0, sizeof(gWeather));
+    gWeather.palProcessingState = WEATHER_PAL_STATE_IDLE;
+    StartPuddleDistortion();
+    gTotalCameraPixelOffsetX = gTotalCameraPixelOffsetY = 0;
+    gSaveBlockWorldPtr->pos.x = 1;
+    gSaveBlockWorldPtr->pos.y = 3;
+    gSaveBlockWorldPtr->objectEventTemplatesCount = 0;
+    gMapHeader.mapLayout = route;
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_ROUTE_SINNOH_212;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    for (y = 0; y < 20; ++y)
+        for (x = 0; x < 20; ++x)
+        {
+            u16 tile = route->map[(15 + y) * route->width + 79 + x];
+            blocks[y * 20 + x] = !wet && tile >= 0x30C8 && tile <= 0x30DA ? 0x3001 : tile;
+        }
+    for (y = 3; y < 19; ++y)
+        for (x = 1; x < 17; ++x)
+            CurrentMapDrawMetatileAt(x, y);
+    EXPECT_EQ(MapGridGetMetatileBehaviorAt(8, 8), wet ? MB_PUDDLE : MB_NORMAL);
+    SetCameraPanningCallback(NULL);
+    SetCameraPanning(0, -8);
+    UpdateCameraPanning();
+    ObjectEventSetGraphicsId(player, OBJ_EVENT_GFX_PLAYER_RIDING);
+    MoveObjectEventToMapCoords(player, 8, 8);
+    gPlayerAvatar.flags = PLAYER_AVATAR_FLAG_RIDING;
+    Rogue_SetupRideObject(0, gPlayerAvatar.objectEventId, SPECIES_ARCEUS, FALSE);
+    Rogue_HandleRideMonMovementIfNeeded(gPlayerAvatar.objectEventId);
+    for (i = 0; i < count; ++i)
+    {
+        struct ObjectEvent *mon;
+        VarSet(VAR_FOLLOW_MON_0 + i, mons[i].species);
+        mon = SpawnMon(OBJ_EVENT_GFX_FOLLOW_MON_0 + i, OBJ_EVENT_ID_FOLLOW_MON_FIRST + i);
+        MoveObjectEventToMapCoords(mon, mons[i].x - 79, mons[i].y - 15);
+    }
+    if (rain)
+    {
+        Rain_InitAll();
+        EXPECT_EQ(gWeather.curRainSpriteIndex, 10);
+    }
+    AnimateSprites();
+    TestBuildOverworldOamBuffer();
+    ProcessSpriteCopyRequests();
+    for (step = 0; step < 12; ++step)
+    {
+        u32 dir = step % 6 < 3 ? DIR_EAST : DIR_WEST;
+        u32 frame;
+        EXPECT(!ObjectEventSetHeldMovement(player, GetWalkFasterMovementAction(dir)));
+        for (frame = 0; frame < 8 && !player->heldMovementFinished; ++frame)
+        {
+            struct Benchmark draw = {0};
+            u32 visible = 0;
+            s16 before = gSprites[player->spriteId].x;
+            BENCHMARK(&draw)
+            {
+                AnimateSprites();
+                gFieldCamera.movementSpeedX = gSprites[player->spriteId].x - before;
+                CameraUpdate();
+                UpdateCameraPanning();
+                TestBuildOverworldOamBuffer();
+                ProcessSpriteCopyRequests();
+            }
+            total += draw.ticks;
+            worst = max(worst, draw.ticks);
+            ++frames;
+            for (i = 0; i < MAX_SPRITES; ++i)
+                if (gSprites[i].inUse && !gSprites[i].invisible && IsFieldReflection(&gSprites[i]))
+                    ++visible;
+            reflections = max(reflections, visible);
+        }
+        EXPECT(player->heldMovementFinished);
+        ObjectEventClearHeldMovement(player);
+    }
+    MgbaPrintf_("Sinnoh 87,23 wet %d mons %d rain %d: %d frames, %d ticks, worst %d, reflections %d", wet, count, rain, frames, total, worst, reflections);
+    EXPECT_EQ(frames, 48);
+    EXPECT_EQ(gSaveBlockWorldPtr->pos.x, 1);
+    EXPECT_EQ(gOamMatrices[0].d, -256);
+    EXPECT_EQ(FieldEffectActiveListContains(FLDEFF_RIPPLE), wet);
+    EXPECT_EQ(reflections, wet ? count + 2 : 0);
+    // A GBA frame is 280896 cycles and Timer 3 counts in 64-cycle
+    // ticks. Leave half the average frame and a third of the slowest
+    // frame for tasks outside the sprite, scroll and transfer paths.
+    EXPECT_LT(total, (s32)frames * (280896 / 64 / 2));
+    EXPECT_LT(worst, 280896 / 64 * 2 / 3);
+    if (rain)
+    {
+        gWeather.nextWeather = WEATHER_NONE;
+        for (i = 0; i < 180 && Rain_Finish(); ++i);
+        EXPECT_EQ(gWeather.rainSpriteCount, 0);
+    }
+    FieldEffectActiveListClear();
+    ResetSpriteData();
+    ResetCameraUpdateInfo();
+    ResetFieldCamera();
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg2);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg3);
+    gMapHeader.mapLayoutId = 0;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+TEST("Kleen puddles on Sinnoh 212 scroll past five wild Pokemon on dry ground")
+{
+    CheckSinnohCrossing(FALSE, 5, FALSE);
+}
+
+TEST("Kleen puddles on Sinnoh 212 scroll without nearby Pokemon")
+{
+    CheckSinnohCrossing(TRUE, 0, FALSE);
+}
+
+TEST("Kleen puddles on Sinnoh 212 scroll past five wild Pokemon in water")
+{
+    CheckSinnohCrossing(TRUE, 5, FALSE);
+}
+
+TEST("Kleen puddles on Sinnoh 212 scroll past five wild Pokemon in rain")
+{
+    CheckSinnohCrossing(TRUE, 5, TRUE);
+}
+
+// Kleen | Inspect the emitted OBJ order, not a particular numeric priority.
+// A partner can be one square behind the player and still cover the splash.
+TEST("Kleen puddles stay behind a follower and an NPC through shallow landings")
+{
+    u16 blocks[20 * 20] = {0};
+    struct ObjectEvent *player = AtShore(blocks);
+    struct ObjectEvent *partner = SpawnReshiramPartner();
+    struct ObjectEvent *npc = SpawnMon(OBJ_EVENT_GFX_MANIAC, 18);
+    u32 jump, i, who, frame;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gTotalCameraPixelOffsetX = gTotalCameraPixelOffsetY = 0;
+    ResetCameraUpdateInfo();
+    FieldEffectActiveListClear();
+    gSprites[player->spriteId].oam.priority = 2;
+    for (jump = 0; jump <= 1; ++jump)
+    {
+        u32 effect = jump ? FLDEFF_JUMP_SMALL_SPLASH : FLDEFF_SPLASH;
+        struct Sprite *splash = NULL;
+        gFieldEffectArguments[0] = jump ? 8 : player->localId;
+        gFieldEffectArguments[1] = jump ? 8 : player->mapNum;
+        gFieldEffectArguments[2] = jump ? 3 : player->mapGroup;
+        gFieldEffectArguments[3] = 2;
+        FieldEffectStart(effect);
+        for (i = 0; i < MAX_SPRITES; ++i)
+            if (gSprites[i].inUse && (jump ? gSprites[i].template == gFieldEffectObjectTemplatePointers[FLDEFFOBJ_JUMP_SMALL_SPLASH]
+                                          : gSprites[i].callback == UpdateSplashFieldEffect))
+                splash = &gSprites[i];
+        EXPECT(splash != NULL);
+        EXPECT_EQ((u32)splash->oam.priority, 2);
+        for (frame = 0; frame < 16 && splash->inUse; ++frame)
+        {
+            splash->callback(splash);
+            if (!splash->inUse)
+                break;
+            AnimateSprite(splash);
+            for (who = 0; who < 2; ++who)
+            {
+                struct Sprite *actor = &gSprites[who ? npc->spriteId : partner->spriteId];
+                for (i = 0; i < MAX_SPRITES; ++i)
+                    gSprites[i].invisible = &gSprites[i] != actor && &gSprites[i] != splash;
+                actor->oam.priority = 2;
+                actor->x = splash->x;
+                actor->y = splash->y + 4 + actor->centerToCornerVecY + frame;
+                actor->x2 = actor->y2 = 0;
+                SetObjectSubpriorityByElevation(3, actor, 1);
+                TestBuildOverworldOamBuffer();
+                EXPECT_NE((u32)actor->oam.tileNum, (u32)splash->oam.tileNum);
+                EXPECT_EQ((u32)gMain.oamBuffer[0].tileNum, (u32)actor->oam.tileNum);
+                EXPECT_EQ((u32)gMain.oamBuffer[1].tileNum, (u32)splash->oam.tileNum);
+            }
+        }
+        EXPECT(!FieldEffectActiveListContains(effect));
+        EXPECT_GE(frame, jump ? 12 : 8);
+    }
+    DestroyFollower();
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}
+
+// Kleen | Compare every visible pose against the original per-frame
+// image. Saturating the ordinary effect list must leave all rings tracked.
+TEST("Kleen puddles share all 79 ripple frames and release the final sheet")
+{
+    static const u8 order[] = {0, 1, 2, 3, 0, 1, 2, 4};
+    static const u8 end[] = {12, 21, 30, 39, 48, 57, 68, 79};
+    const struct SpriteFrameImage *poses = gFieldEffectObjectTemplatePointers[FLDEFFOBJ_RIPPLE]->images;
+    struct Sprite *first = &gSprites[MAX_SPRITES - 1];
+    u32 i, frame, pose = 0, tag;
+    InitField();
+    FieldEffectActiveListClear();
+    gFieldEffectArguments[0] = gFieldEffectArguments[1] = 80;
+    gFieldEffectArguments[2] = 151;
+    gFieldEffectArguments[3] = 3;
+    for (i = 0; i < 40; ++i)
+    {
+        FieldEffectStart(FLDEFF_RIPPLE);
+        EXPECT(gSprites[MAX_SPRITES - 1 - i].usingSheet);
+        EXPECT_EQ(gSprites[MAX_SPRITES - 1 - i].sheetTileStart, first->sheetTileStart);
+    }
+    FieldEffectActiveListAdd(FLDEFF_TALL_GRASS);
+    EXPECT(FieldEffectActiveListContains(FLDEFF_TALL_GRASS));
+    FieldEffectActiveListRemove(FLDEFF_TALL_GRASS);
+    tag = first->template->tileTag;
+    for (i = 1; i < 40; ++i)
+        FieldEffectStop(&gSprites[MAX_SPRITES - 1 - i], FLDEFF_RIPPLE);
+    EXPECT(FieldEffectActiveListContains(FLDEFF_RIPPLE));
+    CheckTiles(first->sheetTileStart, 20, TRUE);
+    for (frame = 0; frame < 79; ++frame)
+    {
+        if (frame == end[pose])
+            ++pose;
+        AnimateSprites();
+        EXPECT(first->inUse);
+        EXPECT_EQ(memcmp((const u8 *)OBJ_VRAM0 + first->oam.tileNum * 32, poses[order[pose]].data, 128), 0);
+    }
+    AnimateSprites();
+    AnimateSprites();
+    EXPECT(!first->inUse);
+    EXPECT(!FieldEffectActiveListContains(FLDEFF_RIPPLE));
+    EXPECT_EQ(GetSpriteTileStartByTag(tag), TAG_NONE);
+    EXPECT_EQ(IndexOfSpritePaletteTag(FLDEFF_PAL_TAG_GENERAL_1), 0xFF);
+
+    // Enough space for one image, then none. A failed second allocation
+    // cannot remove the first ring's palette or leak its own active ID.
+    gReservedSpriteTileCount = TOTAL_OBJ_TILE_COUNT - 4;
+    FieldEffectStart(FLDEFF_RIPPLE);
+    EXPECT(first->inUse && !first->usingSheet);
+    FieldEffectStart(FLDEFF_RIPPLE);
+    EXPECT(!gSprites[MAX_SPRITES - 2].inUse);
+    EXPECT(FieldEffectActiveListContains(FLDEFF_RIPPLE));
+    FieldEffectStop(first, FLDEFF_RIPPLE);
+    EXPECT(!FieldEffectActiveListContains(FLDEFF_RIPPLE));
+    CheckTiles(TOTAL_OBJ_TILE_COUNT - 4, 4, FALSE);
+    gReservedSpritePaletteCount = 16;
+    FieldEffectStart(FLDEFF_RIPPLE);
+    EXPECT(!first->inUse);
+    EXPECT(!FieldEffectActiveListContains(FLDEFF_RIPPLE));
+    FreeAllSpritePalettes();
+    ResetSpriteData();
+}
+
+// Kleen | Reuse only an exact shoreline mask. A fresh copy of the
+// same source is the pixel oracle, including during camera wrap.
+TEST("Kleen puddles invalidate cached reflections on a pose or shoreline change")
+{
+    u16 blocks[20 * 20] = {0};
+    struct Sprite model = {0};
+    u32 *tiles = (u32 *)OBJ_VRAM0;
+    u32 frame, previous = TAG_NONE;
+    static const s16 scales[] = {253, 252, 252, 252, 252, 252, 259, 260, -253, -253, -253};
+    InitField();
+    ResetFieldCamera();
+    gMapHeader.mapLayout = GetMapLayout(LAYOUT_ROGUE_ROUTE_SINNOH_212);
+    gBackupMapLayout = (struct BackupMapLayout){20, 20, blocks};
+    gSaveBlockWorldPtr->pos.x = gSaveBlockWorldPtr->pos.y = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg2 = AllocZeroed(0x800);
+    gOverworldTilemapBuffer_Bg3 = AllocZeroed(0x800);
+    blocks[7 * 20] = blocks[8 * 20] = 0x30D1;
+    blocks[7 * 20 + 15] = blocks[8 * 20 + 15] = 0x300D;
+    CurrentMapDrawMetatileAt(0, 7);
+    CurrentMapDrawMetatileAt(0, 8);
+    CurrentMapDrawMetatileAt(15, 7);
+    CurrentMapDrawMetatileAt(15, 8);
+    gReservedSpriteTileCount = 64;
+    CpuFastFill(0x77777777, tiles, 512);
+    CpuFastFill(0x33333333, tiles + 128, 512);
+    model.images = gFieldEffectObjectTemplatePointers[FLDEFFOBJ_RIPPLE]->images;
+    model.oam.affineMode = ST_OAM_AFFINE_NORMAL;
+    model.centerToCornerVecX = model.centerToCornerVecY = -16;
+    model.y = 128;
+    gOamMatrices[0].d = -256;
+    for (frame = 0; frame < ARRAY_COUNT(scales); ++frame)
+    {
+        struct Sprite cached = model, fresh = model;
+        fresh.images = NULL;
+        gOamMatrices[0].a = scales[frame];
+        if (frame == 2)
+            RequestSpriteCopy((u8 *)(tiles + 128), (u8 *)tiles, 512);
+        if (frame == 4)
+        {
+            blocks[7 * 20 + 15] = 0x30D1;
+            CurrentMapDrawMetatileAt(15, 7);
+        }
+        if (frame == 9)
+        {
+            tiles[128] = 0x11111111;
+            RequestSpriteCopy((u8 *)(tiles + 128), (u8 *)tiles + 64, 4);
+        }
+        ClipFieldReflection(&cached, frame == 1 ? 256 : 0, 0);
+        ClipFieldReflection(&fresh, 0, 0);
+        EXPECT(!cached.invisible && !fresh.invisible);
+        EXPECT_GE((u32)cached.oam.tileNum, 64);
+        EXPECT_NE((u32)fresh.oam.tileNum, (u32)cached.oam.tileNum);
+        EXPECT_EQ(memcmp(tiles + cached.oam.tileNum * 8, tiles + fresh.oam.tileNum * 8, 512), 0);
+        if (frame == 1 || frame == 5 || frame == 7)
+            EXPECT_EQ((u32)cached.oam.tileNum, previous);
+        if (frame == 2 || frame == 4 || frame == 6 || frame == 8 || frame == 10)
+            EXPECT_NE((u32)cached.oam.tileNum, previous);
+        previous = cached.oam.tileNum;
+        BuildOamBuffer();
+        ProcessSpriteCopyRequests();
+    }
+    BuildOamBuffer();
+    CheckTiles(64, 64, FALSE);
+    ResetSpriteData();
+    ResetFieldCamera();
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg1);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg2);
+    FREE_AND_SET_NULL(gOverworldTilemapBuffer_Bg3);
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+}

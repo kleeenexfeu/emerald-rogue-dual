@@ -279,7 +279,7 @@ EWRAM_DATA static struct SpriteCopyRequest sSpriteCopyRequests[MAX_SPRITES] = {0
 EWRAM_DATA u8 gOamLimit = 0;
 static EWRAM_DATA u8 sOamDummyIndex = 0;
 EWRAM_DATA u16 gReservedSpriteTileCount = 0;
-EWRAM_DATA static u8 sSpriteTileAllocBitmap[128] = {0};
+EWRAM_DATA static u8 sSpriteTileAllocBitmap[128] ALIGNED(4) = {0};
 EWRAM_DATA s16 gSpriteCoordOffsetX = 0;
 EWRAM_DATA s16 gSpriteCoordOffsetY = 0;
 EWRAM_DATA struct OamMatrix gOamMatrices[OAM_MATRIX_COUNT] = {0};
@@ -292,6 +292,9 @@ struct FrameTiles
 {
     u16 start;
     u16 count;
+    u16 source;
+    u16 transform;
+    u32 surface;
 };
 
 static EWRAM_DATA struct FrameTiles sFrameTiles[2][OBJECT_EVENTS_COUNT + 1] = {0};
@@ -330,7 +333,8 @@ static void RetireFrameTiles(void)
     while (sFrameTileCount[sFrameBank])
     {
         struct FrameTiles *range = &sFrameTiles[sFrameBank][--sFrameTileCount[sFrameBank]];
-        SetTileRange(range->start, range->count, FALSE);
+        if (range->count) // A reused mask has moved into the new bank.
+            SetTileRange(range->start, range->count, FALSE);
     }
 }
 
@@ -359,10 +363,18 @@ static void CopySpriteImage(const void *src, void *dest, u32 size)
 
 s16 CopySpriteTilesForFrame(u16 tile, u16 count)
 {
+    return CopyReflectionTilesForFrame(tile, count, 0, 0, NULL);
+}
+
+s16 CopyReflectionTilesForFrame(u16 tile, u16 count, u32 surface, u16 transform, bool32 *reused)
+{
     s16 start;
+    bool32 pending = FALSE;
     u32 i, size = count * TILE_SIZE_4BPP;
     const u8 *src = (const u8 *)OBJ_VRAM0 + tile * TILE_SIZE_4BPP;
 
+    if (reused)
+        *reused = FALSE;
     if (!count || tile + count > TOTAL_OBJ_TILE_COUNT || gReservedSpriteTileCount >= TOTAL_OBJ_TILE_COUNT
         || sFrameTileCount[sFrameBank] == ARRAY_COUNT(sFrameTiles[0]))
         return -1;
@@ -374,8 +386,34 @@ s16 CopySpriteTilesForFrame(u16 tile, u16 count)
         const struct SpriteCopyRequest *req = &sSpriteCopyRequests[i - 1];
         if (req->dest == src && req->size >= size)
         {
+            pending = TRUE;
             src = req->src;
             break;
+        }
+        // A later partial upload will supersede some of these pixels
+        // in VBlank. Do not retain this mask into the following frame.
+        if (surface && (u32)req->dest < (u32)src + size && (u32)req->dest + req->size > (u32)src)
+            surface = 0;
+    }
+
+    // Kleen | A stationary wild mon can keep its clipped reflection
+    // while the camera scrolls. A pending pose, even a partial upload,
+    // must never reuse the old pixels. Move ownership only on an exact
+    // match, leaving the displayed frame untouched until the next OAM.
+    if (surface && !pending && reused)
+    {
+        u32 previous = sFrameBank ^ 1;
+        for (i = 0; i < sFrameTileCount[previous]; ++i)
+        {
+            struct FrameTiles *old = &sFrameTiles[previous][i];
+            if (old->source == tile && old->count == count
+             && old->surface == surface && old->transform == transform)
+            {
+                sFrameTiles[sFrameBank][sFrameTileCount[sFrameBank]++] = *old;
+                old->count = 0;
+                *reused = TRUE;
+                return old->start;
+            }
         }
     }
 
@@ -383,7 +421,7 @@ s16 CopySpriteTilesForFrame(u16 tile, u16 count)
     if (start >= 0)
     {
         u8 *dest = (u8 *)OBJ_VRAM0 + start * TILE_SIZE_4BPP;
-        sFrameTiles[sFrameBank][sFrameTileCount[sFrameBank]++] = (struct FrameTiles){start, count};
+        sFrameTiles[sFrameBank][sFrameTileCount[sFrameBank]++] = (struct FrameTiles){start, count, tile, transform, surface};
 
         // Kleen | A whole tile is exactly one 32-byte CpuFastSet block.
         // Queued images may only be halfword aligned, unlike OBJ VRAM.
@@ -424,8 +462,18 @@ void AnimateSprites(void)
         {
             sprite->callback(sprite);
 
-            if (sprite->inUse)
-                AnimateSprite(sprite);
+            // Kleen | Mirrors borrow the exact pose and distortion matrix
+            // from the field callback. Ripples and splashes never flip or
+            // transform, so held cels need only their normal delay tick.
+            if (!sprite->inUse || sprite->fieldReflection)
+                continue;
+            if (sprite->waterImpact && !sprite->animBeginning && sprite->animDelayCounter)
+            {
+                if (!sprite->animPaused)
+                    --sprite->animDelayCounter;
+                continue;
+            }
+            AnimateSprite(sprite);
         }
     }
 }
@@ -511,6 +559,15 @@ void BuildOamBuffer(void)
     for (i = 0, oamIndex = 0; i < toSort; i++)
     {
         struct Sprite *sprite = &gSprites[spritePriorities[i] & 0xFF];
+        // Kleen | Single-piece sprites (including every ring) are the
+        // common case. Emit directly, retaining the same sort and limit.
+        if (oamIndex >= gOamLimit)
+            break;
+        if (!sprite->subspriteTables || sprite->subspriteMode == SUBSPRITES_OFF)
+        {
+            gMain.oamBuffer[oamIndex++] = sprite->oam;
+            continue;
+        }
         // A 64x64 overworld frame can be drawn intact when the split
         // strips would exhaust OAM. Leave one entry per remaining sprite.
         if (sprite->oam.shape == SPRITE_SHAPE(64x64) && sprite->oam.size == SPRITE_SIZE(64x64)
@@ -784,15 +841,23 @@ s16 AllocSpriteTiles(u16 tileCount)
         return 0;
     }
 
-    // Kleen | A mounted pair can need two private frames every draw.
-    // Skip fully occupied or empty bytes. [start, i) is the current
-    // free run, which can begin or end partway through a bitmap byte.
+    // Kleen | Crowded routes search past hundreds of occupied tiles
+    // for every masked reflection. Skip an entire full 32-tile word in
+    // one read while retaining first fit for holes and partial words.
+    typedef u32 TileWord __attribute__((may_alias));
+    const TileWord *words = (const TileWord *)sSpriteTileAllocBitmap;
+    while (i < TOTAL_OBJ_TILE_COUNT && words[i >> 5] == 0xFFFFFFFF)
+        i = (i & ~31) + 32;
+    start = i;
     while (i < TOTAL_OBJ_TILE_COUNT)
     {
         u32 used = sSpriteTileAllocBitmap[i / 8];
         if (used == 0xFF)
         {
             i = (i & ~7) + 8;
+            if (!(i & 31))
+                while (i < TOTAL_OBJ_TILE_COUNT && words[i >> 5] == 0xFFFFFFFF)
+                    i += 32;
             start = i;
         }
         else if (!used)
@@ -1570,7 +1635,12 @@ void SetOamMatrixRotationScaling(u8 matrixNum, s16 xScale, s16 yScale, u16 rotat
 
 u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
 {
-    s16 tileStart = AllocSpriteTiles(sheet->size / TILE_SIZE_4BPP);
+    s16 tileStart;
+    // Kleen | A shared water sheet can be requested while every range
+    // tag is in use. Fail before reserving tiles or indexing slot 0xFF.
+    if (IndexOfSpriteTileTag(TAG_NONE) == 0xFF)
+        return 0;
+    tileStart = AllocSpriteTiles(sheet->size / TILE_SIZE_4BPP);
 
     if (tileStart < 0)
     {

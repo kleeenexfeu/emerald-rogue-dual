@@ -100,15 +100,7 @@ script Rogue_Interior_BillsLab_ConsultFromMenu  // UNIQUE_PC_MENU
 
 script Rogue_Interior_BillsLab_ConsultTracking
 {
-    // Keep active entries in their original slots during a run.
-    if(flag(FLAG_ROGUE_RUN_ACTIVE))  // UNIQUE_PC_MENU
-    {
-        callnative(RogueGift_FillEmptyRunSlots)
-    }
-    else
-    {
-        special(RogueGift_EnsureDynamicCustomMonsAreValid)  // UNIQUE_IDENTITY
-    }
+    callnative(RogueGift_RefreshUniquePC)  // UNIQUE_PC_MENU UNIQUE_IDENTITY
     setvar(VAR_0x8005, FALSE)
     setvar(VAR_0x8004, 0)
 

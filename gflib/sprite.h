@@ -224,8 +224,8 @@ struct Sprite
              bool16 disableAnimOffsets:1;  //8
              bool16 flags_4:1;             //0x10
              bool16 flags_5:1;             //0x20
-             bool16 flags_6:1;             //0x40
-             bool16 flags_7:1;             //0x80
+             bool16 fieldReflection:1;     //0x40 | pose supplied by its owner
+             bool16 waterImpact:1;         //0x80 | fixed unflipped frames
     /*0x3F*/ bool16 hFlip:1;               //1
              bool16 vFlip:1;               //2
              bool16 animBeginning:1;       //4
@@ -281,6 +281,9 @@ void CalcCenterToCornerVec(struct Sprite *sprite, u8 shape, u8 size, u8 affineMo
 void SpriteCallbackDummy(struct Sprite *sprite);
 void ProcessSpriteCopyRequests(void);
 s16 CopySpriteTilesForFrame(u16 tile, u16 count);
+// Kleen | A cache hit borrows the last displayed mask without writing
+// to it. A miss returns a new private copy that the caller must clip.
+s16 CopyReflectionTilesForFrame(u16 tile, u16 count, u32 surface, u16 transform, bool32 *reused);
 void RequestSpriteCopy(const u8 *src, u8 *dest, u16 size);
 void FreeSpriteTiles(struct Sprite *sprite);
 void FreeSpritePalette(struct Sprite *sprite);

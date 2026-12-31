@@ -132,6 +132,10 @@ struct RogueCatchingContest
     u8 activeStat;
     u8 spawnsRemaining;
     u8 isActive : 1;
+    // Kleen | Unique PC and other menus need the shared query between spawns.
+    // Only the contest owns this filtered set. It never enters the save data.
+    u16 speciesCount;
+    u8 speciesBits[(NUM_SPECIES + 7) / 8];
 };
 
 // Temp data only ever stored in RAM
@@ -1838,14 +1842,13 @@ u16 Rogue_ModifyOverworldMapWeather(u16 weather)
 
 const struct Tileset * Rogue_ModifyOverworldTileset(const struct Tileset * tileset)
 {
-    if(Rogue_IsRunActive())
-    {
+    extern const struct Tileset gTileset_SecretBaseRedCave;
+
+    // Kleen | Only the home interior can substitute a tileset. Skip the
+    // run flag lookup for ordinary map cells, collision and grass checks.
+    if (tileset != &gTileset_SecretBaseRedCave || Rogue_IsRunActive())
         return tileset;
-    }
-    else
-    {
-        return RogueHub_ModifyOverworldTileset(tileset);
-    }
+    return RogueHub_ModifyOverworldTileset(tileset);
 }
 
 bool8 Rogue_CanRenameMon(struct Pokemon* mon)
@@ -7954,6 +7957,37 @@ static bool8 ForceRoamerMonSpawn()
     return FALSE;
 }
 
+// Match RogueMiscQuery_SelectRandomElement: one roll per spawn, in ascending
+// species order, with replacement. Rolling the whole contest on entry would
+// change the seeded encounters when other events consume RNG between spawns.
+static u16 SelectContestSpecies(void)
+{
+    const struct RogueCatchingContest *contest = &gRogueLocal.catchingContest;
+    u32 index, byte;
+
+    if (!contest->speciesCount)
+        return SPECIES_NONE;
+
+    index = RogueRandom() % contest->speciesCount;
+    for (byte = 0; byte < ARRAY_COUNT(contest->speciesBits); ++byte)
+    {
+        u32 bits = contest->speciesBits[byte];
+        u32 bit;
+        for (bit = 0; bits; ++bit, bits >>= 1)
+        {
+            if (bits & 1)
+            {
+                if (index == 0)
+                    return byte * 8 + bit;
+                --index;
+            }
+        }
+    }
+
+    AGB_ASSERT(FALSE);
+    return SPECIES_NONE;
+}
+
 void Rogue_CreateWildMon(u8 area, u16* species, u8* level, bool8* forceShiny)
 {
     if(Rogue_InWildSafari())
@@ -7976,18 +8010,14 @@ void Rogue_CreateWildMon(u8 area, u16* species, u8* level, bool8* forceShiny)
 
         if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_CATCHING_CONTEST)
         {
-            // Speculative check
+            *species = SPECIES_NONE;
             if(gRogueLocal.catchingContest.isActive && gRogueLocal.catchingContest.spawnsRemaining != 0)
-            {
-                if(!RogueMiscQuery_AnyActiveElements())
-                    gRogueLocal.catchingContest.spawnsRemaining = 0;
-            }
+                *species = SelectContestSpecies();
 
-            if(gRogueLocal.catchingContest.isActive && gRogueLocal.catchingContest.spawnsRemaining != 0)
+            if(*species != SPECIES_NONE)
             {
                 u8 stats[NUM_STATS];
 
-                *species = RogueMiscQuery_SelectRandomElement(RogueRandom());
                 *level = Rogue_CalculatePlayerMonLvl();
                 --gRogueLocal.catchingContest.spawnsRemaining;
 
@@ -8002,7 +8032,7 @@ void Rogue_CreateWildMon(u8 area, u16* species, u8* level, bool8* forceShiny)
             }
             else
             {
-                *species = SPECIES_NONE;
+                gRogueLocal.catchingContest.spawnsRemaining = 0;
             }
         }
         else if(ForceChainSpeciesSpawn(area))
@@ -8622,19 +8652,22 @@ void Rogue_DaycareMultichoiceCallback(struct MenuAction* outList, u8* outCount, 
 
 void Rogue_BeginCatchingContest(u8 type, u8 stat)
 {
-    gRogueLocal.catchingContest.activeType = type;
-    gRogueLocal.catchingContest.activeStat = stat;
-    gRogueLocal.catchingContest.winningSpecies = SPECIES_NONE;
-    gRogueLocal.catchingContest.winningScore = 0;
-    gRogueLocal.catchingContest.spawnsRemaining = 10 + Random() % 20;
-    gRogueLocal.catchingContest.isActive = TRUE;
+    struct RogueCatchingContest *contest = &gRogueLocal.catchingContest;
+    u32 species;
+
+    contest->activeType = type;
+    contest->activeStat = stat;
+    contest->winningSpecies = SPECIES_NONE;
+    contest->winningScore = 0;
+    contest->spawnsRemaining = 10 + Random() % 20;
+    contest->isActive = TRUE;
 
     // Take player team
     TempSavePlayerTeam();
     ClearPlayerTeam();
 
     // Temporarily take pokeballs away
-    gRogueLocal.catchingContest.itemCountToRestore = CountTotalItemQuantityInBag(ITEM_CATCHING_CONTEST_POKEBALL);
+    contest->itemCountToRestore = CountTotalItemQuantityInBag(ITEM_CATCHING_CONTEST_POKEBALL);
 
     RogueMonQuery_Begin();
 
@@ -8655,11 +8688,37 @@ void Rogue_BeginCatchingContest(u8 type, u8 stat)
     if(IsCurseActive(EFFECT_WILD_EGG_SPECIES))
         RogueMonQuery_TransformIntoEggSpecies();
 
+    // Finish the query before returning control to the player. Keep the final
+    // set after all transforms (including the wild egg species curse).
+    memset(contest->speciesBits, 0, sizeof(contest->speciesBits));
+    contest->speciesCount = 0;
+    for (species = 1; species < NUM_SPECIES; ++species)
+    {
+        if (RogueMiscQuery_CheckState(species))
+        {
+            contest->speciesBits[species / 8] |= 1u << (species % 8);
+            ++contest->speciesCount;
+        }
+    }
+    RogueMonQuery_End();
+    if (!contest->speciesCount)
+        contest->spawnsRemaining = 0;
+
     SetupFollowParterMonObjectEvent();
+}
+
+static void CloseContestSpawns(void)
+{
+    gRogueLocal.catchingContest.isActive = FALSE;
+    gRogueLocal.catchingContest.spawnsRemaining = 0;
+    gRogueLocal.catchingContest.speciesCount = 0;
 }
 
 void Rogue_EndCatchingContest()
 {
+    if (!gRogueLocal.catchingContest.isActive)
+        return;
+
     while(gRogueLocal.catchingContest.spawnsRemaining != 0)
     {
         // Force spawn remaining mons
@@ -8667,7 +8726,10 @@ void Rogue_EndCatchingContest()
         u16 species = 0; 
         u8 level = 0; 
         bool8 forceShiny = FALSE;
+        u8 remaining = gRogueLocal.catchingContest.spawnsRemaining;
         Rogue_CreateWildMon(area, &species, &level, &forceShiny);
+        if (gRogueLocal.catchingContest.spawnsRemaining >= remaining)
+            break;
     }
 
     // Re-add pokeballs we had when entering
@@ -8679,7 +8741,7 @@ void Rogue_EndCatchingContest()
     if(gRogueLocal.catchingContest.itemCountToRestore)
         AddBagItem(ITEM_CATCHING_CONTEST_POKEBALL, gRogueLocal.catchingContest.itemCountToRestore);
 
-    gRogueLocal.catchingContest.isActive = FALSE;
+    CloseContestSpawns();
 
     // Store caught mon for later
     CopyMon(&gEnemyParty[0], &gPlayerParty[0], sizeof(struct Pokemon));
@@ -8691,8 +8753,6 @@ void Rogue_EndCatchingContest()
     // Give back player team
     TempRestorePlayerTeam();
 
-    RogueMonQuery_End();
-
     SetupFollowParterMonObjectEvent();
 }
 
@@ -8702,8 +8762,7 @@ static void HandleForfeitingInCatchingContest()
     {
         // Handle forfeiting mid catching contest
         TempRestorePlayerTeam();
-        RogueMonQuery_End();
-        gRogueLocal.catchingContest.isActive = FALSE;
+        CloseContestSpawns();
     }
 }
 

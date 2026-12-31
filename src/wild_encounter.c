@@ -524,16 +524,13 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
 {
     u16 headerId;
 
-    if (sWildEncountersDisabled == TRUE)
+    // Kleen | Visible wild Pokemon never roll a traditional step encounter.
+    // Avoid scanning every map's wild header on the camera-scroll frame.
+    if (sWildEncountersDisabled == TRUE || !Rogue_PreferTraditionalWildMons())
         return FALSE;
 
     headerId = GetCurrentMapWildMonHeaderId();
-
-    // RogueNote: disable normal wild encounters
-    if (headerId == HEADER_NONE || !Rogue_PreferTraditionalWildMons())
-    {
-    }
-    else
+    if (headerId != HEADER_NONE)
     {
         if (MetatileBehavior_IsLandWildEncounter(curMetatileBehavior) == TRUE)
         {
