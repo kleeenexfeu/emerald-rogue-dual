@@ -20,6 +20,7 @@
 #include "link.h"
 #include "match_call.h"
 #include "metatile_behavior.h"
+#include "constants/metatile_behaviors.h"
 #include "overworld.h"
 #include "pokemon.h"
 #include "safari_zone.h"
@@ -99,7 +100,9 @@ void FieldGetPlayerInput(struct FieldInput *input, u16 newKeys, u16 heldKeys)
 {
     u8 tileTransitionState = gPlayerAvatar.tileTransitionState;
     u8 runningState = gPlayerAvatar.runningState;
-    bool8 forcedMove = MetatileBehavior_IsForcedMovementTile(GetPlayerCurMetatileBehavior(runningState));
+    u16 tile = GetPlayerCurMetatileBehavior(runningState);
+    bool8 forcedMove = MetatileBehavior_IsForcedMovementTile(tile)
+        || (tile == MB_NORMAL && IsPlayerOnSpinPath());
 
     if ((tileTransitionState == T_TILE_CENTER && forcedMove == FALSE) || tileTransitionState == T_NOT_MOVING)
     {
@@ -163,7 +166,7 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     metatileBehavior = MapGridGetMetatileBehaviorAt(position.x, position.y);
 
     START_TIMER(OVERWORLD_TRAINER_SIGHT_LINE);
-    if (CheckForTrainersWantingBattle() == TRUE)
+    if (!IsPlayerOnSpinPath() && CheckForTrainersWantingBattle() == TRUE)
     {
         STOP_TIMER(OVERWORLD_TRAINER_SIGHT_LINE);
         return TRUE;

@@ -298,6 +298,36 @@ if __name__ == "__main__":
             assert r(prefs, 4) == legacy_bits
     passed("Hub and run Start menus follow the build and ignore the old Debug switch")
 
+    # Kleen | Keep a real party in the contest fixture so an empty slot
+    # cannot mask a missing contest check.
+    for builder in ("BuildNormalStartMenu", "BuildRogueRunStartMenu"):
+        for state in ("locked", "empty", "ready", "contest"):
+            init()
+            call("FlagSet", 0x861)  # FLAG_SYS_POKEDEX_GET
+            call("FlagSet", 0x862)  # FLAG_SYS_QUEST_LOG_GET
+            if state != "locked":
+                call("FlagSet", 0x860)  # FLAG_SYS_POKEMON_GET
+            if state != "empty":
+                call("CreateMon", sym["gPlayerParty"], S("EEVEE"), 20, 31, 1, 123, 1, 0)
+                w("gPlayerPartyCount", 1)
+            if builder == "BuildRogueRunStartMenu" or state == "contest":
+                call("FlagSet", 0x20)  # FLAG_ROGUE_RUN_ACTIVE
+            w("gRogueLocal", int(state == "contest"), 1, 25)  # catchingContest.isActive
+            assert call("Rogue_IsCatchingContestActive") == (state == "contest")
+            call(builder)
+            count = r("sNumStartMenuActions")
+            assert 0 < count <= 12
+            rows = [action_names[i] for i in U.mem_read(sym["sCurrentStartMenuActions"], count)]
+            assert rows.count("BAG") == (state != "contest"), (builder, state, rows)
+            assert rows.count("QUICK_HEAL") == (state == "ready"), (builder, state, rows)
+            if state == "ready":
+                assert rows[:5] == ["POKEDEX", "POKEMON", "BAG", "QUICK_HEAL", "QUESTS"], rows
+    for count in range(9, 13):
+        w("sNumStartMenuActions", count)
+        spacing = call("StartMenuSpacing")
+        assert spacing >= 12 and call("StartMenuTop") + count * spacing <= 18 * 8
+    passed("Quick Heal follows Bag in hub and run menus with an unlocked party outside contests")
+
     init()
     # Cross-check the computed stride with the ROM's own name accessor.
     # The names occupy the same position in two consecutive species rows.
@@ -607,11 +637,30 @@ assert struct.unpack("<III", U.mem_read(ow, 12)) == (
     sym["gObjectEventPal_Overworld_kyurem_complete"],
     sym["gObjectEventPal_Overworld_kyurem_complete_shiny"],
 )
-for dex in range(34):
+eternal = S("FLOETTE_ETERNAL_FLOWER")
+assert call("SpeciesToGen", eternal) == 9
+assert call("RoguePokedex_IsSpeciesLegendary", eternal)
+assert call("RoguePokedex_IsSpeciesValidBoxLegendary", eternal)
+assert not call("RoguePokedex_IsSpeciesLegendary", S("FLOETTE"))
+assert call("Rogue_GetLegendaryRoomForSpecies", eternal) != 0
+for dex in range(37):
     call("RoguePokedex_SetDexVariant", dex)
     enabled = lambda sp: call("Query_IsSpeciesEnabledForceDexChecking", S(sp))
     assert enabled("KYUREM_COMPLETE") == enabled("KYUREM"), dex
-passed("Complete form, stats, room and 34 dex variants")  # NATIONAL_DEX_LISTS COMPLETE_KYUREM
+    assert bool(enabled("FLOETTE_ETERNAL_FLOWER")) == (dex in (34, 35)), dex
+passed("Complete form, stats, room and 37 dex variants")  # NATIONAL_DEX_LISTS COMPLETE_KYUREM
+for dex, size in ((34, 232), (35, 364), (36, 222)):
+    call("RoguePokedex_SetDexVariant", dex)
+    assert call("RoguePokedex_GetDexRegion") == 10
+    assert call("RoguePokedex_GetCurrentDexLimit") == size
+    assert call("RoguePokedex_GetDexGenLimit") == (3 if dex == 36 else 9)
+    pool = {call("SelectLegendarySpecies", 2) for _ in range(128)}
+    assert (eternal in pool) == (dex != 36), (dex, pool)
+    assert 0 not in pool
+    if dex == 34:
+        assert call("SelectLegendarySpecies", 0) == S("DIANCIE")
+        assert call("SelectLegendarySpecies", 1) == S("DIANCIE")
+passed("Eternal Flower, both Z-A dexes and Colosseum + XD")
 for dex in (11, 10):
     call("RoguePokedex_SetDexVariant", dex)
     print(

@@ -86,7 +86,7 @@ struct AdvPathSettings
     u8 numOfRooms[ADVPATH_ROOM_COUNT];
     struct Coords8 currentCoords;
     u8 totalLength;
-    u8 nodeCount;
+    bool8 fastPath;
 };
 
 
@@ -194,7 +194,7 @@ static void GeneratePath(struct AdvPathSettings* pathSettings)
 
 static void GenerateFloorLayout(struct Coords8 currentCoords, struct AdvPathSettings* pathSettings)
 {
-    if(pathSettings->nodeCount >= ROGUE_ADVPATH_ROOM_CAPACITY)
+    if(gRogueAdvPath.roomCount >= ARRAY_COUNT(gRogueAdvPath.rooms))
     {
         // Cannot generate any more
         DebugPrint("ADVPATH: \tReached room/node capacity.");
@@ -424,6 +424,7 @@ static u8 SelectRoomType_CalculateWeight(u16 weightIndex, u16 roomType, void* da
     case ADVPATH_ROOM_CATCHING_CONTEST:
     case ADVPATH_ROOM_SIGN:
     case ADVPATH_ROOM_BATTLE_SIM:
+    case ADVPATH_ROOM_BATTLE_TOWER:
         count = CountRoomType(roomType);
         if(count != 0)
             return 0;
@@ -533,6 +534,7 @@ static u8 ReplaceRoomEncounters_CalculateWeight(u16 weightIndex, u16 roomId, voi
     case ADVPATH_ROOM_CATCHING_CONTEST:
     case ADVPATH_ROOM_GAMESHOW:
     case ADVPATH_ROOM_BATTLE_SIM:
+    case ADVPATH_ROOM_BATTLE_TOWER:
         // Don't want to place in first column
         if(existingRoom->coords.x + 1 == gRogueAdvPath.pathLength)
             weight -= 40;
@@ -597,6 +599,46 @@ static void ReplaceRoomEncounter(u8 fromRoomType, u8 toRoomType)
     }
 }
 
+// Kleen | Every other stage before the Champions skips regular routes.
+// Check the generator at the call site so other modes keep their seeded paths.
+static bool8 FastPathSkipsRoutes(void)
+{
+    u8 stage = GetPathGenerationDifficulty();
+    return stage < ROGUE_CHAMP_START_DIFFICULTY && (stage & 1);
+}
+
+// The straight approach guarantees at least two rooms just before the boss.
+// Reserve one for a rest stop and, when scheduled, the other for the legend.
+// A paired hideout must actually lead to the legend, not a parallel branch.
+static void PlaceFastPathEncounters(bool8 legend, bool8 hideout)
+{
+    u8 i, count = 0;
+    u8 choices[3];
+    for (i = 0; i < gRogueAdvPath.roomCount; ++i)
+        if (gRogueAdvPath.rooms[i].coords.x == 2)
+            choices[count++] = i;
+
+    AGB_ASSERT(count >= 2 && count <= ARRAY_COUNT(choices));
+    i = RogueRandomRange(count, 0);
+    GenerateRoomInstance(choices[i], ADVPATH_ROOM_RESTSTOP);
+    if (legend)
+        GenerateRoomInstance(choices[(i + 1) % count], ADVPATH_ROOM_LEGENDARY);
+
+    if (hideout)
+    {
+        for (i = 0; i < gRogueAdvPath.roomCount; ++i)
+        {
+            struct RogueAdvPathRoom *room = &gRogueAdvPath.rooms[i];
+            if (room->coords.x == 3 && (!legend || IsProceededByRoomType(room, ADVPATH_ROOM_LEGENDARY)))
+            {
+                GenerateRoomInstance(i, ADVPATH_ROOM_TEAM_HIDEOUT);
+                break;
+            }
+        }
+        AGB_ASSERT(i < gRogueAdvPath.roomCount);
+    }
+}
+
 static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
 {
     u8 i;
@@ -604,6 +646,9 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
     u8 validEncounterCount = 0;
     u16 validEncounterList[ADVPATH_ROOM_COUNT];
     u16 minReplaceCount = 1;
+    bool8 fast = pathSettings->fastPath;
+    bool8 skipRoutes = fast && FastPathSkipsRoutes();
+    bool8 legend = FALSE, hideout = FALSE;
 
     // Place gym at very end
     GenerateRoomInstance(0, ADVPATH_ROOM_BOSS);
@@ -614,7 +659,12 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         // Don't place them immediately before the gym
         if(gRogueAdvPath.rooms[i].coords.x > 1)
         {
-            GenerateRoomInstance(i, ADVPATH_ROOM_ROUTE);
+            // Kleen | Fast Path fills many slots with events. Defer route
+            // selection until the survivors are known, avoiding unused rolls.
+            if (fast)
+                gRogueAdvPath.rooms[i].roomType = ADVPATH_ROOM_ROUTE;
+            else
+                GenerateRoomInstance(i, ADVPATH_ROOM_ROUTE);
             ++freeRoomCount;
         }
     }
@@ -662,7 +712,7 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         if(Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET)
             chance = 0;
 
-        if(chance != 0)
+        if(!fast && chance != 0)
         {
             for(i = 0; i < gRogueAdvPath.roomCount; ++i)
             {
@@ -693,6 +743,7 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
     {
         if(gRogueRun.legendarySpecies[i] != SPECIES_NONE && gRogueRun.legendaryDifficulties[i] == GetPathGenerationDifficulty())
         {
+            legend = TRUE;
             validEncounterList[validEncounterCount++] = ADVPATH_ROOM_LEGENDARY;
             ++minReplaceCount;
             break;
@@ -704,6 +755,7 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
     {
         if(gRogueRun.teamEncounterDifficulties[i] == GetPathGenerationDifficulty())
         {
+            hideout = TRUE;
             validEncounterList[validEncounterCount++] = ADVPATH_ROOM_TEAM_HIDEOUT;
             ++minReplaceCount;
             break;
@@ -714,8 +766,9 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
     if(Rogue_GetModeRules()->adventureGenerator != ADV_GENERATOR_GAUNTLET && GetPathGenerationDifficulty() >= 1 && RogueRandomChance(60, 0))
         validEncounterList[validEncounterCount++] = ADVPATH_ROOM_HONEY_TREE;
 
-    // Catching contest
-    if(RogueRandomChance(33, 0))
+    // Kleen | Keep the short stages quick. Only rest stops, signs, honey,
+    // the shrine and dens belong here. Longer events stay on route stages.
+    if (!skipRoutes && RogueRandomChance(33, 0))
         validEncounterList[validEncounterCount++] = ADVPATH_ROOM_CATCHING_CONTEST;
 
     // Mysterious Sign
@@ -726,10 +779,18 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
     if((Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET) || GetPathGenerationDifficulty() == gRogueRun.shrineSpawnDifficulty)
         validEncounterList[validEncounterCount++] = ADVPATH_ROOM_SHRINE;
 
-    // Battle sim
-    if(Rogue_GetModeRules()->adventureGenerator != ADV_GENERATOR_GAUNTLET && GetPathGenerationDifficulty() >= 1 && RogueRandomChance(33, 0))
-        validEncounterList[validEncounterCount++] = ADVPATH_ROOM_BATTLE_SIM;
+    // Kleen | The installed version rebuilds a saved path from its seed.
+    // Preserve the original pool and RNG consumption until that run ends.
+    if (!skipRoutes && Rogue_GetModeRules()->adventureGenerator != ADV_GENERATOR_GAUNTLET && GetPathGenerationDifficulty() >= 1)
+    {
+        if (gSaveBlockRogue.bossHistoryMask & ROGUE_HISTORY_NEW_FACILITIES)
+            validEncounterList[validEncounterCount++] = RogueRandomChance(50, 0)
+                ? ADVPATH_ROOM_BATTLE_TOWER : ADVPATH_ROOM_BATTLE_SIM;
+        else if (RogueRandomChance(33, 0))
+            validEncounterList[validEncounterCount++] = ADVPATH_ROOM_BATTLE_SIM;
+    }
 
+    if (!skipRoutes)
     {
         bool8 allowDarkDeal = (GetPathGenerationDifficulty() % 3 != 0);
         bool8 allowLab = (GetPathGenerationDifficulty() % 3 != 1);
@@ -777,6 +838,18 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         }
     }
 
+    if (fast)
+    {
+        PlaceFastPathEncounters(legend, hideout);
+        freeRoomCount = CountRoomType(ADVPATH_ROOM_ROUTE);
+        // Keep the shrine available even when two story encounters coincide.
+        if (GetPathGenerationDifficulty() == gRogueRun.shrineSpawnDifficulty && freeRoomCount > 1)
+        {
+            ReplaceRoomEncounter(ADVPATH_ROOM_ROUTE, ADVPATH_ROOM_SHRINE);
+            freeRoomCount = CountRoomType(ADVPATH_ROOM_ROUTE);
+        }
+    }
+
     // Replace % of route with special encounters
     {
         u16 replacePerc = 0;
@@ -796,8 +869,18 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         }
 
         replaceCount = (replaceCount * replacePerc) / 100;
-        replaceCount = max(replaceCount, minReplaceCount);
-        replaceCount = max(replaceCount, freeRoomCount);
+        if (fast)
+        {
+            // Kleen | Clamp to available rooms. Keep a real route on long
+            // stages. A failed placement on a short stage becomes a den.
+            replaceCount = skipRoutes ? freeRoomCount : min(replaceCount, freeRoomCount ? freeRoomCount - 1 : 0);
+        }
+        else
+        {
+            // Existing modes must consume exactly the same seeded rolls.
+            replaceCount = max(replaceCount, minReplaceCount);
+            replaceCount = max(replaceCount, freeRoomCount);
+        }
 
         if(Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET)
         {
@@ -808,8 +891,16 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         {
             u16 encounterType = SelectRoomType(validEncounterList, validEncounterCount);
             ReplaceRoomEncounter(ADVPATH_ROOM_ROUTE, encounterType);
-            --freeRoomCount;
         }
+    }
+
+    if (fast)
+    {
+        for (i = 0; i < gRogueAdvPath.roomCount; ++i)
+            if (gRogueAdvPath.rooms[i].roomType == ADVPATH_ROOM_ROUTE)
+                GenerateRoomInstance(i, skipRoutes ? ADVPATH_ROOM_WILD_DEN : ADVPATH_ROOM_ROUTE);
+        if (skipRoutes)
+            return;
     }
 
     // Wild dens
@@ -1047,6 +1138,19 @@ static u8 GenerateRoomConnectionMask(struct Coords8 coords, struct AdvPathSettin
     u8 maxConnCount = pathSettings->generator->connectionsSettingsPerColumn[min(coords.x, MAX_CONNECTION_GENERATOR_COLUMNS - 1)].maxCount;
     u8 const* branchingChances = pathSettings->generator->connectionsSettingsPerColumn[min(coords.x, MAX_CONNECTION_GENERATOR_COLUMNS - 1)].branchingChance;
 
+    if (pathSettings->fastPath)
+    {
+        // Keep the boss split straight for one column. Fold the outer
+        // branches back in so even a six-column path uses at most
+        // 1 + 3 + 3 + 5 + 5 + 5 = 22 of 32 nodes, with no dangling exits.
+        if (coords.x == 1)
+            return ROOM_CONNECTION_MASK_MID;
+        if (coords.y >= 2)
+            return ROOM_CONNECTION_MASK_BOT;
+        if (coords.y <= -2)
+            return ROOM_CONNECTION_MASK_TOP;
+    }
+
     do
     {
         mask = 0;
@@ -1100,6 +1204,7 @@ bool8 RogueAdv_GenerateAdventurePathsIfRequired()
         bool8 isNewGeneration = gRogueRun.adventureRoomId == ADVPATH_INVALID_ROOM_ID;
 
         pathSettings.generator = &generator;
+        pathSettings.fastPath = Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH;
         pathSettings.totalLength = 3 + 2; // +2 to account for final encounter and initial split
 
         if(Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET)
@@ -1108,6 +1213,10 @@ bool8 RogueAdv_GenerateAdventurePathsIfRequired()
                 pathSettings.totalLength = 5 + 2;
             else
                 pathSettings.totalLength = 2;
+        }
+        else if (pathSettings.fastPath && GetPathGenerationDifficulty() < ROGUE_CHAMP_START_DIFFICULTY)
+        {
+            pathSettings.totalLength = FastPathSkipsRoutes() ? 4 : 6;
         }
 
         // Select the correct seed
@@ -1151,7 +1260,10 @@ bool8 RogueAdv_GenerateAdventurePathsIfRequired()
                 else
                 {
                     // Random column variant switches
-                    switch (RogueRandom() % 6)
+                    // Fast Path reuses the narrower branch, line and zigzag presets.
+                    u8 preset = pathSettings.fastPath && !FastPathSkipsRoutes()
+                        ? 1 + RogueRandom() % 3 : RogueRandom() % 6;
+                    switch (preset)
                     {
                     // Mixed/Standard
                     case 0:
@@ -1508,6 +1620,11 @@ static void ApplyCurrentNodeWarp(struct WarpData *warp)
             warp->mapNum = MAP_NUM(ROGUE_ENCOUNTER_SIGN);
             break;
 
+        case ADVPATH_ROOM_BATTLE_TOWER:
+            warp->mapGroup = MAP_GROUP(ROGUE_ENCOUNTER_BATTLE_TOWER);
+            warp->mapNum = MAP_NUM(ROGUE_ENCOUNTER_BATTLE_TOWER);
+            break;
+
         case ADVPATH_ROOM_BATTLE_SIM:
             warp->mapGroup = MAP_GROUP(ROGUE_ENCOUNTER_BATTLE_SIM);
             warp->mapNum = MAP_NUM(ROGUE_ENCOUNTER_BATTLE_SIM);
@@ -1725,6 +1842,10 @@ static u16 SelectObjectGfxForRoom(struct RogueAdvPathRoom* room)
 
             case TEAM_NUM_GALACTIC:
                 return gender ? OBJ_EVENT_GFX_TEAM_GALACTIC_GRUNT_M : OBJ_EVENT_GFX_TEAM_GALACTIC_GRUNT_F;
+            case TEAM_NUM_PLASMA:
+                return gender ? OBJ_EVENT_GFX_TEAM_PLASMA_GRUNT_M : OBJ_EVENT_GFX_TEAM_PLASMA_GRUNT_F;
+            case TEAM_NUM_FLARE:
+                return gender ? OBJ_EVENT_GFX_TEAM_FLARE_GRUNT_M : OBJ_EVENT_GFX_TEAM_FLARE_GRUNT_F;
 
             default:
                 AGB_ASSERT(FALSE);
@@ -1758,6 +1879,9 @@ static u16 SelectObjectGfxForRoom(struct RogueAdvPathRoom* room)
 
         case ADVPATH_ROOM_SIGN:
             return OBJ_EVENT_GFX_SMALL_SIGN;
+
+        case ADVPATH_ROOM_BATTLE_TOWER:
+            return OBJ_EVENT_GFX_MISC_YOUNG_COUPLE_F;
 
         case ADVPATH_ROOM_BATTLE_SIM:
             return OBJ_EVENT_GFX_YOUNGSTER;

@@ -2633,8 +2633,11 @@ bool8 UseRegisteredKeyItemOnField(void)
             }
     }
 
-    if (func) 
+    if (func)
     {
+        // Kleen | Don't lock the field if the wheel has no task slot.
+        if (GetTaskCount() == NUM_TASKS)
+            return FALSE;
         LockPlayerFieldControls();
         FreezeObjectEvents();
         PlayerFreeze();
@@ -2691,15 +2694,15 @@ static void FreeKeyItemWheelGfx(s16 *data) {
         DestroySprite(sprite);
     }
 
-    // free item windows
+    // Kleen | Removing the icons only changes the shared BG0 tilemap.
+    // Upload it once. A deferred graphics copy would read freed windows.
     for (i = 0; i < MAX_REGISTERED_ITEMS; i++) {
         if (tIconWindow[i] == WINDOW_NONE)
             continue;
-        FillWindowPixelBuffer(tIconWindow[i], PIXEL_FILL(0));
         ClearWindowTilemap(tIconWindow[i]);
-        CopyWindowToVram(tIconWindow[i], COPYWIN_FULL);
         RemoveWindow(tIconWindow[i]);
     }
+    CopyBgTilemapBufferToVram(0);
     SetHBlankCallback(NULL);
 
     // Reload window palette otherwise we mess up popups

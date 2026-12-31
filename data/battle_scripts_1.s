@@ -1134,6 +1134,8 @@ BattleScript_ShellTrapSetUp::
 	end3
 
 BattleScript_EffectShellTrap::
+	@ Kleen | The physical hit sets the trigger and moves this action
+	@ forward. An untriggered trap must pay PP only once in doubles.
 	attackcanceler
 	jumpifshelltrap BS_ATTACKER, BattleScript_HitFromAccCheck
 	jumpifword CMP_COMMON_BITS, gHitMarker, HITMARKER_NO_ATTACKSTRING | HITMARKER_NO_PPDEDUCT, BattleScript_MoveEnd
@@ -1305,9 +1307,10 @@ BattleScript_KyuremPowerHerb:
 BattleScript_EffectSkyDrop:
 	jumpifstatus2 BS_ATTACKER, STATUS2_MULTIPLETURNS, BattleScript_SkyDropTurn2
 	attackcanceler
-	ppreduce
+	@ Kleen | The miss script already deducts PP, including on Protect.
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
+	ppreduce
 	jumpifsubstituteblocks BattleScript_ButItFailed
 	jumpiftargetally BattleScript_ButItFailed
 	jumpifunder200 BS_TARGET, BattleScript_SkyDropWork
@@ -1323,11 +1326,12 @@ BattleScript_SkyDropWork:
 	call BattleScriptFirstChargingTurnAfterAttackString
 	goto BattleScript_MoveEnd
 BattleScript_SkyDropTurn2:
+	@ Kleen | The pickup already paid, even if the landing is interrupted.
+	orword gHitMarker, HITMARKER_NO_PPDEDUCT
 	attackcanceler
 	setmoveeffect MOVE_EFFECT_CHARGING
 	setbyte sB_ANIM_TURN, 0x1
 	clearstatusfromeffect BS_ATTACKER
-	orword gHitMarker, HITMARKER_NO_PPDEDUCT
 	argumenttomoveeffect
 	clearsemiinvulnerablebit
 	attackstring
@@ -1336,11 +1340,10 @@ BattleScript_SkyDropTurn2:
 	goto BattleScript_HitFromCritCalc
 BattleScript_SkyDropFlyingType:
 	makevisible BS_TARGET
+	orhalfword gMoveResultFlags, MOVE_RESULT_DOESNT_AFFECT_FOE
 	printstring STRINGID_ITDOESNTAFFECT
 	waitmessage B_WAIT_TIME_LONG
 	makevisible BS_ATTACKER
-	jumpifstatus2 BS_TARGET, STATUS2_CONFUSION, BattleScript_SkyDropFlyingAlreadyConfused
-	jumpifstatus2 BS_TARGET, STATUS2_LOCK_CONFUSE, BattleScript_SkyDropFlyingConfuseLock
 	goto BattleScript_MoveEnd
 BattleScript_SkyDropChangedTarget:
 	pause B_WAIT_TIME_SHORT
@@ -1350,15 +1353,12 @@ BattleScript_SkyDropChangedTarget:
 	makevisible BS_ATTACKER
 	goto BattleScript_MoveEnd
 
-BattleScript_SkyDropFlyingConfuseLock:
-	setmoveeffect MOVE_EFFECT_CONFUSION
-	seteffectprimary
-BattleScript_SkyDropFlyingAlreadyConfused:
-	setmoveeffect MOVE_EFFECT_THRASH
-	clearstatusfromeffect BS_TARGET
-	jumpifstatus2 BS_TARGET, STATUS2_CONFUSION, BattleScript_MoveEnd
-	setbyte BS_ATTACKER, BS_TARGET
-	goto BattleScript_ThrashConfuses
+@ Kleen | Yield to the same caller after showing the released target.
+BattleScript_KleenSkyDropFatigue::
+	chosenstatus2animation BS_ATTACKER, STATUS2_CONFUSION
+	printstring STRINGID_PKMNFATIGUECONFUSION
+	waitmessage B_WAIT_TIME_LONG
+	return
 
 BattleScript_EffectFling:
 	attackcanceler
@@ -1788,9 +1788,12 @@ BattleScript_EffectAllySwitch:
 	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
 	ppreduce
-	jumpifnoally BS_ATTACKER, BattleScript_ButItFailed
+	@ Kleen | Validate before animating. Commit only after the sprites
+	@ are restored, so skipping animations produces the same field.
+	callnative BS_TryAllySwitch
 	attackanimation
 	waitanimation
+	callnative BS_CommitAllySwitch
 	printstring STRINGID_ALLYSWITCHPOSITION
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_MoveEnd
@@ -9323,6 +9326,34 @@ BattleScript_SupremeOverlordActivates::
 	waitmessage B_WAIT_TIME_LONG
 	end3
 
+@ Kleen | A capped stat skips just its own message, not later boosts.
+@ The native stat command also applies Contrary and queues copied gains.
+.macro commanderstat stat:req
+	setstatchanger \stat, 2, FALSE
+	statbuffchange MOVE_EFFECT_AFFECTS_USER | STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_NOT_PROTECT_AFFECTED, 1f
+	printfromtable gStatUpStringIds
+	waitmessage B_WAIT_TIME_LONG
+1:
+.endm
+
+BattleScript_CommanderActivates::
+	@ The caller saved the move's participants. Show Tatsugiri's ability
+	@ and boost Dondozo, then resume the interrupted battle script.
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_COMMANDERACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	setbyte sSTAT_ANIM_PLAYED, FALSE
+	playstatchangeanimation BS_ATTACKER, BIT_ATK | BIT_DEF | BIT_SPEED | BIT_SPATK | BIT_SPDEF, STAT_CHANGE_BY_TWO
+	commanderstat STAT_ATK
+	commanderstat STAT_DEF
+	commanderstat STAT_SPATK
+	commanderstat STAT_SPDEF
+	commanderstat STAT_SPEED
+	restorebattlers
+	end3
+.purgem commanderstat
+
 BattleScript_CostarActivates::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp
@@ -10611,8 +10642,8 @@ BattleScript_OpportunistCopyStatChange::
 	restorebattlers
 	end3
 
-@ Kleen | Both copy scripts mark every stat as copied. Neither can
-@ trigger the other, even when a real totem boost is also pending.
+@ Kleen | Drain the two queues separately. Skip capped stats and continue
+@ with the remaining ones. Real totem boosts still use the ordinary flags.
 	.macro applycopyqueue name:req, command:req
 \name:
 	various BS_ATTACKER, \command
@@ -10627,7 +10658,7 @@ BattleScript_OpportunistCopyStatChange::
 	goto \name
 	.endm
 	applycopyqueue BattleScript_HerbBoosts, VARIOUS_MIRROR_HERB_BOOST
-	applycopyqueue BattleScript_OpportunistBoosts, VARIOUS_OPPORTUNIST_BOOST
+	applycopyqueue BattleScript_OpportunistBoosts, VARIOUS_TOTEM_BOOST
 	.purgem applycopyqueue
 
 BattleScript_TotemVar::

@@ -15,6 +15,9 @@
 	.include "constants/constants.inc"
 
 	.section .rodata
+	@ Kleen | The script table can end on an odd byte. ARM loads of event
+	@ pointers and paired warp bytes must start on aligned addresses.
+	.balign 4
 
 	.include "data/maps/events.inc"
 

@@ -60,6 +60,7 @@
 #include "rogue_assistant.h"
 #include "rogue_automation.h"
 #include "rogue_adventurepaths.h"
+#include "rogue_battlechecker.h"
 #include "rogue_campaign.h"
 #include "rogue_charms.h"
 #include "rogue_controller.h"
@@ -761,6 +762,8 @@ u16 Rogue_ModifyPlayBGM(u16 songNum)
             u32 mapFlags = gRogueRouteTable.routes[gRogueRun.currentRouteIndex].mapFlags;
             songNum = ModifyBattleSongByMap(songNum, mapFlags);
         }
+        else if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER && songNum == MUS_VS_TRAINER)
+            songNum = MUS_DP_VS_TRAINER;
     }
     else
     {
@@ -1614,6 +1617,8 @@ static u32 CalculateBattleWinnings(u16 trainerNum)
             moneyReward = 6 * lastMonLevel * gTrainerMoneyTable[i].value;
     }
 
+    if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER)
+        moneyReward = moneyReward * 4 / 3;
     return moneyReward;
 }
 
@@ -1652,6 +1657,11 @@ void Rogue_ModifyBattleWinnings(u16 trainerNum, u32* money)
             }
             break;
         }
+
+        // Kleen | Compensate for fewer trainers after the boss and hideout
+        // overrides, but before rounding. Zero-reward battles stay exempt.
+        if (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH)
+            *money += *money / 4;
 
         // Snap/Floor to multiple of ten
         if(*money > 100)
@@ -1944,6 +1954,9 @@ u8 SpeciesToGen(u16 species)
 
         case SPECIES_ENAMORUS_THERIAN:
             return 8;
+
+        case SPECIES_FLOETTE_ETERNAL_FLOWER:
+            return 9;
     }
 
     // Alternate forms
@@ -4234,12 +4247,24 @@ static void SetupRogueRunBag()
     //SetMoney(&gSaveBlockWorldPtr->money, VarGet(VAR_ROGUE_ADVENTURE_MONEY));  [FOUR_SAVE_BLOCKS]
 }
 
+static u8 ChooseShrineStage(void)
+{
+    // Kleen | Stage zero is the first gym. Do not lose the Fast Path
+    // shrine to stage 14, after the last boss. Preserve other modes' seeds.
+    u8 range = ROGUE_MAX_BOSS_COUNT;
+    if (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH)
+        --range;
+    return 1 + RogueRandomRange(range, 0);
+}
+
 static void BeginRogueRun(void)
 {
     DebugPrint("BeginRogueRun");
     
     memset(&gRogueLocal, 0, sizeof(gRogueLocal));
     memset(&gRogueRun, 0, sizeof(gRogueRun));
+    Rogue_ClearBattleHistory();
+    gSaveBlockRogue.bossHistoryMask |= ROGUE_HISTORY_NEW_FACILITIES;
     memset(&gRogueAdvPath, 0, sizeof(gRogueAdvPath));
     ClearHoneyTreePokeblock();
     ResetHotTracking();
@@ -4380,7 +4405,7 @@ static void BeginRogueRun(void)
     Rogue_ChooseBossTrainersForNewAdventure();
     EnableRivalEncounterIfRequired();
 
-    gRogueRun.shrineSpawnDifficulty = 1 + RogueRandomRange(ROGUE_MAX_BOSS_COUNT, 0);
+    gRogueRun.shrineSpawnDifficulty = ChooseShrineStage();
 
     RogueSafari_CompactEmptyEntries();
 
@@ -4677,12 +4702,40 @@ static void ChooseLegendarysForNewAdventure()
     {
         gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_ROAMER] = (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET) ? 0 : 1 + RogueRandomRange(5, 0);
         gRogueRun.legendarySpecies[ADVPATH_LEGEND_ROAMER] = SelectLegendarySpecies(ADVPATH_LEGEND_ROAMER);
+#ifdef ROGUE_EXPANSION
+        // Kleen | Diancie is the only non-box legend in base Z-A. Once
+        // it roams, asking for another distinct minor would empty the pool.
+        if (RoguePokedex_GetDexVariant() == POKEDEX_VARIANT_LEGENDS_ZA
+            && gRogueRun.legendarySpecies[ADVPATH_LEGEND_ROAMER] == SPECIES_DIANCIE)
+            spawnMinor = FALSE;
+#endif
     }
 
     if(spawnMinor)
     {
-        gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_MINOR] = (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET) ? 0 : 4 + RogueRandomRange(4, 0);
+        u8 generator = Rogue_GetModeRules()->adventureGenerator;
+        if (generator == ADV_GENERATOR_FAST_PATH)
+            gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_MINOR] = ROGUE_GYM_MID_DIFFICULTY - 1 + RogueRandomRange(3, 0);
+        else
+            gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_MINOR] = (generator == ADV_GENERATOR_GAUNTLET) ? 0 : 4 + RogueRandomRange(4, 0);
         gRogueRun.legendarySpecies[ADVPATH_LEGEND_MINOR] = SelectLegendarySpecies(ADVPATH_LEGEND_MINOR);
+    }
+
+    if (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH)
+    {
+        // Kleen | Only even stages have routes. Reserve one of 2 and 4 for
+        // the first hideout, without rerolling or bumping a clash onto an
+        // odd stage. Never change the sentinel for an absent legendary.
+        u8 *stages = gRogueRun.legendaryDifficulties;
+        stages[ADVPATH_LEGEND_BOX] &= ~1;
+        if (spawnMinor)
+            stages[ADVPATH_LEGEND_MINOR] &= ~1;
+        if (spawnRoamer)
+        {
+            u8 roamer = stages[ADVPATH_LEGEND_ROAMER] & ~1;
+            stages[ADVPATH_LEGEND_ROAMER] = spawnMinor ? 0 : roamer;
+        }
+        return;
     }
 
     // DEBUG - Force all legends to spawn at specific difficulties
@@ -4723,13 +4776,12 @@ static u16 ChooseTeamEncounterNum()
 #ifdef ROGUE_EXPANSION
     if(Rogue_GetConfigToggle(CONFIG_TOGGLE_TRAINER_SINNOH))
         RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, TEAM_NUM_GALACTIC);
-//
-    //if(Rogue_GetConfigToggle(CONFIG_TOGGLE_TRAINER_UNOVA))
-    //    filter->trainerFlagsInclude |= TRAINER_FLAG_REGION_UNOVA;
-//
-    //if(Rogue_GetConfigToggle(CONFIG_TOGGLE_TRAINER_KALOS))
-    //    filter->trainerFlagsInclude |= TRAINER_FLAG_REGION_KALOS;
-//
+
+    if(Rogue_GetConfigToggle(CONFIG_TOGGLE_TRAINER_UNOVA))
+        RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, TEAM_NUM_PLASMA);
+    if(Rogue_GetConfigToggle(CONFIG_TOGGLE_TRAINER_KALOS))
+        RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, TEAM_NUM_FLARE);
+
     //if(Rogue_GetConfigToggle(CONFIG_TOGGLE_TRAINER_ALOLA))
     //    filter->trainerFlagsInclude |= TRAINER_FLAG_REGION_ALOLA;
 //
@@ -4757,10 +4809,10 @@ static u16 ChooseTeamEncounterNum()
 
     RogueCustomQuery_End();
 
-    if(RogueDebug_GetConfigRange(DEBUG_RANGE_FORCED_EVIL_TEAM) != 0)
-    {
-        return RogueDebug_GetConfigRange(DEBUG_RANGE_FORCED_EVIL_TEAM) - 1;
-    }
+    // Kleen | An out-of-range override would leave the trainer query empty.
+    u8 forced = RogueDebug_GetConfigRange(DEBUG_RANGE_FORCED_EVIL_TEAM);
+    if (forced != 0 && forced <= TEAM_NUM_COUNT)
+        return forced - 1;
 
     return i;
 }
@@ -4794,6 +4846,16 @@ static void ChooseTeamEncountersForNewAdventure()
     // Pre legend matches the difficulty
     gRogueRun.teamEncounterDifficulties[ADVPATH_TEAM_ENCOUNTER_PRE_LEGEND] = gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_BOX];
 
+    if (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH)
+    {
+        u8 first = RogueRandomChance(50, 0) ? 2 : 4;
+        if (first == gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_MINOR]
+            || first == gRogueRun.legendaryDifficulties[ADVPATH_LEGEND_ROAMER])
+            first = (first == 2) ? 4 : 2;
+        gRogueRun.teamEncounterDifficulties[ADVPATH_TEAM_ENCOUNTER_EARLY] = first;
+        return;
+    }
+
     // Early can be anytime from badge 2 to badge 5 (provided there is no legend at that time)
     while(TRUE)
     {
@@ -4807,6 +4869,16 @@ static void ChooseTeamEncountersForNewAdventure()
         break;
     };
 }
+
+#if TESTING
+// Exercise both halves of the real schedule without starting an entire run.
+void Rogue_TestPlanPathEncounters(void)
+{
+    ChooseLegendarysForNewAdventure();
+    ChooseTeamEncountersForNewAdventure();
+    gRogueRun.shrineSpawnDifficulty = ChooseShrineStage();
+}
+#endif
 
 u8 Rogue_GetCurrentLegendaryEncounterId()
 {
@@ -5631,6 +5703,32 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
                     break;
                 }
 
+                case ADVPATH_ROOM_BATTLE_TOWER:
+                {
+                    u8 const battleWeather[] = 
+                    {
+                        WEATHER_NONE,
+                        WEATHER_SUNNY,
+                        WEATHER_SANDSTORM,
+                        WEATHER_DROUGHT,
+                        WEATHER_DOWNPOUR,
+                        WEATHER_LEAVES,
+                        WEATHER_RAIN_THUNDERSTORM,
+                        WEATHER_PSYCHIC_FOG,
+                        WEATHER_SNOW,
+                        WEATHER_MISTY_FOG,
+                    };
+
+                    VarSet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA, RogueRandom());
+
+                    if(Rogue_GetConfigRange(CONFIG_RANGE_TRAINER) != DIFFICULTY_LEVEL_EASY)
+                        VarSet(VAR_ROGUE_DESIRED_WEATHER, battleWeather[RogueRandomRange(ARRAY_COUNT(battleWeather), 0)]);
+
+                    ResetTrainerBattles();
+                    RandomiseEnabledTrainers();
+                    break;
+                }
+
                 case ADVPATH_ROOM_BATTLE_SIM:
                 {
                     break;
@@ -5711,7 +5809,8 @@ static bool8 IsHubMapGroup()
 
 static bool8 ShouldAdjustRouteObjectEvents()
 {
-    return gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_TEAM_HIDEOUT || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS;
+    return gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_TEAM_HIDEOUT || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS
+        || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER;
 }
 
 void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave, struct ObjectEventTemplate *objectEvents, u8* objectEventCount, u8 objectEventCapacity)
@@ -5749,7 +5848,9 @@ void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave
                 if(objectEvents[write].trainerType == TRAINER_TYPE_NORMAL && objectEvents[write].trainerRange_berryTreeId != 0)
                 {
                     u16 trainerIndex = trainerCounter++;
-                    u16 trainerNum = Rogue_GetDynamicTrainer(trainerIndex);
+                    // Kleen | Extra placeholders must never read past the saved roster.
+                    u16 trainerNum = trainerIndex < ROGUE_MAX_ACTIVE_TRAINER_COUNT
+                        ? Rogue_GetDynamicTrainer(trainerIndex) : TRAINER_NONE;
 
                     // Don't increment write, if we're not accepting the trainer // RogueRandomChanceTrainer
                     if(trainerNum != TRAINER_NONE)
@@ -6406,11 +6507,6 @@ void Rogue_Battle_StartTrainerBattle(void)
 
     SetupTrainerBattleInternal(gTrainerBattleOpponent_A);
 
-    if(!Rogue_IsVictoryLapActive() && Rogue_IsBossTrainer(gTrainerBattleOpponent_A))
-    {
-        Rogue_AddPartySnapshot();
-    }
-
     RememberPartyHeldItems();
     RememberPartyHealth();
 
@@ -6488,6 +6584,16 @@ void Rogue_Battle_TrainerTeamReady(void)
         // The swap can replace an even generated team with an odd player team.  [EVEN_DOUBLE_TEAMS]
         Rogue_CompleteDoubleBattleParty(gTrainerBattleOpponent_A);
     }
+
+    // Kleen | The start hook runs before the trainer party exists. Capture
+    // both actual teams here, including champion rivals and the final swap.
+    if (Rogue_IsRunActive() && !Rogue_IsVictoryLapActive()
+        && Rogue_GetCurrentDifficulty() < ROGUE_MAX_BOSS_COUNT
+        && gTrainerBattleOpponent_A == gRogueRun.bossTrainerNums[Rogue_GetCurrentDifficulty()]
+        && (Rogue_IsBossTrainer(gTrainerBattleOpponent_A)
+            || (Rogue_IsRivalTrainer(gTrainerBattleOpponent_A)
+                && Rogue_GetCurrentDifficulty() >= ROGUE_CHAMP_START_DIFFICULTY)))
+        Rogue_RecordBossBattle(Rogue_GetCurrentDifficulty());
 
     // Can restore the seed now
     Rogue_Battle_RestoreTrainerSeed();
@@ -7214,6 +7320,7 @@ void Rogue_DebugFillPartySnapshots()
 #ifdef ROGUE_DEBUG
     u8 i, j, snapshotIndex;
     gRogueRun.partySnapshotCount = 0;
+    Rogue_ClearBattleHistory();
 
     for(i = 0; i < ROGUE_MAX_BOSS_COUNT; ++i)
     {
@@ -9850,6 +9957,17 @@ static void RandomiseEnabledTrainers()
     u16 activeTrainers = 0;
     u16 trainerBuffer[ROGUE_TRAINER_COUNT];
 
+    if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER)
+    {
+        // Kleen | The Tower has six physical trainer slots. Query only the
+        // ones we can spawn and clear every leftover slot from the last map.
+        u8 count = RogueRandomChance(20, 0) ? 5 + RogueRandomRange(2, 0) : 3 + RogueRandomRange(3, 0);
+        Rogue_ChooseSpectatorTrainers(trainerBuffer, count);
+        for (i = 0; i < ROGUE_MAX_ACTIVE_TRAINER_COUNT; ++i)
+            Rogue_SetDynamicTrainer(i, i < count ? trainerBuffer[i] : TRAINER_NONE);
+        return;
+    }
+
     if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_TEAM_HIDEOUT)
         Rogue_ChooseTeamHideoutTrainers(trainerBuffer, ARRAY_COUNT(trainerBuffer));
     else if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS)
@@ -10115,16 +10233,17 @@ static u8 RouteItems_CalculateWeight(u16 index, u16 itemId, void* data)
 
 u8 GetCurrentDropRarity()
 {
+    u8 bonus = Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH;
     switch (gRogueAdvPath.currentRoomType)
     {
     case ADVPATH_ROOM_ROUTE:
-        return gRogueRouteTable.routes[gRogueRun.currentRouteIndex].dropRarity;
-    
+        return bonus + gRogueRouteTable.routes[gRogueRun.currentRouteIndex].dropRarity;
+
     case ADVPATH_ROOM_TEAM_HIDEOUT:
-        return 3;
+        return bonus + 3;
     }
 
-    return 0;
+    return bonus;
 }
 
 static void RandomiseItemContent(u8 difficultyLevel)

@@ -113,7 +113,17 @@ def setup(kind, single):
         fade()
         frame(DOWN)
         assert call("GetCursorSelectionMonId") == 1
-        call("CursorCb_RelearnMoves", 0)
+        # Kleen | Select Relearn below Summary and Switch through the
+        # actual popup. Its input task must stop before party data is freed.
+        frame(A_KEY)
+        frame()
+        popup = sym["Task_HandleSelectionMenuInput"] | 1
+        assert call("FuncIsActiveTask", popup)
+        frame(DOWN)
+        frame(DOWN)
+        assert call("Menu_GetCursorPos") == 2
+        frame(A_KEY)
+        assert not call("FuncIsActiveTask", popup)
         fade()
         frame()
         frame()

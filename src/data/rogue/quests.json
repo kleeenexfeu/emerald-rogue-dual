@@ -2,7 +2,10 @@
     "includes":
     [
         "quests/update_2.0.0.json",
-        "quests/kleen_2_1_masteries.json"
+        "quests/kleen_2_1_masteries.json",
+        "quests/2.1.0_challenges.json",
+        "quests/2.1.0_region_style.json",
+        "quests/2.2.0_quests.json"
     ],
     "display_groups":
     [

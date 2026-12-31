@@ -168,22 +168,20 @@ u16 GetBagReservedTotalSlots()
 
 void RemoveEmptyBagItems(void)
 {
-    u16 i;
-    u16 j;
-
-    for (i = 0; i < BAG_ITEM_CAPACITY - 1; i++)
+    // Kleen | A stable linear pass preserves stack order and pocket boundaries.
+    // The old nested loop swapped empty slots even in a nearly empty bag.
+    struct ItemSlot *slots = gSaveBlockWorldPtr->bagPockets;
+    u16 read, write = 0;
+    for (read = 0; read < BAG_ITEM_CAPACITY; ++read)
     {
-        for (j = i + 1; j < BAG_ITEM_CAPACITY; j++)
-        {
-            if (gSaveBlockWorldPtr->bagPockets[i].itemId == 0)  /* FOUR_SAVE_BLOCKS */
-            {
-                struct ItemSlot temp = gSaveBlockWorldPtr->bagPockets[i];
-                gSaveBlockWorldPtr->bagPockets[i] = gSaveBlockWorldPtr->bagPockets[j];
-                gSaveBlockWorldPtr->bagPockets[j] = temp;
-            }
-        }
+        if (slots[read].itemId == ITEM_NONE)
+            continue;
+        if (write != read)
+            slots[write] = slots[read];
+        ++write;
     }
-
+    if (write < BAG_ITEM_CAPACITY)
+        memset(slots + write, 0, (BAG_ITEM_CAPACITY - write) * sizeof(*slots));
     UpdateBagItemsPointers();
 }
 
@@ -822,104 +820,53 @@ bool8 AddBagItem(u16 itemId, u16 count)
 
 bool8 RemoveBagItem(u16 itemId, u16 count)
 {
-    u8 i;
-    u16 totalQuantity = 0;
+    struct BagPocket *pocket;
+    u16 i, cursor;
+    u32 available = 0;
+    u8 id = ItemId_GetPocket(itemId);
+    bool8 compact = FALSE;
 
-    if (ItemId_GetPocket(itemId) == POCKET_NONE || itemId == ITEM_NONE)
+    if (itemId == ITEM_NONE || id == POCKET_NONE || id > POCKETS_COUNT)
+        return FALSE;
+    pocket = &gBagPockets[id - 1];
+    cursor = GetItemListPosition(id - 1);
+
+    // Kleen | Using one Leppa usually only changes a quantity. Do not
+    // rebuild the entire bag or touch other pockets while a stack remains.
+    // Check enough stock exists before modifying any of several stacks.
+    for (i = 0; i < pocket->capacity && available < count; ++i)
+        if (pocket->itemSlots[i].itemId == itemId)
+            available += GetBagItemQuantity(&pocket->itemSlots[i].quantity);
+    if (available < count)
         return FALSE;
 
+    // Prefer the selected stack, then consume others in their original order.
+    for (i = 0; i <= pocket->capacity && count != 0; ++i)
     {
-        u8 pocket;
-        u8 var;
-        u16 ownedCount;
-        struct BagPocket *itemPocket;
-
-        pocket = ItemId_GetPocket(itemId) - 1;
-        itemPocket = &gBagPockets[pocket];
-
-        for (i = 0; i < itemPocket->capacity; i++)
+        u16 index = i == 0 ? cursor : i - 1;
+        struct ItemSlot *slot;
+        u16 owned, used;
+        if (index >= pocket->capacity || (i != 0 && index == cursor))
+            continue;
+        slot = &pocket->itemSlots[index];
+        if (slot->itemId != itemId)
+            continue;
+        owned = GetBagItemQuantity(&slot->quantity);
+        used = min(owned, count);
+        SetBagItemQuantity(&slot->quantity, owned - used);
+        count -= used;
+        if (owned == used)
         {
-            if (itemPocket->itemSlots[i].itemId == itemId)
-                totalQuantity += GetBagItemQuantity(&itemPocket->itemSlots[i].quantity);
+            slot->itemId = ITEM_NONE;
+            compact = TRUE;
         }
-
-        if (totalQuantity < count)
-            return FALSE;   // We don't have enough of the item
-
-        var = GetItemListPosition(pocket);
-        if (itemPocket->capacity > var
-         && itemPocket->itemSlots[var].itemId == itemId)
-        {
-            ownedCount = GetBagItemQuantity(&itemPocket->itemSlots[var].quantity);
-            if (ownedCount >= count)
-            {
-                SetBagItemQuantity(&itemPocket->itemSlots[var].quantity, ownedCount - count);
-                count = 0;
-            }
-            else
-            {
-                count -= ownedCount;
-                SetBagItemQuantity(&itemPocket->itemSlots[var].quantity, 0);
-            }
-
-            if (GetBagItemQuantity(&itemPocket->itemSlots[var].quantity) == 0)
-                itemPocket->itemSlots[var].itemId = ITEM_NONE;
-
-            if (count == 0)
-            {
-                RemoveEmptyBagItems();
-
-                //QuestNotify_OnRemoveBagItem(itemId, count);
-
-                if(ItemId_GetPocket(itemId) == POCKET_KEY_ITEMS)
-                    RecalcCharmCurseValues();
-
-                return TRUE;
-            }
-        }
-
-        for (i = 0; i < itemPocket->capacity; i++)
-        {
-            if (itemPocket->itemSlots[i].itemId == itemId)
-            {
-                ownedCount = GetBagItemQuantity(&itemPocket->itemSlots[i].quantity);
-                if (ownedCount >= count)
-                {
-                    SetBagItemQuantity(&itemPocket->itemSlots[i].quantity, ownedCount - count);
-                    count = 0;
-                }
-                else
-                {
-                    count -= ownedCount;
-                    SetBagItemQuantity(&itemPocket->itemSlots[i].quantity, 0);
-                }
-
-                if (GetBagItemQuantity(&itemPocket->itemSlots[i].quantity) == 0)
-                    itemPocket->itemSlots[i].itemId = ITEM_NONE;
-
-                if (count == 0)
-                {
-                    RemoveEmptyBagItems();
-
-                    //QuestNotify_OnRemoveBagItem(itemId, count);
-
-                    if(ItemId_GetPocket(itemId) == POCKET_KEY_ITEMS)
-                        RecalcCharmCurseValues();
-
-                    return TRUE;
-                }
-            }
-        }
-
-        RemoveEmptyBagItems();
-
-        //QuestNotify_OnRemoveBagItem(itemId, count);
-        
-        if(ItemId_GetPocket(itemId) == POCKET_KEY_ITEMS)
-            RecalcCharmCurseValues();
-
-        return TRUE;
     }
+
+    if (compact)
+        RemoveEmptyBagItems();
+    if (id == POCKET_KEY_ITEMS)
+        RecalcCharmCurseValues();
+    return TRUE;
 }
 
 u8 GetPocketByItemId(u16 itemId)

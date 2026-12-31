@@ -3,6 +3,7 @@
 #include "battle.h"
 #include "dma3.h"
 #include "fieldmap.h"
+#include "item.h"
 #include "item_menu.h"
 #include "menu.h"
 #include "overworld.h"
@@ -142,8 +143,14 @@ TEST("Kleen berry party Leppa cancels the move picker, rejects full PP and resto
         BerryFrames(A_BUTTON, 2);
         BerryFrames(DPAD_DOWN, 2);
         EXPECT_EQ(Menu_GetCursorPos(), 1);
+        // Kleen | Count real VBlanks inside the party task. A frame counter
+        // incremented by the test loop alone would hide long bag operations.
+        u32 start = gMain.vblankCounter1;
         BerryFrames(A_BUTTON, 1);
+        u32 selected = gMain.vblankCounter1 - start;
         FinishBerryMessage();
+        MgbaPrintf_("Leppa selection %d frames, through confirmation %d", selected, gMain.vblankCounter1 - start);
+        EXPECT_LE(selected, 2);
         CheckPartyChoice(ITEM_LEPPA_BERRY, slot, 2 - slot);
         EXPECT_EQ(GetMonData(&gPlayerParty[slot], MON_DATA_PP1, NULL), fullPP);
         EXPECT_EQ(GetMonData(&gPlayerParty[slot], MON_DATA_PP2, NULL), 10);
@@ -188,4 +195,36 @@ TEST("Kleen berry party Oran stays open after the last berry and cannot heal for
     CheckPartyChoice(ITEM_ORAN_BERRY, 1, 0);
     EXPECT_EQ(GetMonData(&gPlayerParty[1], MON_DATA_HP, NULL), 5);
     LeaveBerryParty(ITEM_ORAN_BERRY, 0);
+}
+
+// Kleen | Exercise both the quantity-only path and last-item compaction,
+// including the selected stack when the same item occurs more than once.
+TEST("Kleen berry split stacks stay ordered, encrypted and atomic")
+{
+    struct ItemSlot *slots = gSaveBlockWorldPtr->bagPockets;
+    u16 i;
+    const u16 items[] = { ITEM_LEPPA_BERRY, ITEM_ORAN_BERRY, ITEM_LEPPA_BERRY, ITEM_SITRUS_BERRY };
+    ClearBag();
+    for (i = 0; i < ARRAY_COUNT(items); ++i)
+    {
+        slots[i].itemId = items[i];
+        SetBagItemQuantity(&slots[i].quantity, i + 1);
+    }
+    UpdateBagItemsPointers();
+    gBagPosition.scrollPosition[BERRIES_POCKET] = 0;
+    gBagPosition.cursorPosition[BERRIES_POCKET] = 2;
+    EXPECT(!RemoveBagItem(ITEM_LEPPA_BERRY, 5));
+    EXPECT_EQ(GetItemCountInBag(ITEM_LEPPA_BERRY), 4);
+    EXPECT(RemoveBagItem(ITEM_LEPPA_BERRY, 1));
+    EXPECT_EQ(GetBagItemQuantity(&slots[0].quantity), 1);
+    EXPECT_EQ(GetBagItemQuantity(&slots[2].quantity), 2);
+    EXPECT(RemoveBagItem(ITEM_LEPPA_BERRY, 3));
+    EXPECT_EQ(gBagPockets[BERRIES_POCKET].capacity, 2);
+    EXPECT_EQ(slots[0].itemId, ITEM_ORAN_BERRY);
+    EXPECT_EQ(slots[1].itemId, ITEM_SITRUS_BERRY);
+    EXPECT_EQ(GetItemCountInBag(ITEM_SITRUS_BERRY), 4);
+    EXPECT_EQ(GetItemCountInBag(ITEM_ORAN_BERRY), 2);
+    EXPECT_EQ(slots[2].itemId, ITEM_NONE);
+    gBagPosition.cursorPosition[BERRIES_POCKET] = 0;
+    ClearBag();
 }

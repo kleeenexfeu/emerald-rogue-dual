@@ -99,6 +99,7 @@ static u8 const sMenuName_BattleFormatMixed[] = _("{COLOR GREEN}{SHADOW LIGHT_GR
 //static u8 const sMenuName_TrainerOrderRainbow[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Rainbow");
 //static u8 const sMenuName_TrainerOrderOfficial[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Official");
 
+static u8 const sMenuName_GameMode_FastPath[] = _("Fast Path");
 static u8 const sMenuName_GameMode_Standard[] = _("Standard");
 static u8 const sMenuName_GameMode_Rainbow[] = _("Rainbow");
 static u8 const sMenuName_GameMode_Official[] = _("Official");
@@ -298,6 +299,12 @@ static u8 const sMenuNameDesc_Paldea[] = _(
 );
 #endif
 
+static u8 const sMenuNameDesc_GameMode_FastPath[] = _(
+    "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
+    "Skip routes every other stage until\n"
+    "the Champions. Find better items and\n"
+    "earn 25% more from Trainer battles."
+);
 static u8 const sMenuNameDesc_GameMode_Standard[] = _(
     "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
     "Typical Adventure with no custom rules."
@@ -478,6 +485,7 @@ enum
     MENUITEM_MENU_SLIDER_GAME_MODE_OFFICIAL,
     MENUITEM_MENU_SLIDER_GAME_MODE_GAUNTLET,
     MENUITEM_MENU_SLIDER_GAME_MODE_RAINBOW_GAUNTLET,
+    MENUITEM_MENU_SLIDER_GAME_MODE_FAST_PATH,
 
 #ifdef ROGUE_DEBUG
     MENUITEM_MENU_DEBUG_SUBMENU,
@@ -573,6 +581,7 @@ static void DebugRange_DrawChoices(u8 menuOffset, u8 selection);
 static u8 DebugRange_DifficultySkipProcessInput(u8 menuOffset, u8 selection);
 static u8 DebugRange_ForcedRouteProcessInput(u8 menuOffset, u8 selection);
 static void DebugRange_ForcedRouteDrawChoices(u8 menuOffset, u8 selection);
+static void DebugRange_ForcedTeamDrawChoices(u8 menuOffset, u8 selection);
 static u8 DebugRange_ForcedTeamProcessInput(u8 menuOffset, u8 selection);
 #endif
 
@@ -811,6 +820,13 @@ static const struct MenuEntry sOptionMenuItems[] =
         .drawChoices = BattleFormat_DrawChoices
     },
 
+    [MENUITEM_MENU_SLIDER_GAME_MODE_FAST_PATH] =
+    {
+        .itemName = sMenuName_GameMode_FastPath,
+        .SINGLE_DESC(sMenuNameDesc_GameMode_FastPath),
+        .processInput = GameMode_ProcessInput,
+        .drawChoices = GameMode_DrawChoices
+    },
     [MENUITEM_MENU_SLIDER_GAME_MODE_STANDARD] = 
     {
         .itemName = sMenuName_GameMode_Standard,
@@ -950,7 +966,7 @@ static const struct MenuEntry sOptionMenuItems[] =
     {
         .itemName = sMenuName_DebugRangeForcedEvilTeam,
         .processInput = DebugRange_ForcedTeamProcessInput,
-        .drawChoices = DebugRange_DrawChoices
+        .drawChoices = DebugRange_ForcedTeamDrawChoices
     },
 
 #endif
@@ -1044,6 +1060,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
         .menuOptions = 
         {
             MENUITEM_MENU_SLIDER_GAME_MODE_STANDARD,
+            MENUITEM_MENU_SLIDER_GAME_MODE_FAST_PATH,
             MENUITEM_MENU_SLIDER_GAME_MODE_RAINBOW,
             MENUITEM_MENU_SLIDER_GAME_MODE_OFFICIAL,
             MENUITEM_MENU_SLIDER_GAME_MODE_GAUNTLET,
@@ -1943,6 +1960,24 @@ static void DebugRange_ForcedRouteDrawChoices(u8 menuOffset, u8 selection)
 
 }
 
+static void DebugRange_ForcedTeamDrawChoices(u8 menuOffset, u8 selection)
+{
+    // Kleen | Debug choices are one-based, zero follows the region settings.
+    static const u8 names[TEAM_NUM_COUNT + 1][14] =
+    {
+        [0] = _("Auto"),
+        [TEAM_NUM_KANTO_ROCKET + 1] = _("Kanto Rocket"),
+        [TEAM_NUM_JOHTO_ROCKET + 1] = _("Johto Rocket"),
+        [TEAM_NUM_AQUA + 1] = _("Aqua"),
+        [TEAM_NUM_MAGMA + 1] = _("Magma"),
+        [TEAM_NUM_GALACTIC + 1] = _("Galactic"),
+        [TEAM_NUM_PLASMA + 1] = _("Plasma"),
+        [TEAM_NUM_FLARE + 1] = _("Flare"),
+    };
+    DrawOptionMenuChoice(gText_32Spaces, XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+    DrawOptionMenuChoice(names[selection <= TEAM_NUM_COUNT ? selection : 0], XPOS_CHOICES, menuOffset * YPOS_SPACING, 0);
+}
+
 static u8 DebugRange_ForcedTeamProcessInput(u8 menuOffset, u8 selection)
 {
     if (JOY_REPEAT(DPAD_RIGHT | A_BUTTON))
@@ -2175,6 +2210,7 @@ static u8 GetMenuItemValue(u8 menuItem)
     case MENUITEM_MENU_SLIDER_GAME_MODE_OFFICIAL:
     case MENUITEM_MENU_SLIDER_GAME_MODE_GAUNTLET:
     case MENUITEM_MENU_SLIDER_GAME_MODE_RAINBOW_GAUNTLET:
+    case MENUITEM_MENU_SLIDER_GAME_MODE_FAST_PATH:
         return Rogue_GetConfigRange(CONFIG_RANGE_GAME_MODE_NUM) == (ROGUE_GAME_MODE_STANDARD + menuItem - MENUITEM_MENU_SLIDER_GAME_MODE_STANDARD);
 
 #ifdef ROGUE_DEBUG
@@ -2341,6 +2377,7 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
     case MENUITEM_MENU_SLIDER_GAME_MODE_OFFICIAL:
     case MENUITEM_MENU_SLIDER_GAME_MODE_GAUNTLET:
     case MENUITEM_MENU_SLIDER_GAME_MODE_RAINBOW_GAUNTLET:
+    case MENUITEM_MENU_SLIDER_GAME_MODE_FAST_PATH:
         if(value != 0)
             Rogue_SetConfigRange(CONFIG_RANGE_GAME_MODE_NUM, ROGUE_GAME_MODE_STANDARD + menuItem - MENUITEM_MENU_SLIDER_GAME_MODE_STANDARD);
         else

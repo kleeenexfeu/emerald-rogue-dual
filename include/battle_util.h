@@ -58,6 +58,8 @@
 #define WEATHER_HAS_EFFECT ((!IsAbilityOnField(ABILITY_CLOUD_NINE) && !IsAbilityOnField(ABILITY_AIR_LOCK)))
 
 #define IS_WHOLE_SIDE_ALIVE(battler)    ((IsBattlerAlive(battler) && IsBattlerAlive(BATTLE_PARTNER(battler))))
+#define IsCommanding(battler)           ((gStatuses4[(battler)] & STATUS4_COMMANDING) != 0)
+#define IsCommanderActive(battler)      ((gStatuses4[(battler)] & (STATUS4_COMMANDING | STATUS4_COMMANDER_MASK)) != 0)
 #define IS_ALIVE_AND_PRESENT(battler)   (IsBattlerAlive(battler) && IsBattlerSpritePresent(battler))
 
 // for Natural Gift and Fling
@@ -122,6 +124,7 @@ bool32 IsBattlerMarkedForControllerExec(u32 battler);
 void MarkBattlerForControllerExec(u32 battler);
 void MarkBattlerReceivedLinkData(u32 battler);
 const u8* CancelMultiTurnMoves(u32 battler);
+void ReleaseSkyDrop(u32 battler, bool32 interrupted);
 bool32 WasUnableToUseMove(u32 battler);
 void PrepareStringBattle(u16 stringId, u32 battler);
 void ResetSentPokesToOpponentValue(void);
@@ -153,6 +156,8 @@ bool32 MoveBypassesAbilities(u32 move, u32 primary, u32 innate);
 bool32 IsMoldBreakerAffected(u32 ability);  /* TRAIT_SUPPRESSION */
 u32 GetBattlerAbility(u32 battler);
 bool32 TryUpdateParadoxBoosts(bool32 allowItem);  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
+bool32 TryActivateCommander(void);
+bool32 ReleaseCommanders(void);
 u32 GetParadoxStat(u32 battler, u32 ability);  /* PARADOX_BOOSTS */
 u32 GetBattlerInnate(u32 battler);  /* TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC */
 bool32 BattlerHasTrait(u32 battler, u32 ability);  /* DUAL_ABILITY_LOGIC */

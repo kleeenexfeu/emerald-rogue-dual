@@ -6030,7 +6030,12 @@ static void InitMovementNormal(struct ObjectEvent *objectEvent, struct Sprite *s
 
     memcpy(functions, sDirectionAnimFuncsBySpeed, sizeof sDirectionAnimFuncsBySpeed);
     InitNpcForMovement(objectEvent, sprite, direction, speed);
-    SetStepAnimHandleAlternation(objectEvent, sprite, functions[speed](objectEvent->facingDirection));
+    // Kleen | Reuse the normal fast step for collisions, elevation and
+    // timing. Only the player walking table has these spin frames.
+    if (objectEvent->isPlayer && IsPlayerOnSpinPath() && sprite->anims == sAnimTable_BrendanMayNormal)
+        StartSpriteAnim(sprite, ANIM_TILE_SPIN);
+    else
+        SetStepAnimHandleAlternation(objectEvent, sprite, functions[speed](objectEvent->facingDirection));
 }
 
 static void StartRunningAnim(struct ObjectEvent *objectEvent, struct Sprite *sprite, u8 direction)

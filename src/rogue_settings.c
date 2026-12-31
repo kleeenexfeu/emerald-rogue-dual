@@ -44,6 +44,7 @@ struct RogueDifficultyPreset
 static const struct GameModeRules sGameModeRules[ROGUE_GAME_MODE_COUNT] = 
 {
     [ROGUE_GAME_MODE_STANDARD] = {}, // we should never have anything here, every rule/flag should default to off in standard
+    [ROGUE_GAME_MODE_FAST_PATH] = { .adventureGenerator = ADV_GENERATOR_FAST_PATH },
     [ROGUE_GAME_MODE_RAINBOW] = 
     {
         .trainerOrder = TRAINER_ORDER_RAINBOW,
@@ -433,6 +434,8 @@ static void Rogue_ResetToDefaults(bool8 difficultySettingsOnly)
         Rogue_SetConfigToggle(CONFIG_TOGGLE_OVERWORLD_MONS, TRUE);
         Rogue_SetConfigToggle(CONFIG_TOGGLE_EXP_ALL, TRUE);
         Rogue_SetConfigRange(CONFIG_RANGE_BATTLE_FORMAT, BATTLE_FORMAT_SINGLES);
+        // Kleen | Fast Path is opt-in. Ordinary difficulty changes preserve the chosen mode.
+        Rogue_SetConfigRange(CONFIG_RANGE_GAME_MODE_NUM, ROGUE_GAME_MODE_STANDARD);
     }
 }
 

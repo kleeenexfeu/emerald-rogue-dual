@@ -27,6 +27,7 @@
 #include "constants/event_object_movement.h"
 #include "constants/field_effects.h"
 #include "constants/items.h"
+#include "constants/metatile_behaviors.h"
 #include "constants/moves.h"
 #include "constants/songs.h"
 #include "constants/trainer_types.h"
@@ -40,6 +41,9 @@
 #define NUM_ACRO_BIKE_COLLISIONS 5
 
 static EWRAM_DATA u8 sSpinStartFacingDir = 0;
+// Kleen | A spinner carries its direction over plain floor until a wall,
+// brake or warp. This state is transient and never enters a save block.
+static EWRAM_DATA u8 sTileSpinDirection = DIR_NONE;
 EWRAM_DATA struct ObjectEvent gObjectEvents[OBJECT_EVENTS_COUNT] = {};
 EWRAM_DATA struct PlayerAvatar gPlayerAvatar = {};
 
@@ -367,8 +371,44 @@ static void PlayerAllowForcedMovementIfMovingSameDirection(void)
         gPlayerAvatar.flags &= ~PLAYER_AVATAR_FLAG_CONTROLLABLE;
 }
 
+static bool8 DoForcedMovement(u8 direction, void (*moveFunc)(u8));
+
+bool32 IsPlayerOnSpinPath(void)
+{
+    return sTileSpinDirection != DIR_NONE;
+}
+
+static void PlayerSpinStep(u8 direction)
+{
+    bool32 starting = !IsPlayerOnSpinPath();
+
+    sTileSpinDirection = direction;
+    if (starting)
+        SetupFollowParterMonObjectEvent();
+    PlayerWalkFast(direction);
+}
+
 static bool8 TryDoMetatileBehaviorForcedMovement(void)
 {
+    static const u8 directions[] = { DIR_EAST, DIR_WEST, DIR_NORTH, DIR_SOUTH };
+    u8 tile = gObjectEvents[gPlayerAvatar.objectEventId].currentMetatileBehavior;
+
+    if (!(gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_CONTROLLABLE))
+    {
+        if (tile >= MB_SPIN_RIGHT && tile <= MB_SPIN_DOWN)
+        {
+            if (!DoForcedMovement(directions[tile - MB_SPIN_RIGHT], PlayerSpinStep))
+                return FALSE;
+            PlaySE(SE_M_RAZOR_WIND2);
+            return TRUE;
+        }
+        if (IsPlayerOnSpinPath() && tile == MB_NORMAL)
+            return DoForcedMovement(sTileSpinDirection, PlayerSpinStep);
+    }
+    // A brake or a different kind of tile hands control back to the
+    // normal movement code. Warp pads must still trigger on arrival.
+    if (IsPlayerOnSpinPath())
+        ForcedMovement_None();
     return sForcedMovementFuncs[GetForcedMovementByMetatileBehavior()]();
 }
 
@@ -399,6 +439,11 @@ static bool8 ForcedMovement_None(void)
         playerObjEvent->enableAnim = TRUE;
         SetObjectEventDirection(playerObjEvent, playerObjEvent->facingDirection);
         gPlayerAvatar.flags &= ~PLAYER_AVATAR_FLAG_FORCED_MOVE;
+    }
+    if (IsPlayerOnSpinPath())
+    {
+        sTileSpinDirection = DIR_NONE;
+        SetupFollowParterMonObjectEvent();
     }
     return FALSE;
 }
@@ -1478,6 +1523,7 @@ bool8 IsPlayerFacingSurfableFishableWater(void)
 
 void ClearPlayerAvatarInfo(void)
 {
+    sTileSpinDirection = DIR_NONE;
     memset(&gPlayerAvatar, 0, sizeof(struct PlayerAvatar));
 }
 

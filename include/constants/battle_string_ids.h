@@ -708,7 +708,8 @@
 #define STRINGID_WYRMFIREHURT                         708  /* WYRMFIRE_EFFECT */
 #define STRINGID_BOOSTERENERGYACTIVATED               709  /* BOOSTER_HANDOFF */
 #define STRINGID_SPREAD_RESULT                        710  /* Kleen | Dynamic doubles message */
-#define BATTLESTRINGS_COUNT                           711
+#define STRINGID_COMMANDERACTIVATES                   711
+#define BATTLESTRINGS_COUNT                           712
 
 // This is the string id that gBattleStringsTable starts with.
 // String ids before this (e.g. STRINGID_INTROMSG) are not in the table,

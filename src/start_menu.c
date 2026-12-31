@@ -83,6 +83,7 @@ enum
     MENU_ACTION_DECORATE,
     MENU_ACTION_DEBUG,
     MENU_ACTION_UNIQUE_PC,
+    MENU_ACTION_QUICK_HEAL,
 };
 
 // Save status
@@ -218,6 +219,7 @@ static const struct WindowTemplate sWindowTemplate_PyramidPeak = {
 };
 
 static const u8 sText_MenuUniquePC[] = _("Unique PC");  /* UNIQUE_PC_MENU */
+static const u8 sText_MenuQuickHeal[] = _("Quick Heal");
 static const u8 sText_MenuDebug[] = _("Debug");
 
 static const struct MenuAction sStartMenuItems[] =
@@ -225,6 +227,7 @@ static const struct MenuAction sStartMenuItems[] =
     [MENU_ACTION_POKEDEX]         = {gText_MenuPokedex,     {.u8_void = StartMenuPokedexCallback}},
     [MENU_ACTION_POKEMON]         = {gText_MenuPokemon,     {.u8_void = StartMenuPokemonCallback}},
     [MENU_ACTION_BAG]             = {gText_MenuBag,         {.u8_void = StartMenuBagCallback}},
+    [MENU_ACTION_QUICK_HEAL]      = {sText_MenuQuickHeal,   {.u8_void = StartMenuPokemonCallback}},
     [MENU_ACTION_POKENAV]         = {gText_MenuPokenav,     {.u8_void = StartMenuPokeNavCallback}},
     [MENU_ACTION_PLAYER]          = {gText_MenuPlayer,      {.u8_void = StartMenuPlayerNameCallback}},
     [MENU_ACTION_SAVE]            = {gText_MenuSave,        {.u8_void = StartMenuSaveCallback}},
@@ -370,6 +373,16 @@ static void AddStartMenuAction(u8 action)
     AppendToList(sCurrentStartMenuActions, &sNumStartMenuActions, action);
 }
 
+// Kleen | Offer this only on field menus with access to both the party
+// and the Bag. Link rooms and special facilities build their own lists.
+static void AddFieldBagActions(void)
+{
+    AddStartMenuAction(MENU_ACTION_BAG);
+    if (FlagGet(FLAG_SYS_POKEMON_GET)
+        && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) != SPECIES_NONE)
+        AddStartMenuAction(MENU_ACTION_QUICK_HEAL);
+}
+
 static void BuildNormalStartMenu(void)
 {
     bool8 inCatchingContest = Rogue_IsCatchingContestActive();
@@ -385,7 +398,7 @@ static void BuildNormalStartMenu(void)
 
     if(!inCatchingContest)
     {
-        AddStartMenuAction(MENU_ACTION_BAG);
+        AddFieldBagActions();
     }
 
     if (FlagGet(FLAG_SYS_QUEST_LOG_GET) == TRUE)
@@ -432,7 +445,7 @@ static void BuildRogueRunStartMenu(void)
 
     if(!inCatchingContest)
     {
-        AddStartMenuAction(MENU_ACTION_BAG);
+        AddFieldBagActions();
     }
 
     if (FlagGet(FLAG_SYS_QUEST_LOG_GET) == TRUE)
@@ -479,7 +492,8 @@ static void BuildDebugStartMenu(void)
         AddStartMenuAction(MENU_ACTION_POKEDEX);
     if (FlagGet(FLAG_SYS_POKEMON_GET) == TRUE)
         AddStartMenuAction(MENU_ACTION_POKEMON);
-    AddStartMenuAction(MENU_ACTION_BAG);
+    if (!Rogue_IsCatchingContestActive())
+        AddFieldBagActions();
     //if (FlagGet(FLAG_SYS_POKENAV_GET) == TRUE)
     //    AddStartMenuAction(MENU_ACTION_POKENAV);
     if (RogueGift_CanConsultUniquePC())  /* UNIQUE_PC_MENU */
@@ -646,10 +660,11 @@ static u8 StartMenuSpacing(void)  /* START_MENU_ICONS */
 
 static u8 StartMenuTop(void)
 {
+    // Kleen | Reserve the lower margin for the last row. Use this same
+    // offset for the cursor and the labels, including Debug + Retire.
     if (sNumStartMenuActions <= 8)  /* START_MENU_ICONS */
-        return 9;
-    // Center the rows and keep the cursor on the same baseline as the text.
-    return (18 * 8 - sNumStartMenuActions * StartMenuSpacing()) / 2;
+        return 5;
+    return (18 * 8 - sNumStartMenuActions * StartMenuSpacing()) / 3;
 }
 
 static u8 StartMenuFont(void)  /* START_MENU_ICONS */
@@ -842,7 +857,8 @@ static bool8 HandleStartMenuInput(void)
 
         sBufferedAButton = FALSE;
 
-        if(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_POKEMON && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS START_MENU_ICONS */
+        if (sStartMenuItems[sCurrentStartMenuActions[sStartMenuCursorPos]].func.u8_void == StartMenuPokemonCallback
+            && GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL) == SPECIES_NONE)  /* MON_DATA_ACCESS START_MENU_ICONS */
         {
             PlaySE(SE_FAILURE);
         }
@@ -920,7 +936,9 @@ static bool8 StartMenuPokemonCallback(void)
             PlayRainStoppingSoundEffect();
             RemoveExtraStartMenuWindows();
             CleanupOverworldWindowsAndTilemaps();
-            SetMainCallback2(CB2_PartyMenuFromStartMenu); // Display party menu
+            // Both paths share the fade and return to the same Start row.
+            SetMainCallback2(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_QUICK_HEAL
+                ? CB2_OpenQuickHealPartyMenu : CB2_PartyMenuFromStartMenu);
             return TRUE;
         }
     }

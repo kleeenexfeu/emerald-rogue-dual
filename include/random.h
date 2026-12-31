@@ -147,6 +147,7 @@ enum RandomTag
     RNG_HARVEST,  /* BATTLE_TEST_COVERAGE ITEM_RECOVERY_ORDER */
     RNG_EFFECT_SPORE,
     RNG_TOXIC_CHAIN,
+    RNG_ALLY_SWITCH,
 };
 
 #define RandomWeighted(tag, ...) \

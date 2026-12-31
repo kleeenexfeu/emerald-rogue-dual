@@ -76,6 +76,8 @@ bool32 IsTransformBlockedByTera(u32 user, u32 target)
 // first transformation resolved. Recheck ownership on the actual turn.
 bool32 CanActivateTera(u32 battler)
 {
+    if (gStatuses3[battler] & STATUS3_SKY_DROPPED)
+        return FALSE;
     if (IsDynamaxed(battler) || (CanChooseBattleGimmick(battler) && HasUsedBattleTransformation(battler)))
         return FALSE;
     if ((gBattleMons[battler].status2 & STATUS2_TRANSFORMED) && HasExclusiveTeraForm(battler))

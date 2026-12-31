@@ -1,0 +1,48 @@
+// Kleen | One reward per visit. A new Tower must not inherit this flag.
+const FLAG_HAS_COLLECTED = FLAG_TEMP_1
+
+mapscripts Rogue_Encounter_BattleTower_MapScripts 
+{
+    MAP_SCRIPT_ON_LOAD: Rogue_Encounter_BattleTower_MapScripts_OnLoad
+}
+
+script Rogue_Encounter_BattleTower_MapScripts_OnLoad
+{
+    call(Rogue_SetDesiredWeather)
+}
+
+script Rogue_Encounter_BattleTower_TalkReward
+{
+    lock
+    faceplayer
+
+    if(flag(FLAG_HAS_COLLECTED))
+    {
+        msgbox(format("Good luck on your Adventure!"))
+    }
+    else
+    {
+        special(Rogue_HasDefeatedAllRouteTrainers)
+
+        if(var(VAR_RESULT) == TRUE)
+        {
+            setflag(FLAG_HAS_COLLECTED)
+
+            msgbox(format("Oh, my!\nYou've defeated all the Trainers.\pHere let me heal up your team."))
+            
+            call(Common_EventScript_OutOfCenterPartyHeal)
+
+            msgbox(format("And, of course, your reward!"))
+
+            // New Frontier counts a claimed reward, not just the final win.
+            special(Rogue_BattleTower_GiveReward)
+            quest_trigger(QUEST_TRIGGER_MAP_SPECIFIC_EVENT)
+        }
+        else
+        {
+            msgbox(format("If you can defeat all of the Tower Trainers, I'll happily give you a reward!"))
+        }
+    }
+
+    release
+}

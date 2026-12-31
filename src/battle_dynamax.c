@@ -111,6 +111,8 @@ bool32 CanDynamax(u16 battlerId)
     u16 species = gBattleMons[battlerId].species;
     u16 holdEffect = ItemId_GetHoldEffect(gBattleMons[battlerId].item);
 
+    if (gStatuses3[battlerId] & STATUS3_SKY_DROPPED)
+        return FALSE;
     if (!IsDynamaxEnabled() || !Rogue_CanUseBattleGimmick(battlerId, ITEM_DYNAMAX_BAND))
         return FALSE;
 
@@ -290,6 +292,7 @@ bool32 IsMoveBlockedByDynamax(u16 move)
     {
         case EFFECT_HEAT_CRASH:
         case EFFECT_LOW_KICK:
+        case EFFECT_SKY_DROP:
             return TRUE;
     }
     return FALSE;

@@ -847,8 +847,11 @@ static const u8 sText_WyrmfireHurt[] = _("Wyrmfire scorches\n{B_ATK_NAME_WITH_PR
 static const u8 sText_FickleBeamBoosted[] = _("All the heads joined in!\nFickle Beam doubled in power!");  /* FICKLE_BEAM_ROLL */
 static const u8 sText_ElectroShotCharging[] = _("{B_ATK_NAME_WITH_PREFIX} absorbed\nelectricity!");
 
+static const u8 sText_CommanderActivates[] = _("{B_DEF_NAME_WITH_PREFIX} took command\nof {B_ATK_NAME_WITH_PREFIX}!");
+
 const u8 *const gBattleStringsTable[BATTLESTRINGS_COUNT] =
 {
+    [STRINGID_COMMANDERACTIVATES - BATTLESTRINGS_TABLE_START] = sText_CommanderActivates,
     [STRINGID_PKMNTERASTALLIZEDINTO - BATTLESTRINGS_TABLE_START] = sText_PkmnTerastallizedInto,
     [STRINGID_SUPERSWEETAROMAWAFTS - BATTLESTRINGS_TABLE_START] = sText_SupersweetAromaWafts,
     [STRINGID_HOSPITALITYRESTORATION - BATTLESTRINGS_TABLE_START] = sText_HospitalityRestoration,

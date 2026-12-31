@@ -664,6 +664,18 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
         ZeroMonData(mon);
         CreateMon(mon, species, level, fixedIV, 0, 0, OT_ID_CUSTOM_MON, trainerData->trainerId);
 
+#ifdef ROGUE_EXPANSION
+        // Kleen | Named gifts use a trainer ID, unlike generated uniques.
+        // Store this reward's permanent types in the existing per-mon fields.
+        if (customMonId == CUSTOM_MON_EXOTIC_TRAPINCH)
+        {
+            u8 bug = F_DYNAMIC_TYPE_SET | TYPE_BUG;
+            u8 dragon = F_DYNAMIC_TYPE_SET | TYPE_DRAGON;
+            SetMonData(mon, MON_DATA_CUSTOM_TYPE1, &bug);
+            SetMonData(mon, MON_DATA_CUSTOM_TYPE2, &dragon);
+        }
+#endif
+
         // Update nickname
         if(monData->nickname != NULL)
         {

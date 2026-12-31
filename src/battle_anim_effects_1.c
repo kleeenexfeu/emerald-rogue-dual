@@ -6516,22 +6516,38 @@ void PrepareDoubleTeamAnim(u32 taskId, u32 animBattler, bool32 forAllySwitch)
     struct Task *task = &gTasks[taskId];
 
     task->tBattlerSpriteId = GetAnimBattlerSpriteId(animBattler);
-    task->tSpoonPal = AllocSpritePalette(ANIM_TAG_BENT_SPOON);
     task->tBattlerId = GetAnimBattlerId(animBattler);
     task->tIsAllySwitch = forAllySwitch;
-    palOffsetSpoon = OBJ_PLTT_ID(task->tSpoonPal);
-    palOffsetBattler = OBJ_PLTT_ID2(gSprites[task->tBattlerSpriteId].oam.paletteNum);
-    for (i = 1; i < 16; i++)
-        gPlttBufferUnfaded[palOffsetSpoon + i] = gPlttBufferUnfaded[palOffsetBattler + i];
-
-    BlendPalette(palOffsetSpoon, 16, 11, RGB_BLACK);
     task->tBlendSpritesCount = 0;
+    // Kleen | An ally underground or held by Sky Drop has no visible sprite.
+    // The battle script still swaps the pair once the animation finishes.
+    if (task->tBattlerSpriteId >= MAX_SPRITES)
+    {
+        DestroyAnimVisualTask(taskId);
+        return;
+    }
+
+    // Reserve separate tags while both afterimages coexist. If palettes
+    // are full, the clone can still use its original battler palette.
+    u16 tag = animBattler == ANIM_ATK_PARTNER ? ANIM_TAG_WHITE_SHADOW : ANIM_TAG_BENT_SPOON;
+    task->tSpoonPal = IndexOfSpritePaletteTag(tag) == 0xFF ? AllocSpritePalette(tag) : 0xFF;
+    if (task->tSpoonPal < 16)
+    {
+        palOffsetSpoon = OBJ_PLTT_ID(task->tSpoonPal);
+        palOffsetBattler = OBJ_PLTT_ID2(gSprites[task->tBattlerSpriteId].oam.paletteNum);
+        for (i = 1; i < 16; i++)
+            gPlttBufferUnfaded[palOffsetSpoon + i] = gPlttBufferUnfaded[palOffsetBattler + i];
+
+        BlendPalette(palOffsetSpoon, 16, 11, RGB_BLACK);
+    }
     for (i = 0; i < ((forAllySwitch == TRUE) ? 1 : 2); i++)
     {
         spriteId = CloneBattlerSpriteWithBlend(animBattler);
         if (spriteId < 0)
             break;
-        gSprites[spriteId].oam.paletteNum = task->tSpoonPal;
+        if (task->tSpoonPal < 16)
+            gSprites[spriteId].oam.paletteNum = task->tSpoonPal;
+        gSprites[spriteId].sCounter2 = 0;
         gSprites[spriteId].sCounter = 0;
         gSprites[spriteId].sSinIndex = i << 7;
         gSprites[spriteId].sTaskId = taskId;
@@ -6556,125 +6572,6 @@ void AnimTask_DoubleTeam(u8 taskId)
     PrepareDoubleTeamAnim(taskId, ANIM_ATTACKER, FALSE);
 }
 
-static inline void SwapStructData(void *s1, void *s2, void *data, u32 size)
-{
-    memcpy(data, s1, size);
-    memcpy(s1, s2, size);
-    memcpy(s2, data, size);
-}
-
-static void ReloadBattlerSprites(u32 battler, struct Pokemon *party)
-{
-    BattleLoadMonSpriteGfx(&party[gBattlerPartyIndexes[battler]], battler);
-    CreateBattlerSprite(battler);
-    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], &party[gBattlerPartyIndexes[battler]], HEALTHBOX_ALL);
-    // Kleen | Reloading a healthbox creates its type icon. Keep both
-    // indicators hidden until the healthboxes return after Ally Switch.
-    MegaIndicator_SetVisibilities(gHealthboxSpriteIds[battler], TRUE);
-    TeraIndicator_SetVisibilities(gHealthboxSpriteIds[battler], TRUE);
-}
-
-static void AnimTask_AllySwitchDataSwap(u8 taskId)
-{
-    s32 i, j;
-    struct Pokemon *party;
-    u32 temp;
-    u32 battlerAtk = gBattlerAttacker;
-    u32 battlerPartner = BATTLE_PARTNER(battlerAtk);
-
-    void *data = Alloc(0x200);
-    if (data == NULL)
-    {
-        SoftReset(1);
-    }
-
-    SwapStructData(&gBattleMons[battlerAtk], &gBattleMons[battlerPartner], data, sizeof(struct BattlePokemon));
-    SwapStructData(&gDisableStructs[battlerAtk], &gDisableStructs[battlerPartner], data, sizeof(struct DisableStruct));
-    SwapStructData(&gSpecialStatuses[battlerAtk], &gSpecialStatuses[battlerPartner], data, sizeof(struct SpecialStatus));
-    SwapStructData(&gProtectStructs[battlerAtk], &gProtectStructs[battlerPartner], data, sizeof(struct ProtectStruct));
-    SwapStructData(&gBattleSpritesDataPtr->battlerData[battlerAtk], &gBattleSpritesDataPtr->battlerData[battlerPartner], data, sizeof(struct BattleSpriteInfo));
-
-    SWAP(gBattleSpritesDataPtr->battlerData[battlerAtk].invisible, gBattleSpritesDataPtr->battlerData[battlerPartner].invisible, temp);
-    SWAP(gTransformedPersonalities[battlerAtk], gTransformedPersonalities[battlerPartner], temp);
-    SWAP(gTransformedShininess[battlerAtk], gTransformedShininess[battlerPartner], temp);
-    SWAP(gStatuses3[battlerAtk], gStatuses3[battlerPartner], temp);
-    SWAP(gStatuses4[battlerAtk], gStatuses4[battlerPartner], temp);
-    SWAP(gBattleStruct->chosenMovePositions[battlerAtk], gBattleStruct->chosenMovePositions[battlerPartner], temp);
-    SWAP(gChosenMoveByBattler[battlerAtk], gChosenMoveByBattler[battlerPartner], temp);
-    SWAP(gLockedMoves[battlerAtk], gLockedMoves[battlerPartner], temp);
-    SWAP(gBattleStruct->moveTarget[battlerAtk], gBattleStruct->moveTarget[battlerPartner], temp);
-    SWAP(gMoveSelectionCursor[battlerAtk], gMoveSelectionCursor[battlerPartner], temp);
-
-    // Kleen | Ally Switch moves the Pokémon and its pending action together.
-    // Trainer use flags and position-based healing stay put. Active Tera and
-    // changed forms already follow the party indexes swapped below.
-    SWAP(gBattleStruct->dynamax.dynamaxed[battlerAtk], gBattleStruct->dynamax.dynamaxed[battlerPartner], temp);
-    SWAP(gBattleStruct->dynamax.dynamaxTurns[battlerAtk], gBattleStruct->dynamax.dynamaxTurns[battlerPartner], temp);
-    SWAP(gBattleStruct->dynamax.usingMaxMove[battlerAtk], gBattleStruct->dynamax.usingMaxMove[battlerPartner], temp);
-    SWAP(gBattleStruct->dynamax.baseMove[battlerAtk], gBattleStruct->dynamax.baseMove[battlerPartner], temp);
-    SWAP(gBattleStruct->dynamax.splits[battlerAtk], gBattleStruct->dynamax.splits[battlerPartner], temp);
-    SWAP(gBattleStruct->zmove.toBeUsed[battlerAtk], gBattleStruct->zmove.toBeUsed[battlerPartner], temp);
-    SWAP(gBattleStruct->zmove.baseMoves[battlerAtk], gBattleStruct->zmove.baseMoves[battlerPartner], temp);
-    SWAP(gBattleStruct->zmove.splits[battlerAtk], gBattleStruct->zmove.splits[battlerPartner], temp);
-    SWAP(gBattleStruct->zmove.possibleZMoves[battlerAtk], gBattleStruct->zmove.possibleZMoves[battlerPartner], temp);
-    SWAP(gBattleStruct->bonusCritStages[battlerAtk], gBattleStruct->bonusCritStages[battlerPartner], temp);
-    SWAP(gBattleStruct->choicedMove[battlerAtk], gBattleStruct->choicedMove[battlerPartner], temp);
-
-    // Swap turn order, so that all the battlers take action
-    SWAP(gChosenActionByBattler[battlerAtk], gChosenActionByBattler[battlerPartner], temp);
-    for (i = 0; i < MAX_BATTLERS_COUNT; i++)
-    {
-        if (gBattlerByTurnOrder[i] == battlerAtk || gBattlerByTurnOrder[i] == battlerPartner)
-        {
-            for (j = i + 1; j < MAX_BATTLERS_COUNT; j++)
-            {
-                if (gBattlerByTurnOrder[j] == battlerAtk || gBattlerByTurnOrder[j] == battlerPartner)
-                    break;
-            }
-            SWAP(gBattlerByTurnOrder[i], gBattlerByTurnOrder[j], temp);
-            break;
-        }
-    }
-
-    party = GetBattlerParty(battlerAtk);
-    SwitchTwoBattlersInParty(battlerAtk, battlerPartner);
-    SWAP(gBattlerPartyIndexes[battlerAtk], gBattlerPartyIndexes[battlerPartner], temp);
-
-    // Kleen | Only the two swapped targets moved. A Z or Max attack
-    // replaces Snipe Shot, but either active ability can still track a foe.
-    for (i = 0; i < gBattlersCount; i++)
-    {
-        u32 target = gBattleStruct->moveTarget[i];
-        if (target != battlerAtk && target != battlerPartner)
-            continue;
-        if ((gChosenMoveByBattler[i] == MOVE_SNIPE_SHOT
-             && !gBattleStruct->dynamax.usingMaxMove[i] && gBattleStruct->zmove.toBeUsed[i] == MOVE_NONE)
-            || BattlerHasTrait(i, ABILITY_PROPELLER_TAIL) || BattlerHasTrait(i, ABILITY_STALWART))
-            gBattleStruct->moveTarget[i] ^= BIT_FLANK;
-    }
-
-    // For some reason the order in which the sprites are created matters. Looks like an issue with the sprite system, potentially with the Sprite Template.
-    if ((battlerAtk & BIT_FLANK) != 0)
-    {
-        ReloadBattlerSprites(battlerAtk, party);
-        ReloadBattlerSprites(battlerPartner, party);
-    }
-    else
-    {
-        ReloadBattlerSprites(battlerPartner, party);
-        ReloadBattlerSprites(battlerAtk, party);
-    }
-
-    Free(data);
-
-    // Kleen | Move-end bookkeeping must run on the user in its new slot.
-    // The old slot now holds the partner named in the message, whose queued
-    // Z-Move or Max Move must survive until its own action.
-    gBattleScripting.battler = battlerAtk;
-    gBattlerAttacker = gBattlerTarget = battlerPartner;
-    DestroyAnimVisualTask(taskId);
-}
-
 static void AnimTask_DoubleTeam_Step(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
@@ -6685,12 +6582,9 @@ static void AnimTask_DoubleTeam_Step(u8 taskId)
         else
             SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_BG2_ON);
 
-        FreeSpritePaletteByTag(ANIM_TAG_BENT_SPOON);
-        // Swap attacker and partner data-wise and visually
-        if (task->tIsAllySwitch && task->tBattlerId == BATTLE_PARTNER(gBattlerAttacker))
-            gTasks[taskId].func = AnimTask_AllySwitchDataSwap;
-        else
-            DestroyAnimVisualTask(taskId);
+        if (task->tSpoonPal < 16)
+            FreeSpritePaletteByTag(GetSpritePaletteTagByPaletteNum(task->tSpoonPal));
+        DestroyAnimVisualTask(taskId);
     }
 }
 
@@ -6705,12 +6599,6 @@ static void AnimDoubleTeam(struct Sprite *sprite)
     if (sprite->sCounter > 64)
     {
         gTasks[sprite->sTaskId].tBlendSpritesCount--;
-        // If Ally Switch - destroy the mon sprites, they'll be created again later.
-        if (gTasks[sprite->sTaskId].tIsAllySwitch && gTasks[sprite->sTaskId].tBattlerId == BATTLE_PARTNER(gBattlerAttacker))
-        {
-            DestroySprite(&gSprites[gBattlerSpriteIds[gBattlerAttacker]]);
-            DestroySprite(&gSprites[gBattlerSpriteIds[BATTLE_PARTNER(gBattlerAttacker)]]);
-        }
         DestroySpriteWithActiveSheet(sprite);
     }
     else
@@ -6732,14 +6620,7 @@ static void AnimDoubleTeam(struct Sprite *sprite)
 void AnimTask_AllySwitchAttacker(u8 taskId)
 {
     PrepareDoubleTeamAnim(taskId, ANIM_ATTACKER, TRUE);
-    gSprites[gBattlerSpriteIds[gBattlerAttacker]].invisible = TRUE;
-    gSprites[gBattlerSpriteIds[BATTLE_PARTNER(gBattlerAttacker)]].invisible = TRUE;
-    // Edge case: Partner's sprite is invisible(i.e. after using Dig).
-    if (gBattleSpritesDataPtr->battlerData[BATTLE_PARTNER(gBattlerAttacker)].invisible)
-    {
-        gBattleSpritesDataPtr->battlerData[BATTLE_PARTNER(gBattlerAttacker)].invisible = FALSE;
-        gBattleSpritesDataPtr->battlerData[gBattlerAttacker].invisible = TRUE;
-    }
+
 }
 
 void AnimTask_AllySwitchPartner(u8 taskId)

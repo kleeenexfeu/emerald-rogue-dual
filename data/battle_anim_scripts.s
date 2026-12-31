@@ -2483,6 +2483,7 @@ Move_BUG_BUZZ:
 	call UnsetBugBg
 	end
 
+Move_ORDER_UP::
 Move_DRAGON_PULSE:
 	loadspritegfx ANIM_TAG_DRAGON_PULSE
 	monbg ANIM_TARGET
@@ -17987,7 +17988,6 @@ ElectroShotUnleash:  @ CHARGE_ANIMATION
 
 Move_TERA_BLAST::
 Move_AXE_KICK::
-Move_ORDER_UP::
 Move_SPICY_EXTRACT::
 Move_SPIN_OUT::
 Move_POPULATION_BOMB::

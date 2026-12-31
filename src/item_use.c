@@ -50,6 +50,7 @@
 #include "rogue_charms.h"
 #include "rogue_ridemon.h"
 #include "rogue_questmenu.h"
+#include "rogue_battlechecker.h"
 #include "rogue_settings.h"
 #include "rogue_worldmap.h"
 
@@ -755,6 +756,43 @@ void ItemUseOutOfBattle_QuestLog(u8 taskId)
         gFieldCallback = FieldCB_ReturnToFieldNoScript;
         FadeScreen(FADE_TO_BLACK, 0);
         gTasks[taskId].func = Task_OpenRegisteredQuestLog;
+    }
+}
+
+static void CB2_OpenBattleCheckerFromBag(void)
+{
+    Rogue_OpenBattleChecker(CB2_ReturnToBagMenuPocket);
+}
+
+static void Task_OpenRegisteredBattleChecker(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
+        CleanupOverworldWindowsAndTilemaps();
+        // Kleen | Opening the checker resets tasks and may reuse this ID.
+        DestroyTask(taskId);
+        Rogue_OpenBattleChecker(CB2_ReturnToField);
+    }
+}
+
+void ItemUseOutOfBattle_BattleChecker(u8 taskId)
+{
+    if (!WaitFanfare(FALSE))
+    {
+        gTasks[taskId].func = ItemUseOutOfBattle_BattleChecker;
+        return;
+    }
+    PlaySE(SE_SELECT);
+    if (gTasks[taskId].tUsingRegisteredKeyItem != TRUE)
+    {
+        gBagMenu->newScreenCallback = CB2_OpenBattleCheckerFromBag;
+        Task_FadeAndCloseBagMenu(taskId);
+    }
+    else
+    {
+        gFieldCallback = FieldCB_ReturnToFieldNoScript;
+        FadeScreen(FADE_TO_BLACK, 0);
+        gTasks[taskId].func = Task_OpenRegisteredBattleChecker;
     }
 }
 

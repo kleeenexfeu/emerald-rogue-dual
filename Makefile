@@ -455,6 +455,25 @@ $(C_BUILDDIR)/fonts.o: graphics/fonts/narrow.latfont
 $(DATA_ASM_BUILDDIR)/event_scripts.o: $(ROGUEPORYSCRIPTSDIR)/Strings/Rogue_Strings_Items.inc
 # Kleen | Reassemble Cut and Rock Smash on incremental NODEP builds.
 $(DATA_ASM_BUILDDIR)/event_scripts.o: data/scripts/field_move_scripts.inc
+
+# Kleen | Rebuild encounter data and graphics when applying an update with NODEP.
+KLEEN_ENCOUNTERS := Rogue_Encounter_BattleTower Rogue_Encounter_ChargeStoneCave Rogue_Encounter_DragonSpiralTower Rogue_Encounter_PokeBallFactory Rogue_Encounter_LysandreLabs
+KLEEN_TEAM_PICS := $(basename $(wildcard graphics/trainers/front_pics/team/plasma_*.png graphics/trainers/front_pics/team/flare_*.png))
+KLEEN_TEAM_OW := $(basename $(wildcard graphics/object_events/pics/rogue/npc/team/plasma_grunt*.png graphics/object_events/pics/rogue/npc/team/flare_grunt*.png))
+KLEEN_TILESETS := $(addprefix data/tilesets/secondary/,battle_frontier cave_alt facility_galactic pacifidlog)
+$(C_BUILDDIR)/tilesets.o: data/tilesets/secondary/battle_frontier/tiles.4bpp.lz $(addsuffix /metatiles.bin,$(KLEEN_TILESETS)) $(addsuffix /metatile_attributes.bin,$(KLEEN_TILESETS))
+$(DATA_ASM_BUILDDIR)/maps.o: $(addprefix data/layouts/,$(addsuffix /map.bin,$(KLEEN_ENCOUNTERS)))
+$(DATA_ASM_BUILDDIR)/event_scripts.o: $(addprefix data/maps/,$(addsuffix /scripts.inc,$(KLEEN_ENCOUNTERS))) $(ROGUEPORYSCRIPTSDIR)/Generated/trainers.inc data/specials.inc
+$(C_BUILDDIR)/graphics.o: src/data/graphics/trainers.h $(addsuffix .4bpp.lz,$(KLEEN_TEAM_PICS)) $(addsuffix .gbapal.lz,$(KLEEN_TEAM_PICS))
+$(C_BUILDDIR)/event_object_movement.o: src/data/object_events/object_event_graphics_info.h src/data/object_events/object_event_pic_tables.h $(addsuffix .4bpp,$(KLEEN_TEAM_OW))
+$(C_BUILDDIR)/data.o: src/data/rogue/battle_music.h src/data/rogue_routes.h src/data/rogue_bake_data.h src/data/rogue_pokedex.h src/data/rogue_pokemon_profiles/gen_9.h include/constants/map_groups.h
+$(C_BUILDDIR)/rogue_gifts.o: src/data/rogue/custom_mons.h include/constants/generated/custom_mons.h
+$(C_BUILDDIR)/rogue_quest.o: include/constants/generated/custom_mons.h
+$(C_BUILDDIR)/rogue_adventurepaths.o $(C_BUILDDIR)/debug.o: include/constants/map_groups.h include/constants/layouts.h
+$(C_BUILDDIR)/field_specials.o $(C_BUILDDIR)/rogue_pokedex.o $(C_BUILDDIR)/rogue_baked.o: include/constants/rogue_pokedex.h
+$(C_BUILDDIR)/pokemon.o: src/data/battle_moves.h
+$(C_BUILDDIR)/item.o: src/data/rogue_items.h
+$(C_BUILDDIR)/rogue_battlechecker.o: graphics/rogue_battlechecker/checker.gbapal graphics/rogue_battlechecker/checker.4bpp.lz graphics/rogue_battlechecker/checker.bin.lz
 # A change to the preview coordinates or cancellation API must also
 # invalidate cached viewer objects when automatic dependencies are off.
 $(C_BUILDDIR)/pokemon_debug.o: include/pokemon_debug.h

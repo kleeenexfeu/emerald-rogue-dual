@@ -1196,13 +1196,13 @@ passed("Safari Up, Down and B across both lists, holes, duplicates, rows, bounda
 # A missing Official slot (formerly Sinnoh Elite 2) used to spin in the
 # selection loop. The ARM instruction limit also catches that failure.
 def trainer_roles(index):
-    assert 1 <= index <= 287, index  # neither TRAINER_NONE nor a debug dummy
+    assert 1 <= index <= 329, index  # neither TRAINER_NONE nor a debug dummy
     return struct.unpack("<II", mem(addr("gRogueTrainers") + index * 56 + 8, 8))
 
 
 def check_fresh_trainers():
     run = addr("gRogueRun")
-    for mode in range(5):  # standard, rainbow, official, gauntlet, rainbow gauntlet
+    for mode in range(6):  # Standard, Rainbow, Official, both Gauntlets, Fast Path
         call("Rogue_SetConfigRange", 5, mode)
         for region in range(9, 20):  # Rogue alone, each region, all together
             for i in range(9, 19):
@@ -1223,19 +1223,18 @@ def check_fresh_trainers():
                 assert flags & (2 if position == 13 else 1), (mode, region, position, trainer)
                 if 10 <= region <= 18:
                     assert flags & (1 << (region - 4)), (mode, region, position, trainer)
-                if position < 13 and mode in (0, 2, 3):
+                if position < 13 and mode in (0, 2, 3, 5):
                     category = 0xff if position < 8 else 0xf00 if position < 12 else 0x1000
                     assert classes & category, (mode, region, position, trainer)
                     if mode == 2:
                         assert classes & (1 << position), (region, position, trainer)
-            if region == 10 and mode in (0, 2, 3):
+            if region == 10 and mode in (0, 2, 3, 5):
                 assert set(bosses[:8]) == set(range(6, 14))
                 assert set(bosses[8:12]) == {2, 3, 4, 5}  # Lance belongs here
-    # Kanto and Johto both use Rocket. The other three teams have separate flags.
+    # Kanto and Johto both use Rocket. Flare skips the reserved Neo Plasma bit.
     call("Rogue_SetConfigRange", 5, 0)
-    for team in range(5):
+    for team, group in enumerate((1, 1, 2, 4, 8, 16, 64)):
         w(run + 1114, team, 2)
-        group = 1 << max(0, team - 1)
         call("Rogue_ChooseTeamBossTrainerForNewAdventure")
         classes, flags = trainer_roles(r(run + 1112, 2))
         assert flags & 16 and classes & group
@@ -1245,13 +1244,13 @@ def check_fresh_trainers():
                 classes, flags = trainer_roles(trainer)
                 assert flags & role
                 allowed = {"Spectator": (0,), "Route": (0, group), "TeamHideout": (group,)}
-                assert classes & 15 in allowed[kind], (kind, team, trainer)
+                assert classes & 0x5F in allowed[kind], (kind, team, trainer)
 
 
 call("SaveBlockRogue_ClearData")
 call("FlagClear", 0x20)
 check_fresh_trainers()
-passed("55 fresh schedules across five modes, plus spectators, routes and hideouts")  # TRAINER_ID_STABILITY
+passed("66 fresh schedules across six modes, plus spectators, routes and hideouts")  # TRAINER_ID_STABILITY
 
 
 # Kleen | Drive the cauldron's real input and bag code. Stub only its window

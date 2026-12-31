@@ -16,6 +16,8 @@
         "trainers/team_magma.json",
         "trainers/team_galactic.json",
         "trainers/misc.json",
+        "trainers/team_plasma.json",
+        "trainers/team_flare.json",
         "trainers/debug.json"
     ],
     "trainers": {}

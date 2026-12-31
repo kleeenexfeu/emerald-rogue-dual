@@ -3,6 +3,7 @@
 #include "constants/hold_effects.h"
 #include "constants/items.h"
 #include "constants/moves.h"
+#include "constants/opponents.h"
 #include "data.h"
 
 #include "event_data.h"
@@ -36,7 +37,7 @@
 
 #define QUERY_BUFFER_COUNT          128
 #define QUERY_NUM_ITEMS             ITEMS_COUNT
-#define QUERY_NUM_TRAINERS          320 // just a vague guess that needs to at least match gRogueTrainerCount
+#define QUERY_NUM_TRAINERS          TRAINERS_COUNT // Kleen | Same bound as trainer flags and battle resets.
 #define QUERY_NUM_ADVENTURE_PATH    ROGUE_ADVPATH_ROOM_CAPACITY
 #define QUERY_NUM_MOVES             MOVES_COUNT
 
@@ -1182,6 +1183,8 @@ static bool8 Query_IsSpeciesEnabledInternal(u16 species, bool32 forceDexCheck)
                 return Query_IsSpeciesEnabledInDexInternal(species, forceDexCheck);
 
             // Gen6
+            if (species == SPECIES_FLOETTE_ETERNAL_FLOWER)
+                return RoguePokedex_IsSpeciesEnabled(species);
             if(species == SPECIES_MEOWSTIC_FEMALE)
                 return Query_IsSpeciesEnabledInDexInternal(species, forceDexCheck);
     

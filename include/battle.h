@@ -176,6 +176,10 @@ struct ProtectStruct
     u16 burningBulwarked:1;
     u16 eatMirrorHerb:1;
     u16 activateOpportunist:2; // 2 - to copy stats. 1 - stats copied (do not repeat). 0 - no stats to copy  [OPPORTUNIST_COPY]
+    u16 allyTargetMoved:1; // Kleen | A selected ally moved out of this slot this turn.
+    // Kleen | Use the spare bits before physicalDmg. These are turn-local.
+    u16 shellTrapSet:1;
+    u16 skyDropFatigue:1;
     u32 physicalDmg;
     u32 specialDmg;
     u8 physicalBattlerId;
@@ -502,10 +506,8 @@ struct BattleResources
     struct KleenSpreadState spread;
     struct KleenBattlerStacks roles;
     struct SpreadStats drops;
-    // Kleen | A trait and item can each copy the original boost. Keep
-    // both out of gQueuedStatBoosts, which applies original totem gains.
+    // Kleen | A holder can copy the same event via its trait and its item.
     struct QueuedStatBoost mirrorHerb[MAX_BATTLERS_COUNT];
-    struct QueuedStatBoost opportunist[MAX_BATTLERS_COUNT];
 };
 
 #define AI_THINKING_STRUCT ((struct AI_ThinkingStruct *)(gBattleResources->ai))

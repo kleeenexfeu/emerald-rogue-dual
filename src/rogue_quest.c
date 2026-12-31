@@ -99,7 +99,11 @@ bool8 PartyContainsBaseSpecies(struct Pokemon *party, u8 partyCount, u16 species
 // ensure we are serializing the exact correct amount
 STATIC_ASSERT(QUEST_SAVE_COUNT == QUEST_ID_COUNT, saveQuestCountMissmatch);
 
-STATIC_ASSERT(QUEST_ID_COUNT <= V9_ORIGINAL_QUEST_COUNT + V9_EXTRA_QUEST_CAPACITY, questStateOverflow);  /* MASTERY_REWARDS */
+// Kleen | Safari records follow the first extension, so never grow it.
+#define V9_ENCOUNTER_START (V9_ORIGINAL_QUEST_COUNT + V9_EXTRA_QUEST_CAPACITY)
+STATIC_ASSERT(QUEST_ID_COUNT <= V9_ENCOUNTER_START + ARRAY_COUNT(gSaveBlockRogue.encounterQuestStates), questStateOverflow);
+STATIC_ASSERT(offsetof(struct SaveBlockRogue, encounterQuestStates) == 9080, v9EncounterReserve);
+STATIC_ASSERT(sizeof(struct SaveBlockRogue) == 9216, v9EncounterLayout);
 STATIC_ASSERT(offsetof(struct SaveBlockRogue, extraQuestStates) == 7988, v9QuestReserve);  /* FOUR_SAVE_BLOCKS */
 #ifdef ROGUE_EXPANSION
 STATIC_ASSERT(QUEST_ID_TERAPAGOS_MASTERY + 1 == V9_ORIGINAL_QUEST_COUNT, originalMasteryIds);
@@ -120,8 +124,10 @@ static struct RogueQuestState* RogueQuest_GetState(u16 questId)
     AGB_ASSERT(questId < QUEST_ID_COUNT);
     if (questId < V9_ORIGINAL_QUEST_COUNT)  /* MASTERY_REWARDS */
         return &gRogueProgressPtr->questStates[questId];
-    if (questId < QUEST_ID_COUNT)
+    if (questId < V9_ENCOUNTER_START && questId < QUEST_ID_COUNT)
         return &gSaveBlockRogue.extraQuestStates[questId - V9_ORIGINAL_QUEST_COUNT];
+    if (questId < QUEST_ID_COUNT)
+        return &gSaveBlockRogue.encounterQuestStates[questId - V9_ENCOUNTER_START];
 
     return NULL;
 }
@@ -901,6 +907,7 @@ void RogueQuest_OnNewGame()
 {
     memset(gRogueProgressPtr->questStates, 0, sizeof(gRogueProgressPtr->questStates));  /* FOUR_SAVE_BLOCKS */
     memset(gSaveBlockRogue.extraQuestStates, 0, sizeof(gSaveBlockRogue.extraQuestStates));
+    memset(gSaveBlockRogue.encounterQuestStates, 0, sizeof(gSaveBlockRogue.encounterQuestStates));
     EnsureUnlockedDefaultQuests();
 }
 
@@ -1536,9 +1543,13 @@ static bool8 QuestCondition_IsPokedexRegion(u16 questId, struct RogueQuestTrigge
 
 static bool8 UNUSED QuestCondition_IsPokedexVariant(u16 questId, struct RogueQuestTrigger const* trigger)
 {
-    u16 variant = trigger->params[0];
-    ASSERT_PARAM_COUNT(1);
-    return RoguePokedex_GetDexVariant() == variant;
+    // Kleen | Z-A Royale accepts both the base and expanded regional dex.
+    u16 variant = RoguePokedex_GetDexVariant();
+    u16 i;
+    for (i = 0; i < trigger->paramCount; ++i)
+        if (trigger->params[i] == variant)
+            return TRUE;
+    return FALSE;
 }
 
 static bool8 QuestCondition_CurrentlyInMap(u16 questId, struct RogueQuestTrigger const* trigger)

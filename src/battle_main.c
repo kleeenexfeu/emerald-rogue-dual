@@ -399,6 +399,10 @@ const struct TrainerMoney gTrainerMoneyTable[] =
     {TRAINER_CLASS_TEAM_ROCKET_LEADER, 10},
     {TRAINER_CLASS_TEAM_GALACTIC, 5},
     {TRAINER_CLASS_TEAM_GALACTIC_LEADER, 10},
+    {TRAINER_CLASS_TEAM_PLASMA, 5},
+    {TRAINER_CLASS_TEAM_PLASMA_LEADER, 10},
+    {TRAINER_CLASS_TEAM_FLARE, 5},
+    {TRAINER_CLASS_TEAM_FLARE_LEADER, 10},
     {TRAINER_CLASS_BIKER, 4},
     {0xFF, 5}, // Any trainer class not listed above uses this
 };
@@ -2632,7 +2636,12 @@ void SpriteCB_ShowAsMoveTarget(struct Sprite *sprite)
 {
     sprite->data[3] = 8;
     sprite->data[4] = sprite->invisible;
-    sprite->callback = SpriteCB_BlinkVisible;
+    // Kleen | Transform can still select a hidden Tatsugiri. Bounce its
+    // healthbox without flashing it back onto the field.
+    if ((u32)sprite->sBattler < gBattlersCount && IsCommanding(sprite->sBattler))
+        sprite->callback = SpriteCallbackDummy_2;
+    else
+        sprite->callback = SpriteCB_BlinkVisible;
 }
 
 static void SpriteCB_BlinkVisible(struct Sprite *sprite)
@@ -2880,6 +2889,8 @@ static void BattleStartClearSetData(void)
     {
         gStatuses3[i] = 0;
         gStatuses4[i] = 0;
+        // Opening Commander checks must not see the previous battle's switches.
+        gChosenActionByBattler[i] = B_ACTION_NONE;
         gDisableStructs[i].isFirstTurn = 2;
         gLastMoves[i] = MOVE_NONE;
         gLastLandedMoves[i] = MOVE_NONE;
@@ -2990,8 +3001,15 @@ void SwitchInClearSetData(u32 battler)
     s32 i;
     struct DisableStruct disableStructCopy = gDisableStructs[battler];
 
+    // Kleen | A replacement cannot inherit a pending reaction or a link.
+    ReleaseSkyDrop(battler, TRUE);
+    gProtectStructs[battler].skyDropFatigue = FALSE;
+    gProtectStructs[battler].shellTrapSet = FALSE;
+    gProtectStructs[battler].shellTrap = FALSE;
+
     // Kleen | A pending copy belongs to the outgoing Pokémon, never its replacement.
-    gBattleResources->opportunist[battler] = (struct QueuedStatBoost){0};
+    if (gProtectStructs[battler].activateOpportunist)
+        gQueuedStatBoosts[battler] = (struct QueuedStatBoost){0};
     gProtectStructs[battler].activateOpportunist = 0;
     gProtectStructs[battler].eatMirrorHerb = FALSE;
     gBattleResources->mirrorHerb[battler] = (struct QueuedStatBoost){0};
@@ -3258,44 +3276,11 @@ const u8* FaintClearSetData(u32 battler)
 
     gBattleStruct->overwrittenAbilities[battler] = ABILITY_NONE;
 
-    // If the fainted mon was involved in a Sky Drop
-    if (gBattleStruct->skyDropTargets[battler] != 0xFF)
-    {
-        // Get battler id of the other Pokemon involved in this Sky Drop
-        u8 otherSkyDropper = gBattleStruct->skyDropTargets[battler];
-
-        // Clear Sky Drop data
-        gBattleStruct->skyDropTargets[battler] = 0xFF;
-        gBattleStruct->skyDropTargets[otherSkyDropper] = 0xFF;
-
-        // If the other Pokemon involved in this Sky Drop was the target, not the attacker
-        if (gStatuses3[otherSkyDropper] & STATUS3_SKY_DROPPED)
-        {
-            // Release the target and take them out of the semi-invulnerable state
-            gStatuses3[otherSkyDropper] &= ~(STATUS3_SKY_DROPPED | STATUS3_ON_AIR);
-
-            // Make the target's sprite visible
-            gSprites[gBattlerSpriteIds[otherSkyDropper]].invisible = FALSE;
-
-            // If the target was sky dropped in the middle of using Outrage/Petal Dance/Thrash,
-            // confuse them upon release and print "confused via fatigue" message and animation.
-            if (gBattleMons[otherSkyDropper].status2 & STATUS2_LOCK_CONFUSE)
-            {
-                gBattleMons[otherSkyDropper].status2 &= ~(STATUS2_LOCK_CONFUSE);
-
-                // If the released mon can be confused, do so.
-                // Don't use CanBeConfused here, since it can cause issues in edge cases.
-                if (!(BattlerHasTrait(otherSkyDropper, ABILITY_OWN_TEMPO)  /* DUAL_ABILITY_LOGIC */
-                    || gBattleMons[otherSkyDropper].status2 & STATUS2_CONFUSION
-                    || IsBattlerTerrainAffected(otherSkyDropper, STATUS_FIELD_MISTY_TERRAIN)))
-                {
-                    gBattleMons[otherSkyDropper].status2 |= STATUS2_CONFUSION_TURN(((Random()) % 4) + 2);
-                    gBattlerAttacker = otherSkyDropper;
-                    result = BattleScript_ThrashConfuses;
-                }
-            }
-        }
-    }
+    // Kleen | Release the other battler before this slot is reused.
+    ReleaseSkyDrop(battler, TRUE);
+    gProtectStructs[battler].skyDropFatigue = FALSE;
+    gProtectStructs[battler].shellTrapSet = FALSE;
+    gProtectStructs[battler].shellTrap = FALSE;
 
     // Clear Z-Move data
     gBattleStruct->zmove.active = FALSE;
@@ -3690,11 +3675,10 @@ static void TryDoEventsBeforeFirstTurn(void)
         return;
     }
 
-    // Kleen | Finish original entry boosts even if this battler already
-    // has a copy pending from a faster foe. The copies resolve below.
+    // Totem boosts
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (gQueuedStatBoosts[i].stats != 0)
+        if (gQueuedStatBoosts[i].stats != 0 && !gProtectStructs[i].eatMirrorHerb && gProtectStructs[i].activateOpportunist == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
         {
             gBattlerAttacker = i;
             BattleScriptExecute(BattleScript_TotemVar);
@@ -3743,6 +3727,8 @@ static void TryDoEventsBeforeFirstTurn(void)
             return;
     }
     if (AbilityBattleEffects(ABILITYEFFECT_TRACE1, 0, 0, 0, 0) != 0)
+        return;
+    if (TryActivateCommander())
         return;
     // A slower setter can still supply the field before Booster Energy.  [BOOSTER_HANDOFF]
     if (TryUpdateParadoxBoosts(TRUE))  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
@@ -3841,6 +3827,10 @@ void BattleTurnPassed(void)
         if (DoFieldEndTurnEffects())
             return;
         if (DoBattlerEndTurnEffects())
+            return;
+        // Kleen | Poison or burn may remove the last Neutralizing Gas
+        // user with no replacement. Pair before copying end-turn boosts.
+        if (TryActivateCommander())
             return;
         // Kleen | Resolve queued Speed Boost and other end-turn gains before cleanup.
         // Each copy runs a script. Resume here for the second ally in doubles.
@@ -4064,7 +4054,7 @@ static void HandleTurnActionSelectionState(void)
             gBattleCommunication[battler] = STATE_BEFORE_ACTION_CHOSEN;
 
             // Do AI score computations here so we can use them in AI_TrySwitchOrUseItem
-            if ((gBattleTypeFlags & BATTLE_TYPE_HAS_AI || IsWildMonSmart())
+            if (!IsCommanding(battler) && (gBattleTypeFlags & BATTLE_TYPE_HAS_AI || IsWildMonSmart())
                     && (BattlerHasAi(battler) && !(gBattleTypeFlags & BATTLE_TYPE_PALACE)))
             {
                 AI_DATA->mostSuitableMonId[battler] = GetMostSuitableMonToSwitchInto(battler, FALSE);
@@ -4078,7 +4068,7 @@ static void HandleTurnActionSelectionState(void)
                 || gBattleStruct->absentBattlerFlags & gBitTable[GetBattlerAtPosition(BATTLE_PARTNER(position))]
                 || gBattleCommunication[GetBattlerAtPosition(BATTLE_PARTNER(position))] == STATE_WAIT_ACTION_CONFIRMED)
             {
-                if (gBattleStruct->absentBattlerFlags & gBitTable[battler])
+                if (gBattleStruct->absentBattlerFlags & gBitTable[battler] || IsCommanding(battler))
                 {
                     gChosenActionByBattler[battler] = B_ACTION_NOTHING_FAINTED;
                     if (!(gBattleTypeFlags & BATTLE_TYPE_MULTI))
@@ -5044,9 +5034,7 @@ static void TurnValuesCleanUp(bool8 var0)
         {
             memset(&gProtectStructs[i], 0, sizeof(struct ProtectStruct));
             gBattleResources->mirrorHerb[i] = (struct QueuedStatBoost){0};
-            // Kleen | This cleanup also runs before the first turn. Never erase
-            // an original boost set by the field script along with copied gains.
-            gBattleResources->opportunist[i] = (struct QueuedStatBoost){0};
+            memset(&gQueuedStatBoosts[i], 0, sizeof(struct QueuedStatBoost));  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
 
             if (gDisableStructs[i].isFirstTurn)
                 gDisableStructs[i].isFirstTurn--;
@@ -5196,6 +5184,11 @@ static bool32 TryDoMoveEffectsBeforeMoves(void)
                     BattleScriptExecute(BattleScript_BeakBlastSetUp);
                     return TRUE;
                 case MOVE_SHELL_TRAP:
+                    if (gChosenActionByBattler[gBattlerAttacker] != B_ACTION_USE_MOVE
+                        || !IsBattlerAlive(gBattlerAttacker)
+                        || (gStatuses3[gBattlerAttacker] & STATUS3_SKY_DROPPED))
+                        continue;
+                    gProtectStructs[gBattlerAttacker].shellTrapSet = TRUE;
                     BattleScriptExecute(BattleScript_ShellTrapSetUp);
                     return TRUE;
                 }

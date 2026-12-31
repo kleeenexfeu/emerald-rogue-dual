@@ -556,7 +556,7 @@ static void HideQuestPopUpWindow(void);
 
 static u8 GetActiveOnScreenDisplayTimer();
 static void Task_QuestPopUpWindow(u8 taskId);
-static void ShowQuestPopUpWindow(void);
+static bool8 ShowQuestPopUpWindow(void);
 
 static void ApplyPopupAnimation(struct PopupRequest* request, u16 timer, bool8);
 
@@ -596,6 +596,32 @@ static void RemoveQuestPopUpWindow(void)
     }
 }
 
+// Kleen | SELECT, Start or another field script can interrupt the wait for
+// the pickup sound before either window exists. WINDOW_NONE is 255, not a
+// window. Treating it as one used map tiles as a size and overwrote BG0.
+static void EraseQuestPopUpWindows(void)
+{
+    u8 text = GetQuestPopUpWindowId();
+    u8 icon = GetIconWindowId();
+    if (text == WINDOW_NONE && icon == WINDOW_NONE)
+        return;
+
+    if (text != WINDOW_NONE)
+    {
+        if (sPopupRequestTemplates[GetCurrentPopup()->templateId].generateBorder)
+            ClearStdWindowAndFrame(text, FALSE);
+        else
+            ClearWindowTilemap(text);
+    }
+    if (icon != WINDOW_NONE)
+        ClearWindowTilemap(icon);
+
+    // The field owns this tilemap through VBlank. Do not schedule a copy
+    // from either window's pixel buffer just before releasing it.
+    CopyBgTilemapBufferToVram(0);
+    RemoveQuestPopUpWindow();
+}
+
 static u8 AddQuestPopUpWindow(struct PopupRequest* request)
 {
     struct PopupRequestTemplate const* template = &sPopupRequestTemplates[request->templateId];
@@ -612,6 +638,8 @@ static u8 AddQuestPopUpWindow(struct PopupRequest* request)
         15,
         0x107
     );
+    if (sRoguePopups.windowId == WINDOW_NONE)
+        return WINDOW_NONE;
 
     // pal 14 is used the the borders
 
@@ -638,6 +666,10 @@ static void ShowQuestPopup(void)
         struct PopupRequest* popupRequest = GetCurrentPopup();
         struct PopupRequestTemplate const* template = &sPopupRequestTemplates[popupRequest->templateId];
         
+        // CreateTask also returns zero on exhaustion. Leave this request
+        // queued for next frame instead of changing the owner of task zero.
+        if (GetTaskCount() == NUM_TASKS)
+            return;
         sRoguePopups.taskId = CreateTask(Task_QuestPopUpWindow, 90);
         ApplyPopupAnimation(popupRequest, 0, FALSE);
 
@@ -858,7 +890,13 @@ static void Task_QuestPopUpWindow(u8 taskId)
         {
             task->sStateNum = 0;
             task->data[4] = 0;
-            ShowQuestPopUpWindow();
+            if (!ShowQuestPopUpWindow())
+            {
+                // A failed allocation must not hold up the next notification
+                // or a script waiting for the queue to finish.
+                HideQuestPopUpWindow();
+                return;
+            }
         }
         break;
     case 0:
@@ -898,15 +936,7 @@ static void Task_QuestPopUpWindow(u8 taskId)
         }
         break;
     case 4:
-        ClearStdWindowAndFrame(GetQuestPopUpWindowId(), TRUE);
-
-        if(GetIconWindowId() != WINDOW_NONE)
-        {
-            FillWindowPixelBuffer(GetIconWindowId(), PIXEL_FILL(1));
-            ClearWindowTilemap(GetIconWindowId());
-            CopyWindowToVram(GetIconWindowId(), COPYWIN_FULL);
-        }
-
+        EraseQuestPopUpWindows();
         task->sStateNum = 5;
         break;
     case 5:
@@ -923,16 +953,7 @@ static void HideQuestPopUpWindow(void)
 {
     if (FuncIsActiveTask(Task_QuestPopUpWindow))
     {
-        ClearStdWindowAndFrame(GetQuestPopUpWindowId(), TRUE);
-
-        if(GetIconWindowId() != WINDOW_NONE)
-        {
-            FillWindowPixelBuffer(GetIconWindowId(), PIXEL_FILL(1));
-            ClearWindowTilemap(GetIconWindowId());
-            CopyWindowToVram(GetIconWindowId(), COPYWIN_FULL);
-        }
-
-        RemoveQuestPopUpWindow();
+        EraseQuestPopUpWindows();
         SetGpuReg_ForcedBlank(REG_OFFSET_BG0VOFS, 0);
         SetGpuReg_ForcedBlank(REG_OFFSET_BG0HOFS, 0);
         DestroyTask(sRoguePopups.taskId);
@@ -1105,12 +1126,13 @@ static void ExpandPopupText(struct PopupRequest* popup)
     }
 }
 
-static void ShowQuestPopUpWindow(void)
+static bool8 ShowQuestPopUpWindow(void)
 {
     struct PopupRequest* popupRequest = GetCurrentPopup();
     struct PopupRequestTemplate const* template = &sPopupRequestTemplates[popupRequest->templateId];
 
-    AddQuestPopUpWindow(popupRequest);
+    if (AddQuestPopUpWindow(popupRequest) == WINDOW_NONE)
+        return FALSE;
 
     PutWindowTilemap(GetQuestPopUpWindowId());
 
@@ -1174,6 +1196,7 @@ static void ShowQuestPopUpWindow(void)
                 PlayFanfare(popupRequest->fanfare);
         }
     }
+    return TRUE;
 }
 
 static struct PopupRequest* CreateNewPopup()

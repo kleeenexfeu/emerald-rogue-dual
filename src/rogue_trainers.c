@@ -165,8 +165,9 @@ bool8 Rogue_IsBattleSimTrainer(u16 trainerNum)
 const struct RogueTrainer* Rogue_GetTrainer(u16 trainerNum)  /* BOSS_ROTATION TRAINER_ID_STABILITY */
 {
 #if TESTING
-    // Tests always use trainer slot 0 info
-    trainerNum = 0;
+    // Kleen | Synthetic battles use slot zero. Run-generation tests need the real roster.
+    if (!Rogue_IsRunActive() || trainerNum >= gRogueTrainerCount)
+        trainerNum = 0;
 #endif
     AGB_ASSERT(trainerNum < gRogueTrainerCount);
     return &gRogueTrainers[trainerNum];
@@ -449,6 +450,11 @@ u8 Rogue_CalculateMiniBossMonLvl()
 
 u8 Rogue_CalculateRivalMonLvl()
 {
+    // Kleen | Match the player's soft cap on shorter paths, except on Brutal.
+    if (Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_FAST_PATH
+        && Rogue_GetConfigRange(CONFIG_RANGE_TRAINER) != DIFFICULTY_LEVEL_BRUTAL)
+        return Rogue_CalculatePlayerMonLvl();
+
     return Rogue_CalculateTrainerLvlCap(TRUE);
 }
 
@@ -1487,6 +1493,10 @@ static u32 GetActiveTeamFlag()
 
         case TEAM_NUM_GALACTIC:
             return CLASS_FLAG_TEAM_GALACTIC;
+        case TEAM_NUM_PLASMA:
+            return CLASS_FLAG_TEAM_PLASMA;
+        case TEAM_NUM_FLARE:
+            return CLASS_FLAG_TEAM_FLARE;
     }
 
     AGB_ASSERT(FALSE);
@@ -1878,7 +1888,15 @@ static u8 CalculatePartyMonCount(u16 trainerNum, u8 monCapacity, u8 monLevel)
         u8 minMonCount;
         u8 maxMonCount;
 
-        if(Rogue_GetCurrentDifficulty() <= 1)
+        if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER)
+        {
+            // Kleen | RogueRandomRange excludes the upper bound.
+            u8 difficulty = Rogue_GetCurrentDifficulty();
+            minMonCount = difficulty >= ROGUE_ELITE_START_DIFFICULTY ? 3
+                        : difficulty >= ROGUE_GYM_MID_DIFFICULTY - 1 ? 2 : 1;
+            maxMonCount = 4;
+        }
+        else if(Rogue_GetCurrentDifficulty() <= 1)
         {
             minMonCount = 1;
             maxMonCount = 2;

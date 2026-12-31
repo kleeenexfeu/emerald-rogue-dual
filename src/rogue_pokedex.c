@@ -4225,8 +4225,15 @@ bool8 RoguePokedex_IsSpeciesEnabled(u16 species)
 
     if(species == SPECIES_NONE || speciesGen > genLimit)
         return FALSE;
-    
+
 #ifdef ROGUE_EXPANSION
+    // Kleen | The Z-A encounter shares Floette's number, but ordinary
+    // Floette appearing in another region must not unlock Eternal Flower.
+    if (species == SPECIES_FLOETTE_ETERNAL_FLOWER)
+    {
+        u8 variant = RoguePokedex_GetDexVariant();
+        return variant == POKEDEX_VARIANT_LEGENDS_ZA || variant == POKEDEX_VARIANT_LEGENDS_ZAFULLDLC;
+    }
     species = GET_BASE_SPECIES_ID(species);
 #endif
 
@@ -4355,6 +4362,8 @@ u16 RoguePokedex_RedirectSpeciesGetSetFlag(u16 species)
 bool8 RoguePokedex_IsSpeciesLegendary(u16 species)
 {
 #ifdef ROGUE_EXPANSION
+    if (species == SPECIES_FLOETTE_ETERNAL_FLOWER || species == SPECIES_FLOETTE_MEGA)
+        return TRUE;
     species = GET_BASE_SPECIES_ID(species);
 #endif
 
@@ -4515,6 +4524,8 @@ bool8 RoguePokedex_IsSpeciesLegendary(u16 species)
 bool8 RoguePokedex_IsSpeciesValidBoxLegendary(u16 species)
 {
 #ifdef ROGUE_EXPANSION
+    if (species == SPECIES_FLOETTE_ETERNAL_FLOWER || species == SPECIES_FLOETTE_MEGA)
+        return TRUE;
     species = GET_BASE_SPECIES_ID(species);
 #endif
 

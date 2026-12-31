@@ -190,6 +190,9 @@
 #define STATUS4_SALT_CURE               (1 << 4)
 #define STATUS4_SYRUP_BOMB              (1 << 5)
 #define STATUS4_GLAIVE_RUSH             (1 << 6)
+#define STATUS4_COMMANDING              (1u << 7) // Tatsugiri is inside Dondozo.
+#define STATUS4_COMMANDER_SHIFT         8
+#define STATUS4_COMMANDER_MASK          (3u << STATUS4_COMMANDER_SHIFT) // Dondozo remembers the Order Up stat even if Tatsugiri faints.
 
 #define HITMARKER_WAKE_UP_CLEAR         (1 << 4) // Cleared when waking up. Never set or checked.
 #define HITMARKER_IGNORE_BIDE           (1 << 5)

@@ -1,6 +1,7 @@
-// Public build label, independent of the save schema in rogue_save.h.  [TITLE_AND_CREDITS]
-const u8 gText_RogueVersionPrefix[] = _("2.1.1");  /* TITLE_AND_CREDITS */
-const u8 gText_RogueVersion[] = _("Kleen");  /* TITLE_AND_CREDITS */
+// Kleen | Show the fork name first. The public version advances from
+// expansion-dev 2.2.1 independently of the save schema.  [TITLE_AND_CREDITS]
+const u8 gText_RogueVersionPrefix[] = _("Kleen");  /* TITLE_AND_CREDITS */
+const u8 gText_RogueVersion[] = _("2.2.4");  /* TITLE_AND_CREDITS */
 
 #if defined(ROGUE_FEATURE_AUTOMATION)
 const u8 gText_RogueVersionSpacer[] = _(" - ");

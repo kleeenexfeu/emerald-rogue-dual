@@ -790,6 +790,7 @@ struct
     [MENU_EVOLVE] = {gText_Evolve, CursorCb_Evolve},
     [MENU_CYCLE_SUBMENU] = {gText_CycleSubMenu, CursorCb_CycleSubMenu},
     [MENU_POKEDEX] = {gText_PokedexEntry, CursorCb_Pokedex},
+    [MENU_QUICK_HEAL] = {sQuickHealLabel, CursorCb_QuickHeal},
     [MENU_FIELD_MOVES + FIELD_MOVE_CUT] = {gMoveNames[MOVE_CUT], CursorCb_FieldMove},
     [MENU_FIELD_MOVES + FIELD_MOVE_FLASH] = {gMoveNames[MOVE_FLASH], CursorCb_FieldMove},
     [MENU_FIELD_MOVES + FIELD_MOVE_ROCK_SMASH] = {gMoveNames[MOVE_ROCK_SMASH], CursorCb_FieldMove},

@@ -77,8 +77,9 @@
 #define ITEM_SMALL_COIN_CASE            (ITEM_ROGUE_ITEM_FIRST + 11)
 #define ITEM_LARGE_COIN_CASE            (ITEM_ROGUE_ITEM_FIRST + 12)
 #define ITEM_GOLDEN_SEED                (ITEM_ROGUE_ITEM_FIRST + 13)
+#define ITEM_BATTLE_CHECKER             (ITEM_ROGUE_ITEM_FIRST + 14)
 
-// Free 10 - 19
+// Free 15 - 19
 
 #define ITEM_POKEBLOCK_NORMAL           (ITEM_ROGUE_ITEM_FIRST + 20)
 #define ITEM_POKEBLOCK_FIGHTING         (ITEM_ROGUE_ITEM_FIRST + 21)
@@ -225,7 +226,13 @@
 
 #define ADVPATH_ROOM_BOSS               15
 
-#define ADVPATH_ROOM_COUNT              16
+// Kleen | Keep the v9 boss room at 15, including on saved paths.
+#define ADVPATH_ROOM_BATTLE_TOWER       16
+#define ADVPATH_ROOM_COUNT              17
+
+// Kleen | The lower 14 bits track recorded bosses. The high bit selects
+// the new facility pool so reloading an existing v9 path never rerolls it.
+#define ROGUE_HISTORY_NEW_FACILITIES (1u << 15)
 
 
 #define ADVPATH_SUBROOM_ROUTE_CALM          0
@@ -311,8 +318,10 @@
 #define CLASS_FLAG_TEAM_AQUA                    (1 << 1)
 #define CLASS_FLAG_TEAM_MAGMA                   (1 << 2)
 #define CLASS_FLAG_TEAM_GALACTIC                (1 << 3)
+#define CLASS_FLAG_TEAM_PLASMA                  (1 << 4)
+#define CLASS_FLAG_TEAM_FLARE                   (1 << 6)
 
-#define CLASS_FLAG_ANY_TEAM                     (CLASS_FLAG_TEAM_ROCKET | CLASS_FLAG_TEAM_AQUA | CLASS_FLAG_TEAM_MAGMA | CLASS_FLAG_TEAM_GALACTIC)
+#define CLASS_FLAG_ANY_TEAM                     (CLASS_FLAG_TEAM_ROCKET | CLASS_FLAG_TEAM_AQUA | CLASS_FLAG_TEAM_MAGMA | CLASS_FLAG_TEAM_GALACTIC | CLASS_FLAG_TEAM_PLASMA | CLASS_FLAG_TEAM_FLARE)
 
 // TRAINER_FLAG_CLASS_SPECIAL
 //
@@ -332,7 +341,9 @@
 #define TEAM_NUM_AQUA           2
 #define TEAM_NUM_MAGMA          3
 #define TEAM_NUM_GALACTIC       4
-#define TEAM_NUM_COUNT          5
+#define TEAM_NUM_PLASMA         5
+#define TEAM_NUM_FLARE          6
+#define TEAM_NUM_COUNT          7
 
 #define TEAM_PRE_LEGEND_MAP_OFFSET 100
 
@@ -363,6 +374,8 @@
 #define SPECIES_KATE_ACE                SPECIES_TAROUNTULA
 
 #define SPECIES_CYRUS_ACE               SPECIES_GIRATINA
+#define SPECIES_GHETSIS_ACE             SPECIES_KYUREM
+#define SPECIES_LYSANDER_ACE            SPECIES_ZYGARDE
 #else
 #define ITEM_POKABBIE_POKEBALL          ITEM_LUXURY_BALL
 #define ITEM_FINAL_TRAINERS_POKEBALL    ITEM_PREMIER_BALL
@@ -375,6 +388,8 @@
 #define SPECIES_KATE_ACE                SPECIES_GASTLY
 
 #define SPECIES_CYRUS_ACE               SPECIES_RAYQUAZA
+#define SPECIES_GHETSIS_ACE             SPECIES_RAYQUAZA
+#define SPECIES_LYSANDER_ACE            SPECIES_RAYQUAZA
 #endif
 
 // For final quest we're going to only show a single rival per "gym gen"
@@ -567,7 +582,9 @@
 #define ROGUE_GAME_MODE_OFFICIAL                2
 #define ROGUE_GAME_MODE_GAUNTLET                3
 #define ROGUE_GAME_MODE_RAINBOW_GAUNTLET        4
-#define ROGUE_GAME_MODE_COUNT                   5
+// Kleen | Mode IDs are stored in hub saves and replays. Append only.
+#define ROGUE_GAME_MODE_FAST_PATH               5
+#define ROGUE_GAME_MODE_COUNT                   6
 
 // Order
 #define TRAINER_ORDER_DEFAULT                   0
@@ -578,6 +595,7 @@
 // Generators
 #define ADV_GENERATOR_STANDARD                  0
 #define ADV_GENERATOR_GAUNTLET                  1
+#define ADV_GENERATOR_FAST_PATH                 2
 
 
 // Rogue Campaigns OLD

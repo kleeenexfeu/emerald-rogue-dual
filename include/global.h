@@ -760,7 +760,10 @@ struct SaveBlockRogue  /* FOUR_SAVE_BLOCKS */
     // Keep older fields in place. See the layout checks in src/save.c.
     struct RogueQuestState extraQuestStates[V9_EXTRA_QUEST_CAPACITY] __attribute__((aligned(4)));  /* MASTERY_REWARDS */
     struct SafariCustomization safariCustom[ROGUE_SAFARI_TOTAL_MONS];  /* SAFARI_RETENTION SAFARI_RECONSTRUCTION */
-    u32 padSaveBlockRogue[34]; // 85 x 12 bytes in the original v9 growth area.
+    // Kleen | Use only the final 136 reserved v9 bytes. No existing records move.
+    struct RogueQuestState encounterQuestStates[4];
+    u8 bossHistory[ROGUE_MAX_BOSS_COUNT][9];
+    u16 bossHistoryMask;
 };
 
 // Fixed EWRAM objects, in the same order as the flash layout in save.h.

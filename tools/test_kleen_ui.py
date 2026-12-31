@@ -238,7 +238,7 @@ for index in range(1, r("gRogueTrainerCount", 2)):
         route_ids.append(index)
         slot = r(call("GetObjectEventGraphicsInfo", gfx), 1, 12) & 15
         assert 2 <= slot <= 5, (index, gfx, slot)
-assert leaders == {201, 223, 244, 265}
+assert leaders == {201, 223, 244, 265, 288, 309}
 assert leaders.isdisjoint({i + 2 for i in leaders})
 assert 172 in route_ids
 passed(f"Stable gym IDs and palettes for {len(route_ids)} route trainers.")

@@ -7,6 +7,7 @@
 #include "constants/script_menu.h"
 
 #include "battle_main.h"
+#include "battle_setup.h"
 #include "battle_message.h"
 #include "battle_tweaks.h"
 #include "event_data.h"
@@ -2231,6 +2232,64 @@ void Rogue_BattleSim_HandleItemMoney()
         RemoveMoney(&gSaveBlockWorldPtr->money, money);
         Rogue_PushPopup_LostMoney(money);
     }
+}
+
+void Rogue_HasDefeatedAllRouteTrainers(void)
+{
+    u32 i, active = 0;
+    gSpecialVar_Result = FALSE;
+    if (gRogueAdvPath.currentRoomType != ADVPATH_ROOM_BATTLE_TOWER)
+        return;
+
+    // Kleen | Only the first six slots correspond to Tower trainers.
+    // An empty roster must never award the New Frontier quest.
+    for (i = 0; i < 6; ++i)
+    {
+        u16 trainerNum = Rogue_GetDynamicTrainer(i);
+        if (trainerNum == TRAINER_NONE)
+            continue;
+        if (!HasTrainerBeenFought(trainerNum))
+            return;
+        ++active;
+    }
+    gSpecialVar_Result = active >= 3;
+}
+
+void Rogue_BattleTower_GiveReward(void)
+{
+    // Kleen | Roll from this room's seed. Claiming its reward must not
+    // shift future encounters. Money still works if no stack fits.
+    RAND_TYPE rngSeedToRestore = gRngRogueValue;
+
+    SeedRogueRng(VarGet(VAR_ROGUE_SPECIAL_ENCOUNTER_DATA));
+
+    if(RogueRandomChance(1, 0) && AddBagItem(ITEM_ESCAPE_ROPE, 1))
+    {
+        Rogue_PushPopup_AddItem(ITEM_ESCAPE_ROPE, 1);
+    }
+    else if(RogueRandomChance(20, 0) && AddBagItem(ITEM_MAX_POTION, 3))
+    {
+        Rogue_PushPopup_AddItem(ITEM_MAX_POTION, 3);
+    }
+    else if(RogueRandomChance(20, 0) && AddBagItem(ITEM_ULTRA_BALL, 10))
+    {
+        Rogue_PushPopup_AddItem(ITEM_ULTRA_BALL, 10);
+    }
+    else if(RogueRandomChance(20, 0) && AddBagItem(ITEM_RARE_CANDY, 5))
+    {
+        Rogue_PushPopup_AddItem(ITEM_RARE_CANDY, 5);
+    }
+    else if(AddBagItem(ITEM_POKE_BALL, 20))
+    {
+        Rogue_PushPopup_AddItem(ITEM_POKE_BALL, 20);
+    }
+    else
+    {
+        AddMoney(&gSaveBlockWorldPtr->money, 8000);
+        Rogue_PushPopup_AddMoney(8000);
+    }
+    
+    gRngRogueValue = rngSeedToRestore;
 }
 
 #undef VAR_WAGER_PARAM0

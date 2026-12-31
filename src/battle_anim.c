@@ -241,9 +241,8 @@ void LaunchBattleAnimation(u32 animType, u32 animId)
     if (gTestRunnerEnabled)
     {
         TestRunner_Battle_RecordAnimation(animType, animId);
-        // Kleen | Ally Switch exchanges battlers inside its animation task.
-        // Keep that task running in headless battles, as in animations-off play.
-        if (gTestRunnerHeadless && !(animType == ANIM_TYPE_MOVE && animId == MOVE_ALLY_SWITCH))
+        // Kleen | Ally Switch now resolves in the battle script like any other move.
+        if (gTestRunnerHeadless)
         {
             gAnimScriptCallback = Nop;
             gAnimScriptActive = FALSE;

@@ -946,6 +946,8 @@ bool32 ShouldSwitch(u32 battler)
     s32 availableToSwitch;
     bool32 hasAceMon = FALSE;
 
+    if (IsCommanderActive(battler))
+        return FALSE;
     if (gBattleMons[battler].status2 & (STATUS2_WRAPPED | STATUS2_ESCAPE_PREVENTION))
         return FALSE;
     if (gStatuses3[battler] & STATUS3_ROOTED)

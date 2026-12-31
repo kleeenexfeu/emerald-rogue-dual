@@ -13,6 +13,7 @@
 #include "battle_util.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
+#include "battle_gfx_sfx_util.h"
 #include "battle_setup.h"
 #include "battle_terastal.h"
 #include "battle_z_move.h"
@@ -87,6 +88,7 @@ static const u8 sGoNearCounterToEscapeFactor[] = {4, 4, 4, 4};
 // The suppression check alone cannot stop a move from rewriting the slot.
 static const u16 sSkillSwapBannedAbilities[] =
 {
+    ABILITY_COMMANDER,
     ABILITY_PROTOSYNTHESIS,  /* PARADOX_BOOSTS */
     ABILITY_QUARK_DRIVE,
     ABILITY_WONDER_GUARD,
@@ -111,6 +113,7 @@ static const u16 sSkillSwapBannedAbilities[] =
 
 static const u16 sRolePlayBannedAbilities[] =
 {
+    ABILITY_COMMANDER,
     ABILITY_PROTOSYNTHESIS,  /* PARADOX_BOOSTS */
     ABILITY_QUARK_DRIVE,
     ABILITY_TRACE,
@@ -202,6 +205,7 @@ static const u16 sGastroAcidBannedAbilities[] =
 
 static const u16 sEntrainmentBannedAttackerAbilities[] =
 {
+    ABILITY_COMMANDER,
     ABILITY_TRACE,
     ABILITY_FORECAST,
     ABILITY_FLOWER_GIFT,
@@ -260,6 +264,7 @@ bool32 IsAffectedByFollowMe(u32 battlerAtk, u32 defSide, u32 move)
 
     if (gSideTimers[defSide].followmeTimer == 0
         || !IsBattlerAlive(gSideTimers[defSide].followmeTarget)
+        || IsCommanding(gSideTimers[defSide].followmeTarget)
         || GetBattlerSide(gSideTimers[defSide].followmeTarget) != defSide
         || gBattleMoves[move].effect == EFFECT_SNIPE_SHOT
         || gBattleMoves[move].effect == EFFECT_SKY_DROP
@@ -289,6 +294,13 @@ static u32 ResolveMoveTarget(u32 move, u32 kind, u32 type, u32 chosen)  /* MOVE_
         gSpecialStatuses[i].lightningRodRedirected = FALSE;  /* MOVE_TARGET_RESOLUTION */
         gSpecialStatuses[i].stormDrainRedirected = FALSE;
     }
+
+    // Kleen | Ally Switch can leave a selected ally's old slot occupied by
+    // this user. Keep that target until NoTargetPresent fails the move so
+    // Heal Pulse cannot be redirected onto a random foe.
+    if (chosen == user && gProtectStructs[user].allyTargetMoved
+        && (kind == MOVE_TARGET_SELECTED || kind == MOVE_TARGET_ALLY))
+        return user;
 
     switch (kind)
     {
@@ -320,12 +332,23 @@ static u32 ResolveMoveTarget(u32 move, u32 kind, u32 type, u32 chosen)  /* MOVE_
         return IsBattlerAlive(chosen) ? chosen : foe;
     }
 
+    // Kleen | After Ally Switch the held Pokémon may occupy another
+    // slot. The drop follows the pair, even if Electrify changes its type.
+    if (move == MOVE_SKY_DROP && gBattleMons[user].status2 & STATUS2_MULTIPLETURNS
+        && gBattleStruct->skyDropTargets[user] < gBattlersCount)
+        return gBattleStruct->skyDropTargets[user];
+
     if (IsAffectedByFollowMe(user, side, move))
         return gSideTimers[side].followmeTarget;
     if (chosen >= gBattlersCount || chosen == user)
         chosen = SetRandomTarget(user);
     else if (!IsBattlerAlive(chosen))
         chosen = foe;
+
+    // Kleen | Dragon Darts sends both darts at the only exposed foe
+    // even if the player selected the slot that just became hidden.
+    if (move == MOVE_DRAGON_DARTS && IsCommanding(chosen) && IsBattlerAlive(BATTLE_PARTNER(chosen)))
+        return BATTLE_PARTNER(chosen);
 
     if (!IsDoubleBattle() || (type != TYPE_ELECTRIC && type != TYPE_WATER)
         || gBattleMoves[move].effect == EFFECT_SNIPE_SHOT
@@ -342,7 +365,7 @@ static u32 ResolveMoveTarget(u32 move, u32 kind, u32 type, u32 chosen)  /* MOVE_
     for (i = 0; i < gBattlersCount; i++)
     {
         candidate = gBattlerByTurnOrder[i];
-        if (IsBattlerAlive(candidate) && GetBattlerSide(candidate) == side
+        if (IsBattlerAlive(candidate) && !IsCommanding(candidate) && GetBattlerSide(candidate) == side
             && BattlerHasTrait(candidate, ability))  /* MOVE_TARGET_RESOLUTION DUAL_ABILITY_LOGIC */
         {
             if (ability == ABILITY_LIGHTNING_ROD)
@@ -361,7 +384,8 @@ void HandleAction_UseMove(void)
     u16 moveTarget;
 
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
-    if (gBattleStruct->absentBattlerFlags & gBitTable[gBattlerAttacker] || !IsBattlerAlive(gBattlerAttacker))
+    if (gBattleStruct->absentBattlerFlags & gBitTable[gBattlerAttacker] || !IsBattlerAlive(gBattlerAttacker)
+        || IsCommanding(gBattlerAttacker))
     {
         gCurrentActionFuncId = B_ACTION_FINISHED;
         return;
@@ -802,6 +826,25 @@ void HandleAction_NothingIsFainted(void)
                     | HITMARKER_CHARGING | HITMARKER_NEVER_SET);
 }
 
+// Kleen | A spread attack may spring two traps. Pull both pending moves
+// ahead as one group, preserving their established order (including Trick
+// Room). Keep action IDs paired with their battlers and leave acted slots alone.
+static void PromoteShellTraps(void)
+{
+    u32 first = gCurrentTurnActionNumber + 1;
+    for (u32 pos = first; pos < gBattlersCount; ++pos)
+    {
+        u32 battler = gBattlerByTurnOrder[pos];
+        if (gActionsByTurnOrder[pos] == B_ACTION_USE_MOVE
+            && gProtectStructs[battler].shellTrap && IsBattlerAlive(battler))
+        {
+            for (u32 i = pos; i > first; --i)
+                SwapTurnOrder(i - 1, i);
+            ++first;
+        }
+    }
+}
+
 void HandleAction_ActionFinished(void)
 {
     u32 i, j;
@@ -814,6 +857,10 @@ void HandleAction_ActionFinished(void)
     gBattleStruct->zmove.toBeUsed[battler] = MOVE_NONE;
     gBattleStruct->dynamax.usingMaxMove[battler] = FALSE;
     gBattleStruct->monToSwitchIntoId[battler] = gSelectedMonPartyId = PARTY_SIZE;
+    gProtectStructs[battler].shellTrapSet = FALSE;
+    gProtectStructs[battler].shellTrap = FALSE;
+    if (IsDoubleBattle())
+        PromoteShellTraps();
     AdvanceTurnAction();
     SpecialStatusesClear();
     gHitMarker &= ~(HITMARKER_DESTINYBOND | HITMARKER_IGNORE_SUBSTITUTE | HITMARKER_ATTACKSTRING_PRINTED
@@ -948,6 +995,7 @@ static const u8 sAbilitiesAffectedByMoldBreaker[ABILITIES_COUNT] =  /* TRAIT_SUP
 
 static const u8 sAbilitiesNotTraced[ABILITIES_COUNT] =
 {
+    [ABILITY_COMMANDER] = 1,
     [ABILITY_PROTOSYNTHESIS] = 1,  /* PARADOX_BOOSTS */
     [ABILITY_QUARK_DRIVE] = 1,
     [ABILITY_AS_ONE_ICE_RIDER] = 1,
@@ -1243,9 +1291,44 @@ void MarkBattlerReceivedLinkData(u32 battler)
     gBattleControllerExecFlags &= ~((1 << 28) << battler);
 }
 
+// Kleen | Store only real, reciprocal slot IDs in the Sky Drop links.
+// The target may faint while held. Leave its carrier charging in that
+// case so its next action fails instead of damaging the replacement.
+void ReleaseSkyDrop(u32 battler, bool32 interrupted)
+{
+    u32 other = gBattleStruct->skyDropTargets[battler];
+    gBattleStruct->skyDropTargets[battler] = 0xFF;
+    if (other >= gBattlersCount || other == battler || gBattleStruct->skyDropTargets[other] != battler)
+        return;
+    gBattleStruct->skyDropTargets[other] = 0xFF;
+    if (!(gStatuses3[other] & STATUS3_SKY_DROPPED))
+        return;
+
+    gStatuses3[other] &= ~(STATUS3_SKY_DROPPED | STATUS3_ON_AIR);
+    if (interrupted)
+    {
+        // Kleen | Match the controller's visibility cache as well. Gravity
+        // or a faint can interrupt before a landing animation is scheduled.
+        if (IsBattlerAlive(battler) && gBattlerSpriteIds[battler] < MAX_SPRITES)
+        {
+            gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
+            CopyBattleSpriteInvisibility(battler);
+        }
+        if (IsBattlerAlive(other) && gBattlerSpriteIds[other] < MAX_SPRITES)
+        {
+            gSprites[gBattlerSpriteIds[other]].invisible = FALSE;
+            CopyBattleSpriteInvisibility(other);
+        }
+    }
+    if (gBattleMons[other].status2 & STATUS2_LOCK_CONFUSE)
+    {
+        gBattleMons[other].status2 &= ~STATUS2_LOCK_CONFUSE;
+        gProtectStructs[other].skyDropFatigue = TRUE;
+    }
+}
+
 const u8* CancelMultiTurnMoves(u32 battler)
 {
-    const u8 *result = NULL;
     gBattleMons[battler].status2 &= ~(STATUS2_MULTIPLETURNS);
     gBattleMons[battler].status2 &= ~(STATUS2_LOCK_CONFUSE);
     gBattleMons[battler].status2 &= ~(STATUS2_UPROAR);
@@ -1255,75 +1338,13 @@ const u8* CancelMultiTurnMoves(u32 battler)
     if (!(gStatuses3[battler] & STATUS3_SKY_DROPPED))
         gStatuses3[battler] &= ~(STATUS3_SEMI_INVULNERABLE);
 
-    // Check to see if this Pokemon was in the middle of using Sky Drop. If so, release the target.
-    if (gBattleStruct->skyDropTargets[battler] != 0xFF && !(gStatuses3[battler] & STATUS3_SKY_DROPPED))
-    {
-        // Get the target's battler id
-        u8 otherSkyDropper = gBattleStruct->skyDropTargets[battler];
-
-        // Clears sky_dropped and on_air statuses
-        gStatuses3[otherSkyDropper] &= ~(STATUS3_SKY_DROPPED | STATUS3_ON_AIR);
-
-        // Makes both attacker and target's sprites visible
-        gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
-        gSprites[gBattlerSpriteIds[otherSkyDropper]].invisible = FALSE;
-
-        // If target was sky dropped in the middle of Outrage/Thrash/Petal Dance,
-        // confuse them upon release and display "confused by fatigue" message & animation.
-        // Don't do this if this CancelMultiTurnMoves is caused by falling asleep via Yawn.
-        if (gBattleMons[otherSkyDropper].status2 & STATUS2_LOCK_CONFUSE && gBattleStruct->turnEffectsTracker != 24)
-        {
-            gBattleMons[otherSkyDropper].status2 &= ~(STATUS2_LOCK_CONFUSE);
-
-            // If the target can be confused, confuse them.
-            // Don't use CanBeConfused, can cause issues in edge cases.
-            if (!(BattlerHasTrait(otherSkyDropper, ABILITY_OWN_TEMPO)  /* DUAL_ABILITY_LOGIC */
-                || gBattleMons[otherSkyDropper].status2 & STATUS2_CONFUSION
-                || IsBattlerTerrainAffected(otherSkyDropper, STATUS_FIELD_MISTY_TERRAIN)))
-            {
-                // Set confused status
-                gBattleMons[otherSkyDropper].status2 |= STATUS2_CONFUSION_TURN(((Random()) % 4) + 2);
-
-                // If this CancelMultiTurnMoves is occuring due to attackcanceller
-                if (gBattlescriptCurrInstr[0] == 0x0)
-                {
-                    gBattleStruct->skyDropTargets[battler] = 0xFE;
-                }
-                // If this CancelMultiTurnMoves is occuring due to VARIOUS_GRAVITY_ON_AIRBORNE_MONS
-                // Reapplying STATUS3_SKY_DROPPED allows for avoiding unecessary messages when Gravity is applied to the target.
-                else if (gBattlescriptCurrInstr[0] == 0x76 && gBattlescriptCurrInstr[2] == 76)
-                {
-                    gBattleStruct->skyDropTargets[battler] = 0xFE;
-                    gStatuses3[otherSkyDropper] |= STATUS3_SKY_DROPPED;
-                }
-                // If this CancelMultiTurnMoves is occuring due to cancelmultiturnmoves script
-                else if (gBattlescriptCurrInstr[0] == 0x76 && gBattlescriptCurrInstr[2] == 0)
-                {
-                    gBattlerAttacker = otherSkyDropper;
-                    result = BattleScript_ThrashConfuses;
-                }
-                // If this CancelMultiTurnMoves is occuring due to receiving Sleep/Freeze status
-                else if (gBattleScripting.moveEffect <= PRIMARY_STATUS_MOVE_EFFECT)
-                {
-                    gBattlerAttacker = otherSkyDropper;
-                    BattleScriptPush(gBattlescriptCurrInstr + 1);
-                    result = BattleScript_ThrashConfuses;
-                }
-            }
-        }
-
-        // Clear skyDropTargets data, unless this CancelMultiTurnMoves is caused by Yawn, attackcanceler, or VARIOUS_GRAVITY_ON_AIRBORNE_MONS
-        if (!(gBattleMons[otherSkyDropper].status2 & STATUS2_LOCK_CONFUSE) && gBattleStruct->skyDropTargets[battler] < 4)
-        {
-            gBattleStruct->skyDropTargets[battler] = 0xFF;
-            gBattleStruct->skyDropTargets[otherSkyDropper] = 0xFF;
-        }
-    }
+    if (!(gStatuses3[battler] & STATUS3_SKY_DROPPED) && gBattleStruct->skyDropTargets[battler] != 0xFF)
+        ReleaseSkyDrop(battler, TRUE);
 
     gDisableStructs[battler].rolloutTimer = 0;
     gDisableStructs[battler].furyCutterCounter = 0;
 
-    return result;
+    return NULL;
 }
 
 bool32 WasUnableToUseMove(u32 battler)
@@ -3427,6 +3448,8 @@ bool32 HandleWishPerishSongOnTurnEnd(void)
 
 bool32 HandleFaintedMonActions(void)
 {
+    if (ReleaseCommanders())
+        return TRUE;
     if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
         return FALSE;
     do
@@ -4600,6 +4623,117 @@ bool32 TryUpdateParadoxBoosts(bool32 allowItem)  /* BOOSTER_HANDOFF PARADOX_BOOS
         if (TryParadoxAbility(battler, GetBattlerAbility(battler), allowItem)  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
          || TryParadoxAbility(battler, GetBattlerInnate(battler), allowItem))  /* BOOSTER_HANDOFF TRAIT_SUPPRESSION PARADOX_BOOSTS DUAL_ABILITY_LOGIC */
             return TRUE;
+    }
+    return FALSE;
+}
+
+// Kleen | Store the form's Order Up stat on Dondozo. A poisoned Tatsugiri
+// can faint inside it, leaving the bonus and switch lock with the host.
+STATIC_ASSERT(STAT_ATK == 1 && STAT_DEF == 2 && STAT_SPEED == 3, CommanderStatsFit);
+static u32 GetCommanderStat(u32 species)
+{
+    switch (species)
+    {
+    case SPECIES_TATSUGIRI_CURLY:
+    case SPECIES_TATSUGIRI_CURLY_MEGA:
+        return STAT_ATK;
+    case SPECIES_TATSUGIRI_DROOPY:
+    case SPECIES_TATSUGIRI_DROOPY_MEGA:
+        return STAT_DEF;
+    case SPECIES_TATSUGIRI_STRETCHY:
+    case SPECIES_TATSUGIRI_STRETCHY_MEGA:
+        return STAT_SPEED;
+    default:
+        return 0;
+    }
+}
+
+static bool32 PendingCommanderSwitch(u32 battler)
+{
+    return gChosenActionByBattler[battler] == B_ACTION_SWITCH
+        && GetBattlerTurnOrderNum(battler) > gCurrentTurnActionNumber;
+}
+
+bool32 TryActivateCommander(void)
+{
+    u32 i;
+    if (!IsDoubleBattle() || (gBattleTypeFlags & BATTLE_TYPE_SAFARI))
+        return FALSE;
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        u32 fish = gBattlerByTurnOrder[i];
+        u32 host = BATTLE_PARTNER(fish);
+        u32 stat;
+        if (fish >= gBattlersCount || host >= gBattlersCount
+         || gBattleMons[host].species != SPECIES_DONDOZO
+         || IsCommanderActive(host) || IsCommanderActive(fish))
+            continue;
+        // Kleen | Transform can copy the species and ability on either
+        // side. Only an actual Tatsugiri and Dondozo may form the pair.
+        stat = GetCommanderStat(gBattleMons[fish].species);
+        if (!stat || !IsBattlerAlive(fish) || !IsBattlerAlive(host)
+         || !IsPartnerMonFromSameTrainer(fish)
+         || ((gBattleMons[fish].status2 | gBattleMons[host].status2) & STATUS2_TRANSFORMED)
+         || (gStatuses3[fish] & STATUS3_SEMI_INVULNERABLE)
+         || gBattleStruct->skyDropTargets[fish] < gBattlersCount
+         || gBattleStruct->skyDropTargets[host] < gBattlersCount
+         || PendingCommanderSwitch(fish) || PendingCommanderSwitch(host)
+         || !BattlerHasTrait(fish, ABILITY_COMMANDER) || !TraitScriptSpace())
+            continue;
+
+        gStatuses4[fish] |= STATUS4_COMMANDING;
+        gStatuses4[host] |= stat << STATUS4_COMMANDER_SHIFT;
+        if ((gBattleMons[fish].status2 & STATUS2_CONFUSION)
+         && !(gStatuses4[fish] & STATUS4_INFINITE_CONFUSION))
+            gBattleMons[fish].status2 -= STATUS2_CONFUSION_TURN(1);
+
+        // A switch can pair them after commands were entered. Cancel that
+        // move even if Dondozo is knocked out before Tatsugiri would act.
+        if (gChosenActionByBattler[fish] == B_ACTION_USE_MOVE && i > gCurrentTurnActionNumber)
+        {
+            gActionsByTurnOrder[i] = B_ACTION_NOTHING_FAINTED;
+            gChosenActionByBattler[fish] = B_ACTION_NOTHING_FAINTED;
+            gChosenMoveByBattler[fish] = MOVE_NONE;
+        }
+        gBattleStruct->mega.toEvolve &= ~gBitTable[fish];
+        gBattleStruct->burst.toBurst &= ~gBitTable[fish];
+        gBattleStruct->dynamax.toDynamax &= ~gBitTable[fish];
+        gBattleStruct->tera.toTera &= ~gBitTable[fish];
+        gBattleStruct->dynamax.usingMaxMove[fish] = FALSE;
+        ClearQueuedZMove(fish);
+        BtlController_EmitSpriteInvisibility(fish, BUFFER_A, TRUE);
+        MarkBattlerForControllerExec(fish);
+
+        KleenSaveBattlers();
+        gBattlerAttacker = host;
+        gBattlerTarget = gBattleScripting.battler = gBattlerAbility = fish;
+        gLastUsedAbility = gBattleScripting.abilityPopupOverwrite = ABILITY_COMMANDER;
+        RecordAbilityBattle(fish, ABILITY_COMMANDER);
+        BattleScriptPushCursorAndCallback(BattleScript_CommanderActivates);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// Wait until the whole move has finished. The second hit of Dragon Darts
+// or a spread attack that knocked out Dondozo must still miss Tatsugiri.
+bool32 ReleaseCommanders(void)
+{
+    u32 fish;
+    if (!IsDoubleBattle())
+        return FALSE;
+    for (fish = 0; fish < gBattlersCount; fish++)
+    {
+        if (IsCommanding(fish) && !(gStatuses4[BATTLE_PARTNER(fish)] & STATUS4_COMMANDER_MASK))
+        {
+            gStatuses4[fish] &= ~STATUS4_COMMANDING;
+            if (IsBattlerAlive(fish))
+            {
+                BtlController_EmitSpriteInvisibility(fish, BUFFER_A, FALSE);
+                MarkBattlerForControllerExec(fish);
+                return TRUE;
+            }
+        }
     }
     return FALSE;
 }
@@ -5911,7 +6045,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             break;
         case ABILITY_EMERGENCY_EXIT:
         case ABILITY_WIMP_OUT:
-            if (!(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
+            if (!IsCommanderActive(battler) && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)
              && TARGET_TURN_DAMAGED
              && IsBattlerAlive(battler)
             // Had more than half of hp before, now has less
@@ -6009,6 +6143,8 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             {
                 switch (gBattleMons[gBattlerAttacker].ability)
                 {
+                // Kleen | Contact must respect Commander's Skill Swap ban.
+                case ABILITY_COMMANDER:
                 case ABILITY_DISGUISE:
                 case ABILITY_FLOWER_GIFT:
                 case ABILITY_GULP_MISSILE:
@@ -7091,6 +7227,11 @@ u32 IsAbilityPreventingEscape(u32 battler)
 
 bool32 CanBattlerEscape(u32 battler) // no ability check
 {
+    if (IsCommanderActive(battler))
+        return FALSE;
+    // Kleen | Neither Ghost typing nor a Shed Shell breaks a Sky Drop pair.
+    if (gBattleStruct->skyDropTargets[battler] < gBattlersCount)
+        return FALSE;
     if (GetBattlerHoldEffect(battler, TRUE) == HOLD_EFFECT_SHED_SHELL)
         return TRUE;
     else if (B_GHOSTS_ESCAPE >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GHOST))
@@ -7177,7 +7318,9 @@ bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)  /* PERSONA
 {
     if (!(terrain & terrainFlag))
         return FALSE;
-    else if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+    // Kleen | A hidden Tatsugiri still takes residual damage, but does
+    // not touch the terrain under its host (including Misty Terrain).
+    else if (IsCommanding(battler) || (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE))
         return FALSE;
 
     return IsBattlerGrounded(battler);
@@ -7192,7 +7335,7 @@ bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)  /* PER
 {
     if (!(terrain & terrainFlag))
         return FALSE;
-    if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+    if (IsCommanding(battler) || (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE))
         return FALSE;
 
     if ((terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
@@ -8197,7 +8340,8 @@ u8 ItemBattleEffects(u8 caseID, u32 battler, bool32 moveTurn)
                 }
                 break;
             case HOLD_EFFECT_EJECT_PACK:
-                if (gProtectStructs[battler].statFell
+                if (!IsCommanderActive(battler) && gBattleStruct->skyDropTargets[battler] >= gBattlersCount
+                 && gProtectStructs[battler].statFell
                  && gProtectStructs[battler].disableEjectPack == 0
                  && CountUsablePartyMons(battler) > 0
                  && !(gCurrentMove == MOVE_PARTING_SHOT && CanBattlerSwitch(gBattlerAttacker))) // Does not activate if attacker used Parting Shot and can switch out  [PARTING_SHOT_REACTIONS]

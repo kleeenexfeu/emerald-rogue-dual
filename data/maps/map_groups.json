@@ -154,7 +154,12 @@
     "Rogue_Boss_12",
     "Rogue_Boss_13",
     "Rogue_Boss_Final",
-    "Rogue_Boss_VictoryLap"
+    "Rogue_Boss_VictoryLap",
+    "Rogue_Encounter_BattleTower",
+    "Rogue_Encounter_ChargeStoneCave",
+    "Rogue_Encounter_DragonSpiralTower",
+    "Rogue_Encounter_PokeBallFactory",
+    "Rogue_Encounter_LysandreLabs"
   ],
   "gMapGroup_RogueAdventureMonEncounters": [
     "Rogue_SouthernIsland_Latios",

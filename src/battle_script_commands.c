@@ -394,6 +394,7 @@ static void Cmd_waitmessage(void);
 static void Cmd_printfromtable(void);
 static void Cmd_printselectionstringfromtable(void);
 static void Cmd_seteffectwithchance(void);
+static bool32 HasSwitchReplacement(u32 battler);
 static void Cmd_seteffectprimary(void);
 static void Cmd_seteffectsecondary(void);
 static void Cmd_clearstatusfromeffect(void);
@@ -1207,6 +1208,15 @@ static const u8 sBattlePalaceNatureToFlavorTextId[NUM_NATURES] =
 
 static bool32 NoTargetPresent(u8 battler, u32 move)
 {
+    // Kleen | Only moves that require another target fail after the swap.
+    // A queued self move such as Harden follows its user normally.
+    if (gBattlerTarget == battler && gProtectStructs[battler].allyTargetMoved)
+    {
+        u32 kind = GetBattlerMoveTargetType(battler, move);
+        if (kind == MOVE_TARGET_SELECTED || kind == MOVE_TARGET_ALLY)
+            return TRUE;
+    }
+
     // A selected ally that has just fainted must not turn a support move
     // into a random move on the opposing team.
     if (!IsBattlerAlive(gBattlerTarget))
@@ -1220,6 +1230,17 @@ static bool32 NoTargetPresent(u8 battler, u32 move)
 
     switch (GetBattlerMoveTargetType(battler, move))
     {
+    // Kleen | Direct partner support skips the usual accuracy check.
+    // Acupressure can still be used on self. Team cures are not targeted.
+    case MOVE_TARGET_ALLY:
+        if (IsCommanding(BATTLE_PARTNER(battler)))
+            return TRUE;
+        break;
+    case MOVE_TARGET_USER | MOVE_TARGET_ALLY:
+        if (move == MOVE_ACUPRESSURE && gBattlerTarget == BATTLE_PARTNER(battler)
+            && IsCommanding(gBattlerTarget))
+            return TRUE;
+        break;
     case MOVE_TARGET_SELECTED:
     case MOVE_TARGET_DEPENDS:
     case MOVE_TARGET_RANDOM:
@@ -1474,10 +1495,12 @@ static void Cmd_attackcanceler(void)
     u32 primalWeather;
     const u16 *legendForms = NULL;  /* LEGEND_TYPE_SELECTION */
     u16 attackerAbility = GetBattlerAbility(gBattlerAttacker);
+    bool32 landingSkyDrop = gCurrentMove == MOVE_SKY_DROP && (gBattleMons[gBattlerAttacker].status2 & STATUS2_MULTIPLETURNS);
     GET_MOVE_TYPE(gCurrentMove, moveType);
 
-    // Weight-based moves are blocked by Dynamax.
-    if (IsDynamaxed(gBattlerTarget) && IsMoveBlockedByDynamax(gCurrentMove))
+    // Kleen | Only the pickup checks weight. If a replacement Dynamaxes,
+    // let clearskydrop reject the changed target and ground the carrier.
+    if (IsDynamaxed(gBattlerTarget) && IsMoveBlockedByDynamax(gCurrentMove) && !landingSkyDrop)
     {
         BattleScriptPushCursor();
         gBattlescriptCurrInstr = BattleScript_MoveBlockedByDynamax;
@@ -1581,7 +1604,13 @@ static void Cmd_attackcanceler(void)
     if (AtkCanceller_UnableToUseMove2())
         return;
     if (AbilityBattleEffects(ABILITYEFFECT_MOVES_BLOCK, gBattlerTarget, 0, 0, 0))
+    {
+        // Kleen | Armor Tail can switch in between the two turns and
+        // block Gale Wings. The ability script skips the normal landing.
+        if (landingSkyDrop)
+            CancelMultiTurnMoves(gBattlerAttacker);
         return;
+    }
     if (!gBattleMons[gBattlerAttacker].pp[gCurrMovePos] && gCurrentMove != MOVE_STRUGGLE
      && !(gHitMarker & (HITMARKER_ALLOW_NO_PP | HITMARKER_NO_ATTACKSTRING | HITMARKER_NO_PPDEDUCT))
      && !(gBattleMons[gBattlerAttacker].status2 & STATUS2_MULTIPLETURNS))
@@ -1761,7 +1790,8 @@ static bool32 JumpIfMoveFailed(u8 adder, u16 move)
     else
     {
         TrySetDestinyBondToHappen();
-        if (AbilityBattleEffects(ABILITYEFFECT_ABSORBING, gBattlerTarget, 0, 0, move))  /* MAX_MOVE_ABSORPTION MOVE_TARGET_RESOLUTION */
+        // Kleen | Sky Drop only deals damage when it releases its passenger.
+        if (move != MOVE_SKY_DROP && AbilityBattleEffects(ABILITYEFFECT_ABSORBING, gBattlerTarget, 0, 0, move))  /* MAX_MOVE_ABSORPTION MOVE_TARGET_RESOLUTION */
             return TRUE;
     }
     gBattlescriptCurrInstr += adder;
@@ -2076,6 +2106,15 @@ static void Cmd_accuracycheck(void)
 
     if (move == ACC_CURR_MOVE)
         move = gCurrentMove;
+
+    // Commander avoids even sure hits and No Guard, but can be copied.
+    if (IsCommanding(gBattlerTarget) && gBattlerTarget != gBattlerAttacker && gCurrentMove != MOVE_TRANSFORM)
+    {
+        gMoveResultFlags |= MOVE_RESULT_MISSED;
+        gBattleCommunication[MISS_TYPE] = B_MSG_AVOIDED_ATK;
+        JumpIfMoveFailed(sizeof(*cmd), move);
+        return;
+    }
 
     if (move == NO_ACC_CALC_CHECK_LOCK_ON)
     {
@@ -2642,7 +2681,6 @@ static void Cmd_attackanimation(void)
     if ((gHitMarker & (HITMARKER_NO_ANIMATIONS | HITMARKER_DISABLE_ANIMATION))
         && gCurrentMove != MOVE_TRANSFORM
         && gCurrentMove != MOVE_SUBSTITUTE
-        && gCurrentMove != MOVE_ALLY_SWITCH
         // In a wild double battle gotta use the teleport animation if two wild pokemon are alive.
         && !(gCurrentMove == MOVE_TELEPORT && WILD_DOUBLE_BATTLE && GetBattlerSide(gBattlerAttacker) == B_SIDE_OPPONENT && IsBattlerAlive(BATTLE_PARTNER(gBattlerAttacker))))
     {
@@ -2857,6 +2895,15 @@ static void Cmd_datahpupdate(void)
                     {
                         gProtectStructs[battler].physicalBattlerId = gBattlerAttacker;
                         gSpecialStatuses[battler].physicalBattlerId = gBattlerAttacker;
+                        // Kleen | Arm the reaction at the actual physical hit,
+                        // including a 1 HP False Swipe. A Substitute, passive
+                        // damage, a previous hit or a powered replacement cannot
+                        // trigger the trap. Reorder only after the whole attack.
+                        if (gProtectStructs[battler].shellTrapSet
+                            && IsBattlerAlive(battler)
+                            && GetBattlerSide(battler) != GetBattlerSide(gBattlerAttacker)
+                            && !TestSheerForceFlag(gBattlerAttacker, gCurrentMove))
+                            gProtectStructs[battler].shellTrap = TRUE;
                     }
                     else
                     {
@@ -3419,6 +3466,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
     // Kleen | A move's secondary can be removed while Toxic Chain on
     // the other ability slot still succeeds on the same damaging hit.
     if (TestSheerForceFlag(gBattlerAttacker, gCurrentMove) && gBattleScripting.moveEffect != MOVE_EFFECT_CHARGING
+        && !(gCurrentMove == MOVE_ORDER_UP && (gStatuses4[gBattlerAttacker] & STATUS4_COMMANDER_MASK))
         && !((gHitMarker & HITMARKER_STATUS_ABILITY_EFFECT) && gBattleScripting.moveEffect == MOVE_EFFECT_TOXIC
              && gLastUsedAbility == ABILITY_TOXIC_CHAIN))
         INCREMENT_RESET_RETURN
@@ -3706,19 +3754,8 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 {
                     gBattleMons[gEffectBattler].status2 |= STATUS2_CONFUSION_TURN(((Random()) % 4) + 2); // 2-5 turns
 
-                    // If the confusion is activating due to being released from Sky Drop, go to "confused due to fatigue" script.
-                    // Otherwise, do normal confusion script.
-                    if(gCurrentMove == MOVE_SKY_DROP)
-                    {
-                        gBattleMons[gEffectBattler].status2 &= ~(STATUS2_LOCK_CONFUSE);
-                        gBattlerAttacker = gEffectBattler;
-                        gBattlescriptCurrInstr = BattleScript_ThrashConfuses;
-                    }
-                    else
-                    {
-                        BattleScriptPush(gBattlescriptCurrInstr + 1);
-                        gBattlescriptCurrInstr = sMoveEffectBS_Ptrs[gBattleScripting.moveEffect];
-                    }
+                    BattleScriptPush(gBattlescriptCurrInstr + 1);
+                    gBattlescriptCurrInstr = sMoveEffectBS_Ptrs[gBattleScripting.moveEffect];
                 }
                 break;
             case MOVE_EFFECT_FLINCH:
@@ -4096,6 +4133,7 @@ void SetMoveEffect(bool32 primary, u32 certain)
                 break;
             case MOVE_EFFECT_FLAME_BURST:
                 if (IsBattlerAlive(BATTLE_PARTNER(gBattlerTarget))
+                        && !IsCommanding(BATTLE_PARTNER(gBattlerTarget))
                         && !(gStatuses3[BATTLE_PARTNER(gBattlerTarget)] & STATUS3_SEMI_INVULNERABLE)
                         && !BattlerHasTrait(BATTLE_PARTNER(gBattlerTarget), ABILITY_MAGIC_GUARD))  /* DUAL_ABILITY_LOGIC */
                 {
@@ -4298,6 +4336,15 @@ static void Cmd_seteffectwithchance(void)
 
     u32 percentChance = CalcSecondaryEffectChance(gBattlerAttacker, gBattleMoves[gCurrentMove].secondaryEffectChance, gBattleMoves[gCurrentMove].effect);
 
+    // Kleen | The commanded form belongs to the host, even if its ally
+    // has fainted. Route the boost through the usual successful-hit check
+    // so Protect and immunities cannot grant a free stage.
+    if (gCurrentMove == MOVE_ORDER_UP && (gStatuses4[gBattlerAttacker] & STATUS4_COMMANDER_MASK))
+    {
+        u32 stat = (gStatuses4[gBattlerAttacker] & STATUS4_COMMANDER_MASK) >> STATUS4_COMMANDER_SHIFT;
+        gBattleScripting.moveEffect = (MOVE_EFFECT_ATK_PLUS_1 + stat - STAT_ATK) | MOVE_EFFECT_AFFECTS_USER;
+    }
+
     // A successful hit starts the effect. Neither the second target nor
     // subsequent uses extend an existing timer.
     if (gCurrentMove == MOVE_WYRMFIRE && !(gMoveResultFlags & MOVE_RESULT_NO_EFFECT)  /* WYRMFIRE_EFFECT */
@@ -4489,6 +4536,29 @@ static void Cmd_dofaintanimation(void)
     }
 }
 
+// Kleen | A release can occur inside an unrelated move, Gravity, a faint
+// sequence or Yawn. Resume the caller with its original battlers instead
+// of jumping to an end-of-turn script and abandoning the remaining effects.
+extern const u8 BattleScript_KleenSkyDropFatigue[];
+static bool32 TrySkyDropFatigue(void)
+{
+    for (u32 i = 0; i < gBattlersCount; ++i)
+    {
+        if (!gProtectStructs[i].skyDropFatigue)
+            continue;
+        gProtectStructs[i].skyDropFatigue = FALSE;
+        if (!IsBattlerAlive(i) || !CanBeConfused(i))
+            continue;
+        gBattleMons[i].status2 |= STATUS2_CONFUSION_TURN(2 + Random() % 4);
+        if (KleenCallWithBattlers(BattleScript_KleenSkyDropFatigue))
+        {
+            gBattlerAttacker = i;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 static void Cmd_cleareffectsonfaint(void)
 {
     CMD_ARGS(u8 battler);
@@ -4509,6 +4579,7 @@ static void Cmd_cleareffectsonfaint(void)
             gBattlescriptCurrInstr = clearDataResult;
         else
             gBattlescriptCurrInstr = cmd->nextInstr;
+        TrySkyDropFatigue();
     }
 }
 
@@ -5643,7 +5714,7 @@ static void PlayAnimation(u32 battler, u8 animId, const u16 *argPtr, const u8 *n
         MarkBattlerForControllerExec(battler);
         gBattlescriptCurrInstr = nextInstr;
     }
-    else if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+    else if (IsCommanding(battler) || (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE))
     {
         gBattlescriptCurrInstr = nextInstr;
     }
@@ -6213,7 +6284,10 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 }
                 break;
             case MOVE_EFFECT_SMACK_DOWN:
-                if (!IsBattlerGrounded(gBattlerTarget) && IsBattlerAlive(gBattlerTarget))
+                // Kleen | A hit can reach either member of a Sky Drop
+                // pair, but grounding just one of them breaks the link.
+                if (gBattleStruct->skyDropTargets[gBattlerTarget] >= gBattlersCount
+                    && !IsBattlerGrounded(gBattlerTarget) && IsBattlerAlive(gBattlerTarget))
                 {
                     gStatuses3[gBattlerTarget] |= STATUS3_SMACKED_DOWN;
                     gStatuses3[gBattlerTarget] &= ~(STATUS3_MAGNET_RISE | STATUS3_TELEKINESIS | STATUS3_ON_AIR);
@@ -6273,15 +6347,24 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             {
                 BtlController_EmitSpriteInvisibility(gBattlerAttacker, BUFFER_A, TRUE);
                 MarkBattlerForControllerExec(gBattlerAttacker);
+                // Kleen | With animations off, hide the passenger too.
+                if (gBattleStruct->skyDropTargets[gBattlerAttacker] == gBattlerTarget
+                    && (gStatuses3[gBattlerTarget] & STATUS3_SKY_DROPPED))
+                {
+                    BtlController_EmitSpriteInvisibility(gBattlerTarget, BUFFER_A, TRUE);
+                    MarkBattlerForControllerExec(gBattlerTarget);
+                }
                 gBattleScripting.moveendState++;
                 return;
             }
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_ATTACKER_VISIBLE: // make attacker sprite visible
-            if (gMoveResultFlags & MOVE_RESULT_NO_EFFECT
-                || !(gStatuses3[gBattlerAttacker] & (STATUS3_SEMI_INVULNERABLE))
-                || WasUnableToUseMove(gBattlerAttacker))
+            // Kleen | A held Pokémon missing its action remains airborne.
+            if (!IsCommanding(gBattlerAttacker) && !(gStatuses3[gBattlerAttacker] & STATUS3_SKY_DROPPED)
+                && (gMoveResultFlags & MOVE_RESULT_NO_EFFECT
+                    || !(gStatuses3[gBattlerAttacker] & STATUS3_SEMI_INVULNERABLE)
+                    || WasUnableToUseMove(gBattlerAttacker)))
             {
                 BtlController_EmitSpriteInvisibility(gBattlerAttacker, BUFFER_A, FALSE);
                 MarkBattlerForControllerExec(gBattlerAttacker);
@@ -6293,7 +6376,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_TARGET_VISIBLE: // make target sprite visible
-            if (!gSpecialStatuses[gBattlerTarget].restoredBattlerSprite && gBattlerTarget < gBattlersCount
+            if (gBattlerTarget < gBattlersCount && !gSpecialStatuses[gBattlerTarget].restoredBattlerSprite
+                && !IsCommanding(gBattlerTarget)
                 && !(gStatuses3[gBattlerTarget] & STATUS3_SEMI_INVULNERABLE))
             {
                 BtlController_EmitSpriteInvisibility(gBattlerTarget, BUFFER_A, FALSE);
@@ -6322,31 +6406,9 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             }
             gBattleScripting.moveendState++;
             break;
-        case MOVEEND_SKY_DROP_CONFUSE: // If a Pokemon was released from Sky Drop and was in LOCK_CONFUSE, go to "confused due to fatigue" scripts and clear Sky Drop data.
-            for (i = 0; i < gBattlersCount; i++)
-            {
-                if (gBattleStruct->skyDropTargets[i] == 0xFE)
-                {
-                    u8 targetId;
-                    // Find the battler id of the Pokemon that was held by Sky Drop
-                    for (targetId = 0; targetId < gBattlersCount; targetId++)
-                    {
-                        if (gBattleStruct->skyDropTargets[targetId] == i)
-                            break;
-                    }
-
-                    // Set gBattlerAttacker to the battler id of the target
-                    gBattlerAttacker = targetId;
-
-                    // Jump to "confused due to fatigue" script
-                    gBattlescriptCurrInstr = BattleScript_ThrashConfuses;
-
-                    // Clear skyDropTargets data
-                    gBattleStruct->skyDropTargets[i] = 0xFF;
-                    gBattleStruct->skyDropTargets[targetId] = 0xFF;
-                    return;
-                }
-            }
+        case MOVEEND_SKY_DROP_CONFUSE:
+            if (TrySkyDropFatigue())
+                return;
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_UPDATE_LAST_MOVES:
@@ -6357,25 +6419,6 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 gBattleStruct->lastMoveFailed |= gBitTable[gBattlerAttacker];
             else
                 gBattleStruct->lastMoveFailed &= ~(gBitTable[gBattlerAttacker]);
-
-            // Kleen | Only a real Shell Trap can jump ahead after a hit.
-            // Its Z and Max replacements follow their own turn order.
-            if (gBattleMoves[gChosenMoveByBattler[gBattlerTarget]].effect == EFFECT_SHELL_TRAP
-                && gBattleStruct->zmove.toBeUsed[gBattlerTarget] == MOVE_NONE
-                && !gBattleStruct->dynamax.usingMaxMove[gBattlerTarget]
-                && gBattlerTarget != gBattlerAttacker
-                && GetBattlerSide(gBattlerTarget) != GetBattlerSide(gBattlerAttacker)
-                && gProtectStructs[gBattlerTarget].physicalDmg
-                && gProtectStructs[gBattlerTarget].physicalBattlerId == gBattlerAttacker
-                && !TestSheerForceFlag(gBattlerAttacker, gCurrentMove))
-            {
-                gProtectStructs[gBattlerTarget].shellTrap = TRUE;
-                // Change move order in double battles, so the hit mon with shell trap moves immediately after being hit.
-                if (IsDoubleBattle())
-                {
-                    ChangeOrderTargetAfterAttacker();
-                }
-            }
 
             if (gHitMarker & HITMARKER_SWAP_ATTACKER_TARGET)
             {
@@ -6625,6 +6668,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                     // Attacker is the damage-dealer, battler is mon to be switched out
                     if (IsBattlerAlive(battler)
                       && gBattlerAttacker != battler
+                      && gBattleStruct->skyDropTargets[battler] >= gBattlersCount
+                      && !IsCommanderActive(battler)
                       && GetBattlerHoldEffect(battler, TRUE) == HOLD_EFFECT_EJECT_BUTTON
                       && BATTLER_TURN_DAMAGED(battler)
                       && CountUsablePartyMons(battler) > 0)  // Has mon to switch into
@@ -6660,7 +6705,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                       && !DoesSubstituteBlockMove(gBattlerAttacker, battler, gCurrentMove)
                       && GetBattlerHoldEffect(battler, TRUE) == HOLD_EFFECT_RED_CARD
                       && BATTLER_TURN_DAMAGED(battler)
-                      && CanBattlerSwitch(gBattlerAttacker))
+                      // Kleen | Red Card is consumed before Commander blocks the forced switch.
+                      && HasSwitchReplacement(gBattlerAttacker))
                     {
                         if (!TryCallSwitchItem(BattleScript_RedCardActivates))
                             break;
@@ -6687,6 +6733,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                     if (IsBattlerAlive(battler)
                      && gProtectStructs[battler].statFell
                      && gProtectStructs[battler].disableEjectPack == 0
+                     && gBattleStruct->skyDropTargets[battler] >= gBattlersCount
+                     && !IsCommanderActive(battler)
                      && GetBattlerHoldEffect(battler, TRUE) == HOLD_EFFECT_EJECT_PACK
                      && !(gCurrentMove == MOVE_PARTING_SHOT && CanBattlerSwitch(gBattlerAttacker))  // Does not activate if attacker used Parting Shot and can switch out  [PARTING_SHOT_REACTIONS]
                      && CountUsablePartyMons(battler) > 0)  // Has mon to switch into
@@ -6788,7 +6836,7 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                     }
                     for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
                     {
-                        if (IsBattlerAlive(battler) && BattlerHasTrait(battler, ABILITY_DANCER) && !gSpecialStatuses[battler].dancerUsedMove)  /* INSTRUCT_DANCER DUAL_ABILITY_LOGIC */
+                        if (IsBattlerAlive(battler) && !IsCommanding(battler) && BattlerHasTrait(battler, ABILITY_DANCER) && !gSpecialStatuses[battler].dancerUsedMove)  /* INSTRUCT_DANCER DUAL_ABILITY_LOGIC */
                         {
                             if (!nextDancer || (gBattleMons[battler].speed < gBattleMons[nextDancer & 0x3].speed))
                                 nextDancer = battler | 0x4;
@@ -6806,6 +6854,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 if (gBattleResources->flags->flags[i] & RESOURCE_FLAG_EMERGENCY_EXIT)
                 {
                     gBattleResources->flags->flags[i] &= ~RESOURCE_FLAG_EMERGENCY_EXIT;
+                    if (IsCommanderActive(i))
+                        continue;
                     gSpecialStatuses[i].emergencyExited = TRUE;
                     gLastUsedAbility = (gBattleMons[i].ability == ABILITY_EMERGENCY_EXIT  /* TRIGGERED_ABILITY_NAME */
                         || gBattleMons[i].ability == ABILITY_WIMP_OUT)
@@ -6864,6 +6914,8 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
             gBattleScripting.moveendState++;
             break;
         case MOVEEND_CLEAR_BITS: // Clear/Set bits for things like using a move for all targets and all hits.
+            if (ReleaseCommanders() || TryActivateCommander())
+                return;
             // Includes Recycle, loss of a weather suppressor and ability replacement.  [TRAIT_SUPPRESSION]
             if (TryUpdateParadoxBoosts(TRUE))  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
                 return;
@@ -7056,6 +7108,13 @@ static void Cmd_switchinanim(void)
 }
 
 bool32 CanBattlerSwitch(u32 battler)
+{
+    if (IsCommanderActive(battler) && IsBattlerAlive(battler))
+        return FALSE;
+    return HasSwitchReplacement(battler);
+}
+
+static bool32 HasSwitchReplacement(u32 battler)
 {
     s32 i, lastMonId, battlerIn1, battlerIn2;
     bool32 ret = FALSE;
@@ -7609,7 +7668,8 @@ bool32 DoSwitchInAbilities(u32 battler)
          || AbilityBattleEffects(ABILITYEFFECT_ON_SWITCHIN, battler, 0, 0, 0)
          || (gBattleWeather & B_WEATHER_ANY && WEATHER_HAS_EFFECT && AbilityBattleEffects(ABILITYEFFECT_ON_WEATHER, battler, 0, 0, 0))
          || (gFieldStatuses & STATUS_FIELD_TERRAIN_ANY && AbilityBattleEffects(ABILITYEFFECT_ON_TERRAIN, battler, 0, 0, 0))
-         || AbilityBattleEffects(ABILITYEFFECT_TRACE2, 0, 0, 0, 0));
+         || AbilityBattleEffects(ABILITYEFFECT_TRACE2, 0, 0, 0, 0)
+         || TryActivateCommander());
 }
 
 static void Cmd_switchineffects(void)
@@ -8311,7 +8371,7 @@ static void Cmd_statusanimation(void)
     if (gBattleControllerExecFlags == 0)
     {
         u32 battler = GetBattlerForBattleScript(cmd->battler);
-        if (!(gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+        if (!IsCommanding(battler) && !(gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
             && gDisableStructs[battler].substituteHP == 0
             && !(gHitMarker & (HITMARKER_NO_ANIMATIONS | HITMARKER_DISABLE_ANIMATION)))
         {
@@ -8330,7 +8390,7 @@ static void Cmd_status2animation(void)
     {
         u32 battler = GetBattlerForBattleScript(cmd->battler);
         u32 status2ToAnim = cmd->status2;
-        if (!(gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+        if (!IsCommanding(battler) && !(gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
             && gDisableStructs[battler].substituteHP == 0
             && !(gHitMarker & (HITMARKER_NO_ANIMATIONS | HITMARKER_DISABLE_ANIMATION)))
         {
@@ -8349,7 +8409,7 @@ static void Cmd_chosenstatusanimation(void)
     {
         u32 battler = GetBattlerForBattleScript(cmd->battler);
         u32 wantedStatus = cmd->status;
-        if (!(gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+        if (!IsCommanding(battler) && !(gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
             && gDisableStructs[battler].substituteHP == 0
             && !(gHitMarker & (HITMARKER_NO_ANIMATIONS | HITMARKER_DISABLE_ANIMATION)))
         {
@@ -8853,8 +8913,11 @@ static void Cmd_makevisible(void)
         return;
 
     battler = GetBattlerForBattleScript(cmd->battler);
-    BtlController_EmitSpriteInvisibility(battler, BUFFER_A, FALSE);
-    MarkBattlerForControllerExec(battler);
+    if (!IsCommanding(battler))
+    {
+        BtlController_EmitSpriteInvisibility(battler, BUFFER_A, FALSE);
+        MarkBattlerForControllerExec(battler);
+    }
 
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
@@ -9189,7 +9252,7 @@ static bool32 IsRototillerAffected(u32 battler)
         return FALSE;   // Only grounded battlers affected
     if (!IS_BATTLER_OF_TYPE(battler, TYPE_GRASS))
         return FALSE;   // Only grass types affected
-    if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+    if (IsCommanding(battler) || (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE))
         return FALSE;   // Rototiller doesn't affected semi-invulnerable battlers
     if (BlocksPrankster(MOVE_ROTOTILLER, gBattlerAttacker, battler, FALSE))
         return FALSE;
@@ -9217,7 +9280,7 @@ static bool32 IsTeatimeAffected(u32 battler)
 {
     if (ItemId_GetPocket(gBattleMons[battler].item) != POCKET_BERRIES)
         return FALSE;   // Only berries
-    if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE)
+    if (IsCommanding(battler) || (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE))
         return FALSE;   // Teatime doesn't affected semi-invulnerable battlers
     return TRUE;
 }
@@ -9445,7 +9508,12 @@ static void Cmd_various(void)
     case VARIOUS_JUMP_IF_NO_ALLY:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
-        if (!IsBattlerAlive(BATTLE_PARTNER(battler)))
+        u32 partner = BATTLE_PARTNER(battler);
+        // Kleen | Healing moves and Howl visit the user first. Skip the
+        // hidden partner without interfering with field or ability scripts.
+        if (!IsBattlerAlive(partner)
+         || (IsCommanding(partner) && gCurrentMove < MOVES_COUNT
+          && (gBattleMoves[gCurrentMove].effect == EFFECT_JUNGLE_HEALING || gCurrentMove == MOVE_HOWL)))
             gBattlescriptCurrInstr = cmd->jumpInstr;
         else
             gBattlescriptCurrInstr = cmd->nextInstr;
@@ -9594,7 +9662,7 @@ static void Cmd_various(void)
     case VARIOUS_CHECK_IF_GRASSY_TERRAIN_HEALS:
     {
         VARIOUS_ARGS(const u8 *failInstr);
-        if ((gStatuses3[battler] & (STATUS3_SEMI_INVULNERABLE | STATUS3_HEAL_BLOCK))
+        if (IsCommanding(battler) || (gStatuses3[battler] & (STATUS3_SEMI_INVULNERABLE | STATUS3_HEAL_BLOCK))
             || BATTLER_MAX_HP(battler)
             || !gBattleMons[battler].hp
             || !(IsBattlerGrounded(battler)))
@@ -9615,9 +9683,15 @@ static void Cmd_various(void)
     case VARIOUS_GRAVITY_ON_AIRBORNE_MONS:
     {
         VARIOUS_ARGS();
-        // Cancel all multiturn moves of IN_AIR Pokemon except those being targeted by Sky Drop.
-        if (gStatuses3[battler] & STATUS3_ON_AIR && !(gStatuses3[battler] & STATUS3_SKY_DROPPED))
-            CancelMultiTurnMoves(battler);
+        // Kleen | Gravity can visit the passenger first. Cancel the carrier
+        // while the original pair is still intact, in either slot order.
+        if (gStatuses3[battler] & STATUS3_ON_AIR)
+        {
+            if (!(gStatuses3[battler] & STATUS3_SKY_DROPPED))
+                CancelMultiTurnMoves(battler);
+            else if (gBattleStruct->skyDropTargets[battler] < gBattlersCount)
+                CancelMultiTurnMoves(gBattleStruct->skyDropTargets[battler]);
+        }
 
         gStatuses3[battler] &= ~(STATUS3_MAGNET_RISE | STATUS3_TELEKINESIS | STATUS3_ON_AIR | STATUS3_SKY_DROPPED);
         break;
@@ -10063,6 +10137,7 @@ static void Cmd_various(void)
             switch (gBattleMons[battler].ability)
             { // Can't copy these abilities.
             case ABILITY_PROTOSYNTHESIS:    case ABILITY_QUARK_DRIVE:  /* PARADOX_BOOSTS */
+            case ABILITY_COMMANDER:
             case ABILITY_POWER_OF_ALCHEMY:  case ABILITY_RECEIVER:
             case ABILITY_FORECAST:          case ABILITY_MULTITYPE:
             case ABILITY_FLOWER_GIFT:       case ABILITY_ILLUSION:
@@ -10410,7 +10485,11 @@ static void Cmd_various(void)
     {
         VARIOUS_ARGS(const u8 *failInstr);
         u16 move = gLastPrintedMoves[gBattlerTarget];
-        if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || gBattleMoves[move].effect == EFFECT_RECHARGE
+        // Kleen | A called move must not bypass restraint or clear a
+        // Shell Trap that is still waiting for its own action.
+        if (IsCommanding(gBattlerTarget) || gProtectStructs[gBattlerTarget].shellTrapSet
+         || (gStatuses3[gBattlerTarget] & STATUS3_SKY_DROPPED)
+         || move == MOVE_NONE || move == MOVE_UNAVAILABLE || gBattleMoves[move].effect == EFFECT_RECHARGE
          || gBattleMoves[move].instructBanned || gBattleMoves[move].twoTurnMove || IsDynamaxed(gBattlerTarget))
         {
             gBattlescriptCurrInstr = cmd->failInstr;
@@ -10676,20 +10755,13 @@ static void Cmd_various(void)
         break;
     }
     case VARIOUS_MIRROR_HERB_BOOST:
-    case VARIOUS_OPPORTUNIST_BOOST:
     case VARIOUS_TOTEM_BOOST:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
         struct QueuedStatBoost *queue;
         battler = gBattlerAttacker;
-        // Kleen | Never run a copied boost through the ordinary totem
-        // script. That would make the other copying effect see a new gain.
-        if (cmd->id == VARIOUS_MIRROR_HERB_BOOST)
-            queue = &gBattleResources->mirrorHerb[battler];
-        else if (cmd->id == VARIOUS_OPPORTUNIST_BOOST)
-            queue = &gBattleResources->opportunist[battler];
-        else
-            queue = &gQueuedStatBoosts[battler];
+        queue = cmd->id == VARIOUS_MIRROR_HERB_BOOST
+              ? &gBattleResources->mirrorHerb[battler] : &gQueuedStatBoosts[battler];
         if (queue->stats == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
         {
             gBattlescriptCurrInstr = cmd->nextInstr;    // stats done, exit
@@ -10710,7 +10782,7 @@ static void Cmd_various(void)
                     queue->statChanges[i] = 0;
                     gBattleScripting.battler = battler;
                     gBattlerTarget = battler;
-                    if (cmd->id == VARIOUS_TOTEM_BOOST && (queue->stats & 0x80))
+                    if (queue->stats & 0x80)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
                     {
                         queue->stats &= ~0x80; // set 'aura flared to life' flag
                         gBattlescriptCurrInstr = BattleScript_TotemFlaredToLife;
@@ -10836,16 +10908,16 @@ static void Cmd_various(void)
     case VARIOUS_JUMP_IF_TEAM_HEALTHY:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
-        if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && IsBattlerAlive(BATTLE_PARTNER(battler)))
+        u32 partner = BATTLE_PARTNER(battler);
+        if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && IsBattlerAlive(partner) && !IsCommanding(partner))
         {
-            u8 partner = BATTLE_PARTNER(battler);
             if ((gBattleMons[battler].hp == gBattleMons[battler].maxHP && !(gBattleMons[battler].status1 & STATUS1_ANY))
              && (gBattleMons[partner].hp == gBattleMons[partner].maxHP && !(gBattleMons[partner].status1 & STATUS1_ANY)))
                 gBattlescriptCurrInstr = cmd->jumpInstr;
             else
                 gBattlescriptCurrInstr = cmd->nextInstr;
         }
-        else // single battle
+        else // only the user can be healed
         {
             if (gBattleMons[battler].hp == gBattleMons[battler].maxHP && !(gBattleMons[battler].status1 & STATUS1_ANY))
                 gBattlescriptCurrInstr = cmd->jumpInstr;
@@ -10877,8 +10949,13 @@ static void Cmd_various(void)
     case VARIOUS_JUMP_IF_UNDER_200:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
-        // If the Pokemon is less than 200 kg, or weighing less than 441 lbs, then Sky Drop will work. Otherwise, it will fail.
-        if (GetBattlerWeight(gBattlerTarget) < 2000)
+        // Kleen | Even No Guard cannot take a second carrier, passenger
+        // or an underground target. This is the sole user of this check.
+        if ((gStatuses3[gBattlerTarget] & STATUS3_SEMI_INVULNERABLE)
+            || gBattleStruct->skyDropTargets[gBattlerTarget] < gBattlersCount
+            || IsCommanding(gBattlerTarget))
+            gBattlescriptCurrInstr = BattleScript_ButItFailed;
+        else if (GetBattlerWeight(gBattlerTarget) < 2000)
             gBattlescriptCurrInstr = cmd->jumpInstr;
         else
             gBattlescriptCurrInstr = cmd->nextInstr;
@@ -10910,46 +10987,28 @@ static void Cmd_various(void)
     case VARIOUS_CLEAR_SKY_DROP:
     {
         VARIOUS_ARGS(const u8 *failInstr);
-        // Check to see if the initial target of this Sky Drop fainted before the 2nd turn of Sky Drop.
-        // If so, make the move fail. If not, clear all of the statuses and continue the move.
-        if (gBattleStruct->skyDropTargets[gBattlerAttacker] == 0xFF)
-            gBattlescriptCurrInstr = cmd->failInstr;
-        else
+        // Kleen | A replacement in the same slot may now belong to a
+        // different pair. Never release or damage it on the old drop.
+        if (gBattleStruct->skyDropTargets[gBattlerAttacker] != gBattlerTarget
+            || gBattleStruct->skyDropTargets[gBattlerTarget] != gBattlerAttacker
+            || !(gStatuses3[gBattlerTarget] & STATUS3_SKY_DROPPED))
         {
-            gBattleStruct->skyDropTargets[gBattlerAttacker] = 0xFF;
-            gBattleStruct->skyDropTargets[gBattlerTarget] = 0xFF;
-            gStatuses3[gBattlerTarget] &= ~(STATUS3_SKY_DROPPED | STATUS3_ON_AIR);
-            gBattlescriptCurrInstr = cmd->nextInstr;
+            ReleaseSkyDrop(gBattlerAttacker, TRUE);
+            gBattlescriptCurrInstr = cmd->failInstr;
+            return;
         }
-
-        // Confuse target if they were in the middle of Petal Dance/Outrage/Thrash when targeted.
-        if (gBattleMons[gBattlerTarget].status2 & STATUS2_LOCK_CONFUSE)
-            gBattleScripting.moveEffect = (MOVE_EFFECT_CONFUSION | MOVE_EFFECT_CERTAIN);
+        ReleaseSkyDrop(gBattlerAttacker, FALSE);
+        TrySetDestinyBondToHappen();
+        if (!AbilityBattleEffects(ABILITYEFFECT_ABSORBING, gBattlerTarget, 0, 0, gCurrentMove))
+            gBattlescriptCurrInstr = cmd->nextInstr;
         return;
     }
-    case VARIOUS_SKY_DROP_YAWN: // If the mon that's sleeping due to Yawn was holding a Pokemon in Sky Drop, release the target and clear Sky Drop data.
+    case VARIOUS_SKY_DROP_YAWN:
     {
         VARIOUS_ARGS();
-        if (gBattleStruct->skyDropTargets[gEffectBattler] != 0xFF && !(gStatuses3[gEffectBattler] & STATUS3_SKY_DROPPED))
-        {
-            // Set the target of Sky Drop as gEffectBattler
-            gEffectBattler = gBattleStruct->skyDropTargets[gEffectBattler];
-
-            // Clear skyDropTargets data
-            gBattleStruct->skyDropTargets[gBattleStruct->skyDropTargets[gEffectBattler]] = 0xFF;
-            gBattleStruct->skyDropTargets[gEffectBattler] = 0xFF;
-
-            // If the target was in the middle of Outrage/Thrash/etc. when targeted by Sky Drop, confuse them on release and do proper animation
-            if (gBattleMons[gEffectBattler].status2 & STATUS2_LOCK_CONFUSE && CanBeConfused(gEffectBattler))
-            {
-                gBattleMons[gEffectBattler].status2 &= ~(STATUS2_LOCK_CONFUSE);
-                gBattlerAttacker = gEffectBattler;
-                gBattleMons[gBattlerTarget].status2 |= STATUS2_CONFUSION_TURN(((Random()) % 4) + 2);
-                gBattlescriptCurrInstr = BattleScript_ThrashConfuses;
-                return;
-            }
-        }
-        break;
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        TrySkyDropFatigue();
+        return;
     }
     case VARIOUS_JUMP_IF_PRANKSTER_BLOCKED:
     {
@@ -11411,7 +11470,7 @@ static void Cmd_various(void)
     case VARIOUS_TEATIME_INVUL:
     {
         VARIOUS_ARGS(const u8 *jumpInstr);
-        if (ItemId_GetPocket(gBattleMons[battler].item) == POCKET_BERRIES && !(gStatuses3[gBattlerTarget] & (STATUS3_SEMI_INVULNERABLE)))
+        if (IsTeatimeAffected(battler))
             gBattlescriptCurrInstr = cmd->nextInstr;
         else
             gBattlescriptCurrInstr = cmd->jumpInstr;
@@ -11522,6 +11581,220 @@ static void Cmd_various(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Kleen | Roll the Gen 9 streak in either order when Ally Switch and
+// Protect alternate. Keep the existing odds for Protect on its own.
+static bool32 PassAllySwitchStreak(u32 uses)
+{
+    static const u8 odds[] = {1, 3, 9, 27};
+    return uses == 0 || RandomUniform(RNG_ALLY_SWITCH, 1, odds[min(uses, ARRAY_COUNT(odds) - 1)]) == 1;
+}
+
+// Kleen | A third party's controller cannot own another trainer's party
+// slot. A Commander pair also stays together while Tatsugiri is hidden.
+void BS_TryAllySwitch(void)
+{
+    NATIVE_ARGS();
+    u32 user = gBattlerAttacker;
+    u32 partner = BATTLE_PARTNER(user);
+    if (!IsDoubleBattle() || !IsBattlerAlive(partner) || !IsPartnerMonFromSameTrainer(user)
+        || IsCommanderActive(user) || IsCommanderActive(partner))
+    {
+        gDisableStructs[user].protectUses = 0;
+        gBattlescriptCurrInstr = BattleScript_ButItFailed;
+        return;
+    }
+
+    // Only Gen 9 Ally Switch shares Protect's per-mon streak. A failed
+    // attempt resets it, and an unrelated move between attempts breaks it.
+    if (B_UPDATED_MOVE_DATA >= GEN_9)
+    {
+        u32 last = gLastResultingMoves[user];
+        u32 uses = gDisableStructs[user].protectUses;
+        if (last != MOVE_ALLY_SWITCH && (last >= MOVES_COUNT || !gBattleMoves[last].protectionMove))
+            uses = 0;
+        if (!PassAllySwitchStreak(uses))
+        {
+            gDisableStructs[user].protectUses = 0;
+            gBattlescriptCurrInstr = BattleScript_ButItFailed;
+            return;
+        }
+        gDisableStructs[user].protectUses = min(uses + 1, 4);
+    }
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// Kleen | A byte loop handles unaligned fields and arrays of every size.
+// There is no allocation or failure path once the move has succeeded.
+static void SwapAllyRecords(void *a, void *b, u32 bytes)
+{
+    u8 *left = a, *right = b;
+    for (u32 i = 0; i < bytes; ++i)
+    {
+        u8 temp;
+        SWAP(left[i], right[i], temp);
+    }
+}
+
+static u32 AllySwitchOwner(u32 id, u32 user)
+{
+    return id == user || id == BATTLE_PARTNER(user) ? BATTLE_PARTNER(id) : id;
+}
+
+static u32 AllySwitchBits(u32 flags, u32 user)
+{
+    u32 pair = gBitTable[user] | gBitTable[BATTLE_PARTNER(user)];
+    return (flags & pair) && (flags & pair) != pair ? flags ^ pair : flags;
+}
+
+// A slot owns its OAM matrix, tile allocation and healthbox. Reuse all
+// three even if the animation could not allocate a single afterimage.
+static void RefreshAllySwitchSlot(u32 battler)
+{
+    struct Pokemon *mon = GetBattlerPartyData(battler);
+    u32 spriteId = gBattlerSpriteIds[battler];
+    u32 healthbox = gHealthboxSpriteIds[battler];
+    u32 species = GetIllusionMonSpecies(battler);
+    if (species == SPECIES_NONE)
+        species = gBattleMons[battler].species;
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+    {
+        struct Sprite *sprite = &gSprites[spriteId];
+        SetMultiuseSpriteTemplateToPokemon(species, GetBattlerPosition(battler));
+        sprite->anims = gMultiuseSpriteTemplate.anims;
+        sprite->data[2] = species;
+        sprite->invisible = gBattleSpritesDataPtr->battlerData[battler].invisible;
+        LoadBattleMonGfxAndAnimate(battler, !gBattleSpritesDataPtr->battlerData[battler].behindSubstitute, spriteId);
+        if (gBattleSpritesDataPtr->healthBoxesData[battler].shadowSpriteId < MAX_SPRITES)
+            SetBattlerShadowSpriteCallback(battler, species);
+    }
+    if (healthbox < MAX_SPRITES && gSprites[healthbox].inUse)
+    {
+        UpdateHealthboxAttribute(healthbox, mon, HEALTHBOX_ALL);
+        MegaIndicator_SetVisibilities(healthbox, gSprites[healthbox].invisible);
+        TeraIndicator_SetVisibilities(healthbox, gSprites[healthbox].invisible);
+    }
+}
+
+#define SWAP_ALLY_STATE(field) SwapAllyRecords(&(field)[user], &(field)[partner], sizeof((field)[user]))
+void BS_CommitAllySwitch(void)
+{
+    NATIVE_ARGS();
+    u32 user = gBattlerAttacker;
+    u32 partner = BATTLE_PARTNER(user);
+    struct BattleStruct *battle = gBattleStruct;
+    struct SideTimer *side = &gSideTimers[GetBattlerSide(user)];
+    u32 i;
+
+    // Kleen | Execute after the controller has restored Substitute and
+    // released the animation. This also runs when animations are skipped.
+    SwitchTwoBattlersInParty(user, partner);
+    SWAP_ALLY_STATE(gBattlerPartyIndexes);
+    SWAP_ALLY_STATE(gBattleMons);
+    SWAP_ALLY_STATE(gDisableStructs);
+    SWAP_ALLY_STATE(gSpecialStatuses);
+    SWAP_ALLY_STATE(gProtectStructs);
+    SWAP_ALLY_STATE(gBattleSpritesDataPtr->battlerData);
+    SWAP_ALLY_STATE(gTransformedPersonalities);
+    SWAP_ALLY_STATE(gTransformedShininess);
+    SWAP_ALLY_STATE(gTransformedOtIds);
+    SWAP_ALLY_STATE(gStatuses3);
+    SWAP_ALLY_STATE(gStatuses4);
+    SWAP_ALLY_STATE(gBattleResources->flags->flags);
+    SWAP_ALLY_STATE(battle->illusion);
+    SWAP_ALLY_STATE(battle->overwrittenAbilities);
+    SWAP_ALLY_STATE(battle->tracedAbility);
+    SWAP_ALLY_STATE(battle->supremeOverlordCounter);
+    SWAP_ALLY_STATE(battle->roostTypes);
+    SWAP_ALLY_STATE(battle->hpBefore);
+    SWAP_ALLY_STATE(battle->wrappedMove);
+    SWAP_ALLY_STATE(battle->wrappedBy);
+    SWAP_ALLY_STATE(battle->stickySyrupdBy);
+    SWAP_ALLY_STATE(battle->skyDropTargets);
+    SWAP_ALLY_STATE(gBideDmg);
+    SWAP_ALLY_STATE(gBideTarget);
+
+    // Per-mon actions and history follow their owner. Trainer-wide usage,
+    // Wish, Future Sight, Leech Seed recovery and field effects stay put.
+    SWAP_ALLY_STATE(gChosenActionByBattler);
+    SWAP_ALLY_STATE(battle->chosenMovePositions);
+    SWAP_ALLY_STATE(gChosenMoveByBattler);
+    SWAP_ALLY_STATE(gLockedMoves);
+    SWAP_ALLY_STATE(battle->moveTarget);
+    SWAP_ALLY_STATE(gMoveSelectionCursor);
+    SWAP_ALLY_STATE(gLastPrintedMoves);
+    SWAP_ALLY_STATE(gLastMoves);
+    SWAP_ALLY_STATE(gLastLandedMoves);
+    SWAP_ALLY_STATE(gLastHitByType);
+    SWAP_ALLY_STATE(gLastResultingMoves);
+    SWAP_ALLY_STATE(gLastHitBy);
+    SWAP_ALLY_STATE(battle->lastMoveTarget);
+    SWAP_ALLY_STATE(battle->lastTakenMove);
+    SWAP_ALLY_STATE(battle->lastTakenMoveFrom);
+    SWAP_ALLY_STATE(battle->sameMoveTurns);
+    SWAP_ALLY_STATE(battle->choicedMove);
+    SWAP_ALLY_STATE(battle->bonusCritStages);
+    SWAP_ALLY_STATE(battle->dynamax.dynamaxed);
+    SWAP_ALLY_STATE(battle->dynamax.dynamaxTurns);
+    SWAP_ALLY_STATE(battle->dynamax.usingMaxMove);
+    SWAP_ALLY_STATE(battle->dynamax.baseMove);
+    SWAP_ALLY_STATE(battle->dynamax.splits);
+    SWAP_ALLY_STATE(battle->zmove.toBeUsed);
+    SWAP_ALLY_STATE(battle->zmove.baseMoves);
+    SWAP_ALLY_STATE(battle->zmove.splits);
+    SWAP_ALLY_STATE(battle->zmove.possibleZMoves);
+    SWAP_ALLY_STATE(BATTLE_HISTORY->abilities);
+    SWAP_ALLY_STATE(BATTLE_HISTORY->itemEffects);
+    SWAP_ALLY_STATE(BATTLE_HISTORY->heldItems);
+    SWAP_ALLY_STATE(BATTLE_HISTORY->usedMoves);
+    SWAP_ALLY_STATE(BATTLE_HISTORY->moveHistory);
+    SWAP_ALLY_STATE(BATTLE_HISTORY->moveHistoryIndex);
+    battle->lastMoveFailed = AllySwitchBits(battle->lastMoveFailed, user);
+    battle->focusPunchBattlers = AllySwitchBits(battle->focusPunchBattlers, user);
+    if (side->followmeTimer)
+        side->followmeTarget = AllySwitchOwner(side->followmeTarget, user);
+
+    // A reference to a specific Pokémon follows it. A selected attack
+    // normally stays on the old slot unless the final move ignores redirection.
+    for (i = 0; i < gBattlersCount; ++i)
+    {
+        u32 target = battle->moveTarget[i];
+        gBattlerByTurnOrder[i] = AllySwitchOwner(gBattlerByTurnOrder[i], user);
+        SWAP_ALLY_STATE(battle->lastTakenMoveFrom[i]);
+        gLastHitBy[i] = AllySwitchOwner(gLastHitBy[i], user);
+        gBideTarget[i] = AllySwitchOwner(gBideTarget[i], user);
+        gBattleMons[i].status2 = AllySwitchBits(gBattleMons[i].status2 >> 16, user) << 16 | (gBattleMons[i].status2 & 0xFFFF);
+        gDisableStructs[i].battlerPreventingEscape = AllySwitchOwner(gDisableStructs[i].battlerPreventingEscape, user);
+        gDisableStructs[i].battlerWithSureHit = AllySwitchOwner(gDisableStructs[i].battlerWithSureHit, user);
+        gProtectStructs[i].physicalBattlerId = AllySwitchOwner(gProtectStructs[i].physicalBattlerId, user);
+        gProtectStructs[i].specialBattlerId = AllySwitchOwner(gProtectStructs[i].specialBattlerId, user);
+        gSpecialStatuses[i].physicalBattlerId = AllySwitchOwner(gSpecialStatuses[i].physicalBattlerId, user);
+        gSpecialStatuses[i].specialBattlerId = AllySwitchOwner(gSpecialStatuses[i].specialBattlerId, user);
+        gSpecialStatuses[i].changedStatsBattlerId = AllySwitchOwner(gSpecialStatuses[i].changedStatsBattlerId, user);
+        battle->wrappedBy[i] = AllySwitchOwner(battle->wrappedBy[i], user);
+        battle->stickySyrupdBy[i] = AllySwitchOwner(battle->stickySyrupdBy[i], user);
+        battle->skyDropTargets[i] = AllySwitchOwner(battle->skyDropTargets[i], user);
+        if (target != user && target != partner)
+            continue;
+        if ((gChosenMoveByBattler[i] == MOVE_SNIPE_SHOT
+             && !battle->dynamax.usingMaxMove[i] && battle->zmove.toBeUsed[i] == MOVE_NONE)
+            || BattlerHasTrait(i, ABILITY_PROPELLER_TAIL) || BattlerHasTrait(i, ABILITY_STALWART))
+            battle->moveTarget[i] = BATTLE_PARTNER(target);
+    }
+    for (i = 0; i < NUM_BATTLE_SIDES; ++i)
+        if (gSideTimers[i].stickyWebAmount)
+            gSideTimers[i].stickyWebBattlerId = AllySwitchOwner(gSideTimers[i].stickyWebBattlerId, user);
+
+    // The old user slot now holds the partner. Moves selected on the ally
+    // who left this slot must not be sent to a random opponent instead.
+    gProtectStructs[user].allyTargetMoved = battle->moveTarget[user] == user;
+    RefreshAllySwitchSlot(user);
+    RefreshAllySwitchSlot(partner);
+    gBattleScripting.battler = user;
+    gBattlerAttacker = gBattlerTarget = partner;
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+#undef SWAP_ALLY_STATE
+
 static void Cmd_setprotectlike(void)
 {
     CMD_ARGS();
@@ -11530,13 +11803,19 @@ static void Cmd_setprotectlike(void)
     bool32 notLastTurn = TRUE;
     u32 lastMove = gLastResultingMoves[gBattlerAttacker];
 
-    if (lastMove == MOVE_UNAVAILABLE || !(gBattleMoves[lastMove].protectionMove))
+    // Kleen | Preserve the Gen 9 Ally Switch streak through Protect, and
+    // cap the index even after repeated uses of a guaranteed side guard.
+    if (lastMove >= MOVES_COUNT || (!gBattleMoves[lastMove].protectionMove
+        && (B_UPDATED_MOVE_DATA < GEN_9 || lastMove != MOVE_ALLY_SWITCH)))
         gDisableStructs[gBattlerAttacker].protectUses = 0;
+    u32 uses = min(gDisableStructs[gBattlerAttacker].protectUses, ARRAY_COUNT(sProtectSuccessRates) - 1);
 
     if (gCurrentTurnActionNumber == (gBattlersCount - 1))
         notLastTurn = FALSE;
 
-    if ((sProtectSuccessRates[gDisableStructs[gBattlerAttacker].protectUses] >= Random() && notLastTurn)
+    bool32 passed = B_UPDATED_MOVE_DATA >= GEN_9 && lastMove == MOVE_ALLY_SWITCH
+        ? PassAllySwitchStreak(uses) : sProtectSuccessRates[uses] >= Random();
+    if ((passed && notLastTurn)
         || (gCurrentMove == MOVE_WIDE_GUARD && B_WIDE_GUARD != GEN_5)
         || (gCurrentMove == MOVE_QUICK_GUARD && B_QUICK_GUARD != GEN_5))
     {
@@ -12475,10 +12754,9 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             gBattleCommunication[MULTISTRING_CHOOSER] = (gBattlerTarget == battler);
             gProtectStructs[battler].statRaised = TRUE;
 
-            // Kleen | Opportunist and Mirror Herb can both see a genuine
-            // gain, never each other's copies. Only this change is excluded,
-            // so a later original boost in the same turn still qualifies.
-            if (!copied && statValue > 0)
+            // Kleen | Each effect sees the original gain independently. Ignore
+            // only the copy itself, so later real boosts still qualify this turn.
+            if (!copied)
             {
                 for (index = 0; index < gBattlersCount; index++)
                 {
@@ -12490,7 +12768,7 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
                     if (BattlerHasTrait(index, ABILITY_OPPORTUNIST))  /* OPPORTUNIST_COPY DUAL_ABILITY_LOGIC */
                     {
                         gProtectStructs[index].activateOpportunist = 2;
-                        QueueCopiedBoost(&gBattleResources->opportunist[index], statId, statValue);
+                        QueueCopiedBoost(&gQueuedStatBoosts[index], statId, statValue);
                     }
                     if (GetBattlerHoldEffect(index, TRUE) == HOLD_EFFECT_MIRROR_HERB)
                     {
@@ -12641,6 +12919,12 @@ static void Cmd_forcerandomswitch(void)
     s32 validMonsCount = 0;
 
     bool32 redCardForcedSwitch = FALSE;
+
+    if (IsCommanderActive(gBattlerTarget))
+    {
+        gBattlescriptCurrInstr = cmd->failInstr;
+        return;
+    }
 
     // Red card checks against wild pokemon. If we have reached here, the player has a mon to switch into
     // Red card swaps attacker with target to get the animation correct, so here we check attacker which is really the target. Thanks GF...
@@ -13577,9 +13861,12 @@ static void Cmd_trysetencore(void)
         }
     }
 
-    if ((gBattleMoves[gLastMoves[gBattlerTarget]].encoreBanned)
+    // Kleen | A waiting Shell Trap is already committed. Reject sentinels
+    // before indexing the move table when there is no previous action.
+    if (gProtectStructs[gBattlerTarget].shellTrapSet
      || gLastMoves[gBattlerTarget] == MOVE_NONE
-     || gLastMoves[gBattlerTarget] == MOVE_UNAVAILABLE)
+     || gLastMoves[gBattlerTarget] == MOVE_UNAVAILABLE
+     || gBattleMoves[gLastMoves[gBattlerTarget]].encoreBanned)
     {
         i = MAX_MON_MOVES;
     }
@@ -14051,7 +14338,8 @@ static void Cmd_trysetperishsong(void)
 
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (gStatuses3[i] & STATUS3_PERISH_SONG
+        // Kleen | Commander blocks a new song. An earlier count still runs.
+        if (IsCommanding(i) || (gStatuses3[i] & STATUS3_PERISH_SONG)
             || BattlerHasTrait(i, ABILITY_SOUNDPROOF)  /* DUAL_ABILITY_LOGIC */
             || BlocksPrankster(gCurrentMove, gBattlerAttacker, i, TRUE))
         {
@@ -14655,6 +14943,7 @@ static void Cmd_trymemento(void)
 
     if (B_MEMENTO_FAIL >= GEN_4
       && (gBattleCommunication[MISS_TYPE] == B_MSG_PROTECTED
+        || IsCommanding(gBattlerTarget)
         || gStatuses3[gBattlerTarget] & STATUS3_SEMI_INVULNERABLE
         || IsBattlerProtected(gBattlerTarget, gCurrentMove)
         || DoesSubstituteBlockMove(gBattlerAttacker, gBattlerTarget, gCurrentMove)))
@@ -16851,6 +17140,11 @@ static bool8 IsFinalStrikeEffect(u16 move)
 {
     u32 i;
     u16 moveEffect = gBattleMoves[move].effect;
+
+    // Kleen | Order Up shares EFFECT_HIT with ordinary attacks. Give it
+    // one form boost after Parental Bond, including a first-hit knockout.
+    if (move == MOVE_ORDER_UP)
+        return TRUE;
 
     for (i = 0; i < ARRAY_COUNT(sFinalStrikeOnlyEffects); i++)
     {
