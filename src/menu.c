@@ -505,10 +505,9 @@ u8 AddStartMenuWindow(u8 numActions)
 {
     if (sStartMenuWindowId == WINDOW_NONE)
     {
-        if(Rogue_IsRunActive())
-            sStartMenuWindowId = AddWindowParameterized(0, 21, 1, 8, min(18, (numActions * 2) + 2), 15, 0x139);
-        else
-            sStartMenuWindowId = AddWindowParameterized(0, 22, 1, 7, min(18, (numActions * 2) + 2), 15, 0x139);
+        // A 96 × 160 glass panel uses tile indices 0x008..0x0F7.
+        // Leave the map popup at 0x107 and the dialog at 0x194 untouched.
+        sStartMenuWindowId = AddWindowParameterized(0, 18, 0, 12, 20, 14, 8);
     }
     return sStartMenuWindowId;
 }

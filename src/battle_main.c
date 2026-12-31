@@ -3008,8 +3008,7 @@ void SwitchInClearSetData(u32 battler)
     gProtectStructs[battler].shellTrap = FALSE;
 
     // Kleen | A pending copy belongs to the outgoing Pokémon, never its replacement.
-    if (gProtectStructs[battler].activateOpportunist)
-        gQueuedStatBoosts[battler] = (struct QueuedStatBoost){0};
+    gBattleResources->opportunist[battler] = (struct QueuedStatBoost){0};
     gProtectStructs[battler].activateOpportunist = 0;
     gProtectStructs[battler].eatMirrorHerb = FALSE;
     gBattleResources->mirrorHerb[battler] = (struct QueuedStatBoost){0};
@@ -3675,10 +3674,11 @@ static void TryDoEventsBeforeFirstTurn(void)
         return;
     }
 
-    // Totem boosts
+    // Kleen | Finish original entry boosts even if this battler already
+    // has a copy pending from a faster foe. The copies resolve below.
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (gQueuedStatBoosts[i].stats != 0 && !gProtectStructs[i].eatMirrorHerb && gProtectStructs[i].activateOpportunist == 0)  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+        if (gQueuedStatBoosts[i].stats != 0)
         {
             gBattlerAttacker = i;
             BattleScriptExecute(BattleScript_TotemVar);
@@ -5034,7 +5034,9 @@ static void TurnValuesCleanUp(bool8 var0)
         {
             memset(&gProtectStructs[i], 0, sizeof(struct ProtectStruct));
             gBattleResources->mirrorHerb[i] = (struct QueuedStatBoost){0};
-            memset(&gQueuedStatBoosts[i], 0, sizeof(struct QueuedStatBoost));  /* OPPORTUNIST_COPY STAT_STAGE_RULES */
+            // Kleen | This cleanup also runs before the first turn. Never erase
+            // an original boost set by the field script along with copied gains.
+            gBattleResources->opportunist[i] = (struct QueuedStatBoost){0};
 
             if (gDisableStructs[i].isFirstTurn)
                 gDisableStructs[i].isFirstTurn--;

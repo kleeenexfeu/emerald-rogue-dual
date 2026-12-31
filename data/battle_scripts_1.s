@@ -10642,8 +10642,8 @@ BattleScript_OpportunistCopyStatChange::
 	restorebattlers
 	end3
 
-@ Kleen | Drain the two queues separately. Skip capped stats and continue
-@ with the remaining ones. Real totem boosts still use the ordinary flags.
+@ Kleen | Both copy scripts mark every stat as copied. Neither can
+@ trigger the other, even when a real totem boost is also pending.
 	.macro applycopyqueue name:req, command:req
 \name:
 	various BS_ATTACKER, \command
@@ -10658,7 +10658,7 @@ BattleScript_OpportunistCopyStatChange::
 	goto \name
 	.endm
 	applycopyqueue BattleScript_HerbBoosts, VARIOUS_MIRROR_HERB_BOOST
-	applycopyqueue BattleScript_OpportunistBoosts, VARIOUS_TOTEM_BOOST
+	applycopyqueue BattleScript_OpportunistBoosts, VARIOUS_OPPORTUNIST_BOOST
 	.purgem applycopyqueue
 
 BattleScript_TotemVar::

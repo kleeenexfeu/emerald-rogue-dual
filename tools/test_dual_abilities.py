@@ -322,11 +322,76 @@ if __name__ == "__main__":
             assert rows.count("QUICK_HEAL") == (state == "ready"), (builder, state, rows)
             if state == "ready":
                 assert rows[:5] == ["POKEDEX", "POKEMON", "BAG", "QUICK_HEAL", "QUESTS"], rows
-    for count in range(9, 13):
+    passed("Quick Heal follows Bag in hub and run menus with an unlocked party outside contests")
+
+    # Kleen | Each row owns a full spacing interval, including its icon.
+    # Vertical movement wraps, while four-row jumps stop at either end.
+    for count in range(1, 13):
         w("sNumStartMenuActions", count)
         spacing = call("StartMenuSpacing")
-        assert spacing >= 12 and call("StartMenuTop") + count * spacing <= 18 * 8
-    passed("Quick Heal follows Bag in hub and run menus with an unlocked party outside contests")
+        top = call("StartMenuTop")
+        bottom = 20 * 8 - top - count * spacing
+        assert spacing >= 12 and min(top, bottom) >= 4 and abs(top - bottom) <= 1, (
+            count, spacing, top, bottom)
+        for position in range(count):
+            for delta in (-1, 1, -4, 4):
+                requested = position + delta
+                expected = requested % count if abs(delta) == 1 else max(0, min(count - 1, requested))
+                actual = call("StartMenuNextPosition", position, delta & 0xFFFFFFFF)
+                assert actual == expected, (count, position, delta, actual, expected)
+    passed("Start menu centers 1 to 12 rows, wraps vertically and clamps four-row jumps")
+
+    # Exercise both ends of a full panel, with one guard tile on each side.
+    # Use a regular action so the fixture needs neither a player name nor VRAM.
+    init()
+    tile_data = 0x2019000
+    panel_size = 12 * 20 * 32
+    guard = b"\xa5" * 32
+    U.mem_write(tile_data - 32, guard + bytes(panel_size) + guard)
+    # WindowTemplate (BG, left, top, width, height, palette, baseBlock), tileData
+    U.mem_write(sym["gWindows"], struct.pack("<6BHI", 0, 18, 0, 12, 20, 14, 8, tile_data))
+    w("sStartMenuWindowId", 0)
+    w("sNumStartMenuActions", 12)
+    U.mem_write(sym["sCurrentStartMenuActions"], bytes([action_names.index("BAG")]) * 12)
+
+    def panel_pixels():
+        assert U.mem_read(tile_data - 32, 32) == guard, "Start menu underrun"
+        assert U.mem_read(tile_data + panel_size, 32) == guard, "Start menu overrun"
+        return U.mem_read(tile_data, panel_size)
+
+    call("StartMenuDrawPanel", 0)
+    frame = panel_pixels()
+    assert len(set(frame)) > 1, "Start menu frame missing"
+    for row in (0, 11):
+        w("sStartMenuCursorPos", 1)
+        call("StartMenuDrawRow", row)
+        plain = panel_pixels()
+        assert plain != frame, ("Missing Start menu row", row)
+        w("sStartMenuCursorPos", row)
+        call("StartMenuDrawRow", row)
+        assert panel_pixels() != plain, ("Missing selection", row)
+        w("sStartMenuCursorPos", 1)
+        call("StartMenuDrawRow", row)
+        assert panel_pixels() == plain, ("Stale selection", row)
+        frame = plain
+    passed("Start menu frame and end rows stay in bounds and clear old highlights")
+
+    # Kleen | Returning from the party refreshes the weather blend after
+    # Start has already drawn. Keep its latest value to restore on close.
+    init()
+    w("sStartGlass", 1)
+    w("sGpuRegBuffer", 0x3F41, 2, 0x50)  # BG0 blended against the field
+    w("sGpuRegBuffer", 0x0010, 2, 0x52)  # weather faded to opaque
+    call("StartMenuResumeGlass")
+    assert r("sGpuRegBuffer", 2, 0x52) == 0x030F
+    call("StartMenuResumeGlass")
+    assert r("sFieldAlpha", 2) == 0x0010
+    w("sGpuRegBuffer", 0x009E, 2, 0x50)  # lightning owns the blend unit
+    w("sGpuRegBuffer", 0x0C08, 2, 0x52)
+    call("StartMenuResumeGlass")
+    assert r("sGpuRegBuffer", 2, 0x52) == 0x0C08
+    assert r("sFieldAlpha", 2) == 0x0010
+    passed("Start menu restores transparency after a party fade and respects lightning")
 
     init()
     # Cross-check the computed stride with the ROM's own name accessor.
@@ -474,7 +539,8 @@ stack_depth = int(re.search(
 ).group(1))
 init()
 resources = r("gBattleResources", 4)
-ss = r(resources, 4, 4) + 4 * stack_depth
+script_stack = r(resources, 4, 4)
+ss = script_stack + 4 * stack_depth
 cb = r(resources, 4, 8) + 4 * stack_depth
 
 
@@ -544,7 +610,16 @@ def script():
         op = r(pc)
         w("gBattleControllerExecFlags", 0, 4)
         if pc == sym["BattleScript_AbilityPopUp"]:
-            call("Cmd_return")
+            # Kleen | Both the animation and battle interpreters have a local
+            # Cmd_return. Symbol order varies across hosts. Skip the visual
+            # popup using the battle interpreter's own stack operation.
+            depth = r(ss)
+            assert 0 < depth <= stack_depth, ("ability popup depth", depth)
+            resume = r(script_stack, 4, 4 * (depth - 1))
+            call("BattleScriptPop")
+            assert (r(ss), r("gBattlescriptCurrInstr", 4)) == (depth - 1, resume), (
+                "ability popup did not return to its caller", hex(resume)
+            )
         elif op in [0x12, 0x39, 0x45]:
             w("gBattlescriptCurrInstr", pc + (7 if op == 0x45 else 3), 4)
         else:
@@ -614,6 +689,44 @@ assert event(18) == 0
 call("ChangeStatBuffs", 8, 1, 1, 0)
 assert event(18) == 1
 passed("Opportunist no rebound")  # OPPORTUNIST_COPY
+
+# Kleen | Execute the real queue reader and stat change from each linked
+# script. Manually forcing STAT_CHANGE_COPIED would hide a missing flag.
+mirror_herb = int(re.search(r"^#define ITEM_MIRROR_HERB\s+(\d+)",
+                            Path("include/constants/items.h").read_text(), re.M)[1])
+for herb_first in (True, False):
+    init()
+    herb, ability = (0, 1) if herb_first else (1, 0)
+    w("gBattleMons", mirror_herb, 2, 96 * herb + 48)
+    w("gBattleMons", A("OPPORTUNIST"), 2, 96 * ability + 32)
+    w("gBattleMons", 0, 2, 96 + 70)
+    # Leave an unprocessed +1 Defense entry grant on the observer. An
+    # attack copy must neither merge with it nor pick up the totem flag.
+    totem = bytes([0x82, 0, 1, 0, 0, 0, 0, 0])
+    U.mem_write(sym["gQueuedStatBoosts"], totem)
+    call("ChangeStatBuffs", 8, 1, 1, 0)  # Battler 1 gains one Attack stage.
+    assert U.mem_read(sym["gQueuedStatBoosts"], len(totem)) == totem
+    assert event(18) == 1 and r("gBattlerAttacker") == 0
+    if herb_first:
+        w("gBattleMons", 0, 2, 48)  # The Herb script consumes it before applying boosts.
+    pc = sym["BattleScript_HerbBoosts" if herb_first else "BattleScript_OpportunistBoosts"]
+    w("gBattlescriptCurrInstr", pc, 4)
+    for opcode in (0x76, 0x89):  # various, statbuffchange
+        pc = r("gBattlescriptCurrInstr", 4)
+        assert r(pc) == opcode, (hex(pc), opcode)
+        sym["op"] = r("gBattleScriptingCommandsTable", 4, 4 * opcode)
+        call("op")
+    assert r("gBattleMons", 1, 25) == stat(1) == 7
+    assert event(18) == 0, "A copy must never activate the opposing copier"
+    assert U.mem_read(sym["gQueuedStatBoosts"], len(totem)) == totem
+    # A new, genuine Speed gain by battler 0 must still reach battler 1.
+    call("ChangeStatBuffs", 8, 3, 1, 0)
+    assert event(18) == 1 and r("gBattlerAttacker") == 1
+    assert r("gBattlescriptCurrInstr", 4) == sym[
+        "BattleScript_OpportunistCopyStatChange" if herb_first else "BattleScript_MirrorHerbCopyStatChangeEnd3"
+    ]
+passed("Mirror Herb and Opportunist ignore one another but copy later real boosts")  # OPPORTUNIST_COPY
+
 
 init()
 call("InitHeap", 0x2019000, 0x10000)

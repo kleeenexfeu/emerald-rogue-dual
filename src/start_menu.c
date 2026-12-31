@@ -1,4 +1,5 @@
 #include "global.h"
+#include "characters.h"
 #include "development.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
@@ -99,9 +100,7 @@ enum
 bool8 (*gMenuCallback)(void);
 
 // EWRAM
-EWRAM_DATA static u8 sSafariBallsWindowId = 0;
-EWRAM_DATA static u8 sBattlePyramidFloorWindowId = 0;
-EWRAM_DATA static u8 sRogueRunWindowId = 0;
+EWRAM_DATA static u8 sRogueRunWindowId = WINDOW_NONE;
 EWRAM_DATA static u8 sStartMenuCursorPos = 0;
 EWRAM_DATA static u8 sNumStartMenuActions = 0;
 EWRAM_DATA static u8 sCurrentStartMenuActions[12] = {0};  /* START_MENU_ICONS */
@@ -166,26 +165,6 @@ static void Task_SaveAfterLinkBattle(u8 taskId);
 static void Task_WaitForBattleTowerLinkSave(u8 taskId);
 static bool8 FieldCB_ReturnToFieldStartMenu(void);
 
-static const struct WindowTemplate sWindowTemplate_SafariBalls = {
-    .bg = 0,
-    .tilemapLeft = 1,
-    .tilemapTop = 1,
-    .width = 9,
-    .height = 4,
-    .paletteNum = 15,
-    .baseBlock = 0x8
-};
-
-static const struct WindowTemplate sRogueRunWindowTemplate = {
-    .bg = 0,
-    .tilemapLeft = 1,
-    .tilemapTop = 1,
-    .width = 9,
-    .height = 6,
-    .paletteNum = 15,
-    .baseBlock = 0x8,
-};
-
 static const u8 *const sPyramidFloorNames[FRONTIER_STAGES_PER_CHALLENGE + 1] =
 {
     gText_Floor1,
@@ -196,26 +175,6 @@ static const u8 *const sPyramidFloorNames[FRONTIER_STAGES_PER_CHALLENGE + 1] =
     gText_Floor6,
     gText_Floor7,
     gText_Peak
-};
-
-static const struct WindowTemplate sWindowTemplate_PyramidFloor = {
-    .bg = 0,
-    .tilemapLeft = 1,
-    .tilemapTop = 1,
-    .width = 10,
-    .height = 4,
-    .paletteNum = 15,
-    .baseBlock = 0x8
-};
-
-static const struct WindowTemplate sWindowTemplate_PyramidPeak = {
-    .bg = 0,
-    .tilemapLeft = 1,
-    .tilemapTop = 1,
-    .width = 12,
-    .height = 4,
-    .paletteNum = 15,
-    .baseBlock = 0x8
 };
 
 static const u8 sText_MenuUniquePC[] = _("Unique PC");  /* UNIQUE_PC_MENU */
@@ -295,8 +254,6 @@ static void BuildUnionRoomStartMenu(void);
 static void BuildBattlePikeStartMenu(void);
 static void BuildBattlePyramidStartMenu(void);
 static void BuildMultiPartnerRoomStartMenu(void);
-static void ShowSafariBallsWindow(void);
-static void ShowPyramidFloorWindow(void);
 static void ShowExtraStartMenuWindows(void);
 static void RemoveExtraStartMenuWindows(void);
 static bool32 PrintStartMenuActions(s8 *pIndex, u32 count);
@@ -572,135 +529,400 @@ static void BuildMultiPartnerRoomStartMenu(void)
     AddStartMenuAction(MENU_ACTION_EXIT);
 }
 
-static void ShowSafariBallsWindow(void)
+// Kleen | Both panels live on BG0. Index zero cuts out the corners, while
+// hardware alpha lets the real field show through the charcoal and silver.
+#include "data/kleen_start_art.h"
+static const u16 sStartPalette[] = {
+    RGB(0,0,0),    RGB(1,2,4),    RGB(4,5,7),    RGB(6,7,9),
+    RGB(9,11,14),  RGB(14,17,20), RGB(22,25,28), RGB(31,31,31),
+    RGB(2,8,10),   RGB(3,14,16),  RGB(9,29,25),  RGB(22,31,29),
+    RGB(21,5,7),   RGB(31,12,11), RGB(27,15,4),  RGB(31,28,12),
+};
+static const u8 sStartInfoColors[] = {TEXT_COLOR_TRANSPARENT, 7, 1};
+static const u8 sText_StartOptions[] = _("Options");
+static const u8 sText_StartQuests[] = _("Quests");
+EWRAM_DATA static u16 sFieldBlend = 0;
+EWRAM_DATA static u16 sFieldWinIn = 0;
+EWRAM_DATA static u16 sFieldAlpha = 0;
+EWRAM_DATA static bool8 sStartGlass = FALSE;
+
+#define START_WINDOWS (WININ_WIN0_CLR | WININ_WIN1_CLR)
+#define START_BLEND (BLDCNT_TGT1_BG0 | BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND)
+#define START_ALPHA BLDALPHA_BLEND(15, 3)
+
+static void StartMenuGlassOn(void)
 {
-    sSafariBallsWindowId = AddWindow(&sWindowTemplate_SafariBalls);
-    PutWindowTilemap(sSafariBallsWindowId);
-    DrawStdWindowFrame(sSafariBallsWindowId, FALSE);
-    ConvertIntToDecimalStringN(gStringVar1, gNumSafariBalls, STR_CONV_MODE_RIGHT_ALIGN, 2);
-    StringExpandPlaceholders(gStringVar4, gText_SafariBallStock);
-    AddTextPrinterParameterized(sSafariBallsWindowId, FONT_NORMAL, gStringVar4, 0, 1, TEXT_SKIP_DRAW, NULL);
-    CopyWindowToVram(sSafariBallsWindowId, COPYWIN_GFX);
-    
-    Rogue_CreateMiniMenuExtraGFX();
+    sFieldWinIn = GetGpuReg(REG_OFFSET_WININ);
+    sFieldBlend = GetGpuReg(REG_OFFSET_BLDCNT);
+    sFieldAlpha = GetGpuReg(REG_OFFSET_BLDALPHA);
+    sStartGlass = FALSE;
+    LoadPalette(sStartPalette, BG_PLTT_ID(14), sizeof(sStartPalette));
+    // Lightning and cinematic fades own the blend unit while they run.
+    if (!(sFieldBlend & BLDCNT_EFFECT_LIGHTEN))
+    {
+        sStartGlass = TRUE;
+        // The field masks out blending in both hardware windows. Leave
+        // their layer masks and the darkness outside the flash radius alone.
+        SetGpuReg(REG_OFFSET_WININ, sFieldWinIn | START_WINDOWS);
+        SetGpuReg(REG_OFFSET_BLDCNT, START_BLEND);
+        SetGpuReg(REG_OFFSET_BLDALPHA, START_ALPHA);
+    }
 }
 
-static void ShowPyramidFloorWindow(void)
+// Kleen | Returning from a full-screen menu fades the field in *after*
+// drawing Start. The weather code restores its own alpha at that point.
+// Save the new field value for close, then reapply the panel blend once.
+static void StartMenuResumeGlass(void)
 {
-    if (gSaveBlockPlayerPtr->frontier.curChallengeBattleNum == FRONTIER_STAGES_PER_CHALLENGE)  /* FOUR_SAVE_BLOCKS */
-        sBattlePyramidFloorWindowId = AddWindow(&sWindowTemplate_PyramidPeak);
+    if (sStartGlass && GetGpuReg(REG_OFFSET_BLDCNT) == START_BLEND
+        && GetGpuReg(REG_OFFSET_BLDALPHA) != START_ALPHA)
+    {
+        sFieldAlpha = GetGpuReg(REG_OFFSET_BLDALPHA);
+        SetGpuReg(REG_OFFSET_BLDALPHA, START_ALPHA);
+    }
+}
+
+static void StartMenuGlassOff(void)
+{
+    if (!sStartGlass)
+        return;
+    sStartGlass = FALSE;
+    if (GetGpuReg(REG_OFFSET_WININ) == (sFieldWinIn | START_WINDOWS))
+        SetGpuReg(REG_OFFSET_WININ, sFieldWinIn);
+    if (GetGpuReg(REG_OFFSET_BLDCNT) == START_BLEND)
+        SetGpuReg(REG_OFFSET_BLDCNT, sFieldBlend);
+    if (GetGpuReg(REG_OFFSET_BLDALPHA) == START_ALPHA)
+        SetGpuReg(REG_OFFSET_BLDALPHA, sFieldAlpha);
+    if (!gPaletteFade.active)
+        LoadUserWindowBorderGfx(0, 0x214, BG_PLTT_ID(14));
+}
+
+// 12 tiles wide. Address one nibble in the window buffer, never live VRAM.
+static inline void StartDot(u8 *data, u32 x, u32 y, u32 color)
+{
+    u8 *p = data + (y >> 3) * 384 + (x >> 3) * 32 + (y & 7) * 4 + ((x & 7) >> 1);
+    if (x & 1)
+        *p = (*p & 15) | (color << 4);
     else
-        sBattlePyramidFloorWindowId = AddWindow(&sWindowTemplate_PyramidFloor);
-
-    PutWindowTilemap(sBattlePyramidFloorWindowId);
-    DrawStdWindowFrame(sBattlePyramidFloorWindowId, FALSE);
-    StringCopy(gStringVar1, sPyramidFloorNames[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum]);
-    StringExpandPlaceholders(gStringVar4, gText_BattlePyramidFloor);
-    AddTextPrinterParameterized(sBattlePyramidFloorWindowId, FONT_NORMAL, gStringVar4, 0, 1, TEXT_SKIP_DRAW, NULL);
-    CopyWindowToVram(sBattlePyramidFloorWindowId, COPYWIN_GFX);
+        *p = (*p & 240) | color;
 }
 
-static void ShowRogueRunWindow(void)
+// BG0 uses eight 4-bit pixels in each word. Write whole words across
+// the panel and mask only the first and last tiles of each span.
+static void StartFill(u8 id, u32 color, u32 x, u32 y, u32 width, u32 height)
 {
-    struct WindowTemplate windowTemplate;
-    memcpy(&windowTemplate, &sRogueRunWindowTemplate, sizeof(windowTemplate));
-    windowTemplate.height = Rogue_MiniMenuHeight();
+    u32 ink = 0x11111111 * color;
+    u32 stop = x + width - 1;
+    u32 first = ~0u << (4 * (x & 7));
+    u32 last = ~0u >> (4 * (7 - (stop & 7)));
+    u32 *base = (u32 *)gWindows[id].tileData + (x & ~7u);
+    u32 steps = (stop & ~7u) - (x & ~7u);
+    u32 limit = y + height;
 
-    sRogueRunWindowId = AddWindow(&windowTemplate);
-    PutWindowTilemap(sRogueRunWindowId);
-    DrawStdWindowFrame(sRogueRunWindowId, FALSE);
-    AddTextPrinterParameterized(sRogueRunWindowId, FONT_NORMAL, Rogue_GetMiniMenuContent(), 0, 1, TEXT_SKIP_DRAW, NULL);
-    CopyWindowToVram(sRogueRunWindowId, COPYWIN_GFX);
-
-    Rogue_CreateMiniMenuExtraGFX();
-}
-
-static void ShowExtraStartMenuWindows(void)
-{
-    if (GetSafariZoneFlag())
-        ShowSafariBallsWindow();
-    if (InBattlePyramid())
-        ShowPyramidFloorWindow();
-    if (Rogue_ShouldShowMiniMenu())
-        ShowRogueRunWindow();
-}
-
-static void RemoveExtraStartMenuWindows(void)
-{
-    if (GetSafariZoneFlag())
+    if (!steps)
+        first &= last;
+    for (; y < limit; ++y)
     {
-        Rogue_RemoveMiniMenuExtraGFX();
-
-        ClearStdWindowAndFrameToTransparent(sSafariBallsWindowId, FALSE);
-        CopyWindowToVram(sSafariBallsWindowId, COPYWIN_GFX);
-        RemoveWindow(sSafariBallsWindowId);
-    }
-    if (InBattlePyramid())
-    {
-        ClearStdWindowAndFrameToTransparent(sBattlePyramidFloorWindowId, FALSE);
-        RemoveWindow(sBattlePyramidFloorWindowId);
-    }
-    if (Rogue_ShouldShowMiniMenu())
-    {
-        Rogue_RemoveMiniMenuExtraGFX();
-
-        ClearStdWindowAndFrameToTransparent(sRogueRunWindowId, FALSE);
-        RemoveWindow(sRogueRunWindowId);
+        u32 *tile = base + (y >> 3) * 96 + (y & 7);
+        u32 i;
+        *tile = (*tile & ~first) | (ink & first);
+        if (!steps)
+            continue;
+        for (i = 8; i < steps; i += 8)
+            tile[i] = ink;
+        tile[steps] = (tile[steps] & ~last) | (ink & last);
     }
 }
 
-static u8 StartMenuSpacing(void)  /* START_MENU_ICONS */
+// A five-pixel corner staircase. Draw flat spans in complete tile runs.
+static void StartBox(u8 id, u8 x, u8 y, u8 w, u8 h, u8 bevel, u8 color)
 {
-    // The window caps at 18 tiles (144 px). Tighten only long menus,
-    // leaving space for the final cursor on Debug + Forfeit runs.
+    static const u8 cuts[] = { 5, 3, 2, 1, 1 };
+    u32 i;
+    for (i = 0; i < bevel; ++i)
+    {
+        u32 cut = cuts[5 - bevel + i];
+        StartFill(id, color, x + cut, y + i, w - 2 * cut, 1);
+        StartFill(id, color, x + cut, y + h - i - 1, w - 2 * cut, 1);
+    }
+    StartFill(id, color, x, y + bevel, w, h - 2 * bevel);
+}
+
+static u8 StartMenuSpacing(void)
+{
     if (sNumStartMenuActions <= 8)
-        return 16;
-    return 24 - sNumStartMenuActions; // 9..12 actions use 15..12 px.
+        return 18;
+    return 152 / sNumStartMenuActions;
 }
 
 static u8 StartMenuTop(void)
 {
-    // Kleen | Reserve the lower margin for the last row. Use this same
-    // offset for the cursor and the labels, including Debug + Retire.
-    if (sNumStartMenuActions <= 8)  /* START_MENU_ICONS */
-        return 5;
-    return (18 * 8 - sNumStartMenuActions * StartMenuSpacing()) / 3;
+    return (160 - sNumStartMenuActions * StartMenuSpacing()) / 2;
 }
 
-static u8 StartMenuFont(void)  /* START_MENU_ICONS */
+static void StartFrame(u8 id, u32 x, u32 y, u32 h)
 {
-    return sNumStartMenuActions >= 10 ? FONT_SMALL : FONT_NORMAL;
+    // Dark outside keyline, cool metal rim and a recessed inner keyline.
+    StartBox(id, x, y, 92, h, 5, 1);
+    StartBox(id, x + 1, y + 1, 90, h - 2, 4, 5);
+    StartBox(id, x + 2, y + 2, 88, h - 4, 3, 1);
+    StartBox(id, x + 3, y + 3, 86, h - 6, 2, 2);
+    StartFill(id, 6, x + 5, y + 1, 82, 1);
+    StartFill(id, 4, x + 5, y + h - 2, 82, 1);
+    StartFill(id, 3, x + 5, y + 3, 82, 1);
+    // Short enamel inlay centered on the upper edge.
+    StartFill(id, 9, x + 37, y + 1, 18, 1);
+    StartFill(id, 10, x + 39, y + 1, 14, 1);
+    StartFill(id, 11, x + 44, y + 1, 4, 1);
+}
+
+static void StartMenuDrawPanel(u8 id)
+{
+    u32 margin = StartMenuTop() - 4;
+    memset(gWindows[id].tileData, 0, 384 * gWindows[id].window.height);
+    StartFrame(id, 0, margin, 160 - 2 * margin);
+}
+
+static const u8 *StartLetter(u8 ch)
+{
+    if (ch >= CHAR_A && ch <= CHAR_z)
+        return sStartLetters[ch - CHAR_A];
+    if (ch == CHAR_e_ACUTE)
+        return sStartLetters[52];
+    if (ch == CHAR_QUESTION_MARK)
+        return sStartLetters[53];
+    return NULL;
+}
+
+static void StartLabel(u8 id, const u8 *text, u32 top, u32 spacing)
+{
+    u32 x = 25, i, j;
+    u8 *data = gWindows[id].tileData;
+    // Keep every character of a player name, including non-Latin glyphs.
+    for (i = 0; text[i] != EOS; ++i)
+    {
+        const u8 *glyph = StartLetter(text[i]);
+        if (glyph != NULL)
+            x += glyph[0] + 1;
+        else if (text[i] == CHAR_SPACE)
+            x += 3;
+        else
+            x = 84;
+        if (x > 82)
+        {
+            AddTextPrinterParameterized3(id, FONT_SHORT, 24, top + (spacing - 12) / 2 - 1,
+                                         sStartInfoColors, TEXT_SKIP_DRAW, text);
+            return;
+        }
+    }
+
+    x = 25;
+    top += (spacing - 12) / 2;
+    for (; *text != EOS; ++text)
+    {
+        const u8 *glyph = StartLetter(*text);
+        if (!glyph)
+        {
+            x += 3;
+            continue;
+        }
+        for (i = 0; i < 12; ++i)
+        {
+            u32 mask = glyph[1 + i];
+            for (j = glyph[0]; mask != 0; mask >>= 1)
+            {
+                --j;
+                if (mask & 1)
+                {
+                    if (i < 11)
+                        StartDot(data, x + j, top + i + 1, 1);
+                    StartDot(data, x + j, top + i, 7);
+                }
+            }
+        }
+        x += glyph[0] + 1;
+    }
+}
+
+static void StartMenuDrawRow(u8 row)
+{
+    u8 id = GetStartMenuWindowId();
+    u8 action = sCurrentStartMenuActions[row];
+    u8 art = action;
+    u32 i, j, h = StartMenuSpacing(), y = StartMenuTop() + row * h;
+    u8 *data = gWindows[id].tileData;
+
+    StartFill(id, 2, 4, y, 84, h);
+    if (sStartMenuCursorPos == row)
+    {
+        // A mint double edge and an inset jewel mark the active row even
+        // on a monochrome screen. The icon and label never move on selection.
+        StartBox(id, 4, y, 84, h, 3, 10);
+        StartBox(id, 5, y + 1, 82, h - 2, 2, 8);
+        StartFill(id, 9, 7, y + 1, 78, 1);
+        StartFill(id, 11, 8, y, 24, 1);
+        for (i = 0; i < 5; ++i)
+        {
+            u32 half = i <= 2 ? i : 4 - i;
+            StartFill(id, 11, 83 - half, y + h / 2 + i - 2, half + 1, 1);
+        }
+    }
+    else
+    {
+        StartFill(id, 3, 5, y, 16, h);
+        if (row)
+            StartFill(id, 3, 25, y, 58, 1);
+    }
+
+    if (action == MENU_ACTION_PLAYER_LINK)
+        art = MENU_ACTION_PLAYER;
+    else if (action == MENU_ACTION_PYRAMID_BAG)
+        art = MENU_ACTION_BAG;
+    else if (action == MENU_ACTION_RETIRE_SAFARI || action == MENU_ACTION_RETIRE_FRONTIER)
+        art = MENU_ACTION_RETIRE_ADVENTURE;
+    else if (action == MENU_ACTION_REST_FRONTIER)
+        art = MENU_ACTION_SAVE;
+    for (i = 0; i < 12; ++i)
+    {
+        for (j = 0; j < 12; ++j)
+        {
+            u8 pair = sMenuIcons[art][i][j / 2];
+            u8 pixel = (j & 1) ? pair & 15 : pair >> 4;
+            if (pixel)
+                StartDot(data, 7 + j, y + (h - 12) / 2 + i, pixel);
+        }
+    }
+    if (action == MENU_ACTION_QUESTS)
+        StringCopy(gStringVar4, sText_StartQuests);
+    else if (action == MENU_ACTION_OPTION)
+        StringCopy(gStringVar4, sText_StartOptions);
+    else
+        StringExpandPlaceholders(gStringVar4, sStartMenuItems[action].text);
+    StartLabel(id, gStringVar4, y, h);
+}
+
+static u8 StartMenuNextPosition(s32 pos, s32 delta)
+{
+    s32 next = pos + delta;
+    if (next < 0)
+        return delta == -1 ? sNumStartMenuActions - 1 : 0;
+    if (next >= sNumStartMenuActions)
+        return delta == 1 ? 0 : sNumStartMenuActions - 1;
+    return next;
+}
+
+static void StartMenuMove(s32 delta)
+{
+    u32 i, old = sStartMenuCursorPos;
+    sStartMenuCursorPos = StartMenuNextPosition(old, delta);
+    if (old == sStartMenuCursorPos)
+        return;
+    // The full panel is uploaded once when opening. Only the two changed
+    // horizontal strips need fresh tile graphics for a cursor move.
+    for (i = 0; i < 2; ++i)
+    {
+        u32 row = i == 0 ? old : sStartMenuCursorPos;
+        u32 h = StartMenuSpacing(), y = StartMenuTop() + row * h;
+        StartMenuDrawRow(row);
+        CopyWindowRectToVram(GetStartMenuWindowId(), COPYWIN_GFX, 0, y / 8, 12,
+                             (y + h + 7) / 8 - y / 8);
+    }
+}
+
+// The left status card occupies tiles 0x240..0x2cf, past map-name borders.
+// Both panels leave the dialog, Yes/No, and pickup notification tiles free.
+static u8 StartInfoCard(u8 lines, const u8 *text)
+{
+    u8 id = AddWindowParameterized(0, 0, 0, 12, lines + 2, 14, 0x240);
+    if (id == WINDOW_NONE)
+        return WINDOW_NONE;
+    memset(gWindows[id].tileData, 0, 384 * gWindows[id].window.height);
+    StartFrame(id, 4, 4, 8 * lines + 8);
+    // The usual first line is ·Season·HH:MM. Separate the clock from
+    // the season. Preserve the remaining run stats and custom debug text.
+    if (text[0] == CHAR_BULLET && StringLength(text) >= 13
+        && text[7] == CHAR_BULLET && text[10] == CHAR_COLON)
+    {
+        static const u8 accent[] = { TEXT_COLOR_TRANSPARENT, 11, 1 };
+        u8 season[7], clock[6];
+        StringCopyN(season, text + 1, 6);
+        season[6] = EOS;
+        StringCopyN(clock, text + 8, 5);
+        clock[5] = EOS;
+        AddTextPrinterParameterized3(id, FONT_NORMAL, 11, 8, accent, TEXT_SKIP_DRAW, season);
+        StartFill(id, 4, 53, 11, 1, 10);
+        AddTextPrinterParameterized3(id, FONT_NORMAL, 59, 8, sStartInfoColors, TEXT_SKIP_DRAW, clock);
+        if (lines > 2 && text[13] == CHAR_NEWLINE)
+        {
+            StartFill(id, 3, 11, 23, 78, 1);
+            AddTextPrinterParameterized3(id, FONT_NORMAL, 11, 24, sStartInfoColors, TEXT_SKIP_DRAW, text + 14);
+        }
+    }
+    else
+        AddTextPrinterParameterized3(id, FONT_NORMAL, 10, 8, sStartInfoColors, TEXT_SKIP_DRAW, text);
+    PutWindowTilemap(id);
+    CopyWindowToVram(id, COPYWIN_GFX);
+    return id;
+}
+
+static void ShowExtraStartMenuWindows(void)
+{
+    u16 height;
+    if (InBattlePyramid())
+    {
+        StringCopy(gStringVar1, sPyramidFloorNames[gSaveBlockPlayerPtr->frontier.curChallengeBattleNum]);
+        StringExpandPlaceholders(gStringVar4, gText_BattlePyramidFloor);
+        sRogueRunWindowId = StartInfoCard(4, gStringVar4);
+    }
+    else if (GetSafariZoneFlag())
+    {
+        ConvertIntToDecimalStringN(gStringVar1, gNumSafariBalls, STR_CONV_MODE_RIGHT_ALIGN, 2);
+        StringExpandPlaceholders(gStringVar4, gText_SafariBallStock);
+        sRogueRunWindowId = StartInfoCard(4, gStringVar4);
+    }
+    else if (Rogue_ShouldShowMiniMenu())
+    {
+        height = Rogue_MiniMenuHeight();
+        sRogueRunWindowId = StartInfoCard(min(10, height), Rogue_GetMiniMenuContent());
+    }
+    else
+        sRogueRunWindowId = WINDOW_NONE;
+    if (sRogueRunWindowId != WINDOW_NONE && !InBattlePyramid())
+        Rogue_CreateMiniMenuExtraGFX();
+}
+
+static void RemoveExtraStartMenuWindows(void)
+{
+    if (sRogueRunWindowId != WINDOW_NONE)
+    {
+        Rogue_RemoveMiniMenuExtraGFX();
+        ClearWindowTilemap(sRogueRunWindowId);
+        RemoveWindow(sRogueRunWindowId);
+        sRogueRunWindowId = WINDOW_NONE;
+    }
+}
+
+static void CloseStartPanel(bool8 copy)
+{
+    u8 id = GetStartMenuWindowId();
+    if (id == WINDOW_NONE)
+        return;
+    RemoveExtraStartMenuWindows();
+    StartMenuGlassOff();
+    ClearWindowTilemap(id);
+    if (copy)
+        CopyWindowToVram(id, COPYWIN_MAP);
+    RemoveStartMenuWindow();
 }
 
 static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
 {
-    s8 index = *pIndex;
-    u8 width = GetWindowAttribute(GetStartMenuWindowId(), WINDOW_WIDTH) * 8 - 8;
-
-    do
+    while (count-- && *pIndex < sNumStartMenuActions)
     {
-        u8 font = StartMenuFont();  /* START_MENU_ICONS */
-        // Expand {PLAYER} just like the other labels. The usual player-name
-        // helper forces the tall font, which overlaps compact rows.
-        StringExpandPlaceholders(gStringVar4, sStartMenuItems[sCurrentStartMenuActions[index]].text);
-        if (GetStringWidth(font, gStringVar4, 0) > width)
-            font = font == FONT_SMALL ? FONT_SMALL_NARROW : FONT_NARROW;
-        AddTextPrinterParameterized(GetStartMenuWindowId(), font, gStringVar4, 8,
-                                    index * StartMenuSpacing() + StartMenuTop(), TEXT_SKIP_DRAW, NULL);
-
-        index++;
-        if (index >= sNumStartMenuActions)
-        {
-            *pIndex = index;
-            return TRUE;
-        }
-
-        count--;
+        StartMenuDrawRow(*pIndex);
+        ++*pIndex;
     }
-    while (count != 0);
-
-    *pIndex = index;
-    return FALSE;
+    return *pIndex == sNumStartMenuActions;
 }
 
 static bool32 InitStartMenuStep(void)
@@ -718,7 +940,13 @@ static bool32 InitStartMenuStep(void)
         break;
     case 2:
         LoadMessageBoxAndBorderGfx();
-        DrawStdWindowFrame(AddStartMenuWindow(sNumStartMenuActions), FALSE);
+        // The large panel gets first claim on the heap. No write can use
+        // WINDOW_NONE, even when a scripted field effect occupies the last slot.
+        sRogueRunWindowId = WINDOW_NONE;
+        if (AddStartMenuWindow(sNumStartMenuActions) == WINDOW_NONE)
+            return TRUE;
+        sStartMenuCursorPos = min(sStartMenuCursorPos, sNumStartMenuActions - 1);
+        StartMenuDrawPanel(GetStartMenuWindowId());
         sInitStartMenuData[1] = 0;
         sInitStartMenuData[0]++;
         break;
@@ -731,8 +959,9 @@ static bool32 InitStartMenuStep(void)
             sInitStartMenuData[0]++;
         break;
     case 5:
-        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), StartMenuFont(), 0, StartMenuTop(), StartMenuSpacing(), sNumStartMenuActions, min(sStartMenuCursorPos, sNumStartMenuActions - 1));  /* START_MENU_ICONS */
-        CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+        StartMenuGlassOn();
+        PutWindowTilemap(GetStartMenuWindowId());
+        CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_FULL);
         return TRUE;
     }
 
@@ -777,6 +1006,7 @@ static bool8 FieldCB_ReturnToFieldStartMenu(void)
     }
 
     ReturnToFieldOpenStartMenu();
+    StartMenuResumeGlass();
     return TRUE;
 }
 
@@ -794,6 +1024,7 @@ void Task_ShowStartMenu(u8 taskId)
     switch(task->data[0])
     {
     case 0:
+        StartMenuResumeGlass();
         if (InUnionRoom() == TRUE)
             SetUsingUnionRoomStartMenu();
 
@@ -821,28 +1052,35 @@ void ShowStartMenu(void)
 
 static bool8 HandleStartMenuInput(void)
 {
+    if (GetStartMenuWindowId() == WINDOW_NONE)
+    {
+        sBufferedAButton = FALSE;
+        ScriptUnfreezeObjectEvents();
+        UnlockPlayerFieldControls();
+        return TRUE;
+    }
     if (JOY_NEW(DPAD_UP) && !sBufferedAButton)
     {
         PlaySE(SE_SELECT);
-        sStartMenuCursorPos = Menu_MoveCursor(-1);
+        StartMenuMove(-1);
     }
 
     if (JOY_NEW(DPAD_DOWN) && !sBufferedAButton)
     {
         PlaySE(SE_SELECT);
-        sStartMenuCursorPos = Menu_MoveCursor(1);
+        StartMenuMove(1);
     }
 
     if (JOY_NEW(L_BUTTON) && !sBufferedAButton)
     {
         PlaySE(SE_SELECT);
-        sStartMenuCursorPos = Menu_MoveCursorNoWrapAround(-4);
+        StartMenuMove(-4);
     }
 
     if (JOY_NEW(R_BUTTON) && !sBufferedAButton)
     {
         PlaySE(SE_SELECT);
-        sStartMenuCursorPos = Menu_MoveCursorNoWrapAround(4);
+        StartMenuMove(4);
     }
 
     if (JOY_NEW(A_BUTTON) || sBufferedAButton)
@@ -889,6 +1127,7 @@ static bool8 HandleStartMenuInput(void)
         PlaySE(SE_SELECT);
         RemoveExtraStartMenuWindows();
         ShowExtraStartMenuWindows();
+        CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
     }
 #endif
 
@@ -911,6 +1150,7 @@ static bool8 StartMenuPokedexCallback(void)
         IncrementGameStat(GAME_STAT_CHECKED_POKEDEX);
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
 
         Rogue_ShowPokedexFromMenu();
@@ -935,6 +1175,7 @@ static bool8 StartMenuPokemonCallback(void)
         {
             PlayRainStoppingSoundEffect();
             RemoveExtraStartMenuWindows();
+            StartMenuGlassOff();
             CleanupOverworldWindowsAndTilemaps();
             // Both paths share the fade and return to the same Start row.
             SetMainCallback2(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_QUICK_HEAL
@@ -952,6 +1193,7 @@ static bool8 StartMenuQuestsCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
         //SetMainCallback2(CB2_PartyMenuFromStartMenu); // Display party menu
 
@@ -992,6 +1234,7 @@ static bool8 StartMenuBagCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_BagMenuFromStartMenu); // Display bag menu
 
@@ -1007,6 +1250,7 @@ static bool8 StartMenuPokeNavCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_InitPokeNav);  // Display PokeNav
 
@@ -1022,6 +1266,7 @@ static bool8 StartMenuPlayerNameCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
 
         if (IsOverworldLinkActive() || InUnionRoom())
@@ -1054,6 +1299,7 @@ static bool8 StartMenuOptionCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_InitOptionMenu); // Display option menu
         gMain.savedCallback = CB2_ReturnToFieldWithOpenMenu;
@@ -1120,8 +1366,7 @@ return TRUE;
 static void HideStartMenuDebug(void)
 {
     PlaySE(SE_SELECT);
-    ClearStdWindowAndFrame(GetStartMenuWindowId(), TRUE);
-    RemoveStartMenuWindow();
+    CloseStartPanel(TRUE);
 }
 
 static bool8 StartMenuLinkModePlayerNameCallback(void)
@@ -1129,6 +1374,7 @@ static bool8 StartMenuLinkModePlayerNameCallback(void)
     if (!gPaletteFade.active)
     {
         PlayRainStoppingSoundEffect();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
         ShowTrainerCardInLink(gLocalLinkPlayerId, CB2_ReturnToFieldWithOpenMenu);
 
@@ -1160,6 +1406,7 @@ static bool8 StartMenuBattlePyramidBagCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
+        StartMenuGlassOff();
         CleanupOverworldWindowsAndTilemaps();
         SetMainCallback2(CB2_PyramidBagMenuFromStartMenu);
 
@@ -1352,8 +1599,7 @@ static bool8 SaveErrorTimer(void)
 
 static u8 SaveConfirmSaveCallback(void)
 {
-    ClearStdWindowAndFrame(GetStartMenuWindowId(), FALSE);
-    RemoveStartMenuWindow();
+    CloseStartPanel(FALSE);
     ShowSaveInfoWindow();
 
     if (InBattlePyramid())
@@ -1370,8 +1616,7 @@ static u8 SaveConfirmSaveCallback(void)
 
 static u8 SaveForceSaveCallback(void)
 {
-    ClearStdWindowAndFrame(GetStartMenuWindowId(), FALSE);
-    RemoveStartMenuWindow();
+    CloseStartPanel(FALSE);
     ShowSaveInfoWindow();
     sSaveDialogCallback = SaveSavingMessageCallback;
     return SAVE_IN_PROGRESS;
@@ -1549,8 +1794,7 @@ static void InitBattlePyramidRetire(void)
 
 static u8 BattlePyramidConfirmRetireCallback(void)
 {
-    ClearStdWindowAndFrame(GetStartMenuWindowId(), FALSE);
-    RemoveStartMenuWindow();
+    CloseStartPanel(FALSE);
     ShowSaveMessage(gText_BattlePyramidConfirmRetire, BattlePyramidRetireYesNoCallback);
 
     return SAVE_IN_PROGRESS;
@@ -1825,8 +2069,7 @@ void SaveForBattleTowerLink(void)
 
 static void HideStartMenuWindow(void)
 {
-    ClearStdWindowAndFrame(GetStartMenuWindowId(), TRUE);
-    RemoveStartMenuWindow();
+    CloseStartPanel(TRUE);
     ScriptUnfreezeObjectEvents();
     UnlockPlayerFieldControls();
 }

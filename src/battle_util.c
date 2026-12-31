@@ -6682,7 +6682,7 @@ static u32 RunOneTrait(u32 caseID, u32 battler, u32 ability, u32 special, u32 mo
             if (!IsBattlerAlive(battler) || !BattlerHasTrait(battler, ABILITY_OPPORTUNIST))
             {
                 gProtectStructs[battler].activateOpportunist = 0;
-                gQueuedStatBoosts[battler] = (struct QueuedStatBoost){0};
+                gBattleResources->opportunist[battler] = (struct QueuedStatBoost){0};
                 continue;
             }
             if (!TraitScriptSpace())
