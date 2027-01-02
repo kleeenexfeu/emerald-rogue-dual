@@ -1,6 +1,9 @@
 #include "global.h"
 #include "test/battle.h"
 #include "battle_ai_main.h"
+#include "battle_ai_switch_items.h"
+#include "test/test.h"
+#include "constants/hold_effects.h"
 #include "battle_ai_util.h"
 #include "battle_controllers.h"
 #include "battle_tweaks.h"
@@ -348,5 +351,146 @@ DOUBLE_BATTLE_TEST("Kleen Max Guard AI sees its partner protecting, including fr
         gBattleStruct->aiMoveOrAction[1] = 2;
         gAbsentBattlerFlags |= gBitTable[1];
         EXPECT_EQ(GetAllyChosenMove(3), MOVE_NONE);
+    }
+}
+
+// A full doubles forecast can outgrow the default 16-bit benchmark timer.
+// Use the slower prescaler so a long calculation cannot look like a win.
+static void StartAiBenchmark(void)
+{
+    BenchmarkStart();
+    REG_TM3CNT_H = 0;
+    REG_TM3CNT = (TIMER_ENABLE | TIMER_256CLK) << 16;
+}
+
+#define AI_BENCHMARK(id) for (StartAiBenchmark(); gTestRunnerState.inBenchmark; *(id) = BenchmarkStop())
+
+// Kleen | A six-member trainer in doubles. The second sample is deliberately
+// expensive: both humans have publicly demonstrated all four moves. Measure
+// the same stages as the real controller without timing animations or text.
+// Timer 3 ticks once every 256 GBA cycles. Keep these costs in the test log.
+DOUBLE_BATTLE_TEST("Kleen AI doubles decision budget with empty and full move history")
+{
+    GIVEN {
+        PLAYER(SPECIES_SALAMENCE) { HP(999); MaxHP(999); Moves(MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_CRUNCH, MOVE_FLAMETHROWER); }
+        PLAYER(SPECIES_RAICHU) { HP(999); MaxHP(999); Moves(MOVE_THUNDERBOLT, MOVE_SURF, MOVE_QUICK_ATTACK, MOVE_IRON_TAIL); }
+        OPPONENT(SPECIES_ALAKAZAM) { HP(999); MaxHP(999); Moves(MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_DAZZLING_GLEAM); }
+        OPPONENT(SPECIES_EXCADRILL) { HP(999); MaxHP(999); Moves(MOVE_ROCK_SLIDE, MOVE_EARTHQUAKE, MOVE_IRON_HEAD, MOVE_X_SCISSOR); }
+        OPPONENT(SPECIES_STARMIE) { HP(999); MaxHP(999); Moves(MOVE_SURF, MOVE_PSYCHIC, MOVE_ICE_BEAM, MOVE_THUNDERBOLT); }
+        OPPONENT(SPECIES_BRELOOM) { HP(999); MaxHP(999); Moves(MOVE_MACH_PUNCH, MOVE_BULLET_SEED); }
+        OPPONENT(SPECIES_ARCANINE) { HP(999); MaxHP(999); Moves(MOVE_FLAMETHROWER, MOVE_CRUNCH); }
+        OPPONENT(SPECIES_LAPRAS) { HP(999); MaxHP(999); Moves(MOVE_ICE_BEAM, MOVE_WATER_PULSE); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_DRAGON_CLAW, target: opponentRight); MOVE(playerRight, MOVE_THUNDERBOLT, target: opponentRight); MOVE(opponentLeft, MOVE_ENERGY_BALL, target: playerLeft); MOVE(opponentRight, MOVE_IRON_HEAD, target: playerLeft); }
+    } THEN {
+        u32 i, b, pass;
+        struct Benchmark data = {0}, scores = {0}, actions = {0};
+        struct BattlePokemon actual[2] = {*playerLeft, *playerRight};
+        AI_THINKING_STRUCT->aiFlags = AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY
+            | AI_FLAG_TRY_TO_FAINT | AI_FLAG_DOUBLE_BATTLE | AI_FLAG_SMART_MON_CHOICES | AI_FLAG_SMART_SWITCHING;
+        for (b = 0; b < 4; ++b)
+            gBattleStruct->monToSwitchIntoId[b] = PARTY_SIZE;
+        gBattleTypeFlags |= BATTLE_TYPE_TRAINER;
+        for (pass = 0; pass <= 1; ++pass)
+        {
+            for (b = 0; b < 4; b += 2)
+            {
+                ClearBattlerMoveHistory(b);
+                if (pass)
+                    for (i = 0; i < MAX_MON_MOVES; ++i)
+                        RecordKnownMove(b, gBattleMons[b].moves[i]);
+            }
+            AI_BENCHMARK(&data)
+                SetAiLogicDataForTurn(AI_DATA);
+            AI_BENCHMARK(&scores)
+                for (b = 1; b < 4; b += 2)
+                    gBattleStruct->aiMoveOrAction[b] = ComputeBattleAiScores(b);
+            AI_BENCHMARK(&actions)
+                for (b = 1; b < 4; b += 2)
+                    AI_TrySwitchOrUseItem(b);
+            MgbaPrintf_("Doubles AI %d history: %d data, %d scores, %d actions", pass, data.ticks, scores.ticks, actions.ticks);
+            EXPECT_EQ(memcmp(&actual[0], playerLeft, sizeof(*playerLeft)), 0);
+            EXPECT_EQ(memcmp(&actual[1], playerRight, sizeof(*playerRight)), 0);
+            EXPECT_GT(AI_DATA->simulatedDmg[1][0][0], 0);
+            EXPECT_EQ(AI_DATA->simulatedDmg[0][1][0] != 0, pass);
+        }
+    }
+}
+
+// Kleen | Replaying a position with a different secret set, bench and
+// queued command must produce the same scores. Slot four is the only move
+// the player actually showed, so it must occupy *observation* zero.
+SINGLE_BATTLE_TEST("Kleen AI memory uses only public moves, items and traits across switches")
+{
+    GIVEN {
+        PLAYER(SPECIES_EEVEE) { Moves(MOVE_THUNDERBOLT, MOVE_CRUNCH, MOVE_DIG, MOVE_TACKLE); }
+        PLAYER(SPECIES_SNORLAX);
+        OPPONENT(SPECIES_ALAKAZAM) { Moves(MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_SPLASH); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); MOVE(opponent, MOVE_SPLASH); }
+    } THEN {
+        s32 scores[MAX_MON_MOVES], hit;
+        struct AiTurnView view;
+        struct BattlePokemon actual;
+        gBattleTypeFlags |= BATTLE_TYPE_TRAINER;
+        AI_THINKING_STRUCT->aiFlags = AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_TRY_TO_FAINT | AI_FLAG_OMNISCIENT;
+        EXPECT_EQ(GetMovesArray(0)[0], MOVE_TACKLE);
+        EXPECT_EQ(GetMovesArray(0)[1], MOVE_NONE);
+        EXPECT(!AI_PARTY->mons[B_SIDE_PLAYER][1].wasSentInBattle);
+        SetAiLogicDataForTurn(AI_DATA);
+        EXPECT_EQ(ComputeBattleAiScores(1), 0);
+        memcpy(scores, gBattleStruct->aiFinalScore[1][0], sizeof(scores));
+        hit = AI_DATA->simulatedDmg[0][1][0];
+        EXPECT_GT(hit, 0);
+
+        player->moves[0] = MOVE_SUCKER_PUNCH;
+        player->ability = ABILITY_SHADOW_TAG;
+        player->innate = ABILITY_WONDER_GUARD;
+        player->item = ITEM_CHOICE_BAND;
+        player->speed = 999;
+        gPlayerParty[1].box.species = SPECIES_GASTLY;
+        gPlayerParty[1].hp = 0;
+        gBattleStruct->chosenMovePositions[0] = 2;
+        gBattleStruct->dynamax.toDynamax |= gBitTable[0];
+        gBattleStruct->tera.toTera |= gBitTable[0];
+        gBattleStruct->zmove.toBeUsed[0] = MOVE_BREAKNECK_BLITZ;
+        actual = *player;
+
+        SetAiLogicDataForTurn(AI_DATA);
+        EXPECT_EQ(ComputeBattleAiScores(1), 0);
+        EXPECT_EQ(memcmp(scores, gBattleStruct->aiFinalScore[1][0], sizeof(scores)), 0);
+        EXPECT_EQ(AI_DATA->simulatedDmg[0][1][0], hit);
+        EXPECT_EQ(AI_DATA->abilities[0], ABILITY_NONE);
+        EXPECT_EQ(AI_DATA->items[0], ITEM_NONE);
+        EXPECT_EQ(AI_DATA->holdEffects[0], HOLD_EFFECT_NONE);
+        EXPECT_EQ(AI_DATA->simulatedDmg[0][1][1], 0);
+        EXPECT_EQ(memcmp(&actual, player, sizeof(actual)), 0);
+        EXPECT(gBattleStruct->dynamax.toDynamax & gBitTable[0]);
+        EXPECT(gBattleStruct->tera.toTera & gBitTable[0]);
+        EXPECT_EQ(gBattleStruct->zmove.toBeUsed[0], MOVE_BREAKNECK_BLITZ);
+
+        RecordAbilityBattle(0, ABILITY_WONDER_GUARD);
+        RecordItemEffectBattle(0, HOLD_EFFECT_CHOICE_BAND);
+        // A different occupant reveals two moves. Returning to the first
+        // must restore exactly one move and only the observed second slot.
+        gBattlerPartyIndexes[0] = 1;
+        Ai_UpdateSwitchInData(0);
+        RecordKnownMove(0, MOVE_ROOST);
+        RecordKnownMove(0, MOVE_TOXIC);
+        gBattlerPartyIndexes[0] = 0;
+        Ai_UpdateSwitchInData(0);
+        AI_BeginTurnView(&view);
+        EXPECT_EQ(player->moves[0], MOVE_TACKLE);
+        EXPECT_EQ(player->moves[1], MOVE_NONE);
+        EXPECT_EQ(player->ability, ABILITY_NONE);
+        EXPECT_EQ(player->innate, ABILITY_WONDER_GUARD);
+        EXPECT_EQ(player->item, ITEM_CHOICE_BAND);
+        AI_EndTurnView(&view);
+        EXPECT_EQ(memcmp(&actual, player, sizeof(actual)), 0);
+        player->item = ITEM_FOCUS_SASH;
+        SetAiLogicDataForTurn(AI_DATA);
+        EXPECT_EQ(AI_DATA->items[0], ITEM_NONE);
+        EXPECT_EQ(AI_DATA->holdEffects[0], HOLD_EFFECT_NONE);
+        EXPECT_EQ(AI_PARTY->viewDepth, 0);
     }
 }

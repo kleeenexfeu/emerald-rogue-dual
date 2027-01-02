@@ -598,14 +598,23 @@ AI_SINGLE_BATTLE_TEST("AI_FLAG_SMART_MON_CHOICES: Mid-battle switches prioritize
 
 AI_SINGLE_BATTLE_TEST("AI_FLAG_SMART_MON_CHOICES: Mid-battle switches prioritize defensive options")
 {
+    u32 shownMove;
+    PARAMETRIZE { shownMove = MOVE_WING_ATTACK; }
+    PARAMETRIZE { shownMove = MOVE_BOOMBURST; }
+
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT | AI_FLAG_SMART_MON_CHOICES);
         PLAYER(SPECIES_SWELLOW) { Level(30); Moves(MOVE_WING_ATTACK, MOVE_BOOMBURST); Speed(5); }
-        OPPONENT(SPECIES_PONYTA) { Level(1); Moves(MOVE_NONE); Speed(4); } // Forces switchout
-        OPPONENT(SPECIES_ARON) { Level(30); Moves(MOVE_HEADBUTT); Speed(4); } // Mid battle, AI sends out Aron
+        // Kleen | Protect reveals the attack without changing Ponyta's HP.
+        // Spending its only PP forces the same turn-two switch in both cases.
+        OPPONENT(SPECIES_PONYTA) { Level(1); MovesWithPP({MOVE_PROTECT, 1}); Speed(4); }
+        OPPONENT(SPECIES_ARON) { Level(30); Moves(MOVE_HEADBUTT); Speed(4); }
         OPPONENT(SPECIES_ELECTRODE) { Level(30); Moves(MOVE_CHARGE_BEAM); Speed(6); }
     } WHEN {
-            TURN { MOVE(player, MOVE_WING_ATTACK) ; EXPECT_SWITCH(opponent, 1); }
+        TURN { MOVE(player, shownMove); EXPECT_MOVE(opponent, MOVE_PROTECT); }
+        // Electrode resists Wing Attack and threatens with Charge Beam.
+        // Only a revealed Boomburst makes Aron's double resistance safer.
+        TURN { MOVE(player, MOVE_WING_ATTACK); EXPECT_SWITCH(opponent, shownMove == MOVE_BOOMBURST ? 1 : 2); }
     }
 }
 

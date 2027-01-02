@@ -17986,7 +17986,6 @@ Move_MORTAL_SPIN::
 Move_DOODLE::
 Move_FILLET_AWAY::
 Move_FLOWER_TRICK::
-Move_MAKE_IT_RAIN::
 Move_RUINATION::
 Move_COLLISION_COURSE::
 Move_ELECTRO_DRIFT::
@@ -19515,6 +19514,9 @@ Move_GUILLOTINE:
 	waitbgfadein
 	end
 
+@ Kleen | Keep Pay Day's animation and sounds. Each living foe gets its
+@ own coin and impact for Make It Rain. Normal Pay Day has one target.
+Move_MAKE_IT_RAIN::
 Move_PAY_DAY:
 	loadspritegfx ANIM_TAG_COIN
 	loadspritegfx ANIM_TAG_IMPACT
@@ -19522,12 +19524,12 @@ Move_PAY_DAY:
 	splitbgprio ANIM_TARGET
 	setalpha 12, 8
 	playsewithpan SE_M_RAZOR_WIND2, SOUND_PAN_ATTACKER
-	createsprite gCoinThrowSpriteTemplate, ANIM_ATTACKER, 2, 20, 0, 0, 0, 1152
+	createspriteontargets_onpos gCoinThrowSpriteTemplate, ANIM_ATTACKER, 2, 5, 20, 0, 0, 0, 1152, ANIM_TARGET
 	waitforvisualfinish
 	playsewithpan SE_M_PAY_DAY, SOUND_PAN_TARGET
-	createsprite gBasicHitSplatSpriteTemplate, ANIM_ATTACKER, 1, 0, 0, ANIM_TARGET, 2
-	createsprite gFallingCoinSpriteTemplate, ANIM_ATTACKER, 2
-	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 1, 0, 6, 1
+	createspriteontargets_onpos gBasicHitSplatSpriteTemplate, ANIM_ATTACKER, 1, 2, 0, 0, ANIM_TARGET, 2
+	createspriteontargets_onpos gFallingCoinSpriteTemplate, ANIM_ATTACKER, 2, 0, ANIM_TARGET
+	createvisualtaskontargets AnimTask_ShakeMon2, 2, 0, ANIM_TARGET, 1, 0, 6, 1
 	waitforvisualfinish
 	clearmonbg ANIM_TARGET
 	blendoff

@@ -242,13 +242,16 @@ void BattleAI_SetupAIData(u8 defaultScoreMoves, u32 battler)
 
 u32 BattleAI_ChooseMoveOrAction(void)
 {
+    struct AiTurnView view;
     u32 ret;
+    AI_BeginTurnView(&view);
 
     if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE))
         ret = ChooseMoveOrAction_Singles(sBattler_AI);
     else
         ret = ChooseMoveOrAction_Doubles(sBattler_AI);
 
+    AI_EndTurnView(&view);
     // Clear protect structures, some flags may be set during AI calcs
     // e.g. pranksterElevated from GetMovePriority
     memset(&gProtectStructs, 0, MAX_BATTLERS_COUNT * sizeof(struct ProtectStruct));
@@ -272,6 +275,10 @@ static void CopyBattlerDataToAIParty(u32 bPosition, u32 side)
     struct AiPartyMon *aiMon = &AI_PARTY->mons[side][gBattlerPartyIndexes[battler]];
     struct BattlePokemon *bMon = &gBattleMons[battler];
 
+    // Only the slots actually sent out enter battle memory. The count is
+    // an upper bound for the debug menu, not a way to ask about the bench.
+    if (AI_PARTY->count[side] <= gBattlerPartyIndexes[battler])
+        AI_PARTY->count[side] = gBattlerPartyIndexes[battler] + 1;
     aiMon->species = bMon->species;
     aiMon->level = bMon->level;
     aiMon->status = bMon->status1;
@@ -283,13 +290,8 @@ static void CopyBattlerDataToAIParty(u32 bPosition, u32 side)
 
 void Ai_InitPartyStruct(void)
 {
-    u32 i;
-    bool32 isOmniscient = (AI_THINKING_STRUCT->aiFlags & AI_FLAG_OMNISCIENT);
-    struct Pokemon *mon;
-
-    AI_PARTY->count[B_SIDE_PLAYER] = gPlayerPartyCount;
-    AI_PARTY->count[B_SIDE_OPPONENT] = gEnemyPartyCount;
-
+    // Kleen | Even trainers with the old omniscient flag start from
+    // appearances and public triggers. Party storage starts zero-filled.
     // Save first 2 or 4(in doubles) mons
     CopyBattlerDataToAIParty(B_POSITION_PLAYER_LEFT, B_SIDE_PLAYER);
     if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
@@ -301,24 +303,6 @@ void Ai_InitPartyStruct(void)
         CopyBattlerDataToAIParty(B_POSITION_OPPONENT_LEFT, B_SIDE_OPPONENT);
         CopyBattlerDataToAIParty(B_POSITION_OPPONENT_RIGHT, B_SIDE_OPPONENT);
     }
-
-    // Find fainted mons
-    for (i = 0; i < AI_PARTY->count[B_SIDE_PLAYER]; i++)
-    {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_HP, NULL) == 0)  /* AI_TRAIT_CHECKS MON_DATA_ACCESS */
-            AI_PARTY->mons[B_SIDE_PLAYER][i].isFainted = TRUE;
-
-        if (isOmniscient)
-        {
-            u32 j;
-            mon = &gPlayerParty[i];
-            AI_PARTY->mons[B_SIDE_PLAYER][i].item = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
-            AI_PARTY->mons[B_SIDE_PLAYER][i].heldEffect = ItemId_GetHoldEffect(AI_PARTY->mons[B_SIDE_PLAYER][i].item);
-            AI_PARTY->mons[B_SIDE_PLAYER][i].ability = GetMonAbility(mon);
-            for (j = 0; j < MAX_MON_MOVES; j++)
-                AI_PARTY->mons[B_SIDE_PLAYER][i].moves[j] = GetMonData(mon, MON_DATA_MOVE1 + j, NULL);
-        }
-    }
 }
 
 void Ai_UpdateSwitchInData(u32 battler)
@@ -327,28 +311,21 @@ void Ai_UpdateSwitchInData(u32 battler)
     u32 side = GetBattlerSide(battler);
     struct AiPartyMon *aiMon = &AI_PARTY->mons[side][gBattlerPartyIndexes[battler]];
 
-    // See if the switched-in mon has been already in battle
+    // The position may have belonged to a different party member.
+    // Always discard its last moves and effects, including unused tail
+    // slots when the returning battler has revealed fewer moves.
+    ClearBattlerMoveHistory(battler);
+    ClearBattlerAbilityHistory(battler);
+    ClearBattlerItemEffectHistory(battler);
     if (aiMon->wasSentInBattle)
     {
-        if (aiMon->ability)
-            BATTLE_HISTORY->abilities[battler] = aiMon->ability;
-        if (aiMon->heldEffect)
+        BATTLE_HISTORY->abilities[battler] = aiMon->ability;
+        if (aiMon->item == gBattleMons[battler].item)
             BATTLE_HISTORY->itemEffects[battler] = aiMon->heldEffect;
-        for (i = 0; i < MAX_MON_MOVES; i++)
-        {
-            if (aiMon->moves[i])
-                BATTLE_HISTORY->usedMoves[battler][i] = aiMon->moves[i];
-        }
-        aiMon->switchInCount++;
-        aiMon->status = gBattleMons[battler].status1; // Copy status, because it could've been changed in battle.
+        for (i = 0; i < MAX_MON_MOVES; ++i)
+            BATTLE_HISTORY->usedMoves[battler][i] = aiMon->moves[i];
     }
-    else // If not, copy the newly switched-in mon in battle and clear battle history.
-    {
-        ClearBattlerMoveHistory(battler);
-        ClearBattlerAbilityHistory(battler);
-        ClearBattlerItemEffectHistory(battler);
-        CopyBattlerDataToAIParty(GetBattlerPosition(battler), side);
-    }
+    CopyBattlerDataToAIParty(GetBattlerPosition(battler), side);
 }
 
 void Ai_UpdateFaintData(u32 battler)
@@ -364,13 +341,16 @@ static void SetBattlerAiData(u32 battler, struct AiLogicData *aiData)
 {
     u32 ability, holdEffect;
 
-    ability = aiData->abilities[battler] = AI_DecideKnownAbilityForTurn(battler);
+    // AI_BeginTurnView has already substituted the public estimates.
+    // Apply real suppression rules (including Neutralizing Gas) to those.
+    ability = aiData->abilities[battler] = GetBattlerAbility(battler); /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
     aiData->items[battler] = gBattleMons[battler].item;
     holdEffect = aiData->holdEffects[battler] = AI_DecideHoldEffectForTurn(battler);
     aiData->holdEffectParams[battler] = GetBattlerHoldEffectParam(battler);
     aiData->predictedMoves[battler] = gLastMoves[battler];
     aiData->hpPercents[battler] = GetHealthPercentage(battler);
-    aiData->moveLimitations[battler] = CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL);
+    aiData->moveLimitations[battler] = BattlerHasAi(battler)
+        ? CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL) : 0;
     aiData->speedStats[battler] = GetBattlerTotalSpeedStatArgs(battler, ability, holdEffect);
 }
 
@@ -429,7 +409,10 @@ static void SetBattlerAiMovesData(struct AiLogicData *aiData, u32 battlerAtk, u3
     weather = AI_GetWeather(aiData);
     for (battlerDef = 0; battlerDef < battlersCount; battlerDef++)
     {
-        if (battlerAtk == battlerDef)
+        // The AI never scores a human using a move on a second human.
+        // Keep ally estimates when either member has an AI controller.
+        if (battlerAtk == battlerDef || !IsBattlerAlive(battlerDef)
+            || (!BattlerHasAi(battlerAtk) && !BattlerHasAi(battlerDef)))
             continue;
 
         SaveBattlerData(battlerDef);
@@ -456,6 +439,7 @@ static void SetBattlerAiMovesData(struct AiLogicData *aiData, u32 battlerAtk, u3
 
 void SetAiLogicDataForTurn(struct AiLogicData *aiData)
 {
+    struct AiTurnView view;
     u32 battlerAtk, battlersCount;
 
     memset(aiData, 0, sizeof(struct AiLogicData));
@@ -465,6 +449,7 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
     // Set delay timer to count how long it takes for AI to choose action/move
     gBattleStruct->aiDelayTimer = gMain.vblankCounter1;
 
+    AI_BeginTurnView(&view);
     aiData->weatherHasEffect = WEATHER_HAS_EFFECT;
     // get/assume all battler data and simulate AI damage
     battlersCount = gBattlersCount;
@@ -473,18 +458,27 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
         if (!IsBattlerAlive(battlerAtk))
             continue;
 
+        // Only a new turn invalidates the reserve ranking. A confirmed
+        // partner reservation is rechecked separately at switch time.
+        aiData->mostSuitableMonId[battlerAtk] = PARTY_SIZE + 1;
         SetBattlerAiData(battlerAtk, aiData);
         // Kleen | The trainer plan indexes gEnemyParty. A player or ally
         // in the same slot must not inherit that Max or Tera prediction.
         if (GetBattlerSide(battlerAtk) == B_SIDE_OPPONENT)
             SetBattlerAiGimmickData(battlerAtk, aiData);
-        SetBattlerAiMovesData(aiData, battlerAtk, battlersCount);
     }
+
+    // Every target's abilities, held effects and speed must be known
+    // before calculating damage in either direction, even for slot zero.
+    for (battlerAtk = 0; battlerAtk < battlersCount; ++battlerAtk)
+        if (IsBattlerAlive(battlerAtk))
+            SetBattlerAiMovesData(aiData, battlerAtk, battlersCount);
+    AI_EndTurnView(&view);
 }
 
 static bool32 AI_SwitchMonIfSuitable(u32 battler, bool32 doubleBattle)
 {
-    u32 monToSwitchId = AI_DATA->mostSuitableMonId[battler];
+    u32 monToSwitchId = AI_GetPlannedSwitch(battler);
     if (monToSwitchId != PARTY_SIZE && IsValidForBattle(&GetBattlerParty(battler)[monToSwitchId]))
     {
         gBattleMoveDamage = monToSwitchId;
@@ -630,15 +624,18 @@ static u32 ChooseMoveOrAction_Doubles(u32 battlerAi)
     s32 bestMovePointsForTarget[MAX_BATTLERS_COUNT];
     u8 mostViableTargetsArray[MAX_BATTLERS_COUNT];
     u8 actionOrMoveIndex[MAX_BATTLERS_COUNT];
-    s32 mostViableMovesScores[MAX_MON_MOVES];
+    s32 bestScore;
     u8 mostViableMovesIndices[MAX_MON_MOVES];
     u32 mostViableTargetsNo;
     u32 mostViableMovesNo;
     s32 mostMovePoints;
 
+    // The partner has one intent for this entire decision, regardless
+    // of which of the three possible targets is being scored.
+    AI_DATA->partnerMove = GetAllyChosenMove(battlerAi);
     for (i = 0; i < MAX_BATTLERS_COUNT; i++)
     {
-        if (i == battlerAi || gBattleMons[i].hp == 0 || IsCommanding(i))
+        if (i == battlerAi || !IsBattlerAlive(i) || IsCommanding(i))
         {
             actionOrMoveIndex[i] = 0xFF;
             bestMovePointsForTarget[i] = -1;
@@ -652,7 +649,6 @@ static u32 ChooseMoveOrAction_Doubles(u32 battlerAi)
 
             gBattlerTarget = i;
 
-            AI_DATA->partnerMove = GetAllyChosenMove(battlerAi);
             AI_THINKING_STRUCT->aiLogicId = 0;
             AI_THINKING_STRUCT->movesetIndex = 0;
             flags = AI_THINKING_STRUCT->aiFlags;
@@ -677,32 +673,25 @@ static u32 ChooseMoveOrAction_Doubles(u32 battlerAi)
             }
             else
             {
-                mostViableMovesScores[0] = AI_THINKING_STRUCT->score[0];
-                mostViableMovesIndices[0] = 0;
-                mostViableMovesNo = 1;
-                for (j = 1; j < MAX_MON_MOVES; j++)
+                // Slot zero follows exactly the same targeting rules as the
+                // other slots. Never seed the list with a blocked ally hit.
+                bestScore = -1;
+                mostViableMovesNo = 0;
+                for (j = 0; j < MAX_MON_MOVES; j++)
                 {
-                    if (gBattleMons[battlerAi].moves[j] != 0)
+                    u32 move = gBattleMons[battlerAi].moves[j];
+                    s32 points = AI_THINKING_STRUCT->score[j];
+                    if (!move || points < bestScore || !CanTargetBattler(battlerAi, i, move))
+                        continue;
+                    if (points > bestScore)
                     {
-                        if (!CanTargetBattler(battlerAi, i, gBattleMons[battlerAi].moves[j]))
-                            continue;
-
-                        if (mostViableMovesScores[0] == AI_THINKING_STRUCT->score[j])
-                        {
-                            mostViableMovesScores[mostViableMovesNo] = AI_THINKING_STRUCT->score[j];
-                            mostViableMovesIndices[mostViableMovesNo] = j;
-                            mostViableMovesNo++;
-                        }
-                        if (mostViableMovesScores[0] < AI_THINKING_STRUCT->score[j])
-                        {
-                            mostViableMovesScores[0] = AI_THINKING_STRUCT->score[j];
-                            mostViableMovesIndices[0] = j;
-                            mostViableMovesNo = 1;
-                        }
+                        mostViableMovesNo = 0;
+                        bestScore = points;
                     }
+                    mostViableMovesIndices[mostViableMovesNo++] = j;
                 }
-                actionOrMoveIndex[i] = mostViableMovesIndices[Random() % mostViableMovesNo];
-                bestMovePointsForTarget[i] = mostViableMovesScores[0];
+                actionOrMoveIndex[i] = mostViableMovesNo ? mostViableMovesIndices[Random() % mostViableMovesNo] : 0;
+                bestMovePointsForTarget[i] = bestScore;
 
                 // Don't use a move against ally if it has less than 100 points.
                 if (i == BATTLE_PARTNER(battlerAi) && bestMovePointsForTarget[i] < AI_SCORE_DEFAULT)
@@ -757,6 +746,10 @@ static inline bool32 ShouldConsiderMoveForBattler(u32 battlerAi, u32 battlerDef,
 
 static inline void BattleAI_DoAIProcessing(struct AI_ThinkingStruct *aiThink, u32 battlerAi, u32 battlerDef)
 {
+    // Feature bits such as smart switching have no per-move scoring
+    // routine. Avoid four repeated move lookups for each of those bits.
+    if (aiThink->aiLogicId >= ARRAY_COUNT(sBattleAiFuncTable) || !sBattleAiFuncTable[aiThink->aiLogicId])
+        return;
     do
     {
         if (gBattleMons[battlerAi].pp[aiThink->movesetIndex] == 0)
@@ -773,16 +766,8 @@ static inline void BattleAI_DoAIProcessing(struct AI_ThinkingStruct *aiThink, u3
           && aiThink->score[aiThink->movesetIndex] > 0
           && ShouldConsiderMoveForBattler(battlerAi, battlerDef, aiThink->moveConsidered))
         {
-            if (aiThink->aiLogicId < ARRAY_COUNT(sBattleAiFuncTable)
-              && sBattleAiFuncTable[aiThink->aiLogicId] != NULL)
-            {
-                // Call AI function
-                aiThink->score[aiThink->movesetIndex] =
-                    sBattleAiFuncTable[aiThink->aiLogicId](battlerAi,
-                      battlerDef,
-                      aiThink->moveConsidered,
-                      aiThink->score[aiThink->movesetIndex]);
-            }
+            aiThink->score[aiThink->movesetIndex] = sBattleAiFuncTable[aiThink->aiLogicId](
+                battlerAi, battlerDef, aiThink->moveConsidered, aiThink->score[aiThink->movesetIndex]);
         }
         else
         {
@@ -896,8 +881,24 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                     RETURN_SCORE_MINUS(20);
                 break;
             case ABILITY_FLASH_FIRE:
+            case ABILITY_WELL_BAKED_BODY:
                 if (moveType == TYPE_FIRE)
                     RETURN_SCORE_MINUS(20);
+                break;
+            case ABILITY_THERMAL_EXCHANGE:
+                // Kleen | Fire still deals damage. Avoid gifting an Attack
+                // boost to a survivor, but keep a finishing hit available.
+                if (moveType == TYPE_FIRE && !IS_MOVE_STATUS(move)
+                    && gBattleMons[battlerDef].statStages[STAT_ATK] < MAX_STAT_STAGE
+                    && !HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_CONTRARY)
+                    && !CanIndexMoveFaintTarget(battlerAtk, battlerDef, AI_THINKING_STRUCT->movesetIndex, 1))
+                    RETURN_SCORE_MINUS(10);
+                break;
+            case ABILITY_OBLIVIOUS:
+                // Kleen | Keep this inside the breakable trait pass. A
+                // Mold Breaker Taunt is legal against either ability slot.
+                if (B_OBLIVIOUS_TAUNT >= GEN_6 && moveEffect == EFFECT_TAUNT)
+                    RETURN_SCORE_MINUS(10);
                 break;
             case ABILITY_WONDER_GUARD:
                 if (effectiveness < AI_EFFECTIVENESS_x2)
@@ -1121,7 +1122,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             }
             else if (CountUsablePartyMons(battlerAtk) == 0)
             {
-                if (CountUsablePartyMons(battlerDef) != 0)
+                if (AI_CountReserves(battlerDef) != 0)
                     ADJUST_SCORE(-10);
                 else
                     ADJUST_SCORE(-1);
@@ -1473,7 +1474,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             break;
 
         case EFFECT_ROAR:
-            if (CountUsablePartyMons(battlerDef) == 0)
+            if (AI_CountReserves(battlerDef) == 0)
                 ADJUST_SCORE(-10);
             else if (HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_SUCTION_CUPS))
                 ADJUST_SCORE(-10);
@@ -1664,7 +1665,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 if (CountUsablePartyMons(battlerAtk) == 0
                   && !HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_SOUNDPROOF)  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
                   && !HasTraitWithAbility(BATTLE_PARTNER(battlerAtk), aiData->abilities[BATTLE_PARTNER(battlerAtk)], ABILITY_SOUNDPROOF)
-                  && CountUsablePartyMons(FOE(battlerAtk)) >= 1)
+                  && AI_CountReserves(FOE(battlerAtk)) >= 1)
                 {
                     ADJUST_SCORE(-10); //Don't wipe your team if you're going to lose
                 }
@@ -1683,7 +1684,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             else
             {
                 if (CountUsablePartyMons(battlerAtk) == 0 && !HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_SOUNDPROOF)
-                  && CountUsablePartyMons(battlerDef) >= 1)
+                  && AI_CountReserves(battlerDef) >= 1)
                     ADJUST_SCORE(-10);
 
                 if (gStatuses3[FOE(battlerAtk)] & STATUS3_PERISH_SONG || HasTraitWithAbility(FOE(battlerAtk), aiData->abilities[FOE(battlerAtk)], ABILITY_SOUNDPROOF))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
@@ -1825,8 +1826,11 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 ADJUST_SCORE(-10);
             break;
         case EFFECT_TRICK:
-        case EFFECT_KNOCK_OFF:
-            if (HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_STICKY_HOLD))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
+        case EFFECT_BESTOW:
+        case EFFECT_CORROSIVE_GAS:
+            // Kleen | These moves accomplish nothing without the item
+            // change. Knock Off and Thief still deal their normal damage.
+            if (!AI_CanChangeItems(battlerAtk, battlerDef, move))
                 ADJUST_SCORE(-10);
             break;
         case EFFECT_INGRAIN:
@@ -2223,11 +2227,6 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         case EFFECT_TAUNT:
             if (gDisableStructs[battlerDef].tauntTimer > 0
               || DoesPartnerHaveSameMoveEffect(BATTLE_PARTNER(battlerAtk), battlerDef, move, aiData->partnerMove))
-                ADJUST_SCORE(-10);
-            break;
-        case EFFECT_BESTOW:
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_NONE
-              || !CanBattlerGetOrLoseItem(battlerAtk, gBattleMons[battlerAtk].item))    // AI knows its own item
                 ADJUST_SCORE(-10);
             break;
         case EFFECT_ROLE_PLAY:
@@ -2705,8 +2704,10 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 ADJUST_SCORE(-1);    // don't want to move last
             break;
         case EFFECT_FLAIL:
-            if (AI_WhoStrikesFirst(battlerAtk, battlerDef, move) == AI_IS_SLOWER // Opponent should go first
-              || aiData->hpPercents[battlerAtk] > 50)
+            // Going second makes Flail stronger if the user survives.
+            // Penalize a known faster KO, not just lower Speed.
+            if (aiData->hpPercents[battlerAtk] > 50
+                || (CanTargetFaintAi(battlerDef, battlerAtk) && !AI_STRIKES_FIRST(battlerAtk, battlerDef, move)))
                 ADJUST_SCORE(-4);
             break;
         //TODO
@@ -2990,6 +2991,14 @@ static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 }
                 RETURN_SCORE_MINUS(10);
                 break;
+            case ABILITY_WELL_BAKED_BODY:
+                // Kleen | Only Well-Baked Body safely absorbs friendly
+                // Fire for Defense. Neither Fire response restores HP.
+                if (moveType == TYPE_FIRE && !IS_MOVE_STATUS(move)
+                    && gBattleMons[battlerAtkPartner].statStages[STAT_DEF] < MAX_STAT_STAGE
+                    && !HasTraitWithAbility(battlerAtkPartner, atkPartnerAbility, ABILITY_CONTRARY))
+                    RETURN_SCORE_PLUS(1);
+                break;
             case ABILITY_FLASH_FIRE:
                 if (moveType == TYPE_FIRE
                     && HasMoveWithType(battlerAtkPartner, TYPE_FIRE)
@@ -3248,7 +3257,10 @@ static s32 AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef, u32 currId)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (moves[i] != MOVE_NONE && gBattleMoves[moves[i]].power)
+        // Kleen | Zero hits means the move cannot connect, not an instant
+        // KO. Exclude immune and unavailable attacks before ranking damage.
+        if (moves[i] != MOVE_NONE && moves[i] != MOVE_UNAVAILABLE && gBattleMoves[moves[i]].power
+            && AI_DATA->simulatedDmg[battlerAtk][battlerDef][i] > 0)
         {
             noOfHits[i] = GetNoOfHitsToKOBattler(battlerAtk, battlerDef, i);
             if (noOfHits[i] < leastHits)
@@ -3366,7 +3378,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
 
     // check already dead
     if (!IsBattlerIncapacitated(battlerDef, aiData->abilities[battlerDef])
-      && CanTargetFaintAi(battlerAtk, battlerDef)
+      && CanTargetFaintAi(battlerDef, battlerAtk)
       && AI_WhoStrikesFirst(battlerAtk, battlerDef, move) == AI_IS_SLOWER) // Opponent should go first
     {
         if (atkPriority > 0)
@@ -3782,7 +3794,10 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
     case EFFECT_SPECIAL_DEFENSE_DOWN_HIT:
     case EFFECT_ACCURACY_DOWN_HIT:
     case EFFECT_EVASION_DOWN_HIT:
-        if (secondaryEffectChance >= 100 && !HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_CONTRARY))  /* AI_TRAIT_CHECKS STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
+        // A guaranteed drop has no value after a KO. Don't prefer a
+        // less accurate attack just to slow a target that will faint.
+        if (secondaryEffectChance >= 100 && aiData->simulatedDmg[battlerAtk][battlerDef][movesetIndex] < gBattleMons[battlerDef].hp
+            && !HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_CONTRARY))  /* AI_TRAIT_CHECKS STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
             ADJUST_SCORE(2);
         break;
     case EFFECT_SUBSTITUTE:
@@ -3828,6 +3843,13 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         //fallthrough
     case EFFECT_HIT_ESCAPE:
     case EFFECT_PARTING_SHOT:
+        // Kleen | Use the regular pivot bonus once. A damaging pivot
+        // lets Zero Form attack and transform on the same turn.
+        if (AI_GetZeroToHeroPlan(battlerAtk, battlerDef, movesetIndex) == AI_HERO_PIVOT)
+        {
+            ADJUST_SCORE(7);
+            break;
+        }
         if (!IsDoubleBattle())
         {
             switch (ShouldPivot(battlerAtk, battlerDef, aiData->abilities[battlerDef], move, movesetIndex))
@@ -3852,7 +3874,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         }
         break;
     case EFFECT_BATON_PASS:
-        if (ShouldSwitch(battlerAtk) && (gBattleMons[battlerAtk].status2 & STATUS2_SUBSTITUTE
+        if (AI_PreviewSwitch(battlerAtk, NULL) && (gBattleMons[battlerAtk].status2 & STATUS2_SUBSTITUTE
           || (gStatuses3[battlerAtk] & (STATUS3_ROOTED | STATUS3_AQUA_RING | STATUS3_MAGNET_RISE | STATUS3_POWER_TRICK))
           || AnyStatIsRaised(battlerAtk)))
             ADJUST_SCORE(5);
@@ -3933,19 +3955,8 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         break;
     case EFFECT_THIEF:
         {
-            bool32 canSteal = FALSE;
-
-            if (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE)
-                canSteal = TRUE;
-            if (gBattleTypeFlags & BATTLE_TYPE_FRONTIER || GetBattlerSide(battlerAtk) == B_SIDE_PLAYER)
-                canSteal = TRUE;
-
-            if (canSteal && aiData->items[battlerAtk] == ITEM_NONE
-              && aiData->items[battlerDef] != ITEM_NONE
-              && CanBattlerGetOrLoseItem(battlerDef, aiData->items[battlerDef])
-              && CanBattlerGetOrLoseItem(battlerAtk, aiData->items[battlerDef])
-              && !HasMoveEffect(battlerAtk, EFFECT_ACROBATICS)
-              && !HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_STICKY_HOLD))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
+            if (AI_CanChangeItems(battlerAtk, battlerDef, move)
+              && !HasMoveEffect(battlerAtk, EFFECT_ACROBATICS))
             {
                 switch (aiData->holdEffects[battlerDef])
                 {
@@ -4080,7 +4091,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
     case EFFECT_STEALTH_ROCK:
     case EFFECT_STICKY_WEB:
     case EFFECT_TOXIC_SPIKES:
-        if (HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_MAGIC_BOUNCE) || CountUsablePartyMons(battlerDef) == 0)  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
+        if (HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_MAGIC_BOUNCE) || AI_CountReserves(battlerDef) == 0)  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
             break;
         if (gDisableStructs[battlerAtk].isFirstTurn)
             ADJUST_SCORE(2);
@@ -4309,7 +4320,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
     case EFFECT_SAFEGUARD:
         if (!AI_IsTerrainAffected(battlerAtk, STATUS_FIELD_MISTY_TERRAIN) || !IsBattlerGrounded(battlerAtk))
             ADJUST_SCORE(1);
-        //if (CountUsablePartyMons(battlerDef) != 0)
+        //if (AI_CountReserves(battlerDef) != 0)
             //ADJUST_SCORE(8);
         break;
     case EFFECT_PURSUIT:
@@ -4396,6 +4407,9 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         break;
     case EFFECT_TRICK:
     case EFFECT_BESTOW:
+        // A Choice item or harmful orb only helps if it can change hands.
+        if (!AI_CanChangeItems(battlerAtk, battlerDef, move))
+            break;
         switch (aiData->holdEffects[battlerAtk])
         {
         case HOLD_EFFECT_CHOICE_SCARF:
@@ -4414,7 +4428,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
                 ADJUST_SCORE(2);
             break;
         case HOLD_EFFECT_FLAME_ORB:
-            if (!ShouldBurnSelf(battlerAtk, aiData->abilities[battlerAtk]) && AI_CanBeBurned(battlerAtk, aiData->abilities[battlerDef]))
+            if (!ShouldBurnSelf(battlerAtk, aiData->abilities[battlerAtk]) && AI_CanBeBurned(battlerDef, aiData->abilities[battlerDef]))
                 ADJUST_SCORE(2);
             break;
         case HOLD_EFFECT_BLACK_SLUDGE:
@@ -4454,7 +4468,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
                 ADJUST_SCORE(2); // Force 'em out next turn
             break;
         default:
-            if (move != MOVE_BESTOW && aiData->items[battlerAtk] == ITEM_NONE)
+            if (move != MOVE_BESTOW && aiData->items[battlerAtk] == ITEM_NONE && aiData->items[battlerDef] != ITEM_NONE)
             {
                 switch (aiData->holdEffects[battlerDef])
                 {
@@ -4499,9 +4513,16 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         else
             ADJUST_SCORE(1);
         break;
+    case EFFECT_PAY_DAY:
+        // Kleen | Make It Rain runs Pay Day first, then its self-drop
+        // script once. Neither plain Pay Day nor a Max/Z replacement
+        // earns a Contrary bonus. At +6 the boost is already capped.
+        if (move != MOVE_MAKE_IT_RAIN || AI_GetBattlerMoveTargetType(battlerAtk, move) != MOVE_TARGET_BOTH
+            || gBattleMons[battlerAtk].statStages[STAT_SPATK] >= MAX_STAT_STAGE)
+            break;
+        // fallthrough
     case EFFECT_SUPERPOWER:
     case EFFECT_OVERHEAT:
-    case EFFECT_MAKE_IT_RAIN:
         if (HasTraitWithAbility(battlerAtk, aiData->abilities[battlerAtk], ABILITY_CONTRARY))  /* AI_TRAIT_CHECKS STAT_STAGE_RULES DUAL_ABILITY_LOGIC */
             ADJUST_SCORE(3);
         break;
@@ -4537,7 +4558,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
             ADJUST_SCORE(1);
         break;
     case EFFECT_KNOCK_OFF:
-        if (CanKnockOffItem(battlerDef, aiData->items[battlerDef]))
+        if (AI_CanChangeItems(battlerAtk, battlerDef, move))
         {
             switch (aiData->holdEffects[battlerDef])
             {
@@ -4735,13 +4756,13 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         }
         break;
     case EFFECT_BUG_BITE:   // And pluck
-        if (gBattleMons[battlerDef].status2 & STATUS2_SUBSTITUTE || HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_STICKY_HOLD))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
+        if (!AI_CanChangeItems(battlerAtk, battlerDef, move))
             break;
         else if (ItemId_GetPocket(aiData->items[battlerDef]) == POCKET_BERRIES)
             ADJUST_SCORE(3);
         break;
     case EFFECT_INCINERATE:
-        if (gBattleMons[battlerDef].status2 & STATUS2_SUBSTITUTE || HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_STICKY_HOLD))
+        if (!AI_CanChangeItems(battlerAtk, battlerDef, move))
             break;
         else if (ItemId_GetPocket(aiData->items[battlerDef]) == POCKET_BERRIES || aiData->holdEffects[battlerDef] == HOLD_EFFECT_GEMS)
             ADJUST_SCORE(3);
@@ -4907,8 +4928,10 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         }
         else
         {
-            if (CountUsablePartyMons(battlerDef) > 0)
-                ADJUST_SCORE(8);
+            // The possible existence of a reserve alone should never
+            // outweigh a guaranteed KO or the partner's Helping Hand.
+            if (AI_CountReserves(battlerDef) > 0)
+                ADJUST_SCORE(2);
         }
         break;
     case EFFECT_MAGNET_RISE:

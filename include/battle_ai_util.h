@@ -21,6 +21,10 @@ void RecordAbilityBattle(u32 battlerId, u32 abilityId);
 void ClearBattlerAbilityHistory(u32 battlerId);
 void RecordItemEffectBattle(u32 battlerId, u32 itemEffect);
 void ClearBattlerItemEffectHistory(u32 battlerId);
+struct AiTurnView;
+void AI_BeginTurnView(struct AiTurnView *view);
+void AI_EndTurnView(const struct AiTurnView *view);
+s32 AI_CountReserves(u32 battler);
 void SaveBattlerData(u32 battlerId);
 void SetBattlerData(u32 battlerId);
 void RestoreBattlerData(u32 battlerId);
@@ -58,7 +62,7 @@ bool32 ShouldPivot(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, u32
 bool32 IsRecycleEncouragedItem(u32 item);
 bool32 ShouldRestoreHpBerry(u32 battlerAtk, u32 item);
 bool32 IsStatBoostingBerry(u32 item);
-bool32 CanKnockOffItem(u32 battler, u32 item);
+bool32 AI_CanChangeItems(u32 attacker, u32 target, u32 move);
 bool32 IsAbilityOfRating(u32 ability, s8 rating);
 s8 GetAbilityRating(u32 ability);
 bool32 AI_IsAbilityOnSide(u32 battlerId, u32 ability);
@@ -176,8 +180,6 @@ bool32 PartnerMoveIsSameNoTarget(u32 battlerAtkPartner, u32 move, u32 partnerMov
 bool32 ShouldUseWishAromatherapy(u32 battlerAtk, u32 battlerDef, u32 move);
 
 // party logic
-struct BattlePokemon *AllocSaveBattleMons(void);
-void FreeRestoreBattleMons(struct BattlePokemon *savedBattleMons);
 s32 CountUsablePartyMons(u32 battlerId);
 bool32 IsPartyFullyHealedExceptBattler(u32 battler);
 bool32 PartyHasMoveSplit(u32 battlerId, u32 split);

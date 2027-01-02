@@ -49,18 +49,67 @@ DOUBLE_BATTLE_TEST("Avalanche only hits the chosen foe")
     }
 }
 
-DOUBLE_BATTLE_TEST("Doodle copies one selected foe for both allies")
+DOUBLE_BATTLE_TEST("Doodle copies the selected primary once per eligible recipient")
 {
+    u32 user = ABILITY_UNBURDEN, ally = ABILITY_SHADOW_TAG, source = ABILITY_BLAZE;
+    u32 shield = 0, missing = 0;
+    PARAMETRIZE { }
+    PARAMETRIZE { user = ABILITY_BLAZE; }
+    PARAMETRIZE { ally = ABILITY_BLAZE; }
+    PARAMETRIZE { user = ally = ABILITY_BLAZE; }
+    PARAMETRIZE { user = ABILITY_PROTOSYNTHESIS; }
+    PARAMETRIZE { ally = ABILITY_GULP_MISSILE; }
+    PARAMETRIZE { source = ABILITY_QUARK_DRIVE; }
+    PARAMETRIZE { shield = 1; }
+    PARAMETRIZE { shield = 2; }
+    PARAMETRIZE { shield = 3; }
+    PARAMETRIZE { missing = 1; }
+    PARAMETRIZE { missing = 2; }
+    PARAMETRIZE { user = ABILITY_MOLD_BREAKER; source = ABILITY_INTIMIDATE; }
+
+    // Kleen | A copied entry effect uses the same script scratch space
+    // as Doodle. Check the original user's move record and both drops.
+    bool32 blocked = source == ABILITY_QUARK_DRIVE;
+    bool32 changeUser = !blocked && !(shield & 1) && user != source && user != ABILITY_PROTOSYNTHESIS;
+    bool32 changeAlly = !blocked && !(shield & 2) && ally != source && ally != ABILITY_GULP_MISSILE && missing != 1;
     GIVEN {
-        PLAYER(SPECIES_GRAFAIAI) { Ability(ABILITY_UNBURDEN); }
-        PLAYER(SPECIES_WOBBUFFET);
-        OPPONENT(SPECIES_SQUIRTLE) { Ability(ABILITY_TORRENT); }
-        OPPONENT(SPECIES_CHARMANDER) { Ability(ABILITY_BLAZE); }
+        PLAYER(SPECIES_GRAFAIAI) { Ability(user); Innate(ABILITY_LEVITATE); if (shield & 1) Item(ITEM_ABILITY_SHIELD); }
+        PLAYER(SPECIES_WOBBUFFET) {
+            Ability(ally);
+            if (shield & 2) Item(ITEM_ABILITY_SHIELD);
+            if (missing == 2) Innate(ABILITY_INTIMIDATE);
+            HP(1);
+        }
+        OPPONENT(SPECIES_SQUIRTLE) { Ability(ABILITY_TORRENT); HP(1); }
+        OPPONENT(SPECIES_CHARMANDER) { Ability(source); Innate(ABILITY_WATER_ABSORB); }
     } WHEN {
+        if (missing == 1)
+            TURN { MOVE(opponentLeft, MOVE_AERIAL_ACE, target: playerRight); }
+        if (missing == 2)
+            TURN { MOVE(playerRight, MOVE_AERIAL_ACE, target: opponentLeft); }
         TURN { MOVE(playerLeft, MOVE_DOODLE, target: opponentRight); }
+    } SCENE {
+        if (changeUser || changeAlly) {
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_DOODLE, playerLeft);
+            NOT MESSAGE("But it failed!");
+        } else {
+            NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_DOODLE, playerLeft);
+            MESSAGE("But it failed!");
+        }
     } THEN {
-        EXPECT_EQ(playerLeft->ability, ABILITY_BLAZE);
-        EXPECT_EQ(playerRight->ability, ABILITY_BLAZE);
+        EXPECT_EQ(playerLeft->ability, changeUser ? source : user);
+        EXPECT_EQ(playerLeft->innate, ABILITY_LEVITATE);
+        EXPECT_EQ(gLastMoves[B_POSITION_PLAYER_LEFT], MOVE_DOODLE);
+        if (missing == 1)
+            EXPECT(playerRight->ability != source);
+        else
+            EXPECT_EQ(playerRight->ability, changeAlly ? source : ally);
+        if (missing == 2) // The existing innate already triggered on entry.
+            EXPECT_EQ(opponentRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1);
+        if (source == ABILITY_INTIMIDATE) {
+            EXPECT_EQ(opponentLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 2);
+            EXPECT_EQ(opponentRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 2);
+        }
     }
 }
 

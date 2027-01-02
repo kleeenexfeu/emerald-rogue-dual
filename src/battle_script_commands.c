@@ -2175,6 +2175,21 @@ static void Cmd_accuracycheck(void)
     }
 }
 
+// Kleen | Learn a slot when the move name actually appears, including a
+// miss or a hit blocked by an ability. Selecting a move before paralysis
+// isn't public. A called or copied attack belongs to its caller, and the
+// name of a damaging Z-Move doesn't reveal which base move powered it.
+static void AnnounceAttack(void)
+{
+    PrepareStringBattle(STRINGID_USEDMOVE, gBattlerAttacker);
+    gHitMarker |= HITMARKER_ATTACKSTRING_PRINTED;
+    if (gCurrentMove == gChosenMove && gChosenMovePos < MAX_MON_MOVES
+        && gBattleMons[gBattlerAttacker].moves[gChosenMovePos] == gCurrentMove
+        && !gSpecialStatuses[gBattlerAttacker].dancerUsedMove
+        && !gProtectStructs[gBattlerAttacker].usesBouncedMove)
+        RecordKnownMove(gBattlerAttacker, gCurrentMove);
+}
+
 static void Cmd_attackstring(void)
 {
     CMD_ARGS();
@@ -2183,10 +2198,7 @@ static void Cmd_attackstring(void)
         return;
 
     if (!(gHitMarker & (HITMARKER_NO_ATTACKSTRING | HITMARKER_ATTACKSTRING_PRINTED)))
-    {
-        PrepareStringBattle(STRINGID_USEDMOVE, gBattlerAttacker);
-        gHitMarker |= HITMARKER_ATTACKSTRING_PRINTED;
-    }
+        AnnounceAttack();
     gBattlescriptCurrInstr = cmd->nextInstr;
     gBattleCommunication[MSG_DISPLAY] = 0;
 }
@@ -3355,8 +3367,8 @@ void StealTargetItem(u8 battlerStealer, u8 battlerItem)
     gBattleMons[battlerItem].item = 0;
 
     RecordItemEffectBattle(battlerItem, 0);
-    RecordItemEffectBattle(battlerStealer, ItemId_GetHoldEffect(gLastUsedItem));
     gBattleMons[battlerStealer].item = gLastUsedItem;
+    RecordItemEffectBattle(battlerStealer, ItemId_GetHoldEffect(gLastUsedItem));
 
     CheckSetUnburden(battlerItem);
     gBattleResources->flags->flags[battlerStealer] &= ~RESOURCE_FLAG_UNBURDEN;
@@ -5910,8 +5922,11 @@ static void Cmd_playstatchangeanimation(void)
 
 static bool32 TryKnockOffBattleScript(u32 battlerDef)
 {
-    if (gBattleMons[battlerDef].item != 0
-        && CanBattlerGetOrLoseItem(battlerDef, gBattleMons[battlerDef].item)
+    // The Substitute flag survives until move end, even on a breaking
+    // hit. Infiltrator, by contrast, hit the actual holder directly.
+    if (IsBattlerAlive(gBattlerAttacker)
+        && !DoesSubstituteBlockMove(gBattlerAttacker, battlerDef, gCurrentMove)
+        && CanKnockOffTargetItem(gBattlerAttacker, battlerDef, gBattleMons[battlerDef].item)
         && !NoAliveMonsForEitherParty())
     {
         if (BattlerHasTrait(battlerDef, ABILITY_STICKY_HOLD) && IsBattlerAlive(battlerDef))  /* DUAL_ABILITY_LOGIC */
@@ -5926,7 +5941,8 @@ static bool32 TryKnockOffBattleScript(u32 battlerDef)
             u32 side = GetBattlerSide(battlerDef);
 
             gLastUsedItem = gBattleMons[battlerDef].item;
-            gBattleMons[battlerDef].item = 0;
+            gBattleMons[battlerDef].item = ITEM_NONE;
+            RecordItemEffectBattle(battlerDef, HOLD_EFFECT_NONE);
             if (!BattlerHasTrait(battlerDef, ABILITY_GORILLA_TACTICS))
                 gBattleStruct->choicedMove[battlerDef] = 0;
             gWishFutureKnock.knockedOffMons[side] |= gBitTable[gBattlerPartyIndexes[battlerDef]];
@@ -6257,6 +6273,9 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 {
                     gBattleMons[i].item = gBattleStruct->changedItems[i];
                     gBattleStruct->changedItems[i] = ITEM_NONE;
+                    // Trick and Thief announce the item but stage receipt
+                    // until here. Record the identity after the slot changes.
+                    RecordItemEffectBattle(i, ItemId_GetHoldEffect(gBattleMons[i].item));
                 }
             }
             gBattleScripting.moveendState++;
@@ -6448,7 +6467,6 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                     if (!gSpecialStatuses[gBattlerAttacker].dancerUsedMove)
                     {
                         gLastMoves[gBattlerAttacker] = gChosenMove;
-                        RecordKnownMove(gBattlerAttacker, gChosenMove);
                         gLastResultingMoves[gBattlerAttacker] = gCurrentMove;
                     }
                 }
@@ -6578,7 +6596,10 @@ static void Cmd_moveend(void)  /* PARTING_SHOT_REACTIONS */
                 gHitMarker |= HITMARKER_NO_ATTACKSTRING;
                 gHitMarker &= ~HITMARKER_NO_PPDEDUCT;
             }
-            RecordLastUsedMoveBy(gBattlerAttacker, gCurrentMove);
+            // Advance the observation clock even on a lost turn. Rest's
+            // wake-up estimate needs the gap, never the unannounced choice.
+            RecordLastUsedMoveBy(gBattlerAttacker, (gHitMarker & HITMARKER_ATTACKSTRING_PRINTED)
+                ? gCurrentMove : MOVE_NONE);
             gBattleScripting.moveendState++;
             break;
         }
@@ -8526,6 +8547,8 @@ static void BestowItem(u32 battlerAtk, u32 battlerDef)
     CheckSetUnburden(battlerAtk);
 
     gBattleMons[battlerDef].item = gLastUsedItem;
+    RecordItemEffectBattle(battlerAtk, HOLD_EFFECT_NONE);
+    RecordItemEffectBattle(battlerDef, ItemId_GetHoldEffect(gLastUsedItem));
     BtlController_EmitSetMonData(battlerDef, BUFFER_A, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[battlerDef].item), &gBattleMons[battlerDef].item);
     MarkBattlerForControllerExec(battlerDef);
     gBattleResources->flags->flags[battlerDef] &= ~RESOURCE_FLAG_UNBURDEN;
@@ -10533,7 +10556,10 @@ static void Cmd_various(void)
     case VARIOUS_UPDATE_ABILITY_POPUP:
     {
         VARIOUS_ARGS();
-        UpdateAbilityPopup(battler);
+        // Kleen | A headless battle records the banner without creating
+        // sprites. An expired banner may also have released its tiles.
+        if (gBattleStruct->activeAbilityPopUps & gBitTable[battler])
+            UpdateAbilityPopup(battler);
         break;
     }
     case VARIOUS_JUMP_IF_TARGET_ALLY:
@@ -15243,7 +15269,19 @@ static void Cmd_tryswapitems(void)
     }
 }
 
-// Role Play
+// Kleen | Doodle calls this once for the user and once for the user's
+// partner. In singles the partner index exists but is outside the battle.
+// Check each recipient separately, including a hidden Commander, before
+// inspecting items or changing a primary. The innate never changes here.
+static bool32 CanReceiveDoodle(u32 battler)
+{
+    return IsBattlerAlive(battler) && !IsCommanding(battler)
+        && gBattleMons[battler].ability != ABILITY_PROTOSYNTHESIS  /* MOVE_TABLE_FIXES PARADOX_BOOSTS */
+        && gBattleMons[battler].ability != ABILITY_QUARK_DRIVE
+        && GetBattlerHoldEffect(battler, TRUE) != HOLD_EFFECT_ABILITY_SHIELD;
+}
+
+// Role Play and Doodle
 static void Cmd_trycopyability(void)
 {
     CMD_ARGS(u8 battler, const u8 *failInstr);
@@ -15251,9 +15289,8 @@ static void Cmd_trycopyability(void)
     u32 battler = GetBattlerForBattleScript(cmd->battler);
     u16 defAbility = gBattleMons[gBattlerTarget].ability;
 
-    if (gBattleMons[battler].ability == defAbility
-      || (gCurrentMove == MOVE_DOODLE && (gBattleMons[battler].ability == ABILITY_PROTOSYNTHESIS  /* MOVE_TABLE_FIXES PARADOX_BOOSTS */
-                                       || gBattleMons[battler].ability == ABILITY_QUARK_DRIVE))
+    if ((gCurrentMove == MOVE_DOODLE && !CanReceiveDoodle(battler))
+      || gBattleMons[battler].ability == defAbility
       || defAbility == ABILITY_NONE
       || IsRolePlayBannedAbilityAtk(gBattleMons[battler].ability)
       || IsRolePlayBannedAbility(defAbility))
@@ -15264,6 +15301,17 @@ static void Cmd_trycopyability(void)
     {
         gBattleScripting.abilityPopupOverwrite = gBattleMons[battler].ability;
         gBattleMons[battler].ability = gBattleStruct->overwrittenAbilities[battler] = defAbility;
+        if (gCurrentMove == MOVE_DOODLE)
+        {
+            // Only the copied primary is new. SpecialStatusesClear resets
+            // both bits between actions, so mark the unchanged innate as
+            // already handled or it could trigger again on every Doodle.
+            gSpecialStatuses[battler].switchInAbilityDone = FALSE;
+            gSpecialStatuses[battler].innateEntryDone = TRUE;
+            // The copy message publicly names the source's primary.
+            // The recipient's temporary overwrite expires on switching.
+            RecordAbilityBattle(gBattlerTarget, defAbility);
+        }
         gLastUsedAbility = defAbility;
         gBattlescriptCurrInstr = cmd->nextInstr;
     }
@@ -17924,8 +17972,7 @@ void BS_SetPledge(void)
 
     if (gBattleStruct->pledgeMove)
     {
-        PrepareStringBattle(STRINGID_USEDMOVE, gBattlerAttacker);
-        gHitMarker |= HITMARKER_ATTACKSTRING_PRINTED;
+        AnnounceAttack();
 
         if ((gCurrentMove == MOVE_GRASS_PLEDGE && partnerMove == MOVE_WATER_PLEDGE)
          || (gCurrentMove == MOVE_WATER_PLEDGE && partnerMove == MOVE_GRASS_PLEDGE))

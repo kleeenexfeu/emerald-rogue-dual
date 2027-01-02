@@ -13,6 +13,44 @@ static void CheckPreview(struct Pokemon *mon, u32 move, u32 type, u32 power)  /*
     EXPECT_EQ(GetMonMovePower(mon, move, GetDisplayedMovePower(move)), power);
 }
 
+TEST("Kleen Summary switches Turboblaze and Teravolt independently in either slot")
+{
+    struct Pokemon mon = {0};
+    u32 saved = gSaveBlockPlayerPtr->disabledTweaks;
+    mon.box.species = SPECIES_WOBBUFFET;
+    mon.box.innateActive = TRUE;
+    mon.box.traits.customInnate = TRUE;
+    SetBattleTweak(TWEAK_NO_INNATES, FALSE);
+
+    // Kleen | Reuse the same party record. A change to either switch must
+    // refresh both the move type and its power, without replacing a trait.
+    for (u32 swap = 0; swap < 2; ++swap)
+    {
+        mon.box.traits.ability = swap ? ABILITY_TERAVOLT : ABILITY_TURBOBLAZE;
+        mon.box.traits.innate = swap ? ABILITY_TURBOBLAZE : ABILITY_TERAVOLT;
+        for (u32 flags = 0; flags < 4; ++flags)
+        {
+            bool32 sun = flags & 1;
+            bool32 terrain = (flags & 2) != 0;
+            SetBattleTweak(TWEAK_TURBOBLAZE_SUN, sun);
+            SetBattleTweak(TWEAK_TERAVOLT_TERRAIN, terrain);
+            CheckPreview(&mon, MOVE_WEATHER_BALL, sun ? TYPE_FIRE : TYPE_NORMAL, sun ? 100 : 50);
+            CheckPreview(&mon, MOVE_TERRAIN_PULSE, terrain ? TYPE_ELECTRIC : TYPE_NORMAL, terrain ? 100 : 50);
+        }
+    }
+
+    // The shared field helpers also serve abilities outside these switches.
+    SetBattleTweak(TWEAK_TURBOBLAZE_SUN, FALSE);
+    SetBattleTweak(TWEAK_TERAVOLT_TERRAIN, FALSE);
+    mon.box.innateActive = FALSE;
+    mon.box.traits.ability = ABILITY_MEGA_SOL;
+    CheckPreview(&mon, MOVE_WEATHER_BALL, TYPE_FIRE, 100);
+    mon.box.traits.ability = ABILITY_TRINITY_CORE;
+    CheckPreview(&mon, MOVE_WEATHER_BALL, TYPE_FIRE, 100);
+    CheckPreview(&mon, MOVE_TERRAIN_PULSE, TYPE_ELECTRIC, 100);
+    gSaveBlockPlayerPtr->disabledTweaks = saved;
+}
+
 TEST("Summary shows the first applicable type conversion and stacks independent power modifiers")  /* MOVE_POWER_PREVIEW */
 {
     struct Pokemon mon = {0};

@@ -641,17 +641,40 @@ BattleScript_FilletAwayEnd::
 
 BattleScript_EffectDoodle::
 	attackcanceler
+	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
 	attackstring
 	ppreduce
+	@ Kleen | Try each recipient once. A matching or protected primary
+	@ can block one copy without preventing the other. Don't animate a
+	@ complete failure, and keep the original user for the move animation.
+	trycopyability BS_ATTACKER, BattleScript_EffectDoodle_AllyOnly
 	attackanimation
 	waitanimation
-	setbyte gBattleCommunication, 0
-BattleScript_EffectDoodle_CopyAbility:
-	trycopyability BS_ATTACKER, BattleScript_ButItFailed
+	savebattlers
+	call BattleScript_EffectDoodle_ShowCopy
+	restorebattlers
+	trycopyability BS_ATTACKER_PARTNER, BattleScript_MoveEnd
+	goto BattleScript_EffectDoodle_ShowAlly
+BattleScript_EffectDoodle_AllyOnly:
+	trycopyability BS_ATTACKER_PARTNER, BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+BattleScript_EffectDoodle_ShowAlly:
+	@ Entry effects like Intimidate borrow the attacker and target, and
+	@ reuse gBattleCommunication. A bounded call per copy keeps the
+	@ chosen target intact and credits the original user at move end.
+	savebattlers
+	setallytonextattacker BattleScript_EffectDoodle_Ally
+BattleScript_EffectDoodle_Ally:
+	call BattleScript_EffectDoodle_ShowCopy
+	restorebattlers
+	goto BattleScript_MoveEnd
+BattleScript_EffectDoodle_ShowCopy:
 .if B_ABILITY_POP_UP == TRUE
+	copybyte gBattlerAbility, gBattlerAttacker
 	setbyte sFIXED_ABILITY_POPUP, TRUE
 	showabilitypopup BS_ATTACKER
-	pause B_WAIT_TIME_ABSOLUTE | B_WAIT_TIME_LONG 
+	pause B_WAIT_TIME_ABSOLUTE | B_WAIT_TIME_LONG
 	sethword sABILITY_OVERWRITE, 0
 	updateabilitypopup BS_ATTACKER
 	pause B_WAIT_TIME_ABSOLUTE | B_WAIT_TIME_SHORTEST
@@ -661,11 +684,7 @@ BattleScript_EffectDoodle_CopyAbility:
 	printstring STRINGID_PKMNCOPIEDFOE
 	waitmessage B_WAIT_TIME_LONG
 	switchinabilities BS_ATTACKER
-	jumpifbyte CMP_NOT_EQUAL, gBattleCommunication, 0x0, BattleScript_MoveEnd
-	addbyte gBattleCommunication, 1
-	jumpifnoally BS_TARGET, BattleScript_MoveEnd
-	setallytonextattacker BattleScript_EffectDoodle_CopyAbility
-	goto BattleScript_MoveEnd
+	return
 
 BattleScript_EffectChillyReception::
 	printstring STRINGID_PKMNTELLCHILLINGRECEPTIONJOKE

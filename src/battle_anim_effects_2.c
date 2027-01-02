@@ -2125,23 +2125,21 @@ static void AnimVoidLines_Step(struct Sprite *sprite)
 
 static void AnimCoinThrow(struct Sprite *sprite)
 {
-    s16 r6;
-    s16 r7;
+    // Kleen | The script creates one sprite at each destination. Save
+    // those coordinates before moving it to the thrower's side. Reading
+    // gBattleAnimTarget here would send both coins to the first foe.
+    s16 targetX = sprite->x;
+    s16 targetY = sprite->y + gBattleAnimArgs[3];
     u16 var;
 
     InitSpritePosToAnimAttacker(sprite, TRUE);
-    r6 = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2);
-    r7 = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET) + gBattleAnimArgs[3];
-    if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
-        gBattleAnimArgs[2] = -gBattleAnimArgs[2];
-
-    r6 += gBattleAnimArgs[2];
-    var = ArcTan2Neg(r6 - sprite->x, r7 - sprite->y);
+    targetX += GetBattlerSide(gBattleAnimAttacker) == B_SIDE_PLAYER ? gBattleAnimArgs[2] : -gBattleAnimArgs[2];
+    var = ArcTan2Neg(targetX - sprite->x, targetY - sprite->y);
     var += 0xC000;
     TrySetSpriteRotScale(sprite, FALSE, 0x100, 0x100, var);
     sprite->data[0] = gBattleAnimArgs[4];
-    sprite->data[2] = r6;
-    sprite->data[4] = r7;
+    sprite->data[2] = targetX;
+    sprite->data[4] = targetY;
     sprite->callback = InitAnimLinearTranslationWithSpeedAndPos;
     StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
 }

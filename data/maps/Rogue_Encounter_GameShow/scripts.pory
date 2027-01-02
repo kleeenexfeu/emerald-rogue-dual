@@ -1,50 +1,52 @@
-
+// Kleen | The six objects use the normal route item flags and pickup
+// scripts. The host shows the entire pool on entry, then displays only
+// the prizes at stake. Stopping secures the whole set. A loss forfeits it.
 const NPC_HOST = 1
-const NPC_REWARD = 2
-
 const FAIL_ROUND_COUNTER = 100
 const STOP_ROUND_COUNTER = 99
+const PRIZE_LIMIT = 6
 
+const GAME_CATEGORY_SKILL = 0
+const GAME_CATEGORY_LUCK = 1
 const FLAG_HIDE_HOST = FLAG_TEMP_1
 
 const VAR_CURRENT_ROUND = VAR_TEMP_0
 const VAR_GAMESHOW_TRIGGERED = VAR_TEMP_1
 const VAR_CURRENT_REWARD_COUNTER = VAR_TEMP_2
-const VAR_CURRENT_REWARD_ITEM = VAR_TEMP_3
-const VAR_CURRENT_REWARD_COUNT = VAR_TEMP_4
-const VAR_GOOD_BOX = VAR_TEMP_5
+const VAR_GAME_CATEGORY = VAR_TEMP_5
+const VAR_PRIZES_PER_ROUND = VAR_TEMP_6
 
-// WTP Vars
+// Only one game runs per visit, so these answers may share a temp.
 const VAR_CURRENT_SPECIES = VAR_TEMP_A
-
-// Triva Var
 const VAR_TRIVIA_ANSWER = VAR_TEMP_A
+const VAR_COIN_FLIP_RESULT = VAR_TEMP_A
+const VAR_HIGHER_LOWER_CURR_NUM = VAR_TEMP_A
+const VAR_HIGHER_LOWER_NEXT_NUM = VAR_TEMP_B
+const VAR_HIGHER_LOWER_ANSWER = VAR_TEMP_C
 
-// Voltob flip vars
-const VAR_VOLTORB_FLIP_LVL = VAR_0x8004
-
-
-mapscripts Rogue_Encounter_GameShow_MapScripts 
+mapscripts Rogue_Encounter_GameShow_MapScripts
 {
     MAP_SCRIPT_ON_LOAD: Rogue_Encounter_GameShow_OnLoad
 }
 
 script Rogue_Encounter_GameShow_OnLoad
 {
-    special(GameShow_RestartGameShow)
-
-    setvar(VAR_CURRENT_REWARD_COUNTER, 0)
-    special(GameShow_SelectRewardItem)
-
-    clearflag(FLAG_HIDE_HOST)
+    // Kleen | A return from a menu or a quicksave must not restart the
+    // show, move a claimed prize back onto the stage or reroll a reward.
+    if(var(VAR_GAMESHOW_TRIGGERED) == 0)
+    {
+        special(GameShow_RestartGameShow)
+        setvar(VAR_CURRENT_REWARD_COUNTER, 0)
+        setvar(VAR_PRIZES_PER_ROUND, 1)
+        clearflag(FLAG_HIDE_HOST)
+    }
 }
 
 script Rogue_Encounter_GameShow_TriggerIntro
 {
     lockall
-
     setvar(VAR_GAMESHOW_TRIGGERED, 1)
-    msgbox(format("WAHEY!"), MSGBOX_DEFAULT)
+    msgbox(format("WAHEY!"))
 
     applymovement(NPC_HOST, GameShow_Host_Spin)
     waitmovement(0)
@@ -53,127 +55,142 @@ script Rogue_Encounter_GameShow_TriggerIntro
     doweather
     playse(SE_TRUCK_DOOR)
     delay(30)
-
     playbgm(MUS_HG_GAME_CORNER, TRUE)
-
-    msgbox(format("Welcome to my ever so lovingly setup Game Show!"), MSGBOX_DEFAULT)
-
+    msgbox(format("Welcome to the Game Show!\pTake a look at today's prizes!"))
     closemessage
     playse(SE_APPLAUSE)
-    //waitse
+    delay(60)
+    special(GameShow_UpdateRewardVisibility)
 
-    msgbox(format("Now, contestant!\nAre you aware how this Game Show runs?"), MSGBOX_YESNO)
-    if(var(VAR_RESULT) == YES)
+    msgbox(format("Do you know the rules?"), MSGBOX_YESNO)
+    if(var(VAR_RESULT) == NO)
     {
-        msgbox(format("Wonderful!\nLet's get straight into the action!"), MSGBOX_DEFAULT)
-    }
-    else
-    {
-        msgbox(format("In each Game Show, we will have a specific game we will play.\pEach game will consist of several rounds.\pOnce you complete a round, you will earn a reward, you may then choose to finish the Game Show or try to push further to get an even better reward!\pIt's all or nothing!"), MSGBOX_DEFAULT)
+        msgbox(format("Choose a test, then I'll pick the game. Win a round to earn a prize!\pStop after a win to keep every prize on stage. Play on and you could win more!\pBut lose a round and you lose everything. Ke ke ke!"))
     }
 
-    msgbox(format("For our show today, the game will be… … …"), MSGBOX_DEFAULT)
+    // Kleen | FALSE keeps these scrolling lists open on B. In particular
+    // a cancel must never become a choice of Luck, Tails or Lower.
+    begindynamicmultichoice
+    appenddynamicmultichoice("Test of Skill", GAME_CATEGORY_SKILL)
+    appenddynamicmultichoice("Test of Luck", GAME_CATEGORY_LUCK)
+    message(format("What's it going to be?"))
+    waitmessage
+    enddynamicmultichoice(17, 7, 2, FALSE)
+    copyvar(VAR_GAME_CATEGORY, VAR_RESULT)
+    msgbox(format("Today's game is…"))
 
-    special(GameShow_IsTeamTriviaRoundValid)
-    if(var(VAR_RESULT) == YES)
+    if(var(VAR_GAME_CATEGORY) == GAME_CATEGORY_SKILL)
     {
-        random(5)
+        special(GameShow_IsTeamTriviaRoundValid)
+        if(var(VAR_RESULT) == YES)
+        {
+            random(5)
+        }
+        else
+        {
+            random(4)
+        }
+
+        switch(var(VAR_RESULT))
+        {
+            case 0:
+                call(Rogue_Encounter_GameShow_WhosThatPokemonFlow)
+
+            case 1:
+            case 2:
+                call(Rogue_Encounter_GameShow_WhosThatCryFlow)
+
+            case 3:
+                call(Rogue_Encounter_GameShow_VoltorbFlip)
+
+            case 4:
+                call(Rogue_Encounter_GameShow_TeamTrivia)
+        }
     }
-    else
+    else // GAME_CATEGORY_LUCK
     {
-        random(4)
+        random(2)
+
+        switch(var(VAR_RESULT))
+        {
+            case 0:
+                call(Rogue_Encounter_GameShow_CoinFlip)
+
+            case 1:
+                call(Rogue_Encounter_GameShow_HigherLower)
+        }
     }
 
-    switch(var(VAR_RESULT))
-    {
-        // Weight this higher as it's more accessible
-        case 0:
-            call(Rogue_Encounter_GameShow_WhosThatPokemonFlow)
-
-        case 1:
-        case 2:
-            call(Rogue_Encounter_GameShow_WhosThatCryFlow)
-
-        case 3:
-            call(Rogue_Encounter_GameShow_VoltorbFlip)
-
-        case 4:
-            call(Rogue_Encounter_GameShow_TeamTrivia)
-    }
-
+    // Remove unearned objects before returning control. Hidden sprites
+    // alone would still accept interactions and obstruct the player.
+    special(GameShow_UpdateRewardVisibility)
     applymovement(NPC_HOST, GameShow_Host_Spin)
     waitmovement(0)
-
-    msgbox(format("That's all for now folks!\nKe ke ke"), MSGBOX_DEFAULT)
-
-    if(var(VAR_CURRENT_ROUND) != FAIL_ROUND_COUNTER)
+    if(var(VAR_CURRENT_ROUND) == STOP_ROUND_COUNTER && var(VAR_CURRENT_REWARD_COUNTER) > 0)
     {
-        // Place reward
-        clearflag(FLAG_ROGUE_HIDE_GAMESHOW_REWARD)
-        setobjectxy(NPC_REWARD, 7, 8)
-        setobjectxyperm(NPC_REWARD, 7, 8)
+        msgbox(format("Collect all your prizes on stage!\pThat's all for now, folks!"))
     }
-    else
+    elif(var(VAR_CURRENT_ROUND) == FAIL_ROUND_COUNTER)
     {
-        // Hide reward 
-        hideobjectat(NPC_REWARD, MAP_ROGUE_ENCOUNTER_GAME_SHOW)
-        setflag(FLAG_ROGUE_HIDE_GAMESHOW_REWARD)
-        setobjectxy(NPC_REWARD, 0, 0)
-        setobjectxyperm(NPC_REWARD, 0, 0)
+        msgbox(format("There go the prizes!\pBetter luck next time! Ke ke ke!"))
     }
 
     applymovement(NPC_HOST, GameShow_Host_Exit)
     waitmovement(0)
-
-    setobjectxy(NPC_HOST, 0, 0)
-    setobjectxyperm(NPC_HOST, 0, 0)
-    hideobjectat(NPC_HOST, MAP_ROGUE_ENCOUNTER_GAME_SHOW)
+    removeobject(NPC_HOST)
     setflag(FLAG_HIDE_HOST)
-
     releaseall
 }
 
 script Rogue_Interact_GiveReward
 {
-    lock
-
-    if(var(VAR_CURRENT_REWARD_ITEM) == ITEM_NONE)
+    // Kleen | Objects 9 through 14 are in prize order in map.json. Never
+    // grant a preview, an unearned slot or a previously collected item,
+    // even if an old object was restored on the field. The standard
+    // finditem script leaves the prize and its flag intact on a full bag.
+    if(var(VAR_GAMESHOW_TRIGGERED) == 1 && var(VAR_CURRENT_ROUND) == STOP_ROUND_COUNTER && var(VAR_CURRENT_REWARD_COUNTER) <= PRIZE_LIMIT)
     {
-        msgbox(format("Oh.\pIt has a note attached:\p'Cheaters never prosper ke ke ke - Randoman'"))
-
-        playmoncry(SPECIES_ELECTRODE, CRY_MODE_ENCOUNTER)
-        waitmoncry
-
-        removeobject(VAR_LAST_TALKED)
-
-        seteventmon(SPECIES_ELECTRODE, 1)
-
-        special(BattleSetup_StartLegendaryBattle)
-        waitstate
-    }
-    else
-    {
-        checkitemspace(VAR_CURRENT_REWARD_ITEM, VAR_CURRENT_REWARD_COUNT)
-        if(var(VAR_RESULT) == YES)
+        switch(var(VAR_LAST_TALKED))
         {
-            finditem(VAR_CURRENT_REWARD_ITEM, VAR_CURRENT_REWARD_COUNT)
-            removeobject(VAR_LAST_TALKED)
-        }
-        else
-        {
-            // Call this just so it displays the "can't pick up message"
-            finditem(VAR_CURRENT_REWARD_ITEM, VAR_CURRENT_REWARD_COUNT)
+            case 9:
+                if(var(VAR_CURRENT_REWARD_COUNTER) > 0 && !flag(FLAG_ROGUE_ITEM0))
+                {
+                    call(Rogue_Give_Item0)
+                }
+            case 10:
+                if(var(VAR_CURRENT_REWARD_COUNTER) > 1 && !flag(FLAG_ROGUE_ITEM1))
+                {
+                    call(Rogue_Give_Item1)
+                }
+            case 11:
+                if(var(VAR_CURRENT_REWARD_COUNTER) > 2 && !flag(FLAG_ROGUE_ITEM2))
+                {
+                    call(Rogue_Give_Item2)
+                }
+            case 12:
+                if(var(VAR_CURRENT_REWARD_COUNTER) > 3 && !flag(FLAG_ROGUE_ITEM3))
+                {
+                    call(Rogue_Give_Item3)
+                }
+            case 13:
+                if(var(VAR_CURRENT_REWARD_COUNTER) > 4 && !flag(FLAG_ROGUE_ITEM4))
+                {
+                    call(Rogue_Give_Item4)
+                }
+            case 14:
+                if(var(VAR_CURRENT_REWARD_COUNTER) > 5 && !flag(FLAG_ROGUE_ITEM5))
+                {
+                    call(Rogue_Give_Item5)
+                }
         }
     }
-
-    release
 }
 
 script Rogue_Encounter_GameShow_WhosThatPokemonFlow
 {
-    msgbox(format("Who's that Pokémon?!\pThere will be 6 rounds, you will have to guess the specific Pokémon based on our prompt.\pNow…"), MSGBOX_DEFAULT)
+    msgbox(format("Who's that Pokémon?!\pName the Pokémon in each of six silhouettes!"), MSGBOX_DEFAULT)
 
-    while(var(VAR_CURRENT_ROUND) <= 50)
+    while(var(VAR_CURRENT_ROUND) <= PRIZE_LIMIT)
     {
         buffernumberstring(STR_VAR_1, VAR_CURRENT_ROUND)
         msgbox(format("Round {STR_VAR_1}!"))
@@ -181,14 +198,12 @@ script Rogue_Encounter_GameShow_WhosThatPokemonFlow
         special(GameShow_SelectRandomSpecies)
         specialvar(VAR_CURRENT_SPECIES, GameShow_BufferSpecies)
 
-        //  rounds of sillouettes
         message(format("Which Pokémon does this silhouette belong to?"))
         showmonpic(VAR_CURRENT_SPECIES, 10, 3, TRUE)
         delay(20)
         waitmessage
         waitbuttonpress
         hidemonpic
-
 
         message(format("Which Pokémon was that?"))
         waitmessage
@@ -205,9 +220,6 @@ script Rogue_Encounter_GameShow_WhosThatPokemonFlow
             waitse
 
             msgbox(format("Correct!"))
-            addvar(VAR_CURRENT_ROUND, 1)
-            addvar(VAR_CURRENT_REWARD_COUNTER, 1)
-
             call(Rogue_Encounter_GameShow_DisplayReward)
         }
         else
@@ -225,9 +237,9 @@ script Rogue_Encounter_GameShow_WhosThatPokemonFlow
 
 script Rogue_Encounter_GameShow_WhosThatCryFlow
 {
-    msgbox(format("What's that Cry?!\pThere will be 6 rounds, you will have to guess the specific Pokémon based on their Cry.\pNow…"), MSGBOX_DEFAULT)
+    msgbox(format("What's that Cry?!\pListen carefully. Can you identify all six Pokémon by their cries?"), MSGBOX_DEFAULT)
 
-    while(var(VAR_CURRENT_ROUND) <= 50)
+    while(var(VAR_CURRENT_ROUND) <= PRIZE_LIMIT)
     {
         buffernumberstring(STR_VAR_1, VAR_CURRENT_ROUND)
         msgbox(format("Round {STR_VAR_1}!"))
@@ -252,7 +264,6 @@ script Rogue_Encounter_GameShow_WhosThatCryFlow
         waitmoncry
         delay(90)
 
-
         message(format("Which Pokémon did that Cry belong to?"))
         waitmessage
 
@@ -268,9 +279,6 @@ script Rogue_Encounter_GameShow_WhosThatCryFlow
             waitse
 
             msgbox(format("Correct!"))
-            addvar(VAR_CURRENT_ROUND, 1)
-            addvar(VAR_CURRENT_REWARD_COUNTER, 1)
-
             call(Rogue_Encounter_GameShow_DisplayReward)
         }
         else
@@ -288,28 +296,34 @@ script Rogue_Encounter_GameShow_WhosThatCryFlow
 
 script Rogue_Encounter_GameShow_VoltorbFlip
 {
-    msgbox(format("Voltorb Flip!\pThere will be 3 rounds, you will have to collect all of the 2 and 3 cards on the board without flipping any Voltorbs.\pNow…"), MSGBOX_DEFAULT)
+    msgbox(format("Voltorb Flip!\pFind every 2 and 3 without flipping a Voltorb. Each of the three boards is worth two prizes!\pQuitting a board counts as a loss."), MSGBOX_DEFAULT)
 
-    setvar(VAR_VOLTORB_FLIP_LVL, 0)
+    setvar(VAR_PRIZES_PER_ROUND, 2)
 
-    while(var(VAR_CURRENT_ROUND) <= 50)
+    while(var(VAR_CURRENT_ROUND) <= PRIZE_LIMIT)
     {
         buffernumberstring(STR_VAR_1, VAR_CURRENT_ROUND)
         msgbox(format("Round {STR_VAR_1}!"))
 
+        // Kleen | Read the board level from the number of earned
+        // prizes (0, 2, 4). Menu calls reuse 0x8004 between boards.
+        copyvar(VAR_0x8004, VAR_CURRENT_REWARD_COUNTER)
         special(Special_ViewVoltorbFlip)
         waitstate
 
-        if(var(VAR_RESULT) == YES)
+        // Kleen | A failed board allocation is not a lost round. Keep
+        // earlier prizes, without crediting a board that never opened.
+        if(var(VAR_RESULT) == 2)
+        {
+            msgbox(format("The board couldn't load. You keep your prizes."))
+            setvar(VAR_CURRENT_ROUND, STOP_ROUND_COUNTER)
+        }
+        elif(var(VAR_RESULT) == YES)
         {
             playse(SE_DING_DONG)
             waitse
 
             msgbox(format("Congratulations!"))
-            addvar(VAR_CURRENT_ROUND, 1)
-            addvar(VAR_CURRENT_REWARD_COUNTER, 2)
-            addvar(VAR_VOLTORB_FLIP_LVL, 2)
-
             call(Rogue_Encounter_GameShow_DisplayReward)
         }
         else
@@ -323,11 +337,11 @@ script Rogue_Encounter_GameShow_VoltorbFlip
     }
 }
 
-script Rogue_Encounter_GameShow_TeamTrivia 
+script Rogue_Encounter_GameShow_TeamTrivia
 {
-    msgbox(format("Team Trivia!\pThere will be 6 rounds, you will asked a question about your Pokémon teams and you just have to give the correct answer.\pIt's that simple!\pNow…"), MSGBOX_DEFAULT)
+    msgbox(format("Team Trivia!\pAnswer six questions about your team.\pIt's that simple!\pNow…"), MSGBOX_DEFAULT)
 
-    while(var(VAR_CURRENT_ROUND) <= 50)
+    while(var(VAR_CURRENT_ROUND) <= PRIZE_LIMIT)
     {
         buffernumberstring(STR_VAR_1, VAR_CURRENT_ROUND)
         msgbox(format("Round {STR_VAR_1}!"))
@@ -336,7 +350,6 @@ script Rogue_Encounter_GameShow_TeamTrivia
         bufferstring(STR_VAR_2, format("2"))
         bufferstring(STR_VAR_3, format("3"))
         setvar(VAR_TRIVIA_ANSWER, 0)
-        
 
         special(GameShow_NextTriviaQuestion)
 
@@ -356,9 +369,6 @@ script Rogue_Encounter_GameShow_TeamTrivia
             waitse
 
             msgbox(format("Correct!"))
-            addvar(VAR_CURRENT_ROUND, 1)
-            addvar(VAR_CURRENT_REWARD_COUNTER, 1)
-
             call(Rogue_Encounter_GameShow_DisplayReward)
         }
         else
@@ -408,49 +418,135 @@ script Rogue_Encounter_GameShow_TeamTrivia_GetResult
 
 script Rogue_Encounter_GameShow_DisplayReward
 {
-    copyvar(VAR_0x8004, VAR_CURRENT_REWARD_ITEM)
-    copyvar(VAR_0x8005, VAR_CURRENT_REWARD_COUNT)
+    // Kleen | Read one prize or a Voltorb pair without moving the index.
+    // Both the preview and the win message use the same pickup quantity.
     special(GameShow_SelectRewardItem)
-    bufferitemnameplural(STR_VAR_1, VAR_0x8004, VAR_0x8005) // current reward if stop now
-    bufferitemnameplural(STR_VAR_2, VAR_CURRENT_REWARD_ITEM, VAR_CURRENT_REWARD_COUNT) // next reward
-
-    if(var(VAR_CURRENT_REWARD_ITEM) == ITEM_NONE)
+    addvar(VAR_CURRENT_ROUND, 1)
+    if(var(VAR_PRIZES_PER_ROUND) == 2)
     {
-        msgbox(format("If you stop now, you can win yourself…\p{STR_VAR_1}!\pOr you can risk it to upgrade your prize to…\p{STR_VAR_2}!\nOr even better!\nAll or nothing!\pSo, do you want to risk it and play another round?"), MSGBOX_YESNO)
-    
-        if(var(VAR_RESULT) == NO)
-        {
-            copyvar(VAR_CURRENT_REWARD_ITEM, VAR_0x8004)
-            copyvar(VAR_CURRENT_REWARD_COUNT, VAR_0x8005)
-            setvar(VAR_CURRENT_ROUND, STOP_ROUND_COUNTER)
-        }
+        addvar(VAR_CURRENT_REWARD_COUNTER, 2)
+        special(GameShow_UpdateRewardVisibility)
+        msgbox(format("You won {STR_VAR_1}\nand {STR_VAR_2}!"))
     }
     else
     {
-        if(var(VAR_CURRENT_REWARD_COUNTER) >= 6)
-        {
-            msgbox(format("You just won yourself…\p{STR_VAR_1}!"))
-            setvar(VAR_RESULT, NO)
-            copyvar(VAR_CURRENT_REWARD_ITEM, VAR_0x8004)
-            copyvar(VAR_CURRENT_REWARD_COUNT, VAR_0x8005)
-            setvar(VAR_CURRENT_ROUND, STOP_ROUND_COUNTER)
+        addvar(VAR_CURRENT_REWARD_COUNTER, 1)
+        special(GameShow_UpdateRewardVisibility)
+        msgbox(format("You won {STR_VAR_1}!"))
+    }
 
-            quest_trigger(QUEST_TRIGGER_MAP_SPECIFIC_EVENT)
+    // Six prizes finish every game. Resolve the quest before looking up
+    // another prize so no path can ever read VAR_ROGUE_ITEM6.
+    if(var(VAR_CURRENT_REWARD_COUNTER) >= PRIZE_LIMIT)
+    {
+        setvar(VAR_CURRENT_ROUND, STOP_ROUND_COUNTER)
+        quest_trigger(QUEST_TRIGGER_MAP_SPECIFIC_EVENT)
+    }
+    else
+    {
+        special(GameShow_SelectRewardItem)
+        if(var(VAR_PRIZES_PER_ROUND) == 2)
+        {
+            msgbox(format("Up next…\p{STR_VAR_1}\nand {STR_VAR_2}!"))
         }
         else
         {
-            msgbox(format("You just won yourself…\p{STR_VAR_1}!\pNext round you could upgrade your prize to…\p{STR_VAR_2}!\pDo you want to risk it and play another round?"), MSGBOX_YESNO)
-        
-            if(var(VAR_RESULT) == NO)
-            {
-                copyvar(VAR_CURRENT_REWARD_ITEM, VAR_0x8004)
-                copyvar(VAR_CURRENT_REWARD_COUNT, VAR_0x8005)
-                setvar(VAR_CURRENT_ROUND, STOP_ROUND_COUNTER)
-            }
+            msgbox(format("Up next… {STR_VAR_1}!"))
+        }
+        msgbox(format("Risk all your prizes to play on?"), MSGBOX_YESNO)
+        if(var(VAR_RESULT) == NO)
+        {
+            setvar(VAR_CURRENT_ROUND, STOP_ROUND_COUNTER)
         }
     }
 }
 
+script Rogue_Encounter_GameShow_CoinFlip
+{
+    msgbox(format("Coin Flip!\pSix flips. Call heads or tails before each toss!"))
+    while(var(VAR_CURRENT_ROUND) <= PRIZE_LIMIT)
+    {
+        buffernumberstring(STR_VAR_1, VAR_CURRENT_ROUND)
+        message(format("Round {STR_VAR_1}! Heads or tails?"))
+        waitmessage
+        begindynamicmultichoice
+        appenddynamicmultichoice("Heads", 0)
+        appenddynamicmultichoice("Tails", 1)
+        enddynamicmultichoice(19, 7, 2, FALSE)
+        copyvar(VAR_COIN_FLIP_RESULT, VAR_RESULT)
+
+        random(2)
+        if(var(VAR_RESULT) == VAR_COIN_FLIP_RESULT)
+        {
+            playse(SE_DING_DONG)
+            waitse
+            msgbox(format("Correct!"))
+            call(Rogue_Encounter_GameShow_DisplayReward)
+        }
+        else
+        {
+            playse(SE_BOO)
+            waitse
+            msgbox(format("Oh no!"))
+            setvar(VAR_CURRENT_ROUND, FAIL_ROUND_COUNTER)
+        }
+    }
+}
+
+script Rogue_Encounter_GameShow_HigherLower
+{
+    msgbox(format("Higher or Lower!\pSix rounds. I'll draw numbers from 1 to 100. Guess if the next one will be higher or lower!"))
+    random(100)
+    addvar(VAR_RESULT, 1)
+    copyvar(VAR_HIGHER_LOWER_CURR_NUM, VAR_RESULT)
+
+    while(var(VAR_CURRENT_ROUND) <= PRIZE_LIMIT)
+    {
+        // Kleen | Skip over the current number. This covers the other
+        // 99 numbers in a single draw and never gives two losing choices.
+        random(99)
+        addvar(VAR_RESULT, 1)
+        if(var(VAR_RESULT) >= VAR_HIGHER_LOWER_CURR_NUM)
+        {
+            addvar(VAR_RESULT, 1)
+        }
+        copyvar(VAR_HIGHER_LOWER_NEXT_NUM, VAR_RESULT)
+        if(var(VAR_HIGHER_LOWER_NEXT_NUM) > VAR_HIGHER_LOWER_CURR_NUM)
+        {
+            setvar(VAR_HIGHER_LOWER_ANSWER, 0)
+        }
+        else
+        {
+            setvar(VAR_HIGHER_LOWER_ANSWER, 1)
+        }
+
+        buffernumberstring(STR_VAR_1, VAR_CURRENT_ROUND)
+        buffernumberstring(STR_VAR_2, VAR_HIGHER_LOWER_CURR_NUM)
+        message("Round {STR_VAR_1}! The number is {STR_VAR_2}.\nHigher or lower?")
+        waitmessage
+        begindynamicmultichoice
+        appenddynamicmultichoice("Higher", 0)
+        appenddynamicmultichoice("Lower", 1)
+        enddynamicmultichoice(19, 7, 2, FALSE)
+        buffernumberstring(STR_VAR_1, VAR_HIGHER_LOWER_NEXT_NUM)
+        if(var(VAR_RESULT) == VAR_HIGHER_LOWER_ANSWER)
+        {
+            playse(SE_DING_DONG)
+            waitse
+            msgbox(format("Correct! The new number is {STR_VAR_1}!"))
+            call(Rogue_Encounter_GameShow_DisplayReward)
+        }
+        else
+        {
+            playse(SE_BOO)
+            waitse
+            msgbox(format("Oh no! The new number is {STR_VAR_1}!"))
+            setvar(VAR_CURRENT_ROUND, FAIL_ROUND_COUNTER)
+        }
+
+        copyvar(VAR_HIGHER_LOWER_CURR_NUM, VAR_HIGHER_LOWER_NEXT_NUM)
+    }
+}
 
 movement GameShow_Host_Spin
 {
@@ -465,7 +561,7 @@ movement GameShow_Host_Spin
 
     face_down
     delay_1
-    
+
     face_right
     delay_1
 

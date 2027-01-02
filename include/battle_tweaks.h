@@ -12,6 +12,10 @@
 #define TWEAK_FLEXIBLE_Z_CRYSTALS (1u << 6)
 #define TWEAK_NO_INNATES (1u << 7)
 #define TWEAK_ICE_CHARGE (1u << 8)
+// Kleen | Zero in either unused bit keeps the old effect on existing saves.
+// Only the move-local field changes. Ability bypass is always available.
+#define TWEAK_TURBOBLAZE_SUN (1u << 9)
+#define TWEAK_TERAVOLT_TERRAIN (1u << 10)
 
 // Kleen | Each stored bit flips a default. Existing v9 saves keep their
 // current scope, and the optional gimmick switches default to Off.

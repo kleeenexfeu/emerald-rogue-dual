@@ -72,6 +72,8 @@ enum
     MENUITEM_FLEXIBLE_Z_CRYSTALS,
     MENUITEM_PLAY_WITH_INNATE,
     MENUITEM_ICE_CHARGE,
+    MENUITEM_TURBOBLAZE_SUN,
+    MENUITEM_TERAVOLT_TERRAIN,
 };
 
 enum
@@ -183,6 +185,10 @@ static const u8 sText_MinorTweaks[] = _("Minor Tweaks");
 static const u8 sText_MinorTweaksLocked[] = _("Minor Tweaks (locked during runs)");
 static const u8 sText_PlayWithInnate[] = _("Play with innate");
 static const u8 sText_PlayWithInnateHelp[] = _("Use unlocked innates on both sides.\nTurning this off keeps your unlocks.");
+static const u8 sText_TurboblazeSun[] = _("Turboblaze sun");
+static const u8 sText_TeravoltTerrain[] = _("Teravolt terrain");
+static const u8 sText_TurboblazeSunHelp[] = _("Use sunlight for the user's moves.\nAbility bypass stays on either way.");
+static const u8 sText_TeravoltTerrainHelp[] = _("Use Electric Terrain for its moves.\nAbility bypass stays on either way.");
 static const u8 sText_IceCharge[] = _("Ice Burn/Freeze Shock");
 static const u8 sText_IceChargeHelp[] = _("Boost Sp. Atk or Attack. Hit at once\nin sun or on Electric Terrain.");
 static const u8 sText_OptionCancelHelp[] = _("Return to the Options menu.");
@@ -287,6 +293,18 @@ static const struct MenuEntry sOptionMenuItems[] =
     [MENUITEM_PLAY_WITH_INNATE] =
     {
         .itemName = sText_PlayWithInnate,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_TURBOBLAZE_SUN] =
+    {
+        .itemName = sText_TurboblazeSun,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_TERAVOLT_TERRAIN] =
+    {
+        .itemName = sText_TeravoltTerrain,
         .processInput = Toggle_ProcessInput,
         .drawChoices = OnOff_DrawChoices
     },
@@ -482,6 +500,8 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_ILLUSION_BOOST,
             MENUITEM_SPEED_BALL,
             MENUITEM_ICE_CHARGE,
+            MENUITEM_TURBOBLAZE_SUN,
+            MENUITEM_TERAVOLT_TERRAIN,
             MENUITEM_CANCEL
         }
     },
@@ -742,6 +762,8 @@ static void DrawOptionHelp(u8 menuItem)
     switch (menuItem)
     {
     case MENUITEM_PLAY_WITH_INNATE:   help = sText_PlayWithInnateHelp; break;
+    case MENUITEM_TURBOBLAZE_SUN:     help = sText_TurboblazeSunHelp; break;
+    case MENUITEM_TERAVOLT_TERRAIN:   help = sText_TeravoltTerrainHelp; break;
     case MENUITEM_ICE_CHARGE:         help = sText_IceChargeHelp; break;
     case MENUITEM_ILLUSION_BOOST:      help = sText_IllusionBoostHelp; break;
     case MENUITEM_SPEED_BALL:          help = sText_SpeedBallHelp; break;
@@ -1465,6 +1487,10 @@ static u8 GetMenuItemValue(u8 menuItem)
         return AllInnatesEnabled();  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
     case MENUITEM_PLAY_WITH_INNATE:
         return InnatesEnabled();
+    case MENUITEM_TURBOBLAZE_SUN:
+        return BattleTweakEnabled(TWEAK_TURBOBLAZE_SUN);
+    case MENUITEM_TERAVOLT_TERRAIN:
+        return BattleTweakEnabled(TWEAK_TERAVOLT_TERRAIN);
     case MENUITEM_ICE_CHARGE:
         return BattleTweakEnabled(TWEAK_ICE_CHARGE);
     case MENUITEM_ILLUSION_BOOST:
@@ -1577,6 +1603,12 @@ static bool8 SetMenuItemValue(u8 menuItem, u8 value)
     case MENUITEM_PLAY_WITH_INNATE:
         // Kleen | Bit 7 still means disabled, so existing saves keep their choice.
         SetBattleTweak(TWEAK_NO_INNATES, !value);
+        break;
+    case MENUITEM_TURBOBLAZE_SUN:
+        SetBattleTweak(TWEAK_TURBOBLAZE_SUN, value);
+        break;
+    case MENUITEM_TERAVOLT_TERRAIN:
+        SetBattleTweak(TWEAK_TERAVOLT_TERRAIN, value);
         break;
     case MENUITEM_ICE_CHARGE:
         SetBattleTweak(TWEAK_ICE_CHARGE, value);

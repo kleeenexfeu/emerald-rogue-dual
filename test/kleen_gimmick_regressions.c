@@ -77,7 +77,7 @@ SINGLE_BATTLE_TEST("Kleen recheck AI remembers the bench candidate's Tera type o
 SINGLE_BATTLE_TEST("Kleen recheck AI simulates the incoming Pokemon's own Ghost Tera immunity")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Attack(500); Moves(MOVE_TACKLE, MOVE_SPLASH, MOVE_CELEBRATE); }
+        PLAYER(SPECIES_SLAKING) { Moves(MOVE_TACKLE, MOVE_SPLASH, MOVE_CELEBRATE); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(30); MaxHP(300); TeraType(TYPE_GHOST); Moves(MOVE_SPLASH, MOVE_CELEBRATE); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(30); MaxHP(300); TeraType(TYPE_GHOST); Moves(MOVE_SPLASH, MOVE_CELEBRATE); }
     } WHEN {
@@ -85,6 +85,11 @@ SINGLE_BATTLE_TEST("Kleen recheck AI simulates the incoming Pokemon's own Ghost 
     } THEN {
         AI_THINKING_STRUCT->aiFlags = AI_FLAG_SMART_MON_CHOICES;
         gBattleStruct->monToSwitchIntoId[1] = PARTY_SIZE;
+        // Splash is all the trainer has seen. A private Tackle cannot
+        // deter the switch until it's revealed. Slaking's visible species
+        // alone is enough to predict a KO on the non-Ghost candidate.
+        EXPECT_EQ(GetMostSuitableMonToSwitchInto(1, FALSE), 1);
+        RecordKnownMove(0, MOVE_TACKLE);
         EXPECT_EQ(GetMostSuitableMonToSwitchInto(1, FALSE), PARTY_SIZE);
         EXPECT_EQ(gBattlerPartyIndexes[1], 0);
         EXPECT(IsTerastallized(1));

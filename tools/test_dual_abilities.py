@@ -1504,7 +1504,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     check_arrow(16, 0, 4, right_x)
     check_arrow(16, 0, 4, right_x)
     check_arrow(1, 7, 0)
-    check_navigation(7, 3)
+    check_navigation(7, 5)
     check_arrow(2, 0, 4, right_x)
     check_arrow(64, 0, 3)
     check_arrow(128, 0, 4)
@@ -1539,14 +1539,19 @@ def test_innate_patch():  # PERMANENT_INNATE
 
     check_arrow(16, 0, 4, right_x)
     check_arrow(1, 7, 0)
-    minor_labels = ("sText_IllusionBoost", "sText_SpeedBall", "sText_IceCharge")
-    check_layout(minor_labels, [on_text] * 3)
-    for row, bit in enumerate((1, 2, 256)):
+    # Kleen | Toggle each personal field with the same keys as the older
+    # options. Preserve an unknown high bit and carry the last choice
+    # across a visit to Gameplay to catch crossed switches after reopening.
+    minor_labels = ("sText_IllusionBoost", "sText_SpeedBall", "sText_IceCharge",
+                    "sText_TurboblazeSun", "sText_TeravoltTerrain")
+    minor_bits = (1, 2, 256, 512, 1024)
+    check_layout(minor_labels, [on_text] * len(minor_labels))
+    for row, bit in enumerate(minor_bits):
         check_hint(minor_labels[row] + "Help", -1 if row else -2)
         press(16)
         assert r(flags, 4) == (1 << 31) | bit
         assert printed[-1] == off_text
-        if bit != 256:
+        if bit != minor_bits[-1]:
             press(32)
             assert r(flags, 4) == 1 << 31
             press(128)
@@ -1559,14 +1564,14 @@ def test_innate_patch():  # PERMANENT_INNATE
     check_hint("sText_PlayWithInnateHelp", -2)
     assert get(79, p + 72) == saved and not get(79) and not get(79, e)
     press(16)
-    assert r(flags, 4) == (1 << 31) | 256 | no_innates and printed[-1] == off_text
+    assert r(flags, 4) == (1 << 31) | minor_bits[-1] | no_innates and printed[-1] == off_text
     assert not get(79, p + 72) and get(83, p + 72)
     check_arrow(2, 0, 4)
     check_arrow(16, 0, 4, right_x)
     check_arrow(1, 7, 0)
-    check_layout(minor_labels, [on_text, on_text, off_text])
-    press(128)
-    press(128)
+    check_layout(minor_labels, [on_text] * (len(minor_labels) - 1) + [off_text])
+    for _ in minor_labels[1:]:
+        press(128)
     press(32)
     assert r(flags, 4) == (1 << 31) | 128 and printed[-1] == on_text
     check_arrow(2, 0, 4, right_x)
@@ -1737,7 +1742,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     running = 1
     for page, title, labels, bits in (
         (6, "sText_Gameplay", gameplay_labels, (128, 4, 8, 32, 64)),
-        (7, "sText_MinorTweaks", minor_labels, (1, 2, 256)),
+        (7, "sText_MinorTweaks", minor_labels, minor_bits),
     ):
         if page == 7:
             check_arrow(16, 0, 4, right_x)
@@ -1760,7 +1765,7 @@ def test_innate_patch():  # PERMANENT_INNATE
         check_hint("sText_OptionCancelHelp")
         check_arrow(1, 0, 4, right_x if page == 7 else 0)
     check_arrow(32, 0, 4)
-    passed("Gameplay and Minor Tweaks lock and help for all eight options during runs")
+    passed("Gameplay and Minor Tweaks lock and help for all ten options during runs")
 
     if has_debug:
         def select_toggle():

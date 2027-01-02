@@ -118,8 +118,8 @@ static void Task_VoltorbFlipFadeOut(u8);
 static void DisplayVoltorbFlipText(void);
 static void DrawBoardCardTiles(void);
 static void InitVoltorbFlipBg(void);
-static void InitVoltorbFlipSprites(void);
-static void InitVoltorbFlipWindow(void);
+static bool8 InitVoltorbFlipSprites(void);
+static bool8 InitVoltorbFlipWindow(void);
 static void PrintVoltorbFlipText(u8, u8, u8 const*, u8, u8);
 
 static void UpdateVoltorbFlipSprites();
@@ -484,6 +484,9 @@ void CB2_ShowVoltorbFlip(void)
     AGB_ASSERT(sVoltorbFlipState == NULL);
 
     SetVBlankCallback(NULL);
+    // Kleen | The board replaces the field windows. Release them before
+    // InitWindows overwrites their handles, including on repeat visits.
+    CleanupOverworldWindowsAndTilemaps();
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0);
     SetGpuReg(REG_OFFSET_BG3CNT, 0);
     SetGpuReg(REG_OFFSET_BG2CNT, 0);
@@ -510,15 +513,19 @@ void CB2_ShowVoltorbFlip(void)
     sVoltorbFlipTilemapPtr = Alloc(0x1000);
     sVoltorbFlipState = AllocZeroed(sizeof(struct VoltorbFlipState));
 
+    if (!sVoltorbFlipTilemapPtr || !sVoltorbFlipState)
+        goto failed;
+
     sVoltorbFlipState->cursorX = BOARD_WIDTH / 2;
     sVoltorbFlipState->cursorY = BOARD_HEIGHT / 2;
     sVoltorbFlipState->cursorWriteValue = 0;
 
     InitVoltorbFlipBg();
-    InitVoltorbFlipSprites();
-    InitVoltorbFlipWindow();
+    if (!InitVoltorbFlipSprites() || !InitVoltorbFlipWindow())
+        goto failed;
     ResetTempTileDataBuffers();
-    DecompressAndCopyTileDataToVram(1, &sVoltorbFlipTiles, 0, 0, 0);
+    if (!DecompressAndCopyTileDataToVram(1, &sVoltorbFlipTiles, 0, 0, 0))
+        goto failed;
     while (FreeTempTileDataBuffersIfPossible())
         ;
     LZDecompressWram(sVoltorbFlipTilemap, sVoltorbFlipTilemapPtr);
@@ -532,6 +539,16 @@ void CB2_ShowVoltorbFlip(void)
     ResetVoltorbFlipCards(VarGet(VAR_0x8004));
 
     CreateTask(Task_VoltorbFlipFadeIn, 0);
+    return;
+
+failed:
+    // Kleen | No bet was played. Script result 2 cashes out only the
+    // completed boards, distinct from a win (1) or a loss (0).
+    FreeAllWindowBuffers();
+    TRY_FREE_AND_SET_NULL(sVoltorbFlipTilemapPtr);
+    TRY_FREE_AND_SET_NULL(sVoltorbFlipState);
+    VarSet(VAR_RESULT, 2);
+    SetMainCallback2(CB2_ReturnToFieldContinueScript);
 }
 
 static void MainCB2(void)
@@ -551,10 +568,12 @@ static void Task_VoltorbFlipFadeIn(u8 taskId)
 
 static void Task_VoltorbFlipWaitForKeyPress(u8 taskId)
 {
-    u8 gameState = CalculateBoardState();
     AGB_ASSERT(sVoltorbFlipState != NULL);
+    u8 gameState = CalculateBoardState();
 
-    if (JOY_NEW(B_BUTTON))
+    // Resolve the card flipped on the previous frame before accepting
+    // input. A quick B press cannot turn a completed board into a loss.
+    if (gameState == GAME_STATE_IN_PROGRESS && JOY_NEW(B_BUTTON))
     {
         VarSet(VAR_RESULT, FALSE);
 
@@ -571,6 +590,7 @@ static void Task_VoltorbFlipWaitForKeyPress(u8 taskId)
         gSprites[sVoltorbFlipState->pointerSprite].invisible = TRUE;
         gTasks[taskId].func = Task_VoltorbFlipLoss;
         gTasks[taskId].data[0] = 0;
+        return;
     }
     else if(gameState == GAME_STATE_WIN)
     {
@@ -816,7 +836,9 @@ static const u8 sTextGrey[] = _("{COLOR LIGHT_GRAY}{SHADOW DARK_GRAY}");
 
 static void PrintRowInfo(u8 window, u8 totalValue, u8 totalVoltorbs)
 {
-    u8 text[8];
+    // Kleen | Both color commands, two digits and EOS need nine bytes.
+    // The old eight-byte buffer ran out of room for the terminator.
+    u8 text[16];
     FillWindowPixelBuffer(window, PIXEL_FILL(0));
 
     // Top number
@@ -960,26 +982,33 @@ static void UpdateVoltorbFlipSprites()
     }
 }
 
-static void InitVoltorbFlipSprites(void)
+static bool8 InitVoltorbFlipSprites(void)
 {
     AGB_ASSERT(sVoltorbFlipState != NULL);
 
     LoadSpriteSheet(&sVoltorbFlipSpriteSheet);
-    LoadSpritePalette(&sVoltorbFlipPalette);
+    if (GetSpriteTileStartByTag(SPRITE_SHEET_TILE_TAG) == TAG_NONE
+        || LoadSpritePalette(&sVoltorbFlipPalette) == 0xFF)
+        return FALSE;
 
     sVoltorbFlipState->outlineSprite = CreateSprite(&sPointerSprite, 0, 0, 1);
     sVoltorbFlipState->pointerSprite = CreateSprite(&sPointerSprite, 24 + 12, 8 + 0, 0);
+    if (sVoltorbFlipState->outlineSprite >= MAX_SPRITES || sVoltorbFlipState->pointerSprite >= MAX_SPRITES)
+        return FALSE;
     UpdateVoltorbFlipSprites();
+    return TRUE;
 }
 
-static void InitVoltorbFlipWindow(void)
+static bool8 InitVoltorbFlipWindow(void)
 {
-    InitWindows(sVoltorbFlipWinTemplates);
+    if (!InitWindows(sVoltorbFlipWinTemplates))
+        return FALSE;
     DeactivateAllTextPrinters();
     LoadPalette(gStandardMenuPalette, 0xF0, 0x20);
 
     FillWindowPixelBuffer(WIN_INFO_RED_X, PIXEL_FILL(0));
     PutWindowTilemap(WIN_INFO_RED_X);
+    return TRUE;
 }
 
 static void PrintVoltorbFlipText(u8 win, u8 font, u8 const* text, u8 x, u8 y)

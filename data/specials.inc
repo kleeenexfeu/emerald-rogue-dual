@@ -825,3 +825,5 @@ gSpecials::
 	def_special VsSeekerFreezeObjectsAfterChargeComplete
 	def_special Rogue_HasDefeatedAllRouteTrainers
 	def_special Rogue_BattleTower_GiveReward
+	@ Kleen | Append so IDs in existing scripts keep their meanings.
+	def_special GameShow_UpdateRewardVisibility

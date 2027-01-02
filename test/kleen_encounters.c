@@ -1,6 +1,24 @@
 #include "global.h"
 #include "test/test.h"
 #include "battle_setup.h"
+#include "battle_tweaks.h"
+#include "bg.h"
+#include "data.h"
+#include "dma3.h"
+#include "event_object_movement.h"
+#include "field_player_avatar.h"
+#include "fieldmap.h"
+#include "menu.h"
+#include "overworld.h"
+#include "rogue_player_customisation.h"
+#include "script.h"
+#include "sprite.h"
+#include "string_util.h"
+#include "task.h"
+#include "window.h"
+#include "constants/event_objects.h"
+#include "constants/maps.h"
+#include "constants/moves.h"
 #include "event_data.h"
 #include "item.h"
 #include "pokemon.h"
@@ -8,6 +26,7 @@
 #include "rogue_adventurepaths.h"
 #include "rogue_controller.h"
 #include "rogue_gifts.h"
+#include "rogue_gameshow.h"
 #include "rogue_pokedex.h"
 #include "rogue_query.h"
 #include "rogue_quest.h"
@@ -20,6 +39,8 @@
 
 extern void Rogue_HasDefeatedAllRouteTrainers(void);
 extern void Rogue_BattleTower_GiveReward(void);
+extern void Rogue_TestGenerateGameShowPrizes(void);
+extern void TestInitMapLayoutData(struct MapHeader *header);
 
 static void PrepareEncounter(void)
 {
@@ -282,4 +303,190 @@ TEST("Kleen Fast Path skips only odd pre-Champion routes and keeps the boss path
             EXPECT_EQ(counts[ADVPATH_ROOM_LEGENDARY], 1);
     }
     PrepareEncounter();
+}
+
+// Kleen | Game Show prizes are rolled once when entering the room. A
+// Voltorb Flip win advances two prizes, so the round is not a slot index.
+TEST("Kleen Game Show rolls six prizes and previews the right amount without rerolling")
+{
+    static const u16 items[] = { ITEM_POTION, ITEM_MASTER_BALL, ITEM_ESCAPE_ROPE, ITEM_POKE_BALL, ITEM_FIRE_STONE, ITEM_INNATE_PATCH };
+    static const u8 amounts[] = { 3, 1, 1, 3, 1, 1 };
+    u32 saved = gSaveBlockPlayerPtr->disabledTweaks;
+    PrepareEncounter();
+    RoguePokedex_SetDexVariant(POKEDEX_VARIANT_NATIONAL_MAX);
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    gRogueAdvPath.currentRoomType = ADVPATH_ROOM_GAMESHOW;
+    SeedRogueRng(901);
+    for (u32 stage = 0; stage <= 12; stage += 6)
+    {
+        Rogue_SetCurrentDifficulty(stage);
+        for (u32 i = 0; i < 6; ++i)
+        {
+            FlagSet(FLAG_ROGUE_ITEM_START + i);
+            VarSet(VAR_ROGUE_ITEM_START + i, ITEM_NONE);
+        }
+        Rogue_TestGenerateGameShowPrizes();
+        for (u32 i = 0; i < 6; ++i)
+        {
+            u16 item = VarGet(VAR_ROGUE_ITEM_START + i);
+            EXPECT(item > ITEM_NONE && item < ITEMS_COUNT && item != ITEM_PREMIER_BALL);
+            EXPECT(!FlagGet(FLAG_ROGUE_ITEM_START + i));
+        }
+    }
+    u32 seed = gRngRogueValue;
+    SetBattleTweak(TWEAK_NO_INNATES, FALSE);
+    VarSet(VAR_TEMP_0, 2);
+    for (u32 i = 0; i < 6; ++i)
+    {
+        VarSet(VAR_ROGUE_ITEM_START + i, items[i]);
+        VarSet(VAR_TEMP_2, i);
+        GameShow_SelectRewardItem();
+        EXPECT_EQ(VarGet(VAR_TEMP_3), items[i]);
+        EXPECT_EQ(VarGet(VAR_TEMP_4), amounts[i]);
+    }
+    SetBattleTweak(TWEAK_NO_INNATES, TRUE);
+    GameShow_SelectRewardItem();
+    EXPECT_EQ(VarGet(VAR_TEMP_3), ITEM_ABILITY_PATCH);
+    // Kleen | A Voltorb pair uses the same counts and names as collection.
+    // Do not append a generic plural suffix or consume the second slot.
+    VarSet(VAR_TEMP_6, 2);
+    VarSet(VAR_TEMP_2, 0);
+    VarSet(VAR_ROGUE_ITEM_START, ITEM_X_ACCURACY);
+    VarSet(VAR_ROGUE_ITEM_START + 1, ITEM_RARE_CANDY);
+    GameShow_SelectRewardItem();
+    EXPECT(!StringCompare(gStringVar1, COMPOUND_STRING("3× X Accuracy")));
+    EXPECT(!StringCompare(gStringVar2, COMPOUND_STRING("10× Rare Candy")));
+    EXPECT_EQ(VarGet(VAR_TEMP_2), 0);
+    VarSet(VAR_ROGUE_ITEM_START, ITEM_TM48);
+    GameShow_SelectRewardItem();
+    // Both the short and expanded move-name configurations must fit.
+    EXPECT(!StringCompare(gStringVar1 + 3, gMoveNames[MOVE_DAZZLING_GLEAM]));
+    VarSet(VAR_ROGUE_ITEM6, ITEM_MASTER_BALL);
+    VarSet(VAR_TEMP_2, 6);
+    GameShow_SelectRewardItem();
+    EXPECT_EQ(VarGet(VAR_TEMP_3), ITEM_NONE);
+    EXPECT_EQ(VarGet(VAR_TEMP_4), 0);
+    EXPECT_EQ(gRngRogueValue, seed);
+    gSaveBlockPlayerPtr->disabledTweaks = saved;
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+}
+
+// Kleen | Drive the actual compiled pickup script. A hidden object can
+// still be interacted with, so testing its visibility alone misses the bug.
+static void TryShowPrize(const struct ObjectEventTemplate *prize, u8 id)
+{
+    gSelectedObjectEvent = id;
+    gSpecialVar_LastTalked = prize->localId;
+    ScriptContext_SetupScript(prize->script);
+    for (u32 i = 0; i < 24 && ScriptContext_RunScript(); ++i)
+        RunTasks();
+    EXPECT(!ArePlayerFieldControlsLocked());
+}
+
+TEST("Kleen Game Show blocks invisible prizes and lets a full bag retry once")
+{
+    const struct BgTemplate bg = { .bg = 0, .mapBaseIndex = 31 };
+    struct ObjectEventTemplate *objects = gSaveBlockWorldPtr->objectEventTemplates;
+    struct WarpData location = gSaveBlockWorldPtr->location;
+    u8 *count = &gSaveBlockWorldPtr->objectEventTemplatesCount;
+    u8 ids[6];
+    PrepareEncounter();
+    ResetTasks();
+    ResetSpriteData();
+    FreeAllSpritePalettes();
+    ClearDma3Requests();
+    ResetBgsAndClearDma3BusyFlags(0);
+    InitBgsFromTemplates(0, &bg, 1);
+    InitStandardTextBoxWindows();
+    ScriptContext_Init();
+    memset(gObjectEvents, 0, sizeof(gObjectEvents));
+    memset(&gPlayerAvatar, 0, sizeof(gPlayerAvatar));
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    gRogueAdvPath.currentRoomType = ADVPATH_ROOM_GAMESHOW;
+    gSaveBlockWorldPtr->location.mapGroup = MAP_GROUP(ROGUE_ENCOUNTER_GAME_SHOW);
+    gSaveBlockWorldPtr->location.mapNum = MAP_NUM(ROGUE_ENCOUNTER_GAME_SHOW);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlockWorldPtr->location.mapGroup, gSaveBlockWorldPtr->location.mapNum);
+    TestInitMapLayoutData(&gMapHeader);
+    *count = gMapHeader.events->objectEventCount;
+    EXPECT_EQ(*count, 14);
+    memcpy(objects, gMapHeader.events->objectEvents, *count * sizeof(*objects));
+    // Kleen | Reload a shifted prize and an obsolete template. The
+    // unused slot beyond the saved count must never acquire a script.
+    objects[0].localId = 14;
+    objects[13].localId = 99;
+    objects[14].localId = 8;
+    objects[14].script = NULL;
+    LoadSaveblockObjEventScripts();
+    EXPECT(objects[0].script == gMapHeader.events->objectEvents[13].script);
+    EXPECT(objects[13].script == NULL);
+    EXPECT(objects[14].script == NULL);
+    memset(&objects[14], 0, sizeof(objects[14]));
+    memcpy(objects, gMapHeader.events->objectEvents, *count * sizeof(*objects));
+    for (u32 i = 0; i < 6; ++i)
+    {
+        FlagClear(FLAG_ROGUE_ITEM_START + i);
+        VarSet(VAR_ROGUE_ITEM_START + i, i ? ITEM_ESCAPE_ROPE : ITEM_POTION);
+    }
+    Rogue_ModifyObjectEvents(&gMapHeader, FALSE, objects, count, OBJECT_EVENT_TEMPLATES_COUNT);
+    EXPECT_EQ(*count, 14);
+    EXPECT_EQ(objects[8].graphicsId, OBJ_EVENT_GFX_ITEM_MEDICINE);
+    EXPECT_EQ(objects[9].graphicsId, OBJ_EVENT_GFX_ITEM_ESCAPE_ROPE);
+    RoguePlayer_SetNewGameOutfit();
+    InitPlayerAvatar(6 + MAP_OFFSET, 8 + MAP_OFFSET, DIR_WEST, 0);
+    for (u32 i = 0; i < 6; ++i)
+    {
+        EXPECT_EQ(objects[8 + i].flagId, FLAG_ROGUE_ITEM_START + i);
+        ids[i] = TrySpawnObjectEventTemplate(&objects[8 + i], gSaveBlockWorldPtr->location.mapNum,
+                                             gSaveBlockWorldPtr->location.mapGroup, 0, 0);
+        EXPECT_LT(ids[i], OBJECT_EVENTS_COUNT);
+    }
+    VarSet(VAR_TEMP_1, 1);
+    VarSet(VAR_TEMP_0, 2);
+    VarSet(VAR_TEMP_2, 2);
+    GameShow_UpdateRewardVisibility();
+    for (u32 i = 0; i < 6; ++i)
+        EXPECT_EQ((u32)gObjectEvents[ids[i]].invisible, i >= 2);
+    TryShowPrize(&objects[8], ids[0]);
+    EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 0);
+    VarSet(VAR_TEMP_0, 99);
+    TryShowPrize(&objects[10], ids[2]);
+    EXPECT_EQ(GetItemCountInBag(ITEM_ESCAPE_ROPE), 0);
+    GameShow_UpdateRewardVisibility();
+    for (u32 i = 0; i < 6; ++i)
+    {
+        EXPECT_EQ(FlagGet(FLAG_ROGUE_ITEM_START + i), i >= 2);
+        EXPECT_EQ((u32)gObjectEvents[ids[i]].active, i < 2);
+    }
+
+    // Fill the bag without creating a matching potion stack. Refusing
+    // this transaction must leave both the live object and save flag intact.
+    for (u32 i = 0; i < GetBagUnreservedTotalSlots(); ++i)
+    {
+        struct ItemSlot *slot = &gSaveBlockWorldPtr->bagPockets[i];
+        slot->itemId = ITEM_POKE_BALL;
+        SetBagItemQuantity(&slot->quantity, MAX_BAG_ITEM_CAPACITY);
+    }
+    UpdateBagItemsPointers();
+    TryShowPrize(&objects[8], ids[0]);
+    EXPECT(gObjectEvents[ids[0]].active && !FlagGet(FLAG_ROGUE_ITEM0));
+    EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 0);
+    ClearBag();
+    TryShowPrize(&objects[8], ids[0]);
+    EXPECT(!gObjectEvents[ids[0]].active && FlagGet(FLAG_ROGUE_ITEM0));
+    TryShowPrize(&objects[8], ids[0]);
+    EXPECT_EQ(GetItemCountInBag(ITEM_POTION), 3);
+    VarSet(VAR_TEMP_0, 100);
+    GameShow_UpdateRewardVisibility();
+    EXPECT(!gObjectEvents[ids[1]].active && FlagGet(FLAG_ROGUE_ITEM1));
+    ClearBag();
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    gSaveBlockWorldPtr->location = location;
+    *count = 0;
+    ClearDma3Requests();
+    ClearScheduledBgCopiesToVram();
+    FreeAllWindowBuffers();
+    ResetSpriteData();
+    memset(gObjectEvents, 0, sizeof(gObjectEvents));
+    gMapHeader = (struct MapHeader){0};
+    gBackupMapLayout = (struct BackupMapLayout){0};
 }

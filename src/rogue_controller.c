@@ -28,6 +28,7 @@
 #include "graphics.h"
 #include "item.h"
 #include "item_menu.h"
+#include "item_use.h"
 #include "event_object_movement.h"
 #include "fieldmap.h"
 #include "field_player_avatar.h"
@@ -1230,7 +1231,11 @@ u16 Rogue_ModifyItemPickupAmount(u16 itemId, u16 amount)
 {
     if(Rogue_IsRunActive())
     {
-        if(gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_TEAM_HIDEOUT)
+        // Kleen | The Game Show quotes this quantity and the item-ball
+        // script calls this same function again when the prize is collected.
+        if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE
+         || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_TEAM_HIDEOUT
+         || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW)
         {
             u8 pocket = ItemId_GetPocket(itemId);
             amount = 1;
@@ -5743,7 +5748,10 @@ void Rogue_OnSetWarpData(struct WarpData *warp)
 
                 case ADVPATH_ROOM_GAMESHOW:
                 {
-                    FlagClear(FLAG_ROGUE_HIDE_GAMESHOW_REWARD);
+                    // Kleen | Roll once at room entry, before the game builds
+                    // the object list. Resuming the map or viewing a prize
+                    // must not reroll it or advance the run's random stream.
+                    RandomiseEnabledItems();
                     break;
                 }
 
@@ -5817,7 +5825,8 @@ static bool8 IsHubMapGroup()
 static bool8 ShouldAdjustRouteObjectEvents()
 {
     return gRogueAdvPath.currentRoomType == ADVPATH_ROOM_ROUTE || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_TEAM_HIDEOUT || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BOSS
-        || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER;
+        || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_BATTLE_TOWER
+        || gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW;
 }
 
 void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave, struct ObjectEventTemplate *objectEvents, u8* objectEventCount, u8 objectEventCapacity)
@@ -5886,6 +5895,10 @@ void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave
                         {
                             objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_RARE_CANDY;
                         }
+                        else if(itemId == ITEM_ESCAPE_ROPE)
+                        {
+                            objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_ESCAPE_ROPE;
+                        }
 #ifdef ROGUE_EXPANSION
                         else if(itemId >= ITEM_LONELY_MINT && itemId <= ITEM_SERIOUS_MINT)
                         {
@@ -5905,6 +5918,14 @@ void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave
                             
                             switch (ItemId_GetPocket(itemId))
                             {
+                            case POCKET_ITEMS:
+                                // Kleen | Match the upstream treasure hint only
+                                // for items with no field or battle use.
+                                if (ItemId_GetFieldFunc(itemId) == ItemUseOutOfBattle_CannotUse
+                                    && ItemId_GetBattleUsage(itemId) == 0)
+                                    objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_TREASURE;
+                                break;
+
                             case POCKET_HELD_ITEMS:
                                 objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_HOLD_ITEM;
                                 break;
@@ -10265,6 +10286,16 @@ static u8 RouteItems_CalculateWeight(u16 index, u16 itemId, void* data)
     u8 pocket = ItemId_GetPocket(itemId);
     u8 weight;
 
+    // Kleen | Abbie's two jackpot rolls bypass the normal price range.
+    // Keep their weights low even when the early item pool is small.
+    if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW)
+    {
+        if (itemId == ITEM_MASTER_BALL)
+            return 1;
+        if (itemId == ITEM_ESCAPE_ROPE)
+            return 2;
+    }
+
     switch (pocket)
     {
     case POCKET_TM_HM:
@@ -10307,7 +10338,7 @@ u8 GetCurrentDropRarity()
     return bonus;
 }
 
-static void RandomiseItemContent(u8 difficultyLevel)
+static void RandomiseItemContent(u8 difficultyLevel, u8 itemCount)
 {
     u8 difficultyModifier = Rogue_GetEncounterDifficultyModifier();
     u8 dropRarity = GetCurrentDropRarity();
@@ -10351,6 +10382,11 @@ static void RandomiseItemContent(u8 difficultyLevel)
             RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_RARE_CANDY);
             RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_ESCAPE_ROPE);
         }
+        else if (gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW)
+        {
+            RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_ESCAPE_ROPE);
+            RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, ITEM_MASTER_BALL);
+        }
 
         RogueWeightQuery_Begin();
         {
@@ -10359,7 +10395,7 @@ static void RandomiseItemContent(u8 difficultyLevel)
 
             RogueWeightQuery_CalculateWeights(RouteItems_CalculateWeight, NULL);
 
-            for(i = 0; i < ROGUE_ITEM_COUNT; ++i)
+            for(i = 0; i < itemCount; ++i)
             {
                 // Make unlikely to get this item again, but not impossible
                 itemId = RogueWeightQuery_SelectRandomFromWeightsWithUpdate(RogueRandom(), 1);
@@ -10382,9 +10418,18 @@ static void RandomiseEnabledItems(void)
         difficultyLevel = ROGUE_MAX_BOSS_COUNT - 1;
     }
 
-    for(i = 0; i < ROGUE_ITEM_COUNT; ++i)
+    // Kleen | Only the first six map items are prizes. Roll all six
+    // without the route's chance of an empty pedestal. The show uses its
+    // own steeper difficulty curve but still respects the usual dex,
+    // item and mode filters. No new save fields or persistent RNG state.
+    bool32 gameShow = gRogueAdvPath.currentRoomType == ADVPATH_ROOM_GAMESHOW;
+    u8 itemCount = gameShow ? GAME_SHOW_PRIZE_COUNT : ROGUE_ITEM_COUNT;
+    if (gameShow)
+        difficultyLevel = min(ROGUE_MAX_BOSS_COUNT - 1, 2 + difficultyLevel * 2);
+
+    for(i = 0; i < itemCount; ++i)
     {
-        if(RogueRandomChanceItem())
+        if(gameShow || RogueRandomChanceItem())
         {
             // Clear flag to show
             FlagClear(FLAG_ROGUE_ITEM_START + i);
@@ -10396,8 +10441,15 @@ static void RandomiseEnabledItems(void)
         }
     }
 
-    RandomiseItemContent(difficultyLevel);
+    RandomiseItemContent(difficultyLevel, itemCount);
 }
+
+#if TESTING
+void Rogue_TestGenerateGameShowPrizes(void)
+{
+    RandomiseEnabledItems();
+}
+#endif
 
 static void RandomiseCharmItems(void)
 {

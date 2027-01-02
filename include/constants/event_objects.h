@@ -643,7 +643,12 @@
 #define OBJ_EVENT_GFX_FOLLOW_MON_FIRST           OBJ_EVENT_GFX_FOLLOW_MON_PARTNER
 #define OBJ_EVENT_GFX_FOLLOW_MON_LAST            OBJ_EVENT_GFX_FOLLOW_MON_5
 
-#define NUM_OBJ_EVENT_GFX                        (OBJ_EVENT_GFX_FOLLOW_MON_LAST + 1)
+// Kleen | Append the two prize sprites after the reserved follower range.
+// Inserting them beside the earlier item icons would shift every subsequent
+// graphic ID, including those already stored in saved map objects.
+#define OBJ_EVENT_GFX_ITEM_ESCAPE_ROPE           (OBJ_EVENT_GFX_FOLLOW_MON_LAST + 1)
+#define OBJ_EVENT_GFX_ITEM_TREASURE              (OBJ_EVENT_GFX_FOLLOW_MON_LAST + 2)
+#define NUM_OBJ_EVENT_GFX                        (OBJ_EVENT_GFX_ITEM_TREASURE + 1)
 
 #define OBJ_EVENT_GFX_PLAYER_AVATAR             (0xFF00)
 #define OBJ_EVENT_GFX_PLAYER_RIVAL              (0xFF01)

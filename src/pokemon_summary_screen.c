@@ -3844,6 +3844,11 @@ static const u8 *GetSummaryAbilityDescription(u16 ability)
 {
     if (ability == ABILITY_ILLUSION && BattleTweakEnabled(TWEAK_ILLUSION_BOOST))  /* ILLUSION_POWER */
         return sIllusionBoostDescription;
+    // Kleen | Describe the effect that remains when the personal field
+    // is off. Keep the real name and the saved ability in either slot.
+    if ((ability == ABILITY_TURBOBLAZE && !BattleTweakEnabled(TWEAK_TURBOBLAZE_SUN))
+        || (ability == ABILITY_TERAVOLT && !BattleTweakEnabled(TWEAK_TERAVOLT_TERRAIN)))
+        return sSummaryAbilityDescriptions[ABILITY_MOLD_BREAKER];
     if (sSummaryAbilityDescriptions[ability] != NULL)
         return sSummaryAbilityDescriptions[ability];
     return gAbilityDescriptionPointers[ability];

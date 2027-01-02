@@ -7053,7 +7053,9 @@ bool32 IsNeutralizingGasOnField(void)
 
     for (i = 0; i < gBattlersCount; i++)
     {
-        if (IsBattlerAlive(i) && gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS  /* TRAIT_SUPPRESSION */
+        // Almost all ability reads hit this path. Only check the field
+        // slot for a battler that can actually be emitting gas.
+        if (gBattleMons[i].ability == ABILITY_NEUTRALIZING_GAS && IsBattlerAlive(i)  /* TRAIT_SUPPRESSION */
             && !(gStatuses3[i] & STATUS3_GASTRO_ACID))
             return TRUE;
     }
@@ -7117,7 +7119,9 @@ static bool32 BypassesTrait(u32 battler, u32 ability)  /* TRAIT_SUPPRESSION DUAL
 u32 GetBattlerInnate(u32 battler)  /* TRAIT_SUPPRESSION DUAL_ABILITY_LOGIC */
 {
     u32 innate;
-    if (battler >= MAX_BATTLERS_COUNT)
+    // Most forecasts involve at least one empty or unrevealed slot.
+    // Avoid consulting gameplay settings for an ability that cannot exist.
+    if (battler >= MAX_BATTLERS_COUNT || !gBattleMons[battler].innate)
         return ABILITY_NONE;
     innate = RawInnate(battler);
     return innate && !BypassesTrait(battler, innate) ? innate : ABILITY_NONE;
@@ -7287,7 +7291,18 @@ enum
 // real sky.
 static bool32 UsesPersonalSun(u32 ability)  /* PERSONAL_SUN */
 {
-    return ability == ABILITY_MEGA_SOL || ability == ABILITY_TURBOBLAZE || ability == ABILITY_TRINITY_CORE;  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN */
+    return ability == ABILITY_MEGA_SOL || ability == ABILITY_TRINITY_CORE
+        || (ability == ABILITY_TURBOBLAZE && BattleTweakEnabled(TWEAK_TURBOBLAZE_SUN));
+}
+
+// Kleen | Use the same rule for live traits, AI estimates and stored party
+// traits. Only Teravolt's bonus is optional. Trinity Core has its own field
+// effects even if both switches are off. No move here alters the actual field.
+static bool32 UsesPersonalElectricTerrain(u32 primary, u32 innate)
+{
+    return primary == ABILITY_TRINITY_CORE || innate == ABILITY_TRINITY_CORE
+        || ((primary == ABILITY_TERAVOLT || innate == ABILITY_TERAVOLT)
+            && BattleTweakEnabled(TWEAK_TERAVOLT_TERRAIN));
 }
 
 bool32 MoveUsesSun(u32 battler, u32 ability)  /* PERSONAL_SUN */
@@ -7299,8 +7314,7 @@ bool32 MoveUsesSun(u32 battler, u32 ability)  /* PERSONAL_SUN */
 // Terrain locally, so the real terrain and its remaining turns survive the move.
 u32 GetMoveTerrain(u32 battler, u32 ability)  /* PERSONAL_TERRAIN */
 {
-    if (HasTraitWithAbility(battler, ability, ABILITY_TERAVOLT)
-        || HasTraitWithAbility(battler, ability, ABILITY_TRINITY_CORE))  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN DUAL_ABILITY_LOGIC */
+    if (UsesPersonalElectricTerrain(ability, GetBattlerInnate(battler)))
         return STATUS_FIELD_ELECTRIC_TERRAIN;
     return gFieldStatuses & STATUS_FIELD_TERRAIN_ANY;
 }
@@ -7339,8 +7353,7 @@ bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag)  /* PER
         return FALSE;
 
     if ((terrain & STATUS_FIELD_ELECTRIC_TERRAIN)
-        && (BattlerHasTrait(battler, ABILITY_TERAVOLT)  /* PERSONAL_TERRAIN DUAL_ABILITY_LOGIC */
-            || BattlerHasTrait(battler, ABILITY_TRINITY_CORE)))  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN DUAL_ABILITY_LOGIC */
+        && UsesPersonalElectricTerrain(GetBattlerAbility(battler), GetBattlerInnate(battler)))
         return TRUE;
 
     return IsBattlerGrounded(battler);
@@ -9926,8 +9939,7 @@ u32 GetMonMoveType(struct Pokemon *mon, u32 move)  /* MOVE_POWER_PREVIEW */
             return TYPE_FIRE;
         break;
     case EFFECT_TERRAIN_PULSE:
-        if (primary == ABILITY_TERAVOLT || innate == ABILITY_TERAVOLT  /* PERSONAL_TERRAIN DUAL_ABILITY_LOGIC */
-         || primary == ABILITY_TRINITY_CORE || innate == ABILITY_TRINITY_CORE)  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN DUAL_ABILITY_LOGIC */
+        if (UsesPersonalElectricTerrain(primary, innate))
             return TYPE_ELECTRIC;
         break;
     }
@@ -9948,8 +9960,7 @@ u32 GetMonMovePower(struct Pokemon *mon, u32 move, u32 power)  /* MOVE_POWER_PRE
     if (power < 2)
         return power;
     if ((move == MOVE_WEATHER_BALL && type == TYPE_FIRE)
-     || (move == MOVE_TERRAIN_PULSE && (traits[0] == ABILITY_TERAVOLT || traits[1] == ABILITY_TERAVOLT  /* PERSONAL_TERRAIN */
-        || traits[0] == ABILITY_TRINITY_CORE || traits[1] == ABILITY_TRINITY_CORE)))  /* PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN */
+     || (move == MOVE_TERRAIN_PULSE && UsesPersonalElectricTerrain(traits[0], traits[1])))
         power *= 2;
 
     for (u32 i = 0; i < ARRAY_COUNT(traits); ++i)
@@ -10039,8 +10050,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(u32 move, u32 battlerAtk, u32 
         break;
     case EFFECT_KNOCK_OFF:
         if (B_KNOCK_OFF_DMG >= GEN_6
-            && gBattleMons[battlerDef].item != ITEM_NONE
-            && CanBattlerGetOrLoseItem(battlerDef, gBattleMons[battlerDef].item))
+            && CanKnockOffTargetItem(battlerAtk, battlerDef, gBattleMons[battlerDef].item))
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
     }
@@ -11122,7 +11132,10 @@ static inline void MulByTypeEffectiveness(uq4_12_t *modifier, u32 move, u32 move
 {
     // Only the type chart changes. STAB, weather and items still see Fire.
     uq4_12_t mod = GetTypeModifier(move == MOVE_WYRMFIRE ? TYPE_DRAGON : moveType, defType);  /* WYRMFIRE_EFFECT */
-    u32 abilityAtk = GetBattlerAbility(battlerAtk);
+    // Ordinary type cells need no ability lookup. Special immunities
+    // and Strong Winds still use full suppression rules.
+    u32 abilityAtk = (mod == 0 || (gBattleWeather & B_WEATHER_STRONG_WINDS))
+        ? GetBattlerAbility(battlerAtk) : ABILITY_NONE;
 
     // Neutralize only the Fairy component. The other type still applies.
     if ((move == MOVE_ROAR_OF_TIME || move == MOVE_NIHIL_LIGHT) && moveType == TYPE_DRAGON && defType == TYPE_FAIRY)  /* NIHIL_LIGHT_REPLACEMENT ROAR_OF_TIME_ATTACK */
@@ -11265,12 +11278,16 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(u32 move, u32 mov
 {
     u32 illusionSpecies;
 
-    MulByTypeEffectiveness(&modifier, move, moveType, battlerDef, GetBattlerType(battlerDef, 0, FALSE), battlerAtk, recordAbilities);
-    if (GetBattlerType(battlerDef, 1, FALSE) != GetBattlerType(battlerDef, 0, FALSE))
-        MulByTypeEffectiveness(&modifier, move, moveType, battlerDef, GetBattlerType(battlerDef, 1, FALSE), battlerAtk, recordAbilities);
-    if (GetBattlerType(battlerDef, 2, FALSE) != TYPE_MYSTERY && GetBattlerType(battlerDef, 2, FALSE) != GetBattlerType(battlerDef, 1, FALSE)
-        && GetBattlerType(battlerDef, 2, FALSE) != GetBattlerType(battlerDef, 0, FALSE))
-        MulByTypeEffectiveness(&modifier, move, moveType, battlerDef, GetBattlerType(battlerDef, 2, FALSE), battlerAtk, recordAbilities);
+    // Tera-aware type resolution is the same for all comparisons in this
+    // call. Keep the three values locally, including any temporary type.
+    u32 first = GetBattlerType(battlerDef, 0, FALSE);
+    u32 second = GetBattlerType(battlerDef, 1, FALSE);
+    u32 extra = GetBattlerType(battlerDef, 2, FALSE);
+    MulByTypeEffectiveness(&modifier, move, moveType, battlerDef, first, battlerAtk, recordAbilities);
+    if (second != first)
+        MulByTypeEffectiveness(&modifier, move, moveType, battlerDef, second, battlerAtk, recordAbilities);
+    if (extra != TYPE_MYSTERY && extra != second && extra != first)
+        MulByTypeEffectiveness(&modifier, move, moveType, battlerDef, extra, battlerAtk, recordAbilities);
 
     if (recordAbilities && (illusionSpecies = GetIllusionMonSpecies(battlerDef)))
         TryNoticeIllusionInTypeEffectiveness(move, moveType, battlerAtk, battlerDef, modifier, illusionSpecies);
@@ -11504,30 +11521,31 @@ bool32 IsPartnerMonFromSameTrainer(u32 battler)
         return TRUE;
 }
 
-bool32 DoesSpeciesUseHoldItemToChangeForm(u16 species, u16 heldItemId)
+// Kleen | Item ownership is a property of the species, even if the
+// current run disables the corresponding battle button. Read the raw
+// table directly. The methods below use param1 as an item, whereas the
+// move-triggered Mega entry for Rayquaza, for example, stores a move ID.
+static bool32 DoesSpeciesUseHoldItemToChangeForm(u16 species, u16 item)
 {
-    u32 i;
-    struct FormChange formChange;
+    const struct FormChange *change = GetSpeciesFormChanges(species);
 
-    for (i = 0; TRUE; i++)
+    if (change == NULL)
+        return FALSE;
+
+    for (; change->method != FORM_CHANGE_TERMINATOR; ++change)
     {
-        Rogue_ModifyFormChange(species, i, &formChange);
-
-        if(formChange.method == FORM_CHANGE_TERMINATOR)
-            break;
-
-        switch (formChange.method)
+        if (change->param1 != item)
+            continue;
+        switch (change->method)
         {
         case FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM:
         case FORM_CHANGE_BATTLE_PRIMAL_REVERSION:
         case FORM_CHANGE_BATTLE_ULTRA_BURST:
+        case FORM_CHANGE_BEGIN_BATTLE: // Crowned Sword and Crowned Shield.
         case FORM_CHANGE_ITEM_HOLD:
-            if (formChange.param1 == heldItemId)
-                return TRUE;
-            break;
+            return TRUE;
         }
     }
-
     return FALSE;
 }
 
@@ -11942,38 +11960,56 @@ bool32 DoBattlersShareType(u32 battler1, u32 battler2)
     return FALSE;
 }
 
+// Kleen | Check the item itself here. Substitute and Sticky Hold are
+// hit-specific checks. They do not prevent the user throwing its own
+// item, and neither suppresses the damage bonus against a removable item.
+// Keep to the battle view so forecasts also respect an unbroken Illusion.
 bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId)
 {
     u16 species = gBattleMons[battler].species;
-    u16 holdEffect = ItemId_GetHoldEffect(itemId);
+    u16 holdEffect;
 
+    // Trick checks the four possible directions. An empty slot is legal
+    // even for species whose default form entry explicitly uses ITEM_NONE.
+    if (itemId == ITEM_NONE)
+        return TRUE;
 
-
-    // Evolved forms have no forward form-change entry. Their own stones
-    // must still be protected after the animation, including on re-entry.
-    if (holdEffect == HOLD_EFFECT_MEGA_STONE
-     && ((gSpeciesInfo[species].isMegaEvolution && gBattleMons[battler].item == itemId)
-      || (itemId == ITEM_ZYGARDITE && (species == SPECIES_ZYGARDE_10_POWER_CONSTRUCT
-                                   || species == SPECIES_ZYGARDE_50_POWER_CONSTRUCT))))
+    holdEffect = ItemId_GetHoldEffect(itemId);
+    if (holdEffect == HOLD_EFFECT_Z_CRYSTAL)
         return FALSE;
 
     if (holdEffect == HOLD_EFFECT_BOOSTER_ENERGY && RoguePokedex_IsSpeciesParadox(species))  /* BOOSTER_HANDOFF PARADOX_BOOSTS */
         return FALSE;
 
-    // Mail can be stolen now
     if (!(gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
-          && ((itemId == ITEM_LEGEND_PLATE && GET_BASE_SPECIES_ID(species) == SPECIES_ARCEUS)  /* LEGEND_TYPE_SELECTION */
-           || (itemId == ITEM_LEGEND_MEMORY && GET_BASE_SPECIES_ID(species) == SPECIES_SILVALLY)))  /* LEGEND_TYPE_SELECTION */
+     && ((itemId == ITEM_LEGEND_PLATE && GET_BASE_SPECIES_ID(species) == SPECIES_ARCEUS)  /* LEGEND_TYPE_SELECTION */
+      || (itemId == ITEM_LEGEND_MEMORY && GET_BASE_SPECIES_ID(species) == SPECIES_SILVALLY)))  /* LEGEND_TYPE_SELECTION */
         return FALSE;
-    else if (DoesSpeciesUseHoldItemToChangeForm(species, itemId))
+
+    // Zygardite's forward entry lives on Complete. Some evolved forms
+    // have only an exit entry. Match the stone to the family so a Mega
+    // Rayquaza holding somebody else's stone can still lose it.
+    if (itemId == ITEM_ZYGARDITE && (species == SPECIES_ZYGARDE_10_POWER_CONSTRUCT
+                                || species == SPECIES_ZYGARDE_50_POWER_CONSTRUCT
+                                || species == SPECIES_ZYGARDE_MEGA))
         return FALSE;
-    else if (holdEffect == HOLD_EFFECT_Z_CRYSTAL)
+    if (species == SPECIES_FLOETTE_MEGA && itemId == ITEM_FLOETTITE)
         return FALSE;
-    // Cannot lose item when behind sub
-    else if(gBattleMons[battler].status2 & STATUS2_SUBSTITUTE)
+    if (holdEffect == HOLD_EFFECT_MEGA_STONE && gSpeciesInfo[species].isMegaEvolution
+     && DoesSpeciesUseHoldItemToChangeForm(GET_BASE_SPECIES_ID(species), itemId))
         return FALSE;
-    else
-        return TRUE;
+
+    return !DoesSpeciesUseHoldItemToChangeForm(species, itemId);
+}
+
+// The damage calculation and the deferred move-end effect must agree on
+// species locks. The latter still checks who actually took the hit and
+// whether contact damage knocked out the attacker before removal.
+bool32 CanKnockOffTargetItem(u32 attacker, u32 target, u16 item)
+{
+    return item != ITEM_NONE
+        && CanBattlerGetOrLoseItem(target, item)
+        && CanBattlerGetOrLoseItem(attacker, item);
 }
 
 struct Pokemon *GetIllusionMonPtr(u32 battler)
@@ -12544,7 +12580,7 @@ bool32 CanTargetBattler(u32 battlerAtk, u32 battlerDef, u16 move)
       && GetBattlerSide(battlerAtk) == GetBattlerSide(battlerDef)
       && gStatuses3[battlerAtk] & STATUS3_HEAL_BLOCK)
         return FALSE;   // Pokémon affected by Heal Block cannot target allies with Pollen Puff
-    if ((IsDynamaxed(battlerAtk) || gBattleStruct->dynamax.playerSelect)
+    if ((IsDynamaxed(battlerAtk) || (GetBattlerSide(battlerAtk) == B_SIDE_PLAYER && gBattleStruct->dynamax.playerSelect))
       && GetBattlerSide(battlerAtk) == GetBattlerSide(battlerDef))
         return FALSE;
     return TRUE;

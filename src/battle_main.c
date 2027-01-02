@@ -3607,8 +3607,10 @@ static void DoBattleIntro(void)
             gBattleStruct->overworldWeatherDone = FALSE;
             gBattleStruct->rogueAlphaMonActive = 0;
             gBattleStruct->rogueAlphaMonWeakened = 0;
-            SetAiLogicDataForTurn(AI_DATA); // get assumed abilities, hold effects, etc of all battlers
-            Ai_InitPartyStruct(); // Save mons party counts, and first 2/4 mons on the battlefield.
+            // The first complete forecast belongs after entry abilities,
+            // items and weather resolve. A full pass here was immediately
+            // discarded and could inspect a not-yet-established Illusion.
+            Ai_InitPartyStruct();
             gBattleMainFunc = TryDoEventsBeforeFirstTurn;
         }
         break;
@@ -4057,7 +4059,6 @@ static void HandleTurnActionSelectionState(void)
             if (!IsCommanding(battler) && (gBattleTypeFlags & BATTLE_TYPE_HAS_AI || IsWildMonSmart())
                     && (BattlerHasAi(battler) && !(gBattleTypeFlags & BATTLE_TYPE_PALACE)))
             {
-                AI_DATA->mostSuitableMonId[battler] = GetMostSuitableMonToSwitchInto(battler, FALSE);
                 gBattleStruct->aiMoveOrAction[battler] = ComputeBattleAiScores(battler);
             }
             // fallthrough

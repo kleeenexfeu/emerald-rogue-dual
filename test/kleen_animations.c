@@ -26,6 +26,13 @@ DOUBLE_BATTLE_TEST("Kleen spread animation selectors cover both foes from either
         EXPECT_EQ(TestBattleAnimMoveTargets(targets), 2);
         EXPECT_EQ(GetAnimBattlerId(targets[0]), B_POSITION_PLAYER_RIGHT);
         EXPECT_EQ(GetAnimBattlerId(targets[1]), B_POSITION_PLAYER_LEFT);
+        // Kleen | Share the coin sequence but only spread Make It Rain.
+        gAnimMoveIndex = MOVE_PAY_DAY;
+        EXPECT_EQ(TestBattleAnimMoveTargets(targets), 1);
+        gAnimMoveIndex = MOVE_MAKE_IT_RAIN;
+        EXPECT_EQ(TestBattleAnimMoveTargets(targets), 2);
+        EXPECT_EQ(GetAnimBattlerId(targets[0]), B_POSITION_PLAYER_RIGHT);
+        EXPECT_EQ(GetAnimBattlerId(targets[1]), B_POSITION_PLAYER_LEFT);
         gAnimMoveIndex = MOVE_SURF;
         EXPECT_EQ(TestBattleAnimMoveTargets(targets), 3);
         EXPECT_EQ(GetAnimBattlerId(targets[0]), B_POSITION_OPPONENT_RIGHT);
@@ -160,9 +167,10 @@ TEST("Kleen move and Mega scripts load every sprite before use and return within
         MOVE_STEEL_BEAM, MOVE_AQUA_JET, MOVE_JET_PUNCH, MOVE_ESPER_WING,
         MOVE_CONTINENTAL_CRUSH, MOVE_PRISMATIC_LASER, MOVE_10000000_VOLT_THUNDERBOLT,
         MOVE_MENACING_MOONRAZE_MAELSTROM, MOVE_GENESIS_SUPERNOVA, MOVE_SAVAGE_SPIN_OUT,
-        MOVE_CORE_ENFORCER, MOVE_SACRED_SWORD,
+        MOVE_CORE_ENFORCER, MOVE_SACRED_SWORD, MOVE_MAKE_IT_RAIN,
     };
     u32 i;
+    EXPECT_EQ(gBattleAnims_Moves[MOVE_MAKE_IT_RAIN], gBattleAnims_Moves[MOVE_PAY_DAY]);
     for (i = 0; i < ARRAY_COUNT(moves); i++)
     {
         CheckScript(gBattleAnims_Moves[moves[i]], FALSE);

@@ -21,13 +21,21 @@ Each shop keeps its stock for the run. When you return after making progress, ne
 
 This applies to general supplies, Poké Balls, TMs, battle enhancers, held items, rare held items, berries and treats. The hub and the courier keep their usual rules.
 
+## Game Show
+
+Preview six prizes, then choose **Test of Skill** or **Test of Luck**. Skill games include silhouettes, cries and Voltorb Flip. Luck games include coin flips and Higher or Lower. Each win earns one prize, or two on a Voltorb Flip board.
+
+After a win, stop to collect everything on stage or risk it all on the next round. If your bag is full, make space and pick up the prize again before leaving.
+
 ## Unique PC and storage
 
 Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, types, abilities, innates and stat bonuses. Both Start and Bill’s PC move active entries up in order, keep their timers and add new Pokémon at the end. Visit the PC in Bill’s Lab to reset the list.
 
-Tracked legendaries are more likely to appear. Eligible Pokémon you release or replace during a run can turn up in the Safari with their custom traits. Your regular PC has 15 boxes for 450 Pokémon.
+Tracked legendaries are more likely to appear. Eligible Pokémon you release or replace during a run can turn up in the Safari with their custom traits. Your regular PC has 15 boxes for 450 Pokémon. The Unique Lab keeps counting down after the clock reaches 999 hours.
 
 ## Battles
+
+Trainers remember moves you show and abilities and items they see activate. Switching out won’t make them forget. An intact Illusion can fool them until you reveal it or use a move the disguise can’t normally learn.
 
 - Use an **Innate Patch** to unlock a Pokémon’s [second ability](DOUBLE_ABILITIES.md) permanently.
 - Many Pokémon move between turns. Their portraits also animate in Summary and PC storage.

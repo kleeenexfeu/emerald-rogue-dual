@@ -173,3 +173,30 @@ SINGLE_BATTLE_TEST("Zero to Hero cannot be copied by Trace")
         }
     }
 }
+
+// Kleen | Reuse the same own-party estimate for move and switch scoring.
+// Neutralizing Gas does not suppress Zero to Hero. A move without a
+// damaging target cannot pivot, but an ordinary switch still works.
+SINGLE_BATTLE_TEST("Kleen AI prefers a safe Flip Turn to activate Zero to Hero")
+{
+    GIVEN {
+        PLAYER(SPECIES_KOFFING) { Ability(ABILITY_NEUTRALIZING_GAS); Moves(MOVE_SPLASH); }
+        OPPONENT(SPECIES_PALAFIN_ZERO) { Ability(ABILITY_ZERO_TO_HERO); Moves(MOVE_FLIP_TURN, MOVE_SPLASH); }
+        OPPONENT(SPECIES_MAGIKARP) { HP(1); MaxHP(120); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SPLASH); MOVE(opponent, MOVE_SPLASH); }
+    } THEN {
+        AI_DATA->mostSuitableMonId[1] = PARTY_SIZE;
+        EXPECT_EQ(AI_GetZeroToHeroPlan(1, 0, 0), AI_HERO_NONE);
+        AI_DATA->mostSuitableMonId[1] = 1;
+        AI_DATA->simulatedDmg[1][0][0] = 0;
+        EXPECT_EQ(AI_GetZeroToHeroPlan(1, 0, 0), AI_HERO_SWITCH);
+        AI_DATA->simulatedDmg[1][0][0] = 10;
+        EXPECT_EQ(AI_GetZeroToHeroPlan(1, 0, 0), AI_HERO_PIVOT);
+        gSideStatuses[B_SIDE_OPPONENT] |= SIDE_STATUS_STEALTH_ROCK;
+        EXPECT_EQ(AI_GetZeroToHeroPlan(1, 0, 0), AI_HERO_NONE);
+        gSideStatuses[B_SIDE_OPPONENT] &= ~SIDE_STATUS_STEALTH_ROCK;
+        opponent->species = SPECIES_PALAFIN_HERO;
+        EXPECT_EQ(AI_GetZeroToHeroPlan(1, 0, 0), AI_HERO_NONE);
+    }
+}

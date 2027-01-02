@@ -88,7 +88,7 @@ static bool8 HasBadOdds(u32 battler)
     //Variable initialization
 	u8 opposingPosition, atkType1, atkType2, defType1, defType2, effectiveness;
     s32 i, damageDealt = 0, maxDamageDealt = 0, damageTaken = 0, maxDamageTaken = 0;
-    u32 aiMove, playerMove, aiBestMove = MOVE_NONE, aiAbility = GetBattlerAbility(battler), opposingBattler, weather = AI_GetWeather(AI_DATA);
+    u32 aiMove, playerMove, aiBestMove = MOVE_NONE, aiAbility = GetBattlerAbility(battler), opposingBattler;
     bool8 getsOneShot = FALSE, hasStatusMove = FALSE, hasSuperEffectiveMove = FALSE;
 	u16 typeEffectiveness = UQ_4_12(1.0), aiMoveEffect; //baseline typing damage
 
@@ -160,30 +160,30 @@ static bool8 HasBadOdds(u32 battler)
     // Get max damage mon could take
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        playerMove = gBattleMons[opposingBattler].moves[i];
+        playerMove = GetMovesArray(opposingBattler)[i];
         if (playerMove != MOVE_NONE && playerMove != MOVE_UNAVAILABLE && gBattleMoves[playerMove].power != 0)
         {
-            damageTaken = AI_CalcDamage(playerMove, opposingBattler, battler, &effectiveness, FALSE, weather);
+            damageTaken = AI_CalcDamageSaveBattlers(playerMove, opposingBattler, battler, &effectiveness, FALSE);
             if (damageTaken > maxDamageTaken)
                 maxDamageTaken = damageTaken;
         }
     }
 
     // Check if mon gets one shot
-    if(maxDamageTaken > gBattleMons[battler].hp)
+    if (maxDamageTaken >= gBattleMons[battler].hp)
     {
         getsOneShot = TRUE;
     }
 
     // Check if current mon can outspeed and KO in spite of bad matchup, and don't switch out if it can
-    if(damageDealt > gBattleMons[opposingBattler].hp)
+    if (maxDamageDealt >= gBattleMons[opposingBattler].hp)
     {
         if (AI_WhoStrikesFirst(battler, opposingBattler, aiBestMove) == AI_IS_FASTER)
             return FALSE;
     }
 
     // If we don't have any other viable options, don't switch out
-    if (AI_DATA->mostSuitableMonId[battler] == PARTY_SIZE)
+    if (AI_GetPlannedSwitch(battler) == PARTY_SIZE)
         return FALSE;
 
     // Start assessing whether or not mon has bad odds
@@ -200,7 +200,6 @@ static bool8 HasBadOdds(u32 battler)
 
         // Switch mon out
         *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-        BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
         return TRUE;
     }
 
@@ -222,7 +221,6 @@ static bool8 HasBadOdds(u32 battler)
 
             // Switch mon out
 			*(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-			BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
 			return TRUE;
 		}
 	}
@@ -235,7 +233,6 @@ static bool8 ShouldSwitchIfAllBadMoves(u32 battler)
     {
         AI_DATA->shouldSwitchMon &= ~(gBitTable[battler]);
         gBattleStruct->AI_monToSwitchIntoId[battler] = AI_DATA->monToSwitchId[battler];
-        BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
         return TRUE;
     }
     else
@@ -300,7 +297,6 @@ static bool8 ShouldSwitchIfWonderGuard(u32 battler)
                 {
                     // We found a mon.
                     *(gBattleStruct->AI_monToSwitchIntoId + battler) = i;
-                    BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
                     return TRUE;
                 }
             }
@@ -413,7 +409,6 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
             {
                 // we found a mon.
                 *(gBattleStruct->AI_monToSwitchIntoId + battler) = i;
-                BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
                 return TRUE;
             }
         }
@@ -430,10 +425,6 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
     u8 opposingBattler = GetBattlerAtPosition(opposingPosition);
     s32 moduloChance = 4; //25% Chance Default
     s32 chanceReducer = 1; //No Reduce default. Increase to reduce
-    s32 firstId;
-    s32 lastId;
-    s32 i;
-    struct Pokemon *party;
 
     if (AnyStatIsRaised(battler))
         chanceReducer = 5; // Reduce switchout probability by factor of 5 if setup
@@ -469,33 +460,19 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
                     )
                     switchMon = FALSE;
 
-                if (*(gBattleStruct->AI_monToSwitchIntoId + BATTLE_PARTNER(battler)) != PARTY_SIZE) //Partner is switching
-                    {
-                        GetAIPartyIndexes(battler, &firstId, &lastId);
-
-                        if (GetBattlerSide(battler) == B_SIDE_PLAYER)
-                            party = gPlayerParty;
-
-                        for (i = firstId; i < lastId; i++)
-                        {
-                            if (IsAceMon(battler, i))
-                                continue;
-
-                            //Look for mon in party that is able to be switched into and has ability that sets terrain
-                            if (IsValidForBattle(&party[i])
-                                && i != gBattlerPartyIndexes[battler]
-                                && i != gBattlerPartyIndexes[BATTLE_PARTNER(battler)]
-                                && IsBattlerGrounded(battler)
-                                && (PartyHasTrait(&party[i], ABILITY_MISTY_SURGE)  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
-                                    || PartyHasTrait(&party[i], ABILITY_ELECTRIC_SURGE))) //Ally has Misty or Electric Surge
-                                {
-                                    *(gBattleStruct->AI_monToSwitchIntoId + BATTLE_PARTNER(battler)) = i;
-                                    BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
-                                    switchMon = FALSE;
-                                    break;
-                                }
-                        }
-                    }
+                // Kleen | A Yawn preview used to overwrite the partner's
+                // reservation, and read an uninitialized enemy-party pointer.
+                // Only count the AI ally's actual incoming terrain setter.
+                u32 partner = BATTLE_PARTNER(battler);
+                if (BattlerHasAi(partner) && IsBattlerAlive(partner) && IsBattlerGrounded(battler))
+                {
+                    u32 slot = gBattleStruct->monToSwitchIntoId[partner];
+                    struct Pokemon *party = GetBattlerParty(partner);
+                    if (slot < PARTY_SIZE && IsValidForBattle(&party[slot])
+                        && (PartyHasTrait(&party[slot], ABILITY_MISTY_SURGE)
+                            || PartyHasTrait(&party[slot], ABILITY_ELECTRIC_SURGE)))
+                        switchMon = FALSE;
+                }
             }
 
             //Check if Active Pokemon can KO opponent instead of switching
@@ -507,9 +484,9 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
             if ((HasTraitWithAbility(battler, monAbility, ABILITY_NATURAL_CURE)
                 || HasTraitWithAbility(battler, monAbility, ABILITY_SHED_SKIN)
                 || HasTraitWithAbility(battler, monAbility, ABILITY_EARLY_BIRD))
-                || holdEffect == (HOLD_EFFECT_CURE_SLP | HOLD_EFFECT_CURE_STATUS)
+                || holdEffect == HOLD_EFFECT_CURE_SLP || holdEffect == HOLD_EFFECT_CURE_STATUS
                 || HasMove(battler, MOVE_SLEEP_TALK)
-                || (HasMoveEffect(battler, MOVE_SNORE) && AI_GetTypeEffectiveness(MOVE_SNORE, battler, opposingBattler) >= UQ_4_12(1.0))
+                || (HasMove(battler, MOVE_SNORE) && AI_GetTypeEffectiveness(MOVE_SNORE, battler, opposingBattler) >= UQ_4_12(1.0))
                 || (IsBattlerGrounded(battler)
                     && (HasMove(battler, MOVE_MISTY_TERRAIN) || HasMove(battler, MOVE_ELECTRIC_TERRAIN)))
                 )
@@ -583,13 +560,53 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
     if (switchMon)
     {
         *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-        BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
         return TRUE;
     }
     else
     {
         return FALSE;
     }
+}
+
+// Kleen | Only Palafin in Zero Form gains anything from leaving. A
+// transformed copy cannot keep the form change, and leaving during
+// Dynamax would spend the rest of its turns. Zero to Hero itself works
+// through Neutralizing Gas, unlike Natural Cure and Regenerator.
+enum ZeroToHeroPlan AI_GetZeroToHeroPlan(u32 battler, u32 target, u32 slot)
+{
+    s32 first, last, reserve;
+    u32 partner = BATTLE_PARTNER(battler);
+
+    if (gBattleMons[battler].species != SPECIES_PALAFIN_ZERO
+        || (gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+        || !BattlerHasTrait(battler, ABILITY_ZERO_TO_HERO)
+        || IsDynamaxed(battler) || AI_DATA->shouldDynamax[battler])
+        return AI_HERO_NONE;
+
+    // Never invent a replacement. A partner can reserve the same slot
+    // between scoring and action selection. Check both entries for lethal
+    // hazards, including Palafin's eventual return in Hero Form.
+    reserve = AI_GetPlannedSwitch(battler);
+    GetAIPartyIndexes(battler, &first, &last);
+    if (reserve < first || reserve >= last || reserve == gBattlerPartyIndexes[battler]
+        || !IsValidForBattle(&GetBattlerParty(battler)[reserve])
+        || (IsDoubleBattle() && IsBattlerAlive(partner)
+            && (reserve == gBattlerPartyIndexes[partner] || reserve == gBattleStruct->monToSwitchIntoId[partner]))
+        || PartyBattlerShouldAvoidHazards(battler, reserve)
+        || GetSwitchinHazardsDamage(battler, &gBattleMons[battler]) >= gBattleMons[battler].hp)
+        return AI_HERO_NONE;
+
+    // Prefer a usable hit-and-run move if the ordinary AI estimates it
+    // can connect before a knockout. Never inspect a player's selection.
+    if (slot < MAX_MON_MOVES && target < gBattlersCount && IsBattlerAlive(target)
+        && GetBattlerSide(battler) != GetBattlerSide(target)
+        && gBattleMons[battler].moves[slot] < MOVES_COUNT
+        && gBattleMoves[gBattleMons[battler].moves[slot]].effect == EFFECT_HIT_ESCAPE
+        && AI_DATA->simulatedDmg[battler][target][slot] > 0
+        && (!CanTargetFaintAi(target, battler)
+            || AI_WhoStrikesFirst(battler, target, gBattleMons[battler].moves[slot]) == AI_IS_FASTER))
+        return AI_HERO_PIVOT;
+    return AI_HERO_SWITCH;
 }
 
 static bool8 ShouldSwitchIfAbilityBenefit(u32 battler)
@@ -605,8 +622,6 @@ static bool8 ShouldSwitchIfAbilityBenefit(u32 battler)
         ||IsNeutralizingGasOnField())
         return FALSE;
 
-    if (AI_DATA->mostSuitableMonId[battler] == PARTY_SIZE)  /* AI_SWITCH_PREDICTION */
-        return FALSE;
     if (gBattleMons[battler].status1 & STATUS1_ANY)
     {
         if (!BattlerHasTrait(battler, ABILITY_NATURAL_CURE))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
@@ -620,8 +635,9 @@ static bool8 ShouldSwitchIfAbilityBenefit(u32 battler)
              || Random() % (2 * chanceReducer))
         return FALSE;
 
+    if (AI_GetPlannedSwitch(battler) == PARTY_SIZE)  /* AI_SWITCH_PREDICTION */
+        return FALSE;
     *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-    BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
 
     return TRUE;
 }
@@ -765,7 +781,6 @@ static bool8 FindMonWithFlagsAndSuperEffective(u32 battler, u16 flags, u8 modulo
                 if (AI_GetTypeEffectiveness(move, battler, battlerIn1) >= UQ_4_12(2.0) && Random() % moduloPercent == 0)
                 {
                     *(gBattleStruct->AI_monToSwitchIntoId + battler) = i;
-                    BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
                     return TRUE;
                 }
             }
@@ -860,14 +875,13 @@ static bool32 ShouldSwitchIfEncored(u32 battler)
         return FALSE;
 
     // If not Encored or if no good switchin, don't switch
-    if (gDisableStructs[battler].encoredMove == MOVE_NONE || AI_DATA->mostSuitableMonId[battler] == PARTY_SIZE)
+    if (gDisableStructs[battler].encoredMove == MOVE_NONE || AI_GetPlannedSwitch(battler) == PARTY_SIZE)
         return FALSE;
 
     // Otherwise 50% chance to switch out
     if (Random() & 1)
     {
         *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-        BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
         return TRUE;
     }
 
@@ -893,10 +907,9 @@ static bool8 AreAttackingStatsLowered(u32 battler)
         // 50% chance if attack at -2 and have a good candidate mon
         else if (attackingStage == DEFAULT_STAT_STAGE - 2)
         {
-            if (AI_DATA->mostSuitableMonId[battler] != PARTY_SIZE && (Random() & 1))
+            if (AI_GetPlannedSwitch(battler) != PARTY_SIZE && (Random() & 1))
             {
                 *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-                BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
                 return TRUE;
             }
         }
@@ -904,7 +917,6 @@ static bool8 AreAttackingStatsLowered(u32 battler)
         else if (attackingStage < DEFAULT_STAT_STAGE - 2)
         {
             *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-            BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
             return TRUE;
         }
     }
@@ -918,10 +930,9 @@ static bool8 AreAttackingStatsLowered(u32 battler)
         // 50% chance if attack at -2 and have a good candidate mon
         else if (spAttackingStage == DEFAULT_STAT_STAGE - 2)
         {
-            if (AI_DATA->mostSuitableMonId[battler] != PARTY_SIZE && (Random() & 1))
+            if (AI_GetPlannedSwitch(battler) != PARTY_SIZE && (Random() & 1))
             {
                 *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-                BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
                 return TRUE;
             }
         }
@@ -929,14 +940,13 @@ static bool8 AreAttackingStatsLowered(u32 battler)
         else if (spAttackingStage < DEFAULT_STAT_STAGE - 2)
         {
             *(gBattleStruct->AI_monToSwitchIntoId + battler) = PARTY_SIZE;
-            BtlController_EmitTwoReturnValues(battler, 1, B_ACTION_SWITCH, 0);
             return TRUE;
         }
     }
     return FALSE;
 }
 
-bool32 ShouldSwitch(u32 battler)
+static bool32 ShouldSwitch(u32 battler)
 {
     u8 battlerIn1, battlerIn2;
     s32 firstId;
@@ -1025,6 +1035,20 @@ bool32 ShouldSwitch(u32 battler)
         return FALSE;
     if (ShouldSwitchIfAllBadMoves(battler))
         return TRUE;
+    // A selected Flip Turn already brings Palafin back to the bench.
+    // Otherwise use the same reserve the trainer has already evaluated.
+    if (gBattleMons[battler].species == SPECIES_PALAFIN_ZERO)
+    {
+        enum ZeroToHeroPlan plan = AI_GetZeroToHeroPlan(battler, gBattleStruct->aiChosenTarget[battler],
+                                                       gBattleStruct->aiMoveOrAction[battler]);
+        if (plan == AI_HERO_PIVOT)
+            return FALSE;
+        if (plan == AI_HERO_SWITCH)
+        {
+            gBattleStruct->AI_monToSwitchIntoId[battler] = AI_GetPlannedSwitch(battler);
+            return TRUE;
+        }
+    }
     if (ShouldSwitchIfAbilityBenefit(battler))
         return TRUE;
     if (HasBadOdds(battler))
@@ -1050,78 +1074,110 @@ bool32 ShouldSwitch(u32 battler)
     return FALSE;
 }
 
+// Kleen | Scoring Baton Pass and pivot moves may ask the switch
+// heuristics for a candidate. Do not spend a pending forced choice or
+// leave a reservation behind if the AI goes on to play another move.
+bool32 AI_PreviewSwitch(u32 battler, u32 *candidate)
+{
+    u32 pending = AI_DATA->shouldSwitchMon;
+    u32 reserved = gBattleStruct->AI_monToSwitchIntoId[battler];
+    bool32 wantsSwitch = ShouldSwitch(battler);
+
+    if (candidate != NULL)
+    {
+        u32 slot = gBattleStruct->AI_monToSwitchIntoId[battler];
+        *candidate = wantsSwitch && slot < PARTY_SIZE ? slot : AI_GetPlannedSwitch(battler);
+    }
+    gBattleStruct->AI_monToSwitchIntoId[battler] = reserved;
+    AI_DATA->shouldSwitchMon = pending;
+    return wantsSwitch;
+}
+
+static void AI_TrySwitchOrUseItemFromHistory(u32 battler);
+
 void AI_TrySwitchOrUseItem(u32 battler)
 {
-    struct Pokemon *party;
-    u8 battlerIn1, battlerIn2;
-    s32 firstId;
-    s32 lastId; // + 1
-    u8 battlerPosition = GetBattlerPosition(battler);
+    // Keep every early return in the decision helper inside the same
+    // observation boundary as move scoring, including replacement after KO.
+    struct AiTurnView view;
+    AI_BeginTurnView(&view);
+    AI_TrySwitchOrUseItemFromHistory(battler);
+    AI_EndTurnView(&view);
+}
 
-    if (GetBattlerSide(battler) == B_SIDE_PLAYER)
-        party = gPlayerParty;
-    else
-        party = gEnemyParty;
+// A partner can reserve a slot after scoring. Recheck the requested
+// switch before sending it, including this trainer's half in a multi
+// battle. Skip lethal entry damage for voluntary switches and save an
+// ace unless it is the only safe choice. Forced replacements after a
+// knockout are handled separately by the controller.
+static u32 ResolveSwitchSlot(u32 battler)
+{
+    s32 first, last, i;
+    u32 partner = IsDoubleBattle() ? BATTLE_PARTNER(battler) : battler;
+    u32 preferred = gBattleStruct->AI_monToSwitchIntoId[battler];
+    u32 fallback = PARTY_SIZE, ace = PARTY_SIZE;
+    struct Pokemon *party = GetBattlerParty(battler);
 
+    if (preferred >= PARTY_SIZE)
+        preferred = AI_GetPlannedSwitch(battler);
+    GetAIPartyIndexes(battler, &first, &last);
+    for (i = last - 1; i >= first; --i)
+    {
+        if (i == gBattlerPartyIndexes[battler] || i == gBattleStruct->monToSwitchIntoId[battler]
+            || (IsBattlerAlive(partner) && (i == gBattlerPartyIndexes[partner] || i == gBattleStruct->monToSwitchIntoId[partner]))
+            || !IsValidForBattle(&party[i]) || PartyBattlerShouldAvoidHazards(battler, i))
+            continue;
+        if (IsAceMon(battler, i))
+            ace = i;
+        else if (i == preferred)
+            return i;
+        else if (fallback == PARTY_SIZE)
+            fallback = i;
+    }
+    return fallback != PARTY_SIZE ? fallback : ace;
+}
+
+static void AI_TrySwitchOrUseItemFromHistory(u32 battler)
+{
     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
     {
         if (ShouldSwitch(battler))
         {
-            if (*(gBattleStruct->AI_monToSwitchIntoId + battler) == PARTY_SIZE)
+            // This is the only place where a switch decision commits.
+            // A preview never writes the controller buffer or sends a link packet.
+            u32 slot = ResolveSwitchSlot(battler);
+            gBattleStruct->AI_monToSwitchIntoId[battler] = slot;
+            if (slot < PARTY_SIZE)
             {
-                s32 monToSwitchId = AI_DATA->mostSuitableMonId[battler];
-                if (monToSwitchId == PARTY_SIZE)
-                {
-                    if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE))
-                    {
-                        battlerIn1 = GetBattlerAtPosition(battlerPosition);
-                        battlerIn2 = battlerIn1;
-                    }
-                    else
-                    {
-                        battlerIn1 = GetBattlerAtPosition(battlerPosition);
-                        battlerIn2 = GetBattlerAtPosition(BATTLE_PARTNER(battlerPosition));
-                    }
-
-                    GetAIPartyIndexes(battler, &firstId, &lastId);
-
-                    for (monToSwitchId = (lastId-1); monToSwitchId >= firstId; monToSwitchId--)
-                    {
-                        if (!IsValidForBattle(&party[monToSwitchId]))
-                            continue;
-                        if (monToSwitchId == gBattlerPartyIndexes[battlerIn1])
-                            continue;
-                        if (monToSwitchId == gBattlerPartyIndexes[battlerIn2])
-                            continue;
-                        if (monToSwitchId == *(gBattleStruct->monToSwitchIntoId + battlerIn1))
-                            continue;
-                        if (monToSwitchId == *(gBattleStruct->monToSwitchIntoId + battlerIn2))
-                            continue;
-                        if (IsAceMon(battler, monToSwitchId))
-                            continue;
-
-                        break;
-                    }
-                }
-
-                *(gBattleStruct->AI_monToSwitchIntoId + battler) = monToSwitchId;
+                gBattleStruct->monToSwitchIntoId[battler] = slot;
+                BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_SWITCH, 0);
+                return;
             }
-
-            *(gBattleStruct->monToSwitchIntoId + battler) = *(gBattleStruct->AI_monToSwitchIntoId + battler);
-            return;
         }
-        else if (ShouldUseItem(battler))
-        {
+        if (ShouldUseItem(battler))
             return;
-        }
     }
 
     BtlController_EmitTwoReturnValues(battler, BUFFER_B, B_ACTION_USE_MOVE, BATTLE_OPPOSITE(battler) << 8);
 }
 
-// If there are two(or more) mons to choose from, always choose one that has baton pass
-// as most often it can't do much on its own.
-static u32 GetBestMonBatonPass(struct Pokemon *party, int firstId, int lastId, u8 invalidMons, int aliveCount, u32 battler, u32 opposingBattler)
+// Kleen | Both switch strategies build a mask of eligible Baton Pass
+// users. Sample that set directly. Rolling a random party index could
+// previously return the active Pokémon, a fainted slot or even an egg.
+static u32 GetRandomSwitchinWithBatonPass(u32 aliveCount, u32 bits)
+{
+    u8 eligible[PARTY_SIZE];
+    u32 i, count = 0;
+
+    if (!bits || aliveCount < 2 || (aliveCount > 2 && Random() % 3 != 0))
+        return PARTY_SIZE;
+    for (i = 0; i < PARTY_SIZE; ++i)
+        if (bits & gBitTable[i])
+            eligible[count++] = i;
+    return count ? eligible[Random() % count] : PARTY_SIZE;
+}
+
+static u32 GetBestMonBatonPass(struct Pokemon *party, int firstId, int lastId, u8 invalidMons, int aliveCount)
 {
     int i, j, bits = 0;
 
@@ -1140,16 +1196,7 @@ static u32 GetBestMonBatonPass(struct Pokemon *party, int firstId, int lastId, u
         }
     }
 
-    if ((aliveCount == 2 || (aliveCount > 2 && Random() % 3 == 0)) && bits)
-    {
-        do
-        {
-            i = (Random() % (lastId - firstId)) + firstId;
-        } while (!(bits & gBitTable[i]));
-        return i;
-    }
-
-    return PARTY_SIZE;
+    return GetRandomSwitchinWithBatonPass(aliveCount, bits);
 }
 
 static u32 GetBestMonTypeMatchup(struct Pokemon *party, int firstId, int lastId, u8 invalidMons, u32 battler, u32 opposingBattler)
@@ -1364,6 +1411,10 @@ static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler, const struct Battle
     bool32 unnerve = AI_IsAbilityOnSide(BATTLE_OPPOSITE(battler), ABILITY_UNNERVE);  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION */
     if (hp <= 0)
         return 0;
+    // No passive HP effects or consumables. The remaining turns are
+    // an exact ceiling division, capped just like the simulation below.
+    if (!weather && !status && item == ITEM_NONE)
+        return damageTaken > 0 ? min(101, 1 + (hp - 1) / damageTaken) : 101;
     if (item == ITEM_LEFTOVERS || (item == ITEM_BLACK_SLUDGE && CandidateHasType(mon, TYPE_POISON)))
         itemImpact = max(1, mon->maxHP / 16);
     else if (!CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
@@ -1414,13 +1465,13 @@ static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler, const struct Battle
     return 101;
 }
 
-static u16 GetSwitchinTypeMatchup(u32 opposingBattler, struct BattlePokemon battleMon)
+static u16 GetSwitchinTypeMatchup(u32 opposingBattler, const struct BattlePokemon *battleMon)
 {
 
     // Check type matchup
     u16 typeEffectiveness = UQ_4_12(1.0);
     u8 atkType1 = gBattleMons[opposingBattler].type1, atkType2 = gBattleMons[opposingBattler].type2,
-    defType1 = battleMon.type1, defType2 = battleMon.type2;
+    defType1 = battleMon->type1, defType2 = battleMon->type2;
 
     // Multiply type effectiveness by a factor depending on type matchup
     typeEffectiveness = uq4_12_multiply(typeEffectiveness, (GetTypeModifier(atkType1, defType1)));
@@ -1435,35 +1486,16 @@ static u16 GetSwitchinTypeMatchup(u32 opposingBattler, struct BattlePokemon batt
     return typeEffectiveness;
 }
 
-static int GetRandomSwitchinWithBatonPass(int aliveCount, int bits, int firstId, int lastId, int currentMonId)
-{
-    // Breakout early if there aren't any Baton Pass mons to save computation time
-    if (bits == 0)
-        return PARTY_SIZE;
-
-    // GetBestMonBatonPass randomly chooses between all mons that met Baton Pass check
-    if ((aliveCount == 2 || (aliveCount > 2 && Random() % 3 == 0)) && bits)
-    {
-        do
-        {
-            return (Random() % (lastId - firstId)) + firstId;
-        } while (!(bits & gBitTable[currentMonId]));
-    }
-
-    // Catch any other cases (such as only one mon alive and it has Baton Pass)
-    else
-        return PARTY_SIZE;
-}
-
 static s32 GetMaxDamagePlayerCouldDealToSwitchin(u32 battler, u32 opposingBattler, u32 partyIndex)
 {
     int i = 0;
+    const u16 *observed = GetMovesArray(opposingBattler);
     u32 playerMove;
     s32 damageTaken = 0, maxDamageTaken = 0;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        playerMove = gBattleMons[opposingBattler].moves[i];
+        playerMove = observed[i];
         if (playerMove != MOVE_NONE && playerMove != MOVE_UNAVAILABLE && gBattleMoves[playerMove].power != 0)
         {
             damageTaken = AI_CalcPartyMonDamage(playerMove, opposingBattler, battler, partyIndex, FALSE);
@@ -1541,7 +1573,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                 defensiveMonId = i;
         }
 
-        typeMatchup = GetSwitchinTypeMatchup(opposingBattler, incoming);
+        typeMatchup = GetSwitchinTypeMatchup(opposingBattler, &incoming);
 
         // Check that good type matchups gets at least two turns and set GetBestMonTypeMatchup if applicable
         if (typeMatchup < bestResist)
@@ -1563,9 +1595,10 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
 
             // Only do damage calc if switching after KO, don't need it otherwise and saves ~0.02s per turn
             if (isSwitchAfterKO && aiMove != MOVE_NONE && gBattleMoves[aiMove].power != 0)
+            {
                 damageDealt = AI_CalcPartyMonDamage(aiMove, battler, opposingBattler, i, TRUE);
-
-            damageDealt /= Rogue_GetSwitchAIDamageDivisor(gTrainerBattleOpponent_A, i);
+                damageDealt /= Rogue_GetSwitchAIDamageDivisor(gTrainerBattleOpponent_A, i);
+            }
 
             // Check for Baton Pass; hitsToKO requirements mean mon can boost and BP without dying whether it's slower or not
             if (aiMove == MOVE_BATON_PASS && ((hitsToKO > hitsToKOThreshold + 1 && AI_DATA->switchinCandidate.battleMon.speed < playerMonSpeed) || (hitsToKO > hitsToKOThreshold && AI_DATA->switchinCandidate.battleMon.speed > playerMonSpeed)))
@@ -1574,7 +1607,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
             // Check for mon with resistance and super effective move for GetBestMonTypeMatchup
             if (aiMove != MOVE_NONE && gBattleMoves[aiMove].power != 0)
             {
-                if (typeMatchup < bestResistEffective)
+                if (hitsToKO > hitsToKOThreshold && typeMatchup < bestResistEffective)
                 {
                     if (AI_GetTypeEffectiveness(aiMove, battler, opposingBattler) >= UQ_4_12(2.0))
                     {
@@ -1586,6 +1619,10 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
                         }
                     }
                 }
+
+                // Voluntary switching never reads revenge or damage ranks.
+                if (!isSwitchAfterKO)
+                    continue;
 
                 // If a self destruction move doesn't OHKO, don't factor it into revenge killing
                 if (gBattleMoves[aiMove].effect == EFFECT_EXPLOSION && damageDealt < playerMonHP)
@@ -1652,7 +1689,7 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
         }
     }
 
-    batonPassId = GetRandomSwitchinWithBatonPass(aliveCount, bits, firstId, lastId, i);
+    batonPassId = GetRandomSwitchinWithBatonPass(aliveCount, bits);
 
     // Different switching priorities depending on switching mid battle vs switching after a KO
     if (isSwitchAfterKO)
@@ -1709,7 +1746,37 @@ static u32 GetBestMonIntegrated(struct Pokemon *party, int firstId, int lastId, 
     return PARTY_SIZE;
 }
 
+static u8 GetMostSuitableMonToSwitchIntoFromHistory(u32 battler, bool32 switchAfterMonKOd);
+
+// Kleen | Most turns never need a generic switch. Defer the full bench
+// scan until a move or switch rule asks for it. PARTY_SIZE caches a
+// negative answer. A forced replacement after a KO has different priorities
+// and always goes through GetMostSuitableMonToSwitchInto instead.
+u32 AI_GetPlannedSwitch(u32 battler)
+{
+    u8 *slot = &AI_DATA->mostSuitableMonId[battler];
+    if (*slot > PARTY_SIZE)
+    {
+        if (AI_PARTY->viewDepth)
+            *slot = GetMostSuitableMonToSwitchIntoFromHistory(battler, FALSE);
+        else
+            *slot = GetMostSuitableMonToSwitchInto(battler, FALSE);
+    }
+    return *slot;
+}
+
 u8 GetMostSuitableMonToSwitchInto(u32 battler, bool32 switchAfterMonKOd)
+{
+    // Keep every early return in the decision helper inside the same
+    // observation boundary as move scoring, including replacement after KO.
+    struct AiTurnView view;
+    AI_BeginTurnView(&view);
+    u8 result = GetMostSuitableMonToSwitchIntoFromHistory(battler, switchAfterMonKOd);
+    AI_EndTurnView(&view);
+    return result;
+}
+
+static u8 GetMostSuitableMonToSwitchIntoFromHistory(u32 battler, bool32 switchAfterMonKOd)
 {
     u32 opposingBattler = 0;
     u32 bestMonId = PARTY_SIZE;
@@ -1784,7 +1851,7 @@ u8 GetMostSuitableMonToSwitchInto(u32 battler, bool32 switchAfterMonKOd)
                 aliveCount++;
             }
         }
-        bestMonId = GetBestMonBatonPass(party, firstId, lastId, invalidMons, aliveCount, battler, opposingBattler);
+        bestMonId = GetBestMonBatonPass(party, firstId, lastId, invalidMons, aliveCount);
         if (bestMonId != PARTY_SIZE)
             return bestMonId;
 

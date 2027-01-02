@@ -6,8 +6,7 @@
 enum
 {
     STOPPED,
-    RUNNING,
-    MAXED_OUT
+    RUNNING
 };
 
 static u8 sPlayTimeCounterState;
@@ -60,19 +59,19 @@ void PlayTimeCounter_Update(void)
         return;
 
     gSaveBlockPlayerPtr->playTimeMinutes = 0;
-    gSaveBlockPlayerPtr->playTimeHours++;
+    // Kleen | The trainer card and Hall of Fame have room for three
+    // digits. Saturate only that field. Even the old 999:59:59 save must
+    // reach the next minute so the Unique Lab keeps counting down.
+    if (gSaveBlockPlayerPtr->playTimeHours < 999)
+        gSaveBlockPlayerPtr->playTimeHours++;
     Rogue_OnHourPassed();
-
-    if (gSaveBlockPlayerPtr->playTimeHours > 999)  /* FOUR_SAVE_BLOCKS */
-        PlayTimeCounter_SetToMax();
 }
 
 void PlayTimeCounter_SetToMax(void)
 {
-    sPlayTimeCounterState = MAXED_OUT;
-
+    // Kleen | Returning from a run combines two clocks. The minutes and
+    // seconds already contain the remainder of that sum. Preserve it,
+    // the partial second and the current pause state. Resetting them
+    // here can lose almost an hour or resume a deliberately paused clock.
     gSaveBlockPlayerPtr->playTimeHours = 999;
-    gSaveBlockPlayerPtr->playTimeMinutes = 59;
-    gSaveBlockPlayerPtr->playTimeSeconds = 59;
-    gSaveBlockPlayerPtr->playTimeVBlanks = 59;
 }

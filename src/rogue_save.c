@@ -528,6 +528,13 @@ void SaveBlockRogue_LoadHubStates()  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR
         (u32)gSaveBlockPlayerPtr->playTimeMinutes * 60 +
         (u32)gSaveBlockPlayerPtr->playTimeHours * 60 * 60;
 
+    // Kleen | Each clock has already counted its own full minutes for
+    // the Unique Lab. The two leftover fractions can finish one more
+    // minute together (e.g. 40s in the hub and 20s on a run). Count
+    // only that carry, even when the displayed hours are capped.
+    if (hub->playTime % 60 + gSaveBlockPlayerPtr->playTimeSeconds >= 60)
+        Rogue_OnMinutePassed();
+
     totalTime += hub->playTime;
 
     gSaveBlockPlayerPtr->playTimeSeconds = totalTime % 60;

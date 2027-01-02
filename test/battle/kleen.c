@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "battle_ai_main.h"
 #include "battle_ai_util.h"
 #include "battle_main.h"
 #include "battle_tweaks.h"
@@ -24,12 +25,26 @@ AI_SINGLE_BATTLE_TEST("Kleen AI avoids a second-slot immunity unless its own inn
             if (breaker) Innate(breaker);
         }
     } WHEN {
-        TURN { EXPECT_MOVE(opponent, breaker ? attack : MOVE_TACKLE); }
+        // Kleen | There is no public clue to the second slot on entry.
+        // The first hit must actually reveal the immunity before the
+        // trainer can switch to Tackle on the following turn.
+        TURN { EXPECT_MOVE(opponent, attack); }
+        if (!breaker)
+            TURN { EXPECT_MOVE(opponent, MOVE_TACKLE); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, breaker ? attack : MOVE_TACKLE, opponent);
         HP_BAR(player);
     } THEN {
         EXPECT_EQ(player->innate, immunity);
+        EXPECT_EQ(AI_PARTY->mons[B_SIDE_PLAYER][0].innate, breaker ? ABILITY_NONE : immunity);
+        if (breaker)
+        {
+            // A bypassed ability didn't activate. Even if it was previously
+            // revealed, the attack should still work through that immunity.
+            RecordAbilityBattle(0, immunity);
+            SetAiLogicDataForTurn(AI_DATA);
+            EXPECT_EQ(ComputeBattleAiScores(1), 0);
+        }
     }
 }
 
@@ -43,9 +58,14 @@ AI_SINGLE_BATTLE_TEST("Kleen AI avoids priority into an innate Armor Tail or Daz
         PLAYER(SPECIES_WOBBUFFET) { Innate(ability); }
         OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_EXTREME_SPEED, MOVE_TACKLE); }
     } WHEN {
+        TURN { EXPECT_MOVE(opponent, MOVE_EXTREME_SPEED); }
         TURN { EXPECT_MOVE(opponent, MOVE_TACKLE); }
     } SCENE {
+        ABILITY_POPUP(player, ability);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
         HP_BAR(player);
+    } THEN {
+        EXPECT_EQ(AI_PARTY->mons[B_SIDE_PLAYER][0].innate, ability);
     }
 }
 
@@ -105,6 +125,51 @@ DOUBLE_BATTLE_TEST("Kleen Absolute Zero hits both opponents through Protect with
         HP_BAR(opponentRight);
     } THEN {
         EXPECT_EQ(playerRight->hp, playerRight->maxHP);
+    }
+}
+
+SINGLE_BATTLE_TEST("Kleen personal field switches preserve ability bypass and real field effects")
+{
+    u32 species, trait;
+    PARAMETRIZE { species = SPECIES_RESHIRAM; trait = ABILITY_TURBOBLAZE; }
+    PARAMETRIZE { species = SPECIES_ZEKROM; trait = ABILITY_TERAVOLT; }
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; trait = ABILITY_TURBOBLAZE; }
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; trait = ABILITY_TERAVOLT; }
+    bool32 sun = trait == ABILITY_TURBOBLAZE;
+    u32 toggle = sun ? TWEAK_TURBOBLAZE_SUN : TWEAK_TERAVOLT_TERRAIN;
+    u32 effect = gBattleMoves[sun ? MOVE_ICE_BURN : MOVE_FREEZE_SHOCK].effect;
+    GIVEN {
+        // Kleen | Give the attacker just one source of ability bypass.
+        // Turning off its field bonus must still let it hit Levitate.
+        SetBattleTweak(toggle, FALSE);
+        PLAYER(species) {
+            if (species == SPECIES_WOBBUFFET) Innate(trait);
+            else Ability(trait);
+        }
+        OPPONENT(SPECIES_WOBBUFFET) { Innate(ABILITY_LEVITATE); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_EARTHQUAKE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EARTHQUAKE, player);
+        HP_BAR(opponent);
+    } THEN {
+        // AI charge prediction must distinguish the personal shortcut
+        // from real sun or terrain and must never create a global field.
+        AI_DATA->abilities[0] = player->ability;
+        AI_DATA->weatherHasEffect = TRUE;
+        AI_DATA->holdEffects[0] = HOLD_EFFECT_NONE;
+        EXPECT(IsChargingMove(0, effect));
+        SetBattleTweak(toggle, TRUE);
+        EXPECT(!IsChargingMove(0, effect));
+        EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
+        EXPECT_EQ(gFieldStatuses & STATUS_FIELD_TERRAIN_ANY, 0);
+        SetBattleTweak(toggle, FALSE);
+        if (sun)
+            gBattleWeather = B_WEATHER_SUN_TEMPORARY;
+        else
+            gFieldStatuses |= STATUS_FIELD_ELECTRIC_TERRAIN;
+        EXPECT(!IsChargingMove(0, effect));
+        SetBattleTweak(toggle, TRUE);
     }
 }
 

@@ -298,6 +298,8 @@ static const s8 sAiAbilityRatings[ABILITIES_COUNT] =
     [ABILITY_WANDERING_SPIRIT] = 2,
     [ABILITY_GORILLA_TACTICS] = 4,
     [ABILITY_EARTH_EATER] = 7,
+    [ABILITY_WELL_BAKED_BODY] = 7,
+    [ABILITY_THERMAL_EXCHANGE] = 7,
 
     [ABILITY_FORECAST_PRIORITY] = 9,
     [ABILITY_MEGA_SOL] = 8,  /* AI_TRAIT_CHECKS PERSONAL_SUN */
@@ -430,8 +432,8 @@ bool32 BattlerHasAi(u32 battlerId)
 
 bool32 IsAiBattlerAware(u32 battlerId)
 {
-    if (AI_THINKING_STRUCT->aiFlags & AI_FLAG_OMNISCIENT)
-        return TRUE;
+    // Kleen | A trainer flag cannot grant access to human inputs or sets.
+    // The AI still controls its own moves and can coordinate its two slots.
 
     return BattlerHasAi(battlerId);
 }
@@ -443,18 +445,29 @@ void ClearBattlerMoveHistory(u32 battlerId)
     BATTLE_HISTORY->moveHistoryIndex[battlerId] = 0;
 }
 
+// Kleen | A powered attack is public but cannot be chosen as a regular
+// move. Struggle and invalid slots likewise say nothing about the moveset.
+// A Z-status move keeps the status move's name, so it remains observable.
+static bool32 IsReusableAiMove(u32 move)
+{
+    return move != MOVE_NONE && move < MOVES_COUNT && move != MOVE_STRUGGLE
+        && !IsMaxMove(move) && !IsZMove(move);
+}
+
 void RecordLastUsedMoveBy(u32 battlerId, u32 move)
 {
     u8 *index = &BATTLE_HISTORY->moveHistoryIndex[battlerId];
 
     if (++(*index) >= AI_MOVE_HISTORY_COUNT)
         *index = 0;
-    BATTLE_HISTORY->moveHistory[battlerId][*index] = move;
+    BATTLE_HISTORY->moveHistory[battlerId][*index] = IsReusableAiMove(move) ? move : MOVE_NONE;
 }
 
 void RecordKnownMove(u32 battlerId, u32 move)
 {
     s32 i;
+    if (!IsReusableAiMove(move) || gBattlerPartyIndexes[battlerId] >= PARTY_SIZE)
+        return;
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         if (BATTLE_HISTORY->usedMoves[battlerId][i] == move)
@@ -462,7 +475,8 @@ void RecordKnownMove(u32 battlerId, u32 move)
         if (BATTLE_HISTORY->usedMoves[battlerId][i] == MOVE_NONE)
         {
             BATTLE_HISTORY->usedMoves[battlerId][i] = move;
-            AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].moves[i] = move;
+            if (!(gBattleMons[battlerId].status2 & STATUS2_TRANSFORMED))
+                AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].moves[i] = move;
             break;
         }
     }
@@ -470,19 +484,27 @@ void RecordKnownMove(u32 battlerId, u32 move)
 
 void RecordAllMoves(u32 battler)
 {
-    memcpy(AI_PARTY->mons[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]].moves, gBattleMons[battler].moves, MAX_MON_MOVES * sizeof(u16));
+    // Transform copies our own moves. They are known for this appearance
+    // only, and must never overwrite Ditto's permanent history.
+    memcpy(BATTLE_HISTORY->usedMoves[battler], gBattleMons[battler].moves, sizeof(gBattleMons[battler].moves));
 }
 
 // Kleen | This feeds the AI's memory of revealed abilities. Keep the identity of the
 // observed effect separate from guesses about the main slot.
 void RecordAbilityBattle(u32 battlerId, u32 abilityId)
 {
-    // An innate is public species data, not a discovery of the primary.  [AI_TRAIT_CHECKS TRIGGERED_ABILITY_NAME DUAL_ABILITY_LOGIC]
+    struct AiPartyMon *known = &AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]];
+    // Only the triggered slot is public. A custom innate may be locked.  [AI_TRAIT_CHECKS TRIGGERED_ABILITY_NAME DUAL_ABILITY_LOGIC]
     if (abilityId && abilityId == ResolveBattleInnate(gBattleMons[battlerId].innate)  /* AI_TRAIT_CHECKS INNATE_SUBSTITUTIONS DUAL_ABILITY_LOGIC */
         && abilityId != gBattleMons[battlerId].ability)
+    {
+        known->innate = abilityId;
         return;
+    }
     BATTLE_HISTORY->abilities[battlerId] = abilityId;
-    AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].ability = abilityId;
+    // Skill Swap, Transform and Doodle expire when this battler leaves.
+    if (!gBattleStruct->overwrittenAbilities[battlerId] && !(gBattleMons[battlerId].status2 & STATUS2_TRANSFORMED))
+        known->ability = abilityId;
 }
 
 void ClearBattlerAbilityHistory(u32 battlerId)
@@ -492,8 +514,15 @@ void ClearBattlerAbilityHistory(u32 battlerId)
 
 void RecordItemEffectBattle(u32 battlerId, u32 itemEffect)
 {
+    // Kleen | A staged transfer can leave the slot empty until move end.
+    // Never attach an old effect to that empty slot. Frisk can also show
+    // an item with no passive effect, so remember its identity separately.
+    struct AiPartyMon *known = &AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]];
+    known->item = gBattleMons[battlerId].item;
+    if (known->item == ITEM_NONE)
+        itemEffect = HOLD_EFFECT_NONE;
     BATTLE_HISTORY->itemEffects[battlerId] = itemEffect;
-    AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].heldEffect = itemEffect;
+    known->heldEffect = itemEffect;
 }
 
 void ClearBattlerItemEffectHistory(u32 battlerId)
@@ -503,10 +532,11 @@ void ClearBattlerItemEffectHistory(u32 battlerId)
 
 void SaveBattlerData(u32 battlerId)
 {
-    if (!BattlerHasAi(battlerId))
+    if (!AI_PARTY->viewDepth && !BattlerHasAi(battlerId))
     {
         u32 i;
 
+        AI_THINKING_STRUCT->saved[battlerId].innate = gBattleMons[battlerId].innate; /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
         AI_THINKING_STRUCT->saved[battlerId].ability = gBattleMons[battlerId].ability;
         AI_THINKING_STRUCT->saved[battlerId].heldItem = gBattleMons[battlerId].item;
         AI_THINKING_STRUCT->saved[battlerId].species = gBattleMons[battlerId].species;
@@ -520,88 +550,162 @@ void SaveBattlerData(u32 battlerId)
 
 static bool32 ShouldFailForIllusion(u32 illusionSpecies, u32 battlerId)
 {
+    const struct RoguePokemonProfile *profile = &gRoguePokemonProfiles[illusionSpecies];
     u32 i, j;
 
-    if (BATTLE_HISTORY->abilities[battlerId] == ABILITY_ILLUSION)
+    if (BATTLE_HISTORY->abilities[battlerId] == ABILITY_ILLUSION
+        || AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].ability == ABILITY_ILLUSION)
         return FALSE;
 
-    // Don't fall for Illusion if the mon used a move it cannot know.
+    // Kleen | The history stores move IDs. CanSpeciesLearnTM takes an item
+    // ID, so passing a move there could expose a perfectly legal disguise.
+    // Rogue puts machine moves and tutors together in the same profile.
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         u32 move = BATTLE_HISTORY->usedMoves[battlerId][i];
-        if (move == MOVE_NONE)
+        if (move == MOVE_NONE || move == MOVE_UNAVAILABLE)
             continue;
-
-        for (j = 0; gRoguePokemonProfiles[illusionSpecies].levelUpMoves[j].move != MOVE_NONE; j++)
-        {
-            if (gRoguePokemonProfiles[illusionSpecies].levelUpMoves[j].move == move)
+        if (profile->levelUpMoves && CanSpeciesLearnMoveByLevelup(illusionSpecies, move))
+            continue;
+        if (profile->tutorMoves == NULL)
+            return FALSE;
+        for (j = 0; profile->tutorMoves[j] != MOVE_NONE; j++)
+            if (profile->tutorMoves[j] == move)
                 break;
-        }
-        // The used move is in the learnsets of the fake species.
-        if (gRoguePokemonProfiles[illusionSpecies].levelUpMoves[j].move != MOVE_NONE)
-            continue;
-
-        // The used move can be learned from Tm/Hm or Move Tutors.
-        if (CanSpeciesLearnTM(illusionSpecies, move)) // todo tutor hookup too
-            continue;
-
-        // 'Illegal move', AI won't fail for the illusion.
-        return FALSE;
+        if (profile->tutorMoves[j] == MOVE_NONE)
+            return FALSE;
     }
 
     return TRUE;
 }
 
+// Kleen | Inspect the disguise already shown on entry. Calling the normal
+// lazy getter while scoring moves can set up Illusion on a simulated switch,
+// changing the real battler's party pointer before the switch even happens.
+static struct Pokemon *AI_GetIllusionDisguise(u32 battlerId)
+{
+    const struct Illusion *illusion = &gBattleStruct->illusion[battlerId];
+    u32 species;
+
+    if (!illusion->on || illusion->broken || illusion->mon == NULL || IsAiBattlerAware(battlerId))
+        return NULL;
+    species = GetMonData(illusion->mon, MON_DATA_SPECIES, NULL);  /* MON_DATA_ACCESS */
+    if (species == SPECIES_NONE || species >= NUM_SPECIES || !ShouldFailForIllusion(species, battlerId))
+        return NULL;
+    return illusion->mon;
+}
+
 void SetBattlerData(u32 battlerId)
 {
-    if (!BattlerHasAi(battlerId))
+    // When the turn view is already installed, all moves and targets
+    // share its observations, including the expensive Illusion check.
+    if (!AI_PARTY->viewDepth && !IsAiBattlerAware(battlerId))
     {
-        u32 i, species, illusionSpecies, side;
-        side = GetBattlerSide(battlerId);
+        struct BattlePokemon *mon = &gBattleMons[battlerId];
+        u32 side = GetBattlerSide(battlerId);
+        const struct AiPartyMon *known = &AI_PARTY->mons[side][gBattlerPartyIndexes[battlerId]];
+        struct Pokemon *disguise = AI_GetIllusionDisguise(battlerId);
 
-        // Simulate Illusion
-        species = gBattleMons[battlerId].species;
-        illusionSpecies = GetIllusionMonSpecies(battlerId);
-        if (illusionSpecies != SPECIES_NONE && ShouldFailForIllusion(illusionSpecies, battlerId))
+        if (disguise != NULL)
         {
-            // If the battler's type has not been changed, AI assumes the types of the illusion mon.
-            if (gBattleMons[battlerId].type1 == gSpeciesInfo[species].types[0]
-                && gBattleMons[battlerId].type2 == gSpeciesInfo[species].types[1])
+            // Kleen | Either party member can have custom types. Keep visible
+            // battle changes such as Soak and leave the third type and Tera
+            // alone. RestoreBattlerData rolls back the preview after scoring.
+            if (gBattleMons[battlerId].type1 == GetMonDataFromBattler(battlerId, MON_DATA_TYPE1)
+                && gBattleMons[battlerId].type2 == GetMonDataFromBattler(battlerId, MON_DATA_TYPE2))
             {
-                gBattleMons[battlerId].type1 = gSpeciesInfo[illusionSpecies].types[0];
-                gBattleMons[battlerId].type2 = gSpeciesInfo[illusionSpecies].types[1];
+                gBattleMons[battlerId].type1 = GetMonData(disguise, MON_DATA_TYPE1, NULL);  /* MON_DATA_ACCESS */
+                gBattleMons[battlerId].type2 = GetMonData(disguise, MON_DATA_TYPE2, NULL);
             }
-            species = illusionSpecies;
+            gBattleMons[battlerId].species = GetMonData(disguise, MON_DATA_SPECIES, NULL);
         }
 
-        // Use the known battler's ability.
-        if (AI_PARTY->mons[side][gBattlerPartyIndexes[battlerId]].ability != ABILITY_NONE)
-            gBattleMons[battlerId].ability = AI_PARTY->mons[side][gBattlerPartyIndexes[battlerId]].ability;
-        // Check if mon can only have one ability.
-        else if (gSpeciesInfo[species].abilities[1] == ABILITY_NONE
-                || gSpeciesInfo[species].abilities[1] == gSpeciesInfo[species].abilities[0])
-            gBattleMons[battlerId].ability = gSpeciesInfo[species].abilities[0];
-        // The ability is unknown.
-        else
-            gBattleMons[battlerId].ability = ABILITY_NONE;
+        // Kleen | Observations are packed in discovery order. If slot four
+        // was used first it is observation zero. Masking the real moves by
+        // this index would reveal the unused move in slot one instead.
+        memcpy(mon->moves, BATTLE_HISTORY->usedMoves[battlerId], sizeof(mon->moves));
+        mon->ability = AI_DecideKnownAbilityForTurn(battlerId);
+        mon->innate = known->innate; /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
+        if (known->item != mon->item)
+            mon->item = ITEM_NONE;
+    }
+}
 
-        if (AI_PARTY->mons[side][gBattlerPartyIndexes[battlerId]].heldEffect == 0)
-            gBattleMons[battlerId].item = 0;
+// Kleen | Several lower-level damage, priority and switch helpers read
+// gBattleMons directly. Give all of them the same view as the score table.
+// Never put estimates in the save or in party data. Synchronous callers
+// restore the exact live battlers before returning to the controllers.
+void AI_BeginTurnView(struct AiTurnView *view)
+{
+    u32 battler, i;
+    view->count = 0;
+    if (AI_PARTY->viewDepth)
+    {
+        ++AI_PARTY->viewDepth;
+        return;
+    }
+    view->queuedMax = gBattleStruct->dynamax.toDynamax;
+    view->queuedTera = gBattleStruct->tera.toTera;
+    for (battler = 0; battler < gBattlersCount; ++battler)
+    {
+        struct BattlePokemon *mon = &gBattleMons[battler];
+        if (GetBattlerSide(battler) != B_SIDE_PLAYER || BattlerHasAi(battler)
+            || !IsBattlerAlive(battler) || gBattlerPartyIndexes[battler] >= PARTY_SIZE)
+            continue;
 
-        for (i = 0; i < MAX_MON_MOVES; i++)
-        {
-            if (AI_PARTY->mons[side][gBattlerPartyIndexes[battlerId]].moves[i] == 0)
-                gBattleMons[battlerId].moves[i] = 0;
-        }
+        // A transformation is public after it happens. The pending
+        // command selected on a controller is never a prediction input.
+        gBattleStruct->dynamax.toDynamax &= ~gBitTable[battler];
+        gBattleStruct->tera.toTera &= ~gBitTable[battler];
+        view->queuedZ[view->count] = gBattleStruct->zmove.toBeUsed[battler];
+        gBattleStruct->zmove.toBeUsed[battler] = MOVE_NONE;
+        // Encore needs the original slot, even behind a damaging Z-Move.
+        // For prediction, require an actual observation of that move on
+        // this turn. An earlier reveal doesn't identify this turn's base.
+        u32 last = view->lastMoves[view->count] = gLastMoves[battler];
+        u32 index = BATTLE_HISTORY->moveHistoryIndex[battler];
+        if (!IsReusableAiMove(last) || last != BATTLE_HISTORY->moveHistory[battler][index]
+            || GetMoveSlot(BATTLE_HISTORY->usedMoves[battler], last) >= MAX_MON_MOVES)
+            gLastMoves[battler] = MOVE_NONE;
+        view->slots[view->count] = battler;
+        view->actual[view->count++] = *mon;
+        SetBattlerData(battler);
+        // Exact remaining PP, IVs, EVs and nature are private. Use neutral
+        // untrained stats from the visible species, including an intact disguise.
+        for (i = 0; i < MAX_MON_MOVES; ++i)
+            mon->pp[i] = mon->moves[i] ? 1 : 0;
+        const struct SpeciesInfo *info = &gSpeciesInfo[mon->species];
+        mon->attack = 2 * info->baseAttack * mon->level / 100 + 5;
+        mon->defense = 2 * info->baseDefense * mon->level / 100 + 5;
+        mon->spAttack = 2 * info->baseSpAttack * mon->level / 100 + 5;
+        mon->spDefense = 2 * info->baseSpDefense * mon->level / 100 + 5;
+        mon->speed = 2 * info->baseSpeed * mon->level / 100 + 5;
+    }
+    ++AI_PARTY->viewDepth;
+}
+
+void AI_EndTurnView(const struct AiTurnView *view)
+{
+    u32 i;
+    if (--AI_PARTY->viewDepth)
+        return;
+    gBattleStruct->dynamax.toDynamax = view->queuedMax;
+    gBattleStruct->tera.toTera = view->queuedTera;
+    for (i = 0; i < view->count; ++i)
+    {
+        gLastMoves[view->slots[i]] = view->lastMoves[i];
+        gBattleStruct->zmove.toBeUsed[view->slots[i]] = view->queuedZ[i];
+        gBattleMons[view->slots[i]] = view->actual[i];
     }
 }
 
 void RestoreBattlerData(u32 battlerId)
 {
-    if (!BattlerHasAi(battlerId))
+    if (!AI_PARTY->viewDepth && !BattlerHasAi(battlerId))
     {
         u32 i;
 
+        gBattleMons[battlerId].innate = AI_THINKING_STRUCT->saved[battlerId].innate; /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
         gBattleMons[battlerId].ability = AI_THINKING_STRUCT->saved[battlerId].ability;
         gBattleMons[battlerId].item = AI_THINKING_STRUCT->saved[battlerId].heldItem;
         gBattleMons[battlerId].species = AI_THINKING_STRUCT->saved[battlerId].species;
@@ -792,6 +896,10 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
 
     struct PredictedTraits savedTraits;  /* AI_TRAIT_CHECKS */
     u32 savedType = gBattleStruct->dynamicMoveType;
+    u8 savedSlide = gBattleStruct->trainerSlideFirstSTABMoveMsgState;
+    // Kleen | Protean clears any added type as well as replacing types
+    // one and two. The shared prediction snapshot holds only the first two.
+    u8 savedThirdType = gBattleMons[battlerAtk].type3;
     struct ZMoveData savedZ = gBattleStruct->zmove;
     u16 savedBaseMove = gBattleStruct->dynamax.baseMove[battlerAtk];
     u8 savedSplit = gBattleStruct->dynamax.activeSplit;
@@ -860,7 +968,9 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     GET_MOVE_TYPE(move, moveType);
 
     effectivenessMultiplier = CalcTypeEffectivenessMultiplier(move, moveType, battlerAtk, battlerDef, aiData->abilities[battlerDef], FALSE);
-    if (gBattleMoves[move].power)
+    // Kleen | Immunities must bypass both fixed damage and the minimum
+    // damage floor. A Ghost disguise cannot be KO'd by Tackle at 1 HP.
+    if (gBattleMoves[move].power && effectivenessMultiplier != 0)
     {
         s32 critChanceIndex, normalDmg, fixedBasePower, n;
         s8 *chargeStage = NULL;
@@ -870,6 +980,12 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
         // Certain moves like Rollout calculate damage based on values which change during the move execution, but before calling dmg calc.
         switch (gBattleMoves[move].effect)
         {
+        case EFFECT_BEAT_UP:
+            // Estimate the visible hit only. The normal formula walks
+            // party data, including the player's unrevealed bench.
+            fixedBasePower = IsAiBattlerAware(battlerAtk) ? 0
+                : 5 + gSpeciesInfo[gBattleMons[battlerAtk].species].baseAttack / 10;
+            break;
         case EFFECT_ROLLOUT:
             n = gDisableStructs[battlerAtk].rolloutTimer - 1;
             fixedBasePower = CalcRolloutBasePower(battlerAtk, gBattleMoves[move].power, n < 0 ? 5 : n);
@@ -946,16 +1062,17 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
                 dmg = gBattleMons[battlerAtk].hp;
                 break;
             case EFFECT_BEAT_UP:
-                if (B_BEAT_UP >= GEN_5)
+                if (B_BEAT_UP >= GEN_5 && IsAiBattlerAware(battlerAtk))
                 {
                     u32 partyCount = CalculatePartyCount(GetBattlerParty(battlerAtk));
                     u32 i;
+                    u8 savedSlot = gBattleStruct->beatUpSlot;
                     gBattleStruct->beatUpSlot = 0;
                     dmg = 0;
                     for (i = 0; i < partyCount; i++) {
                         dmg += CalculateMoveDamage(move, battlerAtk, battlerDef, moveType, 0, FALSE, FALSE, FALSE);
                     }
-                    gBattleStruct->beatUpSlot = 0;
+                    gBattleStruct->beatUpSlot = savedSlot;
                 }
                 break;
             }
@@ -977,8 +1094,12 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
 
     RestoreTargetTraits(battlerDef, savedTraits);  /* AI_TRAIT_CHECKS */
     gBattleStruct->dynamicMoveType = savedType;
+    // Kleen | The type checker also signals trainer dialogue. Only a
+    // real hit should count toward that trigger.
+    gBattleStruct->trainerSlideFirstSTABMoveMsgState = savedSlide;
     RestoreBattlerData(battlerAtk);
     RestoreBattlerData(battlerDef);
+    gBattleMons[battlerAtk].type3 = savedThirdType;
 
     // convert multiper to AI_EFFECTIVENESS_xX
     *typeEffectiveness = AI_GetEffectiveness(effectivenessMultiplier);
@@ -1131,10 +1252,15 @@ static bool32 AI_IsMoveEffectInMinus(u32 battlerAtk, u32 battlerDef, u32 move, s
 
     switch (gBattleMoves[move].effect)
     {
+    case EFFECT_PAY_DAY:
+        // Kleen | Break a damage tie against Make It Rain only if the
+        // follow-up script would actually cost the user a Sp. Atk stage.
+        return move == MOVE_MAKE_IT_RAIN && AI_GetBattlerMoveTargetType(battlerAtk, move) == MOVE_TARGET_BOTH
+            && gBattleMons[battlerAtk].statStages[STAT_SPATK] > MIN_STAT_STAGE
+            && !HasTraitWithAbility(battlerAtk, abilityAtk, ABILITY_CONTRARY);
     case EFFECT_RECHARGE:
     case EFFECT_SUPERPOWER:
     case EFFECT_OVERHEAT:
-    case EFFECT_MAKE_IT_RAIN:
     case EFFECT_MIND_BLOWN:
     case EFFECT_MAX_HP_50_RECOIL:
         return TRUE;
@@ -1228,6 +1354,7 @@ uq4_12_t AI_GetTypeEffectiveness(u32 move, u32 battlerAtk, u32 battlerDef)
 
     struct PredictedTraits savedTraits;
     u32 savedType = gBattleStruct->dynamicMoveType;
+    u8 savedSlide = gBattleStruct->trainerSlideFirstSTABMoveMsgState;
     SetBattlerData(battlerAtk);
     SetBattlerData(battlerDef);
     savedTraits = PredictTargetTraits(battlerAtk, battlerDef, move);
@@ -1239,6 +1366,7 @@ uq4_12_t AI_GetTypeEffectiveness(u32 move, u32 battlerAtk, u32 battlerDef)
 
     RestoreTargetTraits(battlerDef, savedTraits);  /* AI_TRAIT_CHECKS */
     gBattleStruct->dynamicMoveType = savedType;
+    gBattleStruct->trainerSlideFirstSTABMoveMsgState = savedSlide;
     RestoreBattlerData(battlerAtk);
     RestoreBattlerData(battlerDef);
 
@@ -1247,7 +1375,6 @@ uq4_12_t AI_GetTypeEffectiveness(u32 move, u32 battlerAtk, u32 battlerDef)
 
 u32 AI_GetMoveEffectiveness(u32 move, u32 battlerAtk, u32 battlerDef)
 {
-    gMoveResultFlags = 0;
     return AI_GetEffectiveness(AI_GetTypeEffectiveness(move, battlerAtk, battlerDef));
 }
 
@@ -1381,8 +1508,10 @@ bool32 CanTargetMoveFaintAi(u32 move, u32 battlerDef, u32 battlerAtk, u32 nHits)
     u32 indexSlot = GetMoveSlot(GetMovesArray(battlerDef), move);
     if (indexSlot < MAX_MON_MOVES)
     {
-        if (GetNoOfHitsToKO(AI_DATA->simulatedDmg[battlerDef][battlerAtk][indexSlot], gBattleMons[battlerAtk].hp) <= nHits)
-            return TRUE;
+        // Kleen | A blocked move reports zero hits because no number of
+        // repetitions can score a KO. Don't switch out to avoid it.
+        u32 hits = GetNoOfHitsToKOBattler(battlerDef, battlerAtk, indexSlot);
+        return hits != 0 && hits <= nHits;
     }
     return FALSE;
 }
@@ -1401,7 +1530,7 @@ bool32 CanTargetFaintAiWithMod(u32 battlerDef, u32 battlerAtk, s32 hpMod, s32 dm
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        dmg = AI_DATA->simulatedDmg[battlerAtk][battlerDef][i];
+        dmg = AI_DATA->simulatedDmg[battlerDef][battlerAtk][i];
         if (dmgMod)
             dmg *= dmgMod;
 
@@ -1424,43 +1553,26 @@ bool32 AI_IsAbilityOnSide(u32 battlerId, u32 ability)
         return FALSE;
 }
 
-// does NOT include ability suppression checks
+// Kleen | The displayed species can justify a prediction when all its
+// slots agree. Otherwise wait for a trigger. Never peek at the selected
+// ability (even trapping abilities) or the real member behind Illusion.
 s32 AI_DecideKnownAbilityForTurn(u32 battlerId)
 {
-    u32 knownAbility = GetBattlerAbility(battlerId);
-
-    // We've had ability overwritten by e.g. Worry Seed. It is not part of AI_PARTY in case of switching
+    u32 i, species, first;
+    struct Pokemon *disguise;
+    if (IsAiBattlerAware(battlerId))
+        return GetBattlerAbility(battlerId);
     if (gBattleStruct->overwrittenAbilities[battlerId])
         return gBattleStruct->overwrittenAbilities[battlerId];
-
-    // The AI knows its own ability.
-    if (IsAiBattlerAware(battlerId))
-        return knownAbility;
-
-    // Check neutralizing gas, gastro acid
-    if (knownAbility == ABILITY_NONE)
-        return knownAbility;
-
-    if (AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].ability != ABILITY_NONE)
-        return AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].ability;
-
-    // Abilities that prevent fleeing - treat as always known
-    if (knownAbility == ABILITY_SHADOW_TAG || knownAbility == ABILITY_MAGNET_PULL || knownAbility == ABILITY_ARENA_TRAP)
-        return knownAbility;
-
-    // Else, guess the ability
-    if (gSpeciesInfo[gBattleMons[battlerId].species].abilities[0] != ABILITY_NONE)
-    {
-        u32 abilityGuess = ABILITY_NONE;
-        while (abilityGuess == ABILITY_NONE)
-        {
-            abilityGuess = gSpeciesInfo[gBattleMons[battlerId].species].abilities[Random() % NUM_ABILITY_SLOTS];
-        }
-
-        return abilityGuess;
-    }
-
-    return ABILITY_NONE; // Unknown.
+    if (BATTLE_HISTORY->abilities[battlerId])
+        return BATTLE_HISTORY->abilities[battlerId];
+    disguise = AI_GetIllusionDisguise(battlerId);
+    species = disguise ? GetMonData(disguise, MON_DATA_SPECIES, NULL) : gBattleMons[battlerId].species; /* MON_DATA_ACCESS */
+    first = gSpeciesInfo[species].abilities[0];
+    for (i = 1; i < NUM_ABILITY_SLOTS; ++i)
+        if (gSpeciesInfo[species].abilities[i] && gSpeciesInfo[species].abilities[i] != first)
+            return ABILITY_NONE;
+    return first;
 }
 
 u32 AI_DecideHoldEffectForTurn(u32 battlerId)
@@ -1468,7 +1580,11 @@ u32 AI_DecideHoldEffectForTurn(u32 battlerId)
     u32 holdEffect;
 
     if (!IsAiBattlerAware(battlerId))
-        holdEffect = AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]].heldEffect;
+    {
+        const struct AiPartyMon *known = &AI_PARTY->mons[GetBattlerSide(battlerId)][gBattlerPartyIndexes[battlerId]];
+        holdEffect = known->item != ITEM_NONE && known->item == gBattleMons[battlerId].item
+            ? known->heldEffect : HOLD_EFFECT_NONE;
+    }
     else
         holdEffect = GetBattlerHoldEffect(battlerId, FALSE);
 
@@ -1588,8 +1704,10 @@ u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
             && GetBattlerTeraType(battlerId) == TYPE_STELLAR)))
         return MOVE_TARGET_BOTH;
     if (gBattleMoves[move].effect == EFFECT_EXPANDING_FORCE  /* AI_TRAIT_CHECKS MOVE_TARGET_RESOLUTION */
-        && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TERAVOLT)  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN DUAL_ABILITY_LOGIC */
-        && !HasTraitWithAbility(battlerId, AI_DATA->abilities[battlerId], ABILITY_TRINITY_CORE)  /* AI_TRAIT_CHECKS PERSONAL_TERRAIN COMPLETE_KYUREM PERSONAL_SUN DUAL_ABILITY_LOGIC */
+        // Kleen | A grounded Teravolt user can hit both foes on Psychic
+        // Terrain when its personal terrain is off. Keep the AI's own
+        // grounding estimate, since it may not know the held item yet.
+        && (GetMoveTerrain(battlerId, AI_DATA->abilities[battlerId]) & STATUS_FIELD_PSYCHIC_TERRAIN)
         && AI_IsTerrainAffected(battlerId, STATUS_FIELD_PSYCHIC_TERRAIN))
         return MOVE_TARGET_BOTH;
     else
@@ -2146,7 +2264,7 @@ bool32 CanIndexMoveFaintTarget(u32 battlerAtk, u32 battlerDef, u32 index, u32 nu
 
 u16 *GetMovesArray(u32 battler)
 {
-    if (IsAiBattlerAware(battler) || IsAiBattlerAware(BATTLE_PARTNER(battler)))
+    if (IsAiBattlerAware(battler))
         return gBattleMons[battler].moves;
     else
         return gBattleResources->battleHistory->usedMoves[battler];
@@ -2739,8 +2857,7 @@ bool32 ShouldPivot(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, u32
     bool32 shouldSwitch;
     u32 battlerToSwitch;
 
-    shouldSwitch = ShouldSwitch(battlerAtk);
-    battlerToSwitch = *(gBattleStruct->AI_monToSwitchIntoId + battlerAtk);
+    shouldSwitch = AI_PreviewSwitch(battlerAtk, &battlerToSwitch);
 
     if (PartyBattlerShouldAvoidHazards(battlerAtk, battlerToSwitch))
         return DONT_PIVOT;
@@ -2905,26 +3022,49 @@ bool32 ShouldPivot(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 move, u32
     return DONT_PIVOT;
 }
 
-bool32 CanKnockOffItem(u32 battler, u32 item)
+// Kleen | All inputs come from the public turn view. A masked player slot
+// is unknown, not proof the player has no item. Don't award removal bonuses
+// for it, or reject a transfer solely because its contents are unknown.
+bool32 AI_CanChangeItems(u32 attacker, u32 target, u32 move)
 {
-    if (item == ITEM_NONE)
+    u32 effect = gBattleMoves[move].effect;
+    u16 ours = AI_DATA->items[attacker], theirs = AI_DATA->items[target];
+    bool32 knockedOff = gWishFutureKnock.knockedOffMons[GetBattlerSide(target)] & gBitTable[gBattlerPartyIndexes[target]];
+
+    if (DoesSubstituteBlockMove(attacker, target, move))
         return FALSE;
 
-    if (!(gBattleTypeFlags & (BATTLE_TYPE_EREADER_TRAINER
-      | BATTLE_TYPE_FRONTIER
-      | BATTLE_TYPE_LINK
-      | BATTLE_TYPE_RECORDED_LINK
-      | (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE ? BATTLE_TYPE_TRAINER : 0)
-      )) && GetBattlerSide(battler) == B_SIDE_PLAYER)
+    // Bestow gives without taking. Neither Klutz nor a lack of a passive
+    // effect makes a held item disappear.
+    if (effect == EFFECT_BESTOW)
+        return ours != ITEM_NONE && theirs == ITEM_NONE && !knockedOff
+            && CanBattlerGetOrLoseItem(attacker, ours) && CanBattlerGetOrLoseItem(target, ours);
+
+    if (HasTraitWithAbility(target, AI_DATA->abilities[target], ABILITY_STICKY_HOLD)
+        && (AI_DATA->holdEffects[target] == HOLD_EFFECT_ABILITY_SHIELD
+            || !DoesBattlerIgnoreAbilityChecks(attacker, AI_DATA->abilities[attacker], move)))
         return FALSE;
 
-    if (HasTraitWithAbility(battler, AI_DATA->abilities[battler], ABILITY_STICKY_HOLD))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
-        return FALSE;
-
-    if (!CanBattlerGetOrLoseItem(battler, item))
-        return FALSE;
-
-    return TRUE;
+    // The trainer restriction applies to stealing and swapping, not to
+    // knocking an item off. A swap must be legal in both directions.
+    switch (effect)
+    {
+    case EFFECT_KNOCK_OFF:
+        return theirs != ITEM_NONE && CanKnockOffTargetItem(attacker, target, theirs);
+    case EFFECT_THIEF:
+        return ours == ITEM_NONE && theirs != ITEM_NONE && CanStealItem(attacker, target, theirs);
+    case EFFECT_TRICK:
+        if (knockedOff && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_EREADER_TRAINER
+                                             | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED_LINK)))
+            return FALSE;
+        if (ours != ITEM_NONE && (!CanBattlerGetOrLoseItem(attacker, ours) || !CanBattlerGetOrLoseItem(target, ours)))
+            return FALSE;
+        return CanStealItem(attacker, target, theirs);
+    case EFFECT_CORROSIVE_GAS:
+        return theirs == ITEM_NONE ? !IsAiBattlerAware(target) && !knockedOff : CanBattlerGetOrLoseItem(target, theirs);
+    default:
+        return theirs != ITEM_NONE && CanBattlerGetOrLoseItem(target, theirs);
+    }
 }
 
 // status checks
@@ -3058,9 +3198,13 @@ bool32 AI_CanConfuse(u32 battlerAtk, u32 battlerDef, u32 defAbility, u32 battler
 
 bool32 AI_CanBeBurned(u32 battler, u32 ability)
 {
+    // Kleen | Match CanBeBurned for both slots. Thermal Exchange blocks
+    // the status even when the Fire attack itself would deal damage.
     if (HasTraitWithAbility(battler, ability, ABILITY_WATER_VEIL)  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
       || HasTraitWithAbility(battler, ability, ABILITY_WATER_BUBBLE)
       || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
+      || HasTraitWithAbility(battler, ability, ABILITY_THERMAL_EXCHANGE)
+      || HasTraitWithAbility(battler, ability, ABILITY_PURIFYING_SALT)
       || IS_BATTLER_OF_TYPE(battler, TYPE_FIRE)
       || gBattleMons[battler].status1 & STATUS1_ANY
       || IsAbilityStatusProtected(battler)
@@ -3245,7 +3389,7 @@ u32 GetBattlerSideSpeedAverage(u32 battler)
 bool32 ShouldUseRecoilMove(u32 battlerAtk, u32 battlerDef, u32 recoilDmg, u32 moveIndex)
 {
     if (recoilDmg >= gBattleMons[battlerAtk].hp //Recoil kills attacker
-      && CountUsablePartyMons(battlerDef) != 0) //Foe has more than 1 target left
+      && AI_CountReserves(battlerDef) != 0) //Foe has more than 1 target left
     {
         if (recoilDmg >= gBattleMons[battlerDef].hp && !CanAIFaintTarget(battlerAtk, battlerDef, 0))
             return TRUE; //If it's the only KO move then just use it
@@ -3534,28 +3678,16 @@ bool32 ShouldUseWishAromatherapy(u32 battlerAtk, u32 battlerDef, u32 move)
     return FALSE;
 }
 
-#define SIZE_G_BATTLE_MONS (sizeof(struct BattlePokemon) * MAX_BATTLERS_COUNT)
-
-struct BattlePokemon *AllocSaveBattleMons(void)
-{
-    struct BattlePokemon *savedBattleMons = Alloc(SIZE_G_BATTLE_MONS);
-    memcpy(savedBattleMons, gBattleMons, SIZE_G_BATTLE_MONS);
-    return savedBattleMons;
-}
-
-void FreeRestoreBattleMons(struct BattlePokemon *savedBattleMons)
-{
-    memcpy(gBattleMons, savedBattleMons, SIZE_G_BATTLE_MONS);
-    Free(savedBattleMons);
-}
-
 // party logic
 s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, u32 partyIndex, bool8 isPartyMonAttacker)
 {
     s32 dmg;
     u8 effectiveness;
-    struct BattlePokemon *savedBattleMons = AllocSaveBattleMons();
     u32 slot = isPartyMonAttacker ? battlerAtk : battlerDef;  /* AI_TRAIT_CHECKS */
+    // Kleen | Only this slot is replaced. AI_CalcDamage restores its
+    // temporary types and traits. Avoid allocating and copying four entire
+    // battlers once per move per reserve, particularly costly in doubles.
+    struct BattlePokemon original = gBattleMons[slot];
     u32 ability = AI_DATA->abilities[slot], effect = AI_DATA->holdEffects[slot];
     u32 param = AI_DATA->holdEffectParams[slot];
     bool32 dynamax = AI_DATA->shouldDynamax[slot], tera = AI_DATA->shouldTerastal[slot];
@@ -3588,8 +3720,29 @@ s32 AI_CalcPartyMonDamage(u32 move, u32 battlerAtk, u32 battlerDef, u32 partyInd
     gBattlerPartyIndexes[slot] = oldIndex;
     gBattleStruct->dynamax.dynamaxed[slot] = wasDynamaxed;
     gBattleStruct->dynamax.toDynamax = queued;
-    FreeRestoreBattleMons(savedBattleMons);
+    gBattleMons[slot] = original;
     return dmg;
+}
+
+// Kleen | CountUsablePartyMons is also used to execute real switches.
+// Keep that exact. For predictions, assume a possible reserve until the
+// player has shown every slot. Only seen, living reserves count after that.
+s32 AI_CountReserves(u32 battler)
+{
+    u32 i, count = 0;
+    bool32 unseen = FALSE;
+    if (IsAiBattlerAware(battler))
+        return CountUsablePartyMons(battler);
+    for (i = 0; i < PARTY_SIZE; ++i)
+    {
+        const struct AiPartyMon *known = &AI_PARTY->mons[GetBattlerSide(battler)][i];
+        if (!known->wasSentInBattle)
+            unseen = TRUE;
+        else if (!known->isFainted && i != gBattlerPartyIndexes[battler]
+            && (!IsDoubleBattle() || i != gBattlerPartyIndexes[BATTLE_PARTNER(battler)]))
+            ++count;
+    }
+    return count ? count : unseen;
 }
 
 s32 CountUsablePartyMons(u32 battlerId)
@@ -4014,7 +4167,25 @@ static bool32 HasUsefulZBonus(u32 battler, u32 move)
     }
 }
 
+// The final Z decision happens in the controller, after move scoring.
+// Keep it under the same visibility rules as the earlier calculations.
+static bool32 ShouldUseKnownZMove(u32 battlerAtk, u32 battlerDef, u32 chosenMove);
+
 bool32 ShouldUseZMove(u32 battlerAtk, u32 battlerDef, u32 chosenMove)
+{
+    struct AiTurnView view;
+    bool32 result;
+    // The targeting helper also services player-side multi battles.
+    // The user always knows its own crystal and the move it selected.
+    if (!BattlerHasAi(battlerAtk))
+        return ShouldUseKnownZMove(battlerAtk, battlerDef, chosenMove);
+    AI_BeginTurnView(&view);
+    result = ShouldUseKnownZMove(battlerAtk, battlerDef, chosenMove);
+    AI_EndTurnView(&view);
+    return result;
+}
+
+static bool32 ShouldUseKnownZMove(u32 battlerAtk, u32 battlerDef, u32 chosenMove)
 {
     // simple logic. just upgrades chosen move to z move if possible, unless regular move would kill opponent
     if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && battlerDef == BATTLE_PARTNER(battlerAtk))
@@ -4063,7 +4234,7 @@ void IncreaseTidyUpScore(u32 battlerAtk, u32 battlerDef, u32 move, s32 *score)
 {
     if (gSideStatuses[GetBattlerSide(battlerAtk)] & SIDE_STATUS_HAZARDS_ANY && CountUsablePartyMons(battlerAtk) != 0)
         ADJUST_SCORE_PTR(4);
-    if (gSideStatuses[GetBattlerSide(battlerDef)] & SIDE_STATUS_HAZARDS_ANY && CountUsablePartyMons(battlerDef) != 0)
+    if (gSideStatuses[GetBattlerSide(battlerDef)] & SIDE_STATUS_HAZARDS_ANY && AI_CountReserves(battlerDef) != 0)
         ADJUST_SCORE_PTR(-2);
 
     if (gBattleMons[battlerAtk].status2 & STATUS2_SUBSTITUTE && AI_STRIKES_FIRST(battlerAtk, battlerDef, move))

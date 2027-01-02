@@ -299,7 +299,22 @@ struct AI_SavedBattleMon
     u16 moves[MAX_MON_MOVES];
     u16 heldItem;
     u16 species;
-    u8 types[3];
+    u8 types[2];
+    u16 innate; // Kleen | Reuse the old third type and alignment byte.
+};
+
+// Kleen | Type and ability helpers also consult the live battlers. During
+// scoring, substitute observations for private data on the human side.
+// These snapshots live on the call stack, separate from the per-move
+// scratch area above, so a nested forecast cannot lose the real battler.
+struct AiTurnView
+{
+    struct BattlePokemon actual[2];
+    u8 queuedMax, queuedTera;
+    u16 queuedZ[2];
+    u16 lastMoves[2]; // Kleen | Restore Encore's real history after the public AI view.
+    u8 slots[2];
+    u8 count;
 };
 
 struct AiPartyMon
@@ -308,8 +323,9 @@ struct AiPartyMon
     u16 item;
     u16 heldEffect;
     u16 ability;
-    u16 gender;
-    u16 level;
+    u8 gender;
+    u8 level;
+    u16 innate; // Public triggers only. A revealed innate is not the primary.
     u16 moves[MAX_MON_MOVES];
     u32 status;
     bool8 isFainted;
@@ -321,6 +337,7 @@ struct AIPartyData // Opposing battlers - party mons.
 {
     struct AiPartyMon mons[NUM_BATTLE_SIDES][PARTY_SIZE]; // 2 parties(player, opponent). Used to save information on opposing party.
     u8 count[NUM_BATTLE_SIDES];
+    u8 viewDepth; // Kleen | Reuse tail padding. Never cache across decisions.
 };
 
 struct SwitchinCandidate

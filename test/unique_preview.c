@@ -3,6 +3,7 @@
 #include "constants/abilities.h"
 #include "test/test.h"
 #include "random.h"
+#include "play_time.h"
 #include "rogue_gifts.h"
 #include "rogue_hub.h"
 #include "rogue_save.h"
@@ -209,4 +210,100 @@ TEST("Unique preview in Bill's Lab shifts active records and appends new rolls")
 TEST("Unique preview from Start shifts active records and appends new rolls during a run")
 {
     CheckUniquePCRefresh(TRUE);
+}
+
+// Kleen | Exercise the actual frame counter and minute callback. A clock
+// that changes visually but stops expiring tracked Pokémon still fails.
+TEST("Kleen Unique Lab timers tick past 99 hours and the old 999 hour limit")
+{
+    SaveBlockRogue_ClearData();
+    struct UniqueMon *entries = gRogueProgressPtr->dynamicUniquePokemon;
+    for (u32 i = 0; i < 2; ++i)
+    {
+        PlayTimeCounter_Reset();
+        entries[0].countDown = 2;
+        entries[1].countDown = 0;
+        gSaveBlockPlayerPtr->playTimeHours = i ? 999 : 99;
+        gSaveBlockPlayerPtr->playTimeMinutes = 59;
+        gSaveBlockPlayerPtr->playTimeSeconds = 59;
+        gSaveBlockPlayerPtr->playTimeVBlanks = 59;
+        PlayTimeCounter_Start();
+        PlayTimeCounter_Update();
+        EXPECT_EQ(gSaveBlockPlayerPtr->playTimeHours, i ? 999 : 100);
+        EXPECT_EQ(gSaveBlockPlayerPtr->playTimeMinutes, 0);
+        EXPECT_EQ(gSaveBlockPlayerPtr->playTimeSeconds, 0);
+        EXPECT_EQ(gSaveBlockPlayerPtr->playTimeVBlanks, 0);
+        EXPECT_EQ((u32)entries[0].countDown, 1);
+
+        // A stopped clock must stay still and must not replay the last
+        // tick on resume. A full additional minute expires exactly one slot.
+        PlayTimeCounter_Stop();
+        PlayTimeCounter_Update();
+        EXPECT_EQ(gSaveBlockPlayerPtr->playTimeVBlanks, 0);
+        PlayTimeCounter_Start();
+        for (u32 frame = 0; frame < 60 * 60 - 1; ++frame)
+            PlayTimeCounter_Update();
+        EXPECT_EQ((u32)entries[0].countDown, 1);
+        PlayTimeCounter_Update();
+        EXPECT_EQ(gSaveBlockPlayerPtr->playTimeMinutes, 1);
+        EXPECT_EQ((u32)entries[0].countDown, 0);
+        EXPECT_EQ((u32)entries[1].countDown, 0);
+    }
+    PlayTimeCounter_Reset();
+}
+
+TEST("Kleen Unique Lab keeps the partial hour when a run crosses the hub time limit")
+{
+    SaveBlockRogue_ClearData();
+    PlayTimeCounter_Reset();
+    gSaveBlockPlayerPtr->playTimeHours = 999;
+    gSaveBlockPlayerPtr->playTimeMinutes = 58;
+    gSaveBlockPlayerPtr->playTimeSeconds = 40;
+    SaveBlockRogue_SaveHubStates();
+
+    // 999:58:40 plus 00:04:19 leaves 02:59 in the last displayable hour.
+    // The hub restore must neither replay run minutes nor restart the clock.
+    PlayTimeCounter_Reset();
+    gSaveBlockPlayerPtr->playTimeMinutes = 4;
+    gSaveBlockPlayerPtr->playTimeSeconds = 19;
+    gSaveBlockPlayerPtr->playTimeVBlanks = 59;
+    gRogueProgressPtr->dynamicUniquePokemon[0].countDown = 12;
+    SaveBlockRogue_LoadHubStates();
+    PlayTimeCounter_Update();
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeHours, 999);
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeMinutes, 2);
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeSeconds, 59);
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeVBlanks, 59);
+    EXPECT_EQ((u32)gRogueProgressPtr->dynamicUniquePokemon[0].countDown, 12);
+    PlayTimeCounter_Start();
+    PlayTimeCounter_Update();
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeMinutes, 3);
+    EXPECT_EQ((u32)gRogueProgressPtr->dynamicUniquePokemon[0].countDown, 11);
+    PlayTimeCounter_Reset();
+}
+
+TEST("Kleen Unique Lab counts only the extra minute formed by hub and run seconds")
+{
+    SaveBlockRogue_ClearData();
+    PlayTimeCounter_Reset();
+    gSaveBlockPlayerPtr->playTimeHours = 999;
+    gSaveBlockPlayerPtr->playTimeMinutes = 59;
+    gSaveBlockPlayerPtr->playTimeSeconds = 40;
+    SaveBlockRogue_SaveHubStates();
+
+    // The run's seven full minutes were processed live. Its last twenty
+    // seconds complete the hub's unfinished minute exactly at the hour cap.
+    PlayTimeCounter_Reset();
+    PlayTimeCounter_Start();
+    gSaveBlockPlayerPtr->playTimeMinutes = 7;
+    gSaveBlockPlayerPtr->playTimeSeconds = 20;
+    gRogueProgressPtr->dynamicUniquePokemon[0].countDown = 12;
+    SaveBlockRogue_LoadHubStates();
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeHours, 999);
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeMinutes, 7);
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeSeconds, 0);
+    EXPECT_EQ((u32)gRogueProgressPtr->dynamicUniquePokemon[0].countDown, 11);
+    PlayTimeCounter_Update();
+    EXPECT_EQ(gSaveBlockPlayerPtr->playTimeVBlanks, 1);
+    PlayTimeCounter_Reset();
 }

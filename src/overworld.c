@@ -532,16 +532,18 @@ void ApplyNewEncryptionKeyToGameStats(u32 newKey)
 
 void LoadObjEventTemplatesFromHeader(void)
 {
-    u8 objectCount = gMapHeader.events->objectEventCount;
+    u8 objectCount = min(gMapHeader.events->objectEventCount, OBJECT_EVENT_TEMPLATES_COUNT);
 
     // Clear map object templates
     CpuFill32(0, gSaveBlockWorldPtr->objectEventTemplates, sizeof(gSaveBlockWorldPtr->objectEventTemplates));  /* FOUR_SAVE_BLOCKS */
 
-    // Copy map header events to save block
-    CpuCopy32(gMapHeader.events->objectEvents,
-              gSaveBlockWorldPtr->objectEventTemplates,
-              gMapHeader.events->objectEventCount * sizeof(struct ObjectEventTemplate));
-    
+    // Kleen | Empty maps can have a null event list. Never ask the BIOS
+    // to read it, and cap a custom map's copy at the actual save capacity.
+    if (objectCount != 0)
+        CpuCopy32(gMapHeader.events->objectEvents,
+                  gSaveBlockWorldPtr->objectEventTemplates,
+                  objectCount * sizeof(struct ObjectEventTemplate));
+
     Rogue_ModifyObjectEvents(&gMapHeader, FALSE, gSaveBlockWorldPtr->objectEventTemplates, &objectCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));
     gSaveBlockWorldPtr->objectEventTemplatesCount = objectCount;
 }
@@ -550,22 +552,26 @@ void LoadSaveblockObjEventScripts(void)
 {
     const struct ObjectEventTemplate *mapHeaderObjTemplates = gMapHeader.events->objectEvents;
     struct ObjectEventTemplate *savObjTemplates = gSaveBlockWorldPtr->objectEventTemplates;
-    u8 objectCount = gSaveBlockWorldPtr->objectEventTemplatesCount;
-    s32 i, j, k;
+    u8 objectCount = min(gSaveBlockWorldPtr->objectEventTemplatesCount, OBJECT_EVENT_TEMPLATES_COUNT);
+    u32 mapCount = gMapHeader.events->objectEventCount;
+    u32 i, j;
 
-    for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
+    // Kleen | The save has room for 64 objects, but the ROM contains
+    // only the map's actual templates (14 on the Game Show stage).
+    // Route filtering can shift indices. Try the common same-index
+    // match first, then search only this map for the local ID.
+    for (i = 0; i < objectCount; i++)
     {
-        for(j = 0; j < OBJECT_EVENT_TEMPLATES_COUNT; j++)
+        j = i;
+        if (j >= mapCount || savObjTemplates[i].localId != mapHeaderObjTemplates[j].localId)
         {
-            // Should be faster to just use the same index 95% of the time
-            k = (j + i) % OBJECT_EVENT_TEMPLATES_COUNT;
-
-            if(savObjTemplates[i].localId == mapHeaderObjTemplates[k].localId)
-            {
-                savObjTemplates[i].script = mapHeaderObjTemplates[k].script;
-                break;
-            }
+            for (j = 0; j < mapCount; j++)
+                if (savObjTemplates[i].localId == mapHeaderObjTemplates[j].localId)
+                    break;
         }
+        // A removed object must never execute an address from the previous
+        // ROM. Dynamic rooms and decorations refresh their scripts below.
+        savObjTemplates[i].script = j < mapCount ? mapHeaderObjTemplates[j].script : NULL;
     }
 
     Rogue_ModifyObjectEvents(&gMapHeader, TRUE, savObjTemplates, &objectCount, ARRAY_COUNT(gSaveBlockWorldPtr->objectEventTemplates));  /* FOUR_SAVE_BLOCKS */
