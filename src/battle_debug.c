@@ -40,6 +40,7 @@
 #include "reset_rtc_screen.h"
 #include "reshow_battle_screen.h"
 #include "constants/abilities.h"
+#include "constants/battle_move_effects.h"
 #include "constants/party_menu.h"
 #include "constants/moves.h"
 #include "constants/items.h"
@@ -477,6 +478,202 @@ static u32 GetBitfieldValue(u32 value, u32 currBit, u32 bitsCount)
     return (value & (GetBitfieldToAndValue(currBit, bitsCount))) >> currBit;
 }
 
+// Kleen | Effects created by the inspector still need a real source.
+// Prefer the facing foe, then the other flank. A commanding Tatsugiri
+// is alive for battle bookkeeping, but cannot be the source of a trap.
+static u32 InspectorFoe(u32 id)
+{
+    u32 pos = BATTLE_OPPOSITE(GetBattlerPosition(id));
+    for (u32 i = 0; i < 2; ++i, pos = BATTLE_PARTNER(pos))
+    {
+        u32 foe = GetBattlerAtPosition(pos);
+        if (IsBattlerAlive(foe) && !IsCommanding(foe))
+            return foe;
+    }
+    return MAX_BATTLERS_COUNT;
+}
+
+static u32 InspectorMask(const struct BattleDebugMenu *data)
+{
+    const struct BitfieldInfo *field = &data->bitfield[data->currentSecondaryListItemId];
+    return GetBitfieldToAndValue(field->currBit, field->bitsCount);
+}
+
+// Uproar, Bide and rampage all skip the next Fight prompt. Their
+// countdowns are only safe to start with a matching move and PP slot.
+static u32 InspectorLockSlot(u32 id, u32 mask)
+{
+    u32 effect = mask == STATUS2_UPROAR ? EFFECT_UPROAR : mask == STATUS2_BIDE ? EFFECT_BIDE : EFFECT_RAMPAGE;
+    for (u32 i = 0; i < MAX_MON_MOVES; ++i)
+    {
+        u32 move = gBattleMons[id].moves[i];
+        if (move != MOVE_NONE && move < MOVES_COUNT && gBattleMoves[move].effect == effect)
+            return i;
+    }
+    return MAX_MON_MOVES;
+}
+
+// Kleen | Use the same validation for the key legend and for A. An
+// invalid draft remains editable, and B still cancels without writing.
+static const u8 *InspectorProblem(const struct BattleDebugMenu *data)
+{
+    static const u8 invalidItem[] = _("Invalid item ID    B Cancel");
+    static const u8 empty[] = _("Keep one move    B Cancel");
+    static const u8 gap[] = _("Fill earlier slots first    B Cancel");
+    static const u8 clearLast[] = _("Clear last slot first    B Cancel");
+    static const u8 queued[] = _("Move already queued    B Cancel");
+    static const u8 missingTimer[] = _("Set a move timer first    B Cancel");
+    static const u8 locked[] = _("Already locked    B Cancel");
+    static const u8 missingMove[] = _("Needs matching move    B Cancel");
+    static const u8 missingFoe[] = _("Needs a live foe    B Cancel");
+    u32 id = data->battlerId;
+    u32 row = data->currentSecondaryListItemId;
+    u32 value = data->modifyArrows.currValue;
+    const struct BattlePokemon *mon = &gBattleMons[id];
+    switch (data->currentMainListItemId)
+    {
+    case LIST_ITEM_HELD_ITEM:
+        if (!DebugCanSelectItem(value))
+            return invalidItem;
+        break;
+    case LIST_ITEM_MOVES:
+        // The controller counts occupied slots, then allows navigation
+        // only up to that count. Never create an unreachable move or
+        // leave a battler with no usable slot (including Replace all).
+        if (!value && (!row || row == MAX_MON_MOVES))
+            return empty;
+        if (row != MAX_MON_MOVES)
+        {
+            for (u32 i = 0; i < MAX_MON_MOVES; ++i)
+            {
+                if (value && i < row && !mon->moves[i])
+                    return gap;
+                if (!value && i > row && mon->moves[i])
+                    return clearLast;
+            }
+        }
+        // The engine re-targets a replaced ordinary move. It cannot
+        // recover a deleted slot, or rebuild a committed powered move.
+        // A forced follow-up also has to keep its original move.
+        if (((mon->status2 & (STATUS2_MULTIPLETURNS | STATUS2_RECHARGE))
+             || (gChosenActionByBattler[id] == B_ACTION_USE_MOVE && (!value
+                 || gBattleStruct->zmove.toBeUsed[id] || gBattleStruct->dynamax.usingMaxMove[id])))
+            && gBattleStruct->chosenMovePositions[id] < MAX_MON_MOVES
+            && (row == MAX_MON_MOVES || row == gBattleStruct->chosenMovePositions[id])
+            && value != mon->moves[gBattleStruct->chosenMovePositions[id]])
+            return queued;
+        break;
+    case LIST_ITEM_STATUS2:
+        if (value && !data->modifyArrows.originalValue)
+        {
+            u32 mask = InspectorMask(data);
+            if (mask == STATUS2_MULTIPLETURNS)
+                return missingTimer;
+            if ((mask & (STATUS2_UPROAR | STATUS2_BIDE | STATUS2_LOCK_CONFUSE | STATUS2_ESCAPE_PREVENTION))
+                && InspectorFoe(id) == MAX_BATTLERS_COUNT)
+                return missingFoe;
+            if (mask & (STATUS2_UPROAR | STATUS2_BIDE | STATUS2_LOCK_CONFUSE | STATUS2_RECHARGE))
+            {
+                if (mon->status2 & (STATUS2_MULTIPLETURNS | STATUS2_RECHARGE))
+                    return locked;
+                if (mask != STATUS2_RECHARGE && InspectorLockSlot(id, mask) == MAX_MON_MOVES)
+                    return missingMove;
+            }
+        }
+        break;
+    case LIST_ITEM_STATUS3:
+        if (value && !data->modifyArrows.originalValue && InspectorMask(data) == STATUS3_ALWAYS_HITS
+            && InspectorFoe(id) == MAX_BATTLERS_COUNT)
+            return missingFoe;
+        break;
+    case LIST_ITEM_VARIOUS:
+        if (value && row == VARIOUS_IN_LOVE && InspectorFoe(id) == MAX_BATTLERS_COUNT)
+            return missingFoe;
+        break;
+    }
+    return NULL;
+}
+
+static void InspectorVolatile(struct BattleDebugMenu *data)
+{
+    u32 id = data->battlerId;
+    u32 value = data->modifyArrows.currValue;
+    u32 mask = InspectorMask(data);
+    struct DisableStruct *state = &gDisableStructs[id];
+    if (data->currentMainListItemId == LIST_ITEM_STATUS3)
+    {
+        // Opened at action selection, so one turn remains. A bare
+        // Charged Up flag with a zero timer would never expire.
+        if (mask == STATUS3_CHARGED_UP)
+            state->chargeTimer = value;
+        else if (mask == STATUS3_LASER_FOCUS)
+            state->laserFocusTimer = value;
+        else if (mask == STATUS3_ALWAYS_HITS)
+        {
+            // Changing the duration of a real Lock-On keeps its user.
+            if (!value)
+                state->battlerWithSureHit = 0;
+            else if (!data->modifyArrows.originalValue)
+                state->battlerWithSureHit = InspectorFoe(id);
+        }
+        return;
+    }
+    if (mask == STATUS2_ESCAPE_PREVENTION)
+        state->battlerPreventingEscape = value ? InspectorFoe(id) : 0;
+    else if (mask == STATUS2_RECHARGE)
+    {
+        state->rechargeTimer = value;
+        // The attack canceller consumes the turn, but first the engine
+        // reads the locked move. A fresh battle starts with MOVE_NONE.
+        gLockedMoves[id] = value ? gBattleMons[id].moves[0] : MOVE_NONE;
+        if (value)
+            gBattleStruct->chosenMovePositions[id] = 0;
+    }
+    else if (mask & (STATUS2_MULTIPLETURNS | STATUS2_UPROAR | STATUS2_BIDE | STATUS2_LOCK_CONFUSE))
+    {
+        if (!value)
+        {
+            // Use the ordinary interruption path to free both Sky Drop
+            // partners and remove any remaining action lock together.
+            CancelMultiTurnMoves(id);
+            gLockedMoves[id] = MOVE_NONE;
+        }
+        else if (!data->modifyArrows.originalValue)
+        {
+            u32 slot = InspectorLockSlot(id, mask);
+            gBattleMons[id].status2 |= STATUS2_MULTIPLETURNS;
+            gLockedMoves[id] = gBattleMons[id].moves[slot];
+            gBattleStruct->chosenMovePositions[id] = slot;
+            gBattleStruct->moveTarget[id] = InspectorFoe(id);
+            if (mask == STATUS2_BIDE)
+                gBideDmg[id] = 0;
+        }
+    }
+}
+
+// Move selection caches live outside the party. Replacing a move must
+// not leave a Choice user locked to a move they can no longer select.
+static void InspectorMoveState(u32 id)
+{
+    u16 *moves = gBattleMons[id].moves;
+    struct DisableStruct *state = &gDisableStructs[id];
+    if (gMoveSelectionCursor[id] >= MAX_MON_MOVES || !moves[gMoveSelectionCursor[id]])
+        gMoveSelectionCursor[id] = 0;
+    if (state->encoredMove && (state->encoredMovePos >= MAX_MON_MOVES || moves[state->encoredMovePos] != state->encoredMove))
+    {
+        state->encoredMove = MOVE_NONE;
+        state->encoredMovePos = state->encoreTimer = 0;
+    }
+    if (state->disabledMove && GetMoveSlot(moves, state->disabledMove) == MAX_MON_MOVES)
+    {
+        state->disabledMove = MOVE_NONE;
+        state->disableTimer = 0;
+    }
+    if (gBattleStruct->choicedMove[id] && gBattleStruct->choicedMove[id] != MOVE_UNAVAILABLE
+        && GetMoveSlot(moves, gBattleStruct->choicedMove[id]) == MAX_MON_MOVES)
+        gBattleStruct->choicedMove[id] = MOVE_NONE;
+}
+
 static void UpdateBattlerValue(struct BattleDebugMenu *data)
 {
     u32 i;
@@ -520,6 +717,8 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
             else if (data->currentSecondaryListItemId == 5)
                 *status &= ~STATUS1_TOXIC_COUNTER;
         }
+        if (data->currentMainListItemId == LIST_ITEM_STATUS2 || data->currentMainListItemId == LIST_ITEM_STATUS3)
+            InspectorVolatile(data);
         if (data->currentMainListItemId == LIST_ITEM_STATUS2 && data->currentSecondaryListItemId == 9)
         {
             // The on/off row and numeric HP row must agree on both the
@@ -554,10 +753,9 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
     case VAR_IN_LOVE:
         if (data->modifyArrows.currValue)
         {
-            if (IsBattlerAlive(BATTLE_OPPOSITE(data->battlerId)))
-                gBattleMons[data->battlerId].status2 |= STATUS2_INFATUATED_WITH(BATTLE_OPPOSITE(data->battlerId));
-            else
-                gBattleMons[data->battlerId].status2 |= STATUS2_INFATUATED_WITH(BATTLE_PARTNER(BATTLE_OPPOSITE(data->battlerId)));
+            u32 foe = InspectorFoe(data->battlerId);
+            if (foe < MAX_BATTLERS_COUNT)
+                gBattleMons[data->battlerId].status2 |= STATUS2_INFATUATED_WITH(foe);
         }
         else
         {
@@ -567,6 +765,8 @@ static void UpdateBattlerValue(struct BattleDebugMenu *data)
     }
     // Commit exactly this field while the selected row is still known.  [BATTLE_INSPECTOR]
     // Leaving the inspector must never copy the entire battle snapshot.
+    if (data->currentMainListItemId == LIST_ITEM_MOVES)
+        InspectorMoveState(data->battlerId);
     SyncInspectorEdit(data);
 }
 
@@ -676,6 +876,11 @@ static u8 *GetSideStatusValue(struct BattleDebugMenu *data, bool32 changeStatus,
     case LIST_SIDE_STICKY_WEB:
         if (changeStatus)
         {
+            // Mirror Armor needs the setter, and Defiant needs the
+            // original side even if the setter switches or faints.
+            u32 foe = InspectorFoe(data->battlerId);
+            sideTimer->stickyWebBattlerId = statusTrue && foe < MAX_BATTLERS_COUNT ? foe : 0xFF;
+            sideTimer->stickyWebBattlerSide = statusTrue ? BATTLE_OPPOSITE(GetBattlerSide(data->battlerId)) : 0xFF;
             if (statusTrue)
                 *(u32 *)(data->modifyArrows.modifiedValPtr) |= SIDE_STATUS_STICKY_WEB;
             else
@@ -1380,8 +1585,9 @@ static void DrawFooter(struct BattleDebugMenu *data)
                 FillWindowPixelRect(win, PIXEL_FILL(BLUE), 4 + i * 10, 0, 10, 16);
             Label(win, 6 + i * 10, 1, selected ? WHITE : INK, digit);
         }
-        if (data->currentMainListItemId == LIST_ITEM_HELD_ITEM && !DebugCanSelectItem(edit->currValue))
-            Label(win, 54, 1, INK, COMPOUND_STRING("Left/Right digit    B Cancel"));
+        const u8 *issue = InspectorProblem(data);
+        if (issue)
+            Label(win, 54, 1, RED_INK, issue);
         else
             Label(win, 54, 1, INK, COMPOUND_STRING("Left/Right digit    A Apply    B Cancel"));
     }
@@ -1476,8 +1682,7 @@ static void FinishEdit(struct BattleDebugMenu *data, bool32 confirm)
     struct BattleDebugModifyArrows *edit = &data->modifyArrows;
     u32 group = data->currentMainListItemId;
     u32 row = data->currentSecondaryListItemId;
-    // Keep the draft and its place value editable across gaps in the item table.
-    if (confirm && group == LIST_ITEM_HELD_ITEM && !DebugCanSelectItem(edit->currValue))
+    if (confirm && InspectorProblem(data))
     {
         data->repeat = 0;
         return;
@@ -1551,6 +1756,30 @@ bool32 Debug_TestInspectorItem(u16 item)
     FinishEdit(&data, TRUE);
     const u8 *name = InspectorItemName(item, text);
     return data.activeWindow == ACTIVE_WIN_SECONDARY && name != sInspectorUnavailable;
+}
+
+// Use the real row tables, draft and A-button commit path. No graphics
+// or controller input is required to exercise the editor in a ROM test.
+bool32 Debug_TestInspectorApply(u32 id, u32 page, u32 row, u32 value)
+{
+    static const u8 pages[] = {
+        [DEBUG_INSPECT_MOVES] = LIST_ITEM_MOVES,
+        [DEBUG_INSPECT_STATUS2] = LIST_ITEM_STATUS2,
+        [DEBUG_INSPECT_STATUS3] = LIST_ITEM_STATUS3,
+        [DEBUG_INSPECT_TEAM] = LIST_ITEM_SIDE_STATUS,
+    };
+    if (page >= ARRAY_COUNT(pages) || id >= MAX_BATTLERS_COUNT)
+        return FALSE;
+    struct BattleDebugMenu data = {.activeWindow = ACTIVE_WIN_MODIFY, .currentMainListItemId = pages[page], .battlerId = id};
+    if (row >= RowCount(&data))
+        return FALSE;
+    data.currentSecondaryListItemId = row;
+    DescribeRow(&data);
+    if (value > data.modifyArrows.maxValue)
+        return FALSE;
+    data.modifyArrows.currValue = value;
+    FinishEdit(&data, TRUE);
+    return data.activeWindow == ACTIVE_WIN_SECONDARY;
 }
 #endif
 

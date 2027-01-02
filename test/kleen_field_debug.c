@@ -2,12 +2,60 @@
 #include "characters.h"
 #include "constants/flags.h"
 #include "constants/moves.h"
+#include "debug.h"
 #include "debug_scroll.h"
 #include "event_data.h"
 #include "item.h"
+#include "pokemon.h"
+#include "rogue_save.h"
 #include "test/test.h"
 
 #if DEBUG_OVERWORLD_MENU
+TEST("Kleen debug Rogue Utils only refills missing common items and checks the entire kit")
+{
+    SaveBlockRogue_ClearData();
+    ClearBag();
+    u16 initial = GetBagUnreservedFreeSlots();
+    EXPECT(initial > 5);
+    EXPECT(AddBagItem(ITEM_RARE_CANDY, 8));
+    EXPECT(Debug_TestCommonItems());
+    EXPECT_EQ(GetItemCountInBag(ITEM_RARE_CANDY), MAX_BAG_ITEM_CAPACITY);
+    EXPECT_EQ(GetBagUnreservedFreeSlots(), initial - 5);
+    EXPECT(Debug_TestCommonItems());
+    EXPECT_EQ(GetBagUnreservedFreeSlots(), initial - 5);
+    EXPECT(RemoveBagItem(ITEM_FULL_RESTORE, 1));
+    for (u16 i = 5; i < initial; i++)
+        EXPECT(AddBagItem(ITEM_POTION, MAX_BAG_ITEM_CAPACITY));
+    EXPECT_EQ(GetBagUnreservedFreeSlots(), 0);
+    EXPECT(Debug_TestCommonItems());
+    EXPECT_EQ(GetItemCountInBag(ITEM_FULL_RESTORE), MAX_BAG_ITEM_CAPACITY);
+
+    // One free space for two missing items must not produce half a kit.
+    EXPECT(RemoveBagItem(ITEM_MASTER_BALL, MAX_BAG_ITEM_CAPACITY));
+    EXPECT(RemoveBagItem(ITEM_STAR_PIECE, MAX_BAG_ITEM_CAPACITY));
+    EXPECT(AddBagItem(ITEM_ORAN_BERRY, 1));
+    EXPECT_EQ(GetBagUnreservedFreeSlots(), 1);
+    EXPECT(!Debug_TestCommonItems());
+    EXPECT_EQ(GetItemCountInBag(ITEM_MASTER_BALL), 0);
+    EXPECT_EQ(GetItemCountInBag(ITEM_STAR_PIECE), 0);
+    ClearBag();
+}
+
+TEST("Kleen debug custom gift keeps distinct moves and the correct PP after an early finish")
+{
+    struct Pokemon mon;
+    Debug_TestGift(&mon, FALSE);
+    EXPECT(!Debug_TestGiftMoves(&mon, MOVE_TACKLE, MOVE_TACKLE));
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE1, NULL), MOVE_SPIT_UP);
+    EXPECT(Debug_TestGiftMoves(&mon, MOVE_ICE_BEAM, MOVE_NONE));
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE1, NULL), MOVE_ICE_BEAM);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE2, NULL), MOVE_SURF);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE3, NULL), MOVE_PROTECT);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE4, NULL), MOVE_SPIT_UP);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_PP1, NULL), gBattleMoves[MOVE_ICE_BEAM].pp);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_PP4, NULL), gBattleMoves[MOVE_SPIT_UP].pp);
+}
+
 TEST("Debug item pickers reject empty records and render normal and dynamic names safely")
 {
     u8 text[ITEM_NAME_LENGTH + 8];

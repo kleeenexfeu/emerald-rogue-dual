@@ -376,6 +376,47 @@ def check_max_panel():
 check_max_panel()
 
 
+# Kleen | Exercise the compiled player controller that receives switchinanim.
+# Skip only the sprite work. A transformation resends the same Pokémon,
+# while an actual replacement must still open Fight on the first move.
+def check_max_sendout():
+    init()
+    call("InitHeap", 0x2019000, 0x10000)
+    w("gBattleSpritesDataPtr", 0x2021200, 4)
+    w(0x2021200, 0x2021300, 4)
+    mon(0, "HERACROSS", "GUTS")
+    moves = [M(move) for move in ("TACKLE", "PROTECT", "BRICK_BREAK", "CLOSE_COMBAT")]
+    U.mem_write(sym["gBattleMons"] + 12, struct.pack("<4H", *moves))
+    w("gMoveSelectionCursor", 3)
+    w("gMoveSelectionCursor", 2, 1, 2)
+    call("PrepareBattlerForDynamax", 0)
+    assert call("GetMaxMoveForSelection", 0, moves[3]) == M("MAX_KNUCKLE")
+    assert call("GetMaxMovePower", moves[3], M("MAX_KNUCKLE")) == 95
+    sent = []
+
+    def skip_animation(uc, pc, size, data):
+        sent.append(uc.reg_read(UC_ARM_REG_R0))
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    pc = sym["BtlController_HandleSwitchInAnim"]
+    hook = U.hook_add(UC_HOOK_CODE, skip_animation, begin=pc, end=pc)
+    U.ctl_flush_tb()
+    try:
+        call("PlayerHandleSwitchInAnim", 0)
+        assert r("gMoveSelectionCursor") == 3
+        call("UndoDynamax", 0)
+        assert r("gMoveSelectionCursor") == 3
+        call("PlayerHandleSwitchInAnim", 0)
+        assert r("gMoveSelectionCursor") == 0
+        assert r("gMoveSelectionCursor", 1, 2) == 2 and sent == [0, 0]
+    finally:
+        U.hook_del(hook)
+    passed("Dynamax keeps Close Combat in slot four at 95 power. Only a switch resets the cursor.")
+
+
+check_max_sendout()
+
+
 # Kleen | Reordering during Encore is possible while a gimmick is available.
 def check_gimmick_reorder():
     init()

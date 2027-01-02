@@ -9,6 +9,8 @@ u8 Debug_GridMove(u8 pos, u16 key);
 #if TESTING
 bool8 Debug_GridValid(void);
 struct Pokemon;
+bool8 Debug_TestCommonItems(void);
+bool8 Debug_TestGiftMoves(struct Pokemon *mon, u16 first, u16 second);
 void Debug_TestGift(struct Pokemon *mon, bool8 shiny);
 void Debug_TestInspectorField(struct Pokemon *mon, u8 field, u8 row);
 u32 Debug_TestStatusMask(bool8 third, u8 row);

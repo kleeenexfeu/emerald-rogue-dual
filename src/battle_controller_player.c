@@ -2292,8 +2292,16 @@ static void PlayerHandleLoadMonSprite(u32 battler)
 
 static void PlayerHandleSwitchInAnim(u32 battler)
 {
-    gActionSelectionCursor[battler] = 0;
-    gMoveSelectionCursor[battler] = 0;
+    // Kleen | Dynamax and Gigantamax replay the ball animation for the
+    // same Pokémon. PrepareBattlerForDynamax already marked this slot,
+    // whereas a real switch clears Dynamax before the new send-out.
+    // Keep the slot itself, since several moves can share one Max name.
+    // The animation's substitute flag is also used by real switches.
+    if (!IsDynamaxed(battler))
+    {
+        gActionSelectionCursor[battler] = 0;
+        gMoveSelectionCursor[battler] = 0;
+    }
     BtlController_HandleSwitchInAnim(battler, TRUE, SwitchIn_TryShinyAnimShowHealthbox);
 }
 

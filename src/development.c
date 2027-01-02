@@ -148,7 +148,13 @@ static EWRAM_DATA struct
     union
     {
         struct Pokemon party[PARTY_SIZE];
-        struct UniqueMon uniques[DYNAMIC_UNIQUE_MON_COUNT];  /* UNIQUE_PC_MENU */
+        struct
+        {
+            struct UniqueMon uniques[DYNAMIC_UNIQUE_MON_COUNT];  /* UNIQUE_PC_MENU */
+            // Kleen | Reuse the party buffer. Timer overrides belong to
+            // this screen only, never to the saved encounter records.
+            u8 timerEdits, lastMinute;
+        };
     };
     u32 holdStart, lastStep;
     u16 arrow;
@@ -379,6 +385,7 @@ static bool8 LoadUniques(void)  /* UNIQUE_EDITING */
     memset(&sDev, 0, sizeof(sDev));
     sDev.scene = prior;
     sDev.unique = TRUE;
+    sDev.lastMinute = gSaveBlockPlayerPtr->playTimeMinutes;
     for (u8 i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; i++)
     {
         struct UniqueMon *m = RogueGift_GetDynamicUniqueMon(i);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_PC_MENU */
@@ -430,11 +437,33 @@ static bool8 TooManyBoosts(u8 mask)  /* PARTY_EDITING */
     return (mask & (mask - 1)) != 0;
 }
 
+static bool8 UniqueRollChanged(const struct UniqueMon *m, const struct UniqueMon *original)
+{
+    return m->customMonId != original->customMonId || m->species != original->species
+        || memcmp(&m->traits, &original->traits, sizeof(m->traits)) != 0;
+}
+
+// Kleen | A changed roll and an explicit time extension are independent.
+// Undoing the last change in one slot must remove only its own marker.
+static void UpdateUniqueDirty(u8 slot, const struct UniqueMon *saved)
+{
+    u8 bit = 1u << slot;
+    if ((sDev.timerEdits & bit) || UniqueRollChanged(&sDev.uniques[slot], saved))
+        sDev.dirty |= bit;
+    else
+        sDev.dirty &= ~bit;
+}
+
 static void SetUnique(u8 f, u16 v)  /* UNIQUE_EDITING */
 {
     struct UniqueMon *m = UniqueDraft();  /* UNIQUE_EDITING UNIQUE_PC_MENU */
     if (FixedGift() && f != D_TIMER && f != D_CONVERT)
         return;
+    // Choosing the highlighted value in a picker is a no-op, including
+    // for a stored override that was deliberately switched off.
+    if (UniqueValue(f) == v)
+        return;
+    const struct UniqueMon *saved = RogueGift_GetDynamicUniqueMon(sDev.slot);
     if (f >= D_MOVE1 && f <= D_MOVE3)
     {
         u8 shift = 10 * (f - D_MOVE1);
@@ -458,14 +487,22 @@ static void SetUnique(u8 f, u16 v)  /* UNIQUE_EDITING */
     case D_TIMER:
         // Extending an encounter must preserve the exact roll, even on older saves.
         m->countDown = v;
-        sDev.dirty |= 1u << sDev.slot;
+        if (v == saved->countDown)
+            sDev.timerEdits &= ~(1u << sDev.slot);
+        else
+            sDev.timerEdits |= 1u << sDev.slot;
+        UpdateUniqueDirty(sDev.slot, saved);
         return;
     case D_SPECIES: m->species = v; break;
     case D_RARITY: m->traits.rarity = v; break;
-    case D_ABILITY: m->traits.ability = v; break;
+    case D_ABILITY:
+        m->traits.ability = v;
+        m->traits.customAbilityDisabled = v == saved->traits.ability && saved->traits.customAbilityDisabled;
+        break;
     case D_INNATE:
         m->traits.innate = v;  /* DUAL_ABILITY_LOGIC */
         m->traits.customInnate = v != 0;  /* DUAL_ABILITY_LOGIC UNIQUE_IDENTITY */
+        m->traits.customInnateDisabled = v == saved->traits.innate && saved->traits.customInnateDisabled;
         break;
     case D_SOURCE1:
     case D_SOURCE2:
@@ -503,7 +540,7 @@ static void SetUnique(u8 f, u16 v)  /* UNIQUE_EDITING */
     // valid type swap would temporarily duplicate the other type on its own.
     if (UniqueTypeFlags(m) != m->traits.types)
         sDev.notice = S("Duplicate type. Using base instead.");
-    sDev.dirty |= 1u << sDev.slot;
+    UpdateUniqueDirty(sDev.slot, saved);
 }
 
 static u16 StatField(u8 f)  /* PARTY_EDITING */
@@ -822,6 +859,15 @@ static void SetValue(u8 f, u16 v)  /* PARTY_EDITING */
     sDev.dirty = TRUE;
 }
 
+// Kleen | Saved trait IDs occupy nine bits, more than the name table
+// contains. Keep an invalid legacy ID visible and replaceable in the
+// editor without treating adjacent ROM data as a string.
+static const u8 *TraitName(u16 id)
+{
+    static const u8 invalid[] = _("Invalid");
+    return id < ABILITIES_COUNT ? gAbilityNames[id] : invalid;
+}
+
 static const u8 *Label(u8 f, u16 v, u8 *buf)  /* ANIMATION_LAB_CONTROLS */
 {
     struct DevScene *a = &sDev.scene;
@@ -831,7 +877,7 @@ static const u8 *Label(u8 f, u16 v, u8 *buf)  /* ANIMATION_LAB_CONTROLS */
     else if (IsMoveField(f))
         name = v ? DevMoveName(v) : S("Empty");
     else if (f == D_ABILITY || f == D_INNATE)
-        name = v ? gAbilityNames[v] : S("Default");
+        name = v ? TraitName(v) : S("Default");
     else if (f == D_ITEM || f == D_BALL)
         name = v ? ItemId_GetName(v) : S("None");
     else if (f == D_NATURE)
@@ -850,7 +896,7 @@ static const u8 *Label(u8 f, u16 v, u8 *buf)  /* ANIMATION_LAB_CONTROLS */
                : GetMonGender(Draft()) == MON_FEMALE   ? S("Female")
                                                        : S("Male");
     case D_SLOT:
-        StringCopy(StringCopy(Num(buf, v), S("  ")), gAbilityNames[GetMonAbility(Draft())]);
+        StringCopy(StringCopy(Num(buf, v), S("  ")), TraitName(GetMonAbility(Draft())));
         return buf;
     case D_SHINY:
     case D_ACTIVE:
@@ -1334,10 +1380,52 @@ static bool8 ChooseSlot(u8 start)  /* PARTY_EDITING */
     return FALSE;
 }
 
-static bool8 UniqueRollChanged(const struct UniqueMon *m, const struct UniqueMon *original)
+// Kleen | The play clock keeps running while the editor is open. Follow
+// each live countdown unless the user specifically edited its timer.
+// Otherwise applying a move after five minutes would give all five back.
+// An expired entry must never be revived by applying its stale snapshot.
+static bool8 SyncUniqueTimers(void)
 {
-    return m->customMonId != original->customMonId || m->species != original->species
-        || memcmp(&m->traits, &original->traits, sizeof(m->traits)) != 0;
+    bool8 expired = FALSE;
+    sDev.lastMinute = gSaveBlockPlayerPtr->playTimeMinutes;
+    for (u8 i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
+    {
+        u8 bit = 1u << i;
+        if (!(sDev.enabled & bit))
+            continue;
+        const struct UniqueMon *saved = RogueGift_GetDynamicUniqueMon(i);
+        if (!saved->countDown)
+        {
+            sDev.enabled &= ~bit;
+            sDev.dirty &= ~bit;
+            sDev.timerEdits &= ~bit;
+            expired = TRUE;
+            continue;
+        }
+        if (!(sDev.timerEdits & bit))
+            sDev.uniques[i].countDown = saved->countDown;
+        else if (sDev.uniques[i].countDown == saved->countDown)
+        {
+            sDev.timerEdits &= ~bit;
+            UpdateUniqueDirty(i, saved);
+        }
+    }
+    if (expired)
+    {
+        // A picker belongs to the old slot. Never carry its selected ID,
+        // a confirmation, or a pending button press over to another slot.
+        if (!(sDev.enabled & (1u << sDev.slot)))
+        {
+            ClearResults();
+            sDev.dialog = DIALOG_NONE;
+            sDev.arrow = 0;
+            NextUnique(sDev.slot + 1);
+        }
+        if (sDev.dialog == DIALOG_APPLY || sDev.dialog == DIALOG_DISCARD)
+            sDev.dialog = DIALOG_NONE;
+        sDev.notice = S("Slot expired. Review remaining edits.");
+    }
+    return expired;
 }
 
 static const u8 *CheckUnique(u8 slot)  /* UNIQUE_EDITING */
@@ -1380,6 +1468,8 @@ static const u8 *CheckUnique(u8 slot)  /* UNIQUE_EDITING */
 
 static void ApplyUniques(void)  /* UNIQUE_EDITING */
 {
+    if (SyncUniqueTimers())
+        return;
     for (u8 i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
     {
         if (!(sDev.dirty & (1u << i)))
@@ -1403,7 +1493,7 @@ static void ApplyUniques(void)  /* UNIQUE_EDITING */
                 draft->traits.types = UniqueTypeFlags(draft);
             *saved = *draft;
         }
-    sDev.dirty = 0;  /* UNIQUE_PC_MENU */
+    sDev.dirty = sDev.timerEdits = 0;  /* UNIQUE_PC_MENU */
     sDev.notice = S("Tracker updated. Save normally to keep it.");
 }
 
@@ -1512,10 +1602,30 @@ static u16 EditorDirections(u8 f, u16 keys, int *stride)  /* PARTY_EDITING */
     return keys | repeat;
 }
 
+// Kleen | A seven-entry page step in seven hits, or a shoulder jump of
+// fifty in ten hits, used to land on exactly the same line. Short
+// results fall back to a single step in the requested direction.
+static u16 ResultPosition(u16 cursor, u16 count, int delta)
+{
+    if (count < 2)
+        return 0;
+    if (abs(delta) >= count)
+        delta = delta < 0 ? -1 : 1;
+    return (cursor + delta + count) % count;
+}
+
 static void Input(void)  /* PARTY_EDITING */
 {
-    u8 f = Field();
     u16 keys = DevTakeInput();
+    // PlayTimeCounter_Update runs after the main callback. Do this
+    // small pass only on a minute boundary, before reading Field().
+    bool8 clockChanged = sDev.unique && sDev.enabled && sDev.lastMinute != gSaveBlockPlayerPtr->playTimeMinutes;
+    if (clockChanged && SyncUniqueTimers())
+    {
+        Draw();
+        return;
+    }
+    u8 f = Field();
     // Only borrow held-key repeats from the normal loop. Its initial edge
     // may arrive one update later and must not move the cursor twice.
     int stride;
@@ -1530,7 +1640,11 @@ static void Input(void)  /* PARTY_EDITING */
     int dy = TEST_BUTTON(directions, DPAD_DOWN) ? 1 : TEST_BUTTON(directions, DPAD_UP) ? -1 : 0;
     int page = TEST_BUTTON(keys, R_BUTTON) ? 1 : TEST_BUTTON(keys, L_BUTTON) ? -1 : 0;
     if (!TEST_BUTTON(keys, A_BUTTON | B_BUTTON | START_BUTTON | SELECT_BUTTON) && !dir && !dy && !page)
+    {
+        if (clockChanged && !sDev.dialog && (FixedGift() || !sDev.page))
+            Draw();
         return;
+    }
     // Modal input wins over page changes. B in a picker never commits the
     // highlighted ID. B in a confirmation keeps all pending draft changes.
     sDev.notice = NULL;
@@ -1556,14 +1670,18 @@ static void Input(void)  /* PARTY_EDITING */
             int delta = page ? page * 50 : dir ? dir * min(50, 7 * stride) : dy * stride;
             if (sDev.results)
             {
-                int count = sDev.matches;
-                if (stride > 1 && abs(delta) >= count)
-                    delta = delta < 0 ? -1 : 1;
-                sDev.cursor = (sDev.cursor + delta % count + count) % count;
+                sDev.cursor = ResultPosition(sDev.cursor, sDev.matches, delta);
                 sDev.pick = sDev.results[sDev.cursor];
             }
             else
-                sDev.pick = Step(f, sDev.pick, delta);
+            {
+                u16 next = Step(f, sDev.pick, delta);
+                // Unfiltered lists can wrap onto the same valid ID
+                // after skipping gaps (or two laps of the 25 natures).
+                if (next == sDev.pick && abs(delta) > 1)
+                    next = Step(f, sDev.pick, delta < 0 ? -1 : 1);
+                sDev.pick = next;
+            }
         }
     }
     else if (sDev.dialog)
@@ -1853,6 +1971,17 @@ bool8 DevTestUniqueStart(void)
 bool8 DevTestUniqueNext(void)
 {
     return NextUnique(sDev.slot + 1);
+}
+u8 DevTestUniqueDirty(void)
+{
+    return sDev.dirty;
+}
+bool8 DevTestPickerSteps(void)
+{
+    return ResultPosition(6, 7, 7) == 0 && ResultPosition(0, 7, -7) == 6
+        && ResultPosition(3, 10, 50) == 4 && ResultPosition(0, 10, -50) == 9
+        && ResultPosition(0, 1, 50) == 0 && ResultPosition(4, 8, 7) == 3
+        && ResultPosition(4, 60, -50) == 14 && TraitName(0x1FF) == TraitName(ABILITIES_COUNT);
 }
 u16 DevTestScrollStep(u16 frames)  /* EDITOR_FILTERS */
 {

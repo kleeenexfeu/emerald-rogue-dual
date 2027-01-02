@@ -35,6 +35,8 @@ void DevTestToggleDebugRequest(void);
 void DevTestStart(u8 page);
 bool8 DevTestUniqueStart(void);
 bool8 DevTestUniqueNext(void);
+u8 DevTestUniqueDirty(void);
+bool8 DevTestPickerSteps(void);
 u16 DevTestScrollStep(u16 frames);  /* EDITOR_FILTERS */
 void DevTestSet(u8 field, u16 value);
 u16 DevTestGet(u8 field);

@@ -2633,14 +2633,38 @@ static void DebugAction_RogueUtil_NextDifficulty(u8 taskId)
         PlaySE(SE_FAILURE);
 }
 
+// Kleen | Reopening Common items used to add another five stacks, even
+// if the Bag already held 999 of each. A full Bag could also receive
+// only part of the kit and still play the success sound. Top up existing
+// stacks and reserve space for all missing items before changing any.
+static bool8 Debug_RefillCommonItems(void)
+{
+    static const u16 items[] = {
+        ITEM_ESCAPE_ROPE, ITEM_RARE_CANDY, ITEM_STAR_PIECE, ITEM_MASTER_BALL, ITEM_FULL_RESTORE,
+    };
+    u16 needed[ARRAY_COUNT(items)];
+    u16 missing = 0;
+    for (u32 i = 0; i < ARRAY_COUNT(items); i++)
+    {
+        u16 owned = GetItemCountInBag(items[i]);
+        needed[i] = owned < MAX_BAG_ITEM_CAPACITY ? MAX_BAG_ITEM_CAPACITY - owned : 0;
+        if (!owned)
+            ++missing;
+    }
+
+    // None of these five items can use reserved key-item slots. Every
+    // nonempty stack already has room for the difference to one full stack.
+    if (missing > GetBagUnreservedFreeSlots())
+        return FALSE;
+    for (u32 i = 0; i < ARRAY_COUNT(items); i++)
+        if (needed[i] && !AddBagItem(items[i], needed[i]))
+            return FALSE;
+    return TRUE;
+}
+
 static void DebugAction_RogueUtil_GiveCommonItems(u8 taskId)
 {
-    AddBagItem(ITEM_ESCAPE_ROPE, 999);
-    AddBagItem(ITEM_RARE_CANDY, 999);
-    AddBagItem(ITEM_STAR_PIECE, 999);
-    AddBagItem(ITEM_MASTER_BALL, 999);
-    AddBagItem(ITEM_FULL_RESTORE, 999);
-    PlaySE(SE_USE_ITEM);
+    PlaySE(Debug_RefillCommonItems() ? SE_USE_ITEM : SE_FAILURE);
 }
 
 static void DebugAction_RogueUtil_SetWeather(u8 taskId)
@@ -2792,6 +2816,7 @@ static const u8 sApplyPrompt[] = _("{A_BUTTON} Apply");
 static const u8 sTogglePrompt[] = _("{A_BUTTON} Toggle");
 static const u8 sGivePrompt[] = _("{A_BUTTON} Give");
 static const u8 sFinishMoves[] = _("Keep remaining moves");
+static const u8 sDuplicateMove[] = _("Already selected");
 static const u8 sBadSpecies[] = _("Incomplete species");
 static const u8 sBadItem[] = _("Unavailable");
 static const u8 sPickAnother[] = _("Choose another ID");
@@ -2874,6 +2899,16 @@ static bool8 Debug_DetailedGift(struct Task *task)
     return task->tRow(TOOL_GIVE) == DEBUG_GIVE_MENU_ITEM_POKEMON_COMPLEX;
 }
 
+// Kleen | The player may back up and replace an earlier choice. Only
+// confirmed slots before the current one are part of the draft so far.
+static bool8 Debug_DuplicateGiftMove(const struct DebugMonData *gift, u8 slot, u16 move)
+{
+    for (u8 i = 0; i < slot; i++)
+        if (move != MOVE_NONE && gift->moves[i] == move)
+            return TRUE;
+    return FALSE;
+}
+
 static void Debug_DrawNumber(struct Task *task, bool8 first)
 {
     u8 win = task->tWindowId;
@@ -2931,7 +2966,9 @@ static void Debug_DrawNumber(struct Task *task, bool8 first)
         if (field >= EDIT_MOVE1)
         {
             detail = value ? gMoveNames[value] : sFinishMoves;
-            if (!value || field == EDIT_MOVE4)
+            if (Debug_DuplicateGiftMove(sDebugMonData, field - EDIT_MOVE1, value))
+                prompt = sDuplicateMove;
+            else if (!value || field == EDIT_MOVE4)
                 prompt = sGivePrompt;
         }
         else
@@ -3128,6 +3165,13 @@ static void Debug_AcceptNumber(u8 taskId)
             PlayFanfare(MUS_LEVEL_UP);
             TRY_FREE_AND_SET_NULL(sDebugMonData);
             Debug_OpenTool(taskId, TOOL_GIVE);
+            return;
+        }
+        break;
+    case EDIT_MOVE1 ... EDIT_MOVE4:
+        if (Debug_DuplicateGiftMove(sDebugMonData, field - EDIT_MOVE1, value))
+        {
+            PlaySE(SE_FAILURE);
             return;
         }
         break;
@@ -3426,6 +3470,27 @@ static void DebugAction_Give_AllTMs(u8 taskId)
     }
 }
 
+// Kleen | "Keep remaining moves" starts from the level-up set. If a
+// requested move is already in a later slot, swap it forward so that the
+// displaced move survives and the gift never gets two copies of one move.
+// SetMonMoveSlot also sets the correct initial PP for each moved attack.
+static void Debug_ApplyGiftMoves(struct Pokemon *mon, const struct DebugMonData *gift)
+{
+    for (u8 i = 0; i < MAX_MON_MOVES && gift->moves[i] != MOVE_NONE; i++)
+    {
+        u16 move = gift->moves[i];
+        for (u8 j = i + 1; j < MAX_MON_MOVES; j++)
+        {
+            if (GetMonData(mon, MON_DATA_MOVE1 + j, NULL) == move)
+            {
+                SetMonMoveSlot(mon, GetMonData(mon, MON_DATA_MOVE1 + i, NULL), j);
+                break;
+            }
+        }
+        SetMonMoveSlot(mon, move, i);
+    }
+}
+
 // Rogue stores both nature and shininess independently of personality.
 // CreateMon initializes these fields, so the picker must apply them last.
 static void Debug_CreateGift(struct Pokemon *mon, const struct DebugMonData *gift)  /* SPRITE_VIEWER_CONTROLS */
@@ -3440,13 +3505,26 @@ static void Debug_CreateGift(struct Pokemon *mon, const struct DebugMonData *gif
         SetMonData(mon, MON_DATA_HP_IV + i, &gift->ivs[i]);
 
     // MOVE_NONE ends the picker. ID 255 is the valid move Spit Up.
-    for (u8 i = 0; i < MAX_MON_MOVES && gift->moves[i] != MOVE_NONE; i++)
-        SetMonMoveSlot(mon, gift->moves[i], i);
+    Debug_ApplyGiftMoves(mon, gift);
     CalculateMonStats(mon);
     mon->hp = mon->maxHP;
 }
 
 #if TESTING
+bool8 Debug_TestCommonItems(void)
+{
+    return Debug_RefillCommonItems();
+}
+
+bool8 Debug_TestGiftMoves(struct Pokemon *mon, u16 first, u16 second)
+{
+    struct DebugMonData gift = {.moves = {first, second}};
+    if (Debug_DuplicateGiftMove(&gift, 1, second))
+        return FALSE;
+    Debug_ApplyGiftMoves(mon, &gift);
+    return TRUE;
+}
+
 void Debug_TestGift(struct Pokemon *mon, bool8 shiny)
 {
     struct DebugMonData gift = {  /* SPRITE_VIEWER_CONTROLS */

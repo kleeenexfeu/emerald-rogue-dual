@@ -762,10 +762,11 @@ static u8 GetBattlerSpriteFinal_YCustom(u16 species, s8 offset_picCoords, s8 off
 
 static void UpdateShadowSpriteInvisible(struct PokemonDebugMenu *data)
 {
-    if (data->constSpriteValues.frontElevation + data->offsetsSpriteValues.offset_front_elevation == 0)
-        gSprites[data->frontShadowSpriteId].invisible = TRUE;
-    else
-        gSprites[data->frontShadowSpriteId].invisible = FALSE;
+    // Kleen | Shiny and gender changes rebuild the sprite on any page.
+    // The Position page's cached defaults can still describe a previous
+    // species. Use the same live elevation as the front sprite itself.
+    gSprites[data->frontShadowSpriteId].invisible =
+        gSpeciesInfo[data->currentmonId].enemyMonElevation + data->offsetsSpriteValues.offset_front_elevation == 0;
 }
 
 static void SpriteCB_EnemyShadowCustom(struct Sprite *shadowSprite)
@@ -780,10 +781,7 @@ static void SpriteCB_EnemyShadowCustom(struct Sprite *shadowSprite)
 static void LoadAndCreateEnemyShadowSpriteCustom(struct PokemonDebugMenu *data, u16 species)
 {
     u8 x, y;
-    bool8 invisible = FALSE;
     species = SanitizeSpeciesId(species);
-    if (gSpeciesInfo[species].enemyMonElevation == 0)
-        invisible = TRUE;
     LoadCompressedSpriteSheet(&gSpriteSheet_EnemyShadow);
     LoadSpritePalette(&sSpritePalettes_HealthBoxHealthBar[0]);
     x = sBattlerCoords[0][1].x;
@@ -793,7 +791,6 @@ static void LoadAndCreateEnemyShadowSpriteCustom(struct PokemonDebugMenu *data, 
     gSprites[data->frontShadowSpriteId].data[0] = data->frontspriteId;
 
     gSprites[data->frontShadowSpriteId].callback = SpriteCB_EnemyShadowCustom;
-    gSprites[data->frontShadowSpriteId].invisible = invisible;
 }
 
 //Tile functions (footprints)
@@ -1209,8 +1206,7 @@ static void ApplyOffsetSpriteValues(struct PokemonDebugMenu *data)
     //Front
     gSprites[data->frontspriteId].y = GetBattlerSpriteFinal_YCustom(species, data->offsetsSpriteValues.offset_front_picCoords, data->offsetsSpriteValues.offset_front_elevation);
 
-    if (data->currentSubmenu == 2)
-        UpdateShadowSpriteInvisible(data);
+    UpdateShadowSpriteInvisible(data);
 }
 
 static void UpdateSubmenuOneOptionValue(u8 taskId, bool8 increment)
@@ -1412,6 +1408,56 @@ static void StopSpritePreviews(struct PokemonDebugMenu *data)
     CancelDebugMonAnimation(&gSprites[data->backspriteId]);
 }
 
+static bool32 PreviewPagePressed(u16 keys)
+{
+    // Kleen | With L=A, ReadKeys adds A to the same L press. L has a
+    // dedicated action here, including when a preview is already playing.
+    return (keys & (A_BUTTON | L_BUTTON)) == A_BUTTON;
+}
+
+static void StartBackPreview(struct Sprite *back, u8 animId)
+{
+    // Kleen | WaitAnimEnd sets the dummy callback one frame before the
+    // animation task restores data[0]. A second L on that frame would
+    // treat a slide duration (e.g. 40) as an index into the battler array.
+    // Reestablish the viewer's original slot before the nature lookup.
+    back->data[0] = 0;
+    if (gBattlerPartyIndexes[0] < PARTY_SIZE)
+        LaunchAnimationTaskForBackSprite(back, animId - 1);
+}
+
+#if TESTING
+bool32 Debug_TestSpriteViewer(void)
+{
+    struct PokemonDebugMenu data = {.currentmonId = SPECIES_BULBASAUR};
+    struct Sprite back = {0};
+    u16 oldSlot = gBattlerPartyIndexes[0];
+    s16 oldY = gSprites[0].y;
+    bool32 hidden = gSprites[0].invisible;
+    u8 before = GetTaskCount();
+    bool32 ok;
+
+    // Keep the viewer on the index page and deliberately leave the old
+    // species' elevation cached while changing the effective height.
+    data.constSpriteValues.frontElevation = 4;
+    ApplyOffsetSpriteValues(&data);
+    ok = gSprites[0].invisible;
+    data.offsetsSpriteValues.offset_front_elevation = 1;
+    ApplyOffsetSpriteValues(&data);
+    ok &= !gSprites[0].invisible;
+    gSprites[0].y = oldY;
+    gSprites[0].invisible = hidden;
+
+    gBattlerPartyIndexes[0] = 0;
+    back.data[0] = 40;
+    StartBackPreview(&back, BACK_ANIM_H_SLIDE);
+    ok &= GetTaskCount() == before + 1;
+    CancelDebugMonAnimation(&back);
+    gBattlerPartyIndexes[0] = oldSlot;
+    return ok && !back.data[0] && PreviewPagePressed(A_BUTTON) && !PreviewPagePressed(L_BUTTON | A_BUTTON);
+}
+#endif
+
 static void Handle_Input_Debug_Pokemon(u8 taskId)
 {
     struct PokemonDebugMenu *data = GetStructPtr(taskId);
@@ -1429,7 +1475,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
     if (JOY_NEW(L_BUTTON)  && (Backsprite->callback == SpriteCallbackDummy))
     {
         PlayCryInternal(data->currentmonId, 0, 120, 10, 0);
-        LaunchAnimationTaskForBackSprite(Backsprite, data->animIdBack-1);
+        StartBackPreview(Backsprite, data->animIdBack);
     }
     // During a delayed intro the sprite callback is still idle. Check
     // the timer too, or pressing R twice queues a second intro.
@@ -1476,7 +1522,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
     // the same A press to the submenu that was just opened.
     if (data->currentSubmenu == 0)
     {
-        if (JOY_NEW(A_BUTTON))
+        if (PreviewPagePressed(gMain.newKeys))
         {
             data->currentSubmenu = 1;
             SetArrowInvisibility(data);
@@ -1542,7 +1588,7 @@ static void Handle_Input_Debug_Pokemon(u8 taskId)
     }
     else if (data->currentSubmenu == 1) //Animations
     {
-        if (JOY_NEW(A_BUTTON))
+        if (PreviewPagePressed(gMain.newKeys))
         {
             data->currentSubmenu = 2;
             PrintInstructionsOnWindow(data);
