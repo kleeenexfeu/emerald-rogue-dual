@@ -21,6 +21,7 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id);
 u16 RogueGift_GetCustomMonAbility(u32 id, u8 i);
 u16 RogueGift_GetCustomMonAbilityCount(u32 id);
 #define UNIQUE_STAT_UNITS 3  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+u8 RogueGift_FixedType(u32 id, u8 slot);  /* UNIQUE_TYPES_AND_STATS */
 u8 RogueGift_MoveType(u32 id, u8 slot);  /* UNIQUE_TYPES_AND_STATS */
 u8 RogueGift_ResolveTypeFlags(u16 species, u32 id, u8 flags);  /* UNIQUE_TYPES_AND_STATS */
 u8 RogueGift_ActiveTypeFlags(const struct BoxPokemon *mon);

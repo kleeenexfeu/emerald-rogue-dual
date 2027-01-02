@@ -6,6 +6,7 @@
 #include "constants/rogue.h"
 #include "constants/script_menu.h"
 
+#include "battle.h"
 #include "battle_main.h"
 #include "battle_setup.h"
 #include "battle_message.h"
@@ -1787,10 +1788,18 @@ void Rogue_CanOverLevel()
     gSpecialVar_Result = Rogue_GetConfigToggle(CONFIG_TOGGLE_OVER_LVL);
 }
 
+// Kleen | The statue reads the same fee we charge at the point of
+// reservation. Ordinary Safari sign encounters are always free.
+static u16 SafariLegendCost(void)
+{
+    return FreeSafariLegendsEnabled() ? 0 : ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST;
+}
+
 void Rogue_AnyLegendsInSafari()
 {
     u8 i;
 
+    gSpecialVar_0x8009 = SafariLegendCost();
     gSpecialVar_Result = FALSE;
 
     for(i = ROGUE_SAFARI_LEGENDS_START_INDEX; i <ROGUE_SAFARI_TOTAL_MONS; ++i)  /* SAFARI_RETENTION */
@@ -1803,27 +1812,52 @@ void Rogue_AnyLegendsInSafari()
     }
 }
 
-static bool8 WillSpeciesLikePokeblockInternal(u16 pokeblockItem, u16 species)
+// Kleen | The offering belongs to the individual at this statue. Checking
+// the Pokédex alone would, for example, reject a Dark block for Dark Lugia.
+// Reconstruct only its typing, never generate a Pokémon or advance RNG.
+static bool8 SafariOfferingMatches(u16 item, const struct RogueSafariMon *entry)
 {
-    u8 type = ItemId_GetSecondaryId(pokeblockItem);
+    u32 type, i, id = entry->customMonId;
+    struct BoxPokemon preview = {0};
 
-    if(IS_STANDARD_TYPE(type))
+    // Cancel and unrelated item pockets can also have a secondary ID of
+    // zero. Never interpret those as a Normal block.
+    if (item < ITEM_POKEBLOCK_NORMAL || item > ITEM_POKEBLOCK_FAIRY
+        || entry->species == SPECIES_NONE || entry->species >= NUM_SPECIES)
+        return FALSE;
+    type = ItemId_GetSecondaryId(item);
+    if (!IS_STANDARD_TYPE(type))
+        return FALSE;
+    if (!id && !entry->hasCustomization)
+        return type == RoguePokedex_GetSpeciesType(entry->species, 0)
+            || type == RoguePokedex_GetSpeciesType(entry->species, 1);
+
+    preview.species = entry->species;
+    preview.abilityNum = entry->abilityNum;
+    preview.traits = entry->traits;
+    if (id & OTID_FLAG_DYNAMIC_CUSTOM_MON)
+        preview.otId = id;
+    for (i = 0; i < 2; ++i)
     {
-        if(!(RoguePokedex_GetSpeciesType(species, 0) == type || RoguePokedex_GetSpeciesType(species, 1) == type))
+        u8 custom = RogueGift_FixedType(id, i);
+        if ((id & OTID_FLAG_DYNAMIC_CUSTOM_MON) && (preview.traits.types & (1 << i)))
+            custom = RogueGift_MoveType(id, i);
+        if (custom != TYPE_NONE)
         {
-            return FALSE;
+            u8 encoded = F_DYNAMIC_TYPE_SET | custom;
+            SetBoxMonData(&preview, i ? MON_DATA_CUSTOM_TYPE2 : MON_DATA_CUSTOM_TYPE1, &encoded);
         }
-
-        return TRUE;
     }
-
-    return FALSE;
+    RogueSafari_RestoreCustomization(entry, &preview);
+    return GetBoxMonData(&preview, MON_DATA_TYPE1, NULL) == type
+        || GetBoxMonData(&preview, MON_DATA_TYPE2, NULL) == type;
 }
 
 void Rogue_CheckSafariMonLikesPokeblock()
 {
-    u8 safariIndex = gSpecialVar_0x8008;
-    gSpecialVar_Result = WillSpeciesLikePokeblockInternal(gSpecialVar_ItemId, gRogueProgressPtr->safariMons[safariIndex].species);  /* BAG_POKEBLOCKS SAFARI_RETENTION SAFARI_SELECTION FOUR_SAVE_BLOCKS */
+    u16 safariIndex = gSpecialVar_0x8008;
+    gSpecialVar_Result = safariIndex >= ROGUE_SAFARI_LEGENDS_START_INDEX && safariIndex < ROGUE_SAFARI_TOTAL_MONS
+        && SafariOfferingMatches(gSpecialVar_ItemId, &gRogueProgressPtr->safariMons[safariIndex]);
 }
 
 void Rogue_AppendMultichoicePokeblockItems()
@@ -1904,17 +1938,45 @@ void Rogue_AppendMultichoiceBerriesForPokeblock()
 
 void Rogue_EnqueueSafariBattle()
 {
-    u8 safariIndex = gSpecialVar_0x8008;
-    RogueSafari_EnqueueBattleMonByIndex(safariIndex);
+    u16 safariIndex = gSpecialVar_0x8008;
+    u16 species;
+    gSpecialVar_Result = SPECIES_NONE;
+    if (safariIndex >= ROGUE_SAFARI_TOTAL_MONS)
+        return;
+    species = gRogueProgressPtr->safariMons[safariIndex].species;
+    if (species == SPECIES_NONE || species >= NUM_SPECIES)
+        return;
 
-    gSpecialVar_Result = gRogueProgressPtr->safariMons[safariIndex].species;  /* SAFARI_RETENTION SAFARI_SELECTION FOUR_SAVE_BLOCKS */
+    if (safariIndex >= ROGUE_SAFARI_LEGENDS_START_INDEX)
+    {
+        u16 cost = SafariLegendCost();
+        // The script checks stock for its prompt. Only this call spends
+        // blocks. RemoveBagItem checks all stacks before changing any.
+        // Reject stale input even if it survived a menu round-trip.
+        if (cost && (!SafariOfferingMatches(gSpecialVar_ItemId, &gRogueProgressPtr->safariMons[safariIndex])
+            || !RemoveBagItem(gSpecialVar_ItemId, cost)))
+            return;
+        // Consume the index so a repeated callback cannot charge twice.
+        gSpecialVar_0x8008 = ROGUE_SAFARI_TOTAL_MONS;
+    }
+    RogueSafari_EnqueueBattleMonByIndex(safariIndex);
+    gSpecialVar_Result = species;
 }
 
 void Rogue_BufferSafariMonInfo()
 {
-    u8 safariIndex = gSpecialVar_0x8008;
-    u8 const* speciesName = RoguePokedex_GetSpeciesName(gRogueProgressPtr->safariMons[safariIndex].species);
+    u16 safariIndex = gSpecialVar_0x8008;
+    u8 const *speciesName;
 
+    // Refresh the displayed cost after the selector or Bag has used
+    // the shared script variables. This does not spend the offering.
+    gSpecialVar_0x8009 = SafariLegendCost();
+    gStringVar1[0] = EOS;
+    if (safariIndex >= ROGUE_SAFARI_TOTAL_MONS
+        || gRogueProgressPtr->safariMons[safariIndex].species == SPECIES_NONE
+        || gRogueProgressPtr->safariMons[safariIndex].species >= NUM_SPECIES)
+        return;
+    speciesName = RoguePokedex_GetSpeciesName(gRogueProgressPtr->safariMons[safariIndex].species);
     StringCopy_Nickname(gStringVar1, gRogueProgressPtr->safariMons[safariIndex].nickname);
 
     if(gRogueProgressPtr->safariMons[safariIndex].shinyFlag || StringCompareN(gStringVar1, speciesName, POKEMON_NAME_LENGTH) != 0)  /* SAFARI_RETENTION SAFARI_SELECTION FOUR_SAVE_BLOCKS */

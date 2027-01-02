@@ -68,10 +68,13 @@ script Rogue_Interior_BillsLab_TalkPC
     {
         message(format("Unique Pokémon Tracking System\nWhat would you like to do?"))
         waitmessage
-        begindynamicmultichoice(2)
+        // Keep the bottom border directly above the question. The menu
+        // clamps its right edge to the screen after measuring the labels.
+        begindynamicmultichoice(3)
         appenddynamicmultichoice("Consult", 0)
         appenddynamicmultichoice("Reset", 1)
-        enddynamicmultichoice(20, 6, 2, TRUE)
+        appenddynamicmultichoice("Settings", 2)
+        enddynamicmultichoice(28, 6, 3, TRUE)
 
         if(var(VAR_RESULT) == 0)
         {
@@ -88,6 +91,10 @@ script Rogue_Interior_BillsLab_TalkPC
                 break
             }
         }
+        elif(var(VAR_RESULT) == 2)
+        {
+            call(Rogue_Interior_BillsLab_TrackingSettings)
+        }
     }
 
     closemessage
@@ -97,8 +104,35 @@ script Rogue_Interior_BillsLab_TalkPC
     release
 }
 
+// Kleen | Change only the next rolls. A player can keep a rare offer
+// until it expires, or deliberately use Reset to replace the entire list.
+script Rogue_Interior_BillsLab_TrackingSettings
+{
+    hubupgradeunlocked(HUB_UPGRADE_LAB_UNIQUE_MON_RARITY_EXOTIC)
+    if(var(VAR_RESULT) == FALSE)
+    {
+        msgbox(format("Build the Exotic Unique{PKMN} upgrade to unlock Exotic tracking."))
+    }
+    elif(flag(FLAG_ROGUE_TRACK_EXOTICS))
+    {
+        msgbox(format("Exotic tracking is ON.\nStop future Exotic offers?"), MSGBOX_YESNO)
+        if(var(VAR_RESULT) == YES)
+        {
+            clearflag(FLAG_ROGUE_TRACK_EXOTICS)
+        }
+    }
+    else
+    {
+        msgbox(format("Exotic tracking is OFF.\nAllow future Exotic offers?"), MSGBOX_YESNO)
+        if(var(VAR_RESULT) == YES)
+        {
+            setflag(FLAG_ROGUE_TRACK_EXOTICS)
+        }
+    }
+}
+
 // Start can be used away from a PC, so lock the field without targeting
-// an NPC. Only the physical lab PC offers the Reset command.
+// an NPC. Only the physical lab PC offers Reset and Settings.
 script Rogue_Interior_BillsLab_ConsultFromMenu  // UNIQUE_PC_MENU
 {
     lockall

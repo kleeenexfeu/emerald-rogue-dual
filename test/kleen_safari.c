@@ -6,12 +6,111 @@
 #include "decompress.h"
 #include "graphics.h"
 #include "item.h"
+#include "item_menu.h"
 #include "malloc.h"
+#include "option_menu.h"
 #include "rogue_save.h"
+#include "rogue_gifts.h"
 #include "rogue_safari.h"
 #include "text.h"
 #include "util.h"
 #include "window.h"
+
+extern void Rogue_AnyLegendsInSafari(void);
+extern void Rogue_CheckSafariMonLikesPokeblock(void);
+extern void Rogue_EnqueueSafariBattle(void);
+
+static void InitSafariOffering(void)
+{
+    SaveBlockRogue_ClearData();
+    UpdateBagItemsPointers();
+    ClearBag();
+    gSaveBlockPlayerPtr->developmentTools = 0;
+    RogueSafari_EnqueueBattleMonByIndex(ROGUE_SAFARI_TOTAL_MONS);
+    gSpecialVar_0x8008 = ROGUE_SAFARI_LEGENDS_START_INDEX;
+    gSpecialVar_ItemId = ITEM_NONE;
+}
+
+TEST("Kleen Safari statue rejects cancellation, wrong type and insufficient stock and charges once")
+{
+    const u16 cost = ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST;
+    InitSafariOffering();
+    Rogue_AnyLegendsInSafari();
+    EXPECT(!gSpecialVar_Result);
+    EXPECT_EQ(gSpecialVar_0x8009, cost);
+    gRogueProgressPtr->safariMons[ROGUE_SAFARI_LEGENDS_START_INDEX].species = SPECIES_ARTICUNO;
+    Rogue_AnyLegendsInSafari();
+    EXPECT(gSpecialVar_Result);
+    Rogue_EnqueueSafariBattle(); // cancelled Bag
+    EXPECT_EQ(gSpecialVar_Result, SPECIES_NONE);
+    EXPECT(AddBagItem(ITEM_POKEBLOCK_FIRE, cost));
+    gSpecialVar_ItemId = ITEM_POKEBLOCK_FIRE;
+    Rogue_EnqueueSafariBattle();
+    EXPECT_EQ(GetItemCountInBag(ITEM_POKEBLOCK_FIRE), cost);
+    EXPECT_EQ(gSpecialVar_Result, SPECIES_NONE);
+    gSpecialVar_ItemId = ITEM_POKEBLOCK_ICE;
+    Rogue_CheckSafariMonLikesPokeblock();
+    EXPECT(gSpecialVar_Result);
+    EXPECT(AddBagItem(ITEM_POKEBLOCK_ICE, cost - 1));
+    Rogue_EnqueueSafariBattle();
+    EXPECT_EQ(GetItemCountInBag(ITEM_POKEBLOCK_ICE), cost - 1);
+    EXPECT_EQ(gSpecialVar_Result, SPECIES_NONE);
+    EXPECT(!RogueSafari_GetPendingBattleMon());
+
+    // Either type works. Merely checking a match or backing out of
+    // confirmation must not spend any blocks. A repeated callback
+    // after a successful reservation must not take another stack.
+    EXPECT(AddBagItem(ITEM_POKEBLOCK_FLYING, cost * 2));
+    gSpecialVar_ItemId = ITEM_POKEBLOCK_FLYING;
+    Rogue_CheckSafariMonLikesPokeblock();
+    EXPECT(gSpecialVar_Result);
+    EXPECT_EQ(GetItemCountInBag(ITEM_POKEBLOCK_FLYING), cost * 2);
+    Rogue_EnqueueSafariBattle();
+    EXPECT_EQ(gSpecialVar_Result, SPECIES_ARTICUNO);
+    EXPECT_EQ(RogueSafari_GetPendingBattleMonIdx(), ROGUE_SAFARI_LEGENDS_START_INDEX);
+    Rogue_EnqueueSafariBattle();
+    EXPECT_EQ(gSpecialVar_Result, SPECIES_NONE);
+    EXPECT_EQ(GetItemCountInBag(ITEM_POKEBLOCK_FLYING), cost);
+}
+
+TEST("Kleen Safari statue matches the actual type of an Exotic legendary")
+{
+    InitSafariOffering();
+    struct RogueSafariMon *entry = &gRogueProgressPtr->safariMons[ROGUE_SAFARI_LEGENDS_START_INDEX];
+    entry->species = SPECIES_LUGIA;
+    entry->customMonId = CUSTOM_MON_EXOTIC_LUGIA;
+    gSpecialVar_ItemId = ITEM_POKEBLOCK_DARK;
+    Rogue_CheckSafariMonLikesPokeblock();
+    EXPECT(gSpecialVar_Result);
+    gSpecialVar_ItemId = ITEM_POKEBLOCK_PSYCHIC;
+    Rogue_CheckSafariMonLikesPokeblock();
+    EXPECT(!gSpecialVar_Result);
+    entry->customMonId = 0;
+    Rogue_CheckSafariMonLikesPokeblock();
+    EXPECT(gSpecialVar_Result);
+}
+
+TEST("Kleen Safari statue waiver is Debug only and regular encounters stay free")
+{
+    InitSafariOffering();
+    gSaveBlockPlayerPtr->developmentTools = 0x80000007u;
+    EXPECT(!FreeSafariLegendsEnabled());
+    gSaveBlockPlayerPtr->developmentTools |= FREE_SAFARI_LEGENDS_BIT;
+    Rogue_EnqueueSafariBattle(); // an empty legendary slot is never valid
+    EXPECT(!RogueSafari_GetPendingBattleMon());
+    gRogueProgressPtr->safariMons[ROGUE_SAFARI_LEGENDS_START_INDEX].species = SPECIES_ARTICUNO;
+    Rogue_AnyLegendsInSafari();
+    EXPECT_EQ(gSpecialVar_0x8009, CHEATS_AVAILABLE ? 0 : ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST);
+    Rogue_EnqueueSafariBattle();
+    EXPECT_EQ(gSpecialVar_Result, CHEATS_AVAILABLE ? SPECIES_ARTICUNO : SPECIES_NONE);
+    EXPECT_EQ(gSaveBlockPlayerPtr->developmentTools, 0x80000007u | FREE_SAFARI_LEGENDS_BIT);
+    gSaveBlockPlayerPtr->developmentTools = 0;
+    gSpecialVar_0x8008 = 0;
+    gRogueProgressPtr->safariMons[0].species = SPECIES_EEVEE;
+    Rogue_EnqueueSafariBattle();
+    EXPECT_EQ(gSpecialVar_Result, SPECIES_EEVEE);
+    EXPECT_EQ(RogueSafari_GetPendingBattleMonIdx(), 0);
+}
 
 TEST("Kleen Safari swapping to Cherish Ball and throwing one matches a fresh one-ball display")  /* SAFARI_SELECTION */
 {

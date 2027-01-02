@@ -114,6 +114,9 @@ def call(n, *args):
                 5000000
                 if n
                 in (
+                    # Full-width 240x48 text render, including custom overflow.
+                    "StartMoveScroll",
+                    "UpdateMoveScroll",
                     "RemoveBagItem",
                     "Task_AbilityPatch",
                     "Task_MaxMushroom",
@@ -1492,7 +1495,7 @@ def test_innate_patch():  # PERMANENT_INNATE
         assert x + call("GetStringWidth", 1, sym[label], 0) <= end
     pages = [(1, 3), (2, 6), (3, 2), (4, 6), (6, 6)]
     if has_debug:
-        pages.append((5, 3))
+        pages.append((5, 4))
     check_navigation(0, len(pages))
     for parent_row, (page, last) in enumerate(pages):
         w(cursor, parent_row, 2)
@@ -1674,8 +1677,28 @@ def test_innate_patch():  # PERMANENT_INNATE
     check_hint("sText_RepairClean")
     assert len(repairs) == 1
     check_arrow(2, 0, 4)
+
+    # A hub confirmation must expire if the run starts before the
+    # second press. Release replaces the repair action with Cancel,
+    # while Debug keeps the explanation and still refuses to repair.
+    check_arrow(1, 6, 0)
+    check_arrow(64, 6, 6)
+    check_arrow(64, 6, 5)
+    press(1)
+    check_hint("sText_ConfirmRepair")
+    running = 1
+    check_arrow(1, 6, 5)
+    assert not r(cursor + 8, 2) and len(repairs) == 1
+    assert (text_at("sText_RestoreUnlocks") in printed) == has_debug
+    check_arrow(2, 0, 4)
+    check_arrow(1, 6, 0)
+    assert (text_at("sText_RestoreUnlocks") in printed) == has_debug
+    check_navigation(6, 6 if has_debug else 5)
+    check_arrow(2, 0, 4)
+    running = 0
     w("gMain", old_return, 4, 8)
     passed("Quest repair requires an open hub save and a second confirmation")
+    passed("Quest repair is hidden during Release runs and blocked in both builds")
 
     # Kleen | Drive the real Gameplay task and Fight eligibility against the
     # same save. No simulated unlocks, hand-written flags or forced choices.
@@ -1794,15 +1817,33 @@ def test_innate_patch():  # PERMANENT_INNATE
             if not has_debug:
                 assert len(printed) == count
             press(128)
-        if page == 6:
+        if page == 6 and has_debug:
             check_hint("sText_RestoreHubOnly")
             press(1)
             assert len(repairs) == 1
             press(128)
         check_hint("sText_OptionCancelHelp")
         check_arrow(1, 0, 4, right_x if page == 7 else 0)
+        assert len(repairs) == 1
     check_arrow(32, 0, 4)
     passed("Gameplay and Minor Tweaks lock and help for all ten options during runs")
+
+    # Bit three is the first unused bit after the old Debug shortcuts.
+    # A Release ROM must still charge when it opens a Debug save.
+    prefs = sb2 + 3276
+    old_prefs = r(prefs, 4)
+    legacy = (1 << 31) | 7
+    assert ("sText_FreeSafariLegends" in sym) == has_debug
+    w(prefs, legacy, 4)
+    call("Rogue_AnyLegendsInSafari")
+    price = r("gSpecialVar_0x8009", 2)
+    assert price > 0
+    w(prefs, legacy | 8, 4)
+    call("Rogue_AnyLegendsInSafari")
+    assert r("gSpecialVar_0x8009", 2) == (0 if has_debug else price)
+    assert r(prefs, 4) == legacy | 8
+    w(prefs, old_prefs, 4)
+    passed("Safari statue charges in Release even when the Debug waiver is saved")
 
     if has_debug:
         def select_toggle():
@@ -1816,7 +1857,7 @@ def test_innate_patch():  # PERMANENT_INNATE
             check_hint("sText_OptionCancelHelp")
             press(128)
             check_hint("sText_AllInnatesHelp")
-            for label in ("sText_AllInnates", "sText_AlwaysCatch", "sText_KeepFainted"):
+            for label in ("sText_AllInnates", "sText_AlwaysCatch", "sText_KeepFainted", "sText_FreeSafariLegends"):
                 assert text_at(label) in printed, printed
             assert r("gTasks", 2, 4 * 40 + 8) == 0
 
@@ -1841,6 +1882,21 @@ def test_innate_patch():  # PERMANENT_INNATE
         assert keep_on != catch_on
         press(32)
         assert bytes(U.mem_read(sb2, 64)) == before
+        w(prefs, legacy, 4)
+        check_arrow(128, 5, 3)
+        check_hint("sText_FreeSafariLegendsHelp")
+        assert 8 + call("GetStringWidth", 1, sym["sText_FreeSafariLegends"], 0) + 8 <= value_x
+        press(16)
+        assert printed[-1] == on_text and r(prefs, 4) == legacy | 8
+        call("Rogue_AnyLegendsInSafari")
+        assert r("gSpecialVar_0x8009", 2) == 0
+        press(32)
+        assert printed[-1] == off_text and r(prefs, 4) == legacy
+        call("Rogue_AnyLegendsInSafari")
+        assert r("gSpecialVar_0x8009", 2) == price
+        w(prefs, old_prefs, 4)
+        check_arrow(64, 5, 2)
+        passed("Free Safari Legends toggles independently and preserves legacy preferences")
         press(64)
         press(64)
         passed("100% Catch and Keep Fainted independent On/Off input")  # GUARANTEED_CATCH KEEP_FAINTED_RULES

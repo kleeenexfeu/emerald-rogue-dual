@@ -1,4 +1,5 @@
 #include "global.h"
+#include "config/summary_layout.h"
 #include "test/test.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
@@ -221,12 +222,19 @@ TEST("Kleen summary shows the selector and move details only after the page land
     SummaryFrames(DPAD_RIGHT, 2);
     EXPECT(!SummaryHasSprite(89, 40));
     SummaryFrames(0, 6);
-    EXPECT(!SummaryHasSprite(48, 129));
+    EXPECT(!SummaryHasSprite(SUMMARY_MOVES_ICON_RIGHT ? 228 : 92, 24));
     EXPECT_EQ(SummaryTile(15 * 32 + 10), 0);
     SummaryFrames(0, 4);
     EXPECT(SummaryHasSprite(89, 40));
     EXPECT_NE(SummaryTile(15 * 32 + 10), 0);
-    EXPECT_EQ(SummaryTile(18 * 32), 0);
+    EXPECT(SummaryHasSprite(SUMMARY_MOVES_ICON_RIGHT ? 228 : 92, 24));
+    // The full-width panel now owns the old status and species area.
+    // Check both corners and the covered status tile for a continuous
+    // 30x6 window rather than requiring the left ten columns to be empty.
+    u16 first = SummaryTile(14 * 32);
+    EXPECT_NE(first, 0);
+    EXPECT_EQ(SummaryTile(18 * 32), first + 120);
+    EXPECT_EQ(SummaryTile(19 * 32 + 29), first + 179);
     CloseSummary(B_BUTTON);
 }
 

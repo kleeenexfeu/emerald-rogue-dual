@@ -21,6 +21,7 @@
 #include "constants/abilities.h"
 #include "constants/battle_ai.h"
 #include "constants/battle_move_effects.h"
+#include "constants/battle_script_commands.h"
 #include "constants/hold_effects.h"
 #include "constants/moves.h"
 #include "constants/items.h"
@@ -885,6 +886,67 @@ static s8 PredictIceChargeStage(u32 battler, u32 stat)
 
 // Kleen | Estimate the move with the same offensive category as the live attack. Absolute
 // Zero can favor Attack on one Kyurem and Special Attack on another.
+// Kleen | Match the move canceller and the status scripts. This runs
+// inside the masked turn view for BOTH attacking directions. Real terrain
+// protects its occupants. Personal Electric Terrain never protects a side.
+// Call only with a resolved attack, so Max Strike is not Extreme Speed.
+static bool32 FieldStopsMove(u32 atk, u32 def, u32 move)
+{
+    u32 effect = gBattleMoves[move].effect;
+    u32 target = gBattleMoves[move].target;
+
+    // Steel Roller needs a removable field. Ice Spinner has the same
+    // effect code but still hits an empty field.
+    if (effect == EFFECT_HIT_SET_REMOVE_TERRAIN
+        && gBattleMoves[move].argument == ARG_TRY_REMOVE_TERRAIN_FAIL)
+        return !(gFieldStatuses & STATUS_FIELD_TERRAIN_ANY);
+
+    if (effect == EFFECT_EXPLOSION && (HasTraitWithAbility(atk, AI_DATA->abilities[atk], ABILITY_DAMP)
+        || (!DoesBattlerIgnoreAbilityChecks(atk, AI_DATA->abilities[atk], move) && IsAbilityOnField(ABILITY_DAMP))))
+        return TRUE;
+
+    if (!(gFieldStatuses & STATUS_FIELD_TERRAIN_ANY))
+        return FALSE;
+    // Repeating a terrain move fails, even on its last turn. Attacks
+    // such as Max Lightning still do damage with their own field up.
+    if (effect == EFFECT_GRASSY_TERRAIN)
+        return (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN) != 0;
+    if (effect == EFFECT_PSYCHIC_TERRAIN)
+        return (gFieldStatuses & STATUS_FIELD_PSYCHIC_TERRAIN) != 0;
+    if (effect == EFFECT_ELECTRIC_TERRAIN)
+        return (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN) != 0;
+    if (effect == EFFECT_MISTY_TERRAIN)
+        return (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN) != 0;
+    if (effect == EFFECT_REST)
+        return AI_IsTerrainAffected(atk, STATUS_FIELD_ELECTRIC_TERRAIN | STATUS_FIELD_MISTY_TERRAIN);
+    if ((target & (MOVE_TARGET_USER | MOVE_TARGET_ALLY | MOVE_TARGET_OPPONENTS_FIELD | MOVE_TARGET_USER_OR_SELECTED))
+        || GetBattlerSide(atk) == GetBattlerSide(def))
+        return FALSE;
+
+    if (gFieldStatuses & STATUS_FIELD_PSYCHIC_TERRAIN)
+    {
+        // Priority includes Prankster, Triage and Gale Wings. Suppress the
+        // live queue during this hypothetical lookup and restore its latch.
+        bool8 elevated = gProtectStructs[atk].pranksterElevated;
+        u16 queued = gBattleStruct->zmove.toBeUsed[atk];
+        s8 priority;
+        gBattleStruct->zmove.toBeUsed[atk] = MOVE_NONE;
+        priority = GetMovePriority(atk, move);
+        gBattleStruct->zmove.toBeUsed[atk] = queued;
+        gProtectStructs[atk].pranksterElevated = elevated;
+        return priority > 0 && AI_IsBattlerGrounded(def);
+    }
+    // Never discard the damage part of a move just because its secondary
+    // status is blocked. Toxic Thread, for instance, can still lower Speed.
+    if (!IS_MOVE_STATUS(move))
+        return FALSE;
+    if (effect == EFFECT_SLEEP || effect == EFFECT_DARK_VOID || effect == EFFECT_YAWN)
+        return AI_IsTerrainAffected(def, STATUS_FIELD_ELECTRIC_TERRAIN | STATUS_FIELD_MISTY_TERRAIN);
+    if (IsNonVolatileStatusMoveEffect(effect) || IsConfusionMoveEffect(effect) || effect == EFFECT_PSYCHO_SHIFT)
+        return AI_IsTerrainAffected(def, STATUS_FIELD_MISTY_TERRAIN);
+    return FALSE;
+}
+
 s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectiveness, bool32 considerZPower, u32 weather)
 {
     s32 dmg, moveType;
@@ -967,7 +1029,12 @@ s32 AI_CalcDamage(u32 move, u32 battlerAtk, u32 battlerDef, u8 *typeEffectivenes
     SetTypeBeforeUsingMove(move, battlerAtk);
     GET_MOVE_TYPE(move, moveType);
 
-    effectivenessMultiplier = CalcTypeEffectivenessMultiplier(move, moveType, battlerAtk, battlerDef, aiData->abilities[battlerDef], FALSE);
+    // A blocked attack cannot earn a KO bonus, including in switch
+    // predictions. Still run the shared cleanup below to restore both mons.
+    if (FieldStopsMove(battlerAtk, battlerDef, move))
+        effectivenessMultiplier = 0;
+    else
+        effectivenessMultiplier = CalcTypeEffectivenessMultiplier(move, moveType, battlerAtk, battlerDef, aiData->abilities[battlerDef], FALSE);
     // Kleen | Immunities must bypass both fixed damage and the minimum
     // damage floor. A Ghost disguise cannot be KO'd by Tackle at 1 HP.
     if (gBattleMoves[move].power && effectivenessMultiplier != 0)
@@ -1603,7 +1670,7 @@ u32 AI_DecideHoldEffectForTurn(u32 battlerId)
 
 bool32 AI_IsTerrainAffected(u32 battlerId, u32 flags)
 {
-    if (gStatuses3[battlerId] & STATUS3_SEMI_INVULNERABLE)
+    if (IsCommanding(battlerId) || (gStatuses3[battlerId] & STATUS3_SEMI_INVULNERABLE))
         return FALSE;
     else if (!(gFieldStatuses & flags))
         return FALSE;
@@ -1619,7 +1686,7 @@ bool32 AI_IsBattlerGrounded(u32 battlerId)
         return TRUE;
     else if (gFieldStatuses & STATUS_FIELD_GRAVITY)
         return TRUE;
-    else if (gStatuses3[battlerId] & STATUS3_ROOTED)
+    else if (B_ROOTED_GROUNDING >= GEN_4 && gStatuses3[battlerId] & STATUS3_ROOTED)
         return TRUE;
     else if (gStatuses3[battlerId] & STATUS3_SMACKED_DOWN)
         return TRUE;
@@ -1690,15 +1757,21 @@ u32 AI_ChooseMoveTarget(u32 battler, u32 target, u16 move, u32 gimmick)
     return target;
 }
 
-u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
+static u32 ProjectSlotMove(u32 battlerId, u32 move)
 {
     // Kleen | Score the same targets that the transformed move can hit.
     if ((AI_DATA->shouldDynamax[battlerId] || ShouldUseMaxMove(battlerId, move))
-        && !IsMaxMove(move) && !IsZMove(move))
+        && move != MOVE_STRUGGLE && !IsMaxMove(move) && !IsZMove(move))
         move = GetMaxMoveForSelection(battlerId, move);
     else if (move == gBattleStruct->zmove.baseMoves[battlerId])
         move = GetZMoveForAction(move, gBattleStruct->zmove.toBeUsed[battlerId]);
 
+    return move;
+}
+
+u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
+{
+    move = ProjectSlotMove(battlerId, move);
     if (move == MOVE_TERA_STARSTORM && (gBattleMons[battlerId].species == SPECIES_TERAPAGOS_STELLAR
         || (AI_DATA->shouldTerastal[battlerId] && gBattleMons[battlerId].species == SPECIES_TERAPAGOS_TERASTAL
             && GetBattlerTeraType(battlerId) == TYPE_STELLAR)))
@@ -1712,6 +1785,49 @@ u32 AI_GetBattlerMoveTargetType(u32 battlerId, u32 move)
         return MOVE_TARGET_BOTH;
     else
         return gBattleMoves[move].target;
+}
+
+// Defined beside the species gate in the battle script command.
+extern bool32 IsDarkLugia(u32 battler);
+
+// Run once per target after every scoring pass, including low-level
+// trainers without CHECK_BAD_MOVE. Bonuses must not bring a blocked KO back.
+// Score one is a legal last resort if completely locked. Zero is reserved
+// for disabled, unavailable or untargetable slots.
+void AI_ApplyTerrainScores(u32 atk, u32 def)
+{
+    u32 i;
+    for (i = 0; i < MAX_MON_MOVES; ++i)
+    {
+        u32 base = gBattleMons[atk].moves[i];
+        u32 move;
+        if (!AI_THINKING_STRUCT->score[i] || !base || base == MOVE_UNAVAILABLE)
+            continue;
+        if (!(gFieldStatuses & STATUS_FIELD_TERRAIN_ANY)
+            && base != MOVE_STEEL_ROLLER && base != MOVE_DARK_VOID && gBattleMoves[base].effect != EFFECT_EXPLOSION)
+            continue;
+        move = ProjectSlotMove(atk, base);
+        // The AI knows its own gift identity. Never inspect a human
+        // opponent's party when estimating a previously revealed move.
+        if (B_DARK_VOID_FAIL >= GEN_7 && move == MOVE_DARK_VOID
+            && gBattleMons[atk].species != SPECIES_DARKRAI && !IsDarkLugia(atk))
+        {
+            SET_SCORE(atk, i, 1);
+            continue;
+        }
+        if (!FieldStopsMove(atk, def, move))
+            continue;
+
+        // A damaging Z conversion can rescue an otherwise blocked slot.
+        // Only allow it if the controller can actually commit that crystal.
+        if (move == base && !IS_MOVE_STATUS(base)
+            && !((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && IsPartnerMonFromSameTrainer(atk)
+                && gBattleStruct->zmove.toBeUsed[BATTLE_PARTNER(atk)] != MOVE_NONE)
+            && ShouldUseZMove(atk, def, base)
+            && !FieldStopsMove(atk, def, ResolveZMove(atk, base)))
+            continue;
+        SET_SCORE(atk, i, 1);
+    }
 }
 
 bool32 IsAromaVeilProtectedMove(u32 move)
@@ -1735,6 +1851,7 @@ bool32 IsNonVolatileStatusMoveEffect(u32 moveEffect)
     switch (moveEffect)
     {
     case EFFECT_SLEEP:
+    case EFFECT_DARK_VOID:
     case EFFECT_TOXIC:
     case EFFECT_POISON:
     case EFFECT_PARALYZE:
@@ -2306,7 +2423,7 @@ bool32 HasMoveWithType(u32 battler, u32 type)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (moves[i] != MOVE_NONE && moves[i] != MOVE_UNAVAILABLE && gBattleMoves[moves[i]].type == type)
+        if (moves[i] != MOVE_NONE && moves[i] != MOVE_UNAVAILABLE && (moves[i] == MOVE_TERRAIN_PULSE ? AI_GetTerrainPulseType(battler) : gBattleMoves[moves[i]].type) == type)
             return TRUE;
     }
 
@@ -2585,7 +2702,7 @@ bool32 HasDamagingMoveOfType(u32 battlerId, u32 type)
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         if (moves[i] != MOVE_NONE && moves[i] != MOVE_UNAVAILABLE
-          && gBattleMoves[moves[i]].type == type && gBattleMoves[moves[i]].power != 0)
+          && (moves[i] == MOVE_TERRAIN_PULSE ? AI_GetTerrainPulseType(battlerId) : gBattleMoves[moves[i]].type) == type && gBattleMoves[moves[i]].power != 0)
             return TRUE;
     }
 
@@ -3089,7 +3206,9 @@ bool32 AI_CanSleep(u32 battler, u32 ability)
       || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || gBattleMons[battler].status1 & STATUS1_ANY
       || gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SAFEGUARD
-      || (gFieldStatuses & (STATUS_FIELD_MISTY_TERRAIN | STATUS_FIELD_ELECTRIC_TERRAIN))
+      || HasTraitWithAbility(battler, ability, ABILITY_PURIFYING_SALT)
+      || AI_IsAbilityOnSide(battler, ABILITY_SWEET_VEIL)
+      || AI_IsTerrainAffected(battler, STATUS_FIELD_MISTY_TERRAIN | STATUS_FIELD_ELECTRIC_TERRAIN)
       || IsAbilityStatusProtected(battler))
         return FALSE;
     return TRUE;
@@ -3114,7 +3233,7 @@ static bool32 AI_CanBePoisoned(u32 battlerAtk, u32 battlerDef, u32 move)
      || HasTraitWithAbility(battlerDef, ability, ABILITY_IMMUNITY)  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
      || HasTraitWithAbility(battlerDef, ability, ABILITY_COMATOSE)
      || AI_IsAbilityOnSide(battlerDef, ABILITY_PASTEL_VEIL)
-     || gBattleMons[battlerDef].status1 & STATUS1_ANY
+     || HasTraitWithAbility(battlerDef, ability, ABILITY_PURIFYING_SALT)
      || IsAbilityStatusProtected(battlerDef)
      || AI_IsTerrainAffected(battlerDef, STATUS_FIELD_MISTY_TERRAIN))
         return FALSE;
@@ -3157,6 +3276,8 @@ static bool32 AI_CanBeParalyzed(u32 battler, u32 ability)
       || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || IS_BATTLER_OF_TYPE(battler, TYPE_ELECTRIC)
       || gBattleMons[battler].status1 & STATUS1_ANY
+      || HasTraitWithAbility(battler, ability, ABILITY_PURIFYING_SALT)
+      || AI_IsTerrainAffected(battler, STATUS_FIELD_MISTY_TERRAIN)
       || IsAbilityStatusProtected(battler))
         return FALSE;
     return TRUE;
@@ -3177,7 +3298,7 @@ bool32 AI_CanBeConfused(u32 battler, u32 ability)
 {
     if ((gBattleMons[battler].status2 & STATUS2_CONFUSION)
       || (HasTraitWithAbility(battler, ability, ABILITY_OWN_TEMPO))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
-      || (IsBattlerGrounded(battler) && (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)))
+      || AI_IsTerrainAffected(battler, STATUS_FIELD_MISTY_TERRAIN))
         return FALSE;
     return TRUE;
 }
@@ -3207,6 +3328,7 @@ bool32 AI_CanBeBurned(u32 battler, u32 ability)
       || HasTraitWithAbility(battler, ability, ABILITY_PURIFYING_SALT)
       || IS_BATTLER_OF_TYPE(battler, TYPE_FIRE)
       || gBattleMons[battler].status1 & STATUS1_ANY
+      || AI_IsTerrainAffected(battler, STATUS_FIELD_MISTY_TERRAIN)
       || IsAbilityStatusProtected(battler)
       || gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SAFEGUARD)
         return FALSE;
@@ -3219,6 +3341,8 @@ bool32 AI_CanGetFrostbite(u32 battler, u32 ability)
       || HasTraitWithAbility(battler, ability, ABILITY_COMATOSE)
       || IS_BATTLER_OF_TYPE(battler, TYPE_ICE)
       || gBattleMons[battler].status1 & STATUS1_ANY
+      || HasTraitWithAbility(battler, ability, ABILITY_PURIFYING_SALT)
+      || AI_IsTerrainAffected(battler, STATUS_FIELD_MISTY_TERRAIN)
       || IsAbilityStatusProtected(battler)
       || gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SAFEGUARD)
         return FALSE;

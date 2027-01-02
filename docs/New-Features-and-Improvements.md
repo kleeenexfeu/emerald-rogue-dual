@@ -15,6 +15,12 @@
 
 The TM shop grays out Pokémon that can’t learn the highlighted move.
 
+## Pokémon Summary
+
+A gold sparkle on the **Skills** page marks a base stat raised by a Unique bonus. Red and blue still show nature effects. Switch to IVs or EVs to see those values without the sparkles.
+
+Select a move on **Battle Moves** to see its category, power and accuracy above the list. The description spans the full width below it. A long custom description automatically changes pages after four seconds.
+
 ## Gauntlet and the School
 
 In Gauntlet and Rainbow Gauntlet, up to six partners start at level 100. Daycare imports also start at 100. Returning to the hub restores their original levels. The tutor offers all eligible non-TM moves from the start, excluding moves the Pokémon already knows.
@@ -24,6 +30,8 @@ The School checks the proposed item against your available gimmicks and the move
 ## Quest unlocks
 
 In your own hub, open **Start → Options → Gameplay → Restore quest unlocks**. Press **A** to review and **A** again to restore missing flags, follow-up quests, outfits and hub upgrades from completed quests. **B** cancels. The Quest Board keeps any unclaimed prizes. Save normally to keep the repairs.
+
+Release hides **Restore quest unlocks** during runs.
 
 In Debug, open **Rogue Utils → Quests**. **Select** switches between ID and alphabetical order. Hold **Up** or **Down** to scroll faster, or use **Left** and **Right** to page. Press **A** for one quest or **Start** for all. Review the action with **A** and confirm with **Start**.
 
@@ -48,11 +56,19 @@ After a win, stop to collect everything on stage or risk it all on the next roun
 
 Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, abilities, innates and stat bonuses. Both Start and Bill’s PC move active entries up in order, keep their timers and add new Pokémon at the end. Visit the PC in Bill’s Lab to reset the list.
 
+After building the Exotic lab upgrade, use **Bill’s PC → Settings** to allow Exotic offers. The switch starts off. Turning it on gives each new slot a 1-in-7 chance to draw an eligible Exotic, including Dark Lugia. Quest Exotics join the pool after you claim their rewards. If none are available, the slot falls back to Epic. Changing the setting keeps all current offers and timers. **Reset** replaces the list.
+
+Dark Lugia has Levitate, Rain Dish as its innate, and can use Dark Void. The custom abilities for the Farfetch’d, Lotad, Klink, Litleo and Carbink lines are now Super Luck, Simple, Motor Drive, Competitive and Magic Bounce, respectively. This keeps them distinct from those families’ innates.
+
 Claim the **Z-A Royale** quest reward to give newly tracked Pokémon a chance to change type. If you already claimed the quest on an older save, the upgrade activates when you load in the hub. Your current list and timers stay intact. Pokémon already tracked or caught keep their types, including on older saves.
 
 Tracked legendaries are more likely to appear. Eligible Pokémon you release or replace during a run can turn up in the Safari with their custom traits. Your regular PC has 15 boxes for 450 Pokémon. The Unique Lab keeps counting down after the clock reaches 999 hours.
 
+At the **Safari cave statue**, offer 10 Pokéblocks of one matching type to challenge a stored legendary. Check the amount before you confirm. In Debug, **Options → Cheats → Free Safari Legends** waives the cost. The switch starts off. Release always charges the offering.
+
 ## Battles
+
+Trainers check priority against each target on Psychic Terrain. They account for grounded status protection on Electric and Misty Terrain and for remaining Grassy Terrain recovery when switching.
 
 Trainers remember moves you show and abilities and items they see activate. Switching out won’t make them forget. An intact Illusion can fool them until you reveal it or use a move the disguise can’t normally learn.
 

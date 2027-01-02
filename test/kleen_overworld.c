@@ -984,6 +984,73 @@ static u32 FieldPriorityAt(struct Sprite *sprite, s32 y)
     return FieldPriorityAtXY(sprite, -1, y);
 }
 
+static void CheckQuestBoardDepth(u16 species)
+{
+    u16 blocks[20 * 20] = {0};
+    u32 i;
+    AtShore(blocks);
+    struct ObjectEvent *partner = SpawnWalkingPartner(species);
+    struct ObjectEvent *board = SpawnMon(OBJ_EVENT_GFX_QUEST_BOARD, 4);
+    struct Sprite *s = &gSprites[partner->spriteId], *sign = &gSprites[board->spriteId];
+
+    gMapHeader.mapLayout = GetMapLayout(LAYOUT_ROGUE_AREA_ADVENTURE_ENTRANCE);
+    gMapHeader.mapLayoutId = LAYOUT_ROGUE_AREA_ADVENTURE_ENTRANCE;
+    blocks[9 * 20 + 8] = 0x3001;
+    board->currentCoords.x = board->previousCoords.x = 8;
+    board->currentCoords.y = board->previousCoords.y = 9;
+    partner->previousElevation = board->previousElevation = 3;
+    TestApplyOverworldLayers(partner, s);
+    TestApplyOverworldLayers(board, sign);
+    for (i = 0; i < MAX_SPRITES; ++i)
+        gSprites[i].invisible = i != partner->spriteId && i != board->spriteId;
+    ResetFieldCamera();
+    SetCameraPanning(0, -40);
+    gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+    gOverworldTilemapBuffer_Bg1 = AllocZeroed(0x800);
+
+    // The top of a 32px partner brushes the last canopy pixel at Y=63
+    // on the lifted idle frame. Its feet still extend over the sign at 80.
+    gOverworldTilemapBuffer_Bg1[7 * 32 + 15] = 0x2201;
+    s->x = sign->x = 120;
+    s->y = 96 + s->centerToCornerVecY;
+    s->y2 = -1;
+    sign->y = 112 + sign->centerToCornerVecY;
+    sign->y2 = 0;
+    SetObjectSubpriorityByElevation(3, s, 1);
+    SetObjectSubpriorityByElevation(3, sign, 1);
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(s, 64), 1);
+    EXPECT_EQ(FieldPriorityAt(s, 81), 2);
+    EXPECT_EQ(FieldPriorityAt(sign, 81), 2);
+    EXPECT_EQ((u32)gMain.oamBuffer[0].tileNum, (u32)sign->oam.tileNum);
+    EXPECT_EQ((u32)s->oam.priority, 2);
+    EXPECT_EQ((u32)s->subspriteTableNum, 1);
+
+    // Side and front passes must keep the original canopy priority.
+    sign->x = 185;
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(s, 81), 1);
+    sign->x = 120;
+    sign->y = 80 + sign->centerToCornerVecY;
+    SetObjectSubpriorityByElevation(3, sign, 1);
+    TestBuildOverworldOamBuffer();
+    EXPECT_EQ(FieldPriorityAt(s, 70), 1);
+    EXPECT_EQ((u32)gMain.oamBuffer[0].tileNum, (u32)s->oam.tileNum);
+    DestroyFollower();
+    Free(gOverworldTilemapBuffer_Bg1);
+    gOverworldTilemapBuffer_Bg1 = NULL;
+    gMapHeader.mapLayoutId = 0;
+    gMapHeader.mapLayout = NULL;
+    gBackupMapLayout = (struct BackupMapLayout){0};
+    SetCameraPanning(0, 0);
+}
+
+TEST("Kleen Quest Board covers a bobbing partner behind it but leaves the front and sides unobstructed")
+{
+    CheckQuestBoardDepth(SPECIES_ESPEON);
+    CheckQuestBoardDepth(SPECIES_RESHIRAM);
+}
+
 static void CheckCanopyPriority(struct Sprite *rider, struct Sprite *mount, u32 priority)
 {
     TestBuildOverworldOamBuffer();

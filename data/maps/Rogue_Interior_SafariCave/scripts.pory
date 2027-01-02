@@ -4,6 +4,7 @@ const VAR_SHAKE_NUM_SHAKES = VAR_0x8006
 const VAR_SHAKE_SHAKE_DELAY = VAR_0x8007
 
 const VAR_SAFARI_INDEX = VAR_0x8008
+const VAR_SAFARI_COST = VAR_0x8009
 
 mapscripts Rogue_Interior_SafariCave_MapScripts {}
 
@@ -17,18 +18,73 @@ script Rogue_Interior_SafariCave_InteractLegendSummon  // SAFARI_SELECTION
 
     if(var(VAR_RESULT) == YES)
     {
-        msgbox(format("Powerful Pokémon cries echo throughout the cave.\pWhich Pokémon would you like to see?"))
+        // Kleen | Show the real price before the player picks a Pokémon.
+        // Only the Debug cheat can waive this offering.
+        if(var(VAR_SAFARI_COST) == 0)
+        {
+            msgbox(format("Powerful Pokémon cries echo throughout the cave.\pWhich Pokémon would you like to see?"))
+        }
+        else
+        {
+            buffernumberstring(STR_VAR_2, VAR_SAFARI_COST)
+            msgbox(format("Powerful Pokémon cries echo throughout the cave.\pOffer {STR_VAR_2} {POKEBLOCK} matching one of a Pokémon's types to summon it."))
+        }
 
         special(RogueSafari_CompactEmptyEntries)
         special(Special_SelectSafariMonInPokedex)
         waitstate
 
-        if(var(VAR_RESULT) != ROGUE_SAFARI_TOTAL_MONS)
+        if(var(VAR_RESULT) >= ROGUE_SAFARI_LEGENDS_START_INDEX && var(VAR_RESULT) < ROGUE_SAFARI_TOTAL_MONS)
         {
             copyvar(VAR_SAFARI_INDEX, VAR_RESULT)
+            special(Rogue_BufferSafariMonInfo)
+            if(var(VAR_SAFARI_COST) != 0)
+            {
+                msgbox(format("Choose an offering for\n{STR_VAR_1}."), MSGBOX_DEFAULT)
+                fadescreen(FADE_TO_BLACK)
+                special(Bag_ChoosePokeblock)
+                waitstate
+
+                // B at the Bag, a wrong type or a declined confirmation
+                // must leave both the selected Pokémon and the Bag intact.
+                if(var(VAR_ITEM_ID) == ITEM_NONE)
+                {
+                    release
+                    return
+                }
+                special(Rogue_CheckSafariMonLikesPokeblock)
+                if(var(VAR_RESULT) != YES)
+                {
+                    msgbox(format("That {POKEBLOCK} doesn't match this Pokémon's type."))
+                    release
+                    return
+                }
+                special(Rogue_BufferSafariMonInfo)
+                buffernumberstring(STR_VAR_3, VAR_SAFARI_COST)
+                bufferitemnameplural(STR_VAR_2, VAR_ITEM_ID, VAR_SAFARI_COST)
+                checkitem(VAR_ITEM_ID, VAR_SAFARI_COST)
+                if(var(VAR_RESULT) != YES)
+                {
+                    msgbox(format("You need {STR_VAR_3} {STR_VAR_2} to make this offering."))
+                    release
+                    return
+                }
+                msgbox(format("Offer {STR_VAR_3} {STR_VAR_2} at the statue?"), MSGBOX_YESNO)
+                if(var(VAR_RESULT) != YES)
+                {
+                    release
+                    return
+                }
+            }
+
+            // Reserve and pay together. The returned species is needed
+            // by the cry and wild encounter scripts below.
             closemessage
             special(Rogue_EnqueueSafariBattle)
-            call(Rogue_Interior_SafariCave_BattleSummonMon)
+            if(var(VAR_RESULT) != SPECIES_NONE)
+            {
+                call(Rogue_Interior_SafariCave_BattleSummonMon)
+            }
         }
     }
     else

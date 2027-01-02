@@ -5858,6 +5858,18 @@ static u8 ResolveDynamicMoveType(u32 move, u32 battlerAtk, u16 holdEffect, bool8
     return dynamicType;
 }
 
+// Kleen | Charge and type coverage checks need the type the AI's
+// Terrain Pulse would actually use. Resolve only this public field move
+// under the AI's turn view. Do not write to the active move or inspect
+// an opponent's Hidden Power IVs when scanning other moves.
+u32 AI_GetTerrainPulseType(u32 battler)
+{
+    u8 saved = gPotentialItemEffectBattler;
+    u8 type = ResolveDynamicMoveType(MOVE_TERRAIN_PULSE, battler, AI_DATA->holdEffects[battler], NULL);
+    gPotentialItemEffectBattler = saved;
+    return type ? type & DYNAMIC_TYPE_MASK : TYPE_NORMAL;
+}
+
 // Kleen | The menu needs the same conversions as execution without priming
 // a gem, changing the damage split or overwriting another battler's type.
 u16 GetMaxMoveForSelection(u32 battler, u16 move)

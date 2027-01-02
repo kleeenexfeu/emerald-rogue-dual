@@ -80,6 +80,26 @@ TEST("Kleen quest repair restores earned flags, upgrades, outfits and quests wit
     EXPECT(!RogueQuest_TryCollectRewards(QUEST_ID_Z_A_ROYALE));
 }
 
+TEST("Kleen quest repair rejects an active run even if the player is still on the hub map")
+{
+    u16 failed;
+    PrepareQuestHub();
+    EXPECT_EQ(RogueQuest_DebugApply(QUEST_ID_Z_A_ROYALE, QUEST_DEBUG_FINISH, &failed), 1);
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    EXPECT(!RogueQuest_CanManage());
+    EXPECT_EQ(RogueQuest_RestoreUnlocks(), 0);
+    EXPECT(!RogueHub_HasLocalUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS));
+    EXPECT(RogueQuest_HasPendingRewards(QUEST_ID_Z_A_ROYALE));
+
+    // The same pending quest is repairable back in the hub. Its pair
+    // of Pokémon must remain available to claim at the Quest Board.
+    FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+    EXPECT(RogueQuest_RestoreUnlocks() > 0);
+    EXPECT(RogueHub_HasLocalUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS));
+    EXPECT(RogueQuest_HasPendingRewards(QUEST_ID_Z_A_ROYALE));
+    EXPECT_EQ(gPlayerPartyCount, 0);
+}
+
 TEST("Kleen quest debug lock preserves claims, bulk finish skips dormant masteries and respects the hub")
 {
     u16 failed, id, count = 0;

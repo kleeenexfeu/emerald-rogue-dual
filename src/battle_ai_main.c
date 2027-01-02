@@ -577,6 +577,7 @@ static u32 ChooseMoveOrAction_Singles(u32 battlerAi)
         AI_THINKING_STRUCT->aiLogicId++;
     }
 
+    AI_ApplyTerrainScores(battlerAi, gBattlerTarget);
     for (i = 0; i < MAX_MON_MOVES; i++) {
         gBattleStruct->aiFinalScore[battlerAi][gBattlerTarget][i] = AI_THINKING_STRUCT->score[i];
 
@@ -663,6 +664,7 @@ static u32 ChooseMoveOrAction_Doubles(u32 battlerAi)
                 AI_THINKING_STRUCT->aiLogicId++;
             }
 
+            AI_ApplyTerrainScores(battlerAi, i);
             if (AI_THINKING_STRUCT->aiAction & AI_ACTION_FLEE)
             {
                 actionOrMoveIndex[i] = AI_CHOICE_FLEE;
@@ -738,7 +740,9 @@ static inline bool32 ShouldConsiderMoveForBattler(u32 battlerAi, u32 battlerDef,
 {
     if (battlerAi == BATTLE_PARTNER(battlerDef))
     {
-        if (move == MOVE_MAX_GUARD || gBattleMoves[move].target == MOVE_TARGET_BOTH || gBattleMoves[move].target == MOVE_TARGET_OPPONENTS_FIELD)
+        // Expanding Force changes from selected to both foes on terrain.
+        u32 target = AI_GetBattlerMoveTargetType(battlerAi, move);
+        if (move == MOVE_MAX_GUARD || target == MOVE_TARGET_BOTH || target == MOVE_TARGET_OPPONENTS_FIELD)
             return FALSE;
     }
     return TRUE;
@@ -936,7 +940,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                     RETURN_SCORE_MINUS(10);
                 break;
             case ABILITY_SWEET_VEIL:
-                if (moveEffect == EFFECT_SLEEP || moveEffect == EFFECT_YAWN)
+                if (moveEffect == EFFECT_SLEEP || moveEffect == EFFECT_DARK_VOID || moveEffect == EFFECT_YAWN)
                     RETURN_SCORE_MINUS(10);
                 break;
             case ABILITY_FLOWER_VEIL:
@@ -1015,7 +1019,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                         RETURN_SCORE_MINUS(20);
                     break;
                 case ABILITY_SWEET_VEIL:
-                    if (moveEffect == EFFECT_SLEEP || moveEffect == EFFECT_YAWN)
+                    if (moveEffect == EFFECT_SLEEP || moveEffect == EFFECT_DARK_VOID || moveEffect == EFFECT_YAWN)
                         RETURN_SCORE_MINUS(20);
                     break;
                 case ABILITY_FLOWER_VEIL:
@@ -1042,23 +1046,6 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
           && !(moveTarget & (MOVE_TARGET_OPPONENTS_FIELD | MOVE_TARGET_USER)))
             RETURN_SCORE_MINUS(10);
 
-        // terrain & effect checks
-        if (AI_IsTerrainAffected(battlerDef, STATUS_FIELD_ELECTRIC_TERRAIN))
-        {
-            if (moveEffect == EFFECT_SLEEP || moveEffect == EFFECT_YAWN)
-                RETURN_SCORE_MINUS(20);
-        }
-
-        if (AI_IsTerrainAffected(battlerDef, STATUS_FIELD_MISTY_TERRAIN))
-        {
-            if (IsNonVolatileStatusMoveEffect(moveEffect) || IsConfusionMoveEffect(moveEffect))
-                RETURN_SCORE_MINUS(20);
-        }
-
-        if (AI_IsTerrainAffected(battlerAtk, STATUS_FIELD_PSYCHIC_TERRAIN) && atkPriority > 0)
-        {
-            RETURN_SCORE_MINUS(20);
-        }
     } // end check MOVE_TARGET_USER
 
 // the following checks apply to any target (including user)
@@ -1105,6 +1092,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         default:
             break;  // check move damage
         case EFFECT_SLEEP:
+        case EFFECT_DARK_VOID:
             if (!AI_CanPutToSleep(battlerAtk, battlerDef, aiData->abilities[battlerDef], move, aiData->partnerMove))
                 ADJUST_SCORE(-10);
             break;
@@ -1993,11 +1981,11 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         case EFFECT_TEETER_DANCE:
             if (((gBattleMons[battlerDef].status2 & STATUS2_CONFUSION)
               || (!DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move) && HasTraitWithAbility(battlerDef, aiData->abilities[battlerDef], ABILITY_OWN_TEMPO))  /* AI_TRAIT_CHECKS DUAL_ABILITY_LOGIC */
-              || (IsBattlerGrounded(battlerDef) && AI_IsTerrainAffected(battlerDef, STATUS_FIELD_MISTY_TERRAIN))
+              || AI_IsTerrainAffected(battlerDef, STATUS_FIELD_MISTY_TERRAIN)
               || (DoesSubstituteBlockMove(battlerAtk, battlerDef, move)))
              && ((gBattleMons[BATTLE_PARTNER(battlerDef)].status2 & STATUS2_CONFUSION)
               || (!DoesBattlerIgnoreAbilityChecks(battlerAtk, aiData->abilities[battlerAtk], move) && HasTraitWithAbility(BATTLE_PARTNER(battlerDef), aiData->abilities[BATTLE_PARTNER(battlerDef)], ABILITY_OWN_TEMPO))
-              || (IsBattlerGrounded(BATTLE_PARTNER(battlerDef)) && AI_IsTerrainAffected(BATTLE_PARTNER(battlerDef), STATUS_FIELD_MISTY_TERRAIN))
+              || AI_IsTerrainAffected(BATTLE_PARTNER(battlerDef), STATUS_FIELD_MISTY_TERRAIN)
               || (DoesSubstituteBlockMove(battlerAtk, BATTLE_PARTNER(battlerDef), move))))
             {
                ADJUST_SCORE(-10);
@@ -3409,6 +3397,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
     case EFFECT_HIT:
         break;
     case EFFECT_SLEEP:
+    case EFFECT_DARK_VOID:
     case EFFECT_YAWN:
         if (AI_RandLessThan(128))
             IncreaseSleepScore(battlerAtk, battlerDef, move, &score);
@@ -4318,7 +4307,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
             ADJUST_SCORE(1);
         break;
     case EFFECT_SAFEGUARD:
-        if (!AI_IsTerrainAffected(battlerAtk, STATUS_FIELD_MISTY_TERRAIN) || !IsBattlerGrounded(battlerAtk))
+        if (!AI_IsTerrainAffected(battlerAtk, STATUS_FIELD_MISTY_TERRAIN))
             ADJUST_SCORE(1);
         //if (AI_CountReserves(battlerDef) != 0)
             //ADJUST_SCORE(8);
@@ -4782,7 +4771,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
         break;
     case EFFECT_ELECTRIC_TERRAIN:
     case EFFECT_MISTY_TERRAIN:
-        if (gStatuses3[battlerAtk] & STATUS3_YAWN && IsBattlerGrounded(battlerAtk))
+        if (gStatuses3[battlerAtk] & STATUS3_YAWN && AI_IsBattlerGrounded(battlerAtk))
             ADJUST_SCORE(10);
         //fallthrough
     case EFFECT_GRASSY_TERRAIN:
@@ -5168,6 +5157,7 @@ static s32 AI_Risky(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
     switch (gBattleMoves[move].effect)
     {
     case EFFECT_SLEEP:
+    case EFFECT_DARK_VOID:
     case EFFECT_EXPLOSION:
     case EFFECT_MIRROR_MOVE:
     case EFFECT_OHKO:

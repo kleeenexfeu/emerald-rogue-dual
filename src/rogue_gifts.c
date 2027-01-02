@@ -427,6 +427,23 @@ u16 RogueGift_GetCustomMonMoveCount(u32 id)
     return 0;
 }
 
+// Kleen | Fixed Exotics carry a trainer ID instead of encoded move types.
+// The PC portrait and the encounter must agree even when the first two
+// attacks have unrelated types. A mono-type uses the same ID in both slots.
+u8 RogueGift_FixedType(u32 id, u8 slot)  /* UNIQUE_TYPES_AND_STATS */
+{
+    if (slot < 2)
+    {
+        if (id == CUSTOM_MON_EXOTIC_LUGIA)
+            return TYPE_DARK;
+#ifdef ROGUE_EXPANSION
+        if (id == CUSTOM_MON_EXOTIC_TRAPINCH)
+            return slot == 0 ? TYPE_BUG : TYPE_DRAGON;
+#endif
+    }
+    return TYPE_NONE;
+}
+
 u8 RogueGift_MoveType(u32 id, u8 slot)  /* UNIQUE_TYPES_AND_STATS */
 {
     u16 move = RogueGift_GetCustomMonMove(id, slot);  /* DYNAMIC_MON_POOLS */
@@ -664,17 +681,17 @@ void RogueGift_CreateWithTraits(u32 customMonId, struct UniqueTraits traits, str
         ZeroMonData(mon);
         CreateMon(mon, species, level, fixedIV, 0, 0, OT_ID_CUSTOM_MON, trainerData->trainerId);
 
-#ifdef ROGUE_EXPANSION
-        // Kleen | Named gifts use a trainer ID, unlike generated uniques.
-        // Store this reward's permanent types in the existing per-mon fields.
-        if (customMonId == CUSTOM_MON_EXOTIC_TRAPINCH)
+        // Only these named gifts override species typing. Leave other
+        // defaults intact, including item-based forms and dynamic Uniques.
+        for (u8 slot = 0; slot < 2; ++slot)
         {
-            u8 bug = F_DYNAMIC_TYPE_SET | TYPE_BUG;
-            u8 dragon = F_DYNAMIC_TYPE_SET | TYPE_DRAGON;
-            SetMonData(mon, MON_DATA_CUSTOM_TYPE1, &bug);
-            SetMonData(mon, MON_DATA_CUSTOM_TYPE2, &dragon);
+            u8 type = RogueGift_FixedType(customMonId, slot);
+            if (type != TYPE_NONE)
+            {
+                u8 value = F_DYNAMIC_TYPE_SET | type;
+                SetMonData(mon, slot ? MON_DATA_CUSTOM_TYPE2 : MON_DATA_CUSTOM_TYPE1, &value);
+            }
         }
-#endif
 
         // Update nickname
         if(monData->nickname != NULL)
@@ -838,7 +855,10 @@ static u8 RandomRarity()  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
     case 0:
     case 19:
     case 20:
-        rarity = UNIQUE_RARITY_EPIC;  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS */
+        // Kleen | Reuse the three Epic rolls reserved for Exotics. Old
+        // saves start with the flag clear, so there is no new random draw
+        // or change to their distribution until the player opts in.
+        rarity = FlagGet(FLAG_ROGUE_TRACK_EXOTICS) ? UNIQUE_RARITY_EXOTIC : UNIQUE_RARITY_EPIC;
         break;
 
     case 1:
@@ -911,58 +931,79 @@ static bool8 IsSlotUnlocked(u8 slot)
     return FALSE;
 }
 
-static bool8 IsCustomMonInUse(u32 customMonId)
+// Kleen | A single refresh can fill several slots. Read claimed rewards
+// at most once, and only if a slot actually rolled Exotic. Indexing the
+// pool by ID gives a default spawn and its quest reward just one ticket.
+struct ExoticPool
 {
-    u32 i;
+    u16 family[CUSTOM_MON_COUNT];
+    bool8 ready;
+};
 
-    for(i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
-    {
-        if(IsDynamicUniqueMonValid(&gRogueProgressPtr->dynamicUniquePokemon[i]) && gRogueProgressPtr->dynamicUniquePokemon[i].customMonId == customMonId)  /* DYNAMIC_MON_POOLS UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY UNIQUE_PC_MENU */
-            return TRUE;
-    }
-
-    return FALSE;
+static void AddExoticToPool(struct ExoticPool *pool, u32 id)
+{
+    // Quest rewards can also describe ordinary Pokémon and named gifts.
+    // Never use a dynamic ID as a subscript or put those gifts in the PC.
+    if (id != 0 && id < CUSTOM_MON_COUNT && sCustomPokemon[id].customTrainerId == CUSTOM_TRAINER_EXOTIC
+        && sCustomPokemon[id].species != SPECIES_NONE && sCustomPokemon[id].species < SPECIES_EGG)
+        pool->family[id] = Rogue_GetEggSpecies(sCustomPokemon[id].species);
 }
 
-static u32 SelectUnusedUnlockedExoticMon()
+static void BuildExoticPool(struct ExoticPool *pool)
 {
-    struct RogueQuestReward const* reward;
-    u32 currentList[CUSTOM_MON_COUNT];
-    u32 listSize = 0;
-    u32 questId, j;
-    u32 questCount;
+    u32 id, questId, j;
+    for (id = 1; id < CUSTOM_MON_COUNT; ++id)
+        if (sCustomPokemon[id].isDefaultSpawn)
+            AddExoticToPool(pool, id);
 
-    for(j = 0; j < CUSTOM_MON_COUNT; ++j)
+    for (questId = 0; questId < QUEST_ID_COUNT; ++questId)
     {
-        if(sCustomPokemon[j].isDefaultSpawn)
-            currentList[listSize++] = j;
-    }
-
-    // Populate with exotic mons we have already unlocked
-    for(questId = 0; questId < QUEST_ID_COUNT; ++questId)
-    {
-        if(RogueQuest_HasCollectedRewards(questId))
+        u32 count;
+        if (!RogueQuest_HasCollectedRewards(questId))
+            continue;
+        count = RogueQuest_GetRewardCount(questId);
+        for (j = 0; j < count; ++j)
         {
-            questCount = RogueQuest_GetRewardCount(questId);
-
-            for(j = 0; j < questCount; ++j)
-            {
-                reward = RogueQuest_GetReward(questId, j);
-
-                if(reward->type == QUEST_REWARD_POKEMON && reward->perType.pokemon.customMonId != 0)
-                {
-                    if(!IsCustomMonInUse(reward->perType.pokemon.customMonId))
-                        currentList[listSize++] = reward->perType.pokemon.customMonId;
-                }
-            }
+            const struct RogueQuestReward *reward = RogueQuest_GetReward(questId, j);
+            if (reward->type == QUEST_REWARD_POKEMON
+                && reward->requiredDifficulty <= RogueQuest_GetHighestCompleteDifficulty(questId))
+                AddExoticToPool(pool, reward->perType.pokemon.customMonId);
         }
     }
+    pool->ready = TRUE;
+}
 
-    // Pick from random options
-    if(listSize != 0)
-        return currentList[Random() % listSize];
+static u32 SelectUnusedUnlockedExoticMon(struct ExoticPool *pool, const u16 *pending, u32 slot)
+{
+    u16 choices[CUSTOM_MON_COUNT];
+    u32 id, i, count = 0;
+    if (!pool->ready)
+        BuildExoticPool(pool);
 
-    return 0;
+    for (id = 1; id < CUSTOM_MON_COUNT; ++id)
+    {
+        u16 family = pool->family[id];
+        if (family == SPECIES_NONE)
+            continue;
+
+        // Routes match by egg family. Check both the current tracker and
+        // the ordinary species already drawn for later vacant slots.
+        // Otherwise one offer could hide the other until its timer expired.
+        for (i = 0; i < DYNAMIC_UNIQUE_MON_COUNT; ++i)
+        {
+            struct UniqueMon *entry = &gRogueProgressPtr->dynamicUniquePokemon[i];
+            if (IsDynamicUniqueMonValid(entry))
+            {
+                if (entry->species == family || entry->customMonId == id)
+                    break;
+            }
+            else if (i > slot && pending[i] == family && IsSlotUnlocked(i))
+                break;
+        }
+        if (i == DYNAMIC_UNIQUE_MON_COUNT)
+            choices[count++] = id;
+    }
+    return count ? choices[Random() % count] : 0;
 }
 
 // Kleen | Move whole records in order, including their remaining time. Both
@@ -999,6 +1040,7 @@ static void FillDynamicCustomMons(bool8 consulting)  /* DYNAMIC_MON_POOLS UNIQUE
 {
     u8 i;
     u16 newSpecies[DYNAMIC_UNIQUE_MON_COUNT] = {0};
+    struct ExoticPool exotics = {0};
     u32 vacancies = CompactUniqueMons(consulting);
 
     // Automatic run start/end refreshes keep their original sequence of
@@ -1065,14 +1107,13 @@ static void FillDynamicCustomMons(bool8 consulting)  /* DYNAMIC_MON_POOLS UNIQUE
 
             if(rarity == UNIQUE_RARITY_EXOTIC)  /* UNIQUE_RARITY_ROLLS */
             {
-                u32 customMonId = SelectUnusedUnlockedExoticMon();
+                u32 customMonId = SelectUnusedUnlockedExoticMon(&exotics, newSpecies, i);
 
                 if(customMonId != 0)
                 {
-                    struct CustomMonData const* monData = &sCustomPokemon[customMonId];
                     AGB_ASSERT(customMonId < CUSTOM_MON_COUNT);
 
-                    gRogueProgressPtr->dynamicUniquePokemon[i].species = Rogue_GetEggSpecies(monData->species);  /* UNIQUE_RARITY_ROLLS FOUR_SAVE_BLOCKS UNIQUE_IDENTITY */
+                    gRogueProgressPtr->dynamicUniquePokemon[i].species = exotics.family[customMonId];
                     gRogueProgressPtr->dynamicUniquePokemon[i].customMonId = customMonId;
                     continue;
                 }

@@ -74,45 +74,58 @@ for i in range(2):
 assert data == pixels(18, 8)
 passed("Both ability rows scroll and loop within their borders, leaving names intact.")
 
-# Use window zero as an already allocated, unmapped line buffer.
-window(0, 20, 2, scratch)
-window(1, 20, 4, tiles)
+# The portrait footer and the old Effect box now share a full-width panel.
+# Place guard tiles on both sides to detect any stray writes on repaints.
+size = 30 * 6 * 32
+guard = b"\x76" * 32
+window(1, 30, 6, tiles)
+for addr in (tiles - 32, tiles + size):
+    U.mem_write(addr, guard)
+
+
+def move_pixels():
+    frame = pixels(30, 6)
+    for addr in (tiles - 32, tiles + size):
+        assert bytes(U.mem_read(addr, 32)) == guard
+    for y in (0, 47):
+        assert row(frame, 30, y) == b"\x55" * 120
+    assert any(byte not in (0x55, 0x57, 0x75, 0x77) for byte in frame)
+    return frame
+
+
 heat_wave = call("GetSummaryMoveDescription", M("HEAT_WAVE"))
 call("StartMoveScroll", 1, heat_wave)
-still = pixels(20, 4)
-assert any(still)
+still = move_pixels()
 for _ in range(400):
     call("UpdateMoveScroll", 1)
-assert still == pixels(20, 4)
-passed("Short Heat Wave description stays still")
+assert still == move_pixels()
+passed("Heat Wave stays still inside the full-width description frame.")
 
-# Word wrap, forced newlines and a word wider than the full box.
-U.mem_write(text, b"\xbb" * 10 + b"\0" + b"\xd1" * 50 + b"\xfe\xbb\xff")
-assert call("DrawMoveLine", 0, 0, text) == text + 11
-end = call("DrawMoveLine", 0, 0, text + 11)
-assert text + 11 < end < text + 61
-assert call("DrawMoveLine", 0, 0, text + 60) == text + 62
-passed("Word boundaries, long words and manual line breaks")
-
-for name in ("sSummaryAbsoluteZero", "sSummaryRoarOfTime"):
-    window(1, 20, 4, tiles)
-    call("StartMoveScroll", 1, sym[name])
-    first = pixels(20, 4)
-    changed = False
-    for frame in range(1300):
+# Exercise automatic overflow independently of the font selected in Studio.
+# The numbered words ensure that even equal-length pages have different pixels.
+U.mem_write(text, b"\xfe".join(bytes((0xa1 + i % 10,)) + b"\xbb" * 5 for i in range(65))
+            + b"\0" + b"\xd1" * 64 + b"\xff")
+call("StartMoveScroll", 1, text)
+first = move_pixels()
+for page in range(12):
+    current = move_pixels()
+    for _ in range(239):
         call("UpdateMoveScroll", 1)
-        data = pixels(20, 4)
-        assert not any(row(data, 20, 0) + row(data, 20, 31))
-        for y in range(32):
-            line = row(data, 20, y)
-            assert not any(line[:3] + line[-3:])
-        if data != first:
-            assert frame >= 90
-            changed = True
-        elif changed:
-            break
-    assert changed and data == first, name
-passed("Moves wrap, pause, scroll and loop inside the box. Heat Wave stays still.")
+    assert current == move_pixels()
+    call("UpdateMoveScroll", 1)
+    assert move_pixels() != current
+    if first == move_pixels():
+        break
+else:
+    raise AssertionError("Move pages did not loop")
+call("StartMoveScroll", 1, text)
+call("StopDescriptionScrolling")
+for _ in range(250):
+    call("UpdateMoveScroll", 1)
+assert first == move_pixels()
+call("StartMoveScroll", 1, heat_wave)
+assert still == move_pixels()
+passed("Custom moves page, loop and reset without overwriting adjacent tiles.")
 
 # Kleen | The tutor shares a 16x12-tile window with price, stats and icons.
 # Protect all eight header rows and check the scroll one pixel at a time.
@@ -159,8 +172,30 @@ for _ in range(400):
 assert pixels(16, 12) == still
 passed("Tutor stops on Cancel and keeps short descriptions still.")
 
+# Run the shipping word wrapper on every description at the largest
+# allowed inset. Verify actual glyph widths and progress, including the
+# last three custom IDs. A long user edit can legally span several pages.
+def measure_description(ptr, move):
+    cursor = ptr
+    count = 0
+    while r(cursor) != 0xff:
+        next_ptr = call("FitSummaryMoveLine", scratch, cursor, 1, 220)
+        start, chars, width = struct.unpack("<IHH", U.mem_read(scratch, 8))
+        assert cursor <= start < next_ptr and next_ptr >= start + chars, move
+        assert chars <= 240 and width <= 220, move
+        omitted = bytes(U.mem_read(cursor, start - cursor)) if start > cursor else b""
+        if next_ptr > start + chars:
+            omitted += bytes(U.mem_read(start + chars, next_ptr - start - chars))
+        assert set(omitted) <= {0, 0xfe}, move
+        count += 1
+        cursor = next_ptr
+    assert count, move
+    return count
+
+
+page_lines = []
 # Verify both the extended entries and the original compact fallbacks.
-for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
+for kind, limit, offset in (("Move", M("SWIRLING_BLADE") + 1, 1),
                             ("Ability", ids["ABILITIES_COUNT"], 0)):
     revised = 0
     for index in range(1, limit):
@@ -184,9 +219,8 @@ for kind, limit, offset in (("Move", M("ABSOLUTE_ZERO") + 1, 1),
         assert actual == (extra or compact), (kind, index)
         if extra:
             revised += 1
-            if kind == "Move":
-                # Hand-set line breaks must not cause another unwanted wrap.
-                assert call("GetStringWidth", 1, extra, 0) <= 148, index
+        if kind == "Move":
+            page_lines.append(measure_description(actual, index))
     passed(f"{kind} descriptions verified, including {revised} summary overrides.")
 
 # Kleen | Both menus must stop promising boosts and shortcuts when disabled.
@@ -209,8 +243,8 @@ for move in range(M("MAX_GUARD"), M("G_MAX_RAPID_FLOW") + 1):
     assert ptr == r("sMaxMoveDescriptions", 4, (move - M("MAX_GUARD")) * 4)
     content = bytes(U.mem_read(ptr, 128)).split(b"\xff")[0]
     assert content and content.count(b"\xfe") <= 1
-    assert call("GetStringWidth", 1, ptr, 0) <= 148, move
-passed("All 52 Max and G-Max descriptions fit the Summary text area.")
+    page_lines.append(measure_description(ptr, move))
+passed(f"{sum(n <= 3 for n in page_lines)}/{len(page_lines)} moves fit one page with 10 px margins. All lines fit.")
 
 
 def check_info_page():
@@ -328,6 +362,7 @@ def check_max_summary():
         call("SetMonData", party + slot * 72, 8, screen + 0x5100)
         U.mem_write(party + slot * 72 + 62, struct.pack("<HH", 100, 100))
 
+    window(0, 30, 6, tiles)
     powers, splits, descriptions, names = [], [], [], []
     palette = 2 * (256 + 16 * 3)
     def render(uc, pc, size, data):
@@ -335,11 +370,11 @@ def check_max_summary():
         if pc == sym["AddTextPrinterParameterized4"]:
             ptr = r(uc.reg_read(UC_ARM_REG_SP) + 16, 4)
             content = bytes(uc.mem_read(ptr, 80)).split(b"\xff")[0]
-            if x == 53 and y == 1:
+            if a == 14 and x in (47, 71, 115, 139) and y == 1:
                 powers.append(content)
             elif x == 0 and b == 7:
                 names.append(ptr)
-            elif x == 6 and y in (0, 16):
+            elif a == 0 and x >= 3 and y in (0, 8, 16, 24, 32):
                 descriptions.append(content)
         elif pc == sym["ShowSplitIcon"]:
             splits.append(a)
@@ -383,14 +418,15 @@ def check_max_summary():
             display = call("GetSummaryBattleMove", base[i])
             assert display == M(effect)
             call("PrintMoveNameAndPP", i)
+            descriptions.clear()
             call("PrintMoveDetails", base[i])
             full = call("GetMaxMoveName", display)
             expected = full if call("GetStringWidth", 7, full, 0) <= 72 else sym["gMoveNames"] + display * 13
             assert names[-1] == expected, (i, names[-1], expected, full, call("GetStringWidth", 7, full, 0))
             desc = call("GetSummaryMoveDescription", display)
             expected_desc = bytes(U.mem_read(desc, 128)).split(b"\xff")[0]
-            assert b"\xfe".join(descriptions[-2:]) == expected_desc, (descriptions, expected_desc)
-        assert powers[-4:] == [b"\xa2\xa5\xa1", b"\xa2\xa4\xa1", b"\xae"*3, b"\xa2\xa4\xa1"], powers
+            assert b"\0".join(descriptions) == expected_desc.replace(b"\xfe", b"\0"), (descriptions, expected_desc)
+        assert powers[-8::2] == [b"\xa2\xa5\xa1", b"\xa2\xa4\xa1", b"\xae"*3, b"\xa2\xa4\xa1"], powers
         assert splits[-4:] == [0, 1, 2, 0], splits
 
     assert before == (bytes(U.mem_read(party, 432)), bytes(U.mem_read(active, 96)))

@@ -4431,6 +4431,22 @@ static u32 TerrainRank(u32 id)  /* ENTRY_TRAITS */
     }
 }
 
+// Kleen | Predict the field a switch-in sets using the exact same priority
+// as SkipEntryTrait. Pass only active traits. A personal attack bonus such
+// as Teravolt never starts a terrain or protects an ally from Yawn.
+u32 GetEntryTerrain(u32 primary, u32 innate)
+{
+    switch (TerrainRank(innate) > TerrainRank(primary) ? innate : primary)
+    {
+    case ABILITY_HADRON_ENGINE:
+    case ABILITY_ELECTRIC_SURGE: return STATUS_FIELD_ELECTRIC_TERRAIN;
+    case ABILITY_GRASSY_SURGE:   return STATUS_FIELD_GRASSY_TERRAIN;
+    case ABILITY_MISTY_SURGE:    return STATUS_FIELD_MISTY_TERRAIN;
+    case ABILITY_PSYCHIC_SURGE:  return STATUS_FIELD_PSYCHIC_TERRAIN;
+    default:                     return 0;
+    }
+}
+
 // Kleen | Resolve conflicts before starting a second switch-in script. Equal ranks favor
 // the main ability. Two Mold Breaker announcements would tell the player the same thing
 // twice.

@@ -78,6 +78,7 @@ enum
     MENUITEM_TURBOBLAZE_SUN,
     MENUITEM_TERAVOLT_TERRAIN,
     MENUITEM_RESTORE_UNLOCKS,
+    MENUITEM_FREE_SAFARI_LEGENDS,
 };
 
 enum
@@ -226,6 +227,8 @@ static const u8 sText_AllInnatesHelp[] = _("Activate every Pokémon's innate\non
 static const u8 sText_AllInnatesPaused[] = _("Turn on Play with innate\nin Gameplay to use this cheat.");
 static const u8 sText_AlwaysCatchHelp[] = _("Any Ball catches a wild Pokémon\nif you can throw it.");
 static const u8 sText_KeepFaintedHelp[] = _("Fainted Pokémon stay on the team\nand revive when the team heals.");
+static const u8 sText_FreeSafariLegends[] = _("Free Safari Legends");
+static const u8 sText_FreeSafariLegendsHelp[] = _("Summon a legendary at the Safari\nstatue without an offering.");
 static const u8 sText_Cheats[] = _("Cheats");
 static const u8 sText_KeepFainted[] = _("Keep Fainted");  /* KEEP_FAINTED_RULES */
 static const u8 sText_AlwaysCatch[] = _("100% Catch");  /* GUARANTEED_CATCH */
@@ -376,6 +379,12 @@ static const struct MenuEntry sOptionMenuItems[] =
     [MENUITEM_KEEP_FAINTED] =  /* KEEP_FAINTED_RULES */
     {
         .itemName = sText_KeepFainted,
+        .processInput = Toggle_ProcessInput,
+        .drawChoices = OnOff_DrawChoices
+    },
+    [MENUITEM_FREE_SAFARI_LEGENDS] =
+    {
+        .itemName = sText_FreeSafariLegends,
         .processInput = Toggle_ProcessInput,
         .drawChoices = OnOff_DrawChoices
     },
@@ -531,6 +540,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_ALL_INNATES,  /* GLOBAL_INNATES DUAL_ABILITY_LOGIC */
             MENUITEM_ALWAYS_CATCH,  /* GUARANTEED_CATCH */
             MENUITEM_KEEP_FAINTED,  /* KEEP_FAINTED_RULES */
+            MENUITEM_FREE_SAFARI_LEGENDS,
             MENUITEM_CANCEL
         }
     },
@@ -780,6 +790,18 @@ static bool8 CanRestoreUnlocks(void)
     return gMain.savedCallback == CB2_ReturnToFieldWithOpenMenu && RogueQuest_CanManage();
 }
 
+// Kleen | Repair is the last action before Cancel. In a Release run,
+// move Cancel into that row so drawing, help, wrapping, shoulder jumps
+// and A all agree on where Gameplay ends. Debug retains the hub-only
+// explanation. Neither build can bypass the separate permission check.
+static u8 VisibleOptionItem(u8 submenu, u8 row)
+{
+    u8 item = sOptionMenuEntries[submenu].menuOptions[row];
+    if (item == MENUITEM_RESTORE_UNLOCKS && TweaksLocked())
+        return MENUITEM_CANCEL;
+    return item;
+}
+
 static void DrawOptionHelp(u8 menuItem)
 {
     static const u8 *const scopeHelp[GIMMICK_SCOPE_COUNT] =
@@ -807,6 +829,7 @@ static void DrawOptionHelp(u8 menuItem)
     case MENUITEM_ALL_INNATES:         help = InnatesEnabled() ? sText_AllInnatesHelp : sText_AllInnatesPaused; break;
     case MENUITEM_ALWAYS_CATCH:        help = sText_AlwaysCatchHelp; break;
     case MENUITEM_KEEP_FAINTED:        help = sText_KeepFaintedHelp; break;
+    case MENUITEM_FREE_SAFARI_LEGENDS: help = sText_FreeSafariLegendsHelp; break;
 #endif
     case MENUITEM_CANCEL:              help = sText_OptionCancelHelp; break;
     default:                           help = NULL; break;
@@ -854,7 +877,18 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     u8 menuSelection = gTasks[taskId].data[TD_MENUSELECTION];
     u8 cursorX = gTasks[taskId].data[TD_CURSOR_X];
     u8 submenuSelection = gTasks[taskId].data[TD_SUBMENU];
-    u8 menuItem = sOptionMenuEntries[submenuSelection].menuOptions[menuSelection];
+    u8 menuItem = VisibleOptionItem(submenuSelection, menuSelection);
+
+    // Discard a pending confirmation if its context changed. Consume
+    // this input so the same A press cannot activate the replacement row.
+    if (gTasks[taskId].data[TD_REPAIR_CONFIRM]
+        && (menuItem != MENUITEM_RESTORE_UNLOCKS || !CanRestoreUnlocks()))
+    {
+        gTasks[taskId].data[TD_REPAIR_CONFIRM] = FALSE;
+        DrawOptionMenuTexts(submenuSelection, menuSelection, cursorX);
+        DrawSubmenuTitle(submenuSelection);
+        return;
+    }
 
     if (menuItem == MENUITEM_RESTORE_UNLOCKS
         && (gTasks[taskId].data[TD_REPAIR_CONFIRM] || JOY_NEW(A_BUTTON)))
@@ -916,7 +950,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         u8 nextX = 0;
         // Cancel is the last selectable row. Its index differs by submenu
         // and by build because Cheats is exclusive to debug builds.
-        while (last + 1 < MAX_MENUITEM_COUNT && sOptionMenuEntries[submenuSelection].menuOptions[last] != MENUITEM_CANCEL)
+        while (last + 1 < MAX_MENUITEM_COUNT && VisibleOptionItem(submenuSelection, last) != MENUITEM_CANCEL)
             last++;
 
         // Wrap single D-pad steps. Shoulder jumps still stop at the ends.
@@ -1022,7 +1056,7 @@ static void DrawOptionSelection(u8 submenu, u8 selection, u8 cursorX)
 {
     DrawOptionRowText(gText_SelectorArrow3, cursorX, selection * sRowSpacing);
     if (HasOptionHelp(submenu))
-        DrawOptionHelp(sOptionMenuEntries[submenu].menuOptions[selection]);
+        DrawOptionHelp(VisibleOptionItem(submenu, selection));
 }
 
 static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
@@ -1515,7 +1549,7 @@ static void DrawOptionMenuTexts(u8 submenu, u8 selection, u8 cursorX)
 
     for (i = 0; i < MAX_MENUITEM_COUNT; i++)
     {
-        u8 menuItem = sOptionMenuEntries[submenu].menuOptions[i];
+        u8 menuItem = VisibleOptionItem(submenu, i);
 
         DrawOptionRowText(sOptionMenuItems[menuItem].itemName, OPTION_LABEL_X, i * sRowSpacing);
         if (menuItem == MENUITEM_MENU_GAMEPLAY)
@@ -1578,6 +1612,8 @@ static u8 GetMenuItemValue(u8 menuItem)
         return KeepFaintedEnabled();  /* KEEP_FAINTED_RULES FOUR_SAVE_BLOCKS */
     case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */
         return AlwaysCatchEnabled();
+    case MENUITEM_FREE_SAFARI_LEGENDS:
+        return FreeSafariLegendsEnabled();
 
     case MENUITEM_TIME_OF_DAY:
         return gSaveBlockPlayerPtr->timeOfDayVisuals;
@@ -1666,6 +1702,9 @@ static bool8 SetMenuItemValue(u8 menuItem, u8 value)
         break;
     case MENUITEM_ALWAYS_CATCH:  /* GUARANTEED_CATCH */
         gSaveBlockPlayerPtr->optionsAlwaysCatch = !!value;
+        break;
+    case MENUITEM_FREE_SAFARI_LEGENDS:
+        SetFreeSafariLegends(value);
         break;
 #endif
     // Profile preferences stay outside the run preset and reward calculation.

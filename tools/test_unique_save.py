@@ -146,6 +146,61 @@ for name in ["gSaveBlockWorld", "gSaveBlockPlayer", "gSaveBlockPc"]:
 call("SaveBlockRogue_UpdatePointers")
 call("SaveBlockRogue_ClearData")
 rb = r("gRogueProgressPtr")
+
+# Bill's PC is opt-in. Test the actual ARM tracker, then restore both RAM
+# regions so these seeded rolls cannot affect the save roundtrip below.
+def check_exotic_tracking():
+    snapshot = [(a, mem(a, n)) for a, n in ((0x2000000, 0x40000), (0x3000000, 0x8000))]
+    flags = (root / "include/constants/flags.h").read_text()
+    tracking = int(re.search(r"#define FLAG_ROGUE_TRACK_EXOTICS\s+(0x\w+)", flags)[1], 16)
+    assert not call("FlagGet", tracking)
+    for upgrade in range(4, 10):  # Unique Lab, both slots, Rare, Epic, Exotic
+        call("RogueHub_SetUpgrade", upgrade, 1)
+    first = call("RogueGift_GetDynamicUniqueMon", 0)
+
+    def roll(seed, enabled, unlocked):
+        call("RogueGift_ClearDynamicCustomMons")
+        call("FlagSet" if enabled else "FlagClear", tracking)
+        call("RogueHub_SetUpgrade", 9, unlocked)
+        for rng in ("gRngValue", "gRng2Value", "gRngRogueValue"):
+            w(rng, seed)
+        call("RogueGift_RefreshUniquePC")
+        families = [r(first + 12 * i + 8) & 2047 for i in range(5)]
+        assert all(families) and len(set(families)) == 5, families
+        return mem(first, 5 * 12), r("gRngValue")
+
+    def exotics():
+        return [i for i in range(5) if call("RogueGift_GetCustomMonRarity", r(first + 12 * i)) == 3]
+
+    # The locked upgrade must give exactly the old list and RNG state even
+    # if its preference bit was left on. Only future vacancies are affected.
+    for seed in range(12):
+        ordinary = roll(seed, False, True)
+        assert not exotics() and ordinary == roll(seed, True, False)
+        enabled = roll(seed, True, True)
+        if exotics():
+            break
+    assert exotics()
+    slot = first + exotics()[0] * 12
+    family = r(slot + 8) & 2047
+    mon = addr("gPlayerParty")
+    call("RogueGift_CreateMon", r(slot), mon, family, 30, 31)
+    owned = mem(mon, 72)
+    rng_after_catch = r("gRngValue")
+    for command in ("FlagClear", "FlagSet"):
+        call(command, tracking)
+        call("RogueGift_RefreshUniquePC")
+        assert call("RogueGift_FindUnique", family) == slot
+        assert mem(first, 5 * 12) == enabled[0] and r("gRngValue") == rng_after_catch
+        assert mem(mon, 72) == owned
+    assert roll(seed, False, True) == ordinary and roll(seed, True, True) == enabled
+    for address, original in snapshot:
+        U.mem_write(address, original)
+    passed("Bill's PC preserves tracked and owned Exotics, gates new offers and avoids duplicate families")
+
+
+check_exotic_tracking()
+
 # Data labels are read from this exact source version.
 md = {
     name: i

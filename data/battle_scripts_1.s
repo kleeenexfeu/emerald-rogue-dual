@@ -3653,6 +3653,9 @@ BattleScript_MoveMissed::
 BattleScript_EffectDarkVoid::
 .if B_DARK_VOID_FAIL >= GEN_7
 	jumpifspecies BS_ATTACKER, SPECIES_DARKRAI, BattleScript_EffectSleep
+	@ The fixed Dark Lugia also learns Dark Void. Keep the sleep checks intact.
+	callnative BS_JumpIfDarkLugia
+	.4byte BattleScript_EffectSleep
 	goto BattleScript_PokemonCantUseTheMove
 .endif
 BattleScript_EffectSleep::

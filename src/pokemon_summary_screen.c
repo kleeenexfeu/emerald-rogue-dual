@@ -1,4 +1,5 @@
 #include "global.h"
+#include "config/summary_layout.h"
 #include "development.h"
 #include "battle_tweaks.h"
 #include "characters.h"
@@ -287,8 +288,6 @@ static bool8 CanReplaceMove(void);
 static void ShowCantForgetHMsWindow(u8);
 static void Task_HandleInputCantForgetHMsMoves(u8);
 static void DrawPagination(void);
-static void HandlePowerAccTilemap(u16, s16);
-static void Task_ShowPowerAccWindow(u8);
 static void HandleAppealJamTilemap(u16, s16, u16);
 static void Task_ShowAppealJamWindow(u8);
 static void HandleStatusTilemap(u16, s16);
@@ -329,12 +328,7 @@ static void PrintEggMemo(void);
 static void Task_PrintSkillsPage(u8);
 static void PrintHeldItemName(void);
 static void PrintSkillsPageText(void);
-//static void PrintRibbonCount(void);
 static void PrintFriendship(void);
-static void BufferLeftColumnStats(void);
-static void PrintLeftColumnStats(void);
-static void BufferRightColumnStats(void);
-static void PrintRightColumnStats(void);
 static void PrintExpPointsNextLevel(void);
 static void PrintBattleMoves(void);
 static void Task_PrintBattleMoves(u8);
@@ -439,10 +433,18 @@ static const struct TilemapCtrl sStatusTilemapCtrl2 =
 {
     sStatusTilemap, 1, 10, 2, 0, 50
 };
-static const struct TilemapCtrl sBattleMoveTilemapCtrl =
+// Kleen | BG0 owns the whole description while selecting a battle move.
+// These colors mirror the original ivory value cells, lavender rim and blue
+// headings. A dedicated palette keeps the PP and nature colors independent.
+#define MOVE_PANEL_PALETTE 10
+static const u16 sMovePanelPalette[] =
 {
-    gSummaryScreen_MoveEffect_Battle_Tilemap, 0, 10, 7, 0, 45
+    RGB(0, 0, 0), RGB(0, 0, 0), RGB(26, 26, 25), RGB(31, 31, 31),
+    RGB(12, 12, 12), RGB(19, 19, 28), RGB(12, 19, 27), RGB(30, 31, 31),
+    RGB(8, 13, 21), RGB(18, 22, 30), RGB(9, 15, 23)
 };
+static const u8 sMovePanelText[] = {0, 1, 2};
+static const u8 sMoveHeaderText[] = {0, 3, 8};
 static const struct TilemapCtrl sContestMoveTilemapCtrl =
 {
     gSummaryScreen_MoveEffect_Contest_Tilemap, 0, 10, 7, 0, 45
@@ -544,18 +546,18 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .bg = 0,
         .tilemapLeft = 10,
         .tilemapTop = 7,
-        .width = 6,
+        .width = 5,
         .height = 6,
-        .paletteNum = 6,
+        .paletteNum = 9,
         .baseBlock = 209,
     },
     [PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT] = {
         .bg = 0,
-        .tilemapLeft = 22,
+        .tilemapLeft = 10 + SUMMARY_SKILLS_LEFT_TILES,
         .tilemapTop = 7,
         .width = 5,
         .height = 6,
-        .paletteNum = 6,
+        .paletteNum = 9,
         .baseBlock = 245,
     },
     [PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP] = {
@@ -576,14 +578,16 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .paletteNum = 6,
         .baseBlock = 319,
     },
+    // Tile range 781..820 follows the largest description (601..780).
+    // Only four more allocated tiles than the old two-row sidebar.
     [PSS_LABEL_WINDOW_MOVES_POWER_ACC] = {
         .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 15,
-        .width = 9,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 331,
+        .tilemapLeft = 10,
+        .tilemapTop = 2,
+        .width = 20,
+        .height = 2,
+        .paletteNum = MOVE_PANEL_PALETTE,
+        .baseBlock = 781,
     },
     [PSS_LABEL_WINDOW_MOVES_APPEAL_JAM] = {
         .bg = 0,
@@ -698,37 +702,37 @@ static const struct WindowTemplate sPageSkillsTemplate[] =
         .bg = 0,
         .tilemapLeft = 10,
         .tilemapTop = 4,
-        .width = 10,
+        .width = SUMMARY_SKILLS_ITEM_TILES,
         .height = 2,
         .paletteNum = 6,
         .baseBlock = 451,
     },
     [PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT] = {
         .bg = 0,
-        .tilemapLeft = 20,
+        .tilemapLeft = 10 + SUMMARY_SKILLS_ITEM_TILES,
         .tilemapTop = 4,
-        .width = 10,
+        .width = 20 - SUMMARY_SKILLS_ITEM_TILES,
         .height = 2,
         .paletteNum = 6,
-        .baseBlock = 471,
+        .baseBlock = 451 + 2 * SUMMARY_SKILLS_ITEM_TILES,
     },
     [PSS_DATA_WINDOW_SKILLS_STATS_LEFT] = {
         .bg = 0,
-        .tilemapLeft = 16,
+        .tilemapLeft = 15,
         .tilemapTop = 7,
-        .width = 6,
+        .width = SUMMARY_SKILLS_LEFT_TILES - 5,
         .height = 6,
         .paletteNum = 6,
         .baseBlock = 491,
     },
     [PSS_DATA_WINDOW_SKILLS_STATS_RIGHT] = {
         .bg = 0,
-        .tilemapLeft = 27,
+        .tilemapLeft = 15 + SUMMARY_SKILLS_LEFT_TILES,
         .tilemapTop = 7,
-        .width = 3,
+        .width = 15 - SUMMARY_SKILLS_LEFT_TILES,
         .height = 6,
         .paletteNum = 6,
-        .baseBlock = 527,
+        .baseBlock = 491 + 6 * (SUMMARY_SKILLS_LEFT_TILES - 5),
     },
     [PSS_DATA_WINDOW_EXP] = {
         .bg = 0,
@@ -737,7 +741,7 @@ static const struct WindowTemplate sPageSkillsTemplate[] =
         .width = 6,
         .height = 4,
         .paletteNum = 6,
-        .baseBlock = 545,
+        .baseBlock = 551,
     },
 };
 static const struct WindowTemplate sPageMovesTemplate[] = // This is used for both battle and contest moves
@@ -768,6 +772,16 @@ static const struct WindowTemplate sPageMovesTemplate[] = // This is used for bo
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 601,
+    },
+};
+
+// Only the third dynamic slot changes. Contest descriptions and tutor
+// windows keep their original, independent dimensions.
+static const struct WindowTemplate sWideMoveTemplate[] =
+{
+    [PSS_DATA_WINDOW_MOVE_DESCRIPTION] = {
+        .bg = 0, .tilemapLeft = 0, .tilemapTop = 14, .width = 30, .height = 6,
+        .paletteNum = MOVE_PANEL_PALETTE, .baseBlock = 601,
     },
 };
 
@@ -815,9 +829,8 @@ static void (*const sTextPrinterTasks[])(u8 taskId) =
 
 static const u8 sMemoNatureTextColor[] = _("{COLOR LIGHT_RED}{SHADOW GREEN}");
 static const u8 sMemoMiscTextColor[] = _("{COLOR WHITE}{SHADOW DARK_GRAY}"); // This is also affected by palettes, apparently
-static const u8 sStatsLeftColumnLayout[] = _("{DYNAMIC 0}/{DYNAMIC 1}\n{DYNAMIC 2}\n{DYNAMIC 3}");
-static const u8 sStatsLeftColumnLayout2[] = _("{DYNAMIC 0}  {DYNAMIC 1}\n{DYNAMIC 2}\n{DYNAMIC 3}");
-static const u8 sStatsRightColumnLayout[] = _("{DYNAMIC 0}\n{DYNAMIC 1}\n{DYNAMIC 2}");
+
+
 static const u8 sMovesPPLayout[] = _("{PP}{DYNAMIC 0}/{DYNAMIC 1}");
 
 #define TAG_MOVE_SELECTOR 30000
@@ -1399,7 +1412,7 @@ void DestroyMoveSplitIcon(u8 spriteId)
 static u8 ShowSplitIcon(u32 split)
 {
     if (sMonSummaryScreen->splitIconSpriteId >= MAX_SPRITES)
-        sMonSummaryScreen->splitIconSpriteId = CreateSprite(&sSpriteTemplate_SplitIcons, 48, 129, 0);
+        sMonSummaryScreen->splitIconSpriteId = CreateSprite(&sSpriteTemplate_SplitIcons, SUMMARY_MOVES_ICON_RIGHT ? 228 : 92, 24, 0);
 
     if (sMonSummaryScreen->splitIconSpriteId >= MAX_SPRITES)
         return SPRITE_NONE;
@@ -1701,6 +1714,62 @@ static void InitBGs(void)
     ShowBg(3);
 }
 
+// Kleen | Move the panel seams together with the text. The existing
+// Skills map supplies all shading, borders and title tiles. Work only on
+// its decoded copy so the animated page on the opposite BG is untouched.
+static void LayoutSkillsTilemap(u16 *tiles)
+{
+    u32 row;
+    for (row = 7; row <= 12; ++row)
+    {
+        u16 *line = tiles + row * 32;
+        line[15] = line[16];
+        line[16] = line[17];
+        if (SUMMARY_SKILLS_LEFT_TILES == 11)
+        {
+            line[21] = line[22];
+            line[26] = line[27];
+        }
+    }
+
+    if (SUMMARY_SKILLS_ITEM_TILES > 10)
+    {
+        u16 *title = tiles + 3 * 32;
+        u32 split = 10 + SUMMARY_SKILLS_ITEM_TILES;
+        // Move the entire FRIEND. caption together. In the 8-tile box,
+        // shorten its leading gradient instead of clipping the period.
+        for (row = 28; row > 19; --row)
+            title[row] = title[row - 1];
+        title[19] = title[17];
+        if (split == 22)
+        {
+            title[22] = title[21];
+            title[21] = title[20];
+            title[20] = title[18];
+            title[18] = title[17];
+        }
+
+        for (row = 4; row <= 5; ++row)
+        {
+            u16 *line = tiles + row * 32;
+            line[split] = line[20];
+            line[split - 1] = line[19];
+            line[19] = line[18];
+            if (split == 22)
+                line[20] = line[18];
+        }
+    }
+}
+
+static void LoadSkillsPalette(void)
+{
+    static const u16 badgeColors[] = { RGB(11, 6, 9), RGB(30, 16, 2), RGB(31, 27, 6) };
+    // A private background palette retains the normal nature colors.
+    // Preserve bank 6 for the portrait, ability and move windows.
+    LoadPalette(&gPlttBufferUnfaded[BG_PLTT_ID(6)], BG_PLTT_ID(9), PLTT_SIZE_4BPP);
+    LoadPalette(badgeColors, BG_PLTT_ID(9) + 13, sizeof(badgeColors));
+}
+
 static bool8 DecompressGraphics(void)
 {
     switch (sMonSummaryScreen->switchCounter)
@@ -1724,10 +1793,23 @@ static bool8 DecompressGraphics(void)
         break;
     case 3:
         LZDecompressWram(gSummaryPage_Skills_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][1]);
+        LayoutSkillsTilemap(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][1]);
         sMonSummaryScreen->switchCounter++;
         break;
     case 4:
-        LZDecompressWram(gSummaryPage_BattleMoves_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][1]);
+    {
+        u16 *page = sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][1];
+        u32 row;
+        LZDecompressWram(gSummaryPage_BattleMoves_Tilemap, page);
+        // The portrait stays on BG3. The old sliding EFFECT panel must not
+        // peek out on a fast Cancel or a page switch during move learning.
+        for (row = 13; row < 20; row++)
+        {
+            CpuFill16(0, &page[row * 32], 10 * sizeof(u16));
+            if (row >= 14)
+                CpuCopy16(&page[12 * 32 + 10], &page[row * 32 + 10], 20 * sizeof(u16));
+        }
+    }
         sMonSummaryScreen->switchCounter++;
         break;
     case 5:
@@ -1736,6 +1818,8 @@ static bool8 DecompressGraphics(void)
         break;
     case 6:
         LoadCompressedPalette(gSummaryScreen_Pal, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
+        LoadSkillsPalette();
+        LoadPalette(sMovePanelPalette, BG_PLTT_ID(MOVE_PANEL_PALETTE), sizeof(sMovePanelPalette));
         LoadPalette(&gPPTextPalette, BG_PLTT_ID(8) + 1, PLTT_SIZEOF(16 - 1));
         sMonSummaryScreen->switchCounter++;
         break;
@@ -1935,7 +2019,6 @@ static void SetDefaultTilemaps(void)
 {
     if (sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES && sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
     {
-        HandlePowerAccTilemap(0, 0xFF);
         HandleAppealJamTilemap(0, 0xFF, 0);
     }
     else
@@ -2469,7 +2552,6 @@ static void SwitchToMoveSelection(u8 taskId)
     ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
     if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
         ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-    HandlePowerAccTilemap(9, -3);
     HandleAppealJamTilemap(9, -3, move);
     if (!sMonSummaryScreen->lockMovesFlag)
     {
@@ -2568,7 +2650,6 @@ static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr)
     DrawContestMoveHearts(move);
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
-    PrintMoveDetails(move);
     if ((*moveIndexPtr == MAX_MON_MOVES && sMonSummaryScreen->newMove == MOVE_NONE)
         || taskData[1] == 1)
     {
@@ -2576,21 +2657,22 @@ static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr)
         if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
             ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
         ScheduleBgCopyTilemapToVram(0);
-        HandlePowerAccTilemap(9, -3);
         HandleAppealJamTilemap(9, -3, move);
     }
     if (*moveIndexPtr != MAX_MON_MOVES
         && newMoveIndex == MAX_MON_MOVES
         && sMonSummaryScreen->newMove == MOVE_NONE)
     {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-        DestroySplitIcon();
-        ScheduleBgCopyTilemapToVram(0);
-        HandlePowerAccTilemap(0, 3);
-        HandleAppealJamTilemap(0, 3, 0);
+        if (sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+        {
+            ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
+            HandleAppealJamTilemap(0, 3, 0);
+        }
     }
 
+    // The full-width panel shares tiles with the portrait footer. Map it
+    // last so returning from Cancel cannot punch a hole through its text.
+    PrintMoveDetails(move);
     *moveIndexPtr = newMoveIndex;
     // Get rid of the 'flicker' effect(while idle) when scrolling.
     if (moveIndexPtr == &sMonSummaryScreen->firstMoveIndex)
@@ -2607,13 +2689,10 @@ static void CloseMoveSelectMode(u8 taskId)
     PrintMoveDetails(0);
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 0, TRUE);
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, TRUE);
-    AddAndFillMoveNamesWindow(); // This function seems to have no effect.
-    if (sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
+    AddAndFillMoveNamesWindow();
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES && sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
     {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
         ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-        DestroySplitIcon();
-        HandlePowerAccTilemap(0, 3);
         HandleAppealJamTilemap(0, 3, 0);
     }
     ScheduleBgCopyTilemapToVram(0);
@@ -2851,7 +2930,6 @@ static void ShowCantForgetHMsWindow(u8 taskId)
     if (sMonSummaryScreen->splitIconSpriteId < MAX_SPRITES)
         gSprites[sMonSummaryScreen->splitIconSpriteId].invisible = TRUE;
     ScheduleBgCopyTilemapToVram(0);
-    HandlePowerAccTilemap(0, 3);
     HandleAppealJamTilemap(0, 3, 0);
     PrintHMMovesCantBeForgotten();
     gTasks[taskId].func = Task_HandleInputCantForgetHMsMoves;
@@ -2862,7 +2940,7 @@ static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     u16 move;
-    if (FuncIsActiveTask(Task_ShowPowerAccWindow) != 1)
+    if (!FuncIsActiveTask(Task_ShowAppealJamWindow))
     {
         if (JOY_NEW(DPAD_UP))
         {
@@ -2882,7 +2960,7 @@ static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
         }
         else if (JOY_NEW(DPAD_LEFT) || GetLRKeysPressed() == MENU_L_PRESSED)
         {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES)
+            if (sMonSummaryScreen->currPageIndex > sMonSummaryScreen->minPageIndex)
             {
                 ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
                 if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
@@ -2890,13 +2968,12 @@ static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
                 move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
                 gTasks[taskId].func = Task_HandleReplaceMoveInput;
                 ChangePage(taskId, -1);
-                HandlePowerAccTilemap(9, -2);
                 HandleAppealJamTilemap(9, -2, move);
             }
         }
         else if (JOY_NEW(DPAD_RIGHT) || GetLRKeysPressed() == MENU_R_PRESSED)
         {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
+            if (sMonSummaryScreen->currPageIndex < sMonSummaryScreen->maxPageIndex)
             {
                 ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
                 if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
@@ -2904,7 +2981,6 @@ static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
                 move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
                 gTasks[taskId].func = Task_HandleReplaceMoveInput;
                 ChangePage(taskId, 1);
-                HandlePowerAccTilemap(9, -2);
                 HandleAppealJamTilemap(9, -2, move);
             }
         }
@@ -2916,7 +2992,6 @@ static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
             move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
             PrintMoveDetails(move);
             ScheduleBgCopyTilemapToVram(0);
-            HandlePowerAccTilemap(9, -3);
             HandleAppealJamTilemap(9, -3, move);
             gTasks[taskId].func = Task_HandleReplaceMoveInput;
         }
@@ -3020,59 +3095,13 @@ static void ChangeTilemap(const struct TilemapCtrl *unkStruct, u16 *dest, u8 c, 
     Free(alloced);
 }
 
-static void HandlePowerAccTilemap(u16 a, s16 b)
-{
-    if (b > sBattleMoveTilemapCtrl.field_6)
-        b = sBattleMoveTilemapCtrl.field_6;
-    if (b == 0 || b == sBattleMoveTilemapCtrl.field_6)
-    {
-        ChangeTilemap(&sBattleMoveTilemapCtrl, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], b, TRUE);
-    }
-    else
-    {
-        u8 taskId = FindTaskIdByFunc(Task_ShowPowerAccWindow);
-        if (taskId == TASK_NONE)
-            taskId = CreateTask(Task_ShowPowerAccWindow, 8);
-        gTasks[taskId].data[0] = b;
-        gTasks[taskId].data[1] = a;
-    }
-}
-
-static void Task_ShowPowerAccWindow(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-    data[1] += data[0];
-    if (data[1] < 0)
-    {
-        data[1] = 0;
-    }
-    else if (data[1] > sBattleMoveTilemapCtrl.field_6)
-    {
-        data[1] = sBattleMoveTilemapCtrl.field_6;
-    }
-    ChangeTilemap(&sBattleMoveTilemapCtrl, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], data[1], TRUE);
-    if (data[1] <= 0 || data[1] >= sBattleMoveTilemapCtrl.field_6)
-    {
-        if (data[0] < 0)
-        {
-            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
-                PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-        }
-        else
-        {
-            if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-                PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-            PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-        }
-        ScheduleBgCopyTilemapToVram(0);
-        DestroyTask(taskId);
-    }
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
-}
-
 static void HandleAppealJamTilemap(u16 a, s16 b, u16 move)
 {
+    // Kleen | A hidden Contest task otherwise re-maps the species
+    // window three frames after moving the cursor onto Cancel.
+    if (sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
+        return;
+
     if (b > sContestMoveTilemapCtrl.field_6)
         b = sContestMoveTilemapCtrl.field_6;
 
@@ -3172,25 +3201,16 @@ static void TilemapFiveMovesDisplay(u16 *dst, u16 palette, bool8 remove)
 {
     u16 i, id;
 
+    // Rows 11..13 hold the bottom of the list. The description begins
+    // on row 14. Restore both empty rows on B, including after a swap.
     palette *= 0x1000;
     id = 0x56A;
-    if (!remove)
+    for (i = 0; i < 20; i++)
     {
-        for (i = 0; i < 20; i++)
-        {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-        }
-    }
-    else // Remove
-    {
-        for (i = 0; i < 20; i++)
-        {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-        }
+        const u16 *row = &gSummaryScreen_MoveEffect_Cancel_Tilemap[i];
+        dst[id + i] = row[remove ? 20 : 0] + palette;
+        dst[id + i + 0x20] = row[remove ? 40 : 0] + palette;
+        dst[id + i + 0x40] = row[remove ? 40 : 20] + palette;
     }
 }
 
@@ -3426,7 +3446,6 @@ static void PrintPageNamesAndStats(void)
 {
     int stringXPos;
     int iconXPos;
-    int statsXPos;
 
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_TITLE, gText_PkmnInfo, 2, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE, gText_PkmnSkills, 2, 1, 0, 1);
@@ -3456,23 +3475,9 @@ static void PrintPageNamesAndStats(void)
 
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL, gText_RentalPkmn, 0, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE, gText_TypeSlash, 0, 1, 0, 0);
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_HP4, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_HP4, statsXPos, 1, 0, SelectStatColor(STAT_HP));
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Attack3, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_Attack3, statsXPos, 17, 0, SelectStatColor(STAT_ATK));
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Defense3, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_Defense3, statsXPos, 33, 0, SelectStatColor(STAT_DEF));
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_SpAtk4, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpAtk4, statsXPos, 1, 0, SelectStatColor(STAT_SPATK));
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_SpDef4, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpDef4, statsXPos, 17, 0, SelectStatColor(STAT_SPDEF));
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Speed2, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_Speed2, statsXPos, 33, 0, SelectStatColor(STAT_SPEED));
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP, gText_ExpPoints, 6, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP, gText_NextLv, 6, 17, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS, gText_Status, 2, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, gText_Power, 0, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, gText_Accuracy2, 0, 17, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM, gText_Appeal, 0, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM, gText_Jam, 0, 17, 0, 1);
 }
@@ -3517,7 +3522,8 @@ static void PutPageWindowTilemaps(u8 page)
         PutWindowTilemap(PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE);
         if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
         {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
+            if (sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_MOVE_DESCRIPTION] < WINDOWS_MAX
+                && (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES))
             {
                 PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
                 if (sMonSummaryScreen->splitIconSpriteId < MAX_SPRITES)
@@ -3618,7 +3624,8 @@ static u8 AddWindowFromTemplateList(const struct WindowTemplate *template, u8 te
     if (*windowIdPtr == WINDOW_NONE)
     {
         *windowIdPtr = AddWindow(&template[templateId]);
-        FillWindowPixelBuffer(*windowIdPtr, PIXEL_FILL(0));
+        if (*windowIdPtr < WINDOWS_MAX)
+            FillWindowPixelBuffer(*windowIdPtr, PIXEL_FILL(0));
     }
     return *windowIdPtr;
 }
@@ -4051,9 +4058,105 @@ void StartMoveDescriptionScroll(struct MoveDescriptionScroll *scroll, u8 window,
     scroll->wait = MOVE_HOLD_FRAMES;
 }
 
+// Kleen | Measure in pixels, never in characters. Fold the line breaks
+// authored for the old 148 px column back into spaces. A very long word
+// breaks at a glyph boundary and always advances the read pointer.
+struct SummaryMoveLine
+{
+    const u8 *begin;
+    u16 count;
+    u16 pixels;
+};
+
+static const u8 *FitSummaryMoveLine(struct SummaryMoveLine *line, const u8 *text, u8 font, u32 limit)
+{
+    const u8 *widths = font == FONT_NARROW ? gFontNarrowLatinGlyphWidths : gFontNormalLatinGlyphWidths;
+    u32 count = 0, pixels = 0, lastSpace = 0, atSpace = 0;
+
+    while (*text == CHAR_SPACE || *text == CHAR_NEWLINE)
+        ++text;
+    line->begin = text;
+    while (text[count] != EOS && count < DISPLAY_WIDTH)
+    {
+        u8 c = AbilityChar(text[count]);
+        if (c == CHAR_SPACE)
+        {
+            lastSpace = count;
+            atSpace = pixels;
+        }
+        if (pixels + widths[c] > limit)
+        {
+            if (lastSpace)
+            {
+                count = lastSpace;
+                pixels = atSpace;
+            }
+            break;
+        }
+        pixels += widths[c];
+        ++count;
+    }
+    line->count = count;
+    line->pixels = pixels;
+    text += count;
+    while (*text == CHAR_SPACE || *text == CHAR_NEWLINE)
+        ++text;
+    return text;
+}
+
+#define SUMMARY_MOVE_LINES 3
+#define SUMMARY_MOVE_PAGE_FRAMES 240
+static void DrawSummaryMovePage(u8 window, const u8 *text)
+{
+    struct MoveDescriptionScroll *state = &sMonSummaryScreen->moveScroll;
+    struct SummaryMoveLine lines[SUMMARY_MOVE_LINES];
+    const u8 *next;
+    u8 line[DISPLAY_WIDTH + 1];
+    u32 i, n, rows;
+    u8 font = SUMMARY_MOVES_FONT == 1 ? FONT_NARROW : FONT_NORMAL;
+    u32 limit = DISPLAY_WIDTH - 2 * SUMMARY_MOVES_TEXT_PAD;
+
+    // Prefer the original font. Measure only a single page before choosing
+    // narrow text, then draw once so no intermediate layout can flash.
+    for (;;)
+    {
+        next = text;
+        for (rows = 0; rows < SUMMARY_MOVE_LINES && *next != EOS; ++rows)
+            next = FitSummaryMoveLine(&lines[rows], next, font, limit);
+        if (*next == EOS || font == FONT_NARROW || SUMMARY_MOVES_FONT != 0)
+            break;
+        font = FONT_NARROW;
+    }
+
+    FillWindowPixelBuffer(window, PIXEL_FILL(7));
+    for (i = 0; i < rows; ++i)
+    {
+        u32 x = SUMMARY_MOVES_CENTER ? (DISPLAY_WIDTH - lines[i].pixels) / 2 : SUMMARY_MOVES_TEXT_PAD;
+        u32 y = (SUMMARY_MOVE_LINES - rows) * 8 + i * DESC_LINE_HEIGHT;
+        for (n = 0; n < lines[i].count; ++n)
+            line[n] = AbilityChar(lines[i].begin[n]);
+        line[n] = EOS;
+        AddTextPrinterParameterized4(window, font, x, y, 0, 0, sMovePanelText, TEXT_SKIP_DRAW, line);
+    }
+    FillWindowPixelRect(window, PIXEL_FILL(5), 0, 0, DISPLAY_WIDTH, 1);
+    FillWindowPixelRect(window, PIXEL_FILL(5), 0, 47, DISPLAY_WIDTH, 1);
+    FillWindowPixelRect(window, PIXEL_FILL(5), 0, 1, 1, 46);
+    FillWindowPixelRect(window, PIXEL_FILL(5), DISPLAY_WIDTH - 1, 1, 1, 46);
+    CopyWindowToVram(window, COPYWIN_GFX);
+
+    // Custom descriptions can be arbitrarily long. Leave ordinary moves
+    // completely idle and page overflow without allocating a line window or
+    // moving 240 pixels every frame. Changing the selection resets the timer.
+    state->next = *next == EOS ? state->start : next;
+    if (*next == EOS && text == state->start)
+        state->start = NULL;
+    state->wait = SUMMARY_MOVE_PAGE_FRAMES;
+}
+
 static void StartMoveScroll(u8 window, const u8 *text)
 {
-    StartMoveDescriptionScroll(&sMonSummaryScreen->moveScroll, window, text, FALSE);
+    sMonSummaryScreen->moveScroll.start = text;
+    DrawSummaryMovePage(window, text);
 }
 
 void UpdateMoveDescriptionScroll(struct MoveDescriptionScroll *scroll, u8 window, bool32 tutor)
@@ -4140,7 +4243,9 @@ void UpdateMoveDescriptionScroll(struct MoveDescriptionScroll *scroll, u8 window
 
 static void UpdateMoveScroll(u8 window)
 {
-    UpdateMoveDescriptionScroll(&sMonSummaryScreen->moveScroll, window, FALSE);
+    struct MoveDescriptionScroll *state = &sMonSummaryScreen->moveScroll;
+    if (state->start && !sMonSummaryScreen->pageScrolling && --state->wait == 0)
+        DrawSummaryMovePage(window, state->next);
 }
 
 // Kleen | This runs repeatedly while the summary is open. Only update the description
@@ -4359,217 +4464,207 @@ static void PrintEggMemo(void)
     PrintTextOnWindow(AddInfoWindow(PSS_DATA_WINDOW_INFO_MEMO), text, 0, 1, 0, 0);
 }
 
+// Kleen | The stat table is in display order. In the save data Speed is
+// stat 3, before Sp. Atk and Sp. Def. Use the same ID for the row's label,
+// nature tint, value and Unique marker even when changing tabs rapidly.
+static const u8 sSkillStatIds[2][3] =
+{
+    { STAT_HP, STAT_ATK, STAT_DEF },
+    { STAT_SPATK, STAT_SPDEF, STAT_SPEED },
+};
+static const u8 sSkillAttack[] = _("ATK");
+static const u8 sSkillDefense[] = _("DEF");
+static const u8 sSkillSpAttack[] = _("SP.ATK");
+static const u8 sSkillSpDefense[] = _("SP.DEF");
+static const u8 *const sSkillLabels[NUM_STATS] =
+{
+    [STAT_HP] = gText_HP4,
+    [STAT_ATK] = sSkillAttack,
+    [STAT_DEF] = sSkillDefense,
+    [STAT_SPEED] = gText_Speed2,
+    [STAT_SPATK] = sSkillSpAttack,
+    [STAT_SPDEF] = sSkillSpDefense,
+};
+
+// 7×9 four-point glint, 4bpp tile rows (leftmost pixel in the low nibble).
+// These are pixels in the stat window. There is no OBJ slot, animation task
+// or palette allocation to leak when the player opens another summary.
+static const u32 sSkillSparkle[16] =
+{
+    0x0000D000, 0x0000D000, 0x000DFD00, 0x00DF3FD0,
+    0x0DF333FD, 0x00DE3ED0, 0x000DED00, 0x0000D000,
+    0x0000D000,
+};
+
+// The stock star glyph advances 15 px, so five stars would need 75 px.
+// Five compact 11 px stars fit even in the narrowest 64 px friendship box.
+static const u32 sSkillFriendStar[32] =
+{
+    0x00800000, 0x08780000, 0x08780000, 0x87778888,
+    0x77777780, 0x77777800, 0x87778000, 0x77877800,
+    0x00000000, 0x00000000, 0x00000000, 0x00000888,
+    0x00000087, 0x00000008, 0x00000000, 0x00000008,
+    0x88088800, 0x00000880, 0x00000080, 0, 0, 0, 0, 0,
+    0x00000008, 0x00000088, 0x00000080, 0, 0, 0, 0, 0,
+};
+
+static bool32 SkillHasUniqueBoost(struct Pokemon *mon, u8 stat, u8 tab)
+{
+    // A Unique raises the base stat, never the IV or EV. Check both the
+    // rolled trait and the actual bonus so an edited base stat alone or
+    // a cleared bonus cannot masquerade as an active Unique roll.
+    return tab == 0
+        && (mon->box.traits.stats & (1u << stat))
+        && (stat != STAT_HP || mon->box.species != SPECIES_SHEDINJA)
+        && GetMonData(mon, MON_DATA_CUSTOM_HP + stat, NULL) != 0;
+}
+
+static void PrintSkillsLabels(bool32 right)
+{
+    u32 row;
+    u8 id = right ? PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT : PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT;
+    u8 font = right ? FONT_NARROW : FONT_NORMAL;
+
+    // These label windows persist across Pokémon and pages. Erase the last
+    // glint before drawing a new occupant or returning from IVs / EVs.
+    FillWindowPixelBuffer(id, PIXEL_FILL(0));
+    for (row = 0; row < 3; ++row)
+    {
+        u8 stat = sSkillStatIds[right][row];
+        const u8 *label = sSkillLabels[stat];
+        int x = 10 + GetStringCenterAlignXOffset(font, label, 29);
+        if (SkillHasUniqueBoost(&sMonSummaryScreen->currentMon, stat, sMonSummaryScreen->currTabIndex))
+            BlitBitmapRectToWindow(id, (const u8 *)sSkillSparkle, 0, 0, 8, 16, SUMMARY_SKILLS_BADGE_X, 4 + row * 16, 7, 9);
+        AddTextPrinterParameterized4(id, font, x, 1 + row * 16, 0, 0, sTextColors[SelectStatColor(stat)], TEXT_SKIP_DRAW, label);
+    }
+    CopyWindowToVram(id, COPYWIN_GFX);
+}
+
+static u16 SkillsValue(const struct PokeSummary *sum, u8 stat, u8 tab)
+{
+    switch (stat)
+    {
+    case STAT_HP:    return tab == 0 ? sum->currentHP : tab == 1 ? sum->HPIV : sum->HPEV;
+    case STAT_ATK:   return tab == 0 ? sum->atk       : tab == 1 ? sum->atkIV : sum->atkEV;
+    case STAT_DEF:   return tab == 0 ? sum->def       : tab == 1 ? sum->defIV : sum->defEV;
+    case STAT_SPATK: return tab == 0 ? sum->spatk     : tab == 1 ? sum->spatkIV : sum->spatkEV;
+    case STAT_SPDEF: return tab == 0 ? sum->spdef     : tab == 1 ? sum->spdefIV : sum->spdefEV;
+    default:         return tab == 0 ? sum->speed     : tab == 1 ? sum->speedIV : sum->speedEV;
+    }
+}
+
+static void PrintSkillsValues(bool32 right)
+{
+    const struct PokeSummary *sum = &sMonSummaryScreen->summary;
+    u8 tab = sMonSummaryScreen->currTabIndex;
+    u8 window = AddWindowFromTemplateList(sPageSkillsTemplate,
+        right ? PSS_DATA_WINDOW_SKILLS_STATS_RIGHT : PSS_DATA_WINDOW_SKILLS_STATS_LEFT);
+    int width = GetWindowAttribute(window, WINDOW_WIDTH) * 8;
+    u32 row;
+
+    // Build each string locally, then copy the entire column once. The old
+    // allocator and placeholder strings survived across separate task ticks.
+    for (row = 0; row < 3; ++row)
+    {
+        u8 stat = sSkillStatIds[right][row];
+        u8 value[12], *next;
+        int x, font;
+        next = ConvertIntToDecimalStringN(value, SkillsValue(sum, stat, tab), STR_CONV_MODE_LEFT_ALIGN, 5);
+        if (stat == STAT_HP)
+        {
+            if (tab == 0)
+            {
+                *next++ = CHAR_SLASH;
+                ConvertIntToDecimalStringN(next, sum->maxHP, STR_CONV_MODE_LEFT_ALIGN, 5);
+            }
+            else
+            {
+                const u8 *mode = tab == 1 ? gText_PkmnIV : gText_PkmnEV;
+                AddTextPrinterParameterized4(window, FONT_NORMAL, 4, 1, 0, 0, sTextColors[0], TEXT_SKIP_DRAW, mode);
+            }
+        }
+        // Three-digit pairs fit normally. Four-digit Dynamax HP needs
+        // narrow glyphs and may borrow two pixels of the right margin.
+        font = GetStringWidth(FONT_NORMAL, value, 0) <= width - SUMMARY_SKILLS_VALUE_PAD - 2 ? FONT_NORMAL : FONT_NARROW;
+        x = GetStringRightAlignXOffset(font, value, width - SUMMARY_SKILLS_VALUE_PAD);
+        if (x < 2)
+            x = 2;
+        AddTextPrinterParameterized4(window, font, x, 1 + row * 16, 0, 0, sTextColors[0], TEXT_SKIP_DRAW, value);
+    }
+    CopyWindowToVram(window, COPYWIN_GFX);
+}
+
 static void PrintSkillsPageText(void)
 {
     PrintHeldItemName();
-    //PrintRibbonCount();
     PrintFriendship();
-    BufferLeftColumnStats();
-    PrintLeftColumnStats();
-    BufferRightColumnStats();
-    PrintRightColumnStats();
+    PrintSkillsLabels(FALSE);
+    PrintSkillsValues(FALSE);
+    PrintSkillsLabels(TRUE);
+    PrintSkillsValues(TRUE);
     PrintExpPointsNextLevel();
 }
 
 static void Task_PrintSkillsPage(u8 taskId)
 {
-    s16 *data = gTasks[taskId].data;
-
-    switch (data[0])
+    // Keep the original eight-tick slide. Both entry paths draw from the
+    // same summary snapshot and rebuild the same set of windows.
+    switch (gTasks[taskId].data[0]++)
     {
-    case 1:
-        PrintHeldItemName();
-        break;
-    case 2:
-        //PrintRibbonCount();
-        PrintFriendship();
-        break;
-    case 3:
-        BufferLeftColumnStats();
-        break;
-    case 4:
-        PrintLeftColumnStats();
-        break;
-    case 5:
-        BufferRightColumnStats();
-        break;
-    case 6:
-        PrintRightColumnStats();
-        break;
-    case 7:
-        PrintExpPointsNextLevel();
-        break;
-    case 8:
-        DestroyTask(taskId);
-        return;
+    case 1: PrintHeldItemName(); break;
+    case 2: PrintFriendship(); break;
+    case 3: PrintSkillsLabels(FALSE); break;
+    case 4: PrintSkillsValues(FALSE); break;
+    case 5: PrintSkillsLabels(TRUE); break;
+    case 6: PrintSkillsValues(TRUE); break;
+    case 7: PrintExpPointsNextLevel(); break;
+    case 8: DestroyTask(taskId); break;
     }
-    data[0]++;
 }
 
 static void PrintHeldItemName(void)
 {
-    const u8 *text;
-    int x;
+    const u8 *text = gText_None;
+    int x, font, width = SUMMARY_SKILLS_ITEM_TILES * 8;
+    u8 window = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_HELD_ITEM);
 
-    if (sMonSummaryScreen->summary.item == ITEM_NONE)
-    {
-        text = gText_None;
-    }
-    else
+    if (sMonSummaryScreen->summary.item != ITEM_NONE)
     {
         CopyItemName(sMonSummaryScreen->summary.item, gStringVar1);
         text = gStringVar1;
     }
-
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 72) + 6;
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_HELD_ITEM), text, x, 1, 0, 0);
+    font = GetStringWidth(FONT_NORMAL, text, 0) <= width - 6 ? FONT_NORMAL : FONT_NARROW;
+    x = GetStringCenterAlignXOffset(font, text, width);
+    AddTextPrinterParameterized4(window, font, x, 1, 0, 0, sTextColors[0], 0, text);
 }
-
-//static void PrintRibbonCount(void)
-//{
-//    const u8 *text;
-//    int x;
-//
-//    if (sMonSummaryScreen->summary.ribbonCount == 0)
-//    {
-//        text = gText_None;
-//    }
-//    else
-//    {
-//        ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.ribbonCount, STR_CONV_MODE_RIGHT_ALIGN, 2);
-//        StringExpandPlaceholders(gStringVar4, gText_RibbonsVar1);
-//        text = gStringVar4;
-//    }
-//
-//    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 70) + 6;
-//    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
-//}
-
 
 static void PrintFriendship(void)
 {
-    const u8 bgColour[] = _("{COLOR BLUE}{SHADOW DARK_GRAY}");
-    const u8 starIcon[] = _("{STAR_ICON}");
-    u8 *text;
-    int x;
-    u16 i;
+    u8 window = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT);
+    int count = sMonSummaryScreen->summary.affection;
+    int width = (20 - SUMMARY_SKILLS_ITEM_TILES) * 8;
+    int x, i;
 
-    text = StringCopy(gStringVar1, bgColour);
-
-    if(sMonSummaryScreen->summary.affection == 0)
+    if (count > 5)
+        count = 5;
+    if (!count)
     {
-        text = StringAppend(gStringVar1, gText_Dash);
+        PrintTextOnWindow(window, gText_Dash, GetStringCenterAlignXOffset(FONT_NORMAL, gText_Dash, width), 1, 0, 3);
+        return;
     }
-    else
-    {
-        for(i = 0; i < sMonSummaryScreen->summary.affection; ++i)
-            text = StringAppend(text, starIcon);
-    }
-
-    text = gStringVar1;
-
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 70) + 4;
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
+    x = (width - (12 * count - 1)) / 2;
+    for (i = 0; i < count; ++i)
+        BlitBitmapRectToWindow(window, (const u8 *)sSkillFriendStar, 0, 0, 16, 16, x + 12 * i, 3, 11, 11);
+    CopyWindowToVram(window, COPYWIN_GFX);
 }
 
-static void BufferLeftColumnStats(void)
+#if TESTING
+// Exercise the real table rather than repeating the display order in a test.
+bool32 TestSummaryUniqueBadge(struct Pokemon *mon, u8 cell, u8 tab)
 {
-    if(sMonSummaryScreen->currTabIndex != 0)
-    {
-        u8 *HPString = Alloc(8);
-        u8 *atkString = Alloc(8);
-        u8 *defString = Alloc(8);
-
-        if(sMonSummaryScreen->currTabIndex == 1)
-        {
-            ConvertIntToDecimalStringN(HPString, sMonSummaryScreen->summary.HPIV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            ConvertIntToDecimalStringN(atkString, sMonSummaryScreen->summary.atkIV, STR_CONV_MODE_RIGHT_ALIGN, 7);
-            ConvertIntToDecimalStringN(defString, sMonSummaryScreen->summary.defIV, STR_CONV_MODE_RIGHT_ALIGN, 7);
-        }
-        else
-        {
-            ConvertIntToDecimalStringN(HPString, sMonSummaryScreen->summary.HPEV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            ConvertIntToDecimalStringN(atkString, sMonSummaryScreen->summary.atkEV, STR_CONV_MODE_RIGHT_ALIGN, 7);
-            ConvertIntToDecimalStringN(defString, sMonSummaryScreen->summary.defEV, STR_CONV_MODE_RIGHT_ALIGN, 7);
-        }
-
-        DynamicPlaceholderTextUtil_Reset();
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, (sMonSummaryScreen->currTabIndex == 1 ? gText_PkmnIV : gText_PkmnEV));
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, HPString);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, atkString);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(3, defString);
-        DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsLeftColumnLayout2);
-
-        Free(HPString);
-        Free(atkString);
-        Free(defString);
-    }
-    else
-    {
-        u8 *currentHPString = Alloc(8);
-        u8 *maxHPString = Alloc(8);
-        u8 *attackString = Alloc(8);
-        u8 *defenseString = Alloc(8);
-
-        ConvertIntToDecimalStringN(currentHPString, sMonSummaryScreen->summary.currentHP, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        ConvertIntToDecimalStringN(maxHPString, sMonSummaryScreen->summary.maxHP, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        ConvertIntToDecimalStringN(attackString, sMonSummaryScreen->summary.atk, STR_CONV_MODE_RIGHT_ALIGN, 7);
-        ConvertIntToDecimalStringN(defenseString, sMonSummaryScreen->summary.def, STR_CONV_MODE_RIGHT_ALIGN, 7);
-
-        DynamicPlaceholderTextUtil_Reset();
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, currentHPString);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, maxHPString);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, attackString);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(3, defenseString);
-        DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsLeftColumnLayout);
-
-        Free(currentHPString);
-        Free(maxHPString);
-        Free(attackString);
-        Free(defenseString);
-    }
+    return cell < NUM_STATS && SkillHasUniqueBoost(mon, sSkillStatIds[cell / 3][cell % 3], tab);
 }
-
-static void PrintLeftColumnStats(void)
-{
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT), gStringVar4, 4, 1, 0, 0);
-}
-
-static void BufferRightColumnStats(void)
-{
-    if(sMonSummaryScreen->currTabIndex != 0)
-    {
-        if(sMonSummaryScreen->currTabIndex == 1)
-        {
-            ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.spatkIV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            ConvertIntToDecimalStringN(gStringVar2, sMonSummaryScreen->summary.spdefIV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            ConvertIntToDecimalStringN(gStringVar3, sMonSummaryScreen->summary.speedIV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.spatkEV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            ConvertIntToDecimalStringN(gStringVar2, sMonSummaryScreen->summary.spdefEV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            ConvertIntToDecimalStringN(gStringVar3, sMonSummaryScreen->summary.speedEV, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        }
-    }
-    else
-    {
-        ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.spatk, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        ConvertIntToDecimalStringN(gStringVar2, sMonSummaryScreen->summary.spdef, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        ConvertIntToDecimalStringN(gStringVar3, sMonSummaryScreen->summary.speed, STR_CONV_MODE_RIGHT_ALIGN, 3);
-    }
-
-    DynamicPlaceholderTextUtil_Reset();
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, gStringVar2);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, gStringVar3);
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsRightColumnLayout);
-}
-
-static void PrintRightColumnStats(void)
-{
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT), gStringVar4, 2, 1, 0, 0);
-}
+#endif
 
 static void PrintExpPointsNextLevel(void)
 {
@@ -4579,7 +4674,7 @@ static void PrintExpPointsNextLevel(void)
     u32 expToNextLevel;
 
     ConvertIntToDecimalStringN(gStringVar1, sum->exp, STR_CONV_MODE_RIGHT_ALIGN, 7);
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
+    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 48 - SUMMARY_SKILLS_VALUE_PAD);
     PrintTextOnWindow(windowId, gStringVar1, x, 1, 0, 0);
 
     if (sum->level < MAX_LEVEL)
@@ -4588,7 +4683,7 @@ static void PrintExpPointsNextLevel(void)
         expToNextLevel = 0;
 
     ConvertIntToDecimalStringN(gStringVar1, expToNextLevel, STR_CONV_MODE_RIGHT_ALIGN, 6);
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
+    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 48 - SUMMARY_SKILLS_VALUE_PAD);
     PrintTextOnWindow(windowId, gStringVar1, x, 17, 0, 0);
 }
 
@@ -4716,44 +4811,43 @@ static void PrintMoveNameAndPP(u8 moveIndex)
     PrintTextOnWindow(ppValueWindowId, text, x, moveIndex * 16 + 1, 0, ppState);
 }
 
+// Kleen | A single compact header replaces the full height Power and
+// Accuracy sidebar. Both values use the same positions and alignment, so
+// swapping the columns in Studio also swaps their captions and backgrounds.
+static void PrintMoveMetric(u32 x, const u8 *label, u32 value)
+{
+    u8 number[4];
+    u8 font = GetStringWidth(FONT_NORMAL, label, 0) <= 42 ? FONT_NORMAL : FONT_NARROW;
+    const u8 *text = gText_ThreeDashes;
+    if (value)
+    {
+        ConvertIntToDecimalStringN(number, value, STR_CONV_MODE_RIGHT_ALIGN, 3);
+        text = number;
+    }
+    FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(7), x + 46, 1, 22, 14);
+    AddTextPrinterParameterized4(PSS_LABEL_WINDOW_MOVES_POWER_ACC, font,
+        x + GetStringCenterAlignXOffset(font, label, 46), 1, 0, 0, sMoveHeaderText, TEXT_SKIP_DRAW, label);
+    AddTextPrinterParameterized4(PSS_LABEL_WINDOW_MOVES_POWER_ACC, FONT_NORMAL,
+        x + 47, 1, 0, 0, sMovePanelText, TEXT_SKIP_DRAW, text);
+}
+
 static void PrintMovePowerAndAccuracy(u16 baseMove, u16 moveIndex)
 {
-    const u8 *text;
-    if (moveIndex != 0)
-    {
-        FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(0), 53, 0, 19, 32);
+    u32 power;
+    u32 x = SUMMARY_MOVES_ICON_RIGHT ? 0 : 24;
+    if (moveIndex == MOVE_MAX_GUARD)
+        power = 0;
+    else if (IsMaxMove(moveIndex))
+        power = GetMaxMovePower(baseMove, moveIndex);
+    else
+        power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));  /* MOVE_POWER_PREVIEW */
 
-        u32 power;
-        if (moveIndex == MOVE_MAX_GUARD)
-            power = 0;
-        else if (IsMaxMove(moveIndex))
-            power = GetMaxMovePower(baseMove, moveIndex);
-        else
-            power = GetMonMovePower(&sMonSummaryScreen->currentMon, moveIndex, GetDisplayedMovePower(moveIndex));  /* MOVE_POWER_PREVIEW */
-        if (power < 2)
-        {
-            text = gText_ThreeDashes;
-        }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar1, power, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            text = gStringVar1;
-        }
-
-        PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, text, 53, 1, 0, 0);
-
-        if (gBattleMoves[moveIndex].accuracy == 0)
-        {
-            text = gText_ThreeDashes;
-        }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar1, gBattleMoves[moveIndex].accuracy, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            text = gStringVar1;
-        }
-
-        PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, text, 53, 17, 0, 0);
-    }
+    FillWindowPixelBuffer(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(6));
+    FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(9), 0, 0, 160, 1);
+    FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(10), 0, 15, 160, 1);
+    PrintMoveMetric(x + (SUMMARY_MOVES_ACCURACY_FIRST ? 68 : 0), gText_Power, power < 2 ? 0 : power);
+    PrintMoveMetric(x + (SUMMARY_MOVES_ACCURACY_FIRST ? 0 : 68), gText_Accuracy2, gBattleMoves[moveIndex].accuracy);
+    CopyWindowToVram(PSS_LABEL_WINDOW_MOVES_POWER_ACC, COPYWIN_GFX);
 }
 
 static void PrintContestMoves(void)
@@ -4824,40 +4918,52 @@ static void PrintContestMoveDescription(u8 moveSlot)
 
 static void PrintMoveDetails(u16 move)
 {
-    u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-    u16 moveEffect;
-    sMonSummaryScreen->moveScroll.start = NULL;  /* SUMMARY_SCROLLING */
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-    if (move != MOVE_NONE)
+    u8 windowId;
+    bool32 battle = sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES;
+    sMonSummaryScreen->moveScroll.start = NULL;
+    if (move == MOVE_NONE)
     {
-        if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
-        {
-            u16 display = GetSummaryBattleMove(move);
-            moveEffect = gBattleMoves[display].effect;
-            // Each Max Move inherits its own base category. The battle-wide
-            // activeSplit can belong to a different move or battler.
-            if (B_SHOW_SPLIT_ICON == TRUE)
-                ShowSplitIcon(IsMaxMove(display) ? gBattleMoves[move].split : GetBattleMoveSplit(move));
-            PrintMovePowerAndAccuracy(move, display);
+        // Cancel and B restore the portrait on this same frame. Keeping an
+        // empty 30-tile window mapped would cover the next Pokémon’s level.
+        RemoveWindowByIndex(PSS_DATA_WINDOW_MOVE_DESCRIPTION);
+        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
+        DestroySplitIcon();
+        PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
+        if (sMonSummaryScreen->summary.ailment != AILMENT_NONE)
+            PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
+        ScheduleBgCopyTilemapToVram(0);
+        return;
+    }
 
-            if (moveEffect != EFFECT_PLACEHOLDER)
-                StartMoveScroll(windowId, GetSummaryMoveDescription(display));
-            else
-                StartMoveScroll(windowId, gNotDoneYetDescription);
-        }
-        else
-        {
-            PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[gContestMoves[move].effect], 6, 1, 0, 0);
-        }
-        // Kleen | Prepare the text while scrolling and reveal it with the page.
-        if (!sMonSummaryScreen->pageScrolling)
-            PutWindowTilemap(windowId);
+    windowId = AddWindowFromTemplateList(battle ? sWideMoveTemplate : sPageMovesTemplate,
+                                         PSS_DATA_WINDOW_MOVE_DESCRIPTION);
+    if (windowId >= WINDOWS_MAX)
+        return;
+
+    if (battle)
+    {
+        u16 display = GetSummaryBattleMove(move);
+        // Each Max Move inherits its own base category. The battle-wide
+        // activeSplit can belong to a different move or battler.
+        if (B_SHOW_SPLIT_ICON == TRUE)
+            ShowSplitIcon(IsMaxMove(display) ? gBattleMoves[move].split : GetBattleMoveSplit(move));
+        PrintMovePowerAndAccuracy(move, display);
+        StartMoveScroll(windowId, gBattleMoves[display].effect == EFFECT_PLACEHOLDER
+            ? gNotDoneYetDescription : GetSummaryMoveDescription(display));
     }
     else
     {
-        ClearWindowTilemap(windowId);
+        FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+        PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[gContestMoves[move].effect], 6, 1, 0, 0);
     }
-
+    // Print during a page slide, but put header and text on screen together
+    // only at the destination. This also covers direct move-teaching entry.
+    if (!sMonSummaryScreen->pageScrolling)
+    {
+        if (battle)
+            PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
+        PutWindowTilemap(windowId);
+    }
     ScheduleBgCopyTilemapToVram(0);
 }
 
@@ -4891,7 +4997,8 @@ static void PrintNewMoveDetailsOrCancelText(void)
 static void AddAndFillMoveNamesWindow(void)
 {
     u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-    FillWindowPixelRect(windowId, PIXEL_FILL(0), 0, 66, 72, 16);
+    // The fifth row begins at 64. Clearing from 66 would cross the last tile.
+    FillWindowPixelRect(windowId, PIXEL_FILL(0), 0, 64, 72, 16);
     CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
@@ -4912,10 +5019,13 @@ static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2)
 
 static void PrintHMMovesCantBeForgotten(void)
 {
-    u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-    sMonSummaryScreen->moveScroll.start = NULL;  /* SUMMARY_SCROLLING */
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-    PrintTextOnWindow(windowId, gText_HMMovesCantBeForgotten2, 6, 1, 0, 0);
+    u8 windowId = AddWindowFromTemplateList(sWideMoveTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
+    if (windowId < WINDOWS_MAX)
+    {
+        StartMoveScroll(windowId, gText_HMMovesCantBeForgotten2);
+        PutWindowTilemap(windowId);
+        ScheduleBgCopyTilemapToVram(0);
+    }
 }
 
 static void ResetSpriteIds(void)

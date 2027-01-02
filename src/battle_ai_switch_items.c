@@ -7,6 +7,7 @@
 #include "battle_util.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
+#include "battle_dynamax.h"
 #include "battle_main.h"
 #include "constants/hold_effects.h"
 #include "battle_setup.h"
@@ -416,6 +417,59 @@ static bool8 FindMonThatAbsorbsOpponentsMove(u32 battler)
     return FALSE;
 }
 
+// Kleen | The outgoing battler cannot suppress its replacement. Check
+// only known, remaining Gas users. In this ruleset Gas disables the main
+// ability and leaves the innate active. Do not edit the live field or
+// rerun any switch scripts for a preview.
+static u32 PredictEntryTerrain(u32 outgoing, u32 primary, u32 innate)
+{
+    u32 i;
+    u32 terrain = GetEntryTerrain(primary, innate);
+    if (!terrain || gBattleStruct->isSkyBattle)
+        return 0;
+    for (i = 0; i < gBattlersCount; ++i)
+        if (i != outgoing && AI_DATA->abilities[i] == ABILITY_NEUTRALIZING_GAS
+            && IsBattlerAlive(i) && !(gStatuses3[i] & STATUS3_GASTRO_ACID))
+            return GetEntryTerrain(ABILITY_NONE, innate);
+    return terrain;
+}
+
+// Evaluate the chosen action, not an unused terrain move in the set or
+// a cached partnerMove belonging to the other slot. Only AI-controlled
+// choices may be read. A switch cancels that slot's earlier move plan.
+static bool32 ActionPreventsYawn(u32 user, u32 target)
+{
+    u32 slot, move;
+    if (!IsBattlerAlive(user) || !IsAiBattlerAware(user) || IsCommanding(user))
+        return FALSE;
+    slot = gBattleStruct->monToSwitchIntoId[user];
+    if (user != target && slot < PARTY_SIZE)
+    {
+        struct Pokemon *mon = &GetBattlerParty(user)[slot];
+        if (!IsBattlerGrounded(target) || !IsValidForBattle(mon)
+            || PartyBattlerShouldAvoidHazards(user, slot))
+            return FALSE;
+        return (PredictEntryTerrain(user, GetMonAbility(mon), GetMonData(mon, MON_DATA_ABILITY_2, NULL))
+                & (STATUS_FIELD_ELECTRIC_TERRAIN | STATUS_FIELD_MISTY_TERRAIN)) != 0;
+    }
+
+    slot = gBattleStruct->aiMoveOrAction[user];
+    if (slot >= MAX_MON_MOVES || (AI_DATA->moveLimitations[user] & gBitTable[slot]))
+        return FALSE;
+    move = GetAIChosenMove(user);
+    if (!move || move >= MOVES_COUNT)
+        return FALSE;
+    // A terrain status move becomes Max Guard. Conversely, an attack
+    // can become Max Lightning or Max Starfall and protect the team.
+    if (!IsMaxMove(move) && (AI_DATA->shouldDynamax[user] || ShouldUseMaxMove(user, move)))
+        move = GetMaxMoveForSelection(user, move);
+    if (move == MOVE_UPROAR)
+        return B_UPROAR_IGNORE_SOUNDPROOF >= GEN_5 || !BattlerHasTrait(target, ABILITY_SOUNDPROOF);
+    return (move == MOVE_MISTY_TERRAIN || move == MOVE_ELECTRIC_TERRAIN
+            || move == MOVE_MAX_LIGHTNING || move == MOVE_MAX_STARFALL)
+        && !gBattleStruct->isSkyBattle && IsBattlerGrounded(target);
+}
+
 static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
 {
     bool8 switchMon = FALSE;
@@ -444,36 +498,9 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
         {
             switchMon = TRUE;
 
-            //Double Battles
-            //Check if partner can prevent sleep
-            if (IsDoubleBattle())
-            {
-                if (IsBattlerAlive(BATTLE_PARTNER(battler))
-                    && (GetAIChosenMove(BATTLE_PARTNER(battler)) == MOVE_UPROAR)
-                    )
-                    switchMon = FALSE;
-
-                if (IsBattlerAlive(BATTLE_PARTNER(battler))
-                    && (gBattleMoves[AI_DATA->partnerMove].effect == EFFECT_MISTY_TERRAIN
-                        || gBattleMoves[AI_DATA->partnerMove].effect == EFFECT_ELECTRIC_TERRAIN)
-                    && IsBattlerGrounded(battler)
-                    )
-                    switchMon = FALSE;
-
-                // Kleen | A Yawn preview used to overwrite the partner's
-                // reservation, and read an uninitialized enemy-party pointer.
-                // Only count the AI ally's actual incoming terrain setter.
-                u32 partner = BATTLE_PARTNER(battler);
-                if (BattlerHasAi(partner) && IsBattlerAlive(partner) && IsBattlerGrounded(battler))
-                {
-                    u32 slot = gBattleStruct->monToSwitchIntoId[partner];
-                    struct Pokemon *party = GetBattlerParty(partner);
-                    if (slot < PARTY_SIZE && IsValidForBattle(&party[slot])
-                        && (PartyHasTrait(&party[slot], ABILITY_MISTY_SURGE)
-                            || PartyHasTrait(&party[slot], ABILITY_ELECTRIC_SURGE)))
-                        switchMon = FALSE;
-                }
-            }
+            if (ActionPreventsYawn(battler, battler)
+                || (IsDoubleBattle() && ActionPreventsYawn(BATTLE_PARTNER(battler), battler)))
+                switchMon = FALSE;
 
             //Check if Active Pokemon can KO opponent instead of switching
             //Will still fall asleep, but take out opposing Pokemon first
@@ -487,8 +514,6 @@ static bool8 ShouldSwitchIfGameStatePrompt(u32 battler)
                 || holdEffect == HOLD_EFFECT_CURE_SLP || holdEffect == HOLD_EFFECT_CURE_STATUS
                 || HasMove(battler, MOVE_SLEEP_TALK)
                 || (HasMove(battler, MOVE_SNORE) && AI_GetTypeEffectiveness(MOVE_SNORE, battler, opposingBattler) >= UQ_4_12(1.0))
-                || (IsBattlerGrounded(battler)
-                    && (HasMove(battler, MOVE_MISTY_TERRAIN) || HasMove(battler, MOVE_ELECTRIC_TERRAIN)))
                 )
                 switchMon = FALSE;
 
@@ -1400,6 +1425,21 @@ static s32 SwitchinStatusLoss(const struct BattlePokemon *mon, u32 status, u32 t
     return 0;
 }
 
+// Kleen | A reserve can keep, replace or create Grassy Terrain. A
+// second Grassy Surge never refreshes its timer. Treat permanent terrain
+// as lasting past the entire forecast, and never extend the live timer.
+static u32 SwitchinGrassyTurns(u32 outgoing, const struct BattlePokemon *mon, u32 item)
+{
+    u32 terrain = PredictEntryTerrain(outgoing, mon->ability, InnatesEnabled() ? mon->innate : ABILITY_NONE);
+    if ((terrain && terrain != STATUS_FIELD_GRASSY_TERRAIN)
+        || (!(gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN) && !terrain)
+        || !IsMonGrounded(mon))
+        return 0;
+    if (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN)
+        return (gFieldStatuses & STATUS_FIELD_TERRAIN_PERMANENT) ? 101 : gFieldTimers.terrainTimer;
+    return gItems[item].holdEffect == HOLD_EFFECT_TERRAIN_EXTENDER ? 8 : 5;
+}
+
 // Local simulation. A failed switch must not poison the actual party member
 // or let a berry revive it. Stop at a stable cycle or a generous turn cap.
 static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler, const struct BattlePokemon *mon, u32 hazardDamage)
@@ -1408,13 +1448,16 @@ static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler, const struct Battle
     u32 status = SwitchinStatus(battler, mon), item = CandidateItem(mon), turn;
     s32 weather = GetSwitchinWeatherImpact(mon), itemImpact = 0;
     u32 duration = gWishFutureKnock.weatherDuration;
-    bool32 unnerve = AI_IsAbilityOnSide(BATTLE_OPPOSITE(battler), ABILITY_UNNERVE);  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION */
+    u32 grassyTurns;
+    bool32 unnerve;
     if (hp <= 0)
         return 0;
+    grassyTurns = SwitchinGrassyTurns(battler, mon, item);
     // No passive HP effects or consumables. The remaining turns are
     // an exact ceiling division, capped just like the simulation below.
-    if (!weather && !status && item == ITEM_NONE)
+    if (!weather && !status && !grassyTurns && item == ITEM_NONE)
         return damageTaken > 0 ? min(101, 1 + (hp - 1) / damageTaken) : 101;
+    unnerve = AI_IsAbilityOnSide(BATTLE_OPPOSITE(battler), ABILITY_UNNERVE);  /* AI_TRAIT_CHECKS AI_SWITCH_PREDICTION */
     if (item == ITEM_LEFTOVERS || (item == ITEM_BLACK_SLUDGE && CandidateHasType(mon, TYPE_POISON)))
         itemImpact = max(1, mon->maxHP / 16);
     else if (!CandidateHasTrait(mon, ABILITY_MAGIC_GUARD))  /* AI_SWITCH_PREDICTION DUAL_ABILITY_LOGIC */
@@ -1453,17 +1496,37 @@ static u32 GetSwitchinHitsToKO(s32 damageTaken, u32 battler, const struct Battle
             hp = min(mon->maxHP, hp + weather);
         if (hp <= 0)
             return turn;
+        // Field effects precede Leftovers, Black Sludge and status.
+        // Never allow terrain to undo a lethal attack or weather tick.
+        if (turn <= grassyTurns)
+            hp = min(mon->maxHP, hp + max(1, mon->maxHP / 16));
         hp = min(mon->maxHP, hp + itemImpact);
         if (hp <= 0)
             return turn;
         hp = min(mon->maxHP, hp - SwitchinStatusLoss(mon, status, turn));
         if (hp <= 0)
             return turn;
-        if (!heal && hp >= before && !(status & STATUS1_TOXIC_POISON) && (!duration || turn > duration))
+        // Temporary healing is not a permanent stalemate. At least
+        // one turn without that recovery must pass before stopping.
+        if (!heal && hp >= before && !(status & STATUS1_TOXIC_POISON) && (!duration || turn > duration)
+            && (turn > grassyTurns || grassyTurns > 100))
             break;
     }
     return 101;
 }
+
+#if TESTING
+// Drive the real forecast directly without relying on random switch rolls.
+u32 TestAIGrassySwitch(u32 battler, const struct BattlePokemon *mon, s32 damage, u32 hazards)
+{
+    return GetSwitchinHitsToKO(damage, battler, mon, hazards);
+}
+
+bool32 TestAIActionPreventsYawn(u32 user, u32 target)
+{
+    return ActionPreventsYawn(user, target);
+}
+#endif
 
 static u16 GetSwitchinTypeMatchup(u32 opposingBattler, const struct BattlePokemon *battleMon)
 {

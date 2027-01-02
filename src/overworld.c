@@ -2060,6 +2060,28 @@ static bool32 FieldSpritesOverlap(const struct Sprite *a, const struct Sprite *b
         && abs(dy) < -a->centerToCornerVecY - b->centerToCornerVecY;
 }
 
+// Kleen | The trees north of the Quest Board can lift an entire walking
+// partner above BG1 when its idle bob touches the canopy. The board is
+// an OBJ, so the tile scan cannot see it. Keep the head above the trees,
+// but leave any 8px strip touching the board at normal walking priority.
+// The unbobbed feet decide who is in front, even during a camera pan.
+static void LimitPartnerDepthAtQuestBoard(struct FieldDepth *plan, const struct Sprite *board)
+{
+    const struct Sprite *partner = plan->sprite;
+    s32 boardTop, partnerTop, limit;
+    if (partner->y - partner->centerToCornerVecY >= board->y - board->centerToCornerVecY
+        || !FieldSpritesOverlap(partner, board))
+        return;
+    boardTop = board->y + board->y2 + board->centerToCornerVecY;
+    partnerTop = partner->y + partner->y2 + partner->centerToCornerVecY;
+    limit = max(0, boardTop - partnerTop) & ~7;
+    if (limit <= plan->cut)
+    {
+        plan->cut = limit;
+        plan->blocked = 0; // No promoted half-row across the top edge.
+    }
+}
+
 struct TransitionNpc
 {
     u8 spriteId, subpriority;
@@ -2328,6 +2350,7 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
     u32 i, count = 0, used = 0, spare;
     u32 riders = 0;
     bool32 hasUpperNpc = FALSE;
+    const struct Sprite *questBoard = NULL;
     s16 dx, dy;
     if (!gMapHeader.mapLayout || !gOverworldTilemapBuffer_Bg1)
     {
@@ -2355,6 +2378,9 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
         // are walkers, so avoid two more ride lookups per visible wild mon.
         if (obj->previousElevation == 4)
             hasUpperNpc = TRUE;
+        if (obj->graphicsId == OBJ_EVENT_GFX_QUEST_BOARD
+            && gMapHeader.mapLayoutId == LAYOUT_ROGUE_AREA_ADVENTURE_ENTRANCE)
+            questBoard = s;
         if (!Rogue_IsActiveRideMonObject(i))
         {
             if (IsRaisedAtGrassEdge(obj, s, dx, dy))
@@ -2493,6 +2519,9 @@ static void BuildOverworldOamBuffer(void)  /* BRIDGE_LAYERS RIDER_OCCLUSION */
         footColumn = obj->previousElevation == 1 ? -1 : (((s->x + dx) >> 3) & 31);
         if (!PlanFieldDepth(&riderPlan, s, groundRow, dx, dy, footColumn, mount < MAX_SPRITES))
             continue;
+        if (questBoard && riderPlan.cut && mount == SPRITE_NONE
+            && obj->graphicsId == OBJ_EVENT_GFX_FOLLOW_MON_PARTNER)
+            LimitPartnerDepthAtQuestBoard(&riderPlan, questBoard);
         if (water == WATER_BESIDE_DECK)
             riderPlan.cut = riderPlan.height;
         if (mount < MAX_SPRITES)

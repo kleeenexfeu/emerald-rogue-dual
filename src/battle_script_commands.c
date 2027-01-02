@@ -17839,6 +17839,31 @@ void BS_SetRemoveTerrain(void)
     }
 }
 
+// Kleen | All Exotics share an OT. Require the actual Lugia gift and
+// both saved Dark slots. Transform or a temporary type change must not
+// grant Dark Void to another Pokémon, nor can a temporary colour change
+// take it away from this gift. The AI checks only its own party here.
+bool32 IsDarkLugia(u32 battler)
+{
+    struct Pokemon *mon;
+    if (battler >= gBattlersCount || gBattleMons[battler].species != SPECIES_LUGIA
+        || (gBattleMons[battler].status2 & STATUS2_TRANSFORMED)
+        || gBattlerPartyIndexes[battler] >= PARTY_SIZE)
+        return FALSE;
+    mon = GetBattlerPartyData(battler);
+    return GetMonData(mon, MON_DATA_SPECIES, NULL) == SPECIES_LUGIA
+        && GetMonData(mon, MON_DATA_OT_ID, NULL) == gBattleMons[battler].otId
+        && RogueGift_GetCustomMonId(mon) == CUSTOM_MON_EXOTIC_LUGIA
+        && GetMonData(mon, MON_DATA_TYPE1, NULL) == TYPE_DARK
+        && GetMonData(mon, MON_DATA_TYPE2, NULL) == TYPE_DARK;
+}
+
+void BS_JumpIfDarkLugia(void)
+{
+    NATIVE_ARGS(const u8 *jumpInstr);
+    gBattlescriptCurrInstr = IsDarkLugia(gBattlerAttacker) ? cmd->jumpInstr : cmd->nextInstr;
+}
+
 // Kleen | Keep the ordinary charging animation, PP cost and Power Herb
 // handling in both modes. Only the boost and field shortcut are optional.
 void BS_JumpIfIceChargeDisabled(void)

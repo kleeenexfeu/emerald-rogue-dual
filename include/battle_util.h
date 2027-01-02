@@ -165,6 +165,7 @@ bool32 HasTraitWithAbility(u32 battler, u32 primary, u32 ability);  /* DUAL_ABIL
 u32 RunInnateEffect(u32 caseID, u32 battler);  /* ENTRY_TRAITS DUAL_ABILITY_LOGIC */
 // Local conditions for move calculations. Never change the actual field.
 bool32 MoveUsesSun(u32 battler, u32 ability);  /* PERSONAL_SUN */
+u32 GetEntryTerrain(u32 primary, u32 innate);
 u32 GetMoveTerrain(u32 battler, u32 ability);  /* PERSONAL_TERRAIN */
 bool32 MoveTerrainAffects(u32 terrain, u32 battler, u32 flags);  /* PERSONAL_TERRAIN */
 bool32 AttackerTerrainAffects(u32 terrain, u32 battler, u32 terrainFlag);  /* PERSONAL_TERRAIN */

@@ -439,7 +439,11 @@ TEST("Development Unique Editor preserves fixed gifts until explicitly converted
     EXPECT_EQ((u32)gift->countDown, 111);
     DevTestSet(D_CONVERT, 1);
     EXPECT_EQ(gift->customMonId, CUSTOM_MON_EXOTIC_FARFETCHD);
-    // This gift has Sharpness, which is also the family's default innate.  [DUAL_ABILITY_LOGIC]
+    // Kleen | The fixed gift now pairs Super Luck with Sharpness.
+    // Recreate the old collision deliberately. A rejected edit must
+    // preserve the original gift until a valid conversion is confirmed.
+    EXPECT_EQ(DevTestGet(D_ABILITY), ABILITY_SUPER_LUCK);
+    DevTestSet(D_ABILITY, ABILITY_SHARPNESS);
     EXPECT_EQ(DevTestGet(D_ABILITY), ABILITY_SHARPNESS);
     EXPECT(!DevTestApply());
     EXPECT_EQ(gift->customMonId, CUSTOM_MON_EXOTIC_FARFETCHD);

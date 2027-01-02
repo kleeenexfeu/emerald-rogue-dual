@@ -647,7 +647,11 @@ static void DrawUniqueTypes(u8 windowId, const struct UniqueMon *entry)  /* UNIQ
     u8 types[2];
     for (u8 i = 0; i < 2; ++i)
     {
-        u8 type = (entry->traits.types & (1 << i)) ? RogueGift_MoveType(entry->customMonId, i) : TYPE_NONE;  /* UNIQUE_IDENTITY */
+        // Fixed Exotics have no random type flags. Match the gift even
+        // before it is caught, while leaving its saved tracker entry alone.
+        u8 type = RogueGift_FixedType(entry->customMonId, i);
+        if (type == TYPE_NONE && (entry->traits.types & (1 << i)))
+            type = RogueGift_MoveType(entry->customMonId, i);  /* UNIQUE_IDENTITY */
         if (type == TYPE_NONE)
             type = gSpeciesInfo[entry->species].types[i];
         types[i] = type < NUMBER_OF_MON_TYPES ? type : TYPE_MYSTERY;

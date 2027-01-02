@@ -205,13 +205,13 @@ TEST("Kleen custom traits select the normal ability on a fixed gift without chan
     RogueGift_CreateMon(CUSTOM_MON_EXOTIC_FARFETCHD, mon, SPECIES_FARFETCHD, 30, 31);
     struct Pokemon original = *mon;
     EXPECT_EQ((u32)mon->box.traits.ability, ABILITY_NONE);
-    EXPECT_EQ(GetMonAbility(mon), ABILITY_SHARPNESS);
+    EXPECT_EQ(GetMonAbility(mon), ABILITY_SUPER_LUCK);
     EXPECT(!CanTogglePartyCustomTrait(mon, TRUE));
     EXPECT(TogglePartyCustomTrait(mon, FALSE));
     EXPECT_EQ(GetMonAbility(mon), ABILITY_KEEN_EYE);
     EXPECT_EQ(RogueGift_GetCustomMonId(mon), CUSTOM_MON_EXOTIC_FARFETCHD);
     EXPECT(TogglePartyCustomTrait(mon, FALSE));
-    EXPECT_EQ(GetMonAbility(mon), ABILITY_SHARPNESS);
+    EXPECT_EQ(GetMonAbility(mon), ABILITY_SUPER_LUCK);
     EXPECT_EQ(memcmp(mon, &original, sizeof(original)), 0);
 }
 

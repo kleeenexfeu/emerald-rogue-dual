@@ -744,7 +744,8 @@
 #define ROGUE_SAFARI_TOTAL_MONS             85  /* SAFARI_RETENTION */
 #define ROGUE_SAFARI_LEGENDS_START_INDEX    60  /* SAFARI_RETENTION */
 
-#define ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST 5
+// Kleen | The statue prompt and payment share Abbie's original price.
+#define ROGUE_SAFARI_LEGENDS_POKEBLOCK_COST 10
 
 #define LAB_MON_COUNT               3
 #define DAYCARE_SLOT_COUNT          3
