@@ -456,7 +456,110 @@ TEST("Kleen Quick Heal dropdown wraps both ways and all choices fit the panel")
     EXPECT(QuickHealTestMenu());
 }
 
-TEST("Kleen Quick Heal shows its result in VRAM even when no item can be used")
+TEST("Kleen Quick Heal previews all five PP items in reverse without changing consumption")
+{
+    static const u16 items[] = { ITEM_ETHER, ITEM_MAX_ETHER, ITEM_LEPPA_BERRY, ITEM_ELIXIR, ITEM_MAX_ELIXIR };
+    struct QuickHealPreview view = {0};
+    u8 zero = 0;
+    SetUpHealBatch();
+    // The lead needs ten PP in each slot. The last slot has two PP Ups
+    // and four PP left. Only the teammate needs the fifth item.
+    for (u32 slot = 0; slot < 3; ++slot)
+    {
+        SetMonMoveSlot(&gPlayerParty[0], MOVE_ICE_BEAM, slot);
+        SetMonData(&gPlayerParty[0], MON_DATA_PP1 + slot, &zero);
+    }
+    for (u32 i = 0; i < ARRAY_COUNT(items); ++i)
+        EXPECT(AddBagItem(items[i], 1));
+    QuickHealPrepare(&view, QUICK_HEAL_TEAM_PP, 0);
+    EXPECT_EQ(view.size, ARRAY_COUNT(items));
+    EXPECT_EQ(view.total, ARRAY_COUNT(items));
+    for (u32 i = 0; i < view.size; ++i)
+    {
+        const struct QuickDose *dose = QuickHealPreviewDose(&view, i);
+        EXPECT(dose != NULL);
+        EXPECT_EQ(dose->item, items[view.size - 1 - i]);
+        EXPECT_EQ(dose->count, 1);
+        EXPECT_EQ(view.doses[i].item, items[i]);
+        EXPECT_EQ(GetItemCountInBag(items[i]), 1);
+    }
+    EXPECT(QuickHealPreviewDose(&view, view.size) == NULL);
+    EXPECT(QuickHealCommit(&view));
+    EXPECT(QuickHealPreviewDose(&view, 0) == NULL);
+    for (u32 i = 0; i < ARRAY_COUNT(items); ++i)
+        EXPECT_EQ(GetItemCountInBag(items[i]), 0);
+    for (u32 i = 0; i < 2; ++i)
+        CheckBatchMon(i, 80, STATUS1_POISON, 10, 14);
+    ClearBag();
+    ZeroPlayerPartyMons();
+}
+
+TEST("Kleen Quick Heal previews the largest actual HP dose first and reverses berry ties")
+{
+    struct QuickHealPreview view = {0};
+    u32 zero = 0;
+    bool8 tie = FALSE;
+    PARAMETRIZE { tie = FALSE; }
+    PARAMETRIZE { tie = TRUE; }
+    SetUpHealBatch();
+    // Three Orans heal more in total than a Sitrus, but each heals ten.
+    // The teammate needs just five, so the final Super Potion ranks last.
+    // At 240 max HP both Sitrus and Super Potion instead heal exactly 60.
+    u16 maxHp = tie ? 240 : 100, hp = tie ? 120 : 45, otherHp = tie ? 100 : 95;
+    SetMonData(&gPlayerParty[0], MON_DATA_MAX_HP, &maxHp);
+    SetMonData(&gPlayerParty[0], MON_DATA_HP, &hp);
+    SetMonData(&gPlayerParty[1], MON_DATA_HP, &otherHp);
+    for (u32 i = 0; i < 2; ++i)
+        SetMonData(&gPlayerParty[i], MON_DATA_STATUS, &zero);
+    if (!tie)
+        EXPECT(AddBagItem(ITEM_ORAN_BERRY, 3));
+    EXPECT(AddBagItem(ITEM_SITRUS_BERRY, 1));
+    EXPECT(AddBagItem(ITEM_SUPER_POTION, 1));
+    QuickHealPrepare(&view, QUICK_HEAL_TEAM_HP, 0);
+    EXPECT_EQ(view.size, tie ? 2 : 3);
+    EXPECT_EQ(view.total, tie ? 2 : 5);
+    EXPECT_EQ(view.doses[0].item, tie ? ITEM_SITRUS_BERRY : ITEM_ORAN_BERRY);
+    EXPECT_EQ(QuickHealPreviewDose(&view, 0)->item, tie ? ITEM_SUPER_POTION : ITEM_SITRUS_BERRY);
+    EXPECT_EQ(QuickHealPreviewDose(&view, 1)->item, tie ? ITEM_SITRUS_BERRY : ITEM_ORAN_BERRY);
+    EXPECT_EQ(QuickHealPreviewDose(&view, 1)->count, tie ? 1 : 3);
+    if (!tie)
+        EXPECT_EQ(QuickHealPreviewDose(&view, 2)->item, ITEM_SUPER_POTION);
+    EXPECT(QuickHealCommit(&view));
+    CheckBatchMon(0, maxHp, 0, 10, 4);
+    CheckBatchMon(1, 100, 0, 10, 4);
+    ClearBag();
+    ZeroPlayerPartyMons();
+}
+
+TEST("Kleen Quick Heal refuses a stale team preview or a repeated purchase")
+{
+    struct QuickHealPreview view = {0};
+    u8 pp = 9;
+    SetUpHealBatch();
+    EXPECT(AddBagItem(ITEM_ETHER, 2));
+    QuickHealPrepare(&view, QUICK_HEAL_TEAM_PP, 0);
+    EXPECT_EQ(view.total, 2);
+    EXPECT(RemoveBagItem(ITEM_ETHER, 1));
+    EXPECT(!QuickHealCommit(&view));
+    CheckBatchMon(0, 80, STATUS1_POISON, 10, 4);
+    EXPECT_EQ(GetItemCountInBag(ITEM_ETHER), 1);
+    // A changed patient also invalidates a preview, even if the
+    // previously offered quantity is still in the Bag.
+    QuickHealPrepare(&view, QUICK_HEAL_TEAM_PP, 0);
+    SetMonData(&gPlayerParty[1], MON_DATA_PP1, &pp);
+    EXPECT(!QuickHealCommit(&view));
+    EXPECT_EQ(GetItemCountInBag(ITEM_ETHER), 1);
+    QuickHealPrepare(&view, QUICK_HEAL_TEAM_PP, 0);
+    EXPECT(view.partial && QuickHealCommit(&view));
+    EXPECT(!QuickHealCommit(&view));
+    EXPECT_EQ(GetItemCountInBag(ITEM_ETHER), 0);
+    CheckBatchMon(0, 80, STATUS1_POISON, 10, 14);
+    CheckBatchMon(1, 80, STATUS1_POISON, 9, 4);
+    ClearBag();
+    ZeroPlayerPartyMons();
+}
+
+TEST("Kleen Quick Heal PP picker shows its result in VRAM even when no item can be used")
 {
     bool8 full = FALSE;
     PARAMETRIZE { full = FALSE; }
@@ -468,9 +571,11 @@ TEST("Kleen Quick Heal shows its result in VRAM even when no item can be used")
     ResetBagScrollPositions();
     if (full)
         HealPlayerParty();
-    OpenQuickHealParty(QUICK_HEAL_TEAM_ALL);
+    CB2_OpenQuickHealPPPicker();
     gPartyMenu.exitCallback = CB2_TestRunner;
     HealFrames(0, 55);
+    EXPECT(FuncIsActiveTask(Task_HandleChooseMonInput));
+    HealFrames(A_BUTTON, 1);
     // The test save can use slow text. Wait for the longer empty-Bag
     // message to finish before sending B to acknowledge it.
     for (u32 i = 0; i < 240 && IsPartyMenuTextPrinterActive(); ++i)
@@ -483,5 +588,7 @@ TEST("Kleen Quick Heal shows its result in VRAM even when no item can be used")
     const volatile u16 *map = (const volatile u16 *)BG_SCREEN_ADDR(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
     EXPECT_EQ(map[y * 32 + x] & 0x3FF, GetWindowAttribute(PARTY_SIZE, WINDOW_BASE_BLOCK));
     EXPECT(!IsPartyMenuTextPrinterActive());
+    HealFrames(B_BUTTON, 4);
+    EXPECT(FuncIsActiveTask(Task_HandleChooseMonInput));
     CloseHealParty();
 }

@@ -20,7 +20,13 @@
 #include "frontier_util.h"
 #include "gpu_regs.h"
 #include "international_string_util.h"
+#include "item.h"
 #include "item_menu.h"
+#include "menu_helpers.h"
+#include "follow_me.h"
+#include "rogue_followmon.h"
+#include "rogue_ridemon.h"
+#include "constants/event_objects.h"
 #include "link.h"
 #include "load_save.h"
 #include "main.h"
@@ -557,6 +563,7 @@ EWRAM_DATA static bool8 sStartGlass = FALSE;
 #define START_INLAY 1
 #define START_DIVIDERS 1
 #define START_SHADOW 1
+#define START_USE_FRAME_PNG 1
 #define START_ALPHA BLDALPHA_BLEND(15, 3)
 
 static void StartMenuGlassOn(void)
@@ -629,12 +636,15 @@ static void StartFill(u8 id, u32 color, u32 x, u32 y, u32 width, u32 height)
     u32 *base = (u32 *)gWindows[id].tileData + (x & ~7u);
     u32 steps = (stop & ~7u) - (x & ~7u);
     u32 limit = y + height;
+    // Each tile takes eight words. The heal receipt is wider than
+    // the 12-tile Start panel, so take the stride from the window.
+    u32 stride = gWindows[id].window.width * 8;
 
     if (!steps)
         first &= last;
     for (; y < limit; ++y)
     {
-        u32 *tile = base + (y >> 3) * 96 + (y & 7);
+        u32 *tile = base + (y >> 3) * stride + (y & 7);
         u32 i;
         *tile = (*tile & ~first) | (ink & first);
         if (!steps)
@@ -670,22 +680,76 @@ static u8 StartMenuTop(void)
     return (160 - sNumStartMenuActions * StartMenuSpacing()) / 2;
 }
 
-static void StartFrame(u8 id, u32 x, u32 y, u32 h)
+// Kleen | A 24x24 indexed PNG, laid out just like a text-window frame.
+// The Start panel and its cards sit at pixel offsets and share their
+// tile buffers with the text. Stamp the nine tiles into those buffers
+// without reserving any new BG tiles or writing directly to VRAM.
+static const u32 sStartFrameTiles[] = INCBIN_U32("graphics/text_window/kleen_start.4bpp");
+STATIC_ASSERT(sizeof(sStartFrameTiles) == 9 * TILE_SIZE_4BPP, StartFrameNeedsNineTiles);
+
+static inline void StartStamp(u32 *line, u32 x, u32 pixels)
 {
-    // Dark outside keyline, cool metal rim and a recessed inner keyline.
-    StartBox(id, x, y, 92, h, 5, 1);
-    StartBox(id, x + 1, y + 1, 90, h - 2, 4, START_RIM);
-    StartBox(id, x + 2, y + 2, 88, h - 4, 3, 1);
-    StartBox(id, x + 3, y + 3, 86, h - 6, 2, 2);
-    StartFill(id, 6, x + 5, y + 1, 82, 1);
-    StartFill(id, 4, x + 5, y + h - 2, 82, 1);
-    StartFill(id, 3, x + 5, y + 3, 82, 1);
-    // Short enamel inlay centered on the upper edge.
+    // One word contains eight indexed pixels. Each tile's next line
+    // follows immediately, so the adjacent tile is eight words away.
+    u32 *word = line + (x & ~7u);
+    u32 shift = (x & 7) * 4;
+    if (!shift)
+        *word = pixels;
+    else
+    {
+        u32 keep = (1u << shift) - 1;
+        *word = (*word & keep) | (pixels << shift);
+        word[8] = (word[8] & ~keep) | (pixels >> (32 - shift));
+    }
+}
+
+static void StartTileFrame(u8 id, u32 x, u32 y, u32 w, u32 h)
+{
+    u32 *data = (u32 *)gWindows[id].tileData;
+    u32 stride = gWindows[id].window.width * 8;
+    for (u32 row = 0; row < h; ++row)
+    {
+        // Anchor all four corners, including the bottom pair on a
+        // partial last tile. Only the middle eight pixels repeat.
+        u32 sy = row < 8 ? row : row >= h - 8 ? 24 - (h - row) : 8 + (row & 7);
+        const u32 *src = sStartFrameTiles + (sy >> 3) * 24 + (sy & 7);
+        u32 *line = data + ((y + row) >> 3) * stride + ((y + row) & 7);
+        StartStamp(line, x, src[0]);
+        for (u32 dx = 8; dx < w - 8; dx += 8)
+            StartStamp(line, x + dx, src[8]);
+        // A 92- or 124-pixel panel ends halfway through a repeat.
+        // The right edge covers those four pixels, never the next tile.
+        StartStamp(line, x + w - 8, src[16]);
+    }
+}
+
+static void StartSizedFrame(u8 id, u32 x, u32 y, u32 w, u32 h)
+{
+    if (START_USE_FRAME_PNG && w >= 16 && h >= 16)
+        StartTileFrame(id, x, y, w, h);
+    else
+    {
+        // Keep the original adjustable frame available. Switching
+        // styles never rewrites the pixel art or the old sliders.
+        StartBox(id, x, y, w, h, 5, 1);
+        StartBox(id, x + 1, y + 1, w - 2, h - 2, 4, START_RIM);
+        StartBox(id, x + 2, y + 2, w - 4, h - 4, 3, 1);
+        StartBox(id, x + 3, y + 3, w - 6, h - 6, 2, 2);
+        StartFill(id, 6, x + 5, y + 1, w - 10, 1);
+        StartFill(id, 4, x + 5, y + h - 2, w - 10, 1);
+        StartFill(id, 3, x + 5, y + 3, w - 10, 1);
+    }
     if (!START_INLAY)
         return;
-    StartFill(id, 9, x + 37, y + 1, 18, 1);
-    StartFill(id, 10, x + 39, y + 1, 14, 1);
-    StartFill(id, 11, x + 44, y + 1, 4, 1);
+    u32 center = x + w / 2;
+    StartFill(id, 9, center - 9, y + 1, 18, 1);
+    StartFill(id, 10, center - 7, y + 1, 14, 1);
+    StartFill(id, 11, center - 2, y + 1, 4, 1);
+}
+
+static void StartFrame(u8 id, u32 x, u32 y, u32 h)
+{
+    StartSizedFrame(id, x, y, 92, h);
 }
 
 static void StartMenuDrawPanel(u8 id)
@@ -930,8 +994,29 @@ static const u8 *const sHealChoices[] =
 };
 STATIC_ASSERT(ARRAY_COUNT(sHealChoices) == QUICK_HEAL_MON_PP - QUICK_HEAL_TEAM_ALL + 1, HealOptionCount);
 
+// Kleen | Reuse the dropdown and its tiles. The first three choices
+// never leave Task_ShowStartMenu, so we keep the overworld frozen and
+// skip the party fade, music transition, sprite reload and map redraw.
+enum
+{
+    HEAL_CHOOSE,
+    HEAL_CONFIRM,
+    HEAL_RESULT,
+};
+
+EWRAM_DATA static struct QuickHealPreview sTeamPlan = {0};
+EWRAM_DATA static u8 sTeamPage = 0;
+EWRAM_DATA static u8 sTeamState = HEAL_CHOOSE;
+
+static void ResetTeamPlan(void)
+{
+    QuickHealRelease(&sTeamPlan);
+    sTeamState = HEAL_CHOOSE;
+}
+
 static void RemoveHealWindow(void)
 {
+    ResetTeamPlan();
     if (sHealWindow != WINDOW_NONE)
     {
         ClearWindowTilemap(sHealWindow);
@@ -976,26 +1061,52 @@ static void AnimateHealArrow(void)
     sHealPhase = offsets[frame];
 }
 
+// Kleen | BG0 starts at 0x8000, the first field map block at 0xE000.
+// The preview borrows the entire 0x240..0x2FF region while the mini
+// card is hidden. Keep the smaller dropdown aligned with the right
+// edge and clear ALL its backing tiles when returning from a preview.
+enum
+{
+    HEAL_TILE_BASE = 0x240,
+    HEAL_COLS = 16,
+    HEAL_ROWS = 12,
+    HEAL_INSET = (HEAL_COLS - 12) * 8,
+    HEAL_PER_PAGE = 4,
+};
+STATIC_ASSERT(HEAL_TILE_BASE + HEAL_COLS * HEAL_ROWS <= 0x300, QuickHealFitsFieldTiles);
+
+static u32 TeamPageCount(u32 size)
+{
+    return (size + HEAL_PER_PAGE - 1) / HEAL_PER_PAGE;
+}
+
+static u32 NextTeamPage(u32 page, u32 pages, bool32 left)
+{
+    if (left)
+        return page ? page - 1 : pages - 1;
+    return page + 1 == pages ? 0 : page + 1;
+}
+
 static void DrawHealChoices(void)
 {
     // Match the Start panel's palette and user-configured corner style.
     // The mini card is hidden while we borrow its BG tiles. The game
     // keeps the original row selected behind this narrower panel.
     u8 id = sHealWindow;
-    memset(gWindows[id].tileData, 0, 384 * 10);
-    StartFrame(id, 2, 0, 80);
+    FillWindowPixelBuffer(id, PIXEL_FILL(0));
+    StartFrame(id, HEAL_INSET + 2, 0, 80);
     for (u32 i = 0; i < ARRAY_COUNT(sHealChoices); ++i)
     {
         u32 y = 6 + 17 * i;
         bool32 active = sHealChoice == i + QUICK_HEAL_TEAM_ALL;
         if (active)
         {
-            StartBox(id, 6, y, 84, 17, 3, 10);
-            StartBox(id, 7, y + 1, 82, 15, 2, 8);
+            StartBox(id, HEAL_INSET + 6, y, 84, 17, 3, 10);
+            StartBox(id, HEAL_INSET + 7, y + 1, 82, 15, 2, 8);
             for (u32 j = 0; j < 5; ++j)
-                StartFill(id, 11, 10, y + 6 + j, 1 + min(j, 4 - j), 1);
+                StartFill(id, 11, HEAL_INSET + 10, y + 6 + j, 1 + min(j, 4 - j), 1);
         }
-        AddTextPrinterParameterized3(id, FONT_SHORT, 16, y + 1, sStartInfoColors,
+        AddTextPrinterParameterized3(id, FONT_SHORT, HEAL_INSET + 16, y + 1, sStartInfoColors,
                                      TEXT_SKIP_DRAW, sHealChoices[i]);
     }
     PutWindowTilemap(id);
@@ -1015,35 +1126,261 @@ bool32 QuickHealTestMenu(void)
     for (u8 i = 0; i < ARRAY_COUNT(sHealChoices); ++i)
         if (GetStringWidth(FONT_SHORT, sHealChoices[i], 0) > 72)
             return FALSE;
-    return NextHealChoice(QUICK_HEAL_TEAM_ALL, FALSE) == QUICK_HEAL_MON_PP
+    return TeamPageCount(1) == 1 && TeamPageCount(4) == 1
+        && TeamPageCount(5) == 2 && TeamPageCount(8) == 2 && TeamPageCount(9) == 3
+        && NextTeamPage(0, 3, TRUE) == 2 && NextTeamPage(2, 3, FALSE) == 0
+        && NextHealChoice(QUICK_HEAL_TEAM_ALL, FALSE) == QUICK_HEAL_MON_PP
         && NextHealChoice(QUICK_HEAL_MON_PP, TRUE) == QUICK_HEAL_TEAM_ALL
         && NextHealChoice(QUICK_HEAL_TEAM_HP, TRUE) == QUICK_HEAL_TEAM_PP
         && NextHealChoice(QUICK_HEAL_TEAM_HP, FALSE) == QUICK_HEAL_TEAM_ALL;
 }
 #endif
 
-// Return TRUE only when the submenu consumed the key. A must travel
-// through the usual fanfare wait and party fade exactly once. Right or
-// B dismisses only this panel and restores the run information card.
+static const u8 sHealAccent[] = { TEXT_COLOR_TRANSPARENT, 11, 1 };
+static const u8 sHealWarning[] = { TEXT_COLOR_TRANSPARENT, 15, 1 };
+static const u8 sUseOne[] = _("1 item?");
+static const u8 sUseMany[] = _("{STR_VAR_1} items?");
+static const u8 sReviewPage[] = _("{LEFT_ARROW}{STR_VAR_1}/{STR_VAR_2}{RIGHT_ARROW}");
+static const u8 sDoseCount[] = _("×{STR_VAR_1}");
+static const u8 sPartialTitle[] = _("Partial heal");
+
+// The engine's fixed button icons use dark tiles in the Start palette.
+// Invert just the key faces here so the controls stay legible on a
+// night map, without changing any colors on the rest of the menu.
+static void HealButton(u8 x, u8 y, bool32 confirm)
+{
+    const u8 keyColors[] = { TEXT_COLOR_TRANSPARENT, 1, TEXT_COLOR_TRANSPARENT };
+    StartBox(sHealWindow, x, y + 2, 12, 12, 3, confirm ? 11 : 6);
+    AddTextPrinterParameterized3(sHealWindow, FONT_SHORT, x + 3, y, keyColors,
+                                 TEXT_SKIP_DRAW, confirm ? COMPOUND_STRING("A") : COMPOUND_STRING("B"));
+    AddTextPrinterParameterized3(sHealWindow, FONT_SHORT, x + 15, y, sStartInfoColors,
+                                 TEXT_SKIP_DRAW, confirm ? COMPOUND_STRING("Use") : COMPOUND_STRING("Back"));
+}
+
+// Keep the narrow result panel in the original dropdown position.
+static void HealLine(const u8 *text, u8 y, const u8 *colors)
+{
+    u8 font = GetStringWidth(FONT_SHORT, text, 0) <= 82 ? FONT_SHORT : FONT_SMALL;
+    AddTextPrinterParameterized3(sHealWindow, font, HEAL_INSET + GetStringCenterAlignXOffset(font, text, 96),
+                                 y, colors, TEXT_SKIP_DRAW, text);
+}
+
+static void BeginHealCard(bool32 partial)
+{
+    u8 id = sHealWindow;
+    FillWindowPixelBuffer(id, PIXEL_FILL(0));
+    StartFrame(id, HEAL_INSET + 2, 0, 80);
+    StartBox(id, HEAL_INSET + 6, 5, 84, 15, 2, partial ? 1 : 8);
+    HealLine(partial ? sPartialTitle : sHealChoices[sHealChoice - QUICK_HEAL_TEAM_ALL],
+             6, partial ? sHealWarning : sHealAccent);
+    StartFill(id, 4, HEAL_INSET + 10, 59, 76, 1);
+}
+
+// The right column is measured first, so three-digit stack counts
+// cannot run into long item names. The smaller font is only needed
+// on tight rows. Both columns use the same baseline.
+static void HealColumns(u32 y, const u8 *label, const u8 *amount, const u8 *colors)
+{
+    u32 font = FONT_SHORT;
+    if (GetStringWidth(font, label, 0) + GetStringWidth(font, amount, 0) > 104)
+        font = FONT_SMALL;
+    AddTextPrinterParameterized3(sHealWindow, font, 10, y, colors, TEXT_SKIP_DRAW, label);
+    AddTextPrinterParameterized3(sHealWindow, font, GetStringRightAlignXOffset(font, amount, 118),
+                                 y, sHealAccent, TEXT_SKIP_DRAW, amount);
+}
+
+static void DrawTeamPlan(void)
+{
+    u8 id = sHealWindow;
+    u32 pages = TeamPageCount(sTeamPlan.size);
+    u32 first = sTeamPage * HEAL_PER_PAGE;
+    u32 rows = min(HEAL_PER_PAGE, sTeamPlan.size - first);
+    // Keep a short plan compact, while a four-row page can use the
+    // whole 96-pixel panel. Clear the last page before every redraw.
+    u32 bottom = 22 + 14 * rows;
+    FillWindowPixelBuffer(id, PIXEL_FILL(0));
+    StartSizedFrame(id, 2, 0, 124, bottom + 18);
+    StartBox(id, 6, 5, 116, 15, 2, sTeamPlan.partial ? 1 : 8);
+
+    // Every page confirms the same complete plan. The heading counts
+    // individual items across the party, never just the visible rows.
+    ConvertUIntToDecimalStringN(gStringVar1, sTeamPlan.total, STR_CONV_MODE_LEFT_ALIGN, 5);
+    StringExpandPlaceholders(gStringVar4, sTeamPlan.total == 1 ? sUseOne : sUseMany);
+    HealColumns(5, sTeamPlan.partial ? sPartialTitle : sHealChoices[sHealChoice - QUICK_HEAL_TEAM_ALL],
+                gStringVar4, sTeamPlan.partial ? sHealWarning : sHealAccent);
+
+    for (u32 i = 0; i < rows; ++i)
+    {
+        const struct QuickDose *dose = QuickHealPreviewDose(&sTeamPlan, first + i);
+        u32 y = 20 + i * 14;
+        if (i & 1)
+            StartFill(id, 3, 7, y, 114, 14);
+        CopyItemName(dose->item, gStringVar2);
+        ConvertUIntToDecimalStringN(gStringVar1, dose->count, STR_CONV_MODE_LEFT_ALIGN, 5);
+        StringExpandPlaceholders(gStringVar4, sDoseCount);
+        HealColumns(y, gStringVar2, gStringVar4, sStartInfoColors);
+    }
+    StartFill(id, 4, 8, bottom - 2, 112, 1);
+    HealButton(9, bottom - 1, TRUE);
+    HealButton(46, bottom - 1, FALSE);
+    if (pages > 1)
+    {
+        ConvertUIntToDecimalStringN(gStringVar1, sTeamPage + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertUIntToDecimalStringN(gStringVar2, pages, STR_CONV_MODE_LEFT_ALIGN, 2);
+        StringExpandPlaceholders(gStringVar4, sReviewPage);
+        AddTextPrinterParameterized3(id, FONT_SMALL, GetStringRightAlignXOffset(FONT_SMALL, gStringVar4, 120),
+                                     bottom, sHealAccent, TEXT_SKIP_DRAW, gStringVar4);
+    }
+    CopyWindowToVram(id, COPYWIN_GFX);
+}
+
+static void ShowHealResult(const u8 *line1, const u8 *line2, bool32 partial)
+{
+    QuickHealRelease(&sTeamPlan);
+    sTeamState = HEAL_RESULT;
+    BeginHealCard(partial);
+    HealLine(line1, line2 ? 25 : 32, sStartInfoColors);
+    if (line2)
+        HealLine(line2, 39, sStartInfoColors);
+    HealButton(HEAL_INSET + 29, 60, FALSE);
+    CopyWindowToVram(sHealWindow, COPYWIN_GFX);
+}
+
+static void PreviewTeamHeal(void)
+{
+    QuickHealPrepare(&sTeamPlan, sHealChoice, 0);
+    if (!sTeamPlan.batch)
+        ShowHealResult(COMPOUND_STRING("Quick Heal"), COMPOUND_STRING("unavailable."), FALSE);
+    else if (!sTeamPlan.size)
+    {
+        if (sTeamPlan.partial)
+            ShowHealResult(COMPOUND_STRING("No suitable"), COMPOUND_STRING("items in Bag."), FALSE);
+        else
+            ShowHealResult(COMPOUND_STRING("No healing"), COMPOUND_STRING("needed."), FALSE);
+    }
+    else
+    {
+        sTeamPage = 0;
+        sTeamState = HEAL_CONFIRM;
+        DrawTeamPlan();
+    }
+}
+
+// GetLeadMonIndex includes fainted Pokémon. Match the follower's own
+// first conscious, non-Egg rule, including same-species color variants.
+static u8 HealPartnerSlot(void)
+{
+    for (u32 i = 0; i < gPlayerPartyCount && i < PARTY_SIZE; ++i)
+        if (gPlayerParty[i].hp && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG, NULL))
+            return i;
+    return PARTY_SIZE;
+}
+
+static void RefreshHealPartner(void)
+{
+    // A normal return from the party reloads the field. Here, replace
+    // only the previous Pokémon follower, while its old graphics are
+    // still cached. A newly revived lead can need a larger sprite.
+    // The follower slot is also used by scripted NPCs and mounts.
+    if (Rogue_IsRideActive())
+        return;
+    if (PlayerHasFollower())
+    {
+        u8 id = GetFollowerObjectId();
+        if (id >= OBJECT_EVENTS_COUNT || !gObjectEvents[id].active
+            || gObjectEvents[id].localId != OBJ_EVENT_ID_FOLLOWER
+            || gObjectEvents[id].graphicsId != OBJ_EVENT_GFX_FOLLOW_MON_PARTNER
+            || gObjectEvents[id].spriteId >= MAX_SPRITES || !gSprites[gObjectEvents[id].spriteId].inUse)
+        {
+            FollowMon_ClearCachedPartnerSpecies();
+            return;
+        }
+        ResetFollowParterMonObjectEvent();
+    }
+    FollowMon_ClearCachedPartnerSpecies();
+    SetupFollowParterMonObjectEvent();
+}
+
+static void ConfirmTeamHeal(void)
+{
+    bool8 partial = sTeamPlan.partial;
+    bool8 ppOnly = sHealChoice == QUICK_HEAL_TEAM_PP;
+    u8 oldPartner = ppOnly ? PARTY_SIZE : HealPartnerSlot();
+    if (!QuickHealCommit(&sTeamPlan))
+    {
+        PlaySE(SE_FAILURE);
+        ShowHealResult(COMPOUND_STRING("Plan changed."), COMPOUND_STRING("No items used."), FALSE);
+        return;
+    }
+    if (!ppOnly && oldPartner != HealPartnerSlot())
+        RefreshHealPartner();
+    PlaySE(SE_USE_ITEM);
+    if (partial)
+        ShowHealResult(COMPOUND_STRING("Used available"), COMPOUND_STRING("items."), TRUE);
+    else if (ppOnly)
+        ShowHealResult(COMPOUND_STRING("PP restored!"), NULL, FALSE);
+    else
+        ShowHealResult(COMPOUND_STRING("Team healed!"), NULL, FALSE);
+}
+
+static void DismissHealChoices(void)
+{
+    PlaySE(SE_SELECT);
+    RemoveHealWindow();
+    sHealChoice = 0;
+    ShowExtraStartMenuWindows();
+    CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+}
+
+static void HandleTeamPlan(void)
+{
+    // B wins over A on a simultaneous press. Shoulders never confirm a
+    // purchase, including when L=A synthesizes an extra A button.
+    if (JOY_NEW(B_BUTTON | START_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        QuickHealRelease(&sTeamPlan);
+        sTeamState = HEAL_CHOOSE;
+        DrawHealChoices();
+    }
+    else if (JOY_NEW(A_BUTTON) && !JOY_NEW(L_BUTTON | R_BUTTON))
+        ConfirmTeamHeal();
+    else if (sTeamPlan.size > HEAL_PER_PAGE && JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT))
+    {
+        sTeamPage = NextTeamPage(sTeamPage, TeamPageCount(sTeamPlan.size), JOY_REPEAT(DPAD_LEFT));
+        PlaySE(SE_SELECT);
+        DrawTeamPlan();
+    }
+}
+
+// Only single-Pokémon choices can return FALSE to the party handler.
+// Team actions consume each button right here, before any fanfare
+// buffering, callback change or fade can run.
 static bool32 HandleHealChoices(void)
 {
     if (sBufferedAButton)
         return FALSE;
     if (sHealChoice)
     {
-        if (JOY_NEW(B_BUTTON | DPAD_RIGHT | START_BUTTON))
+        if (sTeamState == HEAL_CONFIRM)
+            HandleTeamPlan();
+        else if (sTeamState == HEAL_RESULT)
         {
-            PlaySE(SE_SELECT);
-            RemoveHealWindow();
-            sHealChoice = 0;
-            ShowExtraStartMenuWindows();
-            CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+            if (JOY_NEW(B_BUTTON | START_BUTTON)
+                || (JOY_NEW(A_BUTTON) && !JOY_NEW(L_BUTTON | R_BUTTON)))
+                DismissHealChoices();
         }
-        // Kleen: with L=A a shoulder press also generates A. Do not
-        // dispatch that to the parent menu and jump four rows behind
-        // the panel. Keep the same choice until an actual confirmation.
+        else if (JOY_NEW(B_BUTTON | DPAD_RIGHT | START_BUTTON))
+            DismissHealChoices();
         else if (JOY_NEW(A_BUTTON))
-            return JOY_NEW(L_BUTTON | R_BUTTON) != 0;
+        {
+            if (JOY_NEW(L_BUTTON | R_BUTTON))
+                return TRUE;
+            if (sHealChoice == QUICK_HEAL_MON_PP)
+                return FALSE;
+            PlaySE(SE_SELECT);
+            PreviewTeamHeal();
+        }
         else if (JOY_REPEAT(DPAD_UP | DPAD_DOWN))
         {
             PlaySE(SE_SELECT);
@@ -1056,10 +1393,10 @@ static bool32 HandleHealChoices(void)
         return FALSE;
     if (JOY_NEW(DPAD_LEFT) && !JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON))
     {
-        u32 top = min(10, (HealRowCenter() - 8) / 8);
+        u32 top = min(20 - HEAL_ROWS, (HealRowCenter() - 8) / 8);
         RemoveHealWindow();
         RemoveExtraStartMenuWindows();
-        sHealWindow = AddWindowParameterized(0, 6, top, 12, 10, 14, 0x240);
+        sHealWindow = AddWindowParameterized(0, 18 - HEAL_COLS, top, HEAL_COLS, HEAL_ROWS, 14, HEAL_TILE_BASE);
         if (sHealWindow == WINDOW_NONE)
         {
             // An exhausted window pool must never disable normal healing.
@@ -1078,15 +1415,6 @@ static bool32 HandleHealChoices(void)
     else
         AnimateHealArrow();
     return FALSE;
-}
-
-static void CB2_OpenSelectedHeal(void)
-{
-    // Read the selection once before a new party screen takes ownership.
-    // Reopening Start never repeats the previous whole-team action.
-    u8 mode = sHealChoice;
-    sHealChoice = 0;
-    OpenQuickHealParty(mode);
 }
 
 static void CloseStartPanel(bool8 copy)
@@ -1132,6 +1460,7 @@ static bool32 InitStartMenuStep(void)
         // WINDOW_NONE, even when a scripted field effect occupies the last slot.
         sRogueRunWindowId = WINDOW_NONE;
         sHealWindow = WINDOW_NONE;
+        ResetTeamPlan();
         sHealChoice = 0;
         if (AddStartMenuWindow(sNumStartMenuActions) == WINDOW_NONE)
             return TRUE;
@@ -1245,6 +1574,7 @@ static bool8 HandleStartMenuInput(void)
     if (GetStartMenuWindowId() == WINDOW_NONE)
     {
         sBufferedAButton = FALSE;
+        ResetTeamPlan();
         ScriptUnfreezeObjectEvents();
         UnlockPlayerFieldControls();
         return TRUE;
@@ -1252,13 +1582,15 @@ static bool8 HandleStartMenuInput(void)
     if (HandleHealChoices())
         return FALSE;
 
-    if (JOY_NEW(DPAD_UP) && !sBufferedAButton)
+    // Confirming the PP picker and pressing a direction on the same
+    // frame must not move the underlying Start cursor to a different app.
+    if (JOY_NEW(DPAD_UP) && !sBufferedAButton && !sHealChoice)
     {
         PlaySE(SE_SELECT);
         StartMenuMove(-1);
     }
 
-    if (JOY_NEW(DPAD_DOWN) && !sBufferedAButton)
+    if (JOY_NEW(DPAD_DOWN) && !sBufferedAButton && !sHealChoice)
     {
         PlaySE(SE_SELECT);
         StartMenuMove(1);
@@ -1374,9 +1706,12 @@ static bool8 StartMenuPokemonCallback(void)
             CleanupOverworldWindowsAndTilemaps();
             // The field windows have already been released by Cleanup.
             sHealWindow = WINDOW_NONE;
-            // Both paths share the fade and return to the same Start row.
+            // Only A on Quick Heal and the one-Pokémon PP picker reach
+            // this fade. Consume the selection before changing screens.
+            bool32 ppPicker = sHealChoice == QUICK_HEAL_MON_PP;
+            sHealChoice = 0;
             SetMainCallback2(sCurrentStartMenuActions[sStartMenuCursorPos] == MENU_ACTION_QUICK_HEAL
-                ? (sHealChoice ? CB2_OpenSelectedHeal : CB2_OpenQuickHealPartyMenu) : CB2_PartyMenuFromStartMenu);
+                ? (ppPicker ? CB2_OpenQuickHealPPPicker : CB2_OpenQuickHealPartyMenu) : CB2_PartyMenuFromStartMenu);
             return TRUE;
         }
     }

@@ -21,7 +21,11 @@ struct QuickBatch
     struct QuickDose doses[QB_COUNT];
     u16 stock[QB_COUNT], left[QB_COUNT];
     u8 row[QB_COUNT]; // One-based index into doses, or zero if unused.
-    u8 affected, size, partyCount, firstItem, endItem;
+    // Kleen | Sorting a small array of indices leaves the actual Bag
+    // withdrawals, rollback and quest hooks in their original order.
+    u8 display[QB_COUNT];
+    u16 peak[ARRAY_COUNT(sQuickMedicines)];
+    u8 size, partyCount, firstItem, endItem;
     bool8 partial;
 };
 
@@ -44,8 +48,18 @@ static u16 QuickBatchItem(u32 i)
 static bool32 QuickReserve(struct QuickBatch *batch, u32 slot, u32 i, u32 move)
 {
     u16 item = QuickBatchItem(i);
+    u16 oldHP = batch->after[slot].hp;
     if (!batch->left[i] || ExecuteTableBasedItemEffect(&batch->after[slot], item, slot, move))
         return FALSE;
+    // A berry can have different values on different teammates. Rank
+    // the whole row by its biggest single effective heal, after rounding
+    // and capping, never by the summed HP of a stack of weak berries.
+    if (i >= QB_MEDICINE && i < QB_CURE)
+    {
+        u16 gain = batch->after[slot].hp - oldHP;
+        if (gain > batch->peak[i - QB_MEDICINE])
+            batch->peak[i - QB_MEDICINE] = gain;
+    }
     if (!batch->row[i])
     {
         batch->doses[batch->size].item = item;
@@ -53,7 +67,6 @@ static bool32 QuickReserve(struct QuickBatch *batch, u32 slot, u32 i, u32 move)
     }
     ++batch->doses[batch->row[i] - 1].count;
     --batch->left[i];
-    batch->affected |= 1u << slot;
     return TRUE;
 }
 
@@ -211,6 +224,55 @@ static bool32 PlanQuickBatch(struct QuickBatch *batch, u8 mode, u8 slot)
     return batch->size != 0;
 }
 
+// Kleen | Take one row per category per round. HP and PP have no
+// common scale. This lets a Max Elixir and a large HP heal both show
+// up on the first page even with a long list of other medicines.
+// Scan backwards to reverse the actual spend lists, including ties
+// (medicines before berries on display). Skip unreserved items.
+static u32 TakePreviewRow(struct QuickBatch *batch, u32 out, u32 first, u32 end)
+{
+    u32 best = QB_COUNT;
+    for (u32 i = end; i-- > first;)
+    {
+        if (!batch->row[i])
+            continue;
+        if (first != QB_MEDICINE)
+        {
+            best = i;
+            break;
+        }
+        if (best == QB_COUNT || batch->peak[i - first] > batch->peak[best - first])
+            best = i;
+    }
+    if (best != QB_COUNT)
+    {
+        batch->display[out++] = batch->row[best] - 1;
+        // Reservations are finished. Mark only the lookup as visited,
+        // leaving the exact item and quantity used for commit intact.
+        batch->row[best] = 0;
+    }
+    return out;
+}
+
+static void BuildTeamPreview(struct QuickBatch *batch)
+{
+    u32 out = 0;
+    while (out < batch->size)
+    {
+        out = TakePreviewRow(batch, out, 0, QB_MEDICINE);
+        out = TakePreviewRow(batch, out, QB_MEDICINE, QB_CURE);
+        out = TakePreviewRow(batch, out, QB_PP, QB_COUNT);
+        out = TakePreviewRow(batch, out, QB_CURE, QB_PP);
+    }
+}
+
+const struct QuickDose *QuickHealPreviewDose(const struct QuickHealPreview *view, u32 index)
+{
+    if (!view->batch || index >= view->size)
+        return NULL;
+    return &view->doses[view->batch->display[index]];
+}
+
 // No scripts or callbacks between validation and the last removal. The
 // preview is the exact result we commit. Never quietly substitute a fresh
 // plan if a different team or a different stock is present at confirmation.
@@ -251,4 +313,53 @@ static bool32 ApplyQuickBatch(struct QuickBatch *batch)
     }
     gSpecialVar_ItemId = savedItem;
     return TRUE;
+}
+
+// Kleen | The overworld stays loaded for team heals. Never enter a
+// partner, link or contest flow with a private copy of another party.
+// Recheck the restrictions at commit just as we do for Bag quantities.
+static bool32 QuickHealAllowed(void)
+{
+    return !gMain.inBattle && !Rogue_IsCatchingContestActive()
+        && !InMultiPartnerRoom() && !MenuHelpers_IsLinkActive();
+}
+
+void QuickHealRelease(struct QuickHealPreview *view)
+{
+    TRY_FREE_AND_SET_NULL(view->batch);
+    *view = (struct QuickHealPreview){0};
+}
+
+void QuickHealPrepare(struct QuickHealPreview *view, u8 mode, u8 slot)
+{
+    // An empty preview means the party is already fine. An empty partial
+    // preview means we lack supplies. A null batch means no plan could
+    // safely be made. None of these cases can consume an item.
+    QuickHealRelease(view);
+    if (!QuickHealAllowed())
+        return;
+    struct QuickBatch *batch = Alloc(sizeof(*batch));
+    if (!batch)
+        return;
+
+    PlanQuickBatch(batch, mode, slot);
+    view->batch = batch;
+    view->doses = batch->doses;
+    view->size = batch->size;
+    view->partial = batch->partial;
+    for (u32 i = 0; i < batch->size; ++i)
+    {
+        view->total += batch->doses[i].count;
+        batch->display[i] = i;
+    }
+    if (mode != QUICK_HEAL_MON_PP && batch->size > 1)
+        BuildTeamPreview(batch);
+}
+
+bool32 QuickHealCommit(struct QuickHealPreview *view)
+{
+    // Confirmation is single-use, including stale or rejected plans.
+    bool32 used = view->batch && QuickHealAllowed() && ApplyQuickBatch(view->batch);
+    QuickHealRelease(view);
+    return used;
 }
