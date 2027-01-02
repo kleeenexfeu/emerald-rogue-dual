@@ -21,6 +21,11 @@ def transfer(uc, pc, size, name):
         repeat = n if mode & 0x1000000 else 1
         data = bytes(uc.mem_read(src, unit if repeat == n else n * unit))
         uc.mem_write(dst, data * repeat)
+    elif name == "RequestDma3Copy":
+        # Kleen | This callback-only fixture has no VBlank DMA worker.
+        # Complete real transfers synchronously so the optional Summary
+        # paint map reaches VRAM before the next decompression check.
+        uc.mem_write(dst, bytes(uc.mem_read(src, mode & 0xFFFF)))
     elif name in ("PutWindowTilemap", "ClearWindowTilemap"):
         assert src < 32, (name, src, hex(uc.reg_read(UC_ARM_REG_LR)))
         return
@@ -35,7 +40,7 @@ sym["PrintMessage"] = min(
     key=lambda address: abs(address - sym["ItemUseCB_TMHM"]),
 )
 for name in (
-    "CpuSet CpuFastSet ClearWindowTilemap PutWindowTilemap CopyWindowToVram "
+    "CpuSet CpuFastSet RequestDma3Copy ClearWindowTilemap PutWindowTilemap CopyWindowToVram "
     "CopyWindowRectToVram PlaySE PlayFanfare BeginNormalPaletteFade "
     "IsFanfareTaskInactive StopCryAndClearCrySongs m4aMPlayVolumeControl "
     "RunTextPrintersRetIsActive PrintMessage CreateYesNoMenu EraseYesNoWindow "
@@ -132,6 +137,8 @@ def choose(move, route, target):
     assert r(kind + 12, 2) == move
     assert bool(r("sMonSpritesGfxManagers", 4)) != bool(r("gMonSpritesGfxPtr", 4))
     run_long("CB2_InitSummaryScreen")
+    if "sPaintMap" in sym:
+        assert U.mem_read(0x6000000 + 15 * 2048, 2048) == U.mem_read(sym["sPaintMap"], 2048)
     expect_task("Task_SetHandleReplaceMoveInput")
     press()
     expect_task("Task_HandleReplaceMoveInput")

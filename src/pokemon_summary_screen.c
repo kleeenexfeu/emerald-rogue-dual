@@ -242,6 +242,10 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     struct MoveDescriptionScroll moveScroll;
     struct BattlerIdle idle;  /* IDLE_PLAYBACK */
     struct IdleMotion motion;  /* IDLE_PLAYBACK IDLE_MOTION_PATHS */
+    // Keep the existing summary and scroll fields at identical offsets.
+#if SUMMARY_PAINTED_PAGES
+    u8 paintPagePlusOne;
+#endif
 } *sMonSummaryScreen = NULL;
 
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -374,6 +378,15 @@ static void SummaryScreen_DestroyAnimDelayTask(void);
 
 static const struct BgTemplate sBgTemplates[] =
 {
+#if SUMMARY_PAINTED_PAGES
+    // BG0 windows and text, BG2 paint, BG1 page panels, BG3 portrait.
+    // The paint map is static, so neither the cursor nor a panel update
+    // can accidentally upload a different tilemap to its screen block.
+    { .bg = 0, .charBaseIndex = 2, .mapBaseIndex = 31, .screenSize = 0, .priority = 0 },
+    { .bg = 1, .charBaseIndex = 0, .mapBaseIndex = 14, .screenSize = 0, .priority = 2 },
+    { .bg = 2, .charBaseIndex = 0, .mapBaseIndex = 15, .screenSize = 0, .priority = 1 },
+    { .bg = 3, .charBaseIndex = 0, .mapBaseIndex = 29, .screenSize = 1, .priority = 3 },
+#else
     {
         .bg = 0,
         .charBaseIndex = 0,
@@ -410,6 +423,7 @@ static const struct BgTemplate sBgTemplates[] =
         .priority = 3,
         .baseTile = 0,
     },
+#endif
 };
 
 struct TilemapCtrl
@@ -441,7 +455,11 @@ static const u16 sMovePanelPalette[] =
 {
     RGB(0, 0, 0), RGB(0, 0, 0), RGB(26, 26, 25), RGB(31, 31, 31),
     RGB(12, 12, 12), RGB(19, 19, 28), RGB(12, 19, 27), RGB(30, 31, 31),
-    RGB(8, 13, 21), RGB(18, 22, 30), RGB(9, 15, 23)
+    RGB(8, 13, 21), RGB(18, 22, 30), RGB(9, 15, 23),
+    // The frame editor exposes the whole 4bpp palette. Explicitly load
+    // its last five entries so a custom accent never depends on the PC,
+    // battle or other screen that the player used to open this Summary.
+    RGB(4, 10, 16), RGB(1, 17, 23), RGB(8, 25, 31), RGB(28, 1, 1), RGB(31, 27, 6)
 };
 static const u8 sMovePanelText[] = {0, 1, 2};
 static const u8 sMoveHeaderText[] = {0, 3, 8};
@@ -1315,7 +1333,7 @@ static const struct OamData sOamData_StatusCondition =
     .matrixNum = 0,
     .size = SPRITE_SIZE(32x8),
     .tileNum = 0,
-    .priority = 3,
+    .priority = SUMMARY_PAINTED_PAGES ? 1 : 3,
     .paletteNum = 0,
     .affineParam = 0,
 };
@@ -1531,6 +1549,158 @@ void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 m
         sMonSummaryScreen->handleDeoxys = TRUE;
 }
 
+// Kleen | A dot belongs to its exact screen coordinate, even when the
+// underlying frame repeats or flips one tile dozens of times. The editor
+// stores six independent 30x20 sheets. Zero reveals the original, live
+// background, so a partially painted page still follows layout settings.
+#if SUMMARY_PAINTED_PAGES
+enum { PAINT_INFO, PAINT_SINGLE, PAINT_EGG, PAINT_SKILLS, PAINT_MOVES, PAINT_DETAILS, PAINT_COUNT };
+#define CHECK_CANVAS(array) STATIC_ASSERT(sizeof(array) == DISPLAY_WIDTH * DISPLAY_HEIGHT / 2, array##WrongSize)
+#if SUMMARY_PAINTED_PAGES & 1
+static const u32 sInfoPaint[] = INCBIN_U32("graphics/summary_screen/info_screen.4bpp");
+CHECK_CANVAS(sInfoPaint);
+#endif
+#if SUMMARY_PAINTED_PAGES & 2
+static const u32 sSinglePaint[] = INCBIN_U32("graphics/summary_screen/single_screen.4bpp");
+CHECK_CANVAS(sSinglePaint);
+#endif
+#if SUMMARY_PAINTED_PAGES & 4
+static const u32 sEggPaint[] = INCBIN_U32("graphics/summary_screen/egg_screen.4bpp");
+CHECK_CANVAS(sEggPaint);
+#endif
+#if SUMMARY_PAINTED_PAGES & 8
+static const u32 sSkillsPaint[] = INCBIN_U32("graphics/summary_screen/skills_screen.4bpp");
+CHECK_CANVAS(sSkillsPaint);
+#endif
+#if SUMMARY_PAINTED_PAGES & 16
+static const u32 sMovesPaint[] = INCBIN_U32("graphics/summary_screen/moves_screen.4bpp");
+CHECK_CANVAS(sMovesPaint);
+#endif
+#if SUMMARY_PAINTED_PAGES & 32
+static const u32 sDetailsPaint[] = INCBIN_U32("graphics/summary_screen/details_screen.4bpp");
+CHECK_CANVAS(sDetailsPaint);
+#endif
+#undef CHECK_CANVAS
+
+static const u32 *const sSummaryPaint[PAINT_COUNT] =
+{
+#if SUMMARY_PAINTED_PAGES & 1
+    [PAINT_INFO] = sInfoPaint,
+#endif
+#if SUMMARY_PAINTED_PAGES & 2
+    [PAINT_SINGLE] = sSinglePaint,
+#endif
+#if SUMMARY_PAINTED_PAGES & 4
+    [PAINT_EGG] = sEggPaint,
+#endif
+#if SUMMARY_PAINTED_PAGES & 8
+    [PAINT_SKILLS] = sSkillsPaint,
+#endif
+#if SUMMARY_PAINTED_PAGES & 16
+    [PAINT_MOVES] = sMovesPaint,
+#endif
+#if SUMMARY_PAINTED_PAGES & 32
+    [PAINT_DETAILS] = sDetailsPaint,
+#endif
+};
+
+// BG VRAM in 2 KiB screen blocks. 0..13 hold the original 240 tiles
+// followed by the 600 independent painted tiles. 14..15 are the page
+// and paint maps. 16..28 fit all 821 window tiles. 29..31 still hold
+// the two portrait maps and BG0. No extra palette or frame buffer.
+#define PAINT_CELL(n) ((MOVE_PANEL_PALETTE << 12) | (240 + (n)))
+#define PAINT_FIVE(n) PAINT_CELL(n), PAINT_CELL((n)+1), PAINT_CELL((n)+2), PAINT_CELL((n)+3), PAINT_CELL((n)+4)
+#define PAINT_ROW(y) [(y)*32] = PAINT_FIVE((y)*30), PAINT_FIVE((y)*30+5), PAINT_FIVE((y)*30+10), \
+                                PAINT_FIVE((y)*30+15), PAINT_FIVE((y)*30+20), PAINT_FIVE((y)*30+25)
+static const u16 sPaintMap[32 * 32] =
+{
+    PAINT_ROW(0),  PAINT_ROW(1),  PAINT_ROW(2),  PAINT_ROW(3),  PAINT_ROW(4),
+    PAINT_ROW(5),  PAINT_ROW(6),  PAINT_ROW(7),  PAINT_ROW(8),  PAINT_ROW(9),
+    PAINT_ROW(10), PAINT_ROW(11), PAINT_ROW(12), PAINT_ROW(13), PAINT_ROW(14),
+    PAINT_ROW(15), PAINT_ROW(16), PAINT_ROW(17), PAINT_ROW(18), PAINT_ROW(19),
+};
+#undef PAINT_ROW
+#undef PAINT_FIVE
+#undef PAINT_CELL
+
+// Kleen | The original slide needs both page backgrounds. When one
+// is reserved for artwork, switch the other directly to the new panel.
+// This keeps the portrait paint visible until the new page is ready.
+static void SetPaintedPageMap(void)
+{
+    u32 page = sMonSummaryScreen->currPageIndex;
+    u16 *map = page == PSS_PAGE_INFO
+             ? sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0]  // transparent half
+             : sMonSummaryScreen->bgTilemapBuffers[page][1];
+    SetBgTilemapBuffer(1, map);
+    ScheduleBgCopyTilemapToVram(1);
+}
+
+static void UpdateSummaryPaint(void)
+{
+    u32 page;
+    const u32 *pixels;
+    if (!sMonSummaryScreen || sMonSummaryScreen->pageScrolling)
+        return;
+
+    switch (sMonSummaryScreen->currPageIndex)
+    {
+    case PSS_PAGE_INFO:
+        page = sMonSummaryScreen->summary.isEgg ? PAINT_EGG : UseDualInfoLayout() ? PAINT_INFO : PAINT_SINGLE;
+        break;
+    case PSS_PAGE_SKILLS:
+        page = PAINT_SKILLS;
+        break;
+    case PSS_PAGE_BATTLE_MOVES:
+        page = sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_MOVE_DESCRIPTION] < WINDOWS_MAX
+             ? PAINT_DETAILS : PAINT_MOVES;
+        break;
+    default:
+        return;
+    }
+    if (sMonSummaryScreen->paintPagePlusOne == page + 1)
+        return;
+    sMonSummaryScreen->paintPagePlusOne = page + 1;
+    pixels = sSummaryPaint[page];
+    if (pixels)
+    {
+        // Queue one upload on view changes. Idle frames, scrolling text,
+        // stat tabs and selecting another attack reuse the resident sheet.
+        LoadBgTiles(2, pixels, DISPLAY_WIDTH * DISPLAY_HEIGHT / 2, 240);
+        ShowBg(2);
+    }
+    else
+    {
+        HideBg(2);
+    }
+}
+#endif
+
+#if SUMMARY_PAINTED_PAGES & 32
+// The two opaque detail windows are on the text layer. Merge the matching
+// crop before printing live glyphs so their frames really are paintable at
+// every coordinate. Source and destination each use eight nibbles per row.
+static void PaintMoveWindow(u8 window, u32 x, u32 y, u32 width, u32 height)
+{
+    u32 i, row;
+    u32 *out = (u32 *)gWindows[window].tileData;
+    for (row = 0; row < height; row++)
+    {
+        const u32 *in = &sDetailsPaint[((y + row) * 30 + x) * 8];
+        for (i = 0; i < width * 8; i++, out++)
+        {
+            u32 value = in[i];
+            if (value)
+            {
+                u32 mask = value | (value >> 1);
+                mask = ((mask | (mask >> 2)) & 0x11111111) * 15;
+                *out = (*out & ~mask) | value;
+            }
+        }
+    }
+}
+#endif
+
 static void MainCB2(void)
 {
     struct Sprite *portrait = NULL;
@@ -1552,6 +1722,9 @@ static void MainCB2(void)
         BuildMenuMonOamBuffer(&sMonSummaryScreen->motion, portrait, NULL, NULL);
     else
         BuildOamBuffer();
+#if SUMMARY_PAINTED_PAGES
+    UpdateSummaryPaint();
+#endif
     DoScheduledBgTilemapCopiesToVram();
     UpdatePaletteFade();
 }
@@ -1679,6 +1852,9 @@ static bool8 LoadGraphics(void)
         gMain.state++;
         break;
     case 23:
+#if SUMMARY_PAINTED_PAGES
+        UpdateSummaryPaint();
+#endif
         BlendPalettes(PALETTES_ALL, 16, 0);
         gMain.state++;
         break;
@@ -1699,8 +1875,15 @@ static void InitBGs(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
+#if SUMMARY_PAINTED_PAGES
+    // Scheduled map copies are for RAM buffers. This read-only layout is
+    // sent from ROM once, and stays resident for the whole Summary visit.
+    LoadBgTilemap(2, sPaintMap, sizeof(sPaintMap), 0);
+    SetPaintedPageMap();
+#else
     SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
     SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0]);
+#endif
     SetBgTilemapBuffer(3, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
     ResetAllBgsCoordinates();
     ScheduleBgCopyTilemapToVram(1);
@@ -2025,6 +2208,7 @@ static void SetDefaultTilemaps(void)
     {
         DrawContestMoveHearts(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
         TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 0, FALSE);
+#if !SUMMARY_PAINTED_PAGES
         // Kleen | Relearn starts two pages in. Match the layers and scroll
         // offsets of a normal visit to Moves. Putting Info in the Skills
         // buffer on the first slide left covers the ball and status on BG3.
@@ -2036,6 +2220,7 @@ static void SetDefaultTilemaps(void)
         SetBgAttribute(2, BG_ATTR_PRIORITY, 1);
         ShowBg(1);
         ShowBg(2);
+#endif
         ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
         ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
     }
@@ -2391,6 +2576,25 @@ static bool8 IsValidToViewInMulti(struct Pokemon *mon)
     return sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO || !GetMonData(mon, MON_DATA_IS_EGG, NULL);
 }
 
+#if SUMMARY_PAINTED_PAGES
+static void FinishPaintedPage(u8 taskId)
+{
+    // Kleen | Page windows reuse the same VRAM tiles. Let the original
+    // printer fill them off-screen over several ticks, after the outgoing
+    // text map is cleared. A synchronous redraw can cross VBlank with new
+    // glyphs in the old windows. Reveal panel, text and artwork together.
+    u8 page = sMonSummaryScreen->currPageIndex;
+    if (FuncIsActiveTask(sTextPrinterTasks[page]))
+        return;
+    SetPaintedPageMap();
+    DrawPagination();
+    PutPageWindowTilemaps(page);
+    SetTypeIcons();
+    TryDrawExperienceProgressBar();
+    SwitchTaskToFollowupFunc(taskId);
+}
+#endif
+
 static void ChangePage(u8 taskId, s8 delta)
 {
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
@@ -2418,10 +2622,11 @@ static void ChangePage(u8 taskId, s8 delta)
     }
     sMonSummaryScreen->currTabIndex = 0;
     data[0] = 0;
-    if (delta == 1)
-        SetTaskFuncWithFollowupFunc(taskId, PssScrollRight, gTasks[taskId].func);
-    else
-        SetTaskFuncWithFollowupFunc(taskId, PssScrollLeft, gTasks[taskId].func);
+    TaskFunc transition = delta == 1 ? PssScrollRight : PssScrollLeft;
+#if SUMMARY_PAINTED_PAGES
+    transition = FinishPaintedPage;
+#endif
+    SetTaskFuncWithFollowupFunc(taskId, transition, gTasks[taskId].func);
     CreateTextPrinterTask(sMonSummaryScreen->currPageIndex);
     HidePageSpecificSprites();
 }
@@ -3267,7 +3472,7 @@ static void DrawExperienceProgressBar(struct Pokemon *unused)
             numExpProgressBarTicks = 0;
     }
 
-    if (GetBgTilemapBuffer(1) == sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0])
+    if (SUMMARY_PAINTED_PAGES || GetBgTilemapBuffer(1) == sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0])
         ScheduleBgCopyTilemapToVram(1);
     else
         ScheduleBgCopyTilemapToVram(2);
@@ -4106,6 +4311,31 @@ static const u8 *FitSummaryMoveLine(struct SummaryMoveLine *line, const u8 *text
 
 #define SUMMARY_MOVE_LINES 3
 #define SUMMARY_MOVE_PAGE_FRAMES 240
+
+// Kleen | The nine 8 × 8 tiles in the PNG are arranged as they appear
+// on screen. Copy the corners once, repeat each edge along its own axis,
+// and repeat the center in both directions. Work directly in the existing
+// window buffer, including transparent pixels, to clear the previous page
+// completely before lettering. Only the finished page is sent to VRAM.
+static const u32 sSummaryDescriptionFrame[] = INCBIN_U32("graphics/summary_screen/description_frame.4bpp");
+STATIC_ASSERT(sizeof(sSummaryDescriptionFrame) == 9 * 32, SummaryFrameMustBe24x24);
+
+static void DrawSummaryDescriptionFrame(u8 window)
+{
+    u32 *dst = (u32 *)gWindows[window].tileData;
+    u32 y, x;
+    for (y = 0; y < 6; ++y)
+    {
+        const u32 *row = &sSummaryDescriptionFrame[(y == 0 ? 0 : y == 5 ? 2 : 1) * 3 * 8];
+        for (x = 0; x < DISPLAY_WIDTH / 8; ++x)
+        {
+            u32 column = x == 0 ? 0 : x == DISPLAY_WIDTH / 8 - 1 ? 2 : 1;
+            memcpy(dst, row + column * 8, 8 * sizeof(*dst));
+            dst += 8;
+        }
+    }
+}
+
 static void DrawSummaryMovePage(u8 window, const u8 *text)
 {
     struct MoveDescriptionScroll *state = &sMonSummaryScreen->moveScroll;
@@ -4128,7 +4358,10 @@ static void DrawSummaryMovePage(u8 window, const u8 *text)
         font = FONT_NARROW;
     }
 
-    FillWindowPixelBuffer(window, PIXEL_FILL(7));
+    DrawSummaryDescriptionFrame(window);
+#if SUMMARY_PAINTED_PAGES & 32
+    PaintMoveWindow(window, 0, 14, 30, 6);
+#endif
     for (i = 0; i < rows; ++i)
     {
         u32 x = SUMMARY_MOVES_CENTER ? (DISPLAY_WIDTH - lines[i].pixels) / 2 : SUMMARY_MOVES_TEXT_PAD;
@@ -4138,10 +4371,6 @@ static void DrawSummaryMovePage(u8 window, const u8 *text)
         line[n] = EOS;
         AddTextPrinterParameterized4(window, font, x, y, 0, 0, sMovePanelText, TEXT_SKIP_DRAW, line);
     }
-    FillWindowPixelRect(window, PIXEL_FILL(5), 0, 0, DISPLAY_WIDTH, 1);
-    FillWindowPixelRect(window, PIXEL_FILL(5), 0, 47, DISPLAY_WIDTH, 1);
-    FillWindowPixelRect(window, PIXEL_FILL(5), 0, 1, 1, 46);
-    FillWindowPixelRect(window, PIXEL_FILL(5), DISPLAY_WIDTH - 1, 1, 1, 46);
     CopyWindowToVram(window, COPYWIN_GFX);
 
     // Custom descriptions can be arbitrarily long. Leave ordinary moves
@@ -4486,27 +4715,14 @@ static const u8 *const sSkillLabels[NUM_STATS] =
     [STAT_SPDEF] = sSkillSpDefense,
 };
 
-// 7×9 four-point glint, 4bpp tile rows (leftmost pixel in the low nibble).
-// These are pixels in the stat window. There is no OBJ slot, animation task
-// or palette allocation to leak when the player opens another summary.
-static const u32 sSkillSparkle[16] =
-{
-    0x0000D000, 0x0000D000, 0x000DFD00, 0x00DF3FD0,
-    0x0DF333FD, 0x00DE3ED0, 0x000DED00, 0x0000D000,
-    0x0000D000,
-};
-
-// The stock star glyph advances 15 px, so five stars would need 75 px.
-// Five compact 11 px stars fit even in the narrowest 64 px friendship box.
-static const u32 sSkillFriendStar[32] =
-{
-    0x00800000, 0x08780000, 0x08780000, 0x87778888,
-    0x77777780, 0x77777800, 0x87778000, 0x77877800,
-    0x00000000, 0x00000000, 0x00000000, 0x00000888,
-    0x00000087, 0x00000008, 0x00000000, 0x00000008,
-    0x88088800, 0x00000880, 0x00000080, 0, 0, 0, 0, 0,
-    0x00000008, 0x00000088, 0x00000080, 0, 0, 0, 0, 0,
-};
+// Kleen | Both graphics live in their existing text windows, with no
+// separate sprites or tasks to release on a page switch. The whole 8 × 16
+// sparkle uses the stat label palette. The star's upper-left 11 × 11 pixels
+// use palette 6; at a 12 px pitch even five stars fit the 64 px option.
+static const u32 sSkillSparkle[] = INCBIN_U32("graphics/summary_screen/unique_sparkle.4bpp");
+static const u32 sSkillFriendStar[] = INCBIN_U32("graphics/summary_screen/friendship_star.4bpp");
+STATIC_ASSERT(sizeof(sSkillSparkle) == 2 * 32, SummarySparkleMustBe8x16);
+STATIC_ASSERT(sizeof(sSkillFriendStar) == 4 * 32, SummaryFriendshipStarMustBe16x16);
 
 static bool32 SkillHasUniqueBoost(struct Pokemon *mon, u8 stat, u8 tab)
 {
@@ -4533,8 +4749,12 @@ static void PrintSkillsLabels(bool32 right)
         u8 stat = sSkillStatIds[right][row];
         const u8 *label = sSkillLabels[stat];
         int x = 10 + GetStringCenterAlignXOffset(font, label, 29);
+        // A custom sparkle can paint its eighth column. Reserve it on all
+        // tabs, including IV/EV, so labels cannot nudge between selections.
+        if (x < SUMMARY_SKILLS_BADGE_X + 8)
+            x = SUMMARY_SKILLS_BADGE_X + 8;
         if (SkillHasUniqueBoost(&sMonSummaryScreen->currentMon, stat, sMonSummaryScreen->currTabIndex))
-            BlitBitmapRectToWindow(id, (const u8 *)sSkillSparkle, 0, 0, 8, 16, SUMMARY_SKILLS_BADGE_X, 4 + row * 16, 7, 9);
+            BlitBitmapRectToWindow(id, (const u8 *)sSkillSparkle, 0, 0, 8, 16, SUMMARY_SKILLS_BADGE_X, row * 16, 8, 16);
         AddTextPrinterParameterized4(id, font, x, 1 + row * 16, 0, 0, sTextColors[SelectStatColor(stat)], TEXT_SKIP_DRAW, label);
     }
     CopyWindowToVram(id, COPYWIN_GFX);
@@ -4824,7 +5044,6 @@ static void PrintMoveMetric(u32 x, const u8 *label, u32 value)
         ConvertIntToDecimalStringN(number, value, STR_CONV_MODE_RIGHT_ALIGN, 3);
         text = number;
     }
-    FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(7), x + 46, 1, 22, 14);
     AddTextPrinterParameterized4(PSS_LABEL_WINDOW_MOVES_POWER_ACC, font,
         x + GetStringCenterAlignXOffset(font, label, 46), 1, 0, 0, sMoveHeaderText, TEXT_SKIP_DRAW, label);
     AddTextPrinterParameterized4(PSS_LABEL_WINDOW_MOVES_POWER_ACC, FONT_NORMAL,
@@ -4845,6 +5064,11 @@ static void PrintMovePowerAndAccuracy(u16 baseMove, u16 moveIndex)
     FillWindowPixelBuffer(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(6));
     FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(9), 0, 0, 160, 1);
     FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(10), 0, 15, 160, 1);
+    FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(7), x + 46, 1, 22, 14);
+    FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(7), x + 68 + 46, 1, 22, 14);
+#if SUMMARY_PAINTED_PAGES & 32
+    PaintMoveWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, 10, 2, 20, 2);
+#endif
     PrintMoveMetric(x + (SUMMARY_MOVES_ACCURACY_FIRST ? 68 : 0), gText_Power, power < 2 ? 0 : power);
     PrintMoveMetric(x + (SUMMARY_MOVES_ACCURACY_FIRST ? 0 : 68), gText_Accuracy2, gBattleMoves[moveIndex].accuracy);
     CopyWindowToVram(PSS_LABEL_WINDOW_MOVES_POWER_ACC, COPYWIN_GFX);
@@ -5448,7 +5672,7 @@ static void CreateCaughtBallSprite(struct Pokemon *mon)
     LoadBallGfx(ball);
     sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL] = CreateSprite(&gBallSpriteTemplates[ball], 16, 136, 0);
     gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].callback = SpriteCallbackDummy;
-    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].oam.priority = 3;
+    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].oam.priority = SUMMARY_PAINTED_PAGES ? 1 : 3;
 }
 
 static void CreateSetStatusSprite(void)

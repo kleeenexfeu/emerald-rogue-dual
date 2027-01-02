@@ -46,3 +46,17 @@ TEST("The three daycare records store independent aligned Pokemon")  /* DAYCARE_
         EXPECT_EQ(gRogueProgressPtr->daycarePokemon[i].isSafariIllegal, i & 1);
     }
 }
+
+extern s32 TestStorageBoxScroll(u16 keys);
+
+TEST("PC shoulder shortcuts scroll one way only and leave other storage controls alone")
+{
+    EXPECT_EQ(TestStorageBoxScroll(L_BUTTON), -1);
+    EXPECT_EQ(TestStorageBoxScroll(R_BUTTON), 1);
+    EXPECT_EQ(TestStorageBoxScroll(0), 0);
+    EXPECT_EQ(TestStorageBoxScroll(L_BUTTON | R_BUTTON), 0);
+    EXPECT_EQ(TestStorageBoxScroll(L_BUTTON | A_BUTTON), 0);
+    EXPECT_EQ(TestStorageBoxScroll(R_BUTTON | B_BUTTON), 0);
+    EXPECT_EQ(TestStorageBoxScroll(R_BUTTON | DPAD_LEFT), 0);
+    EXPECT_EQ(TestStorageBoxScroll(L_BUTTON | SELECT_BUTTON), 0);
+}

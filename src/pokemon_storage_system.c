@@ -546,6 +546,7 @@ struct PokemonStorageSystemData
     u8 releaseMonName[POKEMON_NAME_LENGTH + 1];
     u8 itemName[20];
     u8 inBoxMovingMode;
+    u16 boxScrollKey; // A held shortcut must originate in the storage grid.
     u16 multiMoveWindowId;
     struct ItemIcon itemIcons[MAX_ITEM_ICONS];
     u16 movingItemId;
@@ -1264,6 +1265,8 @@ static const union AffineAnimCmd *const sAffineAnims_ReleaseMon[] =
 
 static const u16 sUnusedColor = RGB(26, 29, 8);
 
+// Catch stale 8x16 arrow tiles before they can sample adjacent sprite art.
+STATIC_ASSERT(sizeof(sArrow_Gfx) == 2 * 32 * 16 / 2, StorageBoxArrowsMustBe32x32);
 static const struct SpriteSheet sSpriteSheet_Arrow = {sArrow_Gfx, sizeof(sArrow_Gfx), GFXTAG_ARROW};
 
 static const struct OamData sOamData_BoxTitle =
@@ -1304,8 +1307,8 @@ static const struct SpriteTemplate sSpriteTemplate_BoxTitle =
 
 static const struct OamData sOamData_Arrow =
 {
-    .shape = SPRITE_SHAPE(8x16),
-    .size = SPRITE_SIZE(8x16),
+    .shape = SPRITE_SHAPE(32x16),
+    .size = SPRITE_SIZE(32x16),
     .priority = 2
 };
 
@@ -1317,7 +1320,7 @@ static const union AnimCmd sAnim_Arrow_Left[] =
 
 static const union AnimCmd sAnim_Arrow_Right[] =
 {
-    ANIMCMD_FRAME(2, 5),
+    ANIMCMD_FRAME(8, 5),
     ANIMCMD_END
 };
 
@@ -1844,24 +1847,46 @@ static void DestroyChooseBoxMenuSprites(void)
 }
 
 // For the popout window when choosing a box to deposit in or jump to
+// Storage has its own labelled shortcuts regardless of the global button
+// mode. Accept only a single physical shoulder, never a chord with A/B,
+// Select or a direction. The caller still handles its ordinary controls.
+static s8 BoxScrollDirection(u16 keys)
+{
+    if (keys == L_BUTTON)
+        return -1;
+    if (keys == R_BUTTON)
+        return 1;
+    return 0;
+}
+
+#if TESTING
+s32 TestStorageBoxScroll(u16 keys)
+{
+    return BoxScrollDirection(keys);
+}
+#endif
+
 static u8 HandleChooseBoxMenuInput(void)
 {
+    // Jump and Deposit preview a destination. Only a physical A confirms
+    // it, even with L=A. A held key must never confirm the next dialog.
+    s8 direction = gMain.newKeysRaw ? BoxScrollDirection(gMain.heldKeysRaw) : 0;
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
         return BOXID_CANCELED;
     }
-    if (JOY_NEW(A_BUTTON))
+    if (gMain.newKeysRaw & A_BUTTON)
     {
         PlaySE(SE_SELECT);
         return sChooseBoxMenu->curBox;
     }
-    if (JOY_NEW(DPAD_LEFT))
+    if (direction < 0 || JOY_NEW(DPAD_LEFT))
     {
         PlaySE(SE_SELECT);
         ChooseBoxMenu_MoveLeft();
     }
-    else if (JOY_NEW(DPAD_RIGHT))
+    else if (direction > 0 || JOY_NEW(DPAD_RIGHT))
     {
         PlaySE(SE_SELECT);
         ChooseBoxMenu_MoveRight();
@@ -1913,7 +1938,7 @@ static void ChooseBoxMenu_CreateSprites(u8 curBox)
     }
     for (i = 0; i < ARRAY_COUNT(sChooseBoxMenu->arrowSprites); i++)
     {
-        sChooseBoxMenu->arrowSprites[i] = CreateChooseBoxArrows(72 * i + 124, 88, i, 0, sChooseBoxMenu->subpriority);
+        sChooseBoxMenu->arrowSprites[i] = CreateChooseBoxArrows(112 * i + 104, 88, i, 0, sChooseBoxMenu->subpriority);
         if (sChooseBoxMenu->arrowSprites[i])
         {
             sChooseBoxMenu->arrowSprites[i]->data[0] = (i == 0 ? -1 : 1);
@@ -5699,6 +5724,10 @@ static void CreateBoxScrollArrows(void)
         if (spriteId != MAX_SPRITES)
         {
             struct Sprite *sprite = &gSprites[spriteId];
+            // Each arrow and keycap share one 32x16 sprite. Keep the arrow
+            // anchored at its old position so the original slide and bounce
+            // still work, with the keycap facing inward toward the box name.
+            sprite->centerToCornerVecX = i ? -28 : -4;
             StartSpriteAnim(sprite, i);
             sprite->sSpeed = (i == 0) ? -1 : 1;
             sStorage->arrowSprites[i] = sprite;
@@ -7183,7 +7212,7 @@ static u8 InBoxInput_Normal(void)
             break;
         }
 
-        if ((JOY_NEW(A_BUTTON)) && SetSelectionMenuTexts())
+        if ((gMain.newKeysRaw & A_BUTTON) && SetSelectionMenuTexts())
         {
             if (!sAutoActionOn)
                 return INPUT_IN_MENU;
@@ -7220,14 +7249,6 @@ static u8 InBoxInput_Normal(void)
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
 
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
-        {
-            if (JOY_HELD(L_BUTTON))
-                return INPUT_SCROLL_LEFT;
-            if (JOY_HELD(R_BUTTON))
-                return INPUT_SCROLL_RIGHT;
-        }
-
         if (JOY_NEW(SELECT_BUTTON))
         {
             ToggleCursorAutoAction();
@@ -7246,7 +7267,7 @@ static u8 InBoxInput_Normal(void)
 
 static u8 InBoxInput_SelectingMultiple(void)
 {
-    if (JOY_HELD(A_BUTTON))
+    if (gMain.heldKeysRaw & A_BUTTON)
     {
         if (JOY_REPEAT(DPAD_UP))
         {
@@ -7370,7 +7391,7 @@ static u8 InBoxInput_MovingMultiple(void)
             return INPUT_SCROLL_RIGHT;
         }
     }
-    else if (JOY_NEW(A_BUTTON))
+    else if (gMain.newKeysRaw & A_BUTTON)
     {
         if (MultiMove_CanPlaceSelection())
         {
@@ -7389,14 +7410,6 @@ static u8 InBoxInput_MovingMultiple(void)
     }
     else
     {
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
-        {
-            if (JOY_HELD(L_BUTTON))
-                return INPUT_SCROLL_LEFT;
-            if (JOY_HELD(R_BUTTON))
-                return INPUT_SCROLL_RIGHT;
-        }
-
         return INPUT_NONE;
     }
 }
@@ -7457,7 +7470,7 @@ static u8 HandleInput_InParty(void)
             break;
         }
 
-        if (JOY_NEW(A_BUTTON))
+        if (gMain.newKeysRaw & A_BUTTON)
         {
             if (sCursorPosition == PARTY_SIZE)
             {
@@ -7557,15 +7570,7 @@ static u8 HandleInput_OnBox(void)
         if (JOY_HELD(DPAD_RIGHT))
             return INPUT_SCROLL_RIGHT;
 
-        if (gSaveBlockPlayerPtr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)  /* FOUR_SAVE_BLOCKS */
-        {
-            if (JOY_HELD(L_BUTTON))
-                return INPUT_SCROLL_LEFT;
-            if (JOY_HELD(R_BUTTON))
-                return INPUT_SCROLL_RIGHT;
-        }
-
-        if (JOY_NEW(A_BUTTON))
+        if (gMain.newKeysRaw & A_BUTTON)
         {
             AnimateBoxScrollArrows(FALSE);
             AddBoxOptionsMenu();
@@ -7647,7 +7652,7 @@ static u8 HandleInput_OnButtons(void)
         }
 
         // Button was pressed, determine which
-        if (JOY_NEW(A_BUTTON))
+        if (gMain.newKeysRaw & A_BUTTON)
             return (cursorPosition == 0) ? INPUT_SHOW_PARTY : INPUT_CLOSE_BOX;
 
         if (JOY_NEW(B_BUTTON))
@@ -7684,6 +7689,19 @@ static u8 HandleInput(void)
     };
 
     u16 i = 0;
+    s8 direction = BoxScrollDirection(gMain.heldKeysRaw);
+
+    // Reuse the normal box transition for all cursor areas, including the
+    // party drawer and held items. Do not start a repeat from a submenu's
+    // L=A confirmation or while A is drawing a multi-selection rectangle.
+    // Once picked up, a group can travel between boxes just like one mon.
+    if (direction && sStorage->inBoxMovingMode != MOVE_MODE_MULTIPLE_SELECTING
+        && (gMain.newKeysRaw || sStorage->boxScrollKey == gMain.heldKeysRaw))
+    {
+        sStorage->boxScrollKey = gMain.heldKeysRaw;
+        return direction < 0 ? INPUT_SCROLL_LEFT : INPUT_SCROLL_RIGHT;
+    }
+    sStorage->boxScrollKey = 0;
     while (inputFuncs[i].func != NULL)
     {
         if (inputFuncs[i].area == sCursorArea)

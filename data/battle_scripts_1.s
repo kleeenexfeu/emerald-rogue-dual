@@ -2030,18 +2030,30 @@ BattleScript_VCreateTrySpeed:
 BattleScript_VCreateStatLossRet:
 	return
 
+BattleScript_EffectSpectralThief:  @ SPECTRAL_THIEF_TIMING
+	@ Kleen | Resolve Protect, accuracy, PP and critical hits exactly as
+	@ for EffectHit. Only this move needs to inspect boosts before damage.
+	attackcanceler
+	accuracycheck BattleScript_PrintMoveMissed, ACC_CURR_MOVE
+	attackstring
+	ppreduce
+	critcalc
+	handleSpectralThief BattleScript_SpectralThiefSteal
+	goto BattleScript_SpectralThiefStrike
 BattleScript_SpectralThiefSteal::
+	@ Phase zero draws the stolen energy travelling to the user. The
+	@ animation belongs here only if the target actually lost a boost.
+	setbyte sB_ANIM_TURN, 0
+	attackanimation
+	waitanimation
 	printstring STRINGID_SPECTRALTHIEFSTEAL
 	waitmessage B_WAIT_TIME_LONG
-	setbyte sB_ANIM_ARG2, 0
-	playanimation BS_ATTACKER, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
 	spectralthiefprintstats
+BattleScript_SpectralThiefStrike:
+	@ Phase one is the strike, including when there was nothing to steal.
+	@ Apply the newly changed Attack and Defense on this very hit.
+	setbyte sB_ANIM_TURN, 1
 	goto BattleScript_HitFromDamageCalc
-
-BattleScript_EffectSpectralThief:  @ SPECTRAL_THIEF_TIMING
-	@ The hit path checks accuracy and steals boosts before calculating damage.
-	setmoveeffect MOVE_EFFECT_SPECTRAL_THIEF
-	goto BattleScript_EffectHit
 
 BattleScript_EffectPartingShot::  @ DROP_REACTIONS OPPORTUNIST_COPY PARTING_SHOT_REACTIONS
 	@ Resolve each drop separately. Defiant and Competitive can both respond
@@ -3554,7 +3566,6 @@ BattleScript_HitFromAtkString::
 	ppreduce
 BattleScript_HitFromCritCalc::
 	critcalc
-	handleSpectralThief BattleScript_SpectralThiefSteal@Spectral thief is special among the special cases, so we'll use this solution for now
 BattleScript_HitFromDamageCalc::
 	damagecalc
 	adjustdamage

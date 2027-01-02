@@ -9722,16 +9722,21 @@ static void Cmd_various(void)
     case VARIOUS_SPECTRAL_THIEF:  /* SPECTRAL_THIEF_TIMING STAT_STAGE_RULES */
     {
         VARIOUS_ARGS();
-        // Raise stats
+        // Consume one pending bit before printing. The message returns to
+        // this command and can never apply that stat a second time. The
+        // shared stat routine handles Contrary, Simple, stage limits and
+        // copies, and writes the actual signed change into the text buffer.
         for (i = STAT_ATK; i < NUM_BATTLE_STATS; i++)
         {
             if (gBattleStruct->stolenStats[0] & gBitTable[i])
             {
-                gBattleStruct->stolenStats[0] &= ~(gBitTable[i]);
-                SET_STATCHANGER(i, gBattleStruct->stolenStats[i], FALSE);
-                if (ChangeStatBuffs(GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger), i, MOVE_EFFECT_CERTAIN | MOVE_EFFECT_AFFECTS_USER, NULL) == STAT_CHANGE_WORKED)  /* STAT_STAGE_RULES */
+                gBattleStruct->stolenStats[0] &= ~gBitTable[i];
+                // A full stack can skip this message safely. Still finish
+                // every stat and the strike without popping a caller's frame.
+                if (ChangeStatBuffs(SET_STAT_BUFF_VALUE(gBattleStruct->stolenStats[i]), i,
+                                    MOVE_EFFECT_CERTAIN | MOVE_EFFECT_AFFECTS_USER, NULL) == STAT_CHANGE_WORKED
+                    && BattleScriptPush(gBattlescriptCurrInstr))
                 {
-                    BattleScriptPushCursor();
                     gBattlescriptCurrInstr = BattleScript_StatUpMsg;
                     return;
                 }
@@ -12702,12 +12707,14 @@ static u32 ChangeStatBuffs(s8 statValue, u32 statId, u32 flags, const u8 *BS_ptr
             }
             return STAT_CHANGE_DIDNT_WORK;
         }
-        else if (HasTraitWithAbility(battler, battlerAbility, ABILITY_SHIELD_DUST) && flags == 0)
+        // A self-change reversed by Contrary is still the user's own
+        // effect. Neither protection against enemy secondaries can stop it.
+        else if (!affectsUser && flags == 0 && HasTraitWithAbility(battler, battlerAbility, ABILITY_SHIELD_DUST))
         {
             RecordAbilityBattle(battler, ABILITY_SHIELD_DUST);
             return STAT_CHANGE_DIDNT_WORK;
         }
-        else if (flags == 0 && battlerHoldEffect == HOLD_EFFECT_COVERT_CLOAK)
+        else if (!affectsUser && flags == 0 && battlerHoldEffect == HOLD_EFFECT_COVERT_CLOAK)
         {
             RecordItemEffectBattle(battler, HOLD_EFFECT_COVERT_CLOAK);
             return STAT_CHANGE_DIDNT_WORK;
@@ -17278,70 +17285,36 @@ void BS_TrySymbiosis(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
-static bool32 BattlerHasPositiveStatChanges(u32 battler)
-{
-    u32 i = 0;
-    for (i = STAT_ATK; i < NUM_BATTLE_STATS; i++)
-    {
-        if (gBattleMons[battler].statStages[i] > DEFAULT_STAT_STAGE)
-            return TRUE;
-    }
-    return FALSE;
-}
-
-void BS_TrySpectralThief(void)
+// Kleen | Spectral Thief is part of the hit itself, not a secondary.
+// The dedicated script has already checked accuracy, protection and move
+// absorption. Check type and ability immunities before modifying either mon.
+// Leave the normal damage path responsible for announcing those immunities.
+void BS_TrySpectralThief(void)  /* SPECTRAL_THIEF_TIMING STAT_STAGE_RULES */
 {
     NATIVE_ARGS(const u8 *spectralThiefSteal);
     u32 moveType, i;
-    u32 targetAbility = GetBattlerAbility(gBattlerTarget);
+    u8 *pending = gBattleStruct->stolenStats;
+    s8 *target = gBattleMons[gBattlerTarget].statStages;
+
+    pending[0] = 0;
     GET_MOVE_TYPE(gCurrentMove, moveType);
-
-    if(gBattleScripting.moveEffect == MOVE_EFFECT_SPECTRAL_THIEF  /* SPECTRAL_THIEF_TIMING STAT_STAGE_RULES */
-    && BattlerHasPositiveStatChanges(gBattlerTarget)
-    && CalcTypeEffectivenessMultiplier(gCurrentMove, moveType, gBattlerAttacker, gBattlerTarget, targetAbility, FALSE))
+    if (CalcTypeEffectivenessMultiplier(gCurrentMove, moveType, gBattlerAttacker, gBattlerTarget,
+                                        GetBattlerAbility(gBattlerTarget), FALSE))
     {
-        // Target has positive stats changes and isn't immune to our move, let's steal their buff
-        gBattleStruct->stolenStats[0] = 0; // Stats to steal.
-        gBattleScripting.animArg1 = 0;
-        for (i = STAT_ATK; i < NUM_BATTLE_STATS; i++)
+        // Reset all positive stages simultaneously, even where the user
+        // is already at +6. This is a reset, so it cannot trigger Defiant
+        // or be blocked by Clear Body. Save the original, uncapped amount:
+        // a Contrary user at +6 may still drop by the full six stages.
+        for (i = STAT_ATK; i < NUM_BATTLE_STATS; ++i)
         {
-            if (gBattleMons[gBattlerTarget].statStages[i] > DEFAULT_STAT_STAGE && gBattleMons[gBattlerAttacker].statStages[i] != MAX_STAT_STAGE)
-            {
-                bool32 byTwo = FALSE;
-
-                gBattleStruct->stolenStats[0] |= gBitTable[i];
-                // Store by how many stages to raise the stat.
-                gBattleStruct->stolenStats[i] = gBattleMons[gBattlerTarget].statStages[i] - DEFAULT_STAT_STAGE;
-                while (gBattleMons[gBattlerAttacker].statStages[i] + gBattleStruct->stolenStats[i] > MAX_STAT_STAGE)
-                    gBattleStruct->stolenStats[i]--;
-                gBattleMons[gBattlerTarget].statStages[i] = DEFAULT_STAT_STAGE;
-
-                if (gBattleStruct->stolenStats[i] >= 2)
-                    byTwo++;
-
-                if (gBattleScripting.animArg1 == 0)
-                {
-                    if (byTwo)
-                        gBattleScripting.animArg1 = STAT_ANIM_PLUS2 + i;
-                    else
-                        gBattleScripting.animArg1 = STAT_ANIM_PLUS1 + i;
-                }
-                else
-                {
-                    if (byTwo)
-                        gBattleScripting.animArg1 = STAT_ANIM_MULTIPLE_PLUS2;
-                    else
-                        gBattleScripting.animArg1 = STAT_ANIM_MULTIPLE_PLUS1;
-                }
-            }
+            if (target[i] <= DEFAULT_STAT_STAGE)
+                continue;
+            pending[0] |= gBitTable[i];
+            pending[i] = target[i] - DEFAULT_STAT_STAGE;
+            target[i] = DEFAULT_STAT_STAGE;
         }
-        gBattleScripting.moveEffect = 0;
-        gBattlescriptCurrInstr = cmd->spectralThiefSteal;
     }
-    else
-    {
-        gBattlescriptCurrInstr = cmd->nextInstr;
-    }
+    gBattlescriptCurrInstr = pending[0] ? cmd->spectralThiefSteal : cmd->nextInstr;
 }
 
 void BS_SetZEffect(void)

@@ -13,6 +13,24 @@ scratch = 0x201B000
 text = 0x201C000
 
 
+# Kleen | A pixel in one repeated corner must never change another one.
+# Check the actual map in the ROM, including all 20 rightmost tiles and
+# the last row. No 8x8 cell may alias another or run into a map block.
+if "sPaintMap" in sym:
+    hardware = struct.unpack("<1024H", U.mem_read(sym["sPaintMap"], 2048))
+    cells = [hardware[32*y+x] for y in range(20) for x in range(30)]
+    assert cells == [(10 << 12) | (240+i) for i in range(600)]
+    assert ((cells[-1] & 1023) + 1) * 32 <= 14 * 2048
+    for i, name in enumerate(("info", "single", "egg", "skills", "moves", "details")):
+        # A partial mask is valid. Validate each enabled input byte-for-byte
+        # on Studio builds where the converted source graphics are present.
+        address = r("sSummaryPaint", 4, i*4)
+        src = Path(f"graphics/summary_screen/{name}_screen.4bpp")
+        if address and src.exists():
+            assert bytes(U.mem_read(address, 19200)) == src.read_bytes(), name
+    passed("Summary paint maps all 38,400 pixels independently and matches the enabled source layers.")
+
+
 def window(index, width, height, addr):
     U.mem_write(sym["gWindows"] + 12 * index,
                 struct.pack("<6BHI", 0, 0, 0, width, height, 6, 0, addr))
@@ -83,13 +101,45 @@ for addr in (tiles - 32, tiles + size):
     U.mem_write(addr, guard)
 
 
+# Derive the frame from the ROM art. The editor allows arbitrary pixel
+# indices, including completely transparent tiles. An empty description
+# exercises all nine tile placements before any glyphs cover the artwork.
+def expanded_frame(art):
+    base = b"".join(art[(3 * y + x) * 32:(3 * y + x + 1) * 32]
+                    for y in (0, 1, 1, 1, 1, 2)
+                    for x in (0, *([1] * 28), 2))
+    if "sDetailsPaint" not in sym:
+        return base
+    # Studio keeps a distinct pixel for every location. Overlay the final
+    # six rows of tiles, treating the two 4-bit pixels in a byte separately.
+    layer = U.mem_read(sym["sDetailsPaint"] + 14 * 30 * 32, len(base))
+    return bytes(((a & 15) or (b & 15)) | ((a & 240) or (b & 240))
+                 for a, b in zip(layer, base))
+
+
+frame_addr = sym["sSummaryDescriptionFrame"]
+original = bytes(U.mem_read(frame_addr, 9 * 32))
+U.mem_write(text, b"\xff")
+try:
+    # Distinct corner/edge/center patterns catch accidentally mirrored,
+    # swapped or skipped tiles even when the real PNG is a solid color.
+    for art in (bytes(i % 256 for i in range(9 * 32)), bytes(9 * 32), original):
+        U.mem_write(frame_addr, art)
+        call("StartMoveScroll", 1, text)
+        assert pixels(30, 6) == expanded_frame(art)
+finally:
+    U.mem_write(frame_addr, original)
+bare_frame = expanded_frame(original)
+passed("Custom and transparent summary frames repeat all nine tiles and clear old pixels.")
+
+
 def move_pixels():
     frame = pixels(30, 6)
     for addr in (tiles - 32, tiles + size):
         assert bytes(U.mem_read(addr, 32)) == guard
     for y in (0, 47):
-        assert row(frame, 30, y) == b"\x55" * 120
-    assert any(byte not in (0x55, 0x57, 0x75, 0x77) for byte in frame)
+        assert row(frame, 30, y) == row(bare_frame, 30, y)
+    assert frame != bare_frame
     return frame
 
 
@@ -363,6 +413,7 @@ def check_max_summary():
         U.mem_write(party + slot * 72 + 62, struct.pack("<HH", 100, 100))
 
     window(0, 30, 6, tiles)
+    window(14, 20, 2, scratch)  # Painted header underneath the power and accuracy labels.
     powers, splits, descriptions, names = [], [], [], []
     palette = 2 * (256 + 16 * 3)
     def render(uc, pc, size, data):
