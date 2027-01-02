@@ -3983,10 +3983,18 @@ static bool8 CanBringInHeldItem(u16 itemId)
     return TRUE;
 }
 
+// Kleen | Apply this only to the adventure copy after the hub snapshot.
+// Both Gauntlets share the same generator, including in an adventure
+// replay. The ordinary starter level still applies in all other modes.
+static u8 RunStartingLevel(void)
+{
+    return Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET ? MAX_LEVEL : STARTER_MON_LEVEL;
+}
+
 // SaveBlockRogue_SaveHubStates already owns a copy of every hub slot.  [DAYCARE_EXCHANGE HUB_PARTNER_RETURN FOUR_SAVE_BLOCKS]
 // Fresh Start affects only this temporary run copy. Mark only occupied
 // imports as ineligible for Safari, never an empty destination slot.
-static void PrepareDaycareForRun(void)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
+static void PrepareDaycareForRun(u8 startLevel)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
     u16 temp;
     bool8 freshStart = Rogue_GetConfigToggle(CONFIG_TOGGLE_BAG_WIPE);
@@ -4003,7 +4011,7 @@ static void PrepareDaycareForRun(void)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN *
 
         if (!boxMon->isEgg)
         {
-            u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[species].growthRate, STARTER_MON_LEVEL);
+            u32 exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[species].growthRate, startLevel);
             SetBoxMonData(boxMon, MON_DATA_EXP, &exp);
 
             temp = 0;
@@ -4030,13 +4038,14 @@ static void PrepareDaycareForRun(void)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN *
 #if TESTING
 void Rogue_TestPrepareDaycareForRun(void)  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
 {
-    PrepareDaycareForRun();
+    PrepareDaycareForRun(RunStartingLevel());
 }
 #endif
 
 static void BeginRogueRun_ModifyParty(void)
 {
     u16 starterSpecies = VarGet(VAR_STARTER_SWAP_SPECIES);
+    u8 startLevel = RunStartingLevel();
 
     FlagClear(FLAG_ROGUE_HAS_RANDOM_STARTER);
 
@@ -4045,7 +4054,7 @@ static void BeginRogueRun_ModifyParty(void)
         FlagSet(FLAG_ROGUE_HAS_RANDOM_STARTER);
         ClearPlayerTeam();
 
-        CreateMon(&gEnemyParty[0], starterSpecies, STARTER_MON_LEVEL, USE_RANDOM_IVS, 0, 0, OT_ID_PLAYER_ID, 0);
+        CreateMon(&gEnemyParty[0], starterSpecies, startLevel, USE_RANDOM_IVS, 0, 0, OT_ID_PLAYER_ID, 0);
 
         GiveMonToPlayer(&gEnemyParty[0]);
         CalculatePlayerPartyCount();
@@ -4072,8 +4081,9 @@ static void BeginRogueRun_ModifyParty(void)
                 SetMonData(&gPlayerParty[i], MON_DATA_SPATK_EV, &temp);
                 SetMonData(&gPlayerParty[i], MON_DATA_SPDEF_EV, &temp);
 
-                // Force to starter lvl
-                exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL)].growthRate, STARTER_MON_LEVEL);
+                // Imported partners keep their chosen moves. Change actual
+                // EXP before recalculating HP and the other derived stats.
+                exp = Rogue_ModifyExperienceTables(gRogueSpeciesInfo[species].growthRate, startLevel);
                 SetMonData(&gPlayerParty[i], MON_DATA_EXP, &exp);
 
                 if(starterSpecies != SPECIES_NONE)
@@ -4098,7 +4108,7 @@ static void BeginRogueRun_ModifyParty(void)
             }
         }
 
-        PrepareDaycareForRun();  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
+        PrepareDaycareForRun(startLevel);  /* DAYCARE_EXCHANGE HUB_PARTNER_RETURN */
     }
 }
 
@@ -4192,6 +4202,11 @@ static void BeginRogueRun_ConsiderItems(void)
 }
 
 #if TESTING
+void Rogue_TestPrepareRunParty(void)
+{
+    BeginRogueRun_ModifyParty();
+}
+
 void Rogue_TestPrepareRunItems(void)
 {
     BeginRogueRun_ConsiderItems();
@@ -4338,8 +4353,10 @@ static void BeginRogueRun(void)
     
     if(gRogueRun.currentLevelOffset == 0)
     {
-        // Apply default
-        gRogueRun.currentLevelOffset = 3; // assume STARTER_MON_LEVEL == 5 and first boss level is 10
+        // This is the opening catch-up target, not the party's entry
+        // level. Gauntlet starts three levels below its 100 boss cap
+        // for encounter scaling, as in the upstream adventure.
+        gRogueRun.currentLevelOffset = 3;
     }
 
     // Apply some base seed for anything which needs to be randomly setup

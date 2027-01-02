@@ -326,14 +326,15 @@ static u8 const sMenuNameDesc_GameMode_Official[] = _(
 );
 static u8 const sMenuNameDesc_GameMode_Gauntlet[] = _(
     "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
-    "Prepare your team and then fight Mighty\n"
-    "Trainers back to back without a chance\n"
-    "to catch any {PKMN}. (Disables Challenges)"
+    "Start at Lv. 100 with up to 6 {PKMN}.\n"
+    "Prepare for back-to-back bosses.\n"
+    "Challenges are disabled."
 );
 static u8 const sMenuNameDesc_GameMode_RainbowGauntlet[] = _(
     "{COLOR GREEN}{SHADOW LIGHT_GREEN}"
-    "Combined effects of both Rainbow and\n"
-    "Gauntlet modes."
+    "Start at Lv. 100 with up to 6 {PKMN}.\n"
+    "Face bosses in Rainbow order.\n"
+    "Challenges are disabled."
 );
 
 

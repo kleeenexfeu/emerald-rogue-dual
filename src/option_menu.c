@@ -3,6 +3,8 @@
 #include "innate_options.h"
 #include "option_menu.h"
 #include "rogue_controller.h"
+#include "rogue_quest.h"
+#include "overworld.h"
 #include "constants/songs.h"
 #include "main.h"
 #include "menu.h"
@@ -32,6 +34,7 @@ enum
     TD_SUBMENU,
     TD_PREVIOUS_MENUSELECTION,
     TD_CURSOR_X,
+    TD_REPAIR_CONFIRM,
 };
 
 // Menu items
@@ -74,6 +77,7 @@ enum
     MENUITEM_ICE_CHARGE,
     MENUITEM_TURBOBLAZE_SUN,
     MENUITEM_TERAVOLT_TERRAIN,
+    MENUITEM_RESTORE_UNLOCKS,
 };
 
 enum
@@ -191,6 +195,12 @@ static const u8 sText_TurboblazeSunHelp[] = _("Use sunlight for the user's moves
 static const u8 sText_TeravoltTerrainHelp[] = _("Use Electric Terrain for its moves.\nAbility bypass stays on either way.");
 static const u8 sText_IceCharge[] = _("Ice Burn/Freeze Shock");
 static const u8 sText_IceChargeHelp[] = _("Boost Sp. Atk or Attack. Hit at once\nin sun or on Electric Terrain.");
+static const u8 sText_RestoreUnlocks[] = _("Restore quest unlocks");
+static const u8 sText_RestoreUnlocksHelp[] = _("A: Repair missing unlocks.\nNo extra items, money or Pokémon.");
+static const u8 sText_RestoreHubOnly[] = _("Open Options in your own hub\nwhile playing solo.");
+static const u8 sText_ConfirmRepair[] = _("Restore earned quest unlocks?\nA: Restore    B: Cancel");
+static const u8 sText_RepairCount[] = _("Unlocks restored: {STR_VAR_1}\nSave the game to keep changes.");
+static const u8 sText_RepairClean[] = _("All earned unlocks are in place.");
 static const u8 sText_OptionCancelHelp[] = _("Return to the Options menu.");
 static const u8 sText_IllusionBoostHelp[] = _("Deal 30% more damage while\nIllusion hides your Pokémon.");
 static const u8 sText_SpeedBallHelp[] = _("Electro Ball has 80 power and uses\nSpeed instead of Sp. Atk.");
@@ -287,6 +297,12 @@ static const struct MenuEntry sOptionMenuItems[] =
     [MENUITEM_MENU_GAMEPLAY] =
     {
         .itemName = sText_Gameplay,
+        .processInput = Empty_ProcessInput,
+        .drawChoices = Empty_DrawChoices
+    },
+    [MENUITEM_RESTORE_UNLOCKS] =
+    {
+        .itemName = sText_RestoreUnlocks,
         .processInput = Empty_ProcessInput,
         .drawChoices = Empty_DrawChoices
     },
@@ -489,6 +505,7 @@ static const struct MenuEntries sOptionMenuEntries[SUBMENUITEM_COUNT] =
             MENUITEM_GIMMICK_SCOPE,
             MENUITEM_UNLIMITED_TERA_ORB,
             MENUITEM_FLEXIBLE_Z_CRYSTALS,
+            MENUITEM_RESTORE_UNLOCKS,
             MENUITEM_CANCEL
         }
     },
@@ -749,6 +766,20 @@ static bool32 HasOptionHelp(u8 submenu)
 
 // The two lines below the rows belong to the highlighted item. Clear
 // both on every change, including the first row and the return option.
+static void DrawHelpText(const u8 *help)
+{
+    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0, 88, 208, 24);
+    if (help != NULL)
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_SMALL, help, 8, 88, TEXT_SKIP_DRAW, NULL);
+}
+
+// Kleen | The title screen has its own Options entry, before a saved
+// world is ready. Test the origin before reading any quest or map data.
+static bool8 CanRestoreUnlocks(void)
+{
+    return gMain.savedCallback == CB2_ReturnToFieldWithOpenMenu && RogueQuest_CanManage();
+}
+
 static void DrawOptionHelp(u8 menuItem)
 {
     static const u8 *const scopeHelp[GIMMICK_SCOPE_COUNT] =
@@ -761,6 +792,7 @@ static void DrawOptionHelp(u8 menuItem)
     const u8 *help;
     switch (menuItem)
     {
+    case MENUITEM_RESTORE_UNLOCKS:    help = CanRestoreUnlocks() ? sText_RestoreUnlocksHelp : sText_RestoreHubOnly; break;
     case MENUITEM_PLAY_WITH_INNATE:   help = sText_PlayWithInnateHelp; break;
     case MENUITEM_TURBOBLAZE_SUN:     help = sText_TurboblazeSunHelp; break;
     case MENUITEM_TERAVOLT_TERRAIN:   help = sText_TeravoltTerrainHelp; break;
@@ -780,9 +812,40 @@ static void DrawOptionHelp(u8 menuItem)
     default:                           help = NULL; break;
     }
 
-    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0, 88, 208, 24);
-    if (help != NULL)
-        AddTextPrinterParameterized(WIN_OPTIONS, FONT_SMALL, help, 8, 88, TEXT_SKIP_DRAW, NULL);
+    DrawHelpText(help);
+}
+
+// A one-shot action needs no new save bit. A second, separate press
+// confirms. B dismisses just this prompt and keeps the selected row.
+static void ProcessRestoreUnlocks(u8 taskId)
+{
+    s16 *confirm = &gTasks[taskId].data[TD_REPAIR_CONFIRM];
+    if (!JOY_NEW(A_BUTTON | B_BUTTON))
+        return;
+    if (JOY_NEW(B_BUTTON) || !CanRestoreUnlocks())
+    {
+        *confirm = FALSE;
+        DrawOptionHelp(MENUITEM_RESTORE_UNLOCKS);
+    }
+    else if (!*confirm)
+    {
+        *confirm = TRUE;
+        DrawHelpText(sText_ConfirmRepair);
+    }
+    else
+    {
+        u16 count = RogueQuest_RestoreUnlocks();
+        *confirm = FALSE;
+        if (count)
+        {
+            ConvertIntToDecimalStringN(gStringVar1, count, STR_CONV_MODE_LEFT_ALIGN, 4);
+            StringExpandPlaceholders(gStringVar4, sText_RepairCount);
+            DrawHelpText(gStringVar4);
+        }
+        else
+            DrawHelpText(sText_RepairClean);
+    }
+    CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
 }
 
 static void Task_OptionMenuProcessInput(u8 taskId)
@@ -793,6 +856,12 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     u8 submenuSelection = gTasks[taskId].data[TD_SUBMENU];
     u8 menuItem = sOptionMenuEntries[submenuSelection].menuOptions[menuSelection];
 
+    if (menuItem == MENUITEM_RESTORE_UNLOCKS
+        && (gTasks[taskId].data[TD_REPAIR_CONFIRM] || JOY_NEW(A_BUTTON)))
+    {
+        ProcessRestoreUnlocks(taskId);
+        return;
+    }
     if (JOY_NEW(B_BUTTON) || (JOY_NEW(A_BUTTON) && menuItem == MENUITEM_CANCEL))
     {
         if(submenuSelection != SUBMENUITEM_NONE)

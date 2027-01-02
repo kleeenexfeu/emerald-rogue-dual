@@ -221,6 +221,44 @@ TEST("Kleen Fast Path increases loot and winnings only in its own mode")
     PrepareEncounter();
 }
 
+// Kleen | Compare real stage zero with its late-game generation balance.
+// The scheduled minor must appear before the first boss, never in the
+// subsequent chain of bosses. A regular catch route must remain available.
+TEST("Kleen Gauntlet offers its minor legendary and routes before badge one")
+{
+    PrepareEncounter();
+    Rogue_SetConfigRange(CONFIG_RANGE_GAME_MODE_NUM, ROGUE_GAME_MODE_GAUNTLET);
+    Rogue_SetConfigToggle(CONFIG_TOGGLE_TRAINER_KALOS, TRUE);
+    RoguePokedex_SetDexVariant(POKEDEX_VARIANT_NATIONAL_MAX);
+    FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+    gRogueRun.baseSeed = 379;
+    SeedRogueRng(gRogueRun.baseSeed);
+    Rogue_TestPlanPathEncounters();
+    u16 minor = gRogueRun.legendarySpecies[ADVPATH_LEGEND_MINOR];
+    EXPECT_NE(minor, SPECIES_NONE);
+    for (u8 stage = 0; stage <= 1; ++stage)
+    {
+        u8 routes = 0, legends = 0;
+        Rogue_SetCurrentDifficulty(stage);
+        gRogueRun.adventureRoomId = ADVPATH_INVALID_ROOM_ID;
+        EXPECT(RogueAdv_GenerateAdventurePathsIfRequired());
+        for (u8 i = 0; i < gRogueAdvPath.roomCount; ++i)
+        {
+            const struct RogueAdvPathRoom *room = &gRogueAdvPath.rooms[i];
+            if (room->roomType == ADVPATH_ROOM_ROUTE)
+                ++routes;
+            if (room->roomType == ADVPATH_ROOM_LEGENDARY)
+            {
+                ++legends;
+                EXPECT_EQ(room->roomParams.roomIdx, Rogue_GetLegendaryRoomForSpecies(minor));
+            }
+        }
+        EXPECT_EQ(legends, stage == 0);
+        EXPECT_EQ(routes > 0, stage == 0);
+    }
+    PrepareEncounter();
+}
+
 TEST("Kleen Fast Path keeps the two hideouts and legends on separate valid stages")
 {
     PrepareEncounter();

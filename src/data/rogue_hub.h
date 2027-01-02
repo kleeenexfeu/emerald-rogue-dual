@@ -320,6 +320,17 @@ const struct RogueAreaUpgrade gRogueHubUpgrades[HUB_UPGRADE_COUNT] =
         .isHidden = TRUE
     },
 
+    // Kleen | Z-A Royale grants this directly. It cannot be bought from
+    // the builder and does not count towards finishing the town.
+    [HUB_UPGRADE_LAB_UNIQUE_TYPINGS] =
+    {
+        .upgradeName = _("Unique{PKMN} Types"),
+        .targetArea = HUB_AREA_LABS,
+        .buildCost = 0,
+        .requiredUpgrades = { HUB_UPGRADE_NONE },
+        .isHidden = TRUE
+    },
+
     [HUB_UPGRADE_LAB_UNIQUE_MON_SLOTS0] = 
     {
         .upgradeName = _("Unique{PKMN} Slots"),

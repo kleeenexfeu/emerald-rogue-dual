@@ -13,6 +13,7 @@
 #include "malloc.h"
 #include "money.h"
 #include "pokedex.h"
+#include "pokemon_storage_system.h"
 #include "string_util.h"
 
 #include "rogue.h"
@@ -22,6 +23,7 @@
 #include "config/za_megas.h"  /* MASTERY_REWARDS */
 #include "rogue_gifts.h"
 #include "rogue_hub.h"
+#include "rogue_multiplayer.h"
 #include "rogue_player_customisation.h"
 #include "rogue_pokedex.h"
 #include "rogue_quest.h"
@@ -311,8 +313,19 @@ bool8 RogueQuest_IsQuestVisible(u16 questId)
     return RogueQuest_IsQuestUnlocked(questId) && !IsQuestSurpressed(questId);
 }
 
+// Kleen | An explicit debug lock survives the load-time default unlock
+// pass. Keep the existing two-byte record, including both reward tiers.
+// Release builds continue to apply their usual progression rules.
+#ifdef ROGUE_DEBUG
+#define QUEST_STATE_DEBUG_LOCKED (1u << 6)
+#endif
+
 bool8 RogueQuest_TryUnlockQuest(u16 questId)
 {
+#ifdef ROGUE_DEBUG
+    if (RogueQuest_GetStateFlag(questId, QUEST_STATE_DEBUG_LOCKED))
+        return FALSE;
+#endif
     if (IsDeferredMastery(questId))  /* MASTERY_REWARDS */
         return FALSE;
     if(!RogueQuest_IsQuestUnlocked(questId))
@@ -321,7 +334,7 @@ bool8 RogueQuest_TryUnlockQuest(u16 questId)
         RogueQuest_SetStateFlag(questId, QUEST_STATE_NEW_UNLOCK, TRUE);
 
         // Activate quest now if we can/should (Assuming we only ever call this from within the hub)
-        if(RogueQuest_GetConstFlag(questId, QUEST_CONST_ACTIVE_IN_HUB))
+        if(RogueQuest_GetConstFlag(questId, QUEST_CONST_ACTIVE_IN_HUB) && CanActivateQuest(questId))
         {
             RogueQuest_SetStateFlag(questId, QUEST_STATE_ACTIVE, TRUE);
         }
@@ -391,12 +404,11 @@ bool8 RogueQuest_HasAnyPendingRewards()
     return FALSE;
 }
 
-static bool8 GiveRewardInternal(struct RogueQuestReward const* rewardInfo)
+static bool8 GiveRewardInternal(struct RogueQuestReward const* rewardInfo, bool8 mutePopups)
 {
     bool8 state = TRUE;
-    bool8 mutePopups = FALSE;
 
-    if(rewardInfo->customPopup != NULL)
+    if(!mutePopups && rewardInfo->customPopup != NULL)
     {
         mutePopups = TRUE;
         Rogue_PushPopup_CustomPopup(rewardInfo->customPopup);
@@ -565,7 +577,26 @@ static bool8 ShouldSkipQuestReward(struct RogueQuestReward const* rewardInfo, u8
     return !(rewardInfo->requiredDifficulty >= minRewardDifficulty && rewardInfo->requiredDifficulty <= maxRewardDifficulty);
 }
 
-bool8 RogueQuest_TryCollectRewards(u16 questId)
+// Kleen | Some quests grant a pair. Check every slot before giving the
+// first prize, so a failed claim can be retried without losing a Pokémon
+// or duplicating part of a mixed reward. Most quests skip this scan.
+static bool8 HasRoomForQuestMons(u16 needed)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; ++i)
+        if (!gPlayerParty[i].box.species && --needed == 0)
+            return TRUE;
+    for (i = 0; i < TOTAL_BOXES_COUNT; ++i)
+    {
+        u32 free = IN_BOX_COUNT - CountMonsInBox(i);
+        if (free >= needed)
+            return TRUE;
+        needed -= free;
+    }
+    return FALSE;
+}
+
+static bool8 TryCollectRewardsInternal(u16 questId, bool8 quiet)
 {
     u16 i;
     bool8 state = TRUE;
@@ -574,8 +605,14 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
     u16 rewardCount = RogueQuest_GetRewardCount(questId);
     u8 minRewardDifficulty = questState->highestCollectedRewardDifficulty;
     u8 maxRewardDifficulty = questState->highestCompleteDifficulty;
+    u16 mons = 0;
 
-    if (IsDeferredMastery(questId))  /* MASTERY_REWARDS */
+    // A second call after a successful collection must be a no-op, even
+    // with assertions compiled out. Never downgrade an already paid tier.
+    if (!RogueQuest_HasPendingRewards(questId)
+        || !RogueQuest_GetStateFlag(questId, QUEST_STATE_HAS_COMPLETE)
+        || maxRewardDifficulty >= DIFFICULTY_PRESET_COUNT
+        || (minRewardDifficulty != DIFFICULTY_LEVEL_NONE && minRewardDifficulty >= maxRewardDifficulty)) /* MASTERY_REWARDS */
         return FALSE;
 
     if(minRewardDifficulty == DIFFICULTY_LEVEL_NONE)
@@ -594,6 +631,16 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
     AGB_ASSERT(minRewardDifficulty < DIFFICULTY_PRESET_COUNT);
     AGB_ASSERT(maxRewardDifficulty < DIFFICULTY_PRESET_COUNT);
 
+    for (i = 0; i < rewardCount; ++i)
+    {
+        rewardInfo = RogueQuest_GetReward(questId, i);
+        if (rewardInfo->type == QUEST_REWARD_POKEMON
+            && !ShouldSkipQuestReward(rewardInfo, minRewardDifficulty, maxRewardDifficulty))
+            ++mons;
+    }
+    if (mons && !HasRoomForQuestMons(mons))
+        return FALSE;
+
     // Give high pri rewards
     for(i = 0; i < rewardCount; ++i)
     {
@@ -604,7 +651,7 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
 
         if(IsHighPriorityReward(rewardInfo))
         {
-            state = GiveRewardInternal(rewardInfo);
+            state = GiveRewardInternal(rewardInfo, quiet);
             if(!state)
                 break;
         }
@@ -638,7 +685,7 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
             if(!IsHighPriorityReward(rewardInfo))
             {
                 // We should never be able to fail to give a high pri reward
-                state = GiveRewardInternal(rewardInfo);
+                state = GiveRewardInternal(rewardInfo, quiet);
                 AGB_ASSERT(state);
             }
         }
@@ -651,6 +698,11 @@ bool8 RogueQuest_TryCollectRewards(u16 questId)
     }
 
     return FALSE;
+}
+
+bool8 RogueQuest_TryCollectRewards(u16 questId)
+{
+    return questId < QUEST_ID_COUNT && TryCollectRewardsInternal(questId, FALSE);
 }
 
 bool8 RogueQuest_IsRewardSequenceActive()
@@ -903,6 +955,75 @@ static void EnsureUnlockedDefaultQuests()
     }
 }
 
+// Kleen | Editing the remote host's hub or the temporary run inventory
+// would make an otherwise valid unlock disappear on returning home.
+bool8 RogueQuest_CanManage(void)
+{
+    u8 group = gSaveBlockWorldPtr->location.mapGroup;
+    return (group == MAP_GROUP(ROGUE_HUB) || group == MAP_GROUP(ROGUE_AREA_HOME)
+         || group == MAP_GROUP(ROGUE_INTERIOR_HOME))
+        && !Rogue_IsRunActive() && !RogueMP_IsActiveOrConnecting()
+        && !RogueQuest_IsRewardSequenceActive();
+}
+
+// An explicit allowlist makes future reward types safe by default.
+// Shop stock and decor are read from the claim history and have no bit
+// to set. Do not replay popups, quest triggers, or the prize routine.
+static bool8 RestoreQuestUnlock(const struct RogueQuestReward *reward)
+{
+    switch (reward->type)
+    {
+    case QUEST_REWARD_FLAG:
+        if (reward->perType.flag.flagId == FLAG_ROGUE_STUB || FlagGet(reward->perType.flag.flagId))
+            return FALSE;
+        FlagSet(reward->perType.flag.flagId);
+        return TRUE;
+    case QUEST_REWARD_HUB_UPGRADE:
+        if (RogueHub_HasLocalUpgrade(reward->perType.hubUpgrade.upgradeId))
+            return FALSE;
+        RogueHub_SetUpgrade(reward->perType.hubUpgrade.upgradeId, TRUE);
+        return TRUE;
+    case QUEST_REWARD_QUEST_UNLOCK:
+        return RogueQuest_TryUnlockQuest(reward->perType.questUnlock.questId);
+    case QUEST_REWARD_OUTFIT_UNLOCK:
+    {
+        u32 before = gSaveBlockPlayerPtr->playerOutfitUnlockFlags;
+        RoguePlayer_ActivateOutfitUnlock(reward->perType.outfitUnlock.outfitUnlockId);
+        return before != gSaveBlockPlayerPtr->playerOutfitUnlockFlags;
+    }
+    default:
+        return FALSE;
+    }
+}
+
+u16 RogueQuest_RestoreUnlocks(void)
+{
+    u16 repaired = 0;
+    u32 id, i;
+    if (!RogueQuest_CanManage())
+        return 0;
+
+    for (id = 0; id < QUEST_ID_COUNT; ++id)
+    {
+        const struct RogueQuestEntry *entry;
+        u8 tier;
+        if (!RogueQuest_GetStateFlag(id, QUEST_STATE_HAS_COMPLETE))
+            continue;
+        tier = RogueQuest_GetHighestCompleteDifficulty(id);
+        if (tier >= DIFFICULTY_PRESET_COUNT)
+            continue;
+
+        // A missing quest-unlock bit must not hide a completed record.
+        // Leave unclaimed material prizes pending at the Quest Board.
+        repaired += RogueQuest_TryUnlockQuest(id);
+        entry = RogueQuest_GetEntry(id);
+        for (i = 0; i < entry->rewardCount; ++i)
+            if (entry->rewards[i].requiredDifficulty <= tier)
+                repaired += RestoreQuestUnlock(&entry->rewards[i]);
+    }
+    return repaired;
+}
+
 void RogueQuest_OnNewGame()
 {
     memset(gRogueProgressPtr->questStates, 0, sizeof(gRogueProgressPtr->questStates));  /* FOUR_SAVE_BLOCKS */
@@ -966,7 +1087,8 @@ void RogueQuest_OnLoadGame(void)  /* MASTERY_REWARDS */
         const struct RogueQuestEntry *entry = RogueQuest_GetEntry(id);
         if (!RogueQuest_GetConstFlag(id, QUEST_CONST_IS_MON_MASTERY)
             || !RogueQuest_GetConstFlag(id, QUEST_CONST_UNLOCKED_BY_DEFAULT)
-            || !RogueQuest_TryUnlockQuest(id))
+            || !RogueQuest_TryUnlockQuest(id)
+            || RogueQuest_GetStateFlag(id, QUEST_STATE_HAS_COMPLETE))
             continue;
 
         // The lifetime tracker records no difficulty. Credit the standard
@@ -977,6 +1099,16 @@ void RogueQuest_OnLoadGame(void)  /* MASTERY_REWARDS */
         else if (Rogue_IsRunActive() && CanActivateQuest(id))
             RogueQuest_SetStateFlag(id, QUEST_STATE_ACTIVE, TRUE);
     }
+#ifdef ROGUE_EXPANSION
+    // Older builds paid out Z-A Royale before its lab reward existed.
+    // Backfill only that missing bit on a local hub load. A first-time
+    // player still earns the new upgrade when claiming at the board.
+    if (!Rogue_IsRunActive() && !RogueMP_IsActiveOrConnecting()
+        && RogueQuest_GetStateFlag(QUEST_ID_Z_A_ROYALE, QUEST_STATE_HAS_COMPLETE)
+        && RogueQuest_GetState(QUEST_ID_Z_A_ROYALE)->highestCollectedRewardDifficulty < DIFFICULTY_PRESET_COUNT
+        && !RogueHub_HasLocalUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS))
+        RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS, TRUE);
+#endif
     EnsureUnlockedDefaultQuests();
 }
 
@@ -986,6 +1118,79 @@ void Debug_RogueQuest_CompleteQuest(u16 questId)
     CompleteQuest(questId, Rogue_GetDifficultyRewardLevel(), TRUE);
 #endif
 }
+
+#ifdef ROGUE_DEBUG
+bool8 RogueQuest_DebugAvailable(u16 id)
+{
+    return id < QUEST_ID_COUNT && !IsDeferredMastery(id);
+}
+
+// Kleen | Lock is reversible, not a way to forget payment and farm gifts.
+// Finish earns the final challenge tier. Claim is a separate operation,
+// using the same inventory checks and high-water mark as the Quest Board.
+u16 RogueQuest_DebugApply(u16 questId, u8 action, u16 *failed)
+{
+    u32 id;
+    u16 changed = 0;
+    bool8 all = questId == QUEST_ID_COUNT;
+    *failed = 0;
+    if (!RogueQuest_CanManage() || questId > QUEST_ID_COUNT || action >= QUEST_DEBUG_COUNT)
+    {
+        *failed = 1;
+        return 0;
+    }
+    for (id = all ? 0 : questId; id < (all ? QUEST_ID_COUNT : questId + 1); ++id)
+    {
+        struct RogueQuestState *state;
+        if (!RogueQuest_DebugAvailable(id))
+            continue;
+        state = RogueQuest_GetState(id);
+        if (action == QUEST_DEBUG_LOCK)
+        {
+            u16 before = state->stateFlags;
+            state->stateFlags &= ~(QUEST_STATE_ACTIVE | QUEST_STATE_NEW_UNLOCK | QUEST_STATE_PINNED | QUEST_STATE_UNLOCKED);
+            state->stateFlags |= QUEST_STATE_DEBUG_LOCKED;
+            changed += state->stateFlags != before;
+        }
+        else if (action == QUEST_DEBUG_REWARD)
+        {
+            if (state->stateFlags & QUEST_STATE_PENDING_REWARDS)
+            {
+                if (TryCollectRewardsInternal(id, TRUE))
+                    ++changed;
+                else
+                    ++*failed;
+            }
+        }
+        else
+        {
+            bool8 updated = FALSE;
+            // A challenge or mastery must be visible to be claimable.
+            if (RogueQuest_GetConstFlag(id, QUEST_CONST_IS_CHALLENGE) && !RogueQuest_HasUnlockedChallenges())
+            {
+                FlagSet(FLAG_SYS_CHALLENGES_UNLOCKED);
+                updated = TRUE;
+            }
+            if (RogueQuest_GetConstFlag(id, QUEST_CONST_IS_MON_MASTERY) && !RogueQuest_HasUnlockedMonMasteries())
+            {
+                FlagSet(FLAG_SYS_MASTERIES_UNLOCKED);
+                updated = TRUE;
+            }
+            updated |= (state->stateFlags & QUEST_STATE_DEBUG_LOCKED) != 0;
+            state->stateFlags &= ~QUEST_STATE_DEBUG_LOCKED;
+            updated |= RogueQuest_TryUnlockQuest(id);
+            if (action == QUEST_DEBUG_FINISH
+                && (!(state->stateFlags & QUEST_STATE_HAS_COMPLETE) || state->highestCompleteDifficulty < DIFFICULTY_LEVEL_BRUTAL))
+            {
+                CompleteQuest(id, DIFFICULTY_LEVEL_BRUTAL, FALSE);
+                updated = TRUE;
+            }
+            changed += updated;
+        }
+    }
+    return changed;
+}
+#endif
 
 static void FailQuest(u16 questId)
 {

@@ -5,6 +5,7 @@
 #include "menu.h"
 #include "string_util.h"
 #include "pokemon.h"
+#include "party_menu.h"
 #include "rogue_controller.h"
 #include "rogue_hub.h"
 #include "rogue_save.h"
@@ -222,6 +223,62 @@ TEST("Daycare innate patch survives a subsequent departure of a withdrawn partne
     SaveBlockRogue_LoadHubStates();
     EXPECT(box->innateActive);  /* PERMANENT_INNATE DUAL_ABILITY_LOGIC */
     EXPECT_EQ((u16)box->traits.innate, ABILITY_COMPETITIVE);
+    FinishDaycare();
+}
+
+extern void Rogue_TestPrepareRunParty(void);
+
+// Kleen | Exercise the same party and daycare conversion as departure.
+// Use ordinary and Fast Path as controls so a change to the shared starter
+// level or hub copy cannot silently raise every starter in the game.
+TEST("Kleen Gauntlet starts six partners and daycare at 100 with every eligible tutor move")
+{
+    for (u8 mode = 0; mode < ROGUE_GAME_MODE_COUNT; ++mode)
+    {
+        bool8 gauntlet = mode == ROGUE_GAME_MODE_GAUNTLET || mode == ROGUE_GAME_MODE_RAINBOW_GAUNTLET;
+        u8 level = gauntlet ? MAX_LEVEL : STARTER_MON_LEVEL;
+        InitDaycare(PARTY_SIZE, 25, 1, 0);
+        Rogue_SetCurrentDifficulty(0);
+        Rogue_SetConfigRange(CONFIG_RANGE_GAME_MODE_NUM, mode);
+        Rogue_SetConfigToggle(CONFIG_TOGGLE_BAG_WIPE, FALSE);
+        Park(0, 37);
+        SaveBlockRogue_SaveHubStates();
+        FlagSet(FLAG_ROGUE_RUN_ACTIVE);
+        Rogue_TestPrepareRunParty();
+        for (u8 i = 0; i < PARTY_SIZE; ++i)
+        {
+            EXPECT_EQ(gPlayerParty[i].level, level);
+            EXPECT_EQ(GetLevelFromBoxMonExp(&gPlayerParty[i].box), level);
+        }
+        EXPECT_EQ(GetLevelFromBoxMonExp(Rogue_GetDaycareBoxMon(0)), level);
+        if (gauntlet)
+        {
+            // Charizard occupies slot three in InitDaycare. At zero badges,
+            // compare the actual menu list against its full species profile.
+            struct Pokemon *mon = &gPlayerParty[2];
+            const u16 *profile = gRoguePokemonProfiles[SPECIES_CHARIZARD].tutorMoves;
+            u16 moves[255];
+            u8 count = GetTutorMoves(mon, moves, ARRAY_COUNT(moves));
+            u8 hidden = 0, expected = 0;
+            Rogue_ModifyTutorMoves(mon, 2 /* TEACH_STATE_TUTOR_MOVES */, &count, &hidden, moves);
+            for (; *profile != MOVE_NONE; ++profile)
+                if (BattleMoveIdToItemId(*profile) == ITEM_NONE && !MonKnowsMove(mon, *profile))
+                {
+                    EXPECT(expected < count);
+                    EXPECT_EQ(moves[expected], *profile);
+                    ++expected;
+                }
+            EXPECT_EQ(count, expected);
+            EXPECT_EQ(hidden, 0);
+            EXPECT_EQ(Rogue_GetStartingMonCapacity(), PARTY_SIZE);
+            EXPECT_EQ(Rogue_CalculateBossMonLvl(), MAX_LEVEL);
+            EXPECT_EQ(Rogue_GetModeRules()->initialLevelOffset, 0);
+        }
+        FlagClear(FLAG_ROGUE_RUN_ACTIVE);
+        SaveBlockRogue_LoadHubStates();
+        EXPECT_EQ(gPlayerParty[PARTY_SIZE - 1].level, 25);
+        EXPECT_EQ(GetLevelFromBoxMonExp(Rogue_GetDaycareBoxMon(0)), 37);
+    }
     FinishDaycare();
 }
 

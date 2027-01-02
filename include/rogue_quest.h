@@ -197,6 +197,24 @@ void RogueQuest_GetQuestCountsFor(u32 constFlag, u16* activeCount, u16* inactive
 u16 RogueQuest_GetQuestTotalCountFor(u32 constFlag, bool8 includeLocked);
 u16 RogueQuest_GetDisplayCompletePerc();
 
+// Kleen | Reconcile earned progression without touching the reward ledger.
+bool8 RogueQuest_CanManage(void);
+u16 RogueQuest_RestoreUnlocks(void);
+
+#ifdef ROGUE_DEBUG
+enum
+{
+    QUEST_DEBUG_LOCK,
+    QUEST_DEBUG_UNLOCK,
+    QUEST_DEBUG_FINISH,
+    QUEST_DEBUG_REWARD,
+    QUEST_DEBUG_COUNT,
+};
+bool8 RogueQuest_DebugAvailable(u16 questId);
+// QUEST_ID_COUNT selects all. Each blocked claim stays pending.
+u16 RogueQuest_DebugApply(u16 questId, u8 action, u16 *failed);
+#endif
+
 void RogueQuest_OnNewGame();
 void RogueQuest_OnLoadGame();
 void RogueQuest_OnTrigger(u32 trigger);

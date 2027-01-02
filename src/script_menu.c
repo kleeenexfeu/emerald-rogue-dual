@@ -3,6 +3,10 @@
 #include "innate_options.h"
 #include "main.h"
 #include "battle_main.h"
+#include "battle_z_move.h"
+#include "config/za_megas.h"
+#include "constants/abilities.h"
+#include "constants/form_change_types.h"
 #include "battle.h"
 #include "mon_idle.h"
 #include "data.h"
@@ -1229,7 +1233,15 @@ static u8 const sText_PresetMonNature_Has[] = _("Nature/ {COLOR GREEN}{STR_VAR_1
 static u8 const sText_PresetMonNature_Missing[] = _("Nature/ {COLOR RED}{STR_VAR_1}");
 static u8 const sText_PresetMonMove_Has[] = _(" -{COLOR GREEN}{STR_VAR_1}");
 static u8 const sText_PresetMonMove_Missing[] = _(" -{COLOR RED}{STR_VAR_1}");
-static u8 const sText_PresetMonNoData[] = _("No recommendations for\nthis Pokémon.\n\n\n(This Pokémon may need\nto evolve in order to\nget recomendations)");
+static u8 const sText_PresetMonNoData[] = _("No suitable set for\nthis Pokémon yet.");
+
+// Kleen | A revealed, active innate can already supply a recommended
+// ability. Keep the score and the green highlight in agreement.
+static bool32 SchoolHasAbility(struct Pokemon *mon, u16 ability)
+{
+    return ability != ABILITY_NONE
+        && (GetMonAbility(mon) == ability || GetMonData(mon, MON_DATA_ABILITY_2, NULL) == ability);
+}
 
 static void PrintRecommendedMonSetToWindow(u8 windowId, struct Pokemon* mon, struct RoguePokemonCompetitiveSet const* preset)
 {
@@ -1243,33 +1255,17 @@ static void PrintRecommendedMonSetToWindow(u8 windowId, struct Pokemon* mon, str
 
     if(preset != NULL)
     {
-        // Ability
-        if(preset->ability == ITEM_NONE)
-        {
-            StringCopyN(gStringVar1, gText_None, ABILITY_NAME_LENGTH);
-            StringExpandPlaceholders(gStringVar4, sText_PresetMonAbility_Has);
-            AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
-        }
-        else
-        {
-            StringCopyN(gStringVar1, gAbilityNames[preset->ability], ABILITY_NAME_LENGTH);
-            StringExpandPlaceholders(gStringVar4, GetMonAbility(mon) == preset->ability ? sText_PresetMonAbility_Has : sText_PresetMonAbility_Missing);
-            AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
-        }
+        // A maximum-length name still needs its EOS byte. Fixed-size
+        // copies used to leave the tail of the previous field on screen.
+        StringCopy(gStringVar1, preset->ability == ABILITY_NONE ? gText_None : gAbilityNames[preset->ability]);
+        StringExpandPlaceholders(gStringVar4, preset->ability == ABILITY_NONE || SchoolHasAbility(mon, preset->ability)
+            ? sText_PresetMonAbility_Has : sText_PresetMonAbility_Missing);
+        AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
 
-        // Item
-        if(preset->heldItem == ITEM_NONE)
-        {
-            StringCopyN(gStringVar1, gText_None, ITEM_NAME_LENGTH);
-            StringExpandPlaceholders(gStringVar4, sText_PresetMonItem_Has);
-            AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
-        }
-        else
-        {
-            StringCopyN(gStringVar1, ItemId_GetName(preset->heldItem), ITEM_NAME_LENGTH);
-            StringExpandPlaceholders(gStringVar4, GetMonData(mon, MON_DATA_HELD_ITEM, NULL) == preset->heldItem ? sText_PresetMonItem_Has : sText_PresetMonItem_Missing);  /* MON_DATA_ACCESS */
-            AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
-        }
+        StringCopy(gStringVar1, preset->heldItem == ITEM_NONE ? gText_None : ItemId_GetName(preset->heldItem));
+        StringExpandPlaceholders(gStringVar4, GetMonData(mon, MON_DATA_HELD_ITEM, NULL) == preset->heldItem
+            ? sText_PresetMonItem_Has : sText_PresetMonItem_Missing);
+        AddTextPrinterParameterized(windowId, FONT_SMALL_NARROW, gStringVar4, 2, 12 * (line++), TEXT_SKIP_DRAW, NULL);
 
         // Nature
         StringCopy(gStringVar1, gNatureNamePointers[preset->nature]);
@@ -1336,89 +1332,127 @@ static void Task_DisplayRecommendedMonSetInput(u8 taskId)
     }
 }
 
-static u32 CalculatePresetDisplayScore(struct Pokemon* mon, struct RoguePokemonCompetitiveSet const* preset)
+// Kleen | Evaluate the proposed loadout, independent of the item currently
+// held. A legal stone still needs to match this particular form (for
+// example ordinary Raichu versus Alolan Raichu). A held orb uses the same
+// Mega Ring permission. Never change the actual Pokémon to preview a set.
+static bool32 SchoolCanUseFormItem(u16 species, u16 item)
 {
-    u8 i;
-    u32 score = 0;
-    u32 temp;
+    const struct FormChange *change = GetSpeciesFormChanges(species);
+    if (IsDeferredMegaStone(item) || !change)
+        return FALSE;
+    for (; change->method != FORM_CHANGE_TERMINATOR; ++change)
+        if ((change->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM
+          || change->method == FORM_CHANGE_BATTLE_PRIMAL_REVERSION) && change->param1 == item)
+            return TRUE;
+    return FALSE;
+}
 
-#ifdef ROGUE_EXPANSION
-    if(GetNature(mon) == preset->nature)
+// Unlike an opponent generator, the school prints exactly the four
+// proposed moves. A fifth learnable move cannot justify a crystal here.
+static bool32 SchoolMatchesCrystal(u16 species, u16 item, u16 move)
+{
+    if (item <= ITEM_FAIRIUM_Z)
+        return gBattleMoves[move].type == gItems[item].secondaryId;
+    if (item == ITEM_ULTRANECROZIUM_Z && (species == SPECIES_NECROZMA_DUSK_MANE || species == SPECIES_NECROZMA_DAWN_WINGS))
+        species = SPECIES_NECROZMA_ULTRA;
+    return GetSignatureZMove(move, species, item) != MOVE_NONE;
+}
+
+// Score zero means unusable. Starting every legal set at one lets the
+// caller skip invalid entries even when the first or only set is blocked.
+static u32 CalculatePresetDisplayScore(struct Pokemon *mon, const struct RoguePokemonCompetitiveSet *preset,
+                                       u16 species, bool32 mega, bool32 zMoves)
+{
+    u32 score = 1;
+    u16 item = preset->heldItem;
+    bool32 crystal = item >= ITEM_NORMALIUM_Z && item <= ITEM_ULTRANECROZIUM_Z;
+    bool32 matchesCrystal = FALSE, canTrade = FALSE, physical = FALSE, special = FALSE, hasMove = FALSE;
+
+    if (item >= ITEMS_COUNT || IS_RETIRED_ITEM(item) || preset->ability >= ABILITIES_COUNT || preset->nature >= NUM_NATURES)
+        return 0;
+    if ((IS_MEGA_STONE(item) || item == ITEM_RED_ORB || item == ITEM_BLUE_ORB)
+        && (!mega || !SchoolCanUseFormItem(species, item)))
+        return 0;
+    if (crystal && !zMoves)
+        return 0;
+
+    for (u32 i = 0; i < MAX_MON_MOVES; ++i)
+    {
+        u16 move = preset->moves[i];
+        if (move == MOVE_NONE)
+            continue;
+        if (move >= MOVES_COUNT)
+            return 0;
+        hasMove = TRUE;
+        // Kleen | Recommend four attacks with Assault Vest, even for
+        // unusual status moves that can be selected in battle.
+        if (item == ITEM_ASSAULT_VEST && IS_MOVE_STATUS(move))
+            return 0;
+        if (crystal && SchoolMatchesCrystal(species, item, move))
+            matchesCrystal = TRUE;
+        // Body Press and Foul Play do not use the holder's Attack.
+        if (gBattleMoves[move].split == SPLIT_PHYSICAL && move != MOVE_BODY_PRESS && move != MOVE_FOUL_PLAY)
+            physical = TRUE;
+        if (gBattleMoves[move].split == SPLIT_SPECIAL)
+            special = TRUE;
+        if (move == MOVE_TRICK || move == MOVE_SWITCHEROO)
+            canTrade = TRUE;
+        if (MonKnowsMove(mon, move))
+            score += 2;
+    }
+
+    // Choice items can also be deliberate gifts to disable a wall.
+    if (!hasMove || (crystal && !matchesCrystal)
+     || (!canTrade && ((item == ITEM_CHOICE_BAND && !physical) || (item == ITEM_CHOICE_SPECS && !special))))
+        return 0;
+
+    if (GetNature(mon) == preset->nature)
         score += 3;
-
-    if(GetMonAbility(mon) == preset->ability)
+    if (SchoolHasAbility(mon, preset->ability))
         score += 3;
-#else
-    // Rate much higher, as cannot change in Vanilla
-    if(GetNature(mon) == preset->nature)
-        score += 6;
-
-    if(GetMonAbility(mon) == preset->ability)
-        score += 6;
-#endif
-
-    temp = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);  /* MON_DATA_ACCESS */
-    if(temp == preset->heldItem)
-        score += 1;
-
-#ifdef ROGUE_EXPANSION
-    if(IS_MEGA_STONE(temp) && !IsMegaEvolutionEnabled())  /* MEGA_ROSTER */
-    {
-        return 1;
-    }
-
-    if(temp >= ITEM_NORMALIUM_Z && temp <= ITEM_ULTRANECROZIUM_Z && !IsZMovesEnabled())
-    {
-        return 1;
-    }
-#endif
-
-    for(i = 0; i < MAX_MON_MOVES; ++i)
-    {
-        u16 moveId = preset->moves[i];
-
-        if(moveId != MOVE_NONE)
-        {
-            if(MonKnowsMove(mon, moveId))
-                moveId += 2;
-        }
-    }
-
+    if (GetMonData(mon, MON_DATA_HELD_ITEM, NULL) == item)
+        ++score;
     return score;
 }
 
-static struct RoguePokemonCompetitiveSet const* SelectMonPreset(struct Pokemon* mon)
+static const struct RoguePokemonCompetitiveSet *SelectSchoolPreset(struct Pokemon *mon,
+        const struct RoguePokemonProfile *profile, bool32 mega, bool32 zMoves)
 {
+    const struct RoguePokemonCompetitiveSet *best = NULL;
     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
-
-    if(gRoguePokemonProfiles[species].competitiveSetCount != 0)
+    u32 bestScore = 0;
+    for (u32 i = 0; i < profile->competitiveSetCount; ++i)
     {
-        u16 i;
-        u16 bestIdx = 0;
-        u32 bestScore = CalculatePresetDisplayScore(mon, &gRoguePokemonProfiles[species].competitiveSets[0]);
-
-        for(i = 1; i < gRoguePokemonProfiles[species].competitiveSetCount; ++i)
+        const struct RoguePokemonCompetitiveSet *set = &profile->competitiveSets[i];
+        u32 score = CalculatePresetDisplayScore(mon, set, species, mega, zMoves);
+        if (score > bestScore)
         {
-            u32 score = CalculatePresetDisplayScore(mon, &gRoguePokemonProfiles[species].competitiveSets[i]);
-
-            if(score > bestScore)
-            {
-                bestIdx = i;
-                bestScore = score;
-            }
+            best = set;
+            bestScore = score;
         }
-
-        return &gRoguePokemonProfiles[species].competitiveSets[bestIdx];
     }
-
-    return NULL;
+    return best;
 }
+
+#if TESTING
+// The automated battle harness always enables Mega and Z. Pass explicit
+// permissions to exercise the real school selector before either ring.
+const struct RoguePokemonCompetitiveSet *TestSelectSchoolPreset(struct Pokemon *mon,
+        const struct RoguePokemonProfile *profile, bool32 mega, bool32 zMoves)
+{
+    return SelectSchoolPreset(mon, profile, mega, zMoves);
+}
+#endif
 
 void ScriptMenu_DisplayRecommendedMonSet()
 {
     u8 taskId;
     struct Pokemon* mon = &gPlayerParty[gSpecialVar_0x8004];
-    struct RoguePokemonCompetitiveSet const* preset = SelectMonPreset(mon);
+    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+    const struct RoguePokemonCompetitiveSet *preset = NULL;
+    if (species != SPECIES_NONE && species < NUM_SPECIES && !GetMonData(mon, MON_DATA_IS_EGG, NULL))
+        preset = SelectSchoolPreset(mon, &gRoguePokemonProfiles[species], IsMegaEvolutionEnabled(), IsZMovesEnabled());
     u8 windowId = CreateWindowFromRectWithBaseBlockOffset(12, 1, 14, 11, 8 * 8);
 
     PrintRecommendedMonSetToWindow(windowId, mon, preset);

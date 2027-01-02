@@ -738,11 +738,25 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         ++minReplaceCount;
     }
 
-    // Legends
+    // Kleen | The first Gauntlet map borrows badge-seven balance, but
+    // its minor legendary is scheduled for badge zero. Use the same
+    // stage as the lookup in GenerateRoomInstance, then place it before
+    // optional rooms can take the last suitable slot.
+    bool8 gauntlet = Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET;
+    u8 legendStage = gauntlet ? Rogue_GetCurrentDifficulty() : GetPathGenerationDifficulty();
     for(i = 0; i < ADVPATH_LEGEND_COUNT; ++i)
     {
-        if(gRogueRun.legendarySpecies[i] != SPECIES_NONE && gRogueRun.legendaryDifficulties[i] == GetPathGenerationDifficulty())
+        if(gRogueRun.legendarySpecies[i] != SPECIES_NONE && gRogueRun.legendaryDifficulties[i] == legendStage)
         {
+            if (gauntlet)
+            {
+                if (freeRoomCount > 1)
+                {
+                    ReplaceRoomEncounter(ADVPATH_ROOM_ROUTE, ADVPATH_ROOM_LEGENDARY);
+                    freeRoomCount = CountRoomType(ADVPATH_ROOM_ROUTE);
+                }
+                break;
+            }
             legend = TRUE;
             validEncounterList[validEncounterCount++] = ADVPATH_ROOM_LEGENDARY;
             ++minReplaceCount;
@@ -796,9 +810,11 @@ static void GenerateRoomPlacements(struct AdvPathSettings* pathSettings)
         bool8 allowLab = (GetPathGenerationDifficulty() % 3 != 1);
         bool8 allowGameShow = RogueRandomChance(50, 0);
 
-        if(Rogue_GetModeRules()->adventureGenerator == ADV_GENERATOR_GAUNTLET)
+        if(gauntlet)
         {
-            allowDarkDeal = TRUE;
+            // Reserve a regular catch route even on a narrow path after
+            // the shrine, minor legendary and optional catching contest.
+            allowDarkDeal = freeRoomCount > validEncounterCount + 1;
             allowLab = FALSE;
             allowGameShow = FALSE;
         }

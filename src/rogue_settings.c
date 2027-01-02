@@ -54,10 +54,10 @@ static const struct GameModeRules sGameModeRules[ROGUE_GAME_MODE_COUNT] =
         .trainerOrder = TRAINER_ORDER_OFFICIAL,
         .disableChallengeQuests = TRUE,
     },
-    [ROGUE_GAME_MODE_GAUNTLET] = 
+    // Kleen | Both Gauntlets import a full-level party. Leave the old
+    // 80-level handicap off so the opening routes also scale to endgame.
+    [ROGUE_GAME_MODE_GAUNTLET] =
     {
-        .initialLevelOffset = 80,
-        .levelOffsetInterval = 10,
         .enterPartySize = PARTY_SIZE,
         .trainerOrder = TRAINER_ORDER_DEFAULT,
         .disableChallengeQuests = TRUE,
@@ -72,8 +72,6 @@ static const struct GameModeRules sGameModeRules[ROGUE_GAME_MODE_COUNT] =
     },
     [ROGUE_GAME_MODE_RAINBOW_GAUNTLET] = 
     {
-        .initialLevelOffset = 80,
-        .levelOffsetInterval = 10,
         .enterPartySize = PARTY_SIZE,
         .trainerOrder = TRAINER_ORDER_RAINBOW,
         .disableChallengeQuests = TRUE,

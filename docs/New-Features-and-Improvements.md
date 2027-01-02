@@ -15,6 +15,23 @@
 
 The TM shop grays out Pokémon that can’t learn the highlighted move.
 
+## Gauntlet and the School
+
+In Gauntlet and Rainbow Gauntlet, up to six partners start at level 100. Daycare imports also start at 100. Returning to the hub restores their original levels. The tutor offers all eligible non-TM moves from the start, excluding moves the Pokémon already knows.
+
+The School checks the proposed item against your available gimmicks and the moves in that set. It skips disabled Mega Stones, incompatible Z-Crystals and Assault Vest sets with status moves. Moves and active abilities your Pokémon already has improve a set’s ranking.
+
+## Quest unlocks
+
+In your own hub, open **Start → Options → Gameplay → Restore quest unlocks**. Press **A** to review and **A** again to restore missing flags, follow-up quests, outfits and hub upgrades from completed quests. **B** cancels. The Quest Board keeps any unclaimed prizes. Save normally to keep the repairs.
+
+In Debug, open **Rogue Utils → Quests**. **Select** switches between ID and alphabetical order. Hold **Up** or **Down** to scroll faster, or use **Left** and **Right** to page. Press **A** for one quest or **Start** for all. Review the action with **A** and confirm with **Start**.
+
+- **Lock** hides the quest and stops tracking it. It keeps past completion and rewards.
+- **Unlock** makes it available and opens its category.
+- **Finish** completes it at the highest difficulty. Prizes stay pending.
+- **Claim** gives pending rewards once. If a prize won’t fit, make space and try again.
+
 ## Shops during a run
 
 Each shop keeps its stock for the run. When you return after making progress, new items appear first with a sparkle. Open the same shop again and the sparkles clear. Each shop type remembers your last visit separately, even after saving and reloading.
@@ -29,7 +46,9 @@ After a win, stop to collect everything on stage or risk it all on the next roun
 
 ## Unique PC and storage
 
-Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, types, abilities, innates and stat bonuses. Both Start and Bill’s PC move active entries up in order, keep their timers and add new Pokémon at the end. Visit the PC in Bill’s Lab to reset the list.
+Once you’ve unlocked the Unique Lab and met Bill, open **Start → Unique PC** to preview tracked Pokémon. They can have unusual moves, abilities, innates and stat bonuses. Both Start and Bill’s PC move active entries up in order, keep their timers and add new Pokémon at the end. Visit the PC in Bill’s Lab to reset the list.
+
+Claim the **Z-A Royale** quest reward to give newly tracked Pokémon a chance to change type. If you already claimed the quest on an older save, the upgrade activates when you load in the hub. Your current list and timers stay intact. Pokémon already tracked or caught keep their types, including on older saves.
 
 Tracked legendaries are more likely to appear. Eligible Pokémon you release or replace during a run can turn up in the Safari with their custom traits. Your regular PC has 15 boxes for 450 Pokémon. The Unique Lab keeps counting down after the clock reaches 999 hours.
 

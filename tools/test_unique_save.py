@@ -276,16 +276,31 @@ assert get(preview, "SPECIES") == 4
 passed(
     "Safari roundtrip (including devolving and active custom innate)"
 )
-# Generate >100 uniques and check all flags and max-two-bonus invariant.
+# Kleen | Verify the locked generator first. Replay the same seeds after
+# Z-A Royale to prove that only the two type bits change for every roll.
+hub_defs = (root / "include/constants/rogue_hub.h").read_text()
+first = int(re.search(r"#define HUB_UPGRADE_FIRST\s+(\d+)", hub_defs)[1])
+lab = first + int(re.search(r"#define HUB_UPGRADE_LAB_UNIQUE_TYPINGS\s+\(HUB_UPGRADE_FIRST \+ (\d+)\)", hub_defs)[1])
+temp = 0x3007F00
+assert not call("RogueHub_HasUpgrade", lab)
 w("gRngValue", 0x12345678)
 w("gRng2Value", 0x87654321)
-temp = 0x3007F00
+locked = []
+for j in range(150):
+    gift = call("RogueGift_CreateDynamicMonId", j % 3, 6, temp)
+    assert r(temp) & (3 << 18) == 0
+    locked.append((gift, r(temp)))
+call("RogueHub_SetUpgrade", lab, 1)
+assert call("RogueHub_HasUpgrade", lab)
+w("gRngValue", 0x12345678)
+w("gRng2Value", 0x87654321)
 types = set()
 stats = set()
 abilityk = set()
 for j in range(150):
     gift = call("RogueGift_CreateDynamicMonId", j % 3, 6, temp)
     raw = r(temp)
+    assert (gift, raw & ~(3 << 18)) == locked[j]
     assert gift >> 30 == 3 and (raw >> 27) & 3 == j % 3
     count = ((raw >> 20) & 63).bit_count()
     assert count <= 2
@@ -300,7 +315,7 @@ assert types == {0, 1, 2, 3} and stats == {0, 1, 2} and (True, True) in abilityk
     abilityk,
 )
 passed(
-    "150 randomized uniques: all four type combinations, 0-2 stat boosts, simultaneous custom ability and innate",
+    "Z-A Royale adds all four type combinations without changing 150 seeded Unique IDs, stats or abilities",
 )
 entry = call("RogueGift_GetDynamicUniqueMon", 0)
 U.mem_write(entry, struct.pack("<III", id, traits, 6 | (123 << 11)))

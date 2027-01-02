@@ -6,6 +6,8 @@
 #include "play_time.h"
 #include "rogue_gifts.h"
 #include "rogue_hub.h"
+#include "rogue_query.h"
+#include "rogue_quest.h"
 #include "rogue_save.h"
 #include "event_data.h"
 
@@ -32,6 +34,50 @@ static void CheckTrackedTypes(u32 id, u8 flags, u8 expectedFlags, u8 first, u8 s
     EXPECT_EQ(GetMonData(mon, MON_DATA_INNATE_ID, NULL), ABILITY_PIXILATE);  /* INNATE_ASSIGNMENTS DUAL_ABILITY_LOGIC */
     EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_DEF, NULL), 3);  /* UNIQUE_TYPES_AND_STATS */
     EXPECT_EQ(GetMonData(mon, MON_DATA_CUSTOM_SPATK, NULL), 3);  /* UNIQUE_TYPES_AND_STATS */
+}
+
+TEST("Kleen Unique Lab Z-A Royale unlocks only new type rolls")
+{
+    struct UniqueTraits before, after;
+    u32 i, id, upgradeCount = 0;
+    SaveBlockRogue_ClearData();
+    RogueQuery_Init();
+    EXPECT_EQ(sizeof(gRogueProgressPtr->hubMap.upgradeFlags), 6);
+    EXPECT(!RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS));
+    for (i = 0; i < RogueQuest_GetRewardCount(QUEST_ID_Z_A_ROYALE); ++i)
+    {
+        const struct RogueQuestReward *reward = RogueQuest_GetReward(QUEST_ID_Z_A_ROYALE, i);
+        if (reward->type == QUEST_REWARD_HUB_UPGRADE)
+        {
+            EXPECT_EQ(reward->perType.hubUpgrade.upgradeId, HUB_UPGRADE_LAB_UNIQUE_TYPINGS);
+            EXPECT(reward->customPopup != NULL);
+            ++upgradeCount;
+        }
+    }
+    EXPECT_EQ(upgradeCount, 1);
+
+    // Reproduce the same tracker roll on either side of the unlock.
+    // The upgrade adds a chance to change type, not a guaranteed change.
+    for (i = 0; i < 32; ++i)
+    {
+        RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS, FALSE);
+        SeedRng(i);
+        id = RogueGift_CreateDynamicMonId(UNIQUE_RARITY_EPIC, SPECIES_LARVITAR, &before);
+        EXPECT_EQ((u32)before.types, 0);
+        RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS, TRUE);
+        SeedRng(i);
+        EXPECT_EQ(RogueGift_CreateDynamicMonId(UNIQUE_RARITY_EPIC, SPECIES_LARVITAR, &after), id);
+        if (after.types != 0)
+            break;
+    }
+    EXPECT(i < 32);
+    after.types = 0;
+    EXPECT_EQ(memcmp(&before, &after, sizeof(before)), 0);
+
+    // A monster from a pre-upgrade save can already have custom types.
+    // Reconstructing it while locked must retain both of those types.
+    RogueHub_SetUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS, FALSE);
+    CheckTrackedTypes(TRACKED_ID(MOVE_SURF, MOVE_THUNDERBOLT), 3, 3, TYPE_WATER, TYPE_ELECTRIC);
 }
 
 TEST("Unique preview and encounter keep Larvitar's Ground type for two Ghost rolls")  /* UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */

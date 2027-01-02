@@ -82,6 +82,7 @@
 #include "rogue_pokedex.h"
 #include "rogue_popup.h"
 #include "rogue_query.h"
+#include "rogue_quest.h"
 
 #ifndef ROGUE_EXPANSION
 #define MON_DATA_SPECIES_OR_EGG MON_DATA_SPECIES2
@@ -183,6 +184,7 @@ enum UtilMenu
 enum RogueUtilMenu
 {
     DEBUG_ROGUE_UTIL_MENU_CONFIG_LAB,
+    DEBUG_ROGUE_UTIL_MENU_QUESTS,
     DEBUG_ROGUE_UTIL_MENU_NEXT_DIFFICULTY,
     DEBUG_ROGUE_UTIL_MENU_GIVE_COMMON_ITEMS,
     DEBUG_ROGUE_UTIL_MENU_SET_WEATHER,
@@ -425,6 +427,7 @@ static void DebugAction_Util_CheatStart(u8 taskId);
 static void DebugAction_Util_ExpansionVersion(u8 taskId);
 
 static void DebugAction_RogueUtil_ConfigLab(u8 taskId);
+static void DebugAction_RogueUtil_Quests(u8 taskId);
 static void DebugAction_RogueUtil_NextDifficulty(u8 taskId);
 static void DebugAction_RogueUtil_GiveCommonItems(u8 taskId);
 static void DebugAction_RogueUtil_SetWeather(u8 taskId);
@@ -728,6 +731,7 @@ static const struct ListMenuItem sDebugMenu_Items_Utilities[] =
 static const struct ListMenuItem sDebugMenu_Items_RogueUtilities[] =
 {
     [DEBUG_ROGUE_UTIL_MENU_CONFIG_LAB]          = {sDebugText_RogueUtil_ConfigLab,       DEBUG_ROGUE_UTIL_MENU_CONFIG_LAB},
+    [DEBUG_ROGUE_UTIL_MENU_QUESTS]              = {COMPOUND_STRING("Quests"),             DEBUG_ROGUE_UTIL_MENU_QUESTS},
     [DEBUG_ROGUE_UTIL_MENU_NEXT_DIFFICULTY]     = {sDebugText_RogueUtil_NextDifficulty,  DEBUG_ROGUE_UTIL_MENU_NEXT_DIFFICULTY},
     [DEBUG_ROGUE_UTIL_MENU_GIVE_COMMON_ITEMS]   = {sDebugText_RogueUtil_GiveCommonItems, DEBUG_ROGUE_UTIL_MENU_GIVE_COMMON_ITEMS},
     [DEBUG_ROGUE_UTIL_MENU_SET_WEATHER]         = {sDebugText_RogueUtil_SetWeather,      DEBUG_ROGUE_UTIL_MENU_SET_WEATHER},
@@ -905,6 +909,7 @@ static void (*const sDebugMenu_Actions_Utilities[])(u8) =
 static void (*const sDebugMenu_Actions_RogueUtilities[])(u8) =
 {
     [DEBUG_ROGUE_UTIL_MENU_CONFIG_LAB]      = DebugAction_RogueUtil_ConfigLab,
+    [DEBUG_ROGUE_UTIL_MENU_QUESTS]          = DebugAction_RogueUtil_Quests,
     [DEBUG_ROGUE_UTIL_MENU_NEXT_DIFFICULTY] = DebugAction_RogueUtil_NextDifficulty,
     [DEBUG_ROGUE_UTIL_MENU_GIVE_COMMON_ITEMS] = DebugAction_RogueUtil_GiveCommonItems,
     [DEBUG_ROGUE_UTIL_MENU_SET_WEATHER]       = DebugAction_RogueUtil_SetWeather,
@@ -1157,6 +1162,10 @@ void Debug_ShowFromStart(void)  /* DEBUG_MENU_ACCESS */
 
 void Debug_ShowMainMenu(void)  /* DEBUG_MENU_ACCESS */
 {
+    // R + Start draws immediately. Retire the active field notification
+    // first so the overworld cannot erase a rectangle from the new grid
+    // when it locks controls later this frame. Keep queued notices intact.
+    Rogue_UpdatePopups(TRUE, FALSE);
     sGridCursor = 0;
     sDebugFromStart = FALSE;
     Debug_OpenGrid();
@@ -2015,7 +2024,8 @@ static const u8 *const sGiveHints[] = {
     COMPOUND_STRING("Wallet"), COMPOUND_STRING("Coin Case"), COMPOUND_STRING("Frontier")
 };
 static const u8 *const sRogueHints[] = {
-    COMPOUND_STRING("Run settings"), COMPOUND_STRING("Advance one stage"),
+    COMPOUND_STRING("Run settings"), COMPOUND_STRING("Progress and rewards"),
+    COMPOUND_STRING("Advance one stage"),
     COMPOUND_STRING("Stock the Bag"), COMPOUND_STRING("Field weather"),
     COMPOUND_STRING("Player appearance"), COMPOUND_STRING("Randomize party")
 };
@@ -2027,6 +2037,7 @@ static const u8 sToolsFooter[] = _("{L_BUTTON}{R_BUTTON} Tabs    {A_BUTTON} Choo
 static const u8 sFieldOn[] = _("On");
 static const u8 sFieldOff[] = _("Off");
 static const u8 sFieldDisabled[] = _("N/A");
+static const u8 sFieldHubOnly[] = _("Solo hub only");
 static const u8 sFieldOpen[] = _("{RIGHT_ARROW}");
 static const u8 sFieldNormal[] = {1, 2, 3};
 static const u8 sFieldSelected[] = {2, 1, 2};
@@ -2059,6 +2070,8 @@ static void Debug_DrawToolRow(u8 taskId, u8 row, bool8 clear)
     else if (tab == TOOL_ROGUE)
     {
         detail = sRogueHints[row];
+        if (row == DEBUG_ROGUE_UTIL_MENU_QUESTS && !RogueQuest_CanManage())
+            detail = sFieldHubOnly;
         if (row == DEBUG_ROGUE_UTIL_MENU_NEXT_DIFFICULTY
             && (!Rogue_IsRunActive() || Rogue_GetCurrentDifficulty() >= ROGUE_MAX_BOSS_COUNT - 1))
             detail = sFieldDisabled;
@@ -2608,6 +2621,312 @@ static void DebugAction_Util_ExpansionVersion(u8 taskId)
     LockPlayerFieldControls();
     ScriptContext_SetupScript(Debug_ShowExpansionVersion);
 }
+
+// Kleen | Reuse the Rogue Utils task and its 28 x 18 window. Keep the
+// three tool cursors untouched. In particular, changing the sort order
+// must never change which quest the next action will affect.
+#define tQuestIndex  data[3]
+#define tQuestAZ     data[4]
+#define tQuestAction data[5]
+#define tQuestAll    data[6]
+#define tQuestState  data[7]
+
+enum { QUEST_LIST, QUEST_ACTIONS, QUEST_CONFIRM, QUEST_RESULT };
+#define QUEST_ROWS 7
+
+static const u8 sQuestLocked[] = _("Locked");
+static const u8 sQuestHidden[] = _("Hidden");
+static const u8 sQuestUnclaimed[] = _("Unclaimed");
+static const u8 sQuestClaimed[] = _("Claimed");
+static const u8 sQuestOpen[] = _("Open");
+static const u8 sQuestListKeys[] = _("{DPAD_UPDOWN} Scroll   {DPAD_LEFTRIGHT} Page   {A_BUTTON} Edit   {B_BUTTON} Back");
+static const u8 sQuestActionKeys[] = _("{DPAD_UPDOWN} Choose    {A_BUTTON} Review    {B_BUTTON} Back");
+static const u8 sQuestConfirmKeys[] = _("{START_BUTTON} Confirm    {B_BUTTON} Cancel");
+static const u8 sQuestResultKeys[] = _("{A_BUTTON} Actions    {B_BUTTON} Quest list");
+
+static const u8 *const sQuestActions[] = {
+    [QUEST_DEBUG_LOCK] = COMPOUND_STRING("Lock"),
+    [QUEST_DEBUG_UNLOCK] = COMPOUND_STRING("Unlock"),
+    [QUEST_DEBUG_FINISH] = COMPOUND_STRING("Finish"),
+    [QUEST_DEBUG_REWARD] = COMPOUND_STRING("Claim rewards"),
+};
+static const u8 *const sQuestHints[] = {
+    [QUEST_DEBUG_LOCK] = COMPOUND_STRING("Hide and keep progress"),
+    [QUEST_DEBUG_UNLOCK] = COMPOUND_STRING("Keep existing progress"),
+    [QUEST_DEBUG_FINISH] = COMPOUND_STRING("Complete at top tier. Claim separately."),
+    [QUEST_DEBUG_REWARD] = COMPOUND_STRING("Collect pending rewards once"),
+};
+
+static u16 Debug_QuestId(u16 index, bool8 az)
+{
+    return az ? RogueQuest_GetOrderedQuest(index, TRUE) : index;
+}
+
+// The generated index includes dormant masteries kept for save
+// compatibility. Skip those in both directions, including on page jumps.
+// Store only a cursor, never a second list of quest IDs in field RAM.
+static u16 Debug_StepQuest(u16 index, bool8 az, s32 delta)
+{
+    s32 step = delta > 0 ? 1 : -1;
+    while (delta)
+    {
+        u16 start = index;
+        do
+        {
+            if (index == 0 && step < 0)
+                index = QUEST_ID_COUNT - 1;
+            else
+            {
+                index += step;
+                if (index == QUEST_ID_COUNT)
+                    index = 0;
+            }
+        } while (index != start && !RogueQuest_DebugAvailable(Debug_QuestId(index, az)));
+        delta -= step;
+    }
+    return index;
+}
+
+static void Debug_QuestText(u8 win, u8 x, u8 y, const u8 *colors, const u8 *text)
+{
+    AddTextPrinterParameterized3(win, FONT_SMALL, x, y, colors, TEXT_SKIP_DRAW, text);
+}
+
+static void Debug_QuestRow(u8 win, u8 y, u16 id, bool8 selected)
+{
+    const u8 *status, *color = sFieldHint;
+    u8 num[6];
+    // Masteries can earn progress before their category opens. Until
+    // it does, they need Unlock before the board can pay those rewards.
+    if (!RogueQuest_IsQuestVisible(id))
+    {
+        status = RogueQuest_IsQuestUnlocked(id) ? sQuestHidden : sQuestLocked;
+        color = sFieldBlocked;
+    }
+    else if (RogueQuest_GetStateFlag(id, QUEST_STATE_PENDING_REWARDS))
+    {
+        status = sQuestUnclaimed;
+        color = sFieldEnabled;
+    }
+    else if (RogueQuest_GetStateFlag(id, QUEST_STATE_HAS_COMPLETE))
+        status = sQuestClaimed;
+    else
+        status = sQuestOpen;
+
+    ConvertIntToDecimalStringN(num, id, STR_CONV_MODE_LEADING_ZEROS, QUEST_ID_COUNT > 1000 ? 4 : 3);
+    Debug_QuestText(win, 3, y + 1, selected ? sFieldSelected : sFieldHint, num);
+    AddTextPrinterParameterized3(win, FONT_NARROW, 30, y, selected ? sFieldSelected : sFieldNormal,
+                                 TEXT_SKIP_DRAW, RogueQuest_GetTitle(id));
+    Debug_QuestText(win, 221 - GetStringWidth(FONT_SMALL, status, 0), y + 1, selected ? sFieldSelected : color, status);
+}
+
+// Each 16px entry occupies exactly two complete rows of 4bpp tiles.
+// On a one-step scroll, reuse four entries and print only the new edge
+// and the two entries changing highlight. Copy towards the vacated edge
+// so the source never gets overwritten. Sort and state changes pass zero
+// to redraw everything, since order and reward labels may have changed.
+static void Debug_DrawQuestRows(struct Task *task, s32 delta)
+{
+    u8 win = task->tWindowId;
+    u32 stride = GetWindowAttribute(win, WINDOW_WIDTH) * 2 * TILE_SIZE_4BPP;
+    u8 *tiles = (u8 *)GetWindowAttribute(win, WINDOW_TILE_DATA) + stride; // Skip the header.
+    s32 mid = QUEST_ROWS / 2;
+    s32 step = delta < 0 ? -1 : 1;
+    s32 row = mid - step * mid;
+    u16 index = Debug_StepQuest(task->tQuestIndex, task->tQuestAZ, row - mid);
+    for (; row >= 0 && row < QUEST_ROWS; row += step)
+    {
+        s32 source = row + delta;
+        u8 *dest = tiles + row * stride;
+        if (delta && source >= 0 && source < QUEST_ROWS && source != mid && row != mid)
+            CpuFastCopy(tiles + source * stride, dest, stride);
+        else
+        {
+            CpuFastFill8(PIXEL_FILL(row == mid ? 2 : 1), dest, stride);
+            Debug_QuestRow(win, 16 + 16 * row, Debug_QuestId(index, task->tQuestAZ), row == mid);
+        }
+        index = Debug_StepQuest(index, task->tQuestAZ, step);
+    }
+}
+
+static void Debug_DrawQuests(struct Task *task, u16 changed, u16 failed)
+{
+    u8 win = task->tWindowId;
+    u8 action = task->tQuestAction;
+    bool8 all = task->tQuestAll;
+    const u8 *keys;
+    FillWindowPixelBuffer(win, PIXEL_FILL(1));
+    FillWindowPixelRect(win, PIXEL_FILL(3), 0, 128, 224, 1);
+    if (task->tQuestState == QUEST_LIST)
+    {
+        Debug_QuestText(win, 3, 0, sFieldHint, COMPOUND_STRING("Quests"));
+        Debug_QuestText(win, 66, 0, sFieldNormal, task->tQuestAZ ? COMPOUND_STRING("{SELECT_BUTTON} Sort by ID") : COMPOUND_STRING("{SELECT_BUTTON} Sort A-Z"));
+        Debug_QuestText(win, 156, 0, sFieldNormal, COMPOUND_STRING("{START_BUTTON} All"));
+        FillWindowPixelRect(win, PIXEL_FILL(3), 0, 15, 224, 1);
+        Debug_DrawQuestRows(task, 0);
+        keys = sQuestListKeys;
+    }
+    else
+    {
+        if (all)
+            Debug_QuestText(win, 5, 1, sFieldBlocked, COMPOUND_STRING("ALL QUESTS"));
+        else
+            Debug_QuestRow(win, 0, Debug_QuestId(task->tQuestIndex, task->tQuestAZ), FALSE);
+        FillWindowPixelRect(win, PIXEL_FILL(3), 0, 16, 224, 1);
+        if (task->tQuestState == QUEST_ACTIONS)
+        {
+            for (u8 i = 0; i < QUEST_DEBUG_COUNT; ++i)
+            {
+                u8 y = 24 + i * 18;
+                if (action == i)
+                    FillWindowPixelRect(win, PIXEL_FILL(2), 0, y, 224, 16);
+                AddTextPrinterParameterized3(win, FONT_SHORT, 7, y, action == i ? sFieldSelected : sFieldNormal,
+                                             TEXT_SKIP_DRAW, sQuestActions[i]);
+            }
+            Debug_QuestText(win, 5, 105, sFieldHint, sQuestHints[action]);
+            keys = sQuestActionKeys;
+        }
+        else
+        {
+            AddTextPrinterParameterized3(win, FONT_NORMAL, 5, 28, sFieldNormal, TEXT_SKIP_DRAW, sQuestActions[action]);
+            if (task->tQuestState == QUEST_CONFIRM)
+            {
+                Debug_QuestText(win, 5, 55, sFieldHint, sQuestHints[action]);
+                Debug_QuestText(win, 5, 92, sFieldBlocked, all ? COMPOUND_STRING("Apply to ALL quests?") : COMPOUND_STRING("Apply to this quest?"));
+                keys = sQuestConfirmKeys;
+            }
+            else
+            {
+                u8 num[6];
+                Debug_QuestText(win, 5, 56, sFieldNormal, COMPOUND_STRING("Changed"));
+                ConvertIntToDecimalStringN(num, changed, STR_CONV_MODE_LEFT_ALIGN, 5);
+                Debug_QuestText(win, 80, 56, sFieldEnabled, num);
+                if (failed)
+                {
+                    Debug_QuestText(win, 5, 76, sFieldNormal, COMPOUND_STRING("Blocked"));
+                    ConvertIntToDecimalStringN(num, failed, STR_CONV_MODE_LEFT_ALIGN, 5);
+                    Debug_QuestText(win, 80, 76, sFieldBlocked, num);
+                    Debug_QuestText(win, 5, 101, sFieldHint, COMPOUND_STRING("Check unlocks and Bag or PC space."));
+                }
+                else if (!changed)
+                    Debug_QuestText(win, 5, 101, sFieldHint, COMPOUND_STRING("Nothing to apply."));
+                keys = sQuestResultKeys;
+            }
+        }
+    }
+    Debug_QuestText(win, 4, 130, sFieldNormal, keys);
+    CopyWindowToVram(win, COPYWIN_GFX);
+}
+
+static void Debug_QuestInput(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    u16 id = Debug_QuestId(task->tQuestIndex, task->tQuestAZ);
+    u16 changed = 0, failed = 0;
+    s32 delta;
+
+    // A held key must never approve a batch. Only a fresh START on
+    // the separate review screen can write progress. B always wins.
+    if (!RogueQuest_CanManage() || (JOY_NEW(B_BUTTON) && task->tQuestState == QUEST_LIST))
+    {
+        Debug_OpenTool(taskId, TOOL_ROGUE);
+        return;
+    }
+    if (JOY_NEW(B_BUTTON))
+        task->tQuestState = task->tQuestState == QUEST_CONFIRM ? QUEST_ACTIONS : QUEST_LIST;
+    else if (JOY_NEW(L_BUTTON | R_BUTTON))
+        return; // L=A should not select an action.
+    else if (task->tQuestState == QUEST_LIST)
+    {
+        if (JOY_NEW(START_BUTTON | A_BUTTON))
+        {
+            task->tQuestAll = JOY_NEW(START_BUTTON) != 0;
+            task->tQuestAction = task->tQuestAll || !RogueQuest_IsQuestVisible(id) ? QUEST_DEBUG_UNLOCK
+                               : RogueQuest_GetStateFlag(id, QUEST_STATE_PENDING_REWARDS) ? QUEST_DEBUG_REWARD
+                               : QUEST_DEBUG_FINISH;
+            task->tQuestState = QUEST_ACTIONS;
+        }
+        else if (JOY_NEW(SELECT_BUTTON))
+        {
+            task->tQuestAZ ^= 1;
+            task->tQuestIndex = id;
+            if (task->tQuestAZ)
+                for (u16 i = 0; i < QUEST_ID_COUNT; ++i)
+                    if (Debug_QuestId(i, TRUE) == id)
+                    {
+                        task->tQuestIndex = i;
+                        break;
+                    }
+        }
+        else
+        {
+            delta = -DebugScrollStep(&task->tRepeat, gMain.newKeys, gMain.heldKeys, QUEST_ID_COUNT, 1);
+            if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+                delta = JOY_NEW(DPAD_LEFT) ? -QUEST_ROWS : QUEST_ROWS;
+            if (!delta)
+                return;
+            task->tQuestIndex = Debug_StepQuest(task->tQuestIndex, task->tQuestAZ, delta);
+            PlaySE(SE_SELECT);
+            Debug_DrawQuestRows(task, delta);
+            CopyWindowToVram(task->tWindowId, COPYWIN_GFX);
+            return;
+        }
+    }
+    else if (task->tQuestState == QUEST_ACTIONS)
+    {
+        if (JOY_NEW(A_BUTTON))
+            task->tQuestState = QUEST_CONFIRM;
+        else
+        {
+            delta = DebugScrollStep(&task->tRepeat, gMain.newKeys, gMain.heldKeys, QUEST_DEBUG_COUNT, 1);
+            if (!delta)
+                return;
+            task->tQuestAction = (task->tQuestAction + QUEST_DEBUG_COUNT - delta) % QUEST_DEBUG_COUNT;
+            PlaySE(SE_SELECT);
+            Debug_DrawQuests(task, 0, 0);
+            return;
+        }
+    }
+    else if (task->tQuestState == QUEST_CONFIRM && JOY_NEW(START_BUTTON))
+    {
+        changed = RogueQuest_DebugApply(task->tQuestAll ? QUEST_ID_COUNT : id, task->tQuestAction, &failed);
+        task->tQuestState = QUEST_RESULT;
+    }
+    else if (task->tQuestState == QUEST_RESULT && JOY_NEW(A_BUTTON))
+    {
+        if (task->tQuestAction == QUEST_DEBUG_FINISH)
+            task->tQuestAction = QUEST_DEBUG_REWARD;
+        task->tQuestState = QUEST_ACTIONS;
+    }
+    else
+        return;
+
+    task->tRepeat = 0;
+    PlaySE(failed ? SE_FAILURE : SE_SELECT);
+    Debug_DrawQuests(task, changed, failed);
+}
+
+static void DebugAction_RogueUtil_Quests(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+    if (!RogueQuest_CanManage())
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
+    task->func = Debug_QuestInput;
+    task->tQuestAZ = task->tQuestAll = task->tQuestState = task->tRepeat = 0;
+    task->tQuestAction = QUEST_DEBUG_UNLOCK;
+    task->tQuestIndex = Debug_StepQuest(QUEST_ID_COUNT - 1, FALSE, 1);
+    Debug_DrawQuests(task, 0, 0);
+}
+
+#undef QUEST_ROWS
+#undef tQuestIndex
+#undef tQuestAZ
+#undef tQuestAction
+#undef tQuestAll
+#undef tQuestState
 
 static void DebugAction_RogueUtil_ConfigLab(u8 taskId)
 {
@@ -3545,8 +3864,20 @@ bool8 Debug_TestNativeLimits(void)
         return FALSE;
     if (Debug_MoveTool(TOOL_FLAGS, 1, 0, TRUE) != 9 || Debug_MoveTool(TOOL_FLAGS, 8, 1, FALSE) != 15
         || Debug_MoveTool(TOOL_FLAGS, 15, -1, FALSE) != 8 || Debug_MoveTool(TOOL_GIVE, 0, 1, FALSE) != 6
-        || Debug_MoveTool(TOOL_ROGUE, 5, -1, FALSE) != 0)
+        || Debug_MoveTool(TOOL_ROGUE, ARRAY_COUNT(sDebugMenu_Items_RogueUtilities) - 1, -1, FALSE) != 0)
         return FALSE;
+    // A held jump followed by the opposite jump must return to the
+    // same quest in either sort order, even past a dormant mastery.
+    for (u8 az = 0; az < 2; ++az)
+    {
+        u16 first = Debug_StepQuest(QUEST_ID_COUNT - 1, az, 1);
+        u16 last = Debug_StepQuest(first, az, -1);
+        if (!RogueQuest_DebugAvailable(Debug_QuestId(first, az))
+            || !RogueQuest_DebugAvailable(Debug_QuestId(last, az))
+            || Debug_StepQuest(last, az, 1) != first
+            || Debug_StepQuest(Debug_StepQuest(first, az, -20), az, 20) != first)
+            return FALSE;
+    }
     return Debug_StepVariable(32000, 10000) == 42000 && Debug_StepVariable(64000, 10000) == 65535
         && Debug_StepVariable(65535, -1) == 65534 && Debug_StepVariable(0, -1) == 0
         && sDebugMenu_ListTemplate_Give.totalItems == DEBUG_GIVE_MENU_ITEM_DAYCARE_EGG  /* DAYCARE_EXCHANGE */

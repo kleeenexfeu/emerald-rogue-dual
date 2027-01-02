@@ -293,29 +293,17 @@ script Rogue_InteractWithQuestBoardInternal
 
     if(var(VAR_RESULT) == 1)
     {
-        msgbox(format("There's Quest rewards to collect!"))
+        msgbox(format("You have quest rewards to collect!"))
 
         //fadeoutbgm(1)
         //delay(1)
 
-        setvar(VAR_0x8004, 0)
+        // A mixed prize stays pending if the Bag or PC is full. Keep
+        // earlier successes, then check the ledger after the popups.
         setvar(VAR_RESULT, 1)
-
         while(var(VAR_RESULT) == 1)
         {
             special(Rogue_QuestCollectNextReward)
-
-            switch(var(VAR_RESULT))
-            {
-                //case 0:
-                //    msgbox(format("finished."))
-
-                case 1:
-                    setvar(VAR_0x8004, 1) // flag that we've collected some results
-
-                case 2:
-                    msgbox(format("Unable to collect the remaining rewards."))
-            }
         }
 
         call(Rogue_Common_DisplaySkippablePopups)
@@ -326,20 +314,22 @@ script Rogue_InteractWithQuestBoardInternal
         waitfanfare
         waitse
 
+        special(Rogue_HasPendingQuestRewards)
+        if(var(VAR_RESULT) == 1)
+        {
+            msgbox(format("Some rewards are still waiting. Make room in your Bag or PC and try again."))
+        }
+        else
+        {
+            msgbox(format("All rewards have been collected!"))
+        }
+
         special(Rogue_HasAnyNewQuests)
         if(var(VAR_RESULT) == 1)
         {
             msgbox(format("New Quests have been posted!"))
             special(Rogue_ShowNewQuests)
             waitstate
-        }
-        elif (var(VAR_0x8004) == 1)
-        {
-            msgbox(format("All rewards have been collected!"))
-        }
-        else
-        {
-            msgbox(format("There are no New Quests or Rewards to collect."))
         }
     }
     else

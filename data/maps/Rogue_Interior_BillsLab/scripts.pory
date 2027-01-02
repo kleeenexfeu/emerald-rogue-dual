@@ -41,7 +41,16 @@ script Rogue_Interior_BillsLab_TalkBill
     }
     else
     {
-        msgbox(format("Hi {PLAYER}.\pI'm still tracking plenty of Unique Pokémon, so no reason to slow down now!"))
+        // Kleen | Explain the quest reward without clearing Bill's list.
+        hubupgradeunlocked(HUB_UPGRADE_LAB_UNIQUE_TYPINGS)
+        if(var(VAR_RESULT) == TRUE)
+        {
+            msgbox(format("Hi {PLAYER}! Thanks to your work in Z-A Royale, I can now track Pokémon with unusual types.\pKeep an eye on the new arrivals!"))
+        }
+        else
+        {
+            msgbox(format("Hi {PLAYER}! Want me to track Pokémon with unusual types?\pComplete Z-A Royale and claim the reward to upgrade my system!"))
+        }
     }
 
     release

@@ -1490,7 +1490,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     for label, x, end in (("sText_Gameplay", 8, right_x), ("sText_MinorTweaks", right_x + 8, 208)):
         assert preview_rows[printed.index(text_at(label))] == (1, x, 65)
         assert x + call("GetStringWidth", 1, sym[label], 0) <= end
-    pages = [(1, 3), (2, 6), (3, 2), (4, 6), (6, 5)]
+    pages = [(1, 3), (2, 6), (3, 2), (4, 6), (6, 6)]
     if has_debug:
         pages.append((5, 3))
     check_navigation(0, len(pages))
@@ -1560,7 +1560,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     check_arrow(1, 6, 0)
     gameplay_labels = ("sText_PlayWithInnate", "sText_AllGimmicks", "sText_GimmickScope",
                        "sText_UnlimitedTeraOrb", "sText_FlexibleZCrystals")
-    check_layout(gameplay_labels, [on_text, off_text, normal_text, off_text, off_text])
+    check_layout((*gameplay_labels, "sText_RestoreUnlocks"), [on_text, off_text, normal_text, off_text, off_text])
     check_hint("sText_PlayWithInnateHelp", -2)
     assert get(79, p + 72) == saved and not get(79) and not get(79, e)
     press(16)
@@ -1577,7 +1577,7 @@ def test_innate_patch():  # PERMANENT_INNATE
     check_arrow(2, 0, 4, right_x)
     check_arrow(32, 0, 4)
     check_arrow(1, 6, 0)
-    check_layout(gameplay_labels, [off_text, off_text, normal_text, off_text, off_text])
+    check_layout((*gameplay_labels, "sText_RestoreUnlocks"), [off_text, off_text, normal_text, off_text, off_text])
     press(32)
     assert r(flags, 4) == 1 << 31 and printed[-1] == on_text
     assert bytes(U.mem_read(p, 432)) == party and bytes(U.mem_read(e, 432)) == enemy
@@ -1644,6 +1644,38 @@ def test_innate_patch():  # PERMANENT_INNATE
     assert r("gTasks", 2, 4 * 40 + 8) == 4
     assert bytes(U.mem_read(sb2, 64)) == before
     passed("Gameplay and Minor Tweaks settings, defaults, help, persistence and layout")
+
+    # The title screen shares this task, but cannot repair a save. In
+    # the hub, a fresh confirmation is required even after cancellation.
+    old_return = r("gMain", 4, 8)
+    repairs = []
+    hook("RogueQuest_CanManage", lambda: int(not running))
+    hook("RogueQuest_RestoreUnlocks", lambda: repairs.append(1) or 0)
+    U.ctl_flush_tb()
+    w("gMain", 0, 4, 8)
+    check_arrow(1, 6, 0)
+    check_arrow(64, 6, 6)
+    check_arrow(64, 6, 5)
+    check_hint("sText_RestoreHubOnly")
+    press(1)
+    assert not repairs
+    w("gMain", sym["CB2_ReturnToFieldWithOpenMenu"] + 1, 4, 8)
+    check_arrow(128, 6, 6)
+    check_arrow(64, 6, 5)
+    check_hint("sText_RestoreUnlocksHelp")
+    press(1)
+    check_hint("sText_ConfirmRepair")
+    press(2)
+    check_hint("sText_RestoreUnlocksHelp")
+    press(1)
+    press(128)
+    assert not repairs and r(cursor, 2) == 5
+    press(1)
+    check_hint("sText_RepairClean")
+    assert len(repairs) == 1
+    check_arrow(2, 0, 4)
+    w("gMain", old_return, 4, 8)
+    passed("Quest repair requires an open hub save and a second confirmation")
 
     # Kleen | Drive the real Gameplay task and Fight eligibility against the
     # same save. No simulated unlocks, hand-written flags or forced choices.
@@ -1761,6 +1793,11 @@ def test_innate_patch():  # PERMANENT_INNATE
             assert r(flags, 4) == 1 << 31
             if not has_debug:
                 assert len(printed) == count
+            press(128)
+        if page == 6:
+            check_hint("sText_RestoreHubOnly")
+            press(1)
+            assert len(repairs) == 1
             press(128)
         check_hint("sText_OptionCancelHelp")
         check_arrow(1, 0, 4, right_x if page == 7 else 0)

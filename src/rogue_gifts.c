@@ -803,7 +803,14 @@ u32 RogueGift_CreateDynamicMonId(u8 rarity, u16 species, struct UniqueTraits *tr
             traits->types |= 1u << i;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
     }
 
-    traits->types = RogueGift_ResolveTypeFlags(species, id, traits->types);  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */
+    // Kleen | Keep the same random draws before and after Z-A Royale so
+    // the upgrade only adds types. The same seed still gives the same
+    // moves, abilities, stat boosts and following encounters. Gate here,
+    // never when reading a saved tracker entry or creating its Pokémon.
+    if (RogueHub_HasUpgrade(HUB_UPGRADE_LAB_UNIQUE_TYPINGS))
+        traits->types = RogueGift_ResolveTypeFlags(species, id, traits->types);
+    else
+        traits->types = 0;
 
     // Uniform 0/1/2 boosts. Sample without replacement.  [DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS]
     count = Random() % 3;  /* DYNAMIC_MON_POOLS UNIQUE_IDENTITY UNIQUE_TYPES_AND_STATS */

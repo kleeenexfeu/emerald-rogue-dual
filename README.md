@@ -14,13 +14,13 @@ Choose your route to the Champion in this fan-made version of [Pokabbie’s Pok�
 
 | Quick Heal from the Start menu | Cut and Rock Smash on the move |
 | --- | --- |
-| <img src="docs/showcase/Quick-Heal.gif" width="460" alt="Quick Heal previews nine items before restoring the team’s HP and PP."> | <img src="docs/showcase/Field-Moves.gif" width="460" alt="The player runs right through a falling tree and a crumbling rock."> |
+| <img src="docs/showcase/Quick-Heal.gif" width="360" alt="Quick Heal previews nine items before restoring the team’s HP and PP."> | <img src="docs/showcase/Field-Moves.gif" width="360" alt="The player runs right through a falling tree and a crumbling rock."> |
 | Press **Left** on **Quick Heal** to choose HP, PP or both. Review the item cost before healing the team. | Hold a direction to run through as soon as the obstacle starts breaking. [Watch the video](docs/showcase/Field-Moves.mp4) |
 | **Four choices for Rayquaza** | **Turboblaze and Teravolt** |
-| <img src="docs/showcase/Rayquaza.gif" width="460" alt="Rayquaza previews Supersonic Skystrike and Max Airstream, then Mega Evolves."> | <img src="docs/showcase/Minor-Tweaks.gif" width="460" alt="The Minor Tweaks menu shows separate switches for Turboblaze sun and Teravolt terrain."> |
+| <img src="docs/showcase/Rayquaza.gif" width="360" alt="Rayquaza previews Supersonic Skystrike and Max Airstream, then Mega Evolves."> | <img src="docs/showcase/Minor-Tweaks.gif" width="360" alt="The Minor Tweaks menu shows separate switches for Turboblaze sun and Teravolt terrain."> |
 | Press **Start** in **Fight** to choose a Z-Move, Dynamax, Terastallization or Mega Evolution. Use **Left** and **Right** to browse, then **A** to select. | In [Minor Tweaks](docs/DOUBLE_ABILITIES.md#gameplay-and-minor-tweaks), switch off either ability’s extra sunlight or Electric Terrain effect. Both still bypass opposing abilities. |
 | **One ability per Pokémon** | **Custom traits in the party menu** |
-| <img src="docs/showcase/Innate-Setting.gif" width="460" alt="Charizard’s Summary shows Blaze and Turboblaze. Turning off Play with innate leaves only Blaze."> | <img src="docs/showcase/Custom-Traits.gif" width="460" alt="Charizard switches from Punk Rock and Pixilate back to Blaze and Turboblaze."> |
+| <img src="docs/showcase/Innate-Setting.gif" width="360" alt="Charizard’s Summary shows Blaze and Turboblaze. Turning off Play with innate leaves only Blaze."> | <img src="docs/showcase/Custom-Traits.gif" width="360" alt="Charizard switches from Punk Rock and Pixilate back to Blaze and Turboblaze."> |
 | In the hub, turn off **Options → Gameplay → Play with innate** for both teams. Your Pokémon keep their unlocks. | Choose **Ability** or **Innate** to switch one Pokémon between a custom trait and its usual one. You can change each slot independently. |
 
 <details>
